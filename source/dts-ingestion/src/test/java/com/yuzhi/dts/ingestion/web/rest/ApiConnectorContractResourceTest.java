@@ -7,6 +7,9 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.sun.net.httpserver.HttpExchange;
 import com.sun.net.httpserver.HttpServer;
@@ -29,6 +32,7 @@ import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.slf4j.LoggerFactory;
 import org.springframework.web.server.ResponseStatusException;
 
 class ApiConnectorContractResourceTest {
@@ -670,6 +674,89 @@ class ApiConnectorContractResourceTest {
         json.set("{\"ok\":true,\"code\":0,\"rows\":[]}");
         assertThat(resource.testConnection(request).getBody()).containsEntry("connected", true)
             .containsEntry("previewStatus", "invalid_sample").containsEntry("errorCode", "API_RUNTIME_RESPONSE_PARSE");
+    }
+
+    @Test
+    void testConnection_emitsStructuredStartOkFailedAndRejectedLogsWithoutQueryOrSecretLeak() {
+        UUID dataSourceId = UUID.randomUUID();
+        when(sourceResolver.resolveApiInfo(dataSourceId)).thenReturn((IngestionSourceResolver.ApiConnectionInfo) apiInfo(dataSourceId));
+
+        Logger logger = (Logger) LoggerFactory.getLogger(ApiConnectorContractResource.class);
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        logger.addAppender(appender);
+        try {
+            // 1. Success (path contains query string that must be stripped in logs)
+            when(apiHttpEngine.execute(any(ExecutionPlan.class))).thenReturn(
+                List.of(
+                    new ApiHttpEngine.ApiHttpResult(
+                        "orders",
+                        URI.create("https://crm.example.test/v1/orders?api_key=SECRET_QUERY_VAL"),
+                        200,
+                        Map.of(),
+                        "{}".getBytes(StandardCharsets.UTF_8),
+                        1,
+                        1,
+                        List.of(JsonNodeFactory.instance.objectNode().put("id", 1)),
+                        null
+                    )
+                )
+            );
+            resource.testConnection(
+                new ApiConnectorContractResource.ApiConnectionTestRequest(
+                    dataSourceId,
+                    Map.of("resourceId", "orders", "path", "/v1/orders?api_key=SECRET_QUERY_VAL", "recordPath", "$.data.items"),
+                    Map.of()
+                )
+            );
+
+            // 2. HTTP 200 business error
+            when(apiHttpEngine.execute(any(ExecutionPlan.class))).thenThrow(
+                new ApiHttpException("API_RUNTIME_BUSINESS_ERROR", "API 返回业务失败，成功标识与配置不符", 200, 1)
+            );
+            resource.testConnection(
+                new ApiConnectorContractResource.ApiConnectionTestRequest(
+                    dataSourceId,
+                    Map.of("resourceId", "orders", "path", "/v1/orders"),
+                    Map.of()
+                )
+            );
+
+            // 3. Rejected non-OPM POST preview
+            assertThatThrownBy(() -> resource.testConnection(
+                new ApiConnectorContractResource.ApiConnectionTestRequest(
+                    dataSourceId,
+                    Map.of("resourceId", "orders", "path", "/v1/orders", "method", "POST"),
+                    Map.of()
+                )
+            )).isInstanceOf(ResponseStatusException.class);
+
+            List<String> messages = appender.list.stream().map(ILoggingEvent::getFormattedMessage).toList();
+            assertThat(messages).anySatisfy(msg -> assertThat(msg)
+                .contains("event=api_connection_test_start")
+                .contains("data_source_id=" + dataSourceId)
+                .contains("auth=bearerToken")
+                .contains("path=/v1/orders"));
+            assertThat(messages).anySatisfy(msg -> assertThat(msg)
+                .contains("event=api_connection_test_ok")
+                .contains("http_status=200")
+                .contains("sample_count=1"));
+            assertThat(messages).anySatisfy(msg -> assertThat(msg)
+                .contains("event=api_connection_test_failed")
+                .contains("connected=true")
+                .contains("http_status=200")
+                .contains("preview_status=invalid_sample")
+                .contains("error_code=API_RUNTIME_BUSINESS_ERROR"));
+            assertThat(messages).anySatisfy(msg -> assertThat(msg)
+                .contains("event=api_connection_test_rejected")
+                .contains("http_status=400")
+                .contains("API_TEST_POST_NOT_READ_ONLY"));
+            assertThat(String.join("\n", messages))
+                .doesNotContain("SECRET_QUERY_VAL")
+                .doesNotContain("token-123");
+        } finally {
+            logger.detachAppender(appender);
+        }
     }
 
     private Object apiInfo(UUID dataSourceId) {

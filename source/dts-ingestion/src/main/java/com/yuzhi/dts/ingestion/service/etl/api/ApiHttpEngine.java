@@ -60,6 +60,8 @@ import org.apache.hc.core5.http.Header;
 import org.apache.hc.core5.http.HttpEntity;
 import org.apache.hc.core5.http.io.entity.ByteArrayEntity;
 import org.apache.hc.core5.util.Timeout;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.util.unit.DataSize;
 import org.springframework.security.web.util.matcher.IpAddressMatcher;
 import org.springframework.stereotype.Service;
@@ -68,6 +70,7 @@ import org.springframework.util.StringUtils;
 @Service
 public class ApiHttpEngine {
 
+    private static final Logger LOG = LoggerFactory.getLogger(ApiHttpEngine.class);
     private static final String PINNED_PRIVATE_ORIGIN = "pinnedPrivateOrigin";
     // Tailscale infrastructure (including Quad100) and the EC2 IPv6 metadata endpoint.
     private static final List<IpAddressMatcher> RESERVED_INTERNAL_TARGETS = List.of(
@@ -156,10 +159,25 @@ public class ApiHttpEngine {
         }
     }
 
-    private record PinnedHttpResponse(int statusCode, Map<String, List<String>> headers, byte[] body, CachedToken jwt) {
+    private record PinnedHttpResponse(
+        int statusCode,
+        Map<String, List<String>> headers,
+        byte[] body,
+        CachedToken jwt,
+        List<String> sentHeaderNames,
+        String reqContentType,
+        int requestBodyBytes,
+        boolean hasOpmSig,
+        String authProvider,
+        String tokenSource
+    ) {
 
         PinnedHttpResponse(int statusCode, Map<String, List<String>> headers, byte[] body) {
-            this(statusCode, headers, body, null);
+            this(statusCode, headers, body, null, List.of(), "-", 0, false, "none", "NONE");
+        }
+
+        PinnedHttpResponse(int statusCode, Map<String, List<String>> headers, byte[] body, CachedToken jwt) {
+            this(statusCode, headers, body, jwt, List.of(), "-", 0, false, "none", "NONE");
         }
 
         Optional<String> firstHeader(String name) {
@@ -403,6 +421,9 @@ public class ApiHttpEngine {
         validateUri(requestUri, requestPolicy);
         while (true) {
             attempts++;
+            long attemptStartNanos = System.nanoTime();
+            String safeEndpoint = ApiDiagnosticLogSupport.safeEndpoint(requestUri);
+            String queryKeys = ApiDiagnosticLogSupport.safeQueryKeys(requestUri);
             try {
                 Semaphore semaphore = concurrencyGate(resourceId, rateLimit);
                 Integer retryStatus = null;
@@ -424,22 +445,54 @@ public class ApiHttpEngine {
                         );
                     } catch (ApiHttpException ex) {
                         if (ex.isRetryableTokenFailure() && isJwtLogin(sourceConfig) && !jwtTokenRefreshedAfterAuthFailure) {
+                            LOG.warn(
+                                "event=api_jwt_token_refresh_retry resource={} page={} attempt={} method={} endpoint={} trigger_status={} elapsed_ms={} reason=streaming_token_expired",
+                                resourceId,
+                                pageNo,
+                                attempts,
+                                method,
+                                safeEndpoint,
+                                ex.getStatusCode(),
+                                elapsedMillis(attemptStartNanos)
+                            );
                             jwtTokenRefreshedAfterAuthFailure = true;
                             continue;
                         }
                         throw ex;
                     }
+                    long elapsedMs = elapsedMillis(attemptStartNanos);
                     byte[] body = response.body();
                     int status = response.statusCode();
+                    String serverHeader = ApiDiagnosticLogSupport.firstHeader(response.headers(), "Server");
+                    String contentType = ApiDiagnosticLogSupport.firstHeader(response.headers(), "Content-Type");
+                    String traceId = ApiDiagnosticLogSupport.extractTraceId(response.headers());
+                    String respDate = ApiDiagnosticLogSupport.extractHttpDate(response.headers());
+                    int respBytes = body == null ? 0 : body.length;
                     if (isRedirect(status)) {
-                        if (!bool(requestPolicy.get("followRedirects"), false)) {
+                        String location = response.firstHeader("Location").orElse(null);
+                        boolean followRedirects = bool(requestPolicy.get("followRedirects"), false);
+                        LOG.warn(
+                            "event=api_http_call_redirect resource={} page={} attempt={} method={} endpoint={} query_keys={} status={} elapsed_ms={} follow_redirects={} location_target={} server={} trace_id={}",
+                            resourceId,
+                            pageNo,
+                            attempts,
+                            method,
+                            safeEndpoint,
+                            queryKeys,
+                            status,
+                            elapsedMs,
+                            followRedirects,
+                            ApiDiagnosticLogSupport.safeLocation(requestUri, location),
+                            serverHeader,
+                            traceId
+                        );
+                        if (!followRedirects) {
                             throw new ApiHttpException("API_RUNTIME_REDIRECT", "API 重定向默认关闭", status, attempts);
                         }
                         int maxRedirects = Math.min(10, positiveInt(requestPolicy.get("maxRedirects"), 5));
                         if (redirects >= maxRedirects) {
                             throw new ApiHttpException("API_RUNTIME_REDIRECT", "API 重定向超过最大跳数", status, attempts);
                         }
-                        String location = response.firstHeader("Location").orElse(null);
                         if (!StringUtils.hasText(location)) {
                             throw new ApiHttpException("API_RUNTIME_REDIRECT", "API 重定向缺少 Location", status, attempts);
                         }
@@ -455,17 +508,72 @@ public class ApiHttpEngine {
                     }
                     if (status >= 200 && status < 300) {
                         if (snapshotBody != null) {
+                            LOG.info(
+                                "event=api_http_call_ok resource={} page={} attempt={} method={} endpoint={} query_keys={} auth={} token_source={} sent_headers={} req_content_type={} req_body_bytes={} has_opm_sig={} status={} elapsed_ms={} mode=snapshot_stream server={} content_type={} trace_id={}",
+                                resourceId,
+                                pageNo,
+                                attempts,
+                                method,
+                                safeEndpoint,
+                                queryKeys,
+                                response.authProvider(),
+                                response.tokenSource(),
+                                ApiDiagnosticLogSupport.safeHeaderNames(response.sentHeaderNames()),
+                                response.reqContentType(),
+                                response.requestBodyBytes(),
+                                response.hasOpmSig(),
+                                status,
+                                elapsedMs,
+                                serverHeader,
+                                contentType,
+                                traceId
+                            );
                             return new ApiHttpResult(resourceId, requestUri, status, response.headers(), null, attempts, pageNo, List.of(), null);
                         }
                         CheckedResponse checked;
                         try {
-                            checked = checkResponse(body, sourceConfig, resource, status, attempts);
+                            checked = checkResponse(body, sourceConfig, resource, status, attempts, contentType);
                         } catch (ApiHttpException ex) {
+                            LOG.warn(
+                                "event=api_http_call_validation_failed resource={} page={} attempt={} method={} endpoint={} query_keys={} auth={} token_source={} sent_headers={} req_content_type={} req_body_bytes={} has_opm_sig={} status={} elapsed_ms={} resp_bytes={} server={} content_type={} trace_id={} resp_date=\"{}\" error_code={} retryable_token_failure={} message={}",
+                                resourceId,
+                                pageNo,
+                                attempts,
+                                method,
+                                safeEndpoint,
+                                queryKeys,
+                                response.authProvider(),
+                                response.tokenSource(),
+                                ApiDiagnosticLogSupport.safeHeaderNames(response.sentHeaderNames()),
+                                response.reqContentType(),
+                                response.requestBodyBytes(),
+                                response.hasOpmSig(),
+                                status,
+                                elapsedMs,
+                                respBytes,
+                                serverHeader,
+                                contentType,
+                                traceId,
+                                respDate,
+                                ex.getCode(),
+                                ex.isRetryableTokenFailure(),
+                                ex.getMessage()
+                            );
                             if (ex.isRetryableTokenFailure()) {
                                 if (response.jwt() != null) {
                                     invalidateJwtToken(sourceConfig, response.jwt());
                                 }
                                 if (isJwtLogin(sourceConfig) && !jwtTokenRefreshedAfterAuthFailure) {
+                                    LOG.warn(
+                                        "event=api_jwt_token_refresh_retry resource={} page={} attempt={} method={} endpoint={} trigger_status={} elapsed_ms={} reason=http200_token_expired",
+                                        resourceId,
+                                        pageNo,
+                                        attempts,
+                                        method,
+                                        safeEndpoint,
+                                        status,
+                                        elapsedMs
+                                    );
                                     jwtTokenRefreshedAfterAuthFailure = true;
                                     continue;
                                 }
@@ -473,6 +581,29 @@ public class ApiHttpEngine {
                             throw ex;
                         }
                         List<JsonNode> records = checked.records();
+                        LOG.info(
+                            "event=api_http_call_ok resource={} page={} attempt={} method={} endpoint={} query_keys={} auth={} token_source={} sent_headers={} req_content_type={} req_body_bytes={} has_opm_sig={} status={} elapsed_ms={} resp_bytes={} records={} declared_total={} server={} content_type={} trace_id={}",
+                            resourceId,
+                            pageNo,
+                            attempts,
+                            method,
+                            safeEndpoint,
+                            queryKeys,
+                            response.authProvider(),
+                            response.tokenSource(),
+                            ApiDiagnosticLogSupport.safeHeaderNames(response.sentHeaderNames()),
+                            response.reqContentType(),
+                            response.requestBodyBytes(),
+                            response.hasOpmSig(),
+                            status,
+                            elapsedMs,
+                            respBytes,
+                            records.size(),
+                            checked.declaredTotal(),
+                            serverHeader,
+                            contentType,
+                            traceId
+                        );
                         String cursorValue = cursorTracker.advance(records, cursor);
                         return new ApiHttpResult(
                             resourceId,
@@ -487,11 +618,45 @@ public class ApiHttpEngine {
                             checked.declaredTotal()
                         );
                     }
-                    if (status == 401 && isJwtLogin(sourceConfig)) {
-                        if (!jwtTokenRefreshedAfterAuthFailure) {
-                            jwtTokenRefreshedAfterAuthFailure = true;
-                            continue;
-                        }
+                    boolean willRefreshJwt = status == 401 && isJwtLogin(sourceConfig) && !jwtTokenRefreshedAfterAuthFailure;
+                    boolean willRetry = willRefreshJwt || (shouldRetry(status) && retries < maxRetries);
+                    LOG.warn(
+                        "event=api_http_call_http_error resource={} page={} attempt={} method={} endpoint={} query_keys={} auth={} token_source={} sent_headers={} req_content_type={} req_body_bytes={} has_opm_sig={} status={} elapsed_ms={} resp_bytes={} server={} content_type={} trace_id={} resp_date=\"{}\" will_retry={} response_summary={}",
+                        resourceId,
+                        pageNo,
+                        attempts,
+                        method,
+                        safeEndpoint,
+                        queryKeys,
+                        response.authProvider(),
+                        response.tokenSource(),
+                        ApiDiagnosticLogSupport.safeHeaderNames(response.sentHeaderNames()),
+                        response.reqContentType(),
+                        response.requestBodyBytes(),
+                        response.hasOpmSig(),
+                        status,
+                        elapsedMs,
+                        respBytes,
+                        serverHeader,
+                        contentType,
+                        traceId,
+                        respDate,
+                        willRetry,
+                        summarizeRawResponse(body, contentType)
+                    );
+                    if (willRefreshJwt) {
+                        LOG.warn(
+                            "event=api_jwt_token_refresh_retry resource={} page={} attempt={} method={} endpoint={} trigger_status={} elapsed_ms={} reason=http401",
+                            resourceId,
+                            pageNo,
+                            attempts,
+                            method,
+                            safeEndpoint,
+                            status,
+                            elapsedMs
+                        );
+                        jwtTokenRefreshedAfterAuthFailure = true;
+                        continue;
                     }
                     if (shouldRetry(status) && retries < maxRetries) {
                         retries++;
@@ -510,7 +675,19 @@ public class ApiHttpEngine {
             } catch (ApiHttpException ex) {
                 throw ex;
             } catch (IOException ex) {
-                if (retries < maxRetries) {
+                boolean willRetry = retries < maxRetries;
+                LOG.warn(
+                    "event=api_http_call_io_error resource={} page={} attempt={} method={} endpoint={} elapsed_ms={} error_type={} will_retry={}",
+                    resourceId,
+                    pageNo,
+                    attempts,
+                    method,
+                    safeEndpoint,
+                    elapsedMillis(attemptStartNanos),
+                    ApiDiagnosticLogSupport.exceptionTypeSummary(ex),
+                    willRetry
+                );
+                if (willRetry) {
                     retries++;
                     try {
                         sleepBeforeRetry(null, Optional.empty(), attempts, retryPolicy);
@@ -674,7 +851,8 @@ public class ApiHttpEngine {
         Map<String, Object> sourceConfig,
         Map<String, Object> resource,
         int status,
-        int attempts
+        int attempts,
+        String contentType
     ) {
         if (!resource.containsKey("responsePolicy")) {
             String recordPath = firstText(resource, "recordPath");
@@ -683,6 +861,12 @@ public class ApiHttpEngine {
             }
             JsonNode root = parseBody(body, attempts);
             if (isJwtLogin(sourceConfig) && isExplicitFailureEnvelope(root) && hasTokenExpiredHint(root)) {
+                LOG.warn(
+                    "event=api_response_token_expired_detected status={} attempt={} envelope={}",
+                    status,
+                    attempts,
+                    ApiDiagnosticLogSupport.safeEnvelopeSummary(root)
+                );
                 throw ApiHttpException.tokenExpired(status, attempts);
             }
             return new CheckedResponse(JsonPathLite.readRecords(root, recordPath), null);
@@ -698,19 +882,34 @@ public class ApiHttpEngine {
                 .with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS, DeserializationFeature.USE_BIG_DECIMAL_FOR_FLOATS)
                 .readTree(body);
         } catch (IOException ex) {
+            LOG.warn(
+                "event=api_response_parse_failed status={} attempt={} reason=invalid_json error_type={} body_summary={}",
+                status,
+                attempts,
+                ApiDiagnosticLogSupport.exceptionTypeSummary(ex),
+                ApiDiagnosticLogSupport.nonJsonBodySummary(body, contentType)
+            );
             throw new ApiHttpException("API_RUNTIME_RESPONSE_PARSE", "API 响应不是有效的 JSON", status, attempts);
         }
-        Long total = validateResponsePolicy(root, policy, status, attempts, hasTokenExpiredHint(root));
+        Long total = validateResponsePolicy(root, policy, status, attempts, hasTokenExpiredHint(root), List.of(), null, null, null, false);
         String recordPath = firstText(resource, "recordPath");
         JsonNode rows = JsonPathLite.read(root, recordPath);
         if (!rows.isArray()) {
+            LOG.warn(
+                "event=api_response_parse_failed status={} attempt={} reason=record_path_not_array record_path={} actual_type={} envelope={}",
+                status,
+                attempts,
+                recordPath,
+                ApiDiagnosticLogSupport.jsonTypeLabel(rows),
+                ApiDiagnosticLogSupport.safeEnvelopeSummary(root)
+            );
             throw new ApiHttpException("API_RUNTIME_RESPONSE_PARSE", "API 记录字段必须是 JSON 数组", status, attempts);
         }
         return new CheckedResponse(JsonPathLite.readRecords(root, recordPath), total);
     }
 
     static Long validateResponsePolicy(JsonNode root, Map<String, Object> policy, int status, int attempts) {
-        return validateResponsePolicy(root, policy, status, attempts, hasTokenExpiredHint(root));
+        return validateResponsePolicy(root, policy, status, attempts, hasTokenExpiredHint(root), List.of(), null, null, null, false);
     }
 
     static Long validateResponsePolicy(
@@ -720,13 +919,70 @@ public class ApiHttpEngine {
         int attempts,
         boolean tokenExpiredHint
     ) {
-        checkResponseValue(root, policy, "successPath", "successValue", status, attempts, tokenExpiredHint);
-        checkResponseValue(root, policy, "codePath", "successCode", status, attempts, tokenExpiredHint);
+        return validateResponsePolicy(root, policy, status, attempts, tokenExpiredHint, List.of(), null, null, null, false);
+    }
+
+    static Long validateResponsePolicy(
+        JsonNode root,
+        Map<String, Object> policy,
+        int status,
+        int attempts,
+        boolean tokenExpiredHint,
+        List<String> extraTopKeys,
+        String extraCode,
+        String extraMsgField,
+        String extraMsgHint,
+        boolean extraHasErrorStack
+    ) {
+        checkResponseValue(
+            root,
+            policy,
+            "successPath",
+            "successValue",
+            status,
+            attempts,
+            tokenExpiredHint,
+            extraTopKeys,
+            extraCode,
+            extraMsgField,
+            extraMsgHint,
+            extraHasErrorStack
+        );
+        checkResponseValue(
+            root,
+            policy,
+            "codePath",
+            "successCode",
+            status,
+            attempts,
+            tokenExpiredHint,
+            extraTopKeys,
+            extraCode,
+            extraMsgField,
+            extraMsgHint,
+            extraHasErrorStack
+        );
         Long total = null;
         String totalPath = java.util.Objects.toString(policy.get("totalPath"), "").trim();
         if (policy.containsKey("totalPath")) {
             JsonNode declared = JsonPathLite.read(root, totalPath);
             if (!declared.isIntegralNumber() || !declared.canConvertToLong() || declared.longValue() < 0) {
+                LOG.warn(
+                    "event=api_response_parse_failed status={} attempt={} reason=invalid_total total_path={} actual_type={} actual_val={} envelope={}",
+                    status,
+                    attempts,
+                    totalPath,
+                    ApiDiagnosticLogSupport.jsonTypeLabel(declared),
+                    ApiDiagnosticLogSupport.safeScalarPreview(declared),
+                    ApiDiagnosticLogSupport.safeEnvelopeSummary(
+                        root,
+                        extraTopKeys,
+                        extraCode,
+                        extraMsgField,
+                        extraMsgHint,
+                        extraHasErrorStack
+                    )
+                );
                 throw new ApiHttpException("API_RUNTIME_RESPONSE_PARSE", "API 声明总数必须是非负整数", status, attempts);
             }
             total = declared.longValue();
@@ -741,7 +997,12 @@ public class ApiHttpEngine {
         String valueKey,
         int status,
         int attempts,
-        boolean tokenExpiredHint
+        boolean tokenExpiredHint,
+        List<String> extraTopKeys,
+        String extraCode,
+        String extraMsgField,
+        String extraMsgHint,
+        boolean extraHasErrorStack
     ) {
         if (!policy.containsKey(pathKey) && !policy.containsKey(valueKey)) {
             return;
@@ -756,10 +1017,30 @@ public class ApiHttpEngine {
             ? actual.isBoolean() && actual.booleanValue() == flag
             : (actual.isTextual() || actual.isNumber()) && actual.asText().equals(String.valueOf(expected));
         if (!matches) {
+            String check = "successPath".equals(pathKey) ? "成功标识" : "业务状态码";
+            LOG.warn(
+                "event=api_response_validation_failed check={} status={} attempt={} path={} expected_type={} expected_val={} actual_type={} actual_val={} token_expired_hint={} envelope={}",
+                pathKey,
+                status,
+                attempts,
+                path,
+                expected.getClass().getSimpleName(),
+                expected instanceof Boolean ? expected : ApiDiagnosticLogSupport.sanitizeCodeValue(String.valueOf(expected)),
+                ApiDiagnosticLogSupport.jsonTypeLabel(actual),
+                ApiDiagnosticLogSupport.safeScalarPreview(actual),
+                tokenExpiredHint,
+                ApiDiagnosticLogSupport.safeEnvelopeSummary(
+                    root,
+                    extraTopKeys,
+                    extraCode,
+                    extraMsgField,
+                    extraMsgHint,
+                    extraHasErrorStack
+                )
+            );
             if (tokenExpiredHint) {
                 throw ApiHttpException.tokenExpired(status, attempts);
             }
-            String check = "successPath".equals(pathKey) ? "成功标识" : "业务状态码";
             throw new ApiHttpException("API_RUNTIME_BUSINESS_ERROR", businessFailureMessage(root, policy, check), status, attempts);
         }
     }
@@ -836,6 +1117,12 @@ public class ApiHttpEngine {
         try {
             return OBJECT_MAPPER.readTree(body == null ? new byte[0] : body);
         } catch (IOException ex) {
+            LOG.warn(
+                "event=api_response_parse_failed attempt={} reason=invalid_json error_type={} body_summary={}",
+                attempts,
+                ApiDiagnosticLogSupport.exceptionTypeSummary(ex),
+                ApiDiagnosticLogSupport.nonJsonBodySummary(body, "-")
+            );
             throw new ApiHttpException(
                 "API_RUNTIME_RESPONSE_PARSE",
                 "API 响应 JSON 解析失败: " + ex.getMessage(),
@@ -900,6 +1187,11 @@ public class ApiHttpEngine {
         if (sameOrigin(baseUrl, uri) || (!isApprovedPrivateTarget(URI.create(baseUrl)) && allowedByPolicy(uri.getHost(), policy))) {
             return uri;
         }
+        LOG.warn(
+            "event=api_url_blocked endpoint={} error_code=API_RUNTIME_BLOCKED_URL reason=cross_origin message={}",
+            ApiDiagnosticLogSupport.safeEndpoint(uri),
+            messagePrefix + uri.getHost()
+        );
         throw new ApiHttpException("API_RUNTIME_BLOCKED_URL", messagePrefix + uri.getHost(), null, 0);
     }
 
@@ -1014,17 +1306,62 @@ public class ApiHttpEngine {
                     try {
                         snapshotBody.read(page, entity == null ? InputStream.nullInputStream() : entity.getContent(), maxResponseBytes);
                     } catch (ApiHttpException ex) {
+                        LOG.warn(
+                            "event=api_http_call_validation_failed resource={} page={} attempt={} method={} endpoint={} query_keys={} auth={} token_source={} sent_headers={} req_content_type={} req_body_bytes={} has_opm_sig={} status={} mode=snapshot_stream server={} content_type={} trace_id={} resp_date=\"{}\" error_code={} retryable_token_failure={} message={}",
+                            resourceId,
+                            pageNo,
+                            attempts,
+                            method,
+                            ApiDiagnosticLogSupport.safeEndpoint(uri),
+                            ApiDiagnosticLogSupport.safeQueryKeys(uri),
+                            prepared.authProvider(),
+                            prepared.tokenSource(),
+                            ApiDiagnosticLogSupport.safeHeaderNames(prepared.sentHeaderNames()),
+                            prepared.reqContentType(),
+                            prepared.requestBodyBytes(),
+                            prepared.hasOpmSig(),
+                            page.statusCode(),
+                            ApiDiagnosticLogSupport.firstHeader(headers, "Server"),
+                            ApiDiagnosticLogSupport.firstHeader(headers, "Content-Type"),
+                            ApiDiagnosticLogSupport.extractTraceId(headers),
+                            ApiDiagnosticLogSupport.extractHttpDate(headers),
+                            ex.getCode(),
+                            ex.isRetryableTokenFailure(),
+                            ex.getMessage()
+                        );
                         if (ex.isRetryableTokenFailure() && prepared.jwt() != null) {
                             invalidateJwtToken(sourceConfig, prepared.jwt());
                         }
                         throw ex;
                     }
-                    return new PinnedHttpResponse(page.statusCode(), headers, null, prepared.jwt());
+                    return new PinnedHttpResponse(
+                        page.statusCode(),
+                        headers,
+                        null,
+                        prepared.jwt(),
+                        prepared.sentHeaderNames(),
+                        prepared.reqContentType(),
+                        prepared.requestBodyBytes(),
+                        prepared.hasOpmSig(),
+                        prepared.authProvider(),
+                        prepared.tokenSource()
+                    );
                 }
                 byte[] body = entity == null
                     ? new byte[0]
                     : readBody(entity.getContent(), maxResponseBytes, attempts);
-                return new PinnedHttpResponse(response.getCode(), responseHeaders(response.getHeaders()), body, prepared.jwt());
+                return new PinnedHttpResponse(
+                    response.getCode(),
+                    responseHeaders(response.getHeaders()),
+                    body,
+                    prepared.jwt(),
+                    prepared.sentHeaderNames(),
+                    prepared.reqContentType(),
+                    prepared.requestBodyBytes(),
+                    prepared.hasOpmSig(),
+                    prepared.authProvider(),
+                    prepared.tokenSource()
+                );
             });
         }
     }
@@ -1070,6 +1407,10 @@ public class ApiHttpEngine {
         if ("https".equalsIgnoreCase(uri.getScheme())
             && Arrays.stream(target.addresses()).allMatch(this::isPrivateUnicast)
             && !bool(tlsPolicy.get("verifyTls"), true)) {
+            LOG.warn(
+                "event=api_tls_blocked endpoint={} error_code=API_RUNTIME_TLS message=私网 HTTPS 必须验证服务端证书",
+                ApiDiagnosticLogSupport.safeEndpoint(uri)
+            );
             throw new ApiHttpException("API_RUNTIME_TLS", "私网 HTTPS 必须验证服务端证书", null, 0);
         }
     }
@@ -1146,13 +1487,19 @@ public class ApiHttpEngine {
             headers.keySet().removeIf("signature"::equalsIgnoreCase);
             headers.put("signature", value);
         }
-        CachedToken jwt = applyAuth(headers, sourceConfig);
+        String authProvider = Optional.ofNullable(firstText(normalizedAuth(sourceConfig), "provider")).orElse("none");
+        ResolvedToken resolvedToken = applyAuth(headers, sourceConfig);
+        List<String> sentHeaderNames = new ArrayList<>();
         headers.forEach((key, value) -> {
             if (StringUtils.hasText(key) && value != null) {
                 request.setHeader(key, String.valueOf(value));
+                sentHeaderNames.add(key);
             }
         });
+        boolean hasOpmSig = sentHeaderNames.stream().anyMatch("signature"::equalsIgnoreCase);
 
+        int requestBodyBytes = 0;
+        String reqContentType = "-";
         Object bodyTemplate = resource.get("bodyTemplate");
         if (!("GET".equals(method) || "HEAD".equals(method) || "DELETE".equals(method))) {
             boolean structuredBody = bodyTemplate instanceof Map<?, ?> || bodyTemplate instanceof List<?>;
@@ -1164,10 +1511,22 @@ public class ApiHttpEngine {
             } catch (JsonProcessingException ex) {
                 throw new ApiHttpException("API_RUNTIME_REQUEST_BODY", "API 请求体无法序列化为 JSON", null, 0);
             }
+            requestBodyBytes = body.length;
             ContentType defaultContentType = structuredBody ? ContentType.APPLICATION_JSON : ContentType.APPLICATION_OCTET_STREAM;
-            request.setEntity(new ByteArrayEntity(body, requestContentType(headers, defaultContentType)));
+            ContentType effectiveContentType = requestContentType(headers, defaultContentType);
+            reqContentType = ApiDiagnosticLogSupport.sanitizeHeaderValue(effectiveContentType.toString());
+            request.setEntity(new ByteArrayEntity(body, effectiveContentType));
         }
-        return new AuthenticatedRequest(request, jwt);
+        return new AuthenticatedRequest(
+            request,
+            resolvedToken == null ? null : resolvedToken.token(),
+            List.copyOf(sentHeaderNames),
+            reqContentType,
+            requestBodyBytes,
+            hasOpmSig,
+            authProvider,
+            resolvedToken == null ? "NONE" : resolvedToken.source()
+        );
     }
 
     private ContentType requestContentType(Map<String, Object> headers, ContentType defaultContentType) {
@@ -1267,7 +1626,7 @@ public class ApiHttpEngine {
         }
     }
 
-    private CachedToken applyAuth(Map<String, Object> headers, Map<String, Object> sourceConfig) {
+    private ResolvedToken applyAuth(Map<String, Object> headers, Map<String, Object> sourceConfig) {
         Map<String, Object> auth = normalizedAuth(sourceConfig);
         String provider = firstText(auth, "provider");
         if (!StringUtils.hasText(provider) || "none".equalsIgnoreCase(provider)) {
@@ -1299,20 +1658,21 @@ public class ApiHttpEngine {
             String encoded = Base64.getEncoder().encodeToString((username + ":" + password).getBytes(StandardCharsets.UTF_8));
             headers.put("Authorization", "Basic " + encoded);
         } else if ("jwtLogin".equalsIgnoreCase(provider)) {
-            CachedToken token = resolveJwtToken(sourceConfig, auth, secrets);
+            ResolvedToken resolved = resolveJwtToken(sourceConfig, auth, secrets);
             if ("header".equalsIgnoreCase(firstText(auth, "tokenPlacement"))) {
                 String headerName = firstText(auth, "tokenHeaderName");
                 if (!StringUtils.hasText(headerName)) {
                     throw new ApiHttpException("API_RUNTIME_AUTH", "JWT token header 名称缺失", null, 0);
                 }
-                headers.put(headerName, token.token());
+                headers.put(headerName, resolved.token().token());
             } else {
-                headers.put("Authorization", "Bearer " + token.token());
+                headers.put("Authorization", "Bearer " + resolved.token().token());
             }
-            return token;
+            return resolved;
         } else if ("oauth2ClientCredentials".equalsIgnoreCase(provider)) {
-            CachedToken token = resolveOAuth2Token(sourceConfig, auth, secrets);
-            headers.put("Authorization", "Bearer " + token.token());
+            ResolvedToken resolved = resolveOAuth2Token(sourceConfig, auth, secrets);
+            headers.put("Authorization", "Bearer " + resolved.token().token());
+            return resolved;
         }
         return null;
     }
@@ -1336,7 +1696,7 @@ public class ApiHttpEngine {
         return auth;
     }
 
-    private CachedToken resolveJwtToken(Map<String, Object> sourceConfig, Map<String, Object> auth, Map<String, Object> secrets) {
+    private ResolvedToken resolveJwtToken(Map<String, Object> sourceConfig, Map<String, Object> auth, Map<String, Object> secrets) {
         String loginUrl = firstText(auth, "loginUrl");
         String tokenPath = firstText(auth, "tokenPath");
         if (!StringUtils.hasText(loginUrl) || !StringUtils.hasText(tokenPath)) {
@@ -1346,15 +1706,18 @@ public class ApiHttpEngine {
         CachedToken cached = jwtTokenCache.get(cacheKey);
         Instant now = Instant.now();
         if (cached != null && cached.expiresAt().isAfter(now.plus(JWT_REFRESH_SKEW))) {
-            return cached;
+            return new ResolvedToken(cached, "CACHE");
         }
-        return jwtTokenCache.compute(cacheKey, (key, current) -> {
+        boolean[] loggedIn = new boolean[1];
+        CachedToken resolved = jwtTokenCache.compute(cacheKey, (key, current) -> {
             Instant refreshTime = Instant.now();
             if (current != null && current.expiresAt().isAfter(refreshTime.plus(JWT_REFRESH_SKEW))) {
                 return current;
             }
+            loggedIn[0] = true;
             return loginForJwtToken(sourceConfig, auth, secrets, refreshTime);
         });
+        return new ResolvedToken(resolved, loggedIn[0] ? "LOGIN" : "CACHE");
     }
 
     private boolean isJwtLogin(Map<String, Object> sourceConfig) {
@@ -1384,7 +1747,7 @@ public class ApiHttpEngine {
         }
     }
 
-    private CachedToken resolveOAuth2Token(Map<String, Object> sourceConfig, Map<String, Object> auth, Map<String, Object> secrets) {
+    private ResolvedToken resolveOAuth2Token(Map<String, Object> sourceConfig, Map<String, Object> auth, Map<String, Object> secrets) {
         String tokenUrl = firstText(auth, "tokenUrl");
         String clientId = firstText(auth, "clientId");
         String clientSecret = resolveSecret(secrets, firstText(auth, "clientSecretRef"), "clientSecret");
@@ -1395,11 +1758,11 @@ public class ApiHttpEngine {
         CachedToken cached = oauth2TokenCache.get(cacheKey);
         Instant now = Instant.now();
         if (cached != null && cached.expiresAt().isAfter(now.plus(JWT_REFRESH_SKEW))) {
-            return cached;
+            return new ResolvedToken(cached, "CACHE");
         }
         CachedToken refreshed = requestOAuth2Token(sourceConfig, auth, clientSecret, now);
         oauth2TokenCache.put(cacheKey, refreshed);
-        return refreshed;
+        return new ResolvedToken(refreshed, "LOGIN");
     }
 
     private CachedToken requestOAuth2Token(
@@ -1418,6 +1781,9 @@ public class ApiHttpEngine {
         }
         String body = formEncoded(form);
         URI uri = buildAuthUri(sourceConfig, firstText(auth, "tokenUrl"));
+        String safeEndpoint = ApiDiagnosticLogSupport.safeEndpoint(uri);
+        String queryKeys = ApiDiagnosticLogSupport.safeQueryKeys(uri);
+        long startNanos = System.nanoTime();
         try {
             PinnedHttpResponse response = executeRawPinned(
                 uri,
@@ -1430,8 +1796,26 @@ public class ApiHttpEngine {
                 apiProperties.maxResponseBytesAsInt(),
                 1
             );
+            long elapsedMs = elapsedMillis(startNanos);
             byte[] bodyBytes = response.body();
+            String serverHeader = ApiDiagnosticLogSupport.firstHeader(response.headers(), "Server");
+            String contentType = ApiDiagnosticLogSupport.firstHeader(response.headers(), "Content-Type");
+            String traceId = ApiDiagnosticLogSupport.extractTraceId(response.headers());
+            String respDate = ApiDiagnosticLogSupport.extractHttpDate(response.headers());
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                LOG.warn(
+                    "event=api_oauth2_token_http_error endpoint={} query_keys={} status={} elapsed_ms={} server={} content_type={} trace_id={} resp_date=\"{}\" resp_bytes={} response_summary={}",
+                    safeEndpoint,
+                    queryKeys,
+                    response.statusCode(),
+                    elapsedMs,
+                    serverHeader,
+                    contentType,
+                    traceId,
+                    respDate,
+                    bodyBytes == null ? 0 : bodyBytes.length,
+                    summarizeRawResponse(bodyBytes, contentType)
+                );
                 throw new ApiHttpException(
                     "API_RUNTIME_AUTH",
                     "OAuth2 token endpoint 失败: HTTP " + response.statusCode(),
@@ -1439,16 +1823,65 @@ public class ApiHttpEngine {
                     1
                 );
             }
-            JsonNode json = OBJECT_MAPPER.readTree(bodyBytes);
+            JsonNode json;
+            try {
+                json = OBJECT_MAPPER.readTree(bodyBytes);
+            } catch (JsonProcessingException ex) {
+                LOG.warn(
+                    "event=api_oauth2_token_parse_error endpoint={} query_keys={} status={} elapsed_ms={} server={} content_type={} trace_id={} resp_bytes={} error_type={} body_summary={}",
+                    safeEndpoint,
+                    queryKeys,
+                    response.statusCode(),
+                    elapsedMs,
+                    serverHeader,
+                    contentType,
+                    traceId,
+                    bodyBytes == null ? 0 : bodyBytes.length,
+                    ApiDiagnosticLogSupport.exceptionTypeSummary(ex),
+                    ApiDiagnosticLogSupport.nonJsonBodySummary(bodyBytes, contentType)
+                );
+                throw new ApiHttpException("API_RUNTIME_AUTH", "OAuth2 token endpoint 调用失败", null, 1, ex);
+            }
             String token = text(json.path("access_token").asText(null));
             if (!StringUtils.hasText(token)) {
+                LOG.warn(
+                    "event=api_oauth2_token_missing_token endpoint={} query_keys={} status={} elapsed_ms={} server={} content_type={} trace_id={} resp_date=\"{}\" envelope={}",
+                    safeEndpoint,
+                    queryKeys,
+                    response.statusCode(),
+                    elapsedMs,
+                    serverHeader,
+                    contentType,
+                    traceId,
+                    respDate,
+                    ApiDiagnosticLogSupport.safeEnvelopeSummary(json)
+                );
                 throw new ApiHttpException("API_RUNTIME_AUTH", "OAuth2 响应未包含 access_token", response.statusCode(), 1);
             }
             Instant expiresAt = resolveTokenExpiresAt(json, "$.expires_in", token, now);
+            LOG.info(
+                "event=api_oauth2_token_ok endpoint={} query_keys={} status={} elapsed_ms={} token_len={} ttl_sec={} server={} content_type={} trace_id={}",
+                safeEndpoint,
+                queryKeys,
+                response.statusCode(),
+                elapsedMs,
+                token.length(),
+                Math.max(0L, Duration.between(now, expiresAt).toSeconds()),
+                serverHeader,
+                contentType,
+                traceId
+            );
             return new CachedToken(token, expiresAt);
         } catch (ApiHttpException ex) {
             throw ex;
         } catch (IOException ex) {
+            LOG.warn(
+                "event=api_oauth2_token_io_error endpoint={} query_keys={} elapsed_ms={} error_type={}",
+                safeEndpoint,
+                queryKeys,
+                elapsedMillis(startNanos),
+                ApiDiagnosticLogSupport.exceptionTypeSummary(ex)
+            );
             throw new ApiHttpException("API_RUNTIME_AUTH", "OAuth2 token endpoint 调用失败", null, 1, ex);
         }
     }
@@ -1473,11 +1906,17 @@ public class ApiHttpEngine {
         String loginMethod = Optional.ofNullable(firstText(auth, "loginMethod")).orElse("POST").trim().toUpperCase(Locale.ROOT);
         String body = renderSecretTemplate(firstText(auth, "loginBodyTemplate"), secrets);
         URI uri = jwtLoginUri(sourceConfig, loginUrl, secrets);
+        String safeEndpoint = ApiDiagnosticLogSupport.safeEndpoint(uri);
+        String queryKeys = ApiDiagnosticLogSupport.safeQueryKeys(uri);
+        String tokenPath = firstText(auth, "tokenPath");
+        String expiresInPath = firstText(auth, "expiresInPath");
+        String loginContentType = jwtLoginContentType(auth);
+        long startNanos = System.nanoTime();
         try {
             PinnedHttpResponse response = executeRawPinned(
                 uri,
                 loginMethod,
-                Map.of("Content-Type", jwtLoginContentType(auth)),
+                Map.of("Content-Type", loginContentType),
                 body,
                 safeMap(sourceConfig.get("requestPolicy")),
                 safeMap(sourceConfig.get("tls")),
@@ -1485,22 +1924,118 @@ public class ApiHttpEngine {
                 apiProperties.maxResponseBytesAsInt(),
                 1
             );
+            long elapsedMs = elapsedMillis(startNanos);
             byte[] bodyBytes = response.body();
+            String serverHeader = ApiDiagnosticLogSupport.firstHeader(response.headers(), "Server");
+            String contentType = ApiDiagnosticLogSupport.firstHeader(response.headers(), "Content-Type");
+            String traceId = ApiDiagnosticLogSupport.extractTraceId(response.headers());
+            String respDate = ApiDiagnosticLogSupport.extractHttpDate(response.headers());
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
+                LOG.warn(
+                    "event=api_jwt_login_http_error method={} endpoint={} query_keys={} req_content_type={} status={} elapsed_ms={} server={} content_type={} trace_id={} resp_date=\"{}\" resp_bytes={} response_summary={}",
+                    loginMethod,
+                    safeEndpoint,
+                    queryKeys,
+                    loginContentType,
+                    response.statusCode(),
+                    elapsedMs,
+                    serverHeader,
+                    contentType,
+                    traceId,
+                    respDate,
+                    bodyBytes == null ? 0 : bodyBytes.length,
+                    summarizeRawResponse(bodyBytes, contentType)
+                );
                 throw new ApiHttpException("API_RUNTIME_AUTH", "JWT 登录失败: HTTP " + response.statusCode(), response.statusCode(), 1);
             }
-            JsonNode json = OBJECT_MAPPER.readTree(bodyBytes);
-            String token = text(jsonAt(json, firstText(auth, "tokenPath")).asText(null));
+            JsonNode json;
+            try {
+                json = OBJECT_MAPPER.readTree(bodyBytes);
+            } catch (JsonProcessingException ex) {
+                LOG.warn(
+                    "event=api_jwt_login_parse_error method={} endpoint={} query_keys={} status={} elapsed_ms={} server={} content_type={} trace_id={} resp_bytes={} error_type={} body_summary={}",
+                    loginMethod,
+                    safeEndpoint,
+                    queryKeys,
+                    response.statusCode(),
+                    elapsedMs,
+                    serverHeader,
+                    contentType,
+                    traceId,
+                    bodyBytes == null ? 0 : bodyBytes.length,
+                    ApiDiagnosticLogSupport.exceptionTypeSummary(ex),
+                    ApiDiagnosticLogSupport.nonJsonBodySummary(bodyBytes, contentType)
+                );
+                throw new ApiHttpException("API_RUNTIME_AUTH", "JWT 登录调用失败", null, 1);
+            }
+            String token = text(jsonAt(json, tokenPath).asText(null));
             if (!StringUtils.hasText(token)) {
+                LOG.warn(
+                    "event=api_jwt_login_missing_token method={} endpoint={} query_keys={} status={} elapsed_ms={} token_path={} server={} content_type={} trace_id={} resp_date=\"{}\" envelope={}",
+                    loginMethod,
+                    safeEndpoint,
+                    queryKeys,
+                    response.statusCode(),
+                    elapsedMs,
+                    tokenPath,
+                    serverHeader,
+                    contentType,
+                    traceId,
+                    respDate,
+                    ApiDiagnosticLogSupport.safeEnvelopeSummary(json)
+                );
                 throw new ApiHttpException("API_RUNTIME_AUTH", "JWT 登录响应未包含 token", response.statusCode(), 1);
             }
-            Instant expiresAt = resolveTokenExpiresAt(json, firstText(auth, "expiresInPath"), token, now);
+            JsonNode expiresInNode = StringUtils.hasText(expiresInPath) ? jsonAt(json, expiresInPath) : MissingNode.getInstance();
+            Instant expiresAt = resolveTokenExpiresAt(json, expiresInPath, token, now);
+            LOG.info(
+                "event=api_jwt_login_ok method={} endpoint={} query_keys={} status={} elapsed_ms={} token_len={} expires_in_path={} expires_in_type={} expires_in_raw={} ttl_sec={} server={} content_type={} trace_id={} envelope={}",
+                loginMethod,
+                safeEndpoint,
+                queryKeys,
+                response.statusCode(),
+                elapsedMs,
+                token.length(),
+                StringUtils.hasText(expiresInPath) ? expiresInPath : "-",
+                ApiDiagnosticLogSupport.jsonTypeLabel(expiresInNode),
+                ApiDiagnosticLogSupport.safeScalarPreview(expiresInNode),
+                Math.max(0L, Duration.between(now, expiresAt).toSeconds()),
+                serverHeader,
+                contentType,
+                traceId,
+                ApiDiagnosticLogSupport.safeEnvelopeSummary(json)
+            );
             return new CachedToken(token, expiresAt);
         } catch (ApiHttpException ex) {
             throw ex;
         } catch (IOException ex) {
             // The response or failing request can include the access token or expanded login URL.
+            // Log ONLY exception class names (never ex.getMessage() or expanded URL).
+            LOG.warn(
+                "event=api_jwt_login_io_error method={} endpoint={} query_keys={} elapsed_ms={} error_type={}",
+                loginMethod,
+                safeEndpoint,
+                queryKeys,
+                elapsedMillis(startNanos),
+                ApiDiagnosticLogSupport.exceptionTypeSummary(ex)
+            );
             throw new ApiHttpException("API_RUNTIME_AUTH", "JWT 登录调用失败", null, 1);
+        }
+    }
+
+    private static long elapsedMillis(long startNanos) {
+        return Math.max(0L, (System.nanoTime() - startNanos) / 1_000_000L);
+    }
+
+    private static String summarizeRawResponse(byte[] body, String contentType) {
+        if (body == null || body.length == 0) {
+            return ApiDiagnosticLogSupport.nonJsonBodySummary(body, contentType);
+        }
+        try {
+            JsonNode parsed = OBJECT_MAPPER.readTree(body);
+            return ApiDiagnosticLogSupport.safeEnvelopeSummary(parsed);
+        } catch (IOException ignored) {
+            return ApiDiagnosticLogSupport.nonJsonBodySummary(body, contentType);
         }
     }
 
@@ -1702,6 +2237,12 @@ public class ApiHttpEngine {
             while ((read = in.read(buffer)) != -1) {
                 total += read;
                 if (total > maxResponseBytes) {
+                    LOG.warn(
+                        "event=api_response_too_large mode=buffered attempt={} bytes={} limit_bytes={} error_code=API_RUNTIME_RESPONSE_TOO_LARGE",
+                        attempts,
+                        total,
+                        maxResponseBytes
+                    );
                     throw new ApiHttpException(
                         "API_RUNTIME_RESPONSE_TOO_LARGE",
                         "API 响应超过最大字节限制: " + maxResponseBytes,
@@ -1843,15 +2384,25 @@ public class ApiHttpEngine {
 
     private void validateUri(URI uri, Map<String, Object> requestPolicy) {
         if (uri == null || !StringUtils.hasText(uri.getScheme()) || !StringUtils.hasText(uri.getHost())) {
+            LOG.warn("event=api_url_blocked endpoint=- error_code=API_RUNTIME_BLOCKED_URL reason=invalid_uri");
             throw new ApiHttpException("API_RUNTIME_BLOCKED_URL", "API URL 无效", null, 0);
         }
         Map<String, Object> policy = safeMap(requestPolicy);
         String scheme = uri.getScheme().toLowerCase(Locale.ROOT);
         if (!"http".equals(scheme) && !"https".equals(scheme)) {
+            LOG.warn(
+                "event=api_url_blocked endpoint={} error_code=API_RUNTIME_BLOCKED_URL reason=disallowed_scheme scheme={}",
+                ApiDiagnosticLogSupport.safeEndpoint(uri),
+                scheme
+            );
             throw new ApiHttpException("API_RUNTIME_BLOCKED_URL", "API URL 仅允许 http/https", null, 0);
         }
         boolean allowHttp = bool(policy.get("allowHttp"), apiProperties.isAllowHttp());
         if ("http".equals(scheme) && !allowHttp) {
+            LOG.warn(
+                "event=api_url_blocked endpoint={} error_code=API_RUNTIME_BLOCKED_URL reason=http_disabled",
+                ApiDiagnosticLogSupport.safeEndpoint(uri)
+            );
             throw new ApiHttpException("API_RUNTIME_BLOCKED_URL", "API 明文 HTTP 默认禁止，请配置 allow-http", null, 0);
         }
         List<String> allowedHosts = allowedHosts(policy.get("allowedHosts"));
@@ -1859,6 +2410,11 @@ public class ApiHttpEngine {
             allowedHosts = apiProperties.getAllowedHosts();
         }
         if (!allowedHosts.isEmpty() && !hostAllowed(uri.getHost(), allowedHosts)) {
+            LOG.warn(
+                "event=api_url_blocked endpoint={} error_code=API_RUNTIME_BLOCKED_URL reason=host_not_allowed host={}",
+                ApiDiagnosticLogSupport.safeEndpoint(uri),
+                uri.getHost()
+            );
             throw new ApiHttpException("API_RUNTIME_BLOCKED_URL", "API host 不在允许列表: " + uri.getHost(), null, 0);
         }
     }
@@ -1872,11 +2428,18 @@ public class ApiHttpEngine {
     }
 
     private ResolvedTarget resolveTarget(String host, URI uri, Map<String, Object> sourceConfig) {
+        String safeEndpoint = ApiDiagnosticLogSupport.safeEndpoint(uri);
         if (!StringUtils.hasText(host)) {
+            LOG.warn("event=api_target_resolve_failed host=- endpoint={} error_code=API_RUNTIME_BLOCKED_URL reason=empty_host", safeEndpoint);
             throw new ApiHttpException("API_RUNTIME_BLOCKED_URL", "API host 无效", null, 0);
         }
         if (sourceConfig.get(PINNED_PRIVATE_ORIGIN) instanceof ResolvedTarget pinned) {
             if (!sameOrigin(firstText(sourceConfig, "baseUrl"), uri)) {
+                LOG.warn(
+                    "event=api_target_resolve_failed host={} endpoint={} error_code=API_RUNTIME_BLOCKED_URL reason=private_cross_origin",
+                    host,
+                    safeEndpoint
+                );
                 throw new ApiHttpException("API_RUNTIME_BLOCKED_URL", "私网请求必须与托管连接的基础地址同源", null, 0);
             }
             return pinned;
@@ -1885,9 +2448,16 @@ public class ApiHttpEngine {
         try {
             addresses = hostAddressResolver.resolve(host);
         } catch (IOException ex) {
+            LOG.warn(
+                "event=api_target_resolve_failed host={} endpoint={} error_code=API_RUNTIME_BLOCKED_URL reason=dns_failed error_type={}",
+                host,
+                safeEndpoint,
+                ApiDiagnosticLogSupport.exceptionTypeSummary(ex)
+            );
             throw new ApiHttpException("API_RUNTIME_BLOCKED_URL", "API host DNS 解析失败", null, 0, ex);
         }
         if (addresses == null || addresses.length == 0) {
+            LOG.warn("event=api_target_resolve_failed host={} endpoint={} error_code=API_RUNTIME_BLOCKED_URL reason=dns_empty", host, safeEndpoint);
             throw new ApiHttpException("API_RUNTIME_BLOCKED_URL", "API host DNS 未返回地址", null, 0);
         }
         if (!allowNonGlobalTargetsForTests) {
@@ -1896,13 +2466,28 @@ public class ApiHttpEngine {
                 && StringUtils.hasText(firstText(sourceConfig, "sourceDataSourceId"));
             if (uri != null && (isApprovedPrivateTarget(uri) || managedPrivate)) {
                 if (!allPrivate || !sameOrigin(firstText(sourceConfig, "baseUrl"), uri)) {
+                    LOG.warn(
+                        "event=api_target_resolve_failed host={} endpoint={} error_code=API_RUNTIME_BLOCKED_URL reason=private_origin_or_mixed_ip",
+                        host,
+                        safeEndpoint
+                    );
                     throw new ApiHttpException("API_RUNTIME_BLOCKED_URL", "私网目标必须与连接同源且只解析到可用内网地址", null, 0);
                 }
                 if ("http".equalsIgnoreCase(uri.getScheme())
                     && !bool(safeMap(sourceConfig.get("requestPolicy")).get("allowHttp"), false)) {
+                    LOG.warn(
+                        "event=api_target_resolve_failed host={} endpoint={} error_code=API_RUNTIME_BLOCKED_URL reason=private_http_not_enabled",
+                        host,
+                        safeEndpoint
+                    );
                     throw new ApiHttpException("API_RUNTIME_BLOCKED_URL", "私网明文 HTTP 必须在托管连接中启用", null, 0);
                 }
             } else if (!Arrays.stream(addresses).allMatch(this::isGlobalUnicast)) {
+                LOG.warn(
+                    "event=api_target_resolve_failed host={} endpoint={} error_code=API_RUNTIME_BLOCKED_URL reason=unapproved_non_global_ip",
+                    host,
+                    safeEndpoint
+                );
                 throw new ApiHttpException("API_RUNTIME_BLOCKED_URL", "API host 解析到未经批准的非公网地址", null, 0);
             }
         }
@@ -2194,7 +2779,18 @@ public class ApiHttpEngine {
         }
     }
 
-    private record AuthenticatedRequest(HttpUriRequestBase request, CachedToken jwt) {}
+    private record AuthenticatedRequest(
+        HttpUriRequestBase request,
+        CachedToken jwt,
+        List<String> sentHeaderNames,
+        String reqContentType,
+        int requestBodyBytes,
+        boolean hasOpmSig,
+        String authProvider,
+        String tokenSource
+    ) {}
+
+    private record ResolvedToken(CachedToken token, String source) {}
 
     private record CachedToken(String token, Instant expiresAt) {}
 

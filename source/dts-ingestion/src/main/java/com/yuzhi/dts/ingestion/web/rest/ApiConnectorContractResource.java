@@ -21,6 +21,8 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -37,6 +39,7 @@ import org.springframework.util.StringUtils;
 @RequestMapping("/api/ingestion/api")
 public class ApiConnectorContractResource {
 
+    private static final Logger LOG = LoggerFactory.getLogger(ApiConnectorContractResource.class);
     private static final String INFRA_MAINTAINER_EXPRESSION =
         "hasAnyAuthority(T(com.yuzhi.dts.ingestion.security.AuthoritiesConstants).INFRA_MAINTAINERS)";
     private static final long CONNECTION_TEST_TIMEOUT_MILLIS = 5_000L;
@@ -121,18 +124,58 @@ public class ApiConnectorContractResource {
         validateManagedConnectionTestRequest(request);
         Map<String, Object> requested = sanitizeProbeResource(request.resource());
         Instant startedAt = Instant.now();
+        String loggedMethod = "-";
+        String loggedPath = "-";
         try {
             Map<String, Object> sourceConfig = connectionTestSourceConfig(request);
             Map<String, Object> probeResource = probeResource(sourceConfig, requested);
+            loggedMethod = String.valueOf(probeResource.getOrDefault("method", "GET"));
+            loggedPath = stripQuery(text(probeResource.get("path")));
+            String authProvider = text(safeMap(sourceConfig.get("auth")).get("provider"));
+            if (!StringUtils.hasText(authProvider)) {
+                authProvider = text(sourceConfig.get("authProvider"));
+            }
+            LOG.info(
+                "event=api_connection_test_start data_source_id={} auth={} method={} path={} has_response_policy={} write_mode={}",
+                request.dataSourceId(),
+                StringUtils.hasText(authProvider) ? authProvider : "none",
+                loggedMethod,
+                loggedPath,
+                probeResource.containsKey("responsePolicy"),
+                safeMap(probeResource.get("landing")).getOrDefault("writeMode", "append_dedup")
+            );
             ExecutionPlan plan = buildConnectionTestPlan(sourceConfig, probeResource);
             List<ApiHttpEngine.ApiHttpResult> results = apiHttpEngine.execute(plan);
-            return ResponseEntity.ok(successResponse(results, probeResource, startedAt));
+            Map<String, Object> body = successResponse(results, probeResource, startedAt);
+            LOG.info(
+                "event=api_connection_test_ok data_source_id={} method={} path={} connected={} http_status={} preview_status={} sample_count={} elapsed_ms={}",
+                request.dataSourceId(),
+                loggedMethod,
+                loggedPath,
+                body.get("connected"),
+                body.get("httpStatus"),
+                body.get("previewStatus"),
+                body.get("sampleCount"),
+                body.get("elapsedMs")
+            );
+            return ResponseEntity.ok(body);
+        } catch (ResponseStatusException ex) {
+            LOG.warn(
+                "event=api_connection_test_rejected data_source_id={} method={} path={} http_status={} reason={}",
+                request.dataSourceId(),
+                loggedMethod,
+                loggedPath,
+                ex.getStatusCode().value(),
+                ex.getReason()
+            );
+            throw ex;
         } catch (ApiHttpException ex) {
             if ("API_RUNTIME_RESPONSE_TOO_LARGE".equals(ex.getCode())) {
                 Map<String, Object> response = baseResponse(startedAt);
                 response.put("previewStatus", "response_limit");
                 response.put("errorCode", ex.getCode());
                 response.put("message", "接口已返回响应，超过预览容量，未验证完整样本或鉴权结果。");
+                logConnectionTestFailure(request.dataSourceId(), loggedMethod, loggedPath, response);
                 return ResponseEntity.ok(response);
             }
             if ("API_RUNTIME_NETWORK".equals(ex.getCode()) && ex.getCause() instanceof SocketTimeoutException) {
@@ -140,6 +183,7 @@ public class ApiConnectorContractResource {
                 response.put("previewStatus", "timeout");
                 response.put("errorCode", ex.getCode());
                 response.put("message", "连接或读取响应在 5 秒内未完成，本次未取得样本。");
+                logConnectionTestFailure(request.dataSourceId(), loggedMethod, loggedPath, response);
                 return ResponseEntity.ok(response);
             }
             Integer status = ex.getStatusCode();
@@ -151,14 +195,49 @@ public class ApiConnectorContractResource {
                 response.put("previewStatus", "invalid_sample");
                 response.put("errorCode", ex.getCode());
                 response.put("message", ex.getMessage());
+                logConnectionTestFailure(request.dataSourceId(), loggedMethod, loggedPath, response);
                 return ResponseEntity.ok(response);
             }
-            return ResponseEntity.ok(failureResponse(ex.getCode(), ex.getMessage(), ex.getStatusCode(), startedAt));
+            Map<String, Object> response = failureResponse(ex.getCode(), ex.getMessage(), ex.getStatusCode(), startedAt);
+            logConnectionTestFailure(request.dataSourceId(), loggedMethod, loggedPath, response);
+            return ResponseEntity.ok(response);
         } catch (IllegalArgumentException ex) {
+            LOG.warn(
+                "event=api_connection_test_bad_request data_source_id={} method={} path={} message={}",
+                request.dataSourceId(),
+                loggedMethod,
+                loggedPath,
+                ex.getMessage()
+            );
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage(), ex);
         } catch (IllegalStateException | RestClientException ex) {
-            return ResponseEntity.ok(failureResponse(null, ex.getMessage(), null, startedAt));
+            Map<String, Object> response = failureResponse(null, ex.getMessage(), null, startedAt);
+            logConnectionTestFailure(request.dataSourceId(), loggedMethod, loggedPath, response);
+            return ResponseEntity.ok(response);
         }
+    }
+
+    private void logConnectionTestFailure(UUID dataSourceId, String method, String path, Map<String, Object> response) {
+        LOG.warn(
+            "event=api_connection_test_failed data_source_id={} method={} path={} connected={} http_status={} preview_status={} error_code={} elapsed_ms={} message={}",
+            dataSourceId,
+            method,
+            path,
+            response.get("connected"),
+            response.get("httpStatus"),
+            response.get("previewStatus"),
+            response.get("errorCode"),
+            response.get("elapsedMs"),
+            response.get("message")
+        );
+    }
+
+    private String stripQuery(String path) {
+        if (!StringUtils.hasText(path)) {
+            return "-";
+        }
+        int q = path.indexOf('?');
+        return q >= 0 ? path.substring(0, q) : path;
     }
 
     private ExecutionPlan buildConnectionTestPlan(
