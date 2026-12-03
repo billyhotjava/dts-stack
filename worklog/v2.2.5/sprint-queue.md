@@ -1,8 +1,8 @@
 # v2.2.5 Sprint 队列
 
-| Sprint | 目标 | Feature | 当前四阶段状态（基线 `origin/v2.2.5 @ 9bb2c8bf4`） |
+| Sprint | 目标 | Feature | 当前四阶段状态（基线 `origin/v2.2.5 @ 066c2e8b9`） |
 |---|---|---|---|
-| [Sprint 113](sprint-113-202612-protocol-gap-delivery/README.md) | 技术协议补齐及核心能力收口，承接原 Sprint 113、114、115 | F1 协议差距与交付、F2 模型工作台、F3 大屏权限、F4 数据集成与用友 ERP、F5 部门编码、F6 独立主数据 | **阶段 1 主体完成，有未闭合项；25.38 补丁已部署（镜像来自三个提交）；整套正式包与 G4 未完成**：未闭合项 R3-01～R3-09 见 [三轮复核](sprint-113-202612-protocol-gap-delivery/review/20261204-v3-architecture-gap-review-9bb2c8bf4.md)；G3 须按同一 SHA 构建整套正式包；G4 待真机页面验收、外部系统与四库联调、500 QPS 实机压测、甲方书面确认与安全测评 |
+| [Sprint 113](sprint-113-202612-protocol-gap-delivery/README.md) | 技术协议补齐及核心能力收口，承接原 Sprint 113、114、115 | F1 协议差距与交付、F2 模型工作台、F3 大屏权限、F4 数据集成与用友 ERP、F5 部门编码、F6 独立主数据 | **阶段 1 主体完成，有未闭合项；25.38 已按 `066c2e8b9` 部署全部 7 个应用镜像；安装介质与 G4 未完成**：未闭合项 R3-01～R3-09 见 [三轮复核](sprint-113-202612-protocol-gap-delivery/review/20261204-v3-architecture-gap-review-9bb2c8bf4.md)；G3 剩余整套安装介质与双套光盘；G4 待真机页面验收、外部系统与四库联调、500 QPS 实机压测、甲方书面确认与安全测评 |
 
 详细范围与原编号见 [Sprint 113](sprint-113-202612-protocol-gap-delivery/README.md)；当前全量基线对账与待执行清单见 [剩余工作](sprint-113-202612-protocol-gap-delivery/remaining-work.md)；全套 16 份正式交付文档索引见 [docs/delivery-v2.2.5/README.md](../../docs/delivery-v2.2.5/README.md)；历史审计存档见 [二轮复核报告（`4f6238c41`）](sprint-113-202612-protocol-gap-delivery/review/20261202-v2-gap-review-4f6238c41.md) 与 [一轮复核快照（`a3f9ebb94`）](sprint-113-202612-protocol-gap-delivery/review/20261202-feature-and-protocol-review.md)。
 
