@@ -1182,7 +1182,7 @@ export default function DataFillingPage() {
 													下载模板
 												</Button>
 												<Upload
-													accept=".xlsx,.csv"
+													accept=".xlsx,.xls,.csv"
 													showUploadList={false}
 													disabled={!gridEditable || gridBusy}
 													beforeUpload={(file) => {

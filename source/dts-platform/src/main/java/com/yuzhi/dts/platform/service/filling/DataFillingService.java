@@ -44,6 +44,8 @@ import org.apache.poi.ss.usermodel.DataFormatter;
 import org.apache.poi.ss.usermodel.DateUtil;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.ss.usermodel.Workbook;
+import org.apache.poi.ss.usermodel.WorkbookFactory;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -771,14 +773,11 @@ public class DataFillingService {
     }
 
     private static boolean isCsvImport(byte[] content, String filename, String contentType) {
-        boolean hasZipMagic = hasZipMagicBytes(content);
         String lowerName = filename != null ? filename.trim().toLowerCase(Locale.ROOT) : "";
         String lowerType = contentType != null ? contentType.trim().toLowerCase(Locale.ROOT) : "";
 
-        if (lowerName.endsWith(".xls")) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "暂不支持旧版 .xls 格式，请上传 .xlsx 或 .csv 文件");
-        }
-        if (hasZipMagic) {
+        // .xlsx is a zip container, legacy .xls an OLE2 compound document; both parse as Excel.
+        if (hasZipMagicBytes(content) || hasOle2MagicBytes(content)) {
             return false;
         }
         if (lowerName.endsWith(".csv") || lowerType.contains("text/csv") || lowerType.contains("application/csv")) {
@@ -786,12 +785,25 @@ public class DataFillingService {
         }
         if (
             lowerName.endsWith(".xlsx") ||
+            lowerName.endsWith(".xls") ||
             lowerType.contains("spreadsheetml") ||
-            lowerType.contains("application/vnd.openxmlformats")
+            lowerType.contains("application/vnd.openxmlformats") ||
+            lowerType.contains("application/vnd.ms-excel")
         ) {
             return false;
         }
-        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "仅支持导入 .xlsx 或 .csv 文件");
+        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "仅支持导入 .xlsx、.xls 或 .csv 文件");
+    }
+
+    private static boolean hasOle2MagicBytes(byte[] content) {
+        return (
+            content != null &&
+            content.length >= 4 &&
+            (content[0] & 0xFF) == 0xD0 &&
+            (content[1] & 0xFF) == 0xCF &&
+            (content[2] & 0xFF) == 0x11 &&
+            (content[3] & 0xFF) == 0xE0
+        );
     }
 
     private static boolean hasZipMagicBytes(byte[] content) {
@@ -808,7 +820,7 @@ public class DataFillingService {
     private List<Map<String, Object>> parseExcelImportRows(byte[] content, Map<String, FieldSpec> byHeader) {
         List<Map<String, Object>> parsedRows = new ArrayList<>();
         DataFormatter formatter = new DataFormatter();
-        try (XSSFWorkbook wb = new XSSFWorkbook(new ByteArrayInputStream(content))) {
+        try (Workbook wb = WorkbookFactory.create(new ByteArrayInputStream(content))) {
             Sheet sheet = wb.getNumberOfSheets() > 0 ? wb.getSheetAt(0) : null;
             if (sheet == null || sheet.getPhysicalNumberOfRows() < 1) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Excel 文件为空");

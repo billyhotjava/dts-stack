@@ -639,7 +639,7 @@ export default function SemanticCardEditorPage() {
 		}
 	};
 
-	const exportSavedCard = async (format: "csv" | "xlsx" | "pdf") => {
+	const exportSavedCard = async (format: "csv" | "xlsx" | "docx" | "pdf") => {
 		if (isVirtualDatasetMode || !recordId) return;
 		setExportingFormat(format);
 		try {
@@ -982,6 +982,14 @@ export default function SemanticCardEditorPage() {
 													onClick={() => void exportSavedCard("xlsx")}
 												>
 													导出 Excel
+												</Button>
+												<Button
+													size="small"
+													loading={exportingFormat === "docx"}
+													disabled={exportingFormat !== null}
+													onClick={() => void exportSavedCard("docx")}
+												>
+													导出 Word
 												</Button>
 												<Button
 													size="small"

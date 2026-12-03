@@ -83,7 +83,7 @@ export default function CardDetailPage() {
 		}
 	};
 
-	const handleExportCard = async (format: "csv" | "xlsx" | "pdf") => {
+	const handleExportCard = async (format: "csv" | "xlsx" | "docx" | "pdf") => {
 		if (!id) return;
 		setExportingFormat(format);
 		setExportError(null);
@@ -240,6 +240,14 @@ export default function CardDetailPage() {
 									onClick={() => void handleExportCard("xlsx")}
 								>
 									导出 Excel
+								</Button>
+								<Button
+									size="small"
+									loading={exportingFormat === "docx"}
+									disabled={exportingFormat !== null}
+									onClick={() => void handleExportCard("docx")}
+								>
+									导出 Word
 								</Button>
 								<Button
 									size="small"

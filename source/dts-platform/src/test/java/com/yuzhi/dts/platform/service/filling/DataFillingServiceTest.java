@@ -31,6 +31,7 @@ import org.apache.poi.ss.usermodel.CellStyle;
 import org.apache.poi.ss.usermodel.CreationHelper;
 import org.apache.poi.ss.usermodel.Row;
 import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.hssf.usermodel.HSSFWorkbook;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
@@ -332,6 +333,45 @@ class DataFillingServiceTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    void importsLegacyXlsWorkbookDetectedByOle2MagicBytes() throws Exception {
+        when(submissionRepo.findFirstByTaskIdAndSubmitterLoginIgnoreCaseOrderByUpdatedAtDesc(task.getId(), "alice"))
+            .thenReturn(Optional.empty());
+
+        byte[] xlsBytes;
+        try (HSSFWorkbook wb = new HSSFWorkbook(); ByteArrayOutputStream out = new ByteArrayOutputStream()) {
+            Sheet sheet = wb.createSheet("填报");
+            Row header = sheet.createRow(0);
+            header.createCell(0).setCellValue("项目名称");
+            header.createCell(1).setCellValue("预算金额");
+            header.createCell(2).setCellValue("填报日期");
+            header.createCell(3).setCellValue("是否重点");
+            Row row1 = sheet.createRow(1);
+            row1.createCell(0).setCellValue("旧版模板");
+            row1.createCell(1).setCellValue(88);
+            Cell dateCell = row1.createCell(2);
+            dateCell.setCellValue(LocalDate.of(2026, 12, 4));
+            CellStyle dateStyle = wb.createCellStyle();
+            dateStyle.setDataFormat(wb.getCreationHelper().createDataFormat().getFormat("m/d/yy"));
+            dateCell.setCellStyle(dateStyle);
+            row1.createCell(3).setCellValue("否");
+            wb.write(out);
+            xlsBytes = out.toByteArray();
+        }
+
+        // No extension: the OLE2 signature alone must route the upload to the Excel parser.
+        MockMultipartFile file = new MockMultipartFile("file", "upload-blob", "application/octet-stream", xlsBytes);
+        Map<String, Object> result = service.importFile(task.getId(), file, "alice", "D01");
+
+        assertThat(result.get("saved")).isEqualTo(true);
+        assertThat(result.get("importedCount")).isEqualTo(1);
+        List<Map<String, Object>> rows = (List<Map<String, Object>>) result.get("rows");
+        assertThat(rows.get(0).get("project_name")).isEqualTo("旧版模板");
+        assertThat(rows.get(0).get("report_date")).isEqualTo("2026-12-04");
+        verify(submissionRepo).save(any(FillSubmission.class));
+    }
+
+    @Test
     void rejectsUnsupportedFileFormatUnclosedCsvQuotesAndEmptyUpload() {
         MockMultipartFile pdfFile = new MockMultipartFile(
             "file",
@@ -341,17 +381,17 @@ class DataFillingServiceTest {
         );
         assertThatThrownBy(() -> service.importFile(task.getId(), pdfFile, "alice", "D01"))
             .isInstanceOf(ResponseStatusException.class)
-            .hasMessageContaining(".xlsx 或 .csv");
+            .hasMessageContaining(".xlsx、.xls 或 .csv");
 
-        MockMultipartFile legacyXls = new MockMultipartFile(
+        MockMultipartFile truncatedXls = new MockMultipartFile(
             "file",
             "legacy.xls",
             "application/vnd.ms-excel",
             new byte[] { (byte) 0xD0, (byte) 0xCF, 0x11, (byte) 0xE0 }
         );
-        assertThatThrownBy(() -> service.importFile(task.getId(), legacyXls, "alice", "D01"))
+        assertThatThrownBy(() -> service.importFile(task.getId(), truncatedXls, "alice", "D01"))
             .isInstanceOf(ResponseStatusException.class)
-            .hasMessageContaining(".xls");
+            .hasMessageContaining("解析 Excel 失败");
 
         MockMultipartFile brokenCsv = new MockMultipartFile(
             "file",
