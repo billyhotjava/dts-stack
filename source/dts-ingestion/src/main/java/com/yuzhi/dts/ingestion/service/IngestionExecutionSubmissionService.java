@@ -9,13 +9,14 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.Optional;
+import java.util.function.Function;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 
-/** Persistent idempotency facade for browser-issued execution commands. */
+/** Persistent idempotency facade for execution commands. */
 @Service
 public class IngestionExecutionSubmissionService {
 
@@ -43,27 +44,47 @@ public class IngestionExecutionSubmissionService {
         return submitCommandInternal(taskId, idempotencyKey);
     }
 
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    public SubmissionResult submitBulkLoadCommand(
+        Long taskId, String idempotencyKey, IngestionTaskService.BulkLoadExpectation expectation
+    ) {
+        IngestionTaskService.BulkLoadExpectation.requireValid(expectation);
+        return submitCommandInternal(taskId, idempotencyKey, "bulk-load",
+            batchId -> taskService.executeCheckedBulkLoad(taskId, expectation, batchId), execution -> {
+                IngestionExecutionDTO existing = owned(taskId, execution);
+                taskService.requireMatchingBulkLoadExecution(execution, expectation);
+                return existing;
+            });
+    }
+
     private SubmissionResult submitCommandInternal(Long taskId, String idempotencyKey) {
+        return submitCommandInternal(taskId, idempotencyKey, "task",
+            batchId -> taskService.executeWithBatchId(taskId, batchId), execution -> owned(taskId, execution));
+    }
+
+    private SubmissionResult submitCommandInternal(Long taskId, String idempotencyKey, String operation,
+                                                     Function<String, IngestionExecutionDTO> submit,
+                                                     Function<IngestionExecution, IngestionExecutionDTO> replay) {
         if (taskId == null) {
             throw new IllegalArgumentException("Task id is required");
         }
-        String batchId = commandBatchId(taskId, idempotencyKey);
+        String batchId = commandBatchId(taskId, idempotencyKey, operation);
         Optional<IngestionExecution> existing = executionRepository.findByBatchIdWithTask(batchId);
         if (existing.isPresent()) {
-            return new SubmissionResult(owned(taskId, existing.orElseThrow()), true);
+            return new SubmissionResult(replay.apply(existing.orElseThrow()), true);
         }
         try {
-            return new SubmissionResult(taskService.executeWithBatchId(taskId, batchId), false);
+            return new SubmissionResult(submit.apply(batchId), false);
         } catch (DataIntegrityViolationException duplicate) {
             return executionRepository.findByBatchIdWithTask(batchId)
-                .map(execution -> new SubmissionResult(owned(taskId, execution), true))
+                .map(execution -> new SubmissionResult(replay.apply(execution), true))
                 .orElseThrow(() -> duplicate);
         } catch (IllegalStateException serializedConflict) {
             // Task-level concurrency is checked under a row lock. A duplicate
             // request can therefore observe the committed winner as "already
             // running" before reaching the unique index; return that winner.
             return executionRepository.findByBatchIdWithTask(batchId)
-                .map(execution -> new SubmissionResult(owned(taskId, execution), true))
+                .map(execution -> new SubmissionResult(replay.apply(execution), true))
                 .orElseThrow(() -> serializedConflict);
         }
     }
@@ -77,14 +98,14 @@ public class IngestionExecutionSubmissionService {
         return executionMapper.toDto(execution);
     }
 
-    private String commandBatchId(Long taskId, String idempotencyKey) {
+    private String commandBatchId(Long taskId, String idempotencyKey, String operation) {
         if (!StringUtils.hasText(idempotencyKey) || idempotencyKey.trim().length() > 256) {
             throw new IllegalArgumentException("IDEMPOTENCY_KEY_INVALID");
         }
         try {
             byte[] digest = MessageDigest.getInstance("SHA-256")
                 .digest(idempotencyKey.trim().getBytes(StandardCharsets.UTF_8));
-            return "idem-task-" + taskId + "-" + HexFormat.of().formatHex(digest);
+            return "idem-" + operation + "-" + taskId + "-" + HexFormat.of().formatHex(digest);
         } catch (NoSuchAlgorithmException ex) {
             throw new IllegalStateException("SHA-256 is unavailable", ex);
         }

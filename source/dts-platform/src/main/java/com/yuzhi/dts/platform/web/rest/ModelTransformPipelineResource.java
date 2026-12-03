@@ -2,6 +2,7 @@ package com.yuzhi.dts.platform.web.rest;
 
 import com.yuzhi.dts.platform.service.modeling.ModelSpecApplicationService;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecException;
+import com.yuzhi.dts.platform.service.modeling.ModelPipelineRunService;
 import com.yuzhi.dts.platform.service.modeling.ModelTransformPipeline;
 import com.yuzhi.dts.platform.service.modeling.ModelTransformPipelineOrchestrationService;
 import com.yuzhi.dts.platform.service.modeling.ModelingDbtCompiler;
@@ -30,6 +31,8 @@ public class ModelTransformPipelineResource {
     private com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanActorProvider actors;
     @Autowired(required = false)
     private ModelTransformPipelineOrchestrationService orchestrationService;
+    @Autowired
+    private ModelPipelineRunService pipelineRuns;
     private final ModelSpecApplicationService models;
     private final String tenant;
     public ModelTransformPipelineResource(ModelSpecApplicationService models,
@@ -170,15 +173,32 @@ public class ModelTransformPipelineResource {
                 ModelSpecException.Kind.CONFLICT);
         }
         boolean dryRun = request.dryRun() == null || request.dryRun();
-        var execution = resolveOrchestrationService().execute(
-            request.pipeline(),
-            dryRun,
-            request.maxPreviewRows(),
-            activeDeptHeader,
-            principal
-        );
+        var orchestrator = resolveOrchestrationService();
+        var plan = orchestrator.compile(request.pipeline());
+        boolean writesOrDispatches = !plan.targetArtifacts().isEmpty() || plan.stages().stream()
+            .anyMatch(stage -> stage.stageKind() != ModelTransformPipeline.StageKind.SQL_MODEL);
+        if (!dryRun && writesOrDispatches) {
+            if (request.modelRevision() == null || request.modelChecksum() == null) {
+                throw new ModelSpecException("MODEL_SPEC_REVISION_REQUIRED", "执行编排须指定模型设计版本",
+                    ModelSpecException.Kind.PRECONDITION_REQUIRED);
+            }
+            var submitted = pipelineRuns.submit(tenant, id, owner.revision(), owner.checksum(), actors.currentActor().ownerId(),
+                activeDeptHeader, plan, request.maxPreviewRows());
+            return ResponseEntity.accepted().cacheControl(CacheControl.noStore()).body(ApiResponses.ok(
+                new OrchestrateExecuteResult(id, owner.revision(), owner.checksum(), submitted)));
+        }
+        var execution = orchestrator.executePreview(plan, dryRun, request.maxPreviewRows(), activeDeptHeader);
         return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(ApiResponses.ok(
             new OrchestrateExecuteResult(id, owner.revision(), owner.checksum(), execution)));
+    }
+
+    @GetMapping("/orchestrate/runs/{runId}")
+    @PreAuthorize("isAuthenticated()")
+    public ResponseEntity<ApiResponse<OrchestrateExecuteResult>> orchestrationRun(@PathVariable UUID id, @PathVariable UUID runId) {
+        models.get(tenant, id);
+        var run = pipelineRuns.find(tenant, id, actors.currentActor().ownerId(), runId);
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(ApiResponses.ok(
+            new OrchestrateExecuteResult(id, run.modelRevision(), run.modelChecksum(), pipelineRuns.view(run))));
     }
 
     @ExceptionHandler(ModelingDbtCompiler.CompileException.class)

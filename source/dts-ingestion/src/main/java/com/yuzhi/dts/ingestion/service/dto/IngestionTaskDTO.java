@@ -74,6 +74,8 @@ public class IngestionTaskDTO {
 
     private String lastExecutionStatus;
 
+    private Long revisionId;
+
     private Integer revisionNumber;
 
     private String revisionState;
@@ -320,6 +322,14 @@ public class IngestionTaskDTO {
 
     public void setLastExecutionStatus(String lastExecutionStatus) {
         this.lastExecutionStatus = lastExecutionStatus;
+    }
+
+    public Long getRevisionId() {
+        return revisionId;
+    }
+
+    public void setRevisionId(Long revisionId) {
+        this.revisionId = revisionId;
     }
 
     public Integer getRevisionNumber() {

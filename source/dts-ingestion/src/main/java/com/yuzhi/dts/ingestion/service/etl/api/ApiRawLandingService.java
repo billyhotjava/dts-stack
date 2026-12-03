@@ -8,6 +8,7 @@ import com.yuzhi.dts.ingestion.config.ApiProperties;
 import com.yuzhi.dts.ingestion.domain.IngestionExecution;
 import com.yuzhi.dts.ingestion.domain.IngestionTask;
 import com.yuzhi.dts.ingestion.service.etl.IngestionSourceResolver;
+import com.yuzhi.dts.ingestion.service.etl.IngestionTargetResolver;
 import com.yuzhi.dts.ingestion.service.etl.JdbcMetadataService;
 import com.yuzhi.dts.ingestion.service.etl.ModelTargetGuard;
 import com.yuzhi.dts.ingestion.service.etl.connector.ExecutionPlan;
@@ -125,6 +126,15 @@ public class ApiRawLandingService {
         LandingSession session = new LandingSession(plan, task, execution, control, sourceConfig, resources, checkpoints,
             snapshot, metadataService.openConnection(targetInfo(task)));
         try {
+            if (execution.getReplaceMode() != null && execution.getReplaceMode().startsWith("BULK_LOAD_")) {
+                var target = TableId.parse(resources.values().iterator().next().targetTable());
+                JsonNode destination = task.getDestinationConfig();
+                String expectedSchema = destination == null ? null : destination.path("modelTarget").path("schemaName").asText(null);
+                if (!StringUtils.hasText(expectedSchema)) expectedSchema = IngestionTargetResolver.resolveEffectiveSchema(destination);
+                if (!expectedSchema.equals(resolveEffectiveSchema(session.connection, target.schema()))) {
+                    throw new IllegalStateException("INGESTION_BATCH_TARGET_MISMATCH: API 实际数据库 Schema 与准入目标不一致");
+                }
+            }
             session.claim();
             return session;
         } catch (Exception failure) {
@@ -135,6 +145,28 @@ public class ApiRawLandingService {
             }
             throw failure;
         }
+    }
+
+    void requireBulkLoadMode(ExecutionPlan plan, IngestionTask task, String loadMode) {
+        Map<String, Object> payload = safeMap(plan.payload());
+        Map<String, Object> sourceConfig = safeMap(payload.get("sourceConfig"));
+        Map<String, ResourceConfig> resources = resolveResources(sourceConfig, payload);
+        if (resources.size() != 1) {
+            throw new IllegalStateException("INGESTION_BATCH_TARGET_MISMATCH: 批量加载仅支持单一 API 资源");
+        }
+        validateUpsertResources(resources);
+        String syncMode = firstText(payload, "syncMode");
+        ApiSnapshotConfig snapshot = ApiSnapshotConfig.resolve(sanitizeSourceConfigForSnapshotCheck(sourceConfig), syncMode);
+        ResourceConfig resource = resources.values().iterator().next();
+        boolean matches = switch (loadMode) {
+            case "FULL" -> snapshot != null && !ModelTargetGuard.isBound(task);
+            case "INCREMENTAL" -> "incremental".equals(syncMode) && isCursorCheckpoint(plan);
+            case "APPEND" -> snapshot == null && (!StringUtils.hasText(resource.writeMode())
+                || "append_dedup".equalsIgnoreCase(resource.writeMode()));
+            case "UPSERT" -> snapshot == null && resource.isUpsert();
+            default -> false;
+        };
+        if (!matches) throw new IllegalStateException("INGESTION_BATCH_MODE_MISMATCH: 批量加载策略与 API 资源的实际写入配置不一致");
     }
 
     public enum CommitState { COMMITTED, NOT_COMMITTED, UNKNOWN }

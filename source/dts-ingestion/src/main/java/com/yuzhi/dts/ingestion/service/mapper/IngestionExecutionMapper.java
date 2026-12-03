@@ -25,6 +25,7 @@ public class IngestionExecutionMapper {
         dto.setTaskId(entity.getTask() != null ? entity.getTask().getId() : null);
         dto.setTaskName(entity.getTask() != null ? entity.getTask().getName() : null);
         dto.setExecutionId(entity.getExecutionId());
+        dto.setTaskRevisionId(entity.getTaskRevisionId());
         dto.setRevisionNumber(entity.getRevisionNumber());
         dto.setEffectiveConfigChecksum(entity.getEffectiveConfigChecksum());
         dto.setQualityPolicyRef(entity.getQualityPolicyRef());

@@ -97,6 +97,22 @@ class IngestionExecutionSubmissionServiceTest {
     }
 
     @Test
+    void bulkLoadConcurrentReplayReusesWinnerAndValidatesItsFrozenRequest() {
+        IngestionExecution winner = execution(94L, 13L);
+        var expected = new IngestionTaskService.BulkLoadExpectation(7L, "checksum", "ods", "orders", "APPEND");
+        when(executionRepository.findByBatchIdWithTask(org.mockito.ArgumentMatchers.startsWith("idem-bulk-load-13-")))
+            .thenReturn(Optional.empty(), Optional.of(winner));
+        when(taskService.executeCheckedBulkLoad(eq(13L), eq(expected), org.mockito.ArgumentMatchers.startsWith("idem-bulk-load-13-")))
+            .thenThrow(new DataIntegrityViolationException("duplicate"));
+
+        var submission = service.submitBulkLoadCommand(13L, "pipeline-stage-1", expected);
+
+        assertThat(submission.execution().getId()).isEqualTo(94L);
+        assertThat(submission.replayed()).isTrue();
+        verify(taskService).requireMatchingBulkLoadExecution(winner, expected);
+    }
+
+    @Test
     void missingKeyIsRejected() {
         assertThatThrownBy(() -> service.submit(13L, " "))
             .isInstanceOf(IllegalArgumentException.class)

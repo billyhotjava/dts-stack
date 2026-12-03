@@ -2098,14 +2098,18 @@ class IngestionTaskServiceTest {
         task.setId(17L);
         task.setStatus("active");
         var revision = new IngestionTaskRevision();
+        revision.setId(2L);
         revision.setEffectiveConfigChecksum("new-checksum");
         ingestionTaskService.setAccessContractService(accessContractService);
         when(taskRepository.findByIdForUpdate(17L)).thenReturn(Optional.of(task));
         when(accessContractService.requireActiveRevision(task)).thenReturn(revision);
 
         assertThatThrownBy(() -> ingestionTaskService.executeCheckedBulkLoad(17L,
-            new IngestionTaskService.BulkLoadExpectation("old-checksum", "ods", "orders", "FULL")))
+            new IngestionTaskService.BulkLoadExpectation(2L, "old-checksum", "ods", "orders", "FULL"), "command"))
             .isInstanceOf(IllegalStateException.class).hasMessageContaining("接入任务配置已变更");
+        assertThatThrownBy(() -> ingestionTaskService.executeCheckedBulkLoad(17L,
+            new IngestionTaskService.BulkLoadExpectation(1L, "new-checksum", "ods", "orders", "FULL"), "not-dispatched"))
+            .isInstanceOf(IllegalStateException.class).hasMessageContaining("INGESTION_BATCH_REVISION_CHANGED");
 
         verify(executionRepository, never()).save(any());
     }
@@ -2116,7 +2120,8 @@ class IngestionTaskServiceTest {
         task.setId(17L);
         task.setStatus("active");
         task.setSyncMode("full_refresh");
-        task.setDestinationConfig(objectMapper.createObjectNode().put("table", "ods.orders"));
+        task.setDestinationConfig(objectMapper.createObjectNode().put("table", "ods.orders")
+            .put("targetDataSourceId", UUID.randomUUID().toString()));
         var revision = new IngestionTaskRevision();
         revision.setId(2L);
         revision.setEffectiveConfigChecksum("approved-checksum");
@@ -2128,13 +2133,95 @@ class IngestionTaskServiceTest {
         when(accessContractService.materializeExecutionTask(task, 2L)).thenReturn(task);
 
         assertThatThrownBy(() -> ingestionTaskService.executeCheckedBulkLoad(17L,
-            new IngestionTaskService.BulkLoadExpectation("approved-checksum", "ods", "different", "FULL")))
+            new IngestionTaskService.BulkLoadExpectation(2L, "approved-checksum", "ods", "different", "FULL"), "command"))
             .isInstanceOf(IllegalStateException.class).hasMessageContaining("批量加载目标表");
         assertThatThrownBy(() -> ingestionTaskService.executeCheckedBulkLoad(17L,
-            new IngestionTaskService.BulkLoadExpectation("approved-checksum", "ods", "orders", "INCREMENTAL")))
+            new IngestionTaskService.BulkLoadExpectation(2L, "approved-checksum", "ods", "orders", "INCREMENTAL"), "command"))
             .isInstanceOf(IllegalStateException.class).hasMessageContaining("批量加载策略");
 
         verify(executionRepository, never()).save(any());
+    }
+
+    @Test
+    void checkedBulkLoadUsesActualFileAndJdbcWriteStrategies() throws Exception {
+        IngestionTask task = createTestTaskEntity();
+        task.setId(17L);
+        task.setStatus("active");
+        task.setDestinationConfig(objectMapper.createObjectNode().put("table", "ods.orders")
+            .put("targetDataSourceId", UUID.randomUUID().toString()));
+        IngestionTaskRevision active = new IngestionTaskRevision();
+        active.setId(2L);
+        active.setEffectiveConfigChecksum("approved-checksum");
+        ingestionTaskService.setAccessContractService(accessContractService);
+        org.springframework.test.util.ReflectionTestUtils.setField(ingestionTaskService, "targetResolver",
+            new com.yuzhi.dts.ingestion.service.etl.IngestionTargetResolver());
+        when(taskRepository.findById(17L)).thenReturn(Optional.of(task));
+        when(accessContractService.requireActiveRevision(task)).thenReturn(active);
+        when(accessContractService.materializeExecutionTask(task, 2L)).thenReturn(task);
+
+        ingestionTaskService.validateCheckedBulkLoad(17L, bulkLoadExpectation("FULL"));
+        assertThatThrownBy(() -> ingestionTaskService.validateCheckedBulkLoad(17L, bulkLoadExpectation("UPSERT")))
+            .hasMessageContaining("INGESTION_BATCH_MODE_MISMATCH");
+
+        task.setSyncMode("incremental");
+        task.setSyncConfig(objectMapper.readTree("""
+            {"incrementalColumn":"seen_at","incrementalPolicy":{"strategy":"append_only","sourceContractConfirmed":true}}
+            """));
+        ingestionTaskService.validateCheckedBulkLoad(17L, bulkLoadExpectation("INCREMENTAL"));
+        ingestionTaskService.validateCheckedBulkLoad(17L, bulkLoadExpectation("APPEND"));
+        assertThatThrownBy(() -> ingestionTaskService.validateCheckedBulkLoad(17L, bulkLoadExpectation("FULL")))
+            .hasMessageContaining("INGESTION_BATCH_MODE_MISMATCH");
+
+        task.setSyncConfig(objectMapper.readTree("""
+            {"incrementalColumn":"seen_at","incrementalPolicy":{"strategy":"bounded_replay","sourceContractConfirmed":true,
+            "keyColumns":["id"],"lookbackSeconds":30}}
+            """));
+        ingestionTaskService.validateCheckedBulkLoad(17L, bulkLoadExpectation("UPSERT"));
+        assertThatThrownBy(() -> ingestionTaskService.validateCheckedBulkLoad(17L, bulkLoadExpectation("APPEND")))
+            .hasMessageContaining("INGESTION_BATCH_MODE_MISMATCH");
+
+        task.setSourceType("csv");
+        task.setSyncMode("full_refresh");
+        task.setSourceConfig(objectMapper.readTree("""
+            {"_fileId":"file-1","_fileHash":"sha256-file-1","_fileLanding":{"targetTable":"ods.orders","loadMode":"append"}}
+            """));
+        ingestionTaskService.validateCheckedBulkLoad(17L, bulkLoadExpectation("APPEND"));
+        assertThatThrownBy(() -> ingestionTaskService.validateCheckedBulkLoad(17L, bulkLoadExpectation("FULL")))
+            .hasMessageContaining("INGESTION_BATCH_MODE_MISMATCH");
+        verifyNoInteractions(executionRepository);
+    }
+
+    @Test
+    void bulkLoadReplayUsesFrozenTargetAndRejectsMismatchedModeOrRevision() {
+        IngestionTask task = createTestTaskEntity();
+        task.setId(17L);
+        task.setDestinationConfig(objectMapper.createObjectNode().put("table", "ods.orders")
+            .put("targetDataSourceId", UUID.randomUUID().toString()));
+        IngestionExecution execution = new IngestionExecution();
+        execution.setTask(task);
+        execution.setTaskRevisionId(2L);
+        execution.setEffectiveConfigChecksum("approved-checksum");
+        execution.setReplaceMode("BULK_LOAD_APPEND");
+        ingestionTaskService.setAccessContractService(accessContractService);
+        org.springframework.test.util.ReflectionTestUtils.setField(ingestionTaskService, "targetResolver",
+            new com.yuzhi.dts.ingestion.service.etl.IngestionTargetResolver());
+        when(accessContractService.materializeExecutionTask(task, 2L)).thenReturn(task);
+
+        ingestionTaskService.requireMatchingBulkLoadExecution(execution, bulkLoadExpectation("APPEND"));
+        verify(accessContractService, never()).requireActiveRevision(any());
+
+        assertThatThrownBy(() -> ingestionTaskService.requireMatchingBulkLoadExecution(execution, bulkLoadExpectation("FULL")))
+            .hasMessageContaining("INGESTION_BATCH_IDEMPOTENCY_CONFLICT");
+        assertThatThrownBy(() -> ingestionTaskService.requireMatchingBulkLoadExecution(execution,
+            new IngestionTaskService.BulkLoadExpectation(3L, "approved-checksum", "ods", "orders", "APPEND")))
+            .hasMessageContaining("INGESTION_BATCH_IDEMPOTENCY_CONFLICT");
+        assertThatThrownBy(() -> ingestionTaskService.requireMatchingBulkLoadExecution(execution,
+            new IngestionTaskService.BulkLoadExpectation(2L, "approved-checksum", "ods", "different", "APPEND")))
+            .hasMessageContaining("INGESTION_BATCH_IDEMPOTENCY_CONFLICT");
+    }
+
+    private static IngestionTaskService.BulkLoadExpectation bulkLoadExpectation(String mode) {
+        return new IngestionTaskService.BulkLoadExpectation(2L, "approved-checksum", "ods", "orders", mode);
     }
 
     @Test

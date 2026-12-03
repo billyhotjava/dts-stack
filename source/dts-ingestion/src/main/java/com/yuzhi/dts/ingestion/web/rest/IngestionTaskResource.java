@@ -2348,11 +2348,20 @@ public class IngestionTaskResource {
     @GetMapping("/tasks/{id}")
     @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
     public ResponseEntity<com.yuzhi.dts.ingestion.service.dto.IngestionTaskDTO> getTask(
-        @PathVariable Long id
+        @PathVariable Long id,
+        @RequestParam(required = false) String revisionState
     ) {
-        return ingestionTaskQueryService.findOne(id)
-            .map(ResponseEntity::ok)
-            .orElse(ResponseEntity.<com.yuzhi.dts.ingestion.service.dto.IngestionTaskDTO>notFound().build());
+        if (!StringUtils.hasText(revisionState)) {
+            return ingestionTaskQueryService.findOne(id).map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.notFound().build());
+        }
+        if (!"ACTIVE".equalsIgnoreCase(revisionState)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "INGESTION_TASK_REVISION_STATE_INVALID: 查询执行配置仅支持 ACTIVE 修订");
+        }
+        try {
+            return ingestionTaskQueryService.findOneActive(id).map(ResponseEntity::ok).orElseGet(() -> ResponseEntity.notFound().build());
+        } catch (IllegalStateException ex) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "INGESTION_TASK_ACTIVE_REVISION_REQUIRED: 接入任务缺少已准入修订", ex);
+        }
     }
 
     @GetMapping("/tasks/{id}/revisions")
@@ -2365,6 +2374,15 @@ public class IngestionTaskResource {
         } catch (IllegalArgumentException ex) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "任务不存在");
         }
+    }
+
+    @GetMapping("/tasks/{id}/revisions/{revisionId}/bulk-load-access")
+    @PreAuthorize(INFRA_MAINTAINER_EXPRESSION + " and hasAuthority('ROLE_SERVICE_DTS_PLATFORM')"
+        + " and authentication.principal instanceof T(com.yuzhi.dts.ingestion.security.ForwardedUserPrincipal)")
+    public ResponseEntity<JsonNode> getBulkLoadRevisionAccess(@PathVariable Long id, @PathVariable Long revisionId) {
+        return requireAccessContractService().findBulkLoadRevisionAccess(id, revisionId)
+            .map(projection -> ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore()).body(projection))
+            .orElseGet(() -> ResponseEntity.notFound().build());
     }
 
     @GetMapping("/tasks/{id}/effective-config")
@@ -3056,11 +3074,15 @@ public class IngestionTaskResource {
     @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
     public ResponseEntity<com.yuzhi.dts.ingestion.service.dto.IngestionExecutionDTO> executeCheckedBulkLoad(
         @PathVariable Long id,
+        @RequestHeader(value = "Idempotency-Key", required = false) String idempotencyKey,
         @RequestBody com.yuzhi.dts.ingestion.service.IngestionTaskService.BulkLoadExpectation expectation
     ) {
         String operator = SecurityUtils.getCurrentUserLogin().orElse("system");
         try {
-            var execution = ingestionTaskService.executeCheckedBulkLoad(id, expectation);
+            if (!StringUtils.hasText(idempotencyKey) || idempotencyKey.trim().length() > 256) {
+                throw new IllegalArgumentException("INGESTION_BATCH_KEY_INVALID: 批量加载须提供有效的幂等提交标识");
+            }
+            var execution = executionSubmissionService.submitBulkLoadCommand(id, idempotencyKey, expectation).execution();
             auditRunAction("INGESTION_TASK_EXECUTE", AuditStage.SUCCESS, id, execution.getId(), execution.getExecutionId(),
                 null, true, operator, "编排批量加载已提交", execution, null);
             return ResponseEntity.accepted().body(execution);
@@ -3070,6 +3092,22 @@ public class IngestionTaskResource {
         } catch (IllegalStateException e) {
             auditRunAction("INGESTION_TASK_EXECUTE", AuditStage.FAIL, id, null, null, null, true, operator, "编排批量加载提交失败", e);
             throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage(), e);
+        }
+    }
+
+    @PostMapping("/tasks/{id}/execute/bulk-load/validate")
+    @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
+    public ResponseEntity<Void> validateCheckedBulkLoad(
+        @PathVariable Long id,
+        @RequestBody com.yuzhi.dts.ingestion.service.IngestionTaskService.BulkLoadExpectation expectation
+    ) {
+        try {
+            ingestionTaskService.validateCheckedBulkLoad(id, expectation);
+            return ResponseEntity.noContent().build();
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage(), ex);
+        } catch (IllegalStateException ex) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, ex.getMessage(), ex);
         }
     }
 

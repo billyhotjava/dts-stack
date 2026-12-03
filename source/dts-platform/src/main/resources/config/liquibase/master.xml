@@ -350,4 +350,5 @@
     <include file="config/liquibase/changelog/20261202_17_indicator_custom_attributes.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261202_18_subject_domain_hierarchy.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261202_19_unstructured_file_asset.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261203_02_model_pipeline_run.sql"/>
 </databaseChangeLog>

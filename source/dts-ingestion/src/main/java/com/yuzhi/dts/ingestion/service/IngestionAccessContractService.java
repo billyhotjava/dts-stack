@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
+import com.yuzhi.dts.common.security.SecurityLevelCatalog;
 import com.yuzhi.dts.ingestion.domain.IngestionAccessDefaultPolicy;
 import com.yuzhi.dts.ingestion.domain.IngestionExecution;
 import com.yuzhi.dts.ingestion.domain.IngestionTask;
@@ -31,6 +32,7 @@ import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -503,6 +505,58 @@ public class IngestionAccessContractService {
     }
 
     @Transactional(readOnly = true)
+    public Optional<JsonNode> findBulkLoadRevisionAccess(Long taskId, Long revisionId) {
+        return revisionRepository.findById(revisionId)
+            .filter(revision -> isVisibleAdmittedRevision(taskId, revision))
+            .map(this::bulkLoadRevisionAccess);
+    }
+
+    private static boolean isVisibleAdmittedRevision(Long taskId, IngestionTaskRevision revision) {
+        IngestionTask task = revision.getTask();
+        return task != null && taskId.equals(task.getId()) && !"deleted".equalsIgnoreCase(task.getStatus())
+            && (SecurityUtils.hasGlobalDataVisibility() || SecurityUtils.getCurrentUserDepartment().filter(dept -> dept.equals(task.getOwnerDept())).isPresent())
+            && (REVISION_ACTIVE.equals(revision.getState()) || REVISION_SUPERSEDED.equals(revision.getState()))
+            && revision.getActivatedAt() != null && revision.getRuntimeSnapshot() != null && revision.getRuntimeSnapshotIv() != null
+            && revision.getTaskSnapshot() != null && revision.getTaskSnapshot().isObject()
+            && StringUtils.hasText(revision.getEffectiveConfigChecksum());
+    }
+
+    private JsonNode bulkLoadRevisionAccess(IngestionTaskRevision revision) {
+        JsonNode snapshot = revision.getTaskSnapshot();
+        ObjectNode result = objectMapper.createObjectNode().put("id", revision.getTask().getId())
+            .put("revisionId", revision.getId()).put("revisionState", revision.getState())
+            .put("effectiveConfigChecksum", revision.getEffectiveConfigChecksum());
+        put(result, "ownerDept", revision.getTask().getOwnerDept());
+        put(result, "sourceKind", revision.getSourceKind());
+        putUuid(result, snapshot, "sourceDataSourceId");
+
+        JsonNode source = snapshot.path("sourceConfig");
+        ObjectNode sourceAccess = result.putObject("sourceConfig");
+        for (String key : List.of("sourceDataSourceId", "dataSourceId")) putUuid(sourceAccess, source, key);
+        putClassificationAccess(sourceAccess, source.path("classificationSeal"));
+        putClassificationAccess(result, revision.getClassificationSeal());
+
+        JsonNode destination = snapshot.path("destinationConfig");
+        ObjectNode destinationAccess = result.putObject("destinationConfig");
+        for (String key : List.of("targetDataSourceId", "destinationDataSourceId", "dataSourceId")) putUuid(destinationAccess, destination, key);
+        return result;
+    }
+
+    private void putUuid(ObjectNode access, JsonNode snapshot, String key) {
+        UUID id = uuid(snapshot, key, null);
+        if (id != null) access.put(key, id.toString());
+    }
+
+    private void putClassificationAccess(ObjectNode access, JsonNode seal) {
+        if (seal == null || !seal.isObject()) return;
+        ObjectNode levels = access.putObject("classificationSeal");
+        for (String key : List.of("effectiveLevel", "sourceFloor", "fileFloor")) {
+            String value = text(seal, key, null);
+            if (StringUtils.hasText(value)) levels.put(key, SecurityLevelCatalog.requireDataLevel(value).code());
+        }
+    }
+
+    @Transactional(readOnly = true)
     public List<IngestionTaskDTO> enrichTaskDtos(List<IngestionTaskDTO> dtos) {
         if (dtos == null || dtos.isEmpty()) {
             return dtos;
@@ -911,6 +965,7 @@ public class IngestionAccessContractService {
     }
 
     private void applyRevision(IngestionTaskDTO dto, IngestionTaskRevision revision) {
+        dto.setRevisionId(revision.getId());
         dto.setRevisionNumber(revision.getRevisionNumber());
         dto.setRevisionState(revision.getState());
         dto.setEffectiveConfig(sanitize(revision.getEffectiveConfig()));

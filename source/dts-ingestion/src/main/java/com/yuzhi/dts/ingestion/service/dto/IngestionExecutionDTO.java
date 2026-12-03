@@ -16,6 +16,8 @@ public class IngestionExecutionDTO {
 
     private String executionId;
 
+    private Long taskRevisionId;
+
     private Integer revisionNumber;
 
     private String effectiveConfigChecksum;
@@ -94,6 +96,14 @@ public class IngestionExecutionDTO {
 
     public Long getId() {
         return id;
+    }
+
+    public Long getTaskRevisionId() {
+        return taskRevisionId;
+    }
+
+    public void setTaskRevisionId(Long taskRevisionId) {
+        this.taskRevisionId = taskRevisionId;
     }
 
     public boolean isFileSource() { return fileSource; }

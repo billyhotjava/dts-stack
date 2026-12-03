@@ -179,6 +179,14 @@ public class IngestionServiceClient {
         return exchangeTask("/api/ingestion/tasks/" + id, HttpMethod.GET, null, null);
     }
 
+    public ApiResponse<Map<String, Object>> getActiveBulkLoadTask(Long id) {
+        return exchangeTask("/api/ingestion/tasks/" + id, HttpMethod.GET, null, Map.of("revisionState", "ACTIVE"));
+    }
+
+    public ApiResponse<Map<String, Object>> getBulkLoadTaskRevision(Long taskId, Long revisionId) {
+        return exchangeTask("/api/ingestion/tasks/" + taskId + "/revisions/" + revisionId + "/bulk-load-access", HttpMethod.GET, null, null);
+    }
+
     public ApiResponse<Map<String, Object>> getTaskAccessMetadata(Long id) {
         if (!isEnabled()) {
             return new ApiResponse<>(503, "ingestion service disabled", null);
@@ -335,8 +343,13 @@ public class IngestionServiceClient {
         return exchangeTaskLong("/api/ingestion/tasks/" + id + "/execute/async", HttpMethod.POST, null);
     }
 
-    public ApiResponse<Map<String, Object>> executeCheckedBulkLoad(Long id, Map<String, String> targetAndRevision) {
-        return exchangeTaskLong("/api/ingestion/tasks/" + id + "/execute/bulk-load", HttpMethod.POST, targetAndRevision);
+    public ApiResponse<Map<String, Object>> executeCheckedBulkLoad(Long id, Map<String, String> targetAndRevision, String idempotencyKey) {
+        return exchangeTaskWithHeaders("/api/ingestion/tasks/" + id + "/execute/bulk-load", HttpMethod.POST,
+            targetAndRevision, null, Map.of("Idempotency-Key", idempotencyKey));
+    }
+
+    public ApiResponse<Map<String, Object>> validateCheckedBulkLoad(Long id, Map<String, String> targetAndRevision) {
+        return exchangeTask("/api/ingestion/tasks/" + id + "/execute/bulk-load/validate", HttpMethod.POST, targetAndRevision, null);
     }
 
     public ApiResponse<Map<String, Object>> executeTaskAsync(Long id, String idempotencyKey) {

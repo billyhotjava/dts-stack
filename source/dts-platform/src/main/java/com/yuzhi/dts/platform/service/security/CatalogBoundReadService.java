@@ -115,6 +115,43 @@ public class CatalogBoundReadService {
         return result;
     }
 
+    /** Bind a full input query to a single warehouse before an authorized model can persist its results. */
+    public MaterializationRead bindMaterialization(
+        String sql, UUID sourceId, @Nullable String activeDept, String targetLevel, String targetDept
+    ) {
+        BoundRead query = QualitySqlScopeValidator.parseBoundRead(sql);
+        if (query.relations().isEmpty()) {
+            throw new IllegalArgumentException("加工写入必须读取已登记的物理数据资产");
+        }
+        Map<UUID, CatalogDataset> bound = new LinkedHashMap<>();
+        for (BoundRelation relation : query.relations()) {
+            CatalogDataset dataset = uniqueDataset(resolveCandidates(relation.table(), null), sourceId);
+            if (bound.putIfAbsent(dataset.getId(), dataset) == null) {
+                var decision = approvals.checkDataAccess(dataset, DatasetDataAccessApprovalService.DataAction.QUERY, activeDept);
+                if (!accessChecker.canRead(dataset) || !decision.allowed()) {
+                    throw accessDenied();
+                }
+                if (!policies.evaluate(dataset, activeDept).maskingStrategies().isEmpty()) {
+                    throw new IllegalArgumentException("存在列脱敏规则的数据资产须经专门的加工发布审批");
+                }
+            }
+            String raw = "SELECT * FROM " + relation.table().getFullyQualifiedName();
+            String guarded = policies.rewriteSql(raw, dataset, activeDept);
+            List<String> destinationFilters = new ArrayList<>(2);
+            policies.resolveDataLevelPredicate(dataset, null, targetLevel).ifPresent(destinationFilters::add);
+            policies.resolveDeptPredicate(dataset, null, targetDept, false).ifPresent(destinationFilters::add);
+            if (!destinationFilters.isEmpty()) {
+                guarded = "SELECT * FROM (" + guarded + ") AS dts_publication_scope WHERE " + String.join(" AND ", destinationFilters);
+            }
+            if (!raw.equals(guarded)) {
+                replaceScan(relation, guarded);
+            }
+        }
+        return new MaterializationRead(query.select().toString(), List.copyOf(bound.values()));
+    }
+
+    public record MaterializationRead(String sql, List<CatalogDataset> datasets) {}
+
     private List<CatalogDataset> resolveCandidates(Table table, @Nullable CatalogDataset declared) {
         String tableName = boundIdentifier(table.getName());
         String schema = boundIdentifier(table.getSchemaName());
@@ -173,15 +210,20 @@ public class CatalogBoundReadService {
         String raw = "SELECT * FROM " + table.getFullyQualifiedName();
         String guarded = policies.rewriteSql(raw, dataset, activeDept);
         if (!raw.equals(guarded)) {
-            ParenthesedSelect projected = new ParenthesedSelect();
-            try {
-                projected.setSelect((Select) CCJSqlParserUtil.parse(guarded));
-            } catch (JSQLParserException failure) {
-                throw new IllegalStateException("无法应用物理资产的行访问策略", failure);
-            }
-            projected.setAlias(table.getAlias() == null ? new Alias(table.getName()) : table.getAlias());
-            relation.replace().accept(projected);
+            replaceScan(relation, guarded);
         }
+    }
+
+    private static void replaceScan(BoundRelation relation, String guarded) {
+        ParenthesedSelect projected = new ParenthesedSelect();
+        try {
+            projected.setSelect((Select) CCJSqlParserUtil.parse(guarded));
+        } catch (JSQLParserException failure) {
+            throw new IllegalStateException("无法应用物理资产的行访问策略", failure);
+        }
+        Table table = relation.table();
+        projected.setAlias(table.getAlias() == null ? new Alias(table.getName()) : table.getAlias());
+        relation.replace().accept(projected);
     }
 
     private static void requireSafeMaskedProjection(BoundRead query, Set<String> maskedColumns) {

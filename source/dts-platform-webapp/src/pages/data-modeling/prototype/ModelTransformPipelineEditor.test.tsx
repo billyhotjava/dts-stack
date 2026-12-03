@@ -5,11 +5,13 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
 	apiPost: vi.fn(),
+	apiGet: vi.fn(),
 }));
 
 vi.mock("@/api/apiClient", () => ({
 	default: {
 		post: mocks.apiPost,
+		get: mocks.apiGet,
 	},
 }));
 
@@ -124,7 +126,31 @@ beforeEach(() => {
 afterEach(async () => {
 	await act(async () => root.unmount());
 	container.remove();
+	vi.useRealTimers();
 });
+
+const findButton = (label: string) =>
+	[...container.querySelectorAll("button")].find((button) => button.textContent?.trim() === label);
+
+const renderEditor = (draft: ModelSpecDraft = makeDraft()) =>
+	act(async () =>
+		root.render(
+			<ModelTransformPipelineEditor
+				draft={draft}
+				context={makeContext()}
+				sources={[]}
+				inputCount={1}
+				sourceLoading={false}
+				sourceError=""
+				onRefreshSources={vi.fn()}
+				onChange={vi.fn()}
+				onRestore={vi.fn()}
+				renderBaseline={() => null}
+			/>,
+		),
+	);
+
+const orchestrationRunId = "11111111-2222-3333-4444-555555555555";
 
 describe("executePipelineOrchestration service (GAP-12)", () => {
 	it("posts to /orchestrate/execute with dryRun defaulting to true and supports live options", async () => {
@@ -203,6 +229,7 @@ describe("ModelTransformPipelineEditor 执行编排 action (GAP-12)", () => {
 			execution: {
 				schemaVersion: 1,
 				dryRun: false,
+				runId: orchestrationRunId,
 				overallStatus: "PARTIAL",
 				plan: { schemaVersion: 1, sharedStagingCtes: [], targetArtifacts: [], stages: [] },
 				stages: [
@@ -249,26 +276,8 @@ describe("ModelTransformPipelineEditor 执行编排 action (GAP-12)", () => {
 
 		mocks.apiPost.mockResolvedValueOnce(dryRunResponse).mockResolvedValueOnce(liveResponse);
 
-		await act(async () =>
-			root.render(
-				<ModelTransformPipelineEditor
-					draft={makeDraft()}
-					context={makeContext()}
-					sources={[]}
-					inputCount={1}
-					sourceLoading={false}
-					sourceError=""
-					onRefreshSources={vi.fn()}
-					onChange={vi.fn()}
-					onRestore={vi.fn()}
-					renderBaseline={() => null}
-				/>,
-			),
-		);
+		await renderEditor();
 		await flush();
-
-		const findButton = (label: string) =>
-			[...container.querySelectorAll("button")].find((btn) => btn.textContent?.trim() === label);
 
 		const executeBtn = findButton("执行编排");
 		expect(executeBtn).toBeDefined();
@@ -320,7 +329,9 @@ describe("ModelTransformPipelineEditor 执行编排 action (GAP-12)", () => {
 				data: expect.objectContaining({ dryRun: false, maxPreviewRows: 50 }),
 			}),
 		);
-		expect(container.textContent).toContain("PARTIAL");
+		expect(container.textContent).toContain("部分失败");
+		expect(container.textContent).toContain(orchestrationRunId);
+		expect(mocks.apiGet).not.toHaveBeenCalled();
 		expect(container.textContent).toContain("filter_valid");
 		expect(container.textContent).toContain("SQL_MODEL");
 		expect(container.textContent).toContain("12");
@@ -330,5 +341,121 @@ describe("ModelTransformPipelineEditor 执行编排 action (GAP-12)", () => {
 		expect(container.textContent).toContain("RESTRICTED_SUBPROCESS_RLIMIT");
 		expect(container.textContent).toContain("publish_dwd");
 		expect(container.textContent).toContain("relation dwd.dwd_scored_orders does not exist");
+	});
+
+	it("只轮询真实运行，保留错误前的状态并能查询同一运行直到结束", async () => {
+		vi.useFakeTimers();
+		const stage = {
+			stageId: "ingest_orders",
+			stageKind: "BULK_LOAD_REF" as const,
+			upstreamStageIds: [],
+			outputFields: [],
+		};
+		const response = (overallStatus: string, stageStatus?: string): PipelineOrchestrationExecuteResult => ({
+			modelSpecId: "spec-100",
+			modelRevision: 4,
+			modelChecksum: "chk-v4",
+			execution: {
+				schemaVersion: 1,
+				dryRun: false,
+				runId: orchestrationRunId,
+				overallStatus,
+				plan: { schemaVersion: 1, sharedStagingCtes: [], targetArtifacts: [], stages: [stage] },
+				stages: stageStatus
+					? [
+							{
+								...stage,
+								status: stageStatus,
+								bulkLoadPlan: {
+									ingestionTaskId: "load_orders",
+									targetSchema: "ods",
+									targetTable: "orders",
+									loadMode: "FULL",
+									qualifiedTarget: "ods.orders",
+									targetValid: true,
+									runId: 123,
+								},
+							},
+						]
+					: [],
+			},
+		});
+		mocks.apiPost.mockResolvedValueOnce(response("PENDING"));
+		mocks.apiGet
+			.mockResolvedValueOnce(response("WAITING", "WAITING"))
+			.mockRejectedValueOnce(new Error("请求超时"))
+			.mockResolvedValueOnce(response("SUCCESS", "SUCCESS"));
+		await renderEditor();
+		await act(async () => (container.querySelector('input[type="checkbox"]') as HTMLInputElement).click());
+		await act(async () => findButton("执行编排")?.click());
+		await act(async () => findButton("确认真实执行")?.click());
+
+		expect(container.textContent).toContain(orchestrationRunId);
+		expect(container.textContent).toContain("ingest_orders");
+		expect(container.textContent).toContain("已处理 0 / 1");
+		expect(findButton("执行编排")?.disabled).toBe(true);
+
+		await act(async () => vi.advanceTimersByTimeAsync(1500));
+		expect(mocks.apiGet).toHaveBeenCalledWith(
+			expect.objectContaining({
+				url: `/modeling/model-specs/spec-100/implementation/pipeline/orchestrate/runs/${orchestrationRunId}`,
+				signal: expect.any(AbortSignal),
+			}),
+		);
+		expect(container.textContent).toContain("等待任务完成");
+		expect(container.textContent).toContain("加载任务运行编号 123");
+
+		// A draft edit must not discard a submitted run for the same model.
+		await renderEditor({ ...makeDraft(), pipeline: { ...samplePipeline, outputs: ["publish_dwd", "preview"] } });
+		expect(container.textContent).toContain("本次运行对应模型版本 4");
+		await act(async () => vi.advanceTimersByTimeAsync(1500));
+		expect(container.textContent).toContain("运行状态跟踪已暂停");
+		expect(container.textContent).toContain("请求超时");
+		expect(container.textContent).toContain(orchestrationRunId);
+		await act(async () => vi.advanceTimersByTimeAsync(10000));
+		expect(mocks.apiGet).toHaveBeenCalledTimes(2);
+
+		await act(async () => findButton("重新查询运行状态")?.click());
+		await act(async () => vi.advanceTimersByTimeAsync(1500));
+		expect(mocks.apiGet).toHaveBeenCalledTimes(3);
+		expect(mocks.apiPost).toHaveBeenCalledTimes(1);
+		expect(container.textContent).toContain("编排运行状态：成功");
+		expect(container.textContent).toContain("已处理 1 / 1");
+		expect(findButton("执行编排")?.disabled).toBe(false);
+		await act(async () => vi.advanceTimersByTimeAsync(10000));
+		expect(mocks.apiGet).toHaveBeenCalledTimes(3);
+	});
+
+	it("即时完成的只读查询显示预览结果，无须运行编号或轮询", async () => {
+		mocks.apiPost.mockResolvedValueOnce({
+			modelSpecId: "spec-100",
+			modelRevision: 4,
+			modelChecksum: "chk-v4",
+			execution: {
+				schemaVersion: 1,
+				dryRun: false,
+				overallStatus: "PREVIEWED",
+				plan: { schemaVersion: 1, sharedStagingCtes: [], targetArtifacts: [], stages: [] },
+				stages: [
+					{
+						stageId: "filter_valid",
+						stageKind: "SQL_MODEL",
+						upstreamStageIds: [],
+						outputFields: ["id"],
+						status: "PREVIEWED",
+						previewRowCount: 12,
+					},
+				],
+			},
+		} satisfies PipelineOrchestrationExecuteResult);
+		await renderEditor();
+		await act(async () => (container.querySelector('input[type="checkbox"]') as HTMLInputElement).click());
+		await act(async () => findButton("执行编排")?.click());
+		await act(async () => findButton("确认真实执行")?.click());
+
+		expect(container.textContent).toContain("编排执行结果：预览完成");
+		expect(container.textContent).toContain("返回预览行数：12");
+		expect(container.textContent).not.toContain("编排运行编号");
+		expect(mocks.apiGet).not.toHaveBeenCalled();
 	});
 });

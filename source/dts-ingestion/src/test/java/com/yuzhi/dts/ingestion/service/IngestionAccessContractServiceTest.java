@@ -16,6 +16,7 @@ import com.yuzhi.dts.ingestion.domain.IngestionTaskRevision;
 import com.yuzhi.dts.ingestion.repository.IngestionAccessDefaultPolicyRepository;
 import com.yuzhi.dts.ingestion.repository.IngestionTaskRepository;
 import com.yuzhi.dts.ingestion.repository.IngestionTaskRevisionRepository;
+import com.yuzhi.dts.ingestion.security.AuthoritiesConstants;
 import com.yuzhi.dts.ingestion.service.infra.InfraSettingsCryptoService;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
@@ -27,6 +28,9 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 @ExtendWith(MockitoExtension.class)
 class IngestionAccessContractServiceTest {
@@ -61,6 +65,47 @@ class IngestionAccessContractServiceTest {
             objectMapper,
             cryptoService
         );
+    }
+
+    @Test
+    void bulkLoadAuthorizationReadsOnlyThePreviouslyAdmittedRevisionWithoutProjectingCredentials() throws Exception {
+        IngestionTask owner = task(41L, "mysqlreader");
+        owner.setOwnerDept("dept-a");
+        IngestionTaskRevision revision = new IngestionTaskRevision();
+        revision.setId(19L);
+        revision.setTask(owner);
+        revision.setState("SUPERSEDED");
+        revision.setSourceKind("database");
+        revision.setActivatedAt(Instant.parse("2026-11-30T03:00:00Z"));
+        revision.setEffectiveConfigChecksum("sealed-checksum");
+        revision.setRuntimeSnapshot(new byte[] { 1 });
+        revision.setRuntimeSnapshotIv(new byte[] { 2 });
+        revision.setClassificationSeal(objectMapper.readTree("{\"effectiveLevel\":\"SECRET\",\"subjectKey\":\"private-key\"}"));
+        revision.setTaskSnapshot(objectMapper.readTree("""
+            {"sourceDataSourceId":"00000000-0000-0000-0000-000000000041",
+            "sourceConfig":{"password":"source-secret"},"destinationConfig":{
+            "targetDataSourceId":"00000000-0000-0000-0000-000000000042","jdbcUrl":"jdbc:postgresql://private-host/db"}}
+            """));
+        when(revisionRepository.findById(19L)).thenReturn(Optional.of(revision));
+        var admin = new UsernamePasswordAuthenticationToken("reviewer", null, List.of(new SimpleGrantedAuthority(AuthoritiesConstants.ADMIN)));
+        SecurityContextHolder.getContext().setAuthentication(admin);
+        try {
+            var projection = service.findBulkLoadRevisionAccess(41L, 19L).orElseThrow();
+            assertThat(projection.path("revisionId").asLong()).isEqualTo(19L);
+            assertThat(projection.path("sourceDataSourceId").asText()).endsWith("0041");
+            assertThat(projection.path("destinationConfig").path("targetDataSourceId").asText()).endsWith("0042");
+            assertThat(projection.path("classificationSeal").path("effectiveLevel").asText()).isEqualTo("SECRET");
+            assertThat(projection.toString()).doesNotContain("source-secret", "private-host", "private-key");
+            assertThat(service.findBulkLoadRevisionAccess(42L, 19L)).isEmpty();
+
+            SecurityContextHolder.clearContext();
+            assertThat(service.findBulkLoadRevisionAccess(41L, 19L)).isEmpty();
+            SecurityContextHolder.getContext().setAuthentication(admin);
+            revision.setActivatedAt(null);
+            assertThat(service.findBulkLoadRevisionAccess(41L, 19L)).isEmpty();
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
     }
 
     @Test

@@ -300,15 +300,26 @@ class ApiRawLandingServiceTest {
             .thenReturn(new com.yuzhi.dts.ingestion.service.etl.ModelTargetGuard.UnboundTargetPolicy(true, true, true));
         var landing = new ApiRawLandingService(metadata, null, objectMapper, new ApiProperties(), targets, null);
         ExecutionPlan plan = pagedSnapshotPlan("current");
+        landing.requireBulkLoadMode(plan, task(), "FULL");
+        assertThatThrownBy(() -> landing.requireBulkLoadMode(plan, task(), "APPEND"))
+            .hasMessageContaining("INGESTION_BATCH_MODE_MISMATCH");
         var first = execution();
         first.setId(301L);
         first.setBatchId("paged-first");
         assertThat(landing.land(plan, task(), first,
             List.of(snapshotPage(1, 2, "current", 1), snapshotPage(2, 2, "current", 2))).rowsWritten()).isEqualTo(2);
+        assertThat(jdbc.queryForList("SELECT _dts_execution_id FROM ods_api_paged_snapshot", String.class))
+            .containsExactly("301", "301");
 
         var second = execution();
         second.setId(302L);
         second.setBatchId("paged-second");
+        try (var session = landing.openSession(plan, task(), second, new ApiExecutionWorkers.Control(), Map.of())) {
+            assertThat(session.snapshotReader()).isNull();
+            session.accept(snapshotPage(1, 2, "current", 3));
+        }
+        assertThat(jdbc.queryForList("SELECT _dts_batch_id FROM ods_api_paged_snapshot", String.class))
+            .containsExactly("paged-first", "paged-first");
         assertThatThrownBy(() -> landing.land(plan, task(), second, List.of(snapshotPage(1, 2, "current", 3))))
             .hasStackTraceContaining("源端总条数不一致");
         assertThatThrownBy(() -> landing.land(plan, task(), second,
@@ -360,6 +371,55 @@ class ApiRawLandingServiceTest {
             Map.of("syncMode", "full_refresh", "sourceConfig",
                 Map.of("baseUrl", "https://erp.example.test", "resource", resource)),
             List.of(), new ExecutionPlan.CheckpointPolicy("none", null, "task_success"), Map.of());
+    }
+
+    @Test void bulkLoadAppendAndUpsertUseTheirActualPostgresWriters() throws Exception {
+        var first = execution();
+        var second = execution();
+        second.setId(101L);
+        second.setBatchId("batch-2");
+        var pagesBefore = List.of(page("orders", 1, objectMapper.readTree("{\"id\":1,\"name\":\"before\",\"updatedAt\":\"2026-06-01T00:00:00Z\"}")));
+        var pagesAfter = List.of(page("orders", 1, objectMapper.readTree("{\"id\":1,\"name\":\"after\",\"updatedAt\":\"2026-06-02T00:00:00Z\"}")));
+        var append = bulkLoadPlan("ods_api_append", Map.of("writeMode", "append_dedup"));
+        service.requireBulkLoadMode(append, task(), "INCREMENTAL");
+        service.requireBulkLoadMode(append, task(), "APPEND");
+        assertThatThrownBy(() -> service.requireBulkLoadMode(append, task(), "UPSERT"))
+            .hasMessageContaining("INGESTION_BATCH_MODE_MISMATCH");
+        service.land(append, task(), first, pagesBefore);
+        service.land(append, task(), second, pagesAfter);
+        assertThat(count("ods_api_append")).isEqualTo(2);
+        assertThat(service.loadCheckpoints(append, task())).containsEntry("orders", "2026-06-02T00:00:00Z");
+
+        first.setId(102L);
+        first.setBatchId("batch-3");
+        second.setId(103L);
+        second.setBatchId("batch-4");
+        var upsert = bulkLoadPlan("ods_api_upsert", Map.of("writeMode", "upsert", "businessKeyFields", List.of("id")));
+        service.requireBulkLoadMode(upsert, task(), "UPSERT");
+        assertThatThrownBy(() -> service.requireBulkLoadMode(upsert, task(), "APPEND"))
+            .hasMessageContaining("INGESTION_BATCH_MODE_MISMATCH");
+        service.land(upsert, task(), first, pagesBefore);
+        service.land(upsert, task(), second, pagesAfter);
+        assertThat(jdbc.queryForList("SELECT _dts_raw_record->>'name' FROM ods_api_upsert", String.class)).containsExactly("after");
+    }
+
+    private ExecutionPlan bulkLoadPlan(String target, Map<String, Object> landing) {
+        return new ExecutionPlan("api-http", "api", "1.2.0", null, Map.of("syncMode", "incremental", "sourceConfig",
+            Map.of("resource", Map.of("resourceId", "orders", "targetTable", target, "landing", landing,
+                "cursor", Map.of("type", "datetime", "field", "updatedAt")))),
+            List.of(), new ExecutionPlan.CheckpointPolicy("cursor", "updatedAt", "resource_success"), Map.of());
+    }
+
+    @Test void bulkLoadRejectsAConnectionSchemaDifferentFromTheApprovedDestination() {
+        var task = task();
+        ((com.fasterxml.jackson.databind.node.ObjectNode) task.getDestinationConfig()).put("schema", "ods");
+        var execution = execution();
+        execution.setReplaceMode("BULK_LOAD_APPEND");
+        var plan = bulkLoadPlan("ods_api_orders", Map.of("writeMode", "append_dedup"));
+
+        assertThatThrownBy(() -> service.openSession(plan, task, execution, new ApiExecutionWorkers.Control(), Map.of()))
+            .hasMessageContaining("INGESTION_BATCH_TARGET_MISMATCH");
+        assertThat(tableExists("ods_api_orders")).isFalse();
     }
 
     private boolean tableExists(String name) { return Boolean.TRUE.equals(jdbc.queryForObject("SELECT to_regclass(?) IS NOT NULL", Boolean.class, name)); }

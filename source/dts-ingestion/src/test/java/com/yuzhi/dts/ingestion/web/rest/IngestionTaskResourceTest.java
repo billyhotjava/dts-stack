@@ -326,6 +326,44 @@ class IngestionTaskResourceTest {
             .andExpect(jsonPath("$.sourceConfig.endpoint").value("https://api.example.test"))
             .andExpect(jsonPath("$.sourceConfig.auth.clientSecret").doesNotExist())
             .andExpect(jsonPath("$.sourceConfig.auth.token").doesNotExist());
+
+        IngestionTaskDTO active = new IngestionTaskDTO();
+        active.setId(48L);
+        active.setRevisionId(92L);
+        active.setRevisionState("ACTIVE");
+        active.setEffectiveConfigChecksum("sealed");
+        when(ingestionTaskQueryService.findOneActive(48L)).thenReturn(Optional.of(active));
+        mockMvc.perform(get("/api/ingestion/tasks/48").param("revisionState", "ACTIVE"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.revisionId").value(92))
+            .andExpect(jsonPath("$.revisionState").value("ACTIVE"))
+            .andExpect(jsonPath("$.effectiveConfigChecksum").value("sealed"));
+    }
+
+    @Test
+    void bulkLoadValidationDoesNotSubmitAndExecutionRequiresTheIdempotencyKey() throws Exception {
+        String path = "/api/ingestion/tasks/48/execute/bulk-load";
+        String body = """
+            {"expectedRevisionId":"92","expectedChecksum":"sealed","targetSchema":"ods","targetTable":"orders","loadMode":"APPEND"}
+            """;
+        var expected = new IngestionTaskService.BulkLoadExpectation(92L, "sealed", "ods", "orders", "APPEND");
+        mockMvc.perform(post(path + "/validate").contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isNoContent());
+        verify(ingestionTaskService).validateCheckedBulkLoad(48L, expected);
+        mockMvc.perform(post(path).contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isBadRequest())
+            .andExpect(jsonPath("$.code").value("INGESTION_BATCH_KEY_INVALID"));
+        verifyNoInteractions(ingestionExecutionSubmissionService);
+
+        IngestionExecutionDTO submitted = new IngestionExecutionDTO();
+        submitted.setId(17L);
+        submitted.setTaskRevisionId(92L);
+        when(ingestionExecutionSubmissionService.submitBulkLoadCommand(48L, "pipeline-stage", expected))
+            .thenReturn(new IngestionExecutionSubmissionService.SubmissionResult(submitted, false));
+        mockMvc.perform(post(path).header("Idempotency-Key", "pipeline-stage").contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isAccepted())
+            .andExpect(jsonPath("$.id").value(17))
+            .andExpect(jsonPath("$.taskRevisionId").value(92));
     }
 
     @Test

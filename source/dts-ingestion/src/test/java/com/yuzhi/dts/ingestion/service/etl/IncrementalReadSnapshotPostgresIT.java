@@ -131,6 +131,8 @@ class IncrementalReadSnapshotPostgresIT {
 
     @Test
     void rowsArrivingAfterTheReadAreFetchedByTheNextExecution() throws Exception {
+        var config = (com.fasterxml.jackson.databind.node.ObjectNode) task.getSyncConfig();
+        config.putObject("incrementalPolicy").put("strategy", "append_only").put("sourceContractConfirmed", true);
         freezeAndReload();
         readToTarget();
         jdbc.update("insert into source_orders values (30,'A')");
@@ -139,6 +141,7 @@ class IncrementalReadSnapshotPostgresIT {
         assertThat(jdbc.queryForList("select seq from target_orders order by seq", Long.class)).containsExactly(15L, 20L);
         execution = newExecution();
         freezeAndReload();
+        assertThat(execution.getIncrementalReadSnapshot().path("tables").get(0).path("where").asText()).contains("seq > 20");
         readToTarget();
         settle();
         assertThat(checkpoint()).isEqualTo("30");

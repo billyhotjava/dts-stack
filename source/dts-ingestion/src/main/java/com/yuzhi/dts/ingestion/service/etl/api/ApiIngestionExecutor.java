@@ -97,6 +97,10 @@ public class ApiIngestionExecutor {
         this.workers = new ApiExecutionWorkers(apiProperties.getExecutor().getPoolSize());
     }
 
+    public void requireBulkLoadMode(ExecutionPlan plan, IngestionTask task, String loadMode) {
+        rawLanding.requireBulkLoadMode(plan, task, loadMode);
+    }
+
     public ApiIngestionResult execute(ExecutionPlan plan, IngestionTask task, IngestionExecution execution) {
         validate(plan, task, execution);
         Long taskId = task.getId();

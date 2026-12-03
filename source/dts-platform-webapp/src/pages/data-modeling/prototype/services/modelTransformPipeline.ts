@@ -109,6 +109,7 @@ export type OrchestrationStageExecutionResult = {
 export type OrchestrationExecutionResult = {
 	schemaVersion: number;
 	dryRun: boolean;
+	runId?: string | null;
 	overallStatus: string;
 	plan: OrchestrationPlan;
 	stages: OrchestrationStageExecutionResult[];
@@ -459,4 +460,13 @@ export const executePipelineOrchestration = (
 		timeout: 30000,
 		_skipErrorToast: true,
 	} as any);
+};
+
+export const getPipelineOrchestrationRun = (modelSpecId: string, runId: string, signal?: AbortSignal) => {
+	const config = {
+		url: `/modeling/model-specs/${encodeURIComponent(modelSpecId)}/implementation/pipeline/orchestrate/runs/${encodeURIComponent(runId)}`,
+		signal,
+		_skipErrorToast: true,
+	};
+	return api.get<PipelineOrchestrationExecuteResult>(config);
 };

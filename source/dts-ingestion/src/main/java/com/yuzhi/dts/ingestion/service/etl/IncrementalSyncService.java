@@ -78,6 +78,7 @@ public class IncrementalSyncService {
         if (tables.isEmpty()) throw new IllegalStateException("增量同步缺少源表配置");
         String baseWhere = resolveBaseWhere(task, source);
         IncrementalReplayPolicy replay = IncrementalReplayPolicy.of(task);
+        boolean strictAppend = IncrementalReplayPolicy.isStrictAppend(task);
         var jdbcInfo = sourceResolver.resolveJdbcInfo(task.getSourceDataSourceId());
         IncrementalWatermarkSql.validate(config.type(), config.sourceTimeZone(), jdbcInfo.jdbcUrl());
         List<ReadRange> ranges = new ArrayList<>();
@@ -99,8 +100,9 @@ public class IncrementalSyncService {
             // Safe lower bound:
             // - bounded_replay (lookback): inclusive >=
             // - tie-breaker with cursor: composite (col > W OR (col = W AND tie > T))
-            // - neither lookback nor tie-breaker cursor: inclusive >= so same-watermark late commits are never silently dropped
-            boolean boundaryInclusive = !useTieBreakerLower;
+            // - confirmed strictly increasing append-only values: > the last completed batch, >= any configured starting value
+            // - no declared policy or tie-breaker cursor: retain the existing inclusive boundary
+            boolean boundaryInclusive = !useTieBreakerLower && !(strictAppend && checkpoint != null);
             String lowerWhere = IncrementalWatermarkSql.buildLowerBoundPredicate(
                 config.column(),
                 config.type(),

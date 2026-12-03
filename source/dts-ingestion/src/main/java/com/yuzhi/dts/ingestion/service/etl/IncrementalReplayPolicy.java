@@ -22,6 +22,14 @@ public record IncrementalReplayPolicy(List<String> keys, Long seconds, BigDecima
             task.getSyncConfig().path("incrementalType").asText("datetime"));
     }
 
+    public static boolean isStrictAppend(IngestionTask task) {
+        JsonNode syncConfig = task.getSyncConfig();
+        if (syncConfig == null) return false;
+        JsonNode policy = syncConfig.path("incrementalPolicy");
+        return "append_only".equals(policy.path("strategy").asText())
+            && policy.path("sourceContractConfirmed").asBoolean(false);
+    }
+
     public static IncrementalReplayPolicy from(JsonNode raw, String rawType) {
         if (raw == null || raw.isMissingNode() || raw.isNull()) return null; // Historical strict predicates remain explicit in their frozen snapshots.
         if (!raw.isObject() || !raw.path("sourceContractConfirmed").asBoolean(false))

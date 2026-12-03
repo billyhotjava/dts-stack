@@ -13,23 +13,16 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
-import com.yuzhi.dts.platform.security.AuthoritiesConstants;
 import com.yuzhi.dts.platform.service.development.ScriptStudioService;
-import com.yuzhi.dts.platform.service.ingestion.IngestionAccessDecisionService;
-import com.yuzhi.dts.platform.service.ingestion.IngestionServiceClient;
 import com.yuzhi.dts.platform.service.security.CatalogBoundReadService;
+import com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanActorProvider;
 import com.yuzhi.dts.platform.web.rest.ModelTransformPipelineResource;
-import com.yuzhi.dts.platform.web.rest.ApiResponse;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
-import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
-import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
-import org.springframework.security.core.authority.AuthorityUtils;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.util.ReflectionTestUtils;
 
 class ModelTransformPipelineOrchestrationResourceTest {
@@ -38,8 +31,7 @@ class ModelTransformPipelineOrchestrationResourceTest {
     private ModelSpecApplicationService models;
     private CatalogBoundReadService catalogRead;
     private ScriptStudioService scriptStudioService;
-    private IngestionAccessDecisionService ingestionAccess;
-    private IngestionServiceClient ingestionClient;
+    private ModelPipelineRunService pipelineRuns;
     private ModelTransformPipelineOrchestrationService orchestrationService;
     private ModelTransformPipelineResource resource;
 
@@ -58,18 +50,13 @@ class ModelTransformPipelineOrchestrationResourceTest {
         orchestrationService = new ModelTransformPipelineOrchestrationService();
         orchestrationService.setCatalogRead(catalogRead);
         orchestrationService.setScriptStudioService(scriptStudioService);
-        ingestionAccess = mock(IngestionAccessDecisionService.class);
-        ingestionClient = mock(IngestionServiceClient.class);
-        ReflectionTestUtils.setField(orchestrationService, "ingestionAccess", ingestionAccess);
-        ReflectionTestUtils.setField(orchestrationService, "ingestionClient", ingestionClient);
-
+        pipelineRuns = mock(ModelPipelineRunService.class);
+        var actors = mock(WarehousePlanActorProvider.class);
+        when(actors.currentActor()).thenReturn(new WarehousePlanActorProvider.WarehousePlanActor("actor-id", "DEPT-A"));
         resource = new ModelTransformPipelineResource(models, "default");
         resource.setOrchestrationService(orchestrationService);
-    }
-
-    @AfterEach
-    void clearAuthentication() {
-        SecurityContextHolder.clearContext();
+        ReflectionTestUtils.setField(resource, "actors", actors);
+        ReflectionTestUtils.setField(resource, "pipelineRuns", pipelineRuns);
     }
 
     private static Map<String, Object> mixedDagPipeline(String scriptId) {
@@ -199,59 +186,44 @@ class ModelTransformPipelineOrchestrationResourceTest {
     }
 
     @Test
-    void submittedBulkLoadKeepsDownstreamStagesBlockedUntilAResultExists() {
-        SecurityContextHolder.getContext().setAuthentication(
-            UsernamePasswordAuthenticationToken.authenticated("analyst1", null, AuthorityUtils.createAuthorityList(AuthoritiesConstants.ADMIN))
-        );
-        when(ingestionAccess.requireTaskAccess(17L, true)).thenReturn(Map.of("effectiveConfigChecksum", "approved-checksum"));
-        var expected = Map.of("expectedChecksum", "approved-checksum", "targetSchema", "ods", "targetTable", "ods_orders_raw",
-            "loadMode", "INCREMENTAL");
-        when(ingestionClient.executeCheckedBulkLoad(17L, expected))
-            .thenReturn(new ApiResponse<>(202, "OK", Map.of("id", 71L, "status", "preparing")));
+    void livePipelineUsesDurableSubmissionAndReturnsTheRunId() {
+        UUID runId = UUID.randomUUID();
+        Map<String, Object> pipeline = mixedDagPipeline(UUID.randomUUID().toString());
+        var plan = orchestrationService.compile(pipeline);
+        when(pipelineRuns.submit("default", modelSpecId, 3, "chk-v3", "actor-id", "DEPT-A", plan, 25))
+            .thenReturn(new ModelTransformPipelineOrchestrationService.ExecutionResult(1, false, "PENDING", plan, List.of(), runId, null));
 
-        var response = resource.executeOrchestration(
-            modelSpecId,
-            new ModelTransformPipelineResource.OrchestrateExecuteRequest(3, "chk-v3", mixedDagPipeline(UUID.randomUUID().toString()), false, 25),
-            "DEPT-A", () -> "analyst1"
-        );
+        var response = resource.executeOrchestration(modelSpecId,
+            new ModelTransformPipelineResource.OrchestrateExecuteRequest(3, "chk-v3", pipeline, false, 25), "DEPT-A", null);
 
-        var execution = response.getBody().getData().execution();
-        assertThat(execution.overallStatus()).isEqualTo("DISPATCHED");
-        assertThat(execution.stages()).extracting(ModelTransformPipelineOrchestrationService.StageExecutionResult::status)
-            .containsExactly("DISPATCHED", "BLOCKED", "BLOCKED", "BLOCKED");
-        assertThat(execution.stages().getFirst().bulkLoadPlan().runId()).isEqualTo(71L);
-        verify(ingestionClient).executeCheckedBulkLoad(17L, expected);
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.ACCEPTED);
+        assertThat(response.getBody().getData().execution().runId()).isEqualTo(runId);
         verify(catalogRead, never()).execute(anyString(), isNull(), anyString(), anyInt());
         verify(scriptStudioService, never()).runScript(any(), any(), any(), any());
     }
 
     @Test
-    void liveQueryIsAPreviewAndDoesNotSatisfyAnInputForScriptExecution() {
+    void liveReadOnlyQueryRemainsAnImmediateBoundedPreview() {
         Map<String, Object> query = Map.of("id", "filter_valid", "kind", "QUERY", "inputs", List.of(),
             "config", Map.of("sql", "SELECT id FROM ods.ods_orders_raw", "fields", List.of(Map.of("name", "id", "dataType", "bigint"))));
-        Map<String, Object> script = Map.of("id", "score_orders", "kind", "SCRIPT", "inputs", List.of("filter_valid"),
-            "config", Map.of("scriptId", UUID.randomUUID().toString(), "versionNo", 2, "scriptType", "PYTHON"));
-        Map<String, Object> pipeline = Map.of("version", 1, "output", "score_orders", "nodes", List.of(query, script));
+        Map<String, Object> pipeline = Map.of("version", 1, "output", "filter_valid", "nodes", List.of(query));
         when(catalogRead.execute(anyString(), isNull(), eq("DEPT-A"), eq(25)))
             .thenReturn(new CatalogBoundReadService.ReadResult(Map.of(), List.of("id"), List.of(Map.of("id", 101L))));
 
-        var execution = orchestrationService.execute(pipeline, false, 25, "DEPT-A", () -> "analyst1");
+        var response = resource.executeOrchestration(modelSpecId,
+            new ModelTransformPipelineResource.OrchestrateExecuteRequest(3, "chk-v3", pipeline, false, 25), "DEPT-A", null);
 
-        assertThat(execution.overallStatus()).isEqualTo("INCOMPLETE");
-        assertThat(execution.stages()).extracting(ModelTransformPipelineOrchestrationService.StageExecutionResult::status)
-            .containsExactly("PREVIEWED", "BLOCKED");
+        var execution = response.getBody().getData().execution();
+        assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
+        assertThat(execution.runId()).isNull();
         assertThat(execution.stages().getFirst().previewRowCount()).isEqualTo(1);
-        verify(scriptStudioService, never()).runScript(any(), any(), any(), any());
     }
 
     @Test
-    void unauthorizedBulkLoadNeverSubmitsOrRunsLaterStages() {
-        var execution = orchestrationService.execute(mixedDagPipeline(UUID.randomUUID().toString()), false, 25, null, () -> "analyst1");
-
-        assertThat(execution.overallStatus()).isEqualTo("FAILED");
-        assertThat(execution.stages()).extracting(ModelTransformPipelineOrchestrationService.StageExecutionResult::status)
-            .containsExactly("FAILED", "SKIPPED", "SKIPPED", "SKIPPED");
-        verify(ingestionClient, never()).executeCheckedBulkLoad(any(), any());
+    void previewEntryPointRejectsADataChangingGraph() {
+        var plan = orchestrationService.compile(mixedDagPipeline(UUID.randomUUID().toString()));
+        assertThatThrownBy(() -> orchestrationService.executePreview(plan, false, 25, null))
+            .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("持久化编排");
         verify(scriptStudioService, never()).runScript(any(), any(), any(), any());
     }
 }
