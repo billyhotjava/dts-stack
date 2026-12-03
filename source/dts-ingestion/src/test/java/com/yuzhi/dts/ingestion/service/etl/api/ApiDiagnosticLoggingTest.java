@@ -107,6 +107,9 @@ class ApiDiagnosticLoggingTest {
                 .contains("token_source=LOGIN")
                 .contains("req_content_type=application/json; charset=UTF-8")
                 .contains("has_opm_sig=true")
+                .contains("sig_source=opm_body_signature")
+                // sha256('{"year":"2026"}'); OpmCredential prints the same fingerprint for the signed body.
+                .contains("req_body_sha8=461ea485")
                 .contains("records=2")
                 .contains("declared_total=2")
                 .contains("server=nginx/1.20.1")
@@ -128,6 +131,47 @@ class ApiDiagnosticLoggingTest {
                 secretRowCode,
                 secretSupplier
             ));
+        } finally {
+            logger.detachAppender(appender);
+        }
+    }
+
+    @Test
+    void staticSignatureInDefaultHeaders_logsSignatureSourceAndBodyFingerprintWithoutSignature() throws Exception {
+        String staticSig = "3333333333333333333333333333333333333333333333333333333333333333";
+        startServer(exchange -> {
+            if ("/nccloud/opm/accesstoken".equals(exchange.getRequestURI().getPath())) {
+                write(exchange, 200, "{\"success\":true,\"code\":\"1000000000\",\"data\":{\"access_token\":\"TOK_STATIC\",\"expires_in\":3600}}");
+                return;
+            }
+            write(exchange, 200, "{\"success\":true,\"code\":\"1000000000\",\"data\":{\"total\":0,\"datas\":[]}}");
+        });
+        ExecutionPlan plan = opmPlan("ENC_STATIC", "4444444444444444444444444444444444444444444444444444444444444444", staticSig);
+        @SuppressWarnings("unchecked")
+        Map<String, Object> sourceConfig = (Map<String, Object>) plan.payload().get("sourceConfig");
+        Map<String, Object> defaultHeaders = new LinkedHashMap<>((Map<String, Object>) sourceConfig.get("defaultHeaders"));
+        defaultHeaders.put("signature", staticSig);
+        sourceConfig.put("defaultHeaders", defaultHeaders);
+        sourceConfig.put("resources", List.of(Map.of(
+            "resourceId", "erp_project",
+            "path", "/nccloud/api/pim/bi/queryProject",
+            "method", "POST",
+            "bodyTemplate", "{}",
+            "recordPath", "data.datas"
+        )));
+
+        Logger logger = (Logger) LoggerFactory.getLogger("com.yuzhi.dts.ingestion.service.etl.api");
+        ListAppender<ILoggingEvent> appender = attach(logger);
+        try {
+            engine().execute(plan);
+
+            List<String> messages = formattedMessages(appender);
+            assertThat(messages).anySatisfy(msg -> assertThat(msg)
+                .contains("event=api_http_call_ok")
+                .contains("has_opm_sig=true")
+                .contains("sig_source=default_headers")
+                .contains("req_body_sha8=44136fa3"));
+            assertNoLeak(messages, List.of(staticSig, "TOK_STATIC"));
         } finally {
             logger.detachAppender(appender);
         }

@@ -168,16 +168,18 @@ public class ApiHttpEngine {
         String reqContentType,
         int requestBodyBytes,
         boolean hasOpmSig,
+        String sigSource,
+        String reqBodySha8,
         String authProvider,
         String tokenSource
     ) {
 
         PinnedHttpResponse(int statusCode, Map<String, List<String>> headers, byte[] body) {
-            this(statusCode, headers, body, null, List.of(), "-", 0, false, "none", "NONE");
+            this(statusCode, headers, body, null, List.of(), "-", 0, false, "none", "-", "none", "NONE");
         }
 
         PinnedHttpResponse(int statusCode, Map<String, List<String>> headers, byte[] body, CachedToken jwt) {
-            this(statusCode, headers, body, jwt, List.of(), "-", 0, false, "none", "NONE");
+            this(statusCode, headers, body, jwt, List.of(), "-", 0, false, "none", "-", "none", "NONE");
         }
 
         Optional<String> firstHeader(String name) {
@@ -509,7 +511,7 @@ public class ApiHttpEngine {
                     if (status >= 200 && status < 300) {
                         if (snapshotBody != null) {
                             LOG.info(
-                                "event=api_http_call_ok resource={} page={} attempt={} method={} endpoint={} query_keys={} auth={} token_source={} sent_headers={} req_content_type={} req_body_bytes={} has_opm_sig={} status={} elapsed_ms={} mode=snapshot_stream server={} content_type={} trace_id={}",
+                                "event=api_http_call_ok resource={} page={} attempt={} method={} endpoint={} query_keys={} auth={} token_source={} sent_headers={} req_content_type={} req_body_bytes={} has_opm_sig={} sig_source={} req_body_sha8={} status={} elapsed_ms={} mode=snapshot_stream server={} content_type={} trace_id={}",
                                 resourceId,
                                 pageNo,
                                 attempts,
@@ -522,6 +524,8 @@ public class ApiHttpEngine {
                                 response.reqContentType(),
                                 response.requestBodyBytes(),
                                 response.hasOpmSig(),
+                                response.sigSource(),
+                                response.reqBodySha8(),
                                 status,
                                 elapsedMs,
                                 serverHeader,
@@ -535,7 +539,7 @@ public class ApiHttpEngine {
                             checked = checkResponse(body, sourceConfig, resource, status, attempts, contentType);
                         } catch (ApiHttpException ex) {
                             LOG.warn(
-                                "event=api_http_call_validation_failed resource={} page={} attempt={} method={} endpoint={} query_keys={} auth={} token_source={} sent_headers={} req_content_type={} req_body_bytes={} has_opm_sig={} status={} elapsed_ms={} resp_bytes={} server={} content_type={} trace_id={} resp_date=\"{}\" error_code={} retryable_token_failure={} message={}",
+                                "event=api_http_call_validation_failed resource={} page={} attempt={} method={} endpoint={} query_keys={} auth={} token_source={} sent_headers={} req_content_type={} req_body_bytes={} has_opm_sig={} sig_source={} req_body_sha8={} status={} elapsed_ms={} resp_bytes={} server={} content_type={} trace_id={} resp_date=\"{}\" error_code={} retryable_token_failure={} message={}",
                                 resourceId,
                                 pageNo,
                                 attempts,
@@ -548,6 +552,8 @@ public class ApiHttpEngine {
                                 response.reqContentType(),
                                 response.requestBodyBytes(),
                                 response.hasOpmSig(),
+                                response.sigSource(),
+                                response.reqBodySha8(),
                                 status,
                                 elapsedMs,
                                 respBytes,
@@ -582,7 +588,7 @@ public class ApiHttpEngine {
                         }
                         List<JsonNode> records = checked.records();
                         LOG.info(
-                            "event=api_http_call_ok resource={} page={} attempt={} method={} endpoint={} query_keys={} auth={} token_source={} sent_headers={} req_content_type={} req_body_bytes={} has_opm_sig={} status={} elapsed_ms={} resp_bytes={} records={} declared_total={} server={} content_type={} trace_id={}",
+                            "event=api_http_call_ok resource={} page={} attempt={} method={} endpoint={} query_keys={} auth={} token_source={} sent_headers={} req_content_type={} req_body_bytes={} has_opm_sig={} sig_source={} req_body_sha8={} status={} elapsed_ms={} resp_bytes={} records={} declared_total={} server={} content_type={} trace_id={}",
                             resourceId,
                             pageNo,
                             attempts,
@@ -595,6 +601,8 @@ public class ApiHttpEngine {
                             response.reqContentType(),
                             response.requestBodyBytes(),
                             response.hasOpmSig(),
+                            response.sigSource(),
+                            response.reqBodySha8(),
                             status,
                             elapsedMs,
                             respBytes,
@@ -621,7 +629,7 @@ public class ApiHttpEngine {
                     boolean willRefreshJwt = status == 401 && isJwtLogin(sourceConfig) && !jwtTokenRefreshedAfterAuthFailure;
                     boolean willRetry = willRefreshJwt || (shouldRetry(status) && retries < maxRetries);
                     LOG.warn(
-                        "event=api_http_call_http_error resource={} page={} attempt={} method={} endpoint={} query_keys={} auth={} token_source={} sent_headers={} req_content_type={} req_body_bytes={} has_opm_sig={} status={} elapsed_ms={} resp_bytes={} server={} content_type={} trace_id={} resp_date=\"{}\" will_retry={} response_summary={}",
+                        "event=api_http_call_http_error resource={} page={} attempt={} method={} endpoint={} query_keys={} auth={} token_source={} sent_headers={} req_content_type={} req_body_bytes={} has_opm_sig={} sig_source={} req_body_sha8={} status={} elapsed_ms={} resp_bytes={} server={} content_type={} trace_id={} resp_date=\"{}\" will_retry={} response_summary={}",
                         resourceId,
                         pageNo,
                         attempts,
@@ -634,6 +642,8 @@ public class ApiHttpEngine {
                         response.reqContentType(),
                         response.requestBodyBytes(),
                         response.hasOpmSig(),
+                        response.sigSource(),
+                        response.reqBodySha8(),
                         status,
                         elapsedMs,
                         respBytes,
@@ -1307,7 +1317,7 @@ public class ApiHttpEngine {
                         snapshotBody.read(page, entity == null ? InputStream.nullInputStream() : entity.getContent(), maxResponseBytes);
                     } catch (ApiHttpException ex) {
                         LOG.warn(
-                            "event=api_http_call_validation_failed resource={} page={} attempt={} method={} endpoint={} query_keys={} auth={} token_source={} sent_headers={} req_content_type={} req_body_bytes={} has_opm_sig={} status={} mode=snapshot_stream server={} content_type={} trace_id={} resp_date=\"{}\" error_code={} retryable_token_failure={} message={}",
+                            "event=api_http_call_validation_failed resource={} page={} attempt={} method={} endpoint={} query_keys={} auth={} token_source={} sent_headers={} req_content_type={} req_body_bytes={} has_opm_sig={} sig_source={} req_body_sha8={} status={} mode=snapshot_stream server={} content_type={} trace_id={} resp_date=\"{}\" error_code={} retryable_token_failure={} message={}",
                             resourceId,
                             pageNo,
                             attempts,
@@ -1320,6 +1330,8 @@ public class ApiHttpEngine {
                             prepared.reqContentType(),
                             prepared.requestBodyBytes(),
                             prepared.hasOpmSig(),
+                            prepared.sigSource(),
+                            prepared.reqBodySha8(),
                             page.statusCode(),
                             ApiDiagnosticLogSupport.firstHeader(headers, "Server"),
                             ApiDiagnosticLogSupport.firstHeader(headers, "Content-Type"),
@@ -1343,6 +1355,8 @@ public class ApiHttpEngine {
                         prepared.reqContentType(),
                         prepared.requestBodyBytes(),
                         prepared.hasOpmSig(),
+                        prepared.sigSource(),
+                        prepared.reqBodySha8(),
                         prepared.authProvider(),
                         prepared.tokenSource()
                     );
@@ -1359,6 +1373,8 @@ public class ApiHttpEngine {
                     prepared.reqContentType(),
                     prepared.requestBodyBytes(),
                     prepared.hasOpmSig(),
+                    prepared.sigSource(),
+                    prepared.reqBodySha8(),
                     prepared.authProvider(),
                     prepared.tokenSource()
                 );
@@ -1476,8 +1492,13 @@ public class ApiHttpEngine {
     ) {
         validateUri(uri, requestPolicy);
         HttpUriRequestBase request = new HttpUriRequestBase(method, uri);
-        Map<String, Object> headers = new LinkedHashMap<>(safeMap(sourceConfig.get("defaultHeaders")));
-        headers.putAll(safeMap(resource.get("headers")));
+        Map<String, Object> defaultHeaders = safeMap(sourceConfig.get("defaultHeaders"));
+        Map<String, Object> resourceHeaders = safeMap(resource.get("headers"));
+        Map<String, Object> headers = new LinkedHashMap<>(defaultHeaders);
+        headers.putAll(resourceHeaders);
+        // Which configuration supplied the OPM signature header; the value itself is never logged.
+        String sigSource = resourceHeaders.keySet().stream().anyMatch("signature"::equalsIgnoreCase) ? "resource_headers"
+            : defaultHeaders.keySet().stream().anyMatch("signature"::equalsIgnoreCase) ? "default_headers" : "none";
         if (resource.get("opmBodySignature") != null) {
             Object signature = resource.get("opmBodySignature");
             if (!"POST".equals(method) || !(resource.get("bodyTemplate") instanceof String)
@@ -1486,6 +1507,7 @@ public class ApiHttpEngine {
             }
             headers.keySet().removeIf("signature"::equalsIgnoreCase);
             headers.put("signature", value);
+            sigSource = "opm_body_signature";
         }
         String authProvider = Optional.ofNullable(firstText(normalizedAuth(sourceConfig), "provider")).orElse("none");
         ResolvedToken resolvedToken = applyAuth(headers, sourceConfig);
@@ -1499,6 +1521,7 @@ public class ApiHttpEngine {
         boolean hasOpmSig = sentHeaderNames.stream().anyMatch("signature"::equalsIgnoreCase);
 
         int requestBodyBytes = 0;
+        String reqBodySha8 = "-";
         String reqContentType = "-";
         Object bodyTemplate = resource.get("bodyTemplate");
         if (!("GET".equals(method) || "HEAD".equals(method) || "DELETE".equals(method))) {
@@ -1512,6 +1535,7 @@ public class ApiHttpEngine {
                 throw new ApiHttpException("API_RUNTIME_REQUEST_BODY", "API 请求体无法序列化为 JSON", null, 0);
             }
             requestBodyBytes = body.length;
+            reqBodySha8 = sha256Hex(body).substring(0, 8);
             ContentType defaultContentType = structuredBody ? ContentType.APPLICATION_JSON : ContentType.APPLICATION_OCTET_STREAM;
             ContentType effectiveContentType = requestContentType(headers, defaultContentType);
             reqContentType = ApiDiagnosticLogSupport.sanitizeHeaderValue(effectiveContentType.toString());
@@ -1524,6 +1548,8 @@ public class ApiHttpEngine {
             reqContentType,
             requestBodyBytes,
             hasOpmSig,
+            sigSource,
+            reqBodySha8,
             authProvider,
             resolvedToken == null ? "NONE" : resolvedToken.source()
         );
@@ -1731,6 +1757,15 @@ public class ApiHttpEngine {
         }
     }
 
+    /** Short body fingerprint so a site can compare the sent body with the body a signature was computed for. */
+    private static String sha256Hex(byte[] value) {
+        try {
+            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(value));
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 unavailable", ex);
+        }
+    }
+
     private String jwtCacheKey(Map<String, Object> sourceConfig, Map<String, Object> auth, Map<String, Object> secrets) {
         try {
             byte[] configuration = OBJECT_MAPPER.writer().with(SerializationFeature.ORDER_MAP_ENTRIES_BY_KEYS)
@@ -1739,11 +1774,9 @@ public class ApiHttpEngine {
                     Optional.ofNullable(firstText(sourceConfig, "baseUrl")).orElse(""),
                     auth, secrets
                 ));
-            return HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(configuration));
+            return sha256Hex(configuration);
         } catch (JsonProcessingException ex) {
             throw new ApiHttpException("API_RUNTIME_AUTH", "JWT 登录配置无效", null, 0);
-        } catch (NoSuchAlgorithmException ex) {
-            throw new IllegalStateException("SHA-256 unavailable", ex);
         }
     }
 
@@ -2786,6 +2819,8 @@ public class ApiHttpEngine {
         String reqContentType,
         int requestBodyBytes,
         boolean hasOpmSig,
+        String sigSource,
+        String reqBodySha8,
         String authProvider,
         String tokenSource
     ) {}

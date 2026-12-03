@@ -27,3 +27,5 @@ java tools/yonbip-opm/OpmCredential.java \
 ```
 
 运行后按终端提示输入应用密钥（不回显，禁止通过命令行参数传入）。如需为非 `{}` 请求体签名，可附加 `--body '<请求体原文>'`。
+
+输出中的“业务请求体指纹”是请求体原文 SHA-256 的前 8 位。dts-ingestion 每次业务调用的日志都带 `req_body_sha8`（实际发送的请求体指纹）和 `sig_source`（签名来自 `default_headers` 连接默认请求头、`resource_headers` 资源请求头，或 `opm_body_signature` 托管签名）。两边指纹不一致，说明签名对应的请求体和实际发送的不是同一份，需要按实际请求体重新计算签名。
