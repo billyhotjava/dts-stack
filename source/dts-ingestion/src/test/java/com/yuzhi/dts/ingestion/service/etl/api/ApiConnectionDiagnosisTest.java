@@ -46,12 +46,102 @@ class ApiConnectionDiagnosisTest {
         assertThat(String.valueOf(verdict(result).get("advice"))).contains("SIGNATURE_ERROR").contains("req_body_sha8");
         Map<String, Object> call = steps(result).stream().filter(step -> "业务调用".equals(step.get("name"))).findFirst().orElseThrow();
         assertThat((Map<String, Object>) call.get("fields"))
+            .containsEntry("auth_source", "LOGIN")
+            .doesNotContainKey("token_source")
             .containsEntry("sig_source", "default_headers")
             .containsEntry("req_body_sha8", "44136fa3")
+            .containsEntry("req_content_type", "application/json; charset=utf-8")
             .containsEntry("server", "nginx/1.20.1")
             .containsEntry("trace_id", "gw-77");
         Map<String, Object> check = steps(result).stream().filter(step -> "响应校验".equals(step.get("name"))).findFirst().orElseThrow();
         assertThat(String.valueOf(((Map<?, ?>) check.get("fields")).get("envelope"))).startsWith("top_keys=[code, msg]");
+    }
+
+    @Test
+    void redirectRefreshRetryEmptySnapshotCiphertextAndSpacedFieldsAreDiagnosedAccurately() {
+        // 3xx redirect emits api_http_call_redirect (not api_http_call_http_error)
+        String redirectEvent =
+            "event=api_http_call_redirect resource=connection_test page=1 attempt=1 method=POST endpoint=http://10.1.1.5:8081/nccloud/api/pim/bi/queryData query_keys=[] status=302 elapsed_ms=8 follow_redirects=false location_target=https://10.1.1.5:8443/nccloud/api/pim/bi/queryData server=Apache Tomcat/9.0 trace_id=gw-302";
+        Map<String, Object> redirectResult = ApiConnectionDiagnosis.analyze(
+            opmSourceConfig(),
+            opmResource("{}"),
+            Map.of("connected", false, "httpStatus", 302, "errorCode", "API_RUNTIME_REDIRECT"),
+            List.of(LOGIN_OK, redirectEvent)
+        );
+        assertThat(verdict(redirectResult)).containsEntry("code", "DIAG_REDIRECT_NOT_ALLOWED");
+        assertThat(String.valueOf(verdict(redirectResult).get("advice"))).contains("https://10.1.1.5:8443/nccloud/api/pim/bi/queryData");
+        Map<String, Object> redirectStep = steps(redirectResult).stream().filter(step -> "业务调用".equals(step.get("name"))).findFirst().orElseThrow();
+        assertThat(redirectStep).containsEntry("status", "FAIL");
+        assertThat((Map<String, Object>) redirectStep.get("fields"))
+            .containsEntry("status", "302")
+            .containsEntry("location_target", "https://10.1.1.5:8443/nccloud/api/pim/bi/queryData")
+            .containsEntry("server", "Apache Tomcat/9.0");
+
+        // Cached token expired on attempt 1, auto-refreshed and succeeded on attempt 2 -> PASS_ALL_CHECKS
+        String refreshRetry =
+            "event=api_jwt_token_refresh_retry resource=connection_test page=1 attempt=1 method=POST endpoint=http://10.1.1.5:8081/nccloud/api/pim/bi/queryData trigger_status=200 elapsed_ms=10 reason=http200_token_expired";
+        String callOk =
+            "event=api_http_call_ok resource=connection_test page=1 attempt=2 method=POST endpoint=http://10.1.1.5:8081/nccloud/api/pim/bi/queryData query_keys=[] auth=jwtLogin token_source=LOGIN sent_headers=[client_id, signature] req_content_type=application/json; charset=utf-8 req_body_bytes=2 has_opm_sig=true sig_source=default_headers req_body_sha8=44136fa3 status=200 elapsed_ms=12 resp_bytes=120 records=2 declared_total=2 server=nginx content_type=application/json; charset=utf-8 trace_id=-";
+        Map<String, Object> retriedSuccess = ApiConnectionDiagnosis.analyze(
+            opmSourceConfig(),
+            opmResource("{}"),
+            Map.of("connected", true, "httpStatus", 200, "sampleCount", 2),
+            List.of(
+                "event=api_response_validation_failed check=successPath status=200 attempt=1 path=success expected_type=Boolean expected_val=true actual_type=BOOLEAN actual_val=false token_expired_hint=true envelope=top_keys=[success, msg] success=BOOLEAN:false msg_hint=TOKEN_EXPIRED_OR_INVALID",
+                CALL_VALIDATION_FAILED,
+                refreshRetry,
+                LOGIN_OK,
+                callOk
+            )
+        );
+        assertThat(verdict(retriedSuccess)).containsEntry("code", "PASS_ALL_CHECKS");
+        assertThat(steps(retriedSuccess)).anySatisfy(step -> assertThat(step).containsEntry("name", "响应校验").containsEntry("status", "OK"));
+
+        // snapshot_incomplete marks 响应校验 as WARN instead of OK and distinguishes empty snapshot from count mismatch
+        Map<String, Object> emptySnap = ApiConnectionDiagnosis.analyze(
+            opmSourceConfig(),
+            opmResource("{}"),
+            Map.of("connected", true, "httpStatus", 200, "previewStatus", "snapshot_incomplete", "sampleCount", 0, "message", "当前任务禁止用空快照覆盖目标表。"),
+            List.of(LOGIN_OK, callOk)
+        );
+        assertThat(verdict(emptySnap)).containsEntry("code", "DIAG_EMPTY_SNAPSHOT");
+        assertThat(steps(emptySnap)).anySatisfy(step -> assertThat(step).containsEntry("name", "响应校验").containsEntry("status", "WARN"));
+
+        Map<String, Object> mismatchSnap = ApiConnectionDiagnosis.analyze(
+            opmSourceConfig(),
+            opmResource("{}"),
+            Map.of("connected", true, "httpStatus", 200, "previewStatus", "snapshot_incomplete", "sampleCount", 10, "message", "快照需要单页 HTTP 200 响应，且实际记录数必须与源端声明的总数一致。"),
+            List.of(LOGIN_OK, callOk)
+        );
+        assertThat(verdict(mismatchSnap)).containsEntry("code", "DIAG_SNAPSHOT_COUNT_MISMATCH");
+        assertThat(steps(mismatchSnap)).anySatisfy(step -> assertThat(step).containsEntry("name", "响应校验").containsEntry("status", "WARN"));
+
+        // Non-JSON raw ciphertext (no JSON quotes) and spaced angle-bracket/content-type values
+        String rawCipherParse =
+            "event=api_response_parse_failed status=200 attempt=1 reason=invalid_json error_type=JsonParseException body_summary=SUSPECTED_CIPHERTEXT(bytes=512,content_type=text/plain; charset=utf-8)";
+        Map<String, Object> cipherResult = ApiConnectionDiagnosis.analyze(
+            opmSourceConfig(),
+            opmResource("{}"),
+            Map.of("connected", true, "httpStatus", 200, "previewStatus", "invalid_sample"),
+            List.of(LOGIN_OK, CALL_VALIDATION_FAILED, rawCipherParse)
+        );
+        assertThat(verdict(cipherResult)).containsEntry("code", "DIAG_ENCRYPTED_OR_STRING_RESPONSE");
+        Map<String, Object> cipherStep = steps(cipherResult).stream().filter(step -> "响应校验".equals(step.get("name"))).findFirst().orElseThrow();
+        assertThat((Map<String, Object>) cipherStep.get("fields"))
+            .containsEntry("body_summary", "SUSPECTED_CIPHERTEXT(bytes=512,content_type=text/plain; charset=utf-8)");
+
+        // Spaced actual_val (<string len=512,...>) and unknown msg_hint must not point users at browser DevTools
+        String unknownBizError =
+            "event=api_response_validation_failed check=successPath status=200 attempt=1 path=success expected_type=Boolean expected_val=true actual_type=STRING(len=40) actual_val=<string len=40> token_expired_hint=false envelope=top_keys=[success, msg] success=STRING(len=40):<string len=40> msg_hint=UNKNOWN";
+        Map<String, Object> spacedValResult = ApiConnectionDiagnosis.analyze(
+            opmSourceConfig(),
+            opmResource("{}"),
+            Map.of("connected", true, "httpStatus", 200, "previewStatus", "invalid_sample"),
+            List.of(LOGIN_OK, CALL_VALIDATION_FAILED, unknownBizError)
+        );
+        Map<String, Object> valStep = steps(spacedValResult).stream().filter(step -> "响应校验".equals(step.get("name"))).findFirst().orElseThrow();
+        assertThat((Map<String, Object>) valStep.get("fields")).containsEntry("actual_val", "<string len=40>");
+        assertThat(String.valueOf(verdict(spacedValResult).get("advice"))).doesNotContain("浏览器开发者工具");
     }
 
     @Test
@@ -105,6 +195,88 @@ class ApiConnectionDiagnosisTest {
             assertThat(String.valueOf(check.get("detail"))).contains("codePath=data.code").contains("successValue 是字符串");
         });
         assertNoSecrets(result);
+
+        // Blank query parameter values (e.g. client_secret=&signature=) must also be flagged as FAIL
+        Map<String, Object> blankSecretSource = new java.util.LinkedHashMap<>(opmSourceConfig());
+        blankSecretSource.put("auth", Map.of(
+            "provider", "jwtLogin",
+            "loginUrl", "/nccloud/opm/accesstoken?grant_type=client_credentials&client_id=BI&biz_center=S001&client_secret=&signature=",
+            "tokenPath", "data.access_token",
+            "tokenPlacement", "header",
+            "tokenHeaderName", "access_token"
+        ));
+        Map<String, Object> blankResult = ApiConnectionDiagnosis.analyze(blankSecretSource, opmResource("{}"), Map.of("connected", false), List.of());
+        assertThat(checks(blankResult)).anySatisfy(check ->
+            assertThat(check).containsEntry("item", "登录参数").containsEntry("status", "FAIL"));
+        assertThat(checks(blankResult)).anySatisfy(check ->
+            assertThat(check).containsEntry("item", "托管密钥").containsEntry("status", "FAIL"));
+    }
+
+    @Test
+    void genericRestApiTasksUseGenericChecksAndOAuth2StepsWithoutOpmWording() {
+        Map<String, Object> bearerSource = Map.of(
+            "baseUrl", "https://api.example.test",
+            "authProvider", "bearerToken",
+            "auth", Map.of("provider", "bearerToken", "tokenRef", "accessToken"),
+            "secrets", Map.of("accessToken", "bearer-secret-xyz")
+        );
+        Map<String, Object> getResource = Map.of(
+            "path", "/v1/orders",
+            "method", "GET",
+            "recordPath", "data.items",
+            "landing", Map.of("writeMode", "append_dedup")
+        );
+        assertThat(ApiConnectionDiagnosis.isYonbipOpm(bearerSource, getResource)).isFalse();
+
+        Map<String, Object> okResult = ApiConnectionDiagnosis.analyze(
+            bearerSource,
+            getResource,
+            Map.of("connected", true, "httpStatus", 200, "sampleCount", 5),
+            List.of("event=api_http_call_ok method=GET path=/v1/orders status=200 elapsed_ms=42 bytes=512 content_type=application/json auth_source=NONE sig_source=none req_body_bytes=0 req_body_sha8=e3b0c442 server=nginx")
+        );
+        assertThat(verdict(okResult)).containsEntry("code", "PASS_ALL_CHECKS");
+        assertThat(checks(okResult))
+            .extracting(check -> check.get("item"))
+            .contains("API 地址", "接口路径", "认证方式", "响应与落地配置")
+            .doesNotContain("业务签名", "登录参数");
+        assertThat(String.valueOf(okResult)).doesNotContain("bearer-secret-xyz");
+
+        Map<String, Object> oauthSource = Map.of(
+            "baseUrl", "https://api.example.test",
+            "authProvider", "oauth2ClientCredentials",
+            "auth", Map.of("provider", "oauth2ClientCredentials", "tokenUrl", "https://auth.example.test/oauth/token", "clientId", "dts", "clientSecretRef", "clientSecret"),
+            "secrets", Map.of("clientSecret", "oauth-secret-xyz")
+        );
+        Map<String, Object> oauthFail = ApiConnectionDiagnosis.analyze(
+            oauthSource,
+            getResource,
+            Map.of("connected", false, "httpStatus", 401, "errorCode", "API_RUNTIME_AUTH"),
+            List.of("event=api_oauth2_token_http_error status=401 elapsed_ms=30 content_type=application/json")
+        );
+        assertThat(verdict(oauthFail)).containsEntry("code", "LOGIN_HTTP_ERROR");
+        assertThat(String.valueOf(verdict(oauthFail).get("advice"))).doesNotContain("用友");
+        assertThat(steps(oauthFail)).anySatisfy(step ->
+            assertThat(step).containsEntry("name", "取令牌").containsEntry("status", "FAIL").containsEntry("event", "api_oauth2_token_http_error"));
+        assertThat(String.valueOf(oauthFail)).doesNotContain("oauth-secret-xyz");
+
+        Map<String, Object> oauthNoToken = ApiConnectionDiagnosis.analyze(
+            oauthSource,
+            getResource,
+            Map.of("connected", false, "httpStatus", 200, "errorCode", "API_RUNTIME_AUTH"),
+            List.of("event=api_oauth2_token_missing_token status=200 elapsed_ms=25 content_type=application/json")
+        );
+        assertThat(verdict(oauthNoToken)).containsEntry("code", "LOGIN_NO_TOKEN");
+        assertThat(String.valueOf(verdict(oauthNoToken).get("advice"))).doesNotContain("用友");
+
+        Map<String, Object> missingSecretBearer = Map.of(
+            "baseUrl", "https://api.example.test",
+            "authProvider", "bearerToken",
+            "auth", Map.of("provider", "bearerToken", "tokenRef", "accessToken"),
+            "secrets", Map.of()
+        );
+        Map<String, Object> missingCheck = ApiConnectionDiagnosis.analyze(missingSecretBearer, getResource, Map.of("connected", false), List.of());
+        assertThat(checks(missingCheck)).anySatisfy(check ->
+            assertThat(check).containsEntry("item", "认证方式").containsEntry("status", "FAIL"));
     }
 
     private static String code(Map<String, Object> testResponse, String... events) {

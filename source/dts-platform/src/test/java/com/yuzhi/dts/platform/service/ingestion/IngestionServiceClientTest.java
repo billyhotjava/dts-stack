@@ -237,6 +237,55 @@ class IngestionServiceClientTest {
     }
 
     @Test
+    void shouldUseLongRestTemplateForApiConnectionDiagnosisAndForwardDataSourceIdForEvents() {
+        UUID sourceId = UUID.fromString("11111111-2222-3333-4444-555555555555");
+        longServer
+            .expect(requestTo("http://ingestion.test/api/ingestion/api/diagnose-connection"))
+            .andExpect(method(POST))
+            .andRespond(
+                withStatus(HttpStatus.OK)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body("{\"runId\":\"run-1\",\"verdict\":{\"code\":\"PASS_ALL_CHECKS\"}}")
+            );
+
+        ApiResponse<Object> diagResponse = client.diagnoseApiConnection(Map.of("dataSourceId", sourceId.toString(), "freshLogin", true));
+        assertThat(diagResponse.getStatus()).isEqualTo(200);
+        longServer.verify();
+
+        RestTemplate restTemplate = (RestTemplate) ReflectionTestUtils.getField(client, "restTemplate");
+        MockRestServiceServer server = MockRestServiceServer.bindTo(restTemplate).ignoreExpectOrder(true).build();
+        server
+            .expect(requestTo("http://ingestion.test/api/ingestion/api/diagnostic-events?limit=50&dataSourceId=" + sourceId))
+            .andExpect(method(GET))
+            .andRespond(
+                withStatus(HttpStatus.OK)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body("{\"capacity\":500,\"dataSourceId\":\"" + sourceId + "\",\"events\":[]}")
+            );
+
+        ApiResponse<Object> eventsResponse = client.getApiDiagnosticEvents(50, sourceId);
+        assertThat(eventsResponse.getStatus()).isEqualTo(200);
+        server.verify();
+    }
+
+    @Test
+    void shouldUseLongRestTemplateForTaskDiagnosis() {
+        longServer
+            .expect(requestTo("http://ingestion.test/api/ingestion/tasks/42/diagnose"))
+            .andExpect(method(POST))
+            .andRespond(
+                withStatus(HttpStatus.OK)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .body("{\"runId\":\"run-task-42\",\"verdict\":{\"code\":\"PASS_ALL_CHECKS\"}}")
+            );
+
+        ApiResponse<Object> response = client.diagnoseTask(42L, Map.of("freshLogin", true));
+        assertThat(response.getStatus()).isEqualTo(200);
+        assertThat(response.getData()).isInstanceOf(Map.class);
+        longServer.verify();
+    }
+
+    @Test
     void shouldPreserveSafeTableDiscoveryFailureEnvelope() {
         longServer
             .expect(requestTo("http://ingestion.test/api/ingestion/metadata/tables"))

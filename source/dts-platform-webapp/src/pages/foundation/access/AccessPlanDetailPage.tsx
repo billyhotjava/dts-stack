@@ -29,6 +29,7 @@ import {
 } from "./accessSingleFlight";
 import { accessTargetMappings, extractOdsTemplateRef, isModelBoundAccess } from "./accessTargetSummary";
 import { OdsTemplateAlignmentBanner, type OdsTemplateAlignmentOutcome } from "./OdsTemplateAlignmentBanner";
+import ApiTaskDiagnosticsPanel from "./ApiTaskDiagnosticsPanel";
 import AccessDataFactsPanel from "./shared/AccessDataFactsPanel";
 import ExecutionHistoryTable from "./shared/ExecutionHistoryTable";
 import { formatExecutorCount, rejectedRowsNotice } from "./shared/executionRowStats";
@@ -139,7 +140,7 @@ const targetTableSummary = (mappings: TableMappingRow[]) => {
 };
 
 const resolveDetailTab = (value: string | null) =>
-	value && ["overview", "history", "quality", "changes"].includes(value) ? value : "overview";
+	value && ["overview", "history", "quality", "diagnosis", "changes"].includes(value) ? value : "overview";
 
 export default function AccessPlanDetailPage() {
 	const { taskId: taskIdParam } = useParams();
@@ -661,6 +662,8 @@ export default function AccessPlanDetailPage() {
 		</div>
 	);
 
+	const effectiveActiveTab = activeTab === "diagnosis" && kind !== "api" ? "overview" : activeTab;
+
 	return (
 		<div className={styles.page}>
 			<PageHeader
@@ -732,7 +735,7 @@ export default function AccessPlanDetailPage() {
 
 			<Tabs
 				className={styles.tabs}
-				activeKey={activeTab}
+				activeKey={effectiveActiveTab}
 				onChange={setActiveTab}
 				items={[
 					{ key: "overview", label: "概览", children: overview },
@@ -744,6 +747,15 @@ export default function AccessPlanDetailPage() {
 							<AccessQualityPanel task={task} latestExecution={latestExecution} onTaskChanged={() => loadDetail()} />
 						),
 					},
+					...(kind === "api"
+						? [
+								{
+									key: "diagnosis",
+									label: "接口诊断",
+									children: <ApiTaskDiagnosticsPanel key={task.id || taskId} task={task} disabled={taskDeleted} />,
+								},
+							]
+						: []),
 					{ key: "changes", label: "变更记录", children: changeLog },
 				]}
 			/>

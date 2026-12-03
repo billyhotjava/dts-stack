@@ -596,6 +596,7 @@ export interface ApiDiagnosticEventDTO {
 	level: string;
 	logger: string;
 	runId?: string | null;
+	dataSourceId?: string | null;
 	message: string;
 }
 
@@ -613,10 +614,30 @@ export interface ApiDiagnosisStepDTO {
 	note?: string;
 }
 
+export interface ApiDiagnosisTargetDTO {
+	taskId?: number;
+	taskName?: string;
+	dataSourceId?: string;
+	connectionName?: string;
+	authProvider?: string;
+	isYonbipOpm?: boolean;
+	method?: string;
+	resourcePath?: string;
+	recordPath?: string;
+	writeMode?: string;
+	hasResponsePolicy?: boolean;
+	hasTaskSignature?: boolean;
+	bodyBytes?: number;
+	reqBodySha8?: string;
+	overriddenBody?: boolean;
+	overriddenSignature?: boolean;
+}
+
 export interface ApiConnectionDiagnosisDTO {
 	runId: string;
 	startedAt: string;
 	freshLogin: boolean;
+	target?: ApiDiagnosisTargetDTO;
 	test: ApiConnectionTestResultDTO;
 	verdict: { code: string; level: "success" | "warning" | "error"; title: string; owner: string; advice: string };
 	checks: ApiDiagnosisCheckDTO[];
@@ -630,6 +651,12 @@ export interface ApiConnectionDiagnoseRequestDTO {
 	freshLogin: boolean;
 }
 
+export interface ApiTaskDiagnoseRequestDTO {
+	freshLogin: boolean;
+	bodyTemplateOverride?: string;
+	opmBodySignatureOverride?: string;
+}
+
 export interface ApiDiagnosticInfoDTO {
 	sourceRevision: string;
 	buildTimestamp: string;
@@ -641,6 +668,7 @@ export interface ApiDiagnosticInfoDTO {
 export interface ApiDiagnosticEventsDTO {
 	capacity: number;
 	instanceStartedAt: string;
+	dataSourceId?: string;
 	events: ApiDiagnosticEventDTO[];
 }
 
@@ -1262,15 +1290,24 @@ class IngestionTaskAPI {
 		return this.resolveWrappedResponse<ApiConnectionDiagnosisDTO>(payload);
 	}
 
+	async diagnoseTask(taskId: number, data: ApiTaskDiagnoseRequestDTO): Promise<ApiConnectionDiagnosisDTO> {
+		const payload: any = await api.post({
+			url: `/ingestion/tasks/${taskId}/diagnose`,
+			data,
+			_skipErrorToast: true,
+		} as any);
+		return this.resolveWrappedResponse<ApiConnectionDiagnosisDTO>(payload);
+	}
+
 	async getApiDiagnosticInfo(): Promise<ApiDiagnosticInfoDTO> {
 		const payload: any = await api.get({ url: "/ingestion/api/diagnostic-info", _skipErrorToast: true } as any);
 		return this.resolveWrappedResponse<ApiDiagnosticInfoDTO>(payload);
 	}
 
-	async getApiDiagnosticEvents(limit = 200): Promise<ApiDiagnosticEventsDTO> {
+	async getApiDiagnosticEvents(limit = 200, dataSourceId?: string): Promise<ApiDiagnosticEventsDTO> {
 		const payload: any = await api.get({
 			url: "/ingestion/api/diagnostic-events",
-			params: { limit },
+			params: dataSourceId ? { limit, dataSourceId } : { limit },
 			_skipErrorToast: true,
 		} as any);
 		return this.resolveWrappedResponse<ApiDiagnosticEventsDTO>(payload);

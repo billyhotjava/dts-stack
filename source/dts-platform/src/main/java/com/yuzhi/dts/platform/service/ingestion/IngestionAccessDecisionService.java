@@ -12,7 +12,9 @@ import com.yuzhi.dts.platform.security.DepartmentUtils;
 import com.yuzhi.dts.platform.security.SecurityUtils;
 import com.yuzhi.dts.platform.service.infra.DefaultDestinationSyncService;
 import com.yuzhi.dts.platform.web.rest.ApiResponse;
+import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -39,6 +41,11 @@ public class IngestionAccessDecisionService {
     private static final int SCOPE_SCAN_PAGE_SIZE = 500;
     private static final int MAX_SCOPE_SCAN_ITEMS = 50_000;
     private static final Set<String> API_TEST_ROOT_FIELDS = Set.of("dataSourceId", "resource");
+    private static final Set<String> API_TASK_DIAGNOSE_ROOT_FIELDS = Set.of(
+        "freshLogin",
+        "bodyTemplateOverride",
+        "opmBodySignatureOverride"
+    );
     private static final Set<String> API_TEST_RESOURCE_FIELDS = Set.of(
         "resourceId",
         "displayName",
@@ -74,6 +81,7 @@ public class IngestionAccessDecisionService {
         "allowedhosts"
     );
     private static final Pattern CONTROL_CHARACTER = Pattern.compile("[\\x00-\\x1f\\x7f]");
+    private static final Pattern OPM_SIGNATURE = Pattern.compile("[0-9a-fA-F]{64}");
     private static final Pattern TEXT_KEY_VALUE = Pattern.compile(
         "(?i)([\"']?([a-z][a-z0-9_.-]{0,63})[\"']?\\s*[:=]\\s*)" +
         "(\"(?:\\\\.|[^\"\\\\])*(?:\"|$)|'(?:\\\\.|[^'\\\\])*(?:'|$)|(?:basic|bearer)\\s+[^\\s,;&\\[\\{\\]}]+|[^\\s,;&\\[\\{\\]}]+)"
@@ -315,7 +323,7 @@ public class IngestionAccessDecisionService {
                 if (!"POST".equals(normalizedMethod)) {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "API_TEST_BODY_INVALID: 仅 POST 预览支持 bodyTemplate");
                 }
-                if (bodyText.length() > API_TEST_MAX_BODY_LENGTH) {
+                if (bodyText.getBytes(StandardCharsets.UTF_8).length > API_TEST_MAX_BODY_LENGTH) {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "API_TEST_BODY_INVALID: bodyTemplate 长度超出限制");
                 }
                 if (bodyText.contains("{{")) {
@@ -326,13 +334,26 @@ public class IngestionAccessDecisionService {
         if (resource.containsKey("responsePolicy") && resource.get("responsePolicy") != null && !(resource.get("responsePolicy") instanceof Map<?, ?>)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "API_TEST_RESPONSE_POLICY_INVALID: responsePolicy 必须是对象");
         }
+        if ((resource.containsKey("landing") && resource.get("landing") != null && !(resource.get("landing") instanceof Map<?, ?>))
+            || (resource.containsKey("pagination") && resource.get("pagination") != null && !(resource.get("pagination") instanceof Map<?, ?>))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "API_TEST_RESOURCE_INVALID: landing 和 pagination 必须是对象");
+        }
+        if (resource.containsKey("opmBodySignature") && (!"POST".equals(normalizedMethod)
+            || !(resource.get("bodyTemplate") instanceof String)
+            || !(resource.get("opmBodySignature") instanceof String signature)
+            || !OPM_SIGNATURE.matcher(signature).matches())) {
+            throw new ResponseStatusException(
+                HttpStatus.BAD_REQUEST,
+                "API_TEST_SIGNATURE_INVALID: OPM 签名必须为 64 位十六进制字符串，并与 POST 请求体原文一同提交"
+            );
+        }
         if (!resource.isEmpty()) {
             resource.put("method", normalizedMethod);
         }
         Map<String, Object> normalized = new LinkedHashMap<>();
         normalized.put("dataSourceId", dataSourceId.toString());
         if (!resource.isEmpty()) {
-            normalized.put("resource", Map.copyOf(resource));
+            normalized.put("resource", Collections.unmodifiableMap(new LinkedHashMap<>(resource)));
         }
         return Map.copyOf(normalized);
     }
@@ -346,6 +367,52 @@ public class IngestionAccessDecisionService {
         }
         Map<String, Object> normalized = new LinkedHashMap<>(normalizeApiConnectionTest(testPayload));
         normalized.put("freshLogin", !Boolean.FALSE.equals(freshLogin));
+        return Map.copyOf(normalized);
+    }
+
+    /** Validates per-task API diagnosis options; saved endpoint/connection metadata stays server-owned. */
+    public Map<String, Object> normalizeApiTaskDiagnose(Map<String, Object> payload) {
+        Map<String, Object> safe = payload == null ? Map.of() : payload;
+        for (String key : safe.keySet()) {
+            if (!API_TASK_DIAGNOSE_ROOT_FIELDS.contains(key)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "API_TASK_DIAGNOSE_FIELD_FORBIDDEN: " + key);
+            }
+        }
+        Object freshLogin = safe.get("freshLogin");
+        if (freshLogin != null && !(freshLogin instanceof Boolean)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "API_DIAGNOSE_FIELD_INVALID: freshLogin 必须是布尔值");
+        }
+        Map<String, Object> normalized = new LinkedHashMap<>();
+        normalized.put("freshLogin", !Boolean.FALSE.equals(freshLogin));
+        if (safe.containsKey("bodyTemplateOverride") && safe.get("bodyTemplateOverride") != null) {
+            Object rawBody = safe.get("bodyTemplateOverride");
+            if (!(rawBody instanceof String bodyText)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "API_TEST_BODY_INVALID: bodyTemplateOverride 必须是文本");
+            }
+            if (bodyText.getBytes(StandardCharsets.UTF_8).length > API_TEST_MAX_BODY_LENGTH) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "API_TEST_BODY_INVALID: bodyTemplateOverride 长度超出限制");
+            }
+            if (bodyText.contains("{{")) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "API_TEST_BODY_INVALID: 诊断请求体禁止包含模板占位符");
+            }
+            normalized.put("bodyTemplateOverride", bodyText);
+        }
+        if (safe.containsKey("opmBodySignatureOverride") && safe.get("opmBodySignatureOverride") != null) {
+            Object rawSig = safe.get("opmBodySignatureOverride");
+            if (!(rawSig instanceof String sigText)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "API_TEST_SIGNATURE_INVALID: opmBodySignatureOverride 必须是文本");
+            }
+            String trimmedSig = sigText.trim();
+            if (!trimmedSig.isEmpty()) {
+                if (!OPM_SIGNATURE.matcher(trimmedSig).matches()) {
+                    throw new ResponseStatusException(
+                        HttpStatus.BAD_REQUEST,
+                        "API_TEST_SIGNATURE_INVALID: OPM 签名必须为 64 位十六进制字符串"
+                    );
+                }
+                normalized.put("opmBodySignatureOverride", trimmedSig);
+            }
+        }
         return Map.copyOf(normalized);
     }
 

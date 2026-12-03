@@ -9,7 +9,6 @@ import {
 	Modal,
 	Space,
 	Spin,
-	Tabs,
 	Tag,
 	Typography,
 	message,
@@ -18,8 +17,6 @@ import dataSourcesService, { type ConnectionTestResult, type InfraDataSource } f
 import { statusLabel } from "@/utils/customerDisplayLabels";
 import { formatTime } from "@/utils/textUtils";
 import ConnectionProfileFormModal from "./ConnectionProfileFormModal";
-import ApiConnectionDiagnosticsPanel from "./ApiConnectionDiagnosticsPanel";
-import { isYonbipOpmConnection } from "./apiConnectionDiagnosis";
 import { isAdminManagedSource } from "../dataSources/helpers";
 
 const { Text } = Typography;
@@ -32,7 +29,6 @@ const LIST_PATH = "/foundation/connections";
  * - 只读连接信息；结构发现统一由接入向导承担
  * - 编辑直接在本页弹连接配置表单，保存后 reload 详情
  * - 测试 / 删除 与列表行能力对齐
- * - 用友 OPM 连接多一个“接口诊断”页签，供进不了机房时在页面上排查接口问题
  */
 export default function ConnectionProfileDetailPage() {
 	const { id } = useParams<{ id: string }>();
@@ -167,20 +163,7 @@ export default function ConnectionProfileDetailPage() {
 							message="该数据源由管理端统一维护，平台侧不支持编辑或删除。"
 						/>
 					) : null}
-					{isYonbipOpmConnection(source) ? (
-						<Tabs
-							items={[
-								{ key: "basic", label: "基本信息", children: <BasicInfoPanel source={source} /> },
-								{
-									key: "diagnosis",
-									label: "接口诊断",
-									children: <ApiConnectionDiagnosticsPanel dataSourceId={source.id} connectionName={source.name} />,
-								},
-							]}
-						/>
-					) : (
-						<BasicInfoPanel source={source} />
-					)}
+					<BasicInfoPanel source={source} />
 				</>
 			) : (
 				<Alert type="info" showIcon message="未找到数据源" />

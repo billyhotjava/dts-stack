@@ -62,6 +62,7 @@ import org.apache.hc.core5.http.io.entity.ByteArrayEntity;
 import org.apache.hc.core5.util.Timeout;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.util.unit.DataSize;
 import org.springframework.security.web.util.matcher.IpAddressMatcher;
 import org.springframework.stereotype.Service;
@@ -314,8 +315,24 @@ public class ApiHttpEngine {
         }
 
         boolean probe = plan.observabilityTags() != null && "true".equals(plan.observabilityTags().get("probe"));
-        for (Map<String, Object> resource : resources) {
-            executeResource(baseUrl, sourceConfig, resource, execution, checkpoints, pageConsumer, snapshotBody, probe);
+        String dataSourceId = firstText(sourceConfig, "sourceDataSourceId");
+        String previousDataSourceId = MDC.get(ApiDiagnosticEventBuffer.DATA_SOURCE_ID_MDC_KEY);
+        boolean bindDataSourceMdc = StringUtils.hasText(dataSourceId);
+        if (bindDataSourceMdc) {
+            MDC.put(ApiDiagnosticEventBuffer.DATA_SOURCE_ID_MDC_KEY, dataSourceId);
+        }
+        try {
+            for (Map<String, Object> resource : resources) {
+                executeResource(baseUrl, sourceConfig, resource, execution, checkpoints, pageConsumer, snapshotBody, probe);
+            }
+        } finally {
+            if (bindDataSourceMdc) {
+                if (previousDataSourceId == null) {
+                    MDC.remove(ApiDiagnosticEventBuffer.DATA_SOURCE_ID_MDC_KEY);
+                } else {
+                    MDC.put(ApiDiagnosticEventBuffer.DATA_SOURCE_ID_MDC_KEY, previousDataSourceId);
+                }
+            }
         }
     }
 
@@ -1762,6 +1779,18 @@ public class ApiHttpEngine {
         Map<String, Object> auth = normalizedAuth(sourceConfig);
         if (StringUtils.hasText(firstText(auth, "loginUrl")) && StringUtils.hasText(firstText(auth, "tokenPath"))) {
             jwtTokenCache.remove(jwtCacheKey(sourceConfig, auth, safeMap(sourceConfig.get("secrets"))));
+        }
+    }
+
+    /** Drops cached JWT and OAuth2 tokens for this connection so the next diagnosis call performs a real login. */
+    public void evictCachedTokens(Map<String, Object> sourceConfig) {
+        evictJwtToken(sourceConfig);
+        Map<String, Object> auth = normalizedAuth(sourceConfig);
+        String tokenUrl = firstText(auth, "tokenUrl");
+        String clientId = firstText(auth, "clientId");
+        if (StringUtils.hasText(tokenUrl) && StringUtils.hasText(clientId)) {
+            String cacheKey = firstText(sourceConfig, "baseUrl") + "|" + tokenUrl + "|" + clientId + "|" + firstText(auth, "scope");
+            oauth2TokenCache.remove(cacheKey);
         }
     }
 

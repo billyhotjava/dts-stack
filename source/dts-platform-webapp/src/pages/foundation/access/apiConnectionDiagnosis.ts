@@ -2,64 +2,76 @@ import type {
 	ApiConnectionDiagnosisDTO,
 	ApiDiagnosticEventDTO,
 	ApiDiagnosticInfoDTO,
-	ManagedApiConnectionTestResourceDTO,
+	IngestionTaskDTO,
 } from "@/api/ingestion";
-
-export const OPM_TOKEN_PATH = "/nccloud/opm/accesstoken";
-
-/** Registered read-only YonBIP OPM queries; the backend only allows POST diagnosis for these. */
-export const OPM_DIAGNOSIS_ENDPOINTS = [
-	{ path: "/nccloud/api/pim/bi/queryData", label: "预算执行明细（queryData）" },
-	{ path: "/nccloud/api/pim/bi/queryProject", label: "项目档案（queryProject）" },
-	{ path: "/nccloud/api/pim/bi/queryPBS", label: "PBS（queryPBS）" },
-] as const;
 
 const SIGNATURE_PATTERN = /^[0-9a-fA-F]{64}$/;
 
-type SourceLike =
-	| { type?: string | null; connectorKey?: string | null; props?: Record<string, any> | null }
-	| null
-	| undefined;
-
-function loginUrlOf(props: Record<string, any>): string {
-	const candidates = [props.auth, props.auth?.config, props.api?.auth, props.api?.auth?.config];
-	for (const auth of candidates) {
-		if (auth && typeof auth.loginUrl === "string" && auth.loginUrl.trim()) return auth.loginUrl.trim();
-	}
-	return "";
+export interface TaskApiDiagnosisSummary {
+	method: string;
+	path: string;
+	bodyTemplate?: string;
+	recordPath: string;
+	writeMode: string;
+	hasResponsePolicy: boolean;
+	hasTaskSignature: boolean;
 }
 
-/** A saved API connection that logs in through the YonBIP OPM token endpoint. */
-export function isYonbipOpmConnection(source: SourceLike): boolean {
-	if (!source?.props) return false;
-	return loginUrlOf(source.props).split("?")[0].endsWith(OPM_TOKEN_PATH);
+function asRecord(value: unknown): Record<string, any> {
+	if (typeof value === "string" && value.trim()) {
+		try {
+			const parsed = JSON.parse(value);
+			if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+				return parsed as Record<string, any>;
+			}
+		} catch {
+			return {};
+		}
+	}
+	return value && typeof value === "object" && !Array.isArray(value) ? (value as Record<string, any>) : {};
+}
+
+function firstApiResource(sourceConfig: Record<string, any>): Record<string, any> {
+	const direct = asRecord(sourceConfig.resource);
+	if (Object.keys(direct).length > 0) return direct;
+	if (Array.isArray(sourceConfig.resources)) {
+		for (const item of sourceConfig.resources) {
+			const candidate = asRecord(item);
+			if (Object.keys(candidate).length > 0) return candidate;
+		}
+	}
+	return {};
+}
+
+/** Extracts safe, non-secret display metadata for an API ingestion task's saved endpoint. */
+export function extractTaskApiSummary(task: IngestionTaskDTO | null | undefined): TaskApiDiagnosisSummary {
+	const sourceConfig = asRecord(task?.sourceConfig);
+	const resource = firstApiResource(sourceConfig);
+	const method = String(resource.method || "GET")
+		.trim()
+		.toUpperCase();
+	const path = String(resource.path || resource.resourcePath || sourceConfig.path || "").trim();
+	const bodyTemplate = typeof resource.bodyTemplate === "string" ? resource.bodyTemplate : undefined;
+	const recordPath = String(resource.recordPath || "").trim();
+	const landing = asRecord(resource.landing);
+	const writeMode = String(landing.writeMode || "append_dedup").trim() || "append_dedup";
+	const responsePolicy = asRecord(resource.responsePolicy);
+	const hasResponsePolicy = Object.keys(responsePolicy).length > 0;
+	const hasTaskSignature =
+		typeof resource.opmBodySignature === "string" && resource.opmBodySignature.trim().length > 0;
+	return {
+		method: method || "GET",
+		path,
+		bodyTemplate,
+		recordPath,
+		writeMode,
+		hasResponsePolicy,
+		hasTaskSignature,
+	};
 }
 
 export function isValidOpmSignature(value: string): boolean {
 	return SIGNATURE_PATTERN.test(value.trim());
-}
-
-export function buildOpmDiagnosisResource(input: {
-	path: string;
-	body: string;
-	signature?: string;
-}): ManagedApiConnectionTestResourceDTO {
-	const signature = (input.signature || "").trim();
-	return {
-		path: input.path,
-		method: "POST",
-		bodyTemplate: input.body,
-		recordPath: "data.datas",
-		responsePolicy: {
-			successPath: "success",
-			successValue: true,
-			codePath: "code",
-			successCode: "1000000000",
-			totalPath: "data.total",
-		},
-		landing: { writeMode: "replace_snapshot", allowEmptySnapshot: false },
-		...(signature ? { opmBodySignature: signature } : {}),
-	};
 }
 
 export function formatEventLines(events: ApiDiagnosticEventDTO[]): string {
@@ -70,13 +82,35 @@ const STATUS_TEXT: Record<string, string> = { OK: "通过", WARN: "注意", FAIL
 
 /** Plain-text report the site can send back as is; the backend already removed secrets and sample rows. */
 export function buildDiagnosisReport(
-	connectionName: string,
+	titleName: string,
 	info: ApiDiagnosticInfoDTO | null,
 	result: ApiConnectionDiagnosisDTO,
 ): string {
 	const lines: string[] = [];
-	lines.push("DTS 用友 OPM 接口诊断报告（已脱敏）");
-	lines.push(`连接：${connectionName}`);
+	const target = result.target;
+	lines.push(target?.isYonbipOpm ? "DTS 用友 OPM 接口诊断报告（已脱敏）" : "DTS API 接口诊断报告（已脱敏）");
+	if (target?.taskId != null || target?.taskName) {
+		lines.push(
+			`任务：${target.taskName || titleName}${target.taskId != null ? `（#${target.taskId}）` : ""}`,
+		);
+		if (target.connectionName || target.dataSourceId) {
+			lines.push(
+				`源连接：${target.connectionName || "-"}${target.dataSourceId ? `（${target.dataSourceId}）` : ""}`,
+			);
+		}
+	} else {
+		lines.push(`连接：${target?.connectionName || titleName}`);
+	}
+	if (target?.resourcePath) {
+		lines.push(
+			`接口：${target.method || "GET"} ${target.resourcePath}  认证：${target.authProvider || "none"}  写入方式：${target.writeMode || "-"}`,
+		);
+	}
+	if (target?.reqBodySha8) {
+		lines.push(
+			`请求体：${target.bodyBytes ?? 0} 字节  req_body_sha8=${target.reqBodySha8}${target.overriddenBody ? "（本次已覆盖）" : ""}${target.overriddenSignature ? "  业务签名：本次已覆盖" : ""}`,
+		);
+	}
 	lines.push(`诊断时间：${result.startedAt}  诊断编号：${result.runId}  重新登录：${result.freshLogin ? "是" : "否"}`);
 	if (info) {
 		lines.push(

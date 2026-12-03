@@ -1040,20 +1040,77 @@ public class IngestionTaskProxyResource {
             details,
             () -> ingestionClient.diagnoseApiConnection(normalized)
         );
-        // ingestion's busy / too-frequent rejections reach here as generic upstream errors; say what the user can do.
+        // ingestion's busy / too-frequent / bad-request rejections reach here as generic upstream errors; say what the user can do.
         if (response != null && response.getStatus() == HttpStatus.TOO_MANY_REQUESTS.value()) {
             return ResponseEntity.ok(new ApiResponse<>(429, "同一连接两次诊断至少间隔 5 秒，请稍后再试", null));
         }
         if (response != null && response.getStatus() == HttpStatus.CONFLICT.value()) {
             return ResponseEntity.ok(new ApiResponse<>(409, "该连接正在诊断，请等上一次诊断结束后再试", null));
         }
+        if (response != null && response.getStatus() == HttpStatus.BAD_REQUEST.value()
+            && ("ingestion service error".equals(response.getMessage()) || !StringUtils.hasText(response.getMessage()))) {
+            return ResponseEntity.ok(new ApiResponse<>(400, "诊断请求参数不符合要求，请核对接口路径、请求体和业务签名", null));
+        }
+        return ResponseEntity.ok(accessDecisionService.sanitizeResponse(response));
+    }
+
+    @PostMapping("/tasks/{id}/diagnose")
+    @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
+    public ResponseEntity<ApiResponse<Object>> diagnoseTask(
+        @PathVariable("id") Long id,
+        @RequestBody(required = false) Map<String, Object> payload
+    ) {
+        Map<String, Object> normalized = accessDecisionService.normalizeApiTaskDiagnose(payload);
+        Map<String, Object> details = new LinkedHashMap<>();
+        details.put("taskId", id);
+        details.put("diagnosis", true);
+        details.put("diagnosisScope", "task");
+        details.put("freshLogin", normalized.get("freshLogin"));
+        if (normalized.containsKey("bodyTemplateOverride")) {
+            details.put("overriddenBody", true);
+        }
+        if (normalized.containsKey("opmBodySignatureOverride")) {
+            details.put("overriddenSignature", true);
+        }
+        ApiResponse<Object> response = auditedIngestionCall(
+            "FOUNDATION_DATASOURCE_TEST",
+            String.valueOf(id),
+            "开始诊断接入任务接口",
+            "接入任务接口诊断完成",
+            "接入任务接口诊断失败",
+            details,
+            () -> {
+                accessDecisionService.requireTaskAccess(id, true);
+                return ingestionClient.diagnoseTask(id, normalized);
+            }
+        );
+        if (response != null && response.getStatus() == HttpStatus.TOO_MANY_REQUESTS.value()) {
+            return ResponseEntity.ok(new ApiResponse<>(429, "同一任务两次诊断至少间隔 5 秒，请稍后再试", null));
+        }
+        if (response != null && response.getStatus() == HttpStatus.CONFLICT.value()) {
+            return ResponseEntity.ok(new ApiResponse<>(409, "该任务正在诊断，请等上一次诊断结束后再试", null));
+        }
+        if (response != null && response.getStatus() == HttpStatus.BAD_REQUEST.value()
+            && ("ingestion service error".equals(response.getMessage()) || !StringUtils.hasText(response.getMessage()))) {
+            return ResponseEntity.ok(new ApiResponse<>(400, "诊断请求无法执行，请确认该任务为未删除的 API 接入任务且参数正确", null));
+        }
         return ResponseEntity.ok(accessDecisionService.sanitizeResponse(response));
     }
 
     @GetMapping("/api/diagnostic-events")
     @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
-    public ResponseEntity<ApiResponse<Object>> getApiDiagnosticEvents(@RequestParam(name = "limit", defaultValue = "200") int limit) {
-        return ResponseEntity.ok(accessDecisionService.sanitizeResponse(ingestionClient.getApiDiagnosticEvents(limit)));
+    public ResponseEntity<ApiResponse<Object>> getApiDiagnosticEvents(
+        @RequestParam(name = "limit", defaultValue = "200") int limit,
+        @RequestParam(name = "dataSourceId", required = false) UUID dataSourceId
+    ) {
+        if (dataSourceId != null) {
+            accessDecisionService.requireDataSourceAccess(dataSourceId, true);
+        } else {
+            accessDecisionService.requireInstituteScope("查看全局 API 诊断日志");
+        }
+        return ResponseEntity.ok(
+            accessDecisionService.sanitizeResponse(ingestionClient.getApiDiagnosticEvents(limit, dataSourceId))
+        );
     }
 
     @GetMapping("/api/diagnostic-info")

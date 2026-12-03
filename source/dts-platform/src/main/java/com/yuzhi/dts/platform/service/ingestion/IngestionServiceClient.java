@@ -427,11 +427,24 @@ public class IngestionServiceClient {
     }
 
     public ApiResponse<Object> diagnoseApiConnection(Object payload) {
-        return exchangeObject("/api/ingestion/api/diagnose-connection", HttpMethod.POST, payload, null, restTemplate);
+        return exchangeObject("/api/ingestion/api/diagnose-connection", HttpMethod.POST, payload, null, longRestTemplate);
+    }
+
+    public ApiResponse<Object> diagnoseTask(Long taskId, Object payload) {
+        return exchangeObject("/api/ingestion/tasks/" + taskId + "/diagnose", HttpMethod.POST, payload, null, longRestTemplate);
     }
 
     public ApiResponse<Object> getApiDiagnosticEvents(int limit) {
-        return exchangeObject("/api/ingestion/api/diagnostic-events", HttpMethod.GET, null, Map.of("limit", limit), restTemplate);
+        return getApiDiagnosticEvents(limit, null);
+    }
+
+    public ApiResponse<Object> getApiDiagnosticEvents(int limit, UUID dataSourceId) {
+        Map<String, Object> params = new java.util.LinkedHashMap<>();
+        params.put("limit", limit);
+        if (dataSourceId != null) {
+            params.put("dataSourceId", dataSourceId.toString());
+        }
+        return exchangeObject("/api/ingestion/api/diagnostic-events", HttpMethod.GET, null, params, restTemplate);
     }
 
     public ApiResponse<Object> getApiDiagnosticInfo() {

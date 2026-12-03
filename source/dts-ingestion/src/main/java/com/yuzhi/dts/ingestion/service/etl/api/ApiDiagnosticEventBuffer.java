@@ -23,12 +23,18 @@ public class ApiDiagnosticEventBuffer {
 
     /** MDC key set while a connection diagnosis runs, so its own lines can be collected afterwards. */
     public static final String RUN_ID_MDC_KEY = "dtsApiDiagRun";
+    /** MDC key set when an API call runs against a managed data source, for per-connection log filtering. */
+    public static final String DATA_SOURCE_ID_MDC_KEY = "dtsApiDataSourceId";
     public static final int CAPACITY = 500;
     static final int MAX_MESSAGE_CHARS = 4_000;
-    private static final String MODULE_LOGGER = "com.yuzhi.dts.ingestion";
+    private static final String MODULE_LOGGER = "com.yuzhi.dts.ingestion.service.etl.api";
     private static final String EVENT_PREFIX = "event=api_";
 
-    public record Event(Instant time, String level, String logger, String runId, String message) {}
+    public record Event(Instant time, String level, String logger, String runId, String dataSourceId, String message) {
+        public Event(Instant time, String level, String logger, String runId, String message) {
+            this(time, level, logger, runId, null, message);
+        }
+    }
 
     private final Deque<Event> events = new ArrayDeque<>(CAPACITY);
     private final Instant startedAt = Instant.now();
@@ -36,7 +42,9 @@ public class ApiDiagnosticEventBuffer {
 
     @PostConstruct
     public void attach() {
-        LoggerContext context = (LoggerContext) LoggerFactory.getILoggerFactory();
+        if (!(LoggerFactory.getILoggerFactory() instanceof LoggerContext context)) {
+            return;
+        }
         appender.setContext(context);
         appender.setName("API_DIAGNOSTIC_BUFFER");
         appender.start();
@@ -45,7 +53,9 @@ public class ApiDiagnosticEventBuffer {
 
     @PreDestroy
     public void detach() {
-        LoggerContext context = (LoggerContext) LoggerFactory.getILoggerFactory();
+        if (!(LoggerFactory.getILoggerFactory() instanceof LoggerContext context)) {
+            return;
+        }
         context.getLogger(MODULE_LOGGER).detachAppender(appender);
         appender.stop();
     }
@@ -63,6 +73,18 @@ public class ApiDiagnosticEventBuffer {
         }
     }
 
+    /** Most recent events belonging to one managed data source, oldest first. */
+    public List<Event> recentForDataSource(String dataSourceId, int limit) {
+        if (dataSourceId == null || dataSourceId.isBlank()) {
+            return List.of();
+        }
+        int bounded = Math.max(1, Math.min(limit, CAPACITY));
+        synchronized (events) {
+            List<Event> matched = events.stream().filter(event -> dataSourceId.equals(event.dataSourceId())).toList();
+            return List.copyOf(matched.subList(Math.max(0, matched.size() - bounded), matched.size()));
+        }
+    }
+
     public List<Event> forRun(String runId) {
         synchronized (events) {
             return events.stream().filter(event -> runId.equals(event.runId())).toList();
@@ -70,6 +92,9 @@ public class ApiDiagnosticEventBuffer {
     }
 
     void record(ILoggingEvent event) {
+        if (event == null) {
+            return;
+        }
         String message = event.getFormattedMessage();
         if (message == null || !message.startsWith(EVENT_PREFIX)) {
             return;
@@ -78,11 +103,14 @@ public class ApiDiagnosticEventBuffer {
             message = message.substring(0, MAX_MESSAGE_CHARS) + "...";
         }
         String loggerName = event.getLoggerName();
+        String shortLogger = loggerName == null ? "-" : loggerName.substring(loggerName.lastIndexOf('.') + 1);
+        java.util.Map<String, String> mdc = event.getMDCPropertyMap();
         Event entry = new Event(
             Instant.ofEpochMilli(event.getTimeStamp()),
-            event.getLevel().toString(),
-            loggerName.substring(loggerName.lastIndexOf('.') + 1),
-            event.getMDCPropertyMap().get(RUN_ID_MDC_KEY),
+            event.getLevel() == null ? "INFO" : event.getLevel().toString(),
+            shortLogger,
+            mdc == null ? null : mdc.get(RUN_ID_MDC_KEY),
+            mdc == null ? null : mdc.get(DATA_SOURCE_ID_MDC_KEY),
             message
         );
         synchronized (events) {
