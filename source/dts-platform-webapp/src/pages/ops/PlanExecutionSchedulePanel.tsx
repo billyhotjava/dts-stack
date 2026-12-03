@@ -287,7 +287,7 @@ export function PlanExecutionSchedulePanel({
 			setNotice("");
 			try {
 				await repairPlanExecutionBinding(row.plan.id, row.binding.id, row.binding.version);
-				setNotice(`「${row.plan.name}」已提交部署修复。`);
+				setNotice(`「${formatSchedulePlanLabel(row.plan, departmentNames)}」已提交部署修复。`);
 				await load();
 			} catch (error) {
 				setNotice(normalizeModelingRequestFailure(error, "运行计划部署修复未能启动。").message);
@@ -295,7 +295,7 @@ export function PlanExecutionSchedulePanel({
 				setBusyBinding("");
 			}
 		},
-		[load],
+		[departmentNames, load],
 	);
 
 	const enable = useCallback(

@@ -1,6 +1,7 @@
 import { ArrowLeft, RotateCcw, Search, X } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
+import { getModelingAuthorization } from "@/api/modelingAccessApi";
 import {
 	classifyModelingRelationshipGraphFailure,
 	listModelingRelationshipPlans,
@@ -12,6 +13,7 @@ import {
 } from "@/api/services/modelingRelationshipGraphService";
 import { LineageGraph } from "@/components/lineage";
 import { statusLabel } from "@/utils/customerDisplayLabels";
+import { formatWarehousePlanOptionLabels } from "@/utils/warehousePlanLabel";
 import type { DataModelingRoute } from "../types";
 import { ModelRelationshipGraphAction } from "./ModelRelationshipGraphAction";
 import { ModelVersionGraphPanel } from "./ModelVersionGraphPanel";
@@ -57,6 +59,7 @@ export function RelationshipGraphPage({ route }: { route: DataModelingRoute }) {
 	searchParamsRef.current = searchParams;
 	const requestEpoch = useRef(0);
 	const [plans, setPlans] = useState<ModelingRelationshipContextHeader[]>([]);
+	const [departmentNames, setDepartmentNames] = useState<Map<string, string> | null>(null);
 	const [planId, setPlanId] = useState("");
 	const [graph, setGraph] = useState<ModelingRelationshipGraph | null>(null);
 	const [query, setQuery] = useState(() => searchParams.get("query") || "");
@@ -70,9 +73,15 @@ export function RelationshipGraphPage({ route }: { route: DataModelingRoute }) {
 			setLoading(true);
 			setFailure(null);
 			try {
-				const nextPlans = await listModelingRelationshipPlans();
+				const [nextPlans, authorization] = await Promise.all([
+					listModelingRelationshipPlans(),
+					getModelingAuthorization().catch(() => null),
+				]);
 				if (requestEpoch.current !== epoch) return;
 				setPlans(nextPlans);
+				setDepartmentNames(
+					authorization ? new Map((authorization.departments || []).map(({ code, name }) => [code, name])) : null,
+				);
 				const nextPlanId = nextPlans.some((plan) => plan.id === requestedPlanId)
 					? requestedPlanId || ""
 					: requestedPlanId
@@ -176,6 +185,10 @@ export function RelationshipGraphPage({ route }: { route: DataModelingRoute }) {
 		anchor.click();
 		setTimeout(() => URL.revokeObjectURL(url), 1000);
 	};
+	const planLabels = useMemo(
+		() => formatWarehousePlanOptionLabels(plans, departmentNames, (plan) => statusLabel(plan.lifecycleStatus)),
+		[plans, departmentNames],
+	);
 	const focusCandidates = useMemo(
 		() => (graph ? listViewRelationshipNodes(graph, route.view, filters.kind, filters.focus) : []),
 		[graph, route.view, filters.kind, filters.focus],
@@ -215,12 +228,13 @@ export function RelationshipGraphPage({ route }: { route: DataModelingRoute }) {
 								setFilters({ direction: "ALL" });
 								void load(event.target.value, query);
 							}}
+							title={planLabels.get(planId) || undefined}
 							value={planId}
 						>
 							{plans.length ? null : <option value="">暂无可用规划</option>}
 							{plans.map((plan) => (
 								<option key={plan.id} value={plan.id}>
-									{plan.name} · {statusLabel(plan.lifecycleStatus)}
+									{planLabels.get(plan.id) || `${plan.name} · ${statusLabel(plan.lifecycleStatus)}`}
 								</option>
 							))}
 						</select>

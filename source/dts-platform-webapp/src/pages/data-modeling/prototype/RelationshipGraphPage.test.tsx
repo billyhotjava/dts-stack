@@ -8,8 +8,13 @@ const mocks = vi.hoisted(() => ({
 	navigate: vi.fn(),
 	listPlans: vi.fn(),
 	loadGraph: vi.fn(),
+	getModelingAuthorization: vi.fn(),
 	lineageProps: vi.fn(),
 	canModel: true,
+}));
+
+vi.mock("@/api/modelingAccessApi", () => ({
+	getModelingAuthorization: mocks.getModelingAuthorization,
 }));
 
 vi.mock("react-router", async () => {
@@ -92,6 +97,13 @@ beforeEach(() => {
 	root = createRoot(container);
 	mocks.listPlans.mockResolvedValue(samplePlans);
 	mocks.loadGraph.mockResolvedValue(sampleGraph);
+	mocks.getModelingAuthorization.mockResolvedValue({
+		canModel: true,
+		canReleaseModels: true,
+		canSelectDepartment: true,
+		departmentCode: "",
+		departments: [],
+	});
 	window.history.replaceState({ idx: 0 }, "", "/");
 });
 
@@ -175,5 +187,64 @@ describe("RelationshipGraphPage", () => {
 		expect(clearFiltersBtn).toBeDefined();
 		await act(async () => clearFiltersBtn?.click());
 		expect(container.querySelector('[data-testid="mock-lineage-graph"]')).not.toBeNull();
+	});
+
+	it("labels multi-department public layer plans with department names and falls back safely on directory outage", async () => {
+		mocks.listPlans.mockResolvedValue([
+			{
+				id: "plan-quality",
+				code: "wp_quality",
+				name: "部门公共层",
+				ownerDepartmentId: "1853",
+				lifecycleStatus: "DRAFT",
+			},
+			{
+				id: "plan-info-1",
+				code: "wp_info_1",
+				name: "部门公共层",
+				ownerDepartmentId: "1203",
+				lifecycleStatus: "DRAFT",
+			},
+			{
+				id: "plan-info-2",
+				code: "wp_info_2",
+				name: "部门公共层",
+				ownerDepartmentId: "1203",
+				lifecycleStatus: "DRAFT",
+			},
+		]);
+		mocks.getModelingAuthorization.mockRejectedValueOnce(new Error("503")).mockResolvedValueOnce({
+			canModel: true,
+			canReleaseModels: true,
+			canSelectDepartment: true,
+			departmentCode: "",
+			departments: [
+				{ code: "1853", name: "质量部" },
+				{ code: "1203", name: "信息部" },
+			],
+		});
+
+		await renderPage("/data-modeling/graphs/models", "models");
+		const optionTexts = () =>
+			Array.from(
+				container.querySelectorAll<HTMLOptionElement>('select[aria-label="选择数仓规划"] option'),
+				(option) => option.textContent,
+			);
+
+		expect(optionTexts()).toEqual([
+			"部门 1853 · 部门公共层 · 草稿",
+			"wp_info_1 · 部门 1203 · 部门公共层 · 草稿",
+			"wp_info_2 · 部门 1203 · 部门公共层 · 草稿",
+		]);
+
+		const refreshButton = [...container.querySelectorAll("button")].find((b) => b.textContent?.includes("刷新数据"));
+		expect(refreshButton).toBeDefined();
+		await act(async () => refreshButton?.click());
+
+		expect(optionTexts()).toEqual([
+			"质量部 · 部门公共层 · 草稿",
+			"wp_info_1 · 信息部 · 部门公共层 · 草稿",
+			"wp_info_2 · 信息部 · 部门公共层 · 草稿",
+		]);
 	});
 });

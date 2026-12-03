@@ -9,6 +9,7 @@ import {
 import type { PlanningDefaultTarget } from "@/api/planExecutionDefaultApi";
 import type { WarehousePlanHeader } from "@/api/warehousePlanApi";
 import { normalizeModelingRequestFailure } from "@/pages/data-modeling/prototype/services/planningProjectionService";
+import { formatWarehousePlanLabel } from "@/utils/warehousePlanLabel";
 import { PlanningDefaultSyncDialog } from "./PlanningDefaultSyncDialog";
 
 type Choice = { plan: WarehousePlanHeader; publication: PlanExecutionPublication };
@@ -18,10 +19,7 @@ export function formatSchedulePlanLabel(
 	plan: WarehousePlanHeader,
 	departmentNames: ReadonlyMap<string, string> | null | undefined,
 ) {
-	const code = plan.ownerDepartmentId;
-	if (!code) return plan.name;
-	const department = departmentNames?.get(code) || `部门 ${code}`;
-	return `${department} · ${plan.name}`;
+	return formatWarehousePlanLabel(plan, departmentNames);
 }
 
 export function PlanExecutionPublicationPicker({
