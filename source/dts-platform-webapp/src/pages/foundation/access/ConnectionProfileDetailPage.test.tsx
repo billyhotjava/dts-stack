@@ -109,5 +109,8 @@ describe("connection profile detail (S10DC-173)", () => {
 		expect(container.querySelector('[role="tab"]')).toBeNull();
 		expect(container.textContent).toContain("erp连接器");
 		expect(container.textContent).not.toContain("接口诊断");
+		const propsPre = container.querySelector("pre");
+		expect(propsPre?.className).toContain("whitespace-pre-wrap");
+		expect(propsPre?.className).toContain("break-all");
 	});
 });

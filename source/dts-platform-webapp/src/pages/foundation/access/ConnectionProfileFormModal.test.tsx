@@ -331,10 +331,14 @@ describe("ConnectionProfileFormModal compact layout", () => {
 			"data.expires_in",
 		);
 		expect(document.body.querySelector<HTMLInputElement>("#apiAuthSecrets_password")?.value).toBe("");
-		expect(document.body.textContent).toContain("留空时不发送登录请求体");
-		expect(document.body.textContent).toContain("opm-connection-config-guide.html");
-		expect(document.body.textContent).toContain("默认请求头请在下方「高级配置」中填写");
-		expect(document.body.textContent).toContain("application/x-www-form-urlencoded");
+		const bottomNotes = document.body.querySelector<HTMLElement>('[data-testid="connection-form-bottom-notes"]');
+		expect(bottomNotes).not.toBeNull();
+		expect(bottomNotes?.textContent).toContain("留空时不发送登录请求体");
+		expect(bottomNotes?.textContent).toContain("opm-connection-config-guide.html");
+		expect(bottomNotes?.textContent).toContain("默认请求头请在下方「高级配置」中填写");
+		expect(bottomNotes?.textContent).toContain("application/x-www-form-urlencoded");
+		const loginUrlItem = document.body.querySelector("#apiAuthConfig_loginUrl")?.closest(".ant-form-item");
+		expect(loginUrlItem?.querySelector(".ant-form-item-extra")).toBeNull();
 
 		const saveButton = [...document.body.querySelectorAll<HTMLButtonElement>(".ant-modal-footer button")].find(
 			(btn) => btn.textContent?.replace(/\s/g, "") === "保存",

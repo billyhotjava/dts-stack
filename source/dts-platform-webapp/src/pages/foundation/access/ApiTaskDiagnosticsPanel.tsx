@@ -168,13 +168,6 @@ export default function ApiTaskDiagnosticsPanel({
 
 	return (
 		<Space direction="vertical" size="middle" className="w-full">
-			<Alert
-				type="info"
-				showIcon
-				message="在 dts-ingestion 容器里按当前已保存的 API 接入任务执行一次只读诊断，用于逐个接口排查鉴权、请求体、业务签名和响应校验问题。"
-				description="诊断直接使用当前任务保存的连接、接口路径、请求方法和校验策略，最多探测 1 页且不写入 ODS、不推进增量水位；返回内容和日志均已脱敏，可直接下载发回研发。同一任务两次诊断至少间隔 5 秒。"
-			/>
-
 			{blockedReason ? <Alert type="warning" showIcon message={blockedReason} /> : null}
 
 			<Card size="small" title="dts-ingestion 运行版本">
@@ -184,7 +177,12 @@ export default function ApiTaskDiagnosticsPanel({
 						<Text type="secondary">正在读取 dts-ingestion 运行版本…</Text>
 					</Space>
 				) : info ? (
-					<Descriptions size="small" column={2}>
+					<Descriptions
+						size="small"
+						column={{ xs: 1, md: 2 }}
+						labelStyle={{ whiteSpace: "nowrap" }}
+						contentStyle={{ minWidth: 0, overflowWrap: "anywhere", wordBreak: "break-word" }}
+					>
 						<Descriptions.Item label="源码提交">
 							<Text code>
 								{info.sourceRevision === "unknown" ? "未注入（开发环境或旧构建）" : info.sourceRevision.slice(0, 12)}
@@ -193,9 +191,13 @@ export default function ApiTaskDiagnosticsPanel({
 						<Descriptions.Item label="构建时间戳">{info.buildTimestamp}</Descriptions.Item>
 						<Descriptions.Item label="本实例启动于">{info.instanceStartedAt}</Descriptions.Item>
 						<Descriptions.Item label="诊断能力">
-							{info.capabilities.map((capability) => (
-								<Tag key={capability}>{capability}</Tag>
-							))}
+							<Space size={[4, 4]} wrap>
+								{info.capabilities.map((capability) => (
+									<Tag key={capability} className="m-0">
+										{capability}
+									</Tag>
+								))}
+							</Space>
 						</Descriptions.Item>
 					</Descriptions>
 				) : (
@@ -214,16 +216,22 @@ export default function ApiTaskDiagnosticsPanel({
 			</Card>
 
 			<Card size="small" title="待诊断任务接口">
-				<Descriptions size="small" bordered column={2}>
+				<Descriptions
+					size="small"
+					bordered
+					column={{ xs: 1, md: 2 }}
+					labelStyle={{ width: 120, whiteSpace: "nowrap" }}
+					contentStyle={{ minWidth: 0, overflowWrap: "anywhere", wordBreak: "break-word" }}
+				>
 					<Descriptions.Item label="任务名称">{taskName}</Descriptions.Item>
 					<Descriptions.Item label="源连接 ID">
-						{dataSourceId ? <Text code>{dataSourceId}</Text> : "未关联"}
+						{dataSourceId ? <Text code className="break-all">{dataSourceId}</Text> : "未关联"}
 					</Descriptions.Item>
 					<Descriptions.Item label="请求方法">
 						<Tag color={summary.method === "GET" ? "blue" : "purple"}>{summary.method}</Tag>
 					</Descriptions.Item>
 					<Descriptions.Item label="接口路径">
-						{summary.path ? <Text code>{summary.path}</Text> : <Text type="danger">未配置</Text>}
+						{summary.path ? <Text code className="break-all">{summary.path}</Text> : <Text type="danger">未配置</Text>}
 					</Descriptions.Item>
 					<Descriptions.Item label="记录路径">{summary.recordPath || "（根数组）"}</Descriptions.Item>
 					<Descriptions.Item label="写入方式">{summary.writeMode}</Descriptions.Item>
@@ -438,18 +446,23 @@ export default function ApiTaskDiagnosticsPanel({
 					<>
 						<Text type="secondary" className="text-xs">
 							当前任务所属连接自 {recent.instanceStartedAt} 启动以来最近 {recent.events.length} 条（实例缓冲最多保留{" "}
-							{recent.capacity} 条，重启后清空）。该连接上的诊断、测试与实际采集调用都会记在这里。
+							{recent.capacity} 条，重启后清空）。
 						</Text>
 						<pre className={preClass}>{formatEventLines(recent.events) || "（暂无当前连接的 API 日志）"}</pre>
 					</>
 				) : (
 					<Text type="secondary">
-						{dataSourceId
-							? "点击“加载”查看当前任务所属连接在 dts-ingestion 最近的 API 诊断日志。"
-							: "该任务未关联受管 API 连接，无法按连接过滤日志。"}
+						{dataSourceId ? "点击“加载”查看当前任务所属连接的最近 API 日志。" : "该任务未关联受管 API 连接。"}
 					</Text>
 				)}
 			</Card>
+
+			<div className="rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-500">
+				<div className="mb-1 font-medium text-slate-600">诊断说明</div>
+				<div>
+					在 dts-ingestion 容器里按当前已保存的 API 接入任务执行一次只读诊断，最多探测 1 页且不写入 ODS、不推进增量水位；返回内容和日志均已脱敏，不含密钥、令牌、签名原文和业务样本，同一任务两次诊断至少间隔 5 秒。
+				</div>
+			</div>
 		</Space>
 	);
 }

@@ -381,9 +381,18 @@ export const resolveApiAuthCatalog = (contractProviders?: ApiAuthProviderDescrip
 	});
 };
 
+const API_AUTH_SHORT_PLACEHOLDERS: Record<string, string> = {
+	loginUrl: "例如：/nccloud/opm/accesstoken?... 或 https://example.com/login",
+	username: "可选，留空不发送登录请求体",
+	tokenPath: "例如：data.access_token",
+	expiresInPath: "例如：data.expires_in",
+	tokenHeaderName: "例如：X-Auth-Token",
+	tokenUrl: "https://example.com/oauth/token",
+};
+
 export const buildApiAuthFieldInput = (field: ApiAuthCatalogField) => {
 	const type = String(field.type || "text").toLowerCase();
-	const placeholder = field.description || field.label || field.name;
+	const placeholder = API_AUTH_SHORT_PLACEHOLDERS[field.name] || field.label || field.name;
 	if (
 		field.options?.length ||
 		type === "select" ||

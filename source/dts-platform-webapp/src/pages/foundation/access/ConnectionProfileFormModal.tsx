@@ -372,6 +372,24 @@ export default function ConnectionProfileFormModal({
 		[apiAuthProviderValue, apiAuthProviders],
 	);
 
+	const bottomHelpNotes = useMemo(() => {
+		const notes: string[] = [];
+		if (selectedConnector?.description) {
+			notes.push(selectedConnector.description);
+		}
+		if (apiSource && selectedApiAuthProvider) {
+			if (selectedApiAuthProvider.description) {
+				notes.push(selectedApiAuthProvider.description);
+			}
+			for (const field of selectedApiAuthProvider.fields || []) {
+				if (field.description) {
+					notes.push(`${field.label || field.name}：${field.description}`);
+				}
+			}
+		}
+		return notes;
+	}, [apiSource, selectedApiAuthProvider, selectedConnector?.description]);
+
 	// 切换到 jwtLogin 并挂载完子表单项后再写入 OPM 向导结果，避免 preserve={false} 与字段 initialValue 覆盖回填值
 	useEffect(() => {
 		if (!pendingOpmResult) return;
@@ -975,11 +993,6 @@ export default function ConnectionProfileFormModal({
 								<Input disabled placeholder="自动填充" />
 							</Form.Item>
 						</div>
-						{selectedConnector?.description ? (
-							<Text type="secondary" className="block -mt-1 mb-3 text-xs">
-								{selectedConnector.description}
-							</Text>
-						) : null}
 						{connectorsError ? (
 							<Alert
 								type="error"
@@ -1054,22 +1067,21 @@ export default function ConnectionProfileFormModal({
 									</Form.Item>
 									<Form.Item
 										name="apiAuthProvider"
-										label="鉴权方式"
-										className="md:col-span-8"
-										initialValue="none"
-										extra={
-											<span className="text-xs">
-												接入用友 YonBIP/NCC OPM？
+										label={
+											<span className="inline-flex items-center gap-2">
+												<span>鉴权方式</span>
 												<Button
 													type="link"
 													size="small"
-													className="h-auto px-1 py-0 text-xs"
+													className="h-auto px-0 py-0 text-xs font-normal"
 													onClick={() => setOpmModalOpen(true)}
 												>
 													打开用友 OPM 凭据向导
 												</Button>
 											</span>
 										}
+										className="md:col-span-8"
+										initialValue="none"
 									>
 										<Select
 											loading={apiContractLoading}
@@ -1084,33 +1096,20 @@ export default function ConnectionProfileFormModal({
 								</div>
 								{selectedApiAuthProvider?.fields?.length ? (
 									<div className="mb-3 rounded-lg border border-slate-200/80 bg-slate-50/70 px-3 pt-3">
-										{selectedApiAuthProvider.description ? (
-											<Text type="secondary" className="mb-2 block text-xs">
-												{selectedApiAuthProvider.description}
-											</Text>
-										) : null}
 										<div className="grid gap-x-4 md:grid-cols-2">
 											{selectedApiAuthProvider.fields.map((field) => {
 												const secretField =
 													Boolean(field.sensitive) && String(field.type || "").toLowerCase() !== "secretref";
-												const showLoginHint =
-													selectedApiAuthProvider.id === "jwtLogin" &&
-													["loginUrl", "username", "expiresInPath", "loginContentType", "tokenHeaderName"].includes(
-														field.name,
-													);
 												return (
 													<Form.Item
 														key={field.name}
 														name={secretField ? ["apiAuthSecrets", field.name] : ["apiAuthConfig", field.name]}
-														label={field.label || field.name}
-														initialValue={!editing && !secretField ? field.defaultValue : undefined}
-														extra={
+														label={
 															secretField && editing
-																? "留空保持已有密钥不变"
-																: showLoginHint
-																	? field.description
-																	: undefined
+																? `${field.label || field.name}（留空保持不变）`
+																: field.label || field.name
 														}
+														initialValue={!editing && !secretField ? field.defaultValue : undefined}
 														rules={[
 															{
 																required: Boolean(field.required) && (!secretField || !editing),
@@ -1374,6 +1373,19 @@ export default function ConnectionProfileFormModal({
 								最近错误：{editing.lastError}
 							</Text>
 						)}
+						{bottomHelpNotes.length > 0 ? (
+							<div
+								className="mt-3 rounded-md bg-slate-50 px-3 py-2 text-xs text-slate-500"
+								data-testid="connection-form-bottom-notes"
+							>
+								<div className="mb-1 font-medium text-slate-600">配置说明</div>
+								<ul className="m-0 list-disc space-y-0.5 pl-4">
+									{bottomHelpNotes.map((note) => (
+										<li key={note}>{note}</li>
+									))}
+								</ul>
+							</div>
+						) : null}
 					</Form>
 				</ConfigProvider>
 			</Modal>
