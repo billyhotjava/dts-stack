@@ -426,6 +426,18 @@ public class IngestionServiceClient {
         return exchangeObject("/api/ingestion/api/test-connection", HttpMethod.POST, payload, null, restTemplate);
     }
 
+    public ApiResponse<Object> diagnoseApiConnection(Object payload) {
+        return exchangeObject("/api/ingestion/api/diagnose-connection", HttpMethod.POST, payload, null, restTemplate);
+    }
+
+    public ApiResponse<Object> getApiDiagnosticEvents(int limit) {
+        return exchangeObject("/api/ingestion/api/diagnostic-events", HttpMethod.GET, null, Map.of("limit", limit), restTemplate);
+    }
+
+    public ApiResponse<Object> getApiDiagnosticInfo() {
+        return exchangeObject("/api/ingestion/api/diagnostic-info", HttpMethod.GET, null, null, restTemplate);
+    }
+
     public ApiResponse<Object> getRealtimeStatus(Long taskId) {
         return exchangeObject("/api/ingestion/tasks/" + taskId + "/realtime-status", HttpMethod.GET, null, null, restTemplate);
     }

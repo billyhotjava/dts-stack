@@ -337,6 +337,18 @@ public class IngestionAccessDecisionService {
         return Map.copyOf(normalized);
     }
 
+    /** Same checks as the connection test, plus the diagnosis-only freshLogin switch (default true). */
+    public Map<String, Object> normalizeApiConnectionDiagnose(Map<String, Object> payload) {
+        Map<String, Object> testPayload = payload == null ? new LinkedHashMap<>() : new LinkedHashMap<>(payload);
+        Object freshLogin = testPayload.remove("freshLogin");
+        if (freshLogin != null && !(freshLogin instanceof Boolean)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "API_DIAGNOSE_FIELD_INVALID: freshLogin 必须是布尔值");
+        }
+        Map<String, Object> normalized = new LinkedHashMap<>(normalizeApiConnectionTest(testPayload));
+        normalized.put("freshLogin", !Boolean.FALSE.equals(freshLogin));
+        return Map.copyOf(normalized);
+    }
+
     public Object removeInternalFilePaths(Object value) {
         return sanitizeValue(value, false, null);
     }

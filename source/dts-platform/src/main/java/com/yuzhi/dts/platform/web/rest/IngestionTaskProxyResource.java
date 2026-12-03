@@ -1024,6 +1024,44 @@ public class IngestionTaskProxyResource {
         return ResponseEntity.ok(accessDecisionService.sanitizeResponse(response));
     }
 
+    @PostMapping("/api/diagnose-connection")
+    @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
+    public ResponseEntity<ApiResponse<Object>> diagnoseApiConnection(@RequestBody Map<String, Object> payload) {
+        Map<String, Object> normalized = accessDecisionService.normalizeApiConnectionDiagnose(payload);
+        Map<String, Object> details = new LinkedHashMap<>();
+        putAuditText(details, "dataSourceId", normalized.get("dataSourceId"));
+        details.put("diagnosis", true);
+        ApiResponse<Object> response = auditedIngestionCall(
+            "FOUNDATION_DATASOURCE_TEST",
+            String.valueOf(normalized.get("dataSourceId")),
+            "开始诊断 API 数据连接",
+            "API 数据连接诊断完成",
+            "API 数据连接诊断失败",
+            details,
+            () -> ingestionClient.diagnoseApiConnection(normalized)
+        );
+        // ingestion's busy / too-frequent rejections reach here as generic upstream errors; say what the user can do.
+        if (response != null && response.getStatus() == HttpStatus.TOO_MANY_REQUESTS.value()) {
+            return ResponseEntity.ok(new ApiResponse<>(429, "同一连接两次诊断至少间隔 5 秒，请稍后再试", null));
+        }
+        if (response != null && response.getStatus() == HttpStatus.CONFLICT.value()) {
+            return ResponseEntity.ok(new ApiResponse<>(409, "该连接正在诊断，请等上一次诊断结束后再试", null));
+        }
+        return ResponseEntity.ok(accessDecisionService.sanitizeResponse(response));
+    }
+
+    @GetMapping("/api/diagnostic-events")
+    @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
+    public ResponseEntity<ApiResponse<Object>> getApiDiagnosticEvents(@RequestParam(name = "limit", defaultValue = "200") int limit) {
+        return ResponseEntity.ok(accessDecisionService.sanitizeResponse(ingestionClient.getApiDiagnosticEvents(limit)));
+    }
+
+    @GetMapping("/api/diagnostic-info")
+    @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
+    public ResponseEntity<ApiResponse<Object>> getApiDiagnosticInfo() {
+        return ResponseEntity.ok(accessDecisionService.sanitizeResponse(ingestionClient.getApiDiagnosticInfo()));
+    }
+
     @GetMapping("/tasks/{id}/realtime-status")
     @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
     public ResponseEntity<ApiResponse<Object>> getRealtimeStatus(@PathVariable("id") Long id) {

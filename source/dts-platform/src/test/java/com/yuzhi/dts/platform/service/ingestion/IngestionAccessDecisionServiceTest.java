@@ -457,6 +457,22 @@ class IngestionAccessDecisionServiceTest {
     }
 
     @Test
+    void apiConnectionDiagnosisReusesConnectionTestChecksAndDefaultsToFreshLogin() {
+        UUID sourceId = UUID.randomUUID();
+        when(dataSourceRepository.findById(sourceId)).thenReturn(Optional.of(dataSource(sourceId, "API", "dept-a", "INTERNAL")));
+        when(classificationUtils.getCurrentUserExplicitMaxLevel()).thenReturn(Optional.of("SECRET"));
+        Map<String, Object> resource = Map.of("path", "/nccloud/api/pim/bi/queryPBS", "method", "POST", "bodyTemplate", "{}");
+
+        assertThat(service.normalizeApiConnectionDiagnose(Map.of("dataSourceId", sourceId.toString(), "resource", resource)))
+            .containsEntry("freshLogin", true)
+            .containsEntry("dataSourceId", sourceId.toString());
+        assertThat(service.normalizeApiConnectionDiagnose(Map.of("dataSourceId", sourceId.toString(), "resource", resource, "freshLogin", false)))
+            .containsEntry("freshLogin", false);
+        assertBadRequest(() -> service.normalizeApiConnectionDiagnose(Map.of("dataSourceId", sourceId.toString(), "freshLogin", "yes")));
+        assertBadRequest(() -> service.normalizeApiConnectionDiagnose(Map.of("dataSourceId", sourceId.toString(), "baseUrl", "http://169.254.169.254")));
+    }
+
+    @Test
     void dataSourceScopedRollbackAuditRequiresExplicitClearanceEvenWhenTaskScopeIsAlsoPresent() {
         UUID dataSourceId = UUID.randomUUID();
         when(dataSourceRepository.findById(dataSourceId))

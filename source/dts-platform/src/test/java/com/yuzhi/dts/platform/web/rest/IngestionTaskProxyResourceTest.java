@@ -1341,6 +1341,45 @@ class IngestionTaskProxyResourceTest {
     }
 
     @Test
+    void apiConnectionDiagnosisIsExposedViaPlatformProxyWithFriendlyRateLimitMessages() throws Exception {
+        String id = "11111111-2222-3333-4444-555555555555";
+        Map<String, Object> normalized = Map.of("dataSourceId", id, "resource", Map.of("path", "/nccloud/api/pim/bi/queryData"), "freshLogin", true);
+        when(accessDecisionService.normalizeApiConnectionDiagnose(anyMap())).thenReturn(normalized);
+        when(ingestionClient.diagnoseApiConnection(normalized)).thenReturn(new ApiResponse<>(200, "ok", Map.of(
+            "runId", "run-1",
+            "verdict", Map.of("code", "DIAG_MISSING_TOP_LEVEL_SUCCESS"),
+            "steps", java.util.List.of(Map.of("name", "取令牌", "fields", Map.of("token_source", "LOGIN", "status", "200"))),
+            "events", java.util.List.of(Map.of("message", "event=api_jwt_login_ok status=200 token_len=36"))
+        )));
+
+        mockMvc.perform(post("/api/ingestion/api/diagnose-connection")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"dataSourceId\":\"" + id + "\",\"resource\":{\"path\":\"/nccloud/api/pim/bi/queryData\"},\"freshLogin\":true}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value(200))
+            .andExpect(jsonPath("$.data.verdict.code").value("DIAG_MISSING_TOP_LEVEL_SUCCESS"))
+            .andExpect(jsonPath("$.data.steps[0].fields.status").value("200"))
+            .andExpect(jsonPath("$.data.steps[0].fields.token_source").doesNotExist())
+            .andExpect(jsonPath("$.data.events[0].message").value("event=api_jwt_login_ok status=200 token_len=[REDACTED]"));
+        verify(auditService).auditActionStrict(eq("FOUNDATION_DATASOURCE_TEST"), eq(AuditStage.BEGIN), eq(id), any());
+
+        when(ingestionClient.diagnoseApiConnection(normalized)).thenReturn(new ApiResponse<>(429, "ingestion service error", null));
+        mockMvc.perform(post("/api/ingestion/api/diagnose-connection").contentType(MediaType.APPLICATION_JSON).content("{}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value(429))
+            .andExpect(jsonPath("$.message").value("同一连接两次诊断至少间隔 5 秒，请稍后再试"));
+
+        when(ingestionClient.getApiDiagnosticEvents(50)).thenReturn(new ApiResponse<>(200, "ok", Map.of("capacity", 500, "events", java.util.List.of())));
+        mockMvc.perform(get("/api/ingestion/api/diagnostic-events").param("limit", "50"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.capacity").value(500));
+        when(ingestionClient.getApiDiagnosticInfo()).thenReturn(new ApiResponse<>(200, "ok", Map.of("sourceRevision", "0acdde493")));
+        mockMvc.perform(get("/api/ingestion/api/diagnostic-info"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.sourceRevision").value("0acdde493"));
+    }
+
+    @Test
     void executeTaskAsyncIsExposedViaPlatformProxy() throws Exception {
         when(ingestionClient.executeTaskAsync(5L))
             .thenReturn(new ApiResponse<>(202, "accepted", Map.of("taskId", 5, "status", "submitted", "async", true)));
