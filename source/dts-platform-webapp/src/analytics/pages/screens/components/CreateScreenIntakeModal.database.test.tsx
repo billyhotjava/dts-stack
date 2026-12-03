@@ -51,6 +51,25 @@ const okButton = () =>
 		(button) => button.textContent?.replace(/\s/g, "") === "确认导入",
 	) as HTMLButtonElement;
 
+it.each(["create", "import"] as const)("only cancels the %s form through its explicit close controls", (mode) => {
+	const onCancel = vi.fn();
+	root = createRoot(document.body.appendChild(document.createElement("div")));
+	act(() => root?.render(createElement(CreateScreenIntakeModal, { open: true, mode, onCancel, onSubmit: vi.fn() })));
+
+	const wrapper = document.querySelector<HTMLElement>(".ant-modal-wrap")!;
+	act(() => wrapper.click());
+	act(() => {
+		wrapper.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape", keyCode: 27, bubbles: true }));
+	});
+	expect(onCancel).not.toHaveBeenCalled();
+
+	const cancel = [...wrapper.querySelectorAll("button")].find((button) => button.textContent?.replace(/\s/g, "") === "取消")!;
+	act(() => cancel.click());
+	expect(onCancel).toHaveBeenCalledTimes(1);
+	act(() => wrapper.querySelector<HTMLButtonElement>(".ant-modal-close")!.click());
+	expect(onCancel).toHaveBeenCalledTimes(2);
+});
+
 describe("CreateScreenIntakeModal query database (F1-T06)", () => {
 	it("asks for one database when the file has placeholders and passes it on", async () => {
 		const onSubmit = vi.fn();
