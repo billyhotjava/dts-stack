@@ -84,7 +84,9 @@ class ModelPipelineRunPostgresTest {
     void database() throws Exception {
         source = new DriverManagerDataSource(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
         jdbc = new JdbcTemplate(source);
-        jdbc.execute("drop table if exists modeling_pipeline_run, databasechangelog, databasechangeloglock");
+        jdbc.execute("drop table if exists modeling_graph_orchestration_run, modeling_pipeline_run, databasechangelog, databasechangeloglock");
+        jdbc.execute("create table modeling_pipeline_run (id uuid primary key, airflow_run_id text not null)");
+        jdbc.update("insert into modeling_pipeline_run values (?, ?)", UUID.randomUUID(), "existing-model-run");
         try (var connection = source.getConnection()) {
             var database = DatabaseFactory.getInstance().findCorrectDatabaseImplementation(new JdbcConnection(connection));
             try (var migration = new Liquibase("config/liquibase/changelog/20261203_02_model_pipeline_run.sql",
@@ -92,6 +94,7 @@ class ModelPipelineRunPostgresTest {
                 migration.update(new Contexts(), new LabelExpression());
             }
         }
+        assertThat(jdbc.queryForObject("select airflow_run_id from modeling_pipeline_run", String.class)).isEqualTo("existing-model-run");
         model = mock(ModelSpecContract.ModelSpecView.class);
         when(models.get(TENANT, modelId)).thenReturn(model);
         when(model.revision()).thenReturn(3);
@@ -184,7 +187,7 @@ class ModelPipelineRunPostgresTest {
     }
 
     private void tick(ModelPipelineRunService service) {
-        jdbc.update("update modeling_pipeline_run set next_step_at = current_timestamp - interval '1 second'");
+        jdbc.update("update modeling_graph_orchestration_run set next_step_at = current_timestamp - interval '1 second'");
         service.resumeDueRuns();
     }
 

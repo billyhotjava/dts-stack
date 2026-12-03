@@ -1,6 +1,6 @@
 --liquibase formatted sql
 --changeset dts:20261203-02-model-pipeline-run
-create table modeling_pipeline_run (
+create table modeling_graph_orchestration_run (
     id uuid primary key,
     tenant_id varchar(128) not null,
     model_spec_id uuid not null,
@@ -19,10 +19,10 @@ create table modeling_pipeline_run (
     created_at timestamptz not null,
     next_step_at timestamptz not null,
     deadline_at timestamptz not null,
-    constraint ck_modeling_pipeline_run_status check (status in ('PENDING', 'WAITING', 'SUCCESS', 'FAILED'))
+    constraint ck_modeling_graph_orch_run_status check (status in ('PENDING', 'WAITING', 'SUCCESS', 'FAILED'))
 );
 
-create index ix_modeling_pipeline_run_due on modeling_pipeline_run (next_step_at, id)
+create index ix_modeling_graph_orch_run_due on modeling_graph_orchestration_run (next_step_at, id)
     where status in ('PENDING', 'WAITING');
 
---rollback drop table modeling_pipeline_run;
+--rollback drop table modeling_graph_orchestration_run;

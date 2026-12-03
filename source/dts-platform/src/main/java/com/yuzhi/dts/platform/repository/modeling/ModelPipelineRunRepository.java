@@ -49,7 +49,7 @@ public class ModelPipelineRunRepository {
 
     public void insert(Run run, Instant now) {
         jdbc.update("""
-            insert into modeling_pipeline_run (
+            insert into modeling_graph_orchestration_run (
                 id, tenant_id, model_spec_id, model_revision, model_checksum, actor_id, active_dept, preview_limit,
                 target_binding, plan_json, status, created_at, next_step_at, deadline_at
             ) values (?, ?, ?, ?, ?, ?, ?, ?, cast(? as jsonb), cast(? as jsonb), 'PENDING', ?, ?, ?)
@@ -59,13 +59,13 @@ public class ModelPipelineRunRepository {
 
     public Optional<Run> find(String tenant, UUID modelId, String actor, UUID runId) {
         return jdbc.query("""
-            select * from modeling_pipeline_run where id = ? and tenant_id = ? and model_spec_id = ? and actor_id = ?
+            select * from modeling_graph_orchestration_run where id = ? and tenant_id = ? and model_spec_id = ? and actor_id = ?
             """, this::read, runId, tenant, modelId, actor).stream().findFirst();
     }
 
     public List<UUID> selectDue(Instant now, int limit) {
         return jdbc.query("""
-            select id from modeling_pipeline_run
+            select id from modeling_graph_orchestration_run
              where status in ('PENDING', 'WAITING') and next_step_at <= ?
              order by next_step_at, id limit ?
             """, (row, number) -> row.getObject(1, UUID.class), Timestamp.from(now), limit);
@@ -73,14 +73,14 @@ public class ModelPipelineRunRepository {
 
     public Optional<Run> lockDue(UUID id, Instant now) {
         return jdbc.query("""
-            select * from modeling_pipeline_run where id = ? and status in ('PENDING', 'WAITING') and next_step_at <= ?
+            select * from modeling_graph_orchestration_run where id = ? and status in ('PENDING', 'WAITING') and next_step_at <= ?
              for update skip locked
             """, this::read, id, Timestamp.from(now)).stream().findFirst();
     }
 
     public void checkpoint(Run run, Map<String, StageProgress> stages, String status, String failureCode, Instant nextStep) {
         jdbc.update("""
-            update modeling_pipeline_run
+            update modeling_graph_orchestration_run
                set stages_json = cast(? as jsonb), status = ?, failure_code = ?, failure_attempts = 0,
                    next_step_at = ?, version = version + 1
              where id = ? and version = ? and status in ('PENDING', 'WAITING')
@@ -89,7 +89,7 @@ public class ModelPipelineRunRepository {
 
     public void defer(Run run, Instant nextStep) {
         jdbc.update("""
-            update modeling_pipeline_run
+            update modeling_graph_orchestration_run
                set status = 'WAITING', failure_attempts = failure_attempts + 1, version = version + 1, next_step_at = ?
              where id = ? and version = ? and status in ('PENDING', 'WAITING')
             """, Timestamp.from(nextStep), run.id(), run.version());
