@@ -11,7 +11,7 @@ cat "$sql_dir/20261202_legacy_lease_inventory.sql"
 cat <<'SQL'
 ), writer_inventory AS (
 SQL
-cat "$sql_dir/20261202_writer_inventory.sql"
+cat "$sql_dir/20261203_operational_writer_inventory.sql"
 cat <<'SQL'
 ), conflicts AS (
  SELECT data_source_id,database_name,schema_name,identifier FROM writer_inventory

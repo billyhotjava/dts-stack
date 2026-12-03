@@ -6,6 +6,17 @@
   <comment>Resolve operational writer identities from the deployed scope of each run.</comment>
   <createView viewName="modeling_writer_inventory" replaceIfExists="true" path="config/liquibase/sql/20261203_operational_writer_inventory.sql"/>
   <rollback>
+   <sql>SET LOCAL lock_timeout='5s'</sql>
+   <sql>LOCK TABLE modeling_pipeline_run IN SHARE ROW EXCLUSIVE MODE</sql>
+   <sql splitStatements="false">
+    DO $$
+    BEGIN
+     IF EXISTS (SELECT 1 FROM modeling_writer_inventory w JOIN modeling_pipeline_run p ON p.id=w.owner_id
+                 WHERE w.kind='RUN' AND p.run_purpose='OPERATIONAL_RUN') THEN
+      RAISE EXCEPTION 'MODEL_ACTIVE_OPERATIONAL_RUN_BLOCKS_ROLLBACK';
+     END IF;
+    END $$;
+   </sql>
    <createView viewName="modeling_writer_inventory" replaceIfExists="true" path="config/liquibase/sql/20261202_writer_inventory.sql"/>
   </rollback>
  </changeSet>

@@ -57,6 +57,13 @@ class S17ModelingUpgradePostgresIT {
         assertThat(hasCutover(jdbc)).isFalse();
 
         jdbc.update("update modeling_model_implementation set settings_json='{\"targetPhysicalName\":\"bravo_output\"}' where model_spec_id=?",b);
+        UUID queuedRun = queueRunFromArchivedScope(jdbc, a);
+        assertThat(preflight()).isEmpty();
+        jdbc.update("update modeling_pipeline_run set scope_checksum=repeat('f',64) where id=?", queuedRun);
+        assertThat(preflight()).contains("PHYSICAL_TARGET_UNRESOLVED", queuedRun.toString());
+        assertThatThrownBy(() -> migrate(S17,false,true)).hasStackTraceContaining("MODEL_PHYSICAL_TARGET_UNRESOLVED");
+        assertThat(hasCutover(jdbc)).isFalse();
+        jdbc.update("update modeling_pipeline_run set scope_checksum=repeat('a',64) where id=?", queuedRun);
         pg("pg_dump","-U",PG.getUsername(),"-Fc","-f","/tmp/s17-before.dump",PG.getDatabaseName());
 
         try (var locked=PG.createConnection(""); var lock=locked.createStatement()) {
@@ -78,10 +85,19 @@ class S17ModelingUpgradePostgresIT {
             select count(*) from modeling_model_implementation
              where writer_source=? and writer_database='warehouse' and writer_schema='warehouse_reporting'
             """,Integer.class,source)).isEqualTo(2);
+        assertThat(jdbc.queryForMap("""
+            select p.target, w.identifier, p.writer_source, p.writer_database, p.writer_schema
+              from modeling_pipeline_run p join modeling_writer_inventory w on w.kind='RUN' and w.owner_id=p.id
+             where p.id=? and p.status='QUEUED'
+            """, queuedRun)).containsExactlyInAnyOrderEntriesOf(java.util.Map.of(
+                "target", "dev", "identifier", "old_output", "writer_source", source,
+                "writer_database", "warehouse", "writer_schema", "warehouse_reporting"));
+        jdbc.update("update modeling_pipeline_run set status='SUCCEEDED' where id=?", queuedRun);
         // A database upgraded with the released SQL must validate without executing the cutover again.
-        jdbc.update("update databasechangelog set md5sum=? where id=?",
-            "9:c535906498a498c7e59ba4add90d8d0e", "20261202-s17-03-cutover");
-        migrate(S17,false,false);
+        for (String checksum : java.util.List.of("9:c535906498a498c7e59ba4add90d8d0e", "9:cb7fda6a70581244c93d365e91e85c21")) {
+            jdbc.update("update databasechangelog set md5sum=? where id='20261202-s17-03-cutover'", checksum);
+            migrate(S17,false,false);
+        }
         // Before any identity is reused the old function, pipeline FK and old write path can be restored.
         migrate(S17,true,false);
         assertThat(hasCutover(jdbc)).isFalse();
@@ -169,6 +185,50 @@ class S17ModelingUpgradePostgresIT {
         assertThat(jdbc.queryForObject("select count(*) from modeling_dbt_runtime_profile_lease where pipeline_run_id is not null and materialization_dispatch_id is null and operational_dispatch_id is null",Integer.class)).isEqualTo(2);
         assertThatThrownBy(() -> jdbc.update("update modeling_operational_run_dispatch set profile_lease_id=? where id=?",material,ops))
             .hasStackTraceContaining("fk_s17_operational_lease");
+    }
+
+    private UUID queueRunFromArchivedScope(JdbcTemplate jdbc, UUID model) {
+        UUID binding = UUID.randomUUID();
+        jdbc.update("""
+            insert into modeling_plan_execution_binding(id,tenant_id,plan_id,environment,execution_target_key,
+                desired_scope_checksum,desired_deployment_checksum,dag_id,created_by,created_date,last_modified_by,last_modified_date)
+            values(?,'s17',?,'dev','pg-archive',repeat('b',64),repeat('b',64),'archived_dag','tester',now(),'tester',now())
+            """, binding, plan);
+        jdbc.update("""
+            insert into modeling_execution_binding_entry_archive(id,tenant_id,binding_id,scope_checksum,plan_id,environment,
+                execution_target_key,model_spec_id,model_revision,model_checksum,implementation_id,implementation_revision,
+                implementation_checksum,ownership,materialization,input_mode,inputs_json,field_mappings_json,settings_json,
+                project_key,dbt_unique_id,target_identifier,artifact_checksum,dependency_snapshot_checksum,publication_id,publication_kind)
+            select gen_random_uuid(),tenant_id,?,repeat('a',64),plan_id,'dev','pg-archive',model_spec_id,model_revision,
+                model_checksum,id,implementation_revision,current_implementation_checksum,ownership,materialization,input_mode,
+                inputs_json,field_mappings_json,settings_json,project_key,dbt_unique_id,settings_json->>'targetPhysicalName',
+                repeat('a',64),repeat('a',64),gen_random_uuid(),'STRUCTURE_BUILD'
+              from modeling_model_implementation where model_spec_id=?
+            """, binding, model);
+        UUID run = UUID.randomUUID();
+        jdbc.update("""
+            insert into modeling_pipeline_run(id,tenant_id,model_spec_id,idempotency_key,status,airflow_dag_id,airflow_run_id,
+                dbt_selector,target,plan_id,model_revision,model_checksum,pipeline_run_group_id,implementation_revision,
+                implementation_checksum,environment,run_purpose,attempt,artifact_bundle_checksum,dbt_invocation_id,
+                execution_binding_id,binding_version,trigger_type,scope_checksum,repair_path)
+            select ?,tenant_id,model_spec_id,'archive-run','QUEUED','archived_dag','run-1',dbt_unique_id,'dev',plan_id,
+                model_revision,model_checksum,gen_random_uuid(),implementation_revision,implementation_checksum,environment,
+                'OPERATIONAL_RUN',1,artifact_checksum,gen_random_uuid(),binding_id,1,'MANUAL',scope_checksum,
+                '/modeling/plans/'||plan_id||'/delivery?bindingId='||binding_id
+              from modeling_execution_binding_entry_archive where binding_id=?
+            """, run, binding);
+        return run;
+    }
+
+    private String preflight() throws Exception {
+        var sql = workspace.resolve("preflight.sql");
+        var script = java.nio.file.Path.of("../../bin/dts-modeling-preflight").toAbsolutePath();
+        var process = new ProcessBuilder(script.toString()).redirectOutput(sql.toFile()).start();
+        assertThat(process.waitFor()).isZero();
+        PG.copyFileToContainer(org.testcontainers.utility.MountableFile.forHostPath(sql), "/tmp/s17-preflight.sql");
+        return pg("env", "PGOPTIONS=-c dts.writer_source=" + source
+                + " -c dts.writer_database=warehouse -c dts.writer_schema=warehouse_reporting",
+            "psql", "-XqAt", "-U", PG.getUsername(), "-d", PG.getDatabaseName(), "-f", "/tmp/s17-preflight.sql");
     }
 
     private static String resource(String name) throws Exception {

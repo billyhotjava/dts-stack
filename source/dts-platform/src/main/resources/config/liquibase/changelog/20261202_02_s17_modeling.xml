@@ -13,6 +13,7 @@
  <!-- Keep the existing application writable if any inventory check or lock fails. -->
  <changeSet id="20261202-s17-03-cutover" author="dts" dbms="postgresql">
   <validCheckSum>9:c535906498a498c7e59ba4add90d8d0e</validCheckSum>
+  <validCheckSum>9:cb7fda6a70581244c93d365e91e85c21</validCheckSum>
   <sql>SET LOCAL lock_timeout='5s'</sql>
   <sql>LOCK TABLE modeling_model_spec, modeling_model_implementation, modeling_plan_execution_binding,
    modeling_plan_execution_binding_entry, modeling_plan_execution_binding_view, modeling_materialization_dispatch,
@@ -25,12 +26,15 @@
    ALTER TABLE modeling_pipeline_run ADD COLUMN writer_source uuid, ADD COLUMN writer_database text, ADD COLUMN writer_schema text;
   </sql>
   <customChange class="com.yuzhi.dts.platform.config.liquibase.S17WriterTargetBackfill"/>
+  <!-- S17-02 may already be recorded on an installation retrying this cutover. -->
+  <createView viewName="modeling_writer_inventory" replaceIfExists="true" path="config/liquibase/sql/20261203_operational_writer_inventory.sql"/>
   <sqlFile path="config/liquibase/sql/20261202_writer_gate.sql" splitStatements="false"/>
   <sqlFile path="config/liquibase/sql/20261202_lease_dispatch_owner.sql" splitStatements="false"/>
   <sqlFile path="config/liquibase/sql/20261202_model_retire.sql" splitStatements="false"/>
   <rollback>
    <sqlFile path="config/liquibase/sql/20261202_modeling_rollback.sql" splitStatements="false"/>
    <sqlFile path="config/liquibase/sql/20261202_model_delete_v6.sql" splitStatements="false"/>
+   <createView viewName="modeling_writer_inventory" replaceIfExists="true" path="config/liquibase/sql/20261202_writer_inventory.sql"/>
   </rollback>
  </changeSet>
 </databaseChangeLog>
