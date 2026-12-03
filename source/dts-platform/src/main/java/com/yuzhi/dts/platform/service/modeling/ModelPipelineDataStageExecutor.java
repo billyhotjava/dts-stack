@@ -62,7 +62,7 @@ public class ModelPipelineDataStageExecutor {
     private static final String INPUT_PREFIX = "dts_input_";
 
     private final ModelSpecApplicationService models;
-    private final ModelSpecWriteAccessPort modelAccess;
+    private final ModelSpecAccessService modelAccess;
     private final ModelLifecycleRepository lifecycle;
     private final CatalogDatasetRepository datasets;
     private final CatalogAssetRegistrationService assets;
@@ -80,7 +80,7 @@ public class ModelPipelineDataStageExecutor {
     private final ModelPipelineWarehouseWriter writer;
 
     public ModelPipelineDataStageExecutor(
-        ModelSpecApplicationService models, ModelSpecWriteAccessPort modelAccess, ModelLifecycleRepository lifecycle,
+        ModelSpecApplicationService models, ModelSpecAccessService modelAccess, ModelLifecycleRepository lifecycle,
         CatalogDatasetRepository datasets, CatalogAssetRegistrationService assets, CatalogClassificationService classifications,
         CatalogRowFilterRuleRepository rowRules, CatalogMaskingRuleRepository maskRules, DatasetRowColumnPolicyEvaluator policies,
         AccessChecker access, CurrentUserDeptResolver departments, DatasetDataAccessApprovalService approvals, CatalogBoundReadService reads,

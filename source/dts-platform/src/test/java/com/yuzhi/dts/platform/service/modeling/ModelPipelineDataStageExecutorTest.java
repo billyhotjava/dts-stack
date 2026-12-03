@@ -8,18 +8,32 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.yuzhi.dts.platform.config.ModelMaterializationProperties;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDataset;
 import com.yuzhi.dts.platform.repository.catalog.CatalogDatasetRepository;
+import com.yuzhi.dts.platform.repository.catalog.CatalogMaskingRuleRepository;
+import com.yuzhi.dts.platform.repository.catalog.CatalogRowFilterRuleRepository;
+import com.yuzhi.dts.platform.repository.modeling.ModelLifecycleRepository;
+import com.yuzhi.dts.platform.repository.service.InfraDataSourceRepository;
+import com.yuzhi.dts.platform.security.CurrentUserDeptResolver;
+import com.yuzhi.dts.platform.service.catalog.CatalogAssetRegistrationService;
+import com.yuzhi.dts.platform.service.catalog.CatalogClassificationService;
+import com.yuzhi.dts.platform.service.etl.DbtTargetConnectionFactory;
 import com.yuzhi.dts.platform.service.modeling.ModelPipelineDataStageExecutor.UpstreamDataset;
 import com.yuzhi.dts.platform.service.modeling.ModelTransformPipeline.OrchestrationStage;
 import com.yuzhi.dts.platform.service.modeling.ModelTransformPipeline.StageKind;
+import com.yuzhi.dts.platform.service.security.AccessChecker;
 import com.yuzhi.dts.platform.service.security.CatalogBoundReadService;
+import com.yuzhi.dts.platform.service.security.DatasetDataAccessApprovalService;
+import com.yuzhi.dts.platform.service.security.DatasetRowColumnPolicyEvaluator;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import org.springframework.context.annotation.AnnotationConfigApplicationContext;
+import org.springframework.test.util.ReflectionTestUtils;
 
 class ModelPipelineDataStageExecutorTest {
 
@@ -29,6 +43,34 @@ class ModelPipelineDataStageExecutorTest {
 
     private final ModelPipelineDataStageExecutor service = new ModelPipelineDataStageExecutor(models, null, null,
         datasets, null, null, null, null, null, null, null, null, reads, null, null, null, null);
+
+    @Test
+    void springWiresTheAuthoritativeAccessServiceAlongsideThePlanAdapter() {
+        ModelSpecAccessService accessService = mock(ModelSpecAccessService.class);
+        try (var context = new AnnotationConfigApplicationContext()) {
+            context.getBeanFactory().registerSingleton("modelSpecAccessService", accessService);
+            context.register(ModelSpecPlanWriteAccessAdapter.class, ModelPipelineDataStageExecutor.class);
+            for (Class<?> type : List.of(
+                ModelSpecApplicationService.class, ModelLifecycleRepository.class, CatalogDatasetRepository.class,
+                CatalogAssetRegistrationService.class, CatalogClassificationService.class,
+                CatalogRowFilterRuleRepository.class, CatalogMaskingRuleRepository.class, DatasetRowColumnPolicyEvaluator.class,
+                AccessChecker.class, CurrentUserDeptResolver.class, DatasetDataAccessApprovalService.class,
+                CatalogBoundReadService.class, ModelMaterializationProperties.class, DbtTargetConnectionFactory.class,
+                InfraDataSourceRepository.class, ModelPipelineWarehouseWriter.class
+            )) {
+                registerMock(context, type);
+            }
+            context.refresh();
+
+            assertThat(context.getBeansOfType(ModelSpecWriteAccessPort.class)).hasSize(2);
+            assertThat(ReflectionTestUtils.getField(context.getBean(ModelPipelineDataStageExecutor.class), "modelAccess"))
+                .isSameAs(accessService);
+        }
+    }
+
+    private static <T> void registerMock(AnnotationConfigApplicationContext context, Class<T> type) {
+        context.getBeanFactory().registerSingleton(type.getName(), mock(type));
+    }
 
     @Test
     void usesTheApprovedPhysicalAssetAndBatchWhenPreviewingKnownStageOutput() {
