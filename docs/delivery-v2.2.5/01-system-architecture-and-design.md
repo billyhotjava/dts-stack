@@ -126,7 +126,7 @@ flowchart TB
 
 ### 3.3 质量规则联动、规则清洗与非维护者闭环处理（`GAP-17/18/33/39/40`）
 - **标准联动与无截断违规计数（`GAP-17/39`）**：`QualityRuleStandardSyncService` 监听数据标准版本漂移并自动同步关联规则，已剥离标准质量 SQL 硬编码 `LIMIT 1000` 上限，确保大批量违规总数与合格率在结果与报告中精确一致。
-- **规则匹配清洗引擎（`GAP-33`）**：`QualityRuleCleansingService` + `GovernanceResource`（`/api/governance/quality/cleansing/{functions|preview|execute}`）+ `QualityCleansingModal` 基于 State-Pull 将质量违规规则自动匹配至受管 `ods_*` 表与 `gov_cleansing_function`，强制过滤危险 SQL 关键字并保护系统技术列，先提供最多 50 行只读采样预览再执行受控事务更新，全部变更写入 `gov_data_edit_log`。
+- **规则匹配清洗引擎（`GAP-33`）**：`QualityRuleCleansingService` + `GovernanceResource`（`/api/governance/quality/cleansing/{functions|preview|execute}`）+ `QualityCleansingModal` 基于 State-Pull 将质量违规规则自动匹配至受管 `ods_*` 表与 `gov_cleansing_function`，强制过滤危险 SQL 关键字并保护系统技术列，先提供最多 50 行只读采样预览，再在受控事务内把 `ods_*` 复制重建为加工层表 `dwd_<名>_cleansed` 并在副本上执行清洗，贴源表保持原样，全部变更写入 `gov_data_edit_log`。
 - **无限窗口消警与非维护者责任人闭环（`GAP-18/40`）**：`20261202_16_quality_alert_recovered_at.xml` 在 `gov_quality_run` 增加 `alert_recovered_at` 持久化恢复时间戳，支持无时间窗口截断的精准消警与转派通知收敛；质量失败自动建单绑定 `assignedTo` 为规则责任人，`GovernanceResource` 对 `/api/governance/issues/{id}`、`/{id}/actions`、`/{id}/close` 放宽至 `@PreAuthorize("isAuthenticated()")` 并在服务层校验“治理维护者或当前被指派人”，彻底打通普通业务责任人整改回填闭环。
 
 ### 3.4 图形化加工编排、沙箱脚本与跨库融合围栏（`GAP-12/32`）

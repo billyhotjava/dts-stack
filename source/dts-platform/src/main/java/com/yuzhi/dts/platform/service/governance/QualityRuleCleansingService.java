@@ -73,6 +73,9 @@ public class QualityRuleCleansingService {
     public static final int MAX_SAMPLE_LIMIT = 50;
 
     private static final String ODS_PREFIX = "ods_";
+    private static final String OUTPUT_PREFIX = "dwd_";
+    private static final String OUTPUT_SUFFIX = "_cleansed";
+    private static final int MAX_IDENTIFIER_LENGTH = 63;
     private static final String TRIM_INVISIBLE_CODE = "TRIM_INVISIBLE";
     private static final Pattern SAFE_IDENTIFIER = Pattern.compile("^[A-Za-z_][A-Za-z0-9_]*$");
     private static final Pattern PLACEHOLDER_PATTERN = Pattern.compile("\\{\\{([A-Za-z0-9_]+)\\}\\}");
@@ -377,6 +380,7 @@ public class QualityRuleCleansingService {
         response.put("runId", plan.run().getId().toString());
         response.put("datasetId", plan.dataset().getId().toString());
         response.put("targetTable", plan.targetTable());
+        response.put("outputTable", cleansedOutputTable(plan.targetTable()));
         response.put("targetColumns", plan.targetColumns());
         response.put("matchSource", plan.matchSource());
         response.put("appliedModels", buildAppliedModelsPayload(plan));
@@ -387,8 +391,9 @@ public class QualityRuleCleansingService {
     }
 
     /**
-     * Executes rule-matched cleansing transactionally against the bound managed {@code ods_*} table,
-     * records {@link GovDataEditLog}, and marks {@code run.setCleansingApplied(Boolean.TRUE)}.
+     * Executes rule-matched cleansing transactionally: the bound managed {@code ods_*} table is copied
+     * into its processing-layer table {@code dwd_*_cleansed}, the models are applied to that copy, and
+     * the ODS table is left unchanged. Also records {@link GovDataEditLog}, and marks {@code run.setCleansingApplied(Boolean.TRUE)}.
      */
     @Transactional
     public Map<String, Object> execute(UUID runId, @Nullable Map<String, Object> body, String actor) {
@@ -897,7 +902,9 @@ public class QualityRuleCleansingService {
             throw new InvalidCleansingRequestException("仅允许对受管 ods_* 贴源表执行清洗操作，当前表: " + table);
         }
 
-        return new TargetTable(schema, table, schema + "." + table);
+        String qualifiedName = schema + "." + table;
+        cleansedOutputTable(qualifiedName);
+        return new TargetTable(schema, table, qualifiedName);
     }
 
     private List<String> resolveTargetColumns(
@@ -1191,16 +1198,27 @@ public class QualityRuleCleansingService {
         return committed;
     }
 
+    /**
+     * Rebuilds the processing-layer copy from the current ODS rows and cleanses the copy, so a later
+     * full ingestion into ODS never overwrites the cleansed result and ODS keeps the original data.
+     */
     private long updateTargetRows(Connection conn, CleansingPlan plan) throws SQLException {
+        String outputTable = cleansedOutputTable(plan.targetTable());
+        for (String sql : buildOutputRebuildSql(plan.targetTable(), outputTable)) {
+            executeStatement(conn, sql);
+        }
         long updatedRows = 0;
         for (ColumnCleansingStep step : plan.steps()) {
-            String updateSql = buildUpdateSql(plan.targetTable(), step.column(), step.renderedExpression());
-            try (Statement stmt = conn.createStatement()) {
-                applyQueryTimeout(stmt);
-                updatedRows += stmt.executeUpdate(updateSql);
-            }
+            updatedRows += executeStatement(conn, buildUpdateSql(outputTable, step.column(), step.renderedExpression()));
         }
         return updatedRows;
+    }
+
+    private int executeStatement(Connection conn, String sql) throws SQLException {
+        try (Statement stmt = conn.createStatement()) {
+            applyQueryTimeout(stmt);
+            return stmt.executeUpdate(sql);
+        }
     }
 
     private Map<String, Object> recordCleansingResult(
@@ -1223,6 +1241,7 @@ public class QualityRuleCleansingService {
         response.put("runId", run.getId().toString());
         response.put("datasetId", plan.dataset().getId().toString());
         response.put("targetTable", plan.targetTable());
+        response.put("outputTable", cleansedOutputTable(plan.targetTable()));
         response.put("targetColumns", plan.targetColumns());
         response.put("matchSource", plan.matchSource());
         response.put("updatedRows", totalUpdatedRows);
@@ -1309,6 +1328,27 @@ public class QualityRuleCleansingService {
         );
     }
 
+    /** {@code schema.ods_orders} → {@code schema.dwd_orders_cleansed}. */
+    static String cleansedOutputTable(String odsTable) {
+        int dot = odsTable.indexOf('.');
+        String table = odsTable.substring(dot + 1);
+        String output = OUTPUT_PREFIX + table.substring(ODS_PREFIX.length()) + OUTPUT_SUFFIX;
+        if (output.length() > MAX_IDENTIFIER_LENGTH) {
+            throw new InvalidCleansingRequestException(
+                "清洗输出表名超过 " + MAX_IDENTIFIER_LENGTH + " 个字符，无法创建加工层表: " + output
+            );
+        }
+        return odsTable.substring(0, dot + 1) + output;
+    }
+
+    static List<String> buildOutputRebuildSql(String odsTable, String outputTable) {
+        return List.of(
+            "DROP TABLE IF EXISTS " + outputTable,
+            "CREATE TABLE " + outputTable + " (LIKE " + odsTable + ")",
+            "INSERT INTO " + outputTable + " SELECT * FROM " + odsTable
+        );
+    }
+
     static String buildUpdateSql(String targetTable, String column, String renderedExpr) {
         return (
             "UPDATE " +
@@ -1334,7 +1374,7 @@ public class QualityRuleCleansingService {
         @Nullable String customReason
     ) {
         GovDataEditLog logEntry = new GovDataEditLog();
-        logEntry.setTableName(truncate(plan.targetTable(), 200));
+        logEntry.setTableName(truncate(cleansedOutputTable(plan.targetTable()), 200));
         logEntry.setRowId(truncate("RUN:" + plan.run().getId(), 64));
         logEntry.setColumnName(truncate(String.join(",", plan.targetColumns()), 200));
         logEntry.setEditType("CLEANSING");
@@ -1349,6 +1389,7 @@ public class QualityRuleCleansingService {
         Map<String, Object> oldMeta = new LinkedHashMap<>();
         oldMeta.put("runId", plan.run().getId().toString());
         oldMeta.put("datasetId", plan.dataset().getId().toString());
+        oldMeta.put("sourceTable", plan.targetTable());
         oldMeta.put("matchSource", plan.matchSource());
         oldMeta.put("previewChecksum", plan.previewChecksum());
         logEntry.setOldValue(writeJsonSafe(oldMeta));

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.startsWith;
 import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -210,10 +211,11 @@ class QualityRuleCleansingServiceTest {
         Connection execConn = mock(Connection.class);
         Statement updateStmt = mock(Statement.class);
         when(execConn.createStatement()).thenReturn(updateStmt);
-        when(updateStmt.executeUpdate(
-            "UPDATE public.ods_customer SET customer_name = TRIM(customer_name) "
-                + "WHERE (TRIM(customer_name) IS DISTINCT FROM customer_name)"
-        )).thenReturn(2);
+        // Copying 5 ODS rows must not count as cleansed rows; only the 2 corrected rows do.
+        when(updateStmt.executeUpdate(anyString())).thenAnswer(inv -> {
+            String sql = inv.getArgument(0);
+            return sql.startsWith("INSERT ") ? 5 : sql.startsWith("UPDATE ") ? 2 : 0;
+        });
 
         when(jdbcSqlExecutor.getConnection(source)).thenReturn(previewConn, execConn);
         when(editLogRepository.save(any(GovDataEditLog.class))).thenAnswer(inv -> {
@@ -228,6 +230,7 @@ class QualityRuleCleansingServiceTest {
         assertThat(preview).containsEntry("status", "PREVIEWED");
         assertThat(preview).containsEntry("affectedRows", 2L);
         assertThat(preview).containsEntry("targetTable", "public.ods_customer");
+        assertThat(preview).containsEntry("outputTable", "public.dwd_customer_cleansed");
         String checksum = (String) preview.get("previewChecksum");
         assertThat(checksum).hasSize(64);
         @SuppressWarnings("unchecked")
@@ -246,11 +249,25 @@ class QualityRuleCleansingServiceTest {
         assertThat(executed).containsEntry("matched", true);
         assertThat(executed).containsEntry("status", "EXECUTED");
         assertThat(executed).containsEntry("updatedRows", 2L);
+        assertThat(executed).containsEntry("targetTable", "public.ods_customer");
+        assertThat(executed).containsEntry("outputTable", "public.dwd_customer_cleansed");
         assertThat(executed).containsEntry("editLogId", EDIT_LOG_ID.toString());
         assertThat(executed).containsEntry("previewChecksum", checksum);
         assertThat(run.getCleansingApplied()).isTrue();
 
         verify(execConn).setAutoCommit(false);
+        // The processing-layer copy is rebuilt from ODS and cleansed; ODS itself is never rewritten.
+        InOrder sqlOrder = inOrder(updateStmt);
+        sqlOrder.verify(updateStmt).executeUpdate("DROP TABLE IF EXISTS public.dwd_customer_cleansed");
+        sqlOrder.verify(updateStmt).executeUpdate(
+            "CREATE TABLE public.dwd_customer_cleansed (LIKE public.ods_customer)"
+        );
+        sqlOrder.verify(updateStmt).executeUpdate("INSERT INTO public.dwd_customer_cleansed SELECT * FROM public.ods_customer");
+        sqlOrder.verify(updateStmt).executeUpdate(
+            "UPDATE public.dwd_customer_cleansed SET customer_name = TRIM(customer_name) "
+                + "WHERE (TRIM(customer_name) IS DISTINCT FROM customer_name)"
+        );
+        verify(updateStmt, never()).executeUpdate(startsWith("UPDATE public.ods_customer"));
         InOrder commitOrder = inOrder(runRepository, execConn);
         commitOrder.verify(runRepository).saveAndFlush(run);
         commitOrder.verify(execConn).commit();
@@ -258,7 +275,8 @@ class QualityRuleCleansingServiceTest {
         ArgumentCaptor<GovDataEditLog> logCaptor = ArgumentCaptor.forClass(GovDataEditLog.class);
         verify(editLogRepository).save(logCaptor.capture());
         GovDataEditLog savedLog = logCaptor.getValue();
-        assertThat(savedLog.getTableName()).isEqualTo("public.ods_customer");
+        assertThat(savedLog.getTableName()).isEqualTo("public.dwd_customer_cleansed");
+        assertThat(savedLog.getOldValue()).contains("\"sourceTable\":\"public.ods_customer\"");
         assertThat(savedLog.getRowId()).isEqualTo("RUN:" + RUN_ID);
         assertThat(savedLog.getColumnName()).isEqualTo("customer_name");
         assertThat(savedLog.getEditType()).isEqualTo("CLEANSING");
@@ -395,6 +413,15 @@ class QualityRuleCleansingServiceTest {
         assertThatThrownBy(() -> service.preview(RUN_ID, Map.of(), "alice", "D01"))
             .isInstanceOf(InvalidCleansingRequestException.class)
             .hasMessageContaining("系统 Schema");
+
+        // The processing-layer name dwd_<name>_cleansed must still fit a PostgreSQL identifier.
+        CatalogDataset longDataset = odsDataset("public", "ods_" + "x".repeat(55), SOURCE_ID);
+        GovQualityRun longRun = qualityRun(longDataset, "TRIM_WHITESPACE", "{\"column\":\"name\"}", "name");
+        stubAuthorizedRun(longRun, longDataset, "D01");
+
+        assertThatThrownBy(() -> service.preview(RUN_ID, Map.of(), "alice", "D01"))
+            .isInstanceOf(InvalidCleansingRequestException.class)
+            .hasMessageContaining("加工层");
 
         verifyNoInteractions(jdbcSqlExecutor, defaultDataSource);
     }

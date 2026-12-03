@@ -176,7 +176,7 @@ export function QualityCleansingModal({
 		try {
 			const result = await executeCleansing(buildPayload(true));
 			setExecutionResult(result);
-			toast.success(`数据清洗执行完成，已更新 ${result?.updatedRows ?? 0} 行`);
+			toast.success(`数据清洗执行完成，已写入加工层并修正 ${result?.updatedRows ?? 0} 行`);
 			await onExecuted();
 		} catch (error) {
 			toast.error(error instanceof Error ? error.message : "数据清洗执行失败");
@@ -241,7 +241,7 @@ export function QualityCleansingModal({
 					showIcon
 					type="info"
 					message="受管贴源表（ods_*）只读预览与校验和确认"
-					description={`当前运行：${runId}${datasetName ? ` · 资产：${datasetName}` : ""}。必须先执行「只读预览」核对目标表、影响行数和前后对比样本，校验和生效后方可确认执行清洗。`}
+					description={`当前运行：${runId}${datasetName ? ` · 资产：${datasetName}` : ""}。清洗结果写入加工层输出表，贴源表保持原样。必须先执行「只读预览」核对来源表、输出表、影响行数和前后对比样本，校验和生效后方可确认执行清洗。`}
 				/>
 
 				<Space direction="vertical" size={8} style={{ width: "100%" }}>
@@ -351,8 +351,11 @@ export function QualityCleansingModal({
 					preview.matched ? (
 						<Space direction="vertical" size={12} style={{ width: "100%" }}>
 							<Descriptions bordered size="small" column={{ xs: 1, md: 2 }}>
-								<Descriptions.Item label="目标表（ods_*）">
+								<Descriptions.Item label="来源表（ods_*）">
 									<Typography.Text code>{preview.targetTable || "-"}</Typography.Text>
+								</Descriptions.Item>
+								<Descriptions.Item label="输出表（加工层）">
+									<Typography.Text code>{preview.outputTable || "-"}</Typography.Text>
 								</Descriptions.Item>
 								<Descriptions.Item label="模型匹配来源">
 									<Tag color="blue">
@@ -417,7 +420,8 @@ export function QualityCleansingModal({
 						description={
 							<Space direction="vertical" size={4}>
 								<div>
-									目标表：<strong>{executionResult.targetTable || "-"}</strong> · 实际更新行数：
+									输出表：<strong>{executionResult.outputTable || "-"}</strong>（来源{" "}
+									{executionResult.targetTable || "-"} 保持原样） · 清洗修正行数：
 									<strong>{Number(executionResult.updatedRows || 0).toLocaleString()}</strong>
 								</div>
 								{executionResult.editLogId ? (

@@ -1239,6 +1239,8 @@ export interface QualityCleansingPreviewResult {
 	runId: string;
 	datasetId?: string;
 	targetTable?: string;
+	/** Processing-layer table that receives the cleansed copy; the ODS table is never rewritten. */
+	outputTable?: string;
 	targetColumns?: string[];
 	matchSource?: string;
 	appliedModels?: QualityCleansingAppliedModel[];
@@ -1254,6 +1256,8 @@ export interface QualityCleansingExecuteResult {
 	runId: string;
 	datasetId?: string;
 	targetTable?: string;
+	/** Processing-layer table that receives the cleansed copy; the ODS table is never rewritten. */
+	outputTable?: string;
 	targetColumns?: string[];
 	matchSource?: string;
 	updatedRows: number;
