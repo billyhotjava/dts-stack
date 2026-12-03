@@ -2373,14 +2373,14 @@ export const analyticsApi = {
 		fetchJson<ReportRunItem[]>("/bi/api/report-factory/runs?limit=" + encodeURIComponent(String(limit))),
 	getReportRun: (id: string | number) =>
 		fetchJson<ReportRunItem>("/bi/api/report-factory/runs/" + encodeURIComponent(String(id))),
-	getReportRunExportUrl: (id: string | number, format: "html" | "markdown" | "docx" | "pdf" = "html") =>
+	getReportRunExportUrl: (id: string | number, format: "html" | "markdown" | "docx" | "pdf" | "xlsx" = "html") =>
 		"/bi/api/report-factory/runs/" +
 		encodeURIComponent(String(id)) +
 		"/export?format=" +
 		encodeURIComponent(String(format)),
 	exportReportRun: async (
 		id: string | number,
-		format: "html" | "markdown" | "docx" | "pdf" = "docx",
+		format: "html" | "markdown" | "docx" | "pdf" | "xlsx" = "docx",
 	): Promise<{ blob: Blob; filename: string }> => {
 		const url =
 			"/bi/api/report-factory/runs/" +
@@ -2392,7 +2392,9 @@ export const analyticsApi = {
 				? "application/vnd.openxmlformats-officedocument.wordprocessingml.document"
 				: format === "pdf"
 					? "application/pdf"
-					: format === "markdown"
+					: format === "xlsx"
+						? "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+						: format === "markdown"
 						? "text/plain"
 						: "text/html";
 		const response = await fetchWithPlatformAuth(url, {
@@ -2409,7 +2411,7 @@ export const analyticsApi = {
 			);
 		}
 		const contentDisposition = response.headers.get("content-disposition");
-		const ext = format === "docx" ? "docx" : format === "pdf" ? "pdf" : format === "markdown" ? "md" : "html";
+		const ext = format === "markdown" ? "md" : format;
 		const fallback = `report-run-${id}.${ext}`;
 		let filename = fallback;
 		const encoded = contentDisposition?.match(/filename\*=UTF-8''([^;]+)/i)?.[1];

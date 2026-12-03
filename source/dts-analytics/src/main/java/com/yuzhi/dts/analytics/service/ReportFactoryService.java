@@ -46,6 +46,7 @@ public class ReportFactoryService {
     private final ObjectMapper objectMapper;
     private final ReportWordRenderer reportWordRenderer;
     private final ReportPdfRenderer reportPdfRenderer;
+    private final ReportExcelRenderer reportExcelRenderer;
     private ScreenPermissionService screenPermissionService;
     private AnalyticsUserRepository userRepository;
 
@@ -64,7 +65,8 @@ public class ReportFactoryService {
                 screenVersionRepository,
                 objectMapper,
                 new ReportWordRenderer(),
-                new ReportPdfRenderer());
+                new ReportPdfRenderer(),
+                new ReportExcelRenderer());
     }
 
     public ReportFactoryService(
@@ -83,7 +85,8 @@ public class ReportFactoryService {
                 screenVersionRepository,
                 objectMapper,
                 reportWordRenderer,
-                new ReportPdfRenderer());
+                new ReportPdfRenderer(),
+                new ReportExcelRenderer());
     }
 
     @Autowired
@@ -95,7 +98,8 @@ public class ReportFactoryService {
             AnalyticsScreenVersionRepository screenVersionRepository,
             ObjectMapper objectMapper,
             ReportWordRenderer reportWordRenderer,
-            ReportPdfRenderer reportPdfRenderer) {
+            ReportPdfRenderer reportPdfRenderer,
+            ReportExcelRenderer reportExcelRenderer) {
         this.reportTemplateRepository = reportTemplateRepository;
         this.reportRunRepository = reportRunRepository;
         this.exploreSessionRepository = exploreSessionRepository;
@@ -104,6 +108,7 @@ public class ReportFactoryService {
         this.objectMapper = objectMapper;
         this.reportWordRenderer = reportWordRenderer;
         this.reportPdfRenderer = reportPdfRenderer;
+        this.reportExcelRenderer = reportExcelRenderer;
     }
 
     @Autowired(required = false)
@@ -215,11 +220,15 @@ public class ReportFactoryService {
         if ("word".equals(outputFormat)) {
             outputFormat = "docx";
         }
+        if ("excel".equals(outputFormat)) {
+            outputFormat = "xlsx";
+        }
         if (!"html".equals(outputFormat)
                 && !"markdown".equals(outputFormat)
                 && !"docx".equals(outputFormat)
-                && !"pdf".equals(outputFormat)) {
-            throw new IllegalArgumentException("outputFormat must be html/markdown/docx/pdf");
+                && !"pdf".equals(outputFormat)
+                && !"xlsx".equals(outputFormat)) {
+            throw new IllegalArgumentException("outputFormat must be html/markdown/docx/pdf/xlsx");
         }
 
         AnalyticsReportTemplate template = null;
@@ -279,6 +288,14 @@ public class ReportFactoryService {
             String markdown = trimToNull(run.getContentMarkdown());
             String content = markdown != null ? markdown : stripHtml(run.getContentHtml());
             return reportPdfRenderer.renderMarkdown(title, content);
+        }
+        if ("xlsx".equals(safeFormat) || "excel".equals(safeFormat)) {
+            JsonNode summary = parseJson(run.getSummaryJson());
+            String title = trimToNull(summary.path("title").asText(null));
+            if (title == null) {
+                title = "报告 #" + runId;
+            }
+            return reportExcelRenderer.renderReport(title, run.getContentMarkdown(), summary);
         }
         if ("markdown".equals(safeFormat)) {
             return safeText(run.getContentMarkdown()).getBytes(StandardCharsets.UTF_8);

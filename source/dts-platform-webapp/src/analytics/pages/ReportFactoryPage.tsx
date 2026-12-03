@@ -11,6 +11,8 @@ type LoadState<T> =
 	| { state: "loaded"; value: T }
 	| { state: "error"; error: unknown };
 
+const EXPORT_FORMAT_LABELS = { docx: "Word", pdf: "PDF", xlsx: "Excel" } as const;
+
 function toIdString(value?: string | number | null): string {
 	return value == null ? "" : String(value);
 }
@@ -197,7 +199,7 @@ export default function ReportFactoryPage() {
 		}
 	};
 
-	const exportRunDocument = async (runId: string | number | undefined, format: "docx" | "pdf") => {
+	const exportRunDocument = async (runId: string | number | undefined, format: "docx" | "pdf" | "xlsx") => {
 		const id = toIdString(runId);
 		const key = `${id}:${format}`;
 		if (!id || exportingKey) return;
@@ -214,7 +216,7 @@ export default function ReportFactoryPage() {
 			anchor.click();
 			anchor.remove();
 			window.setTimeout(() => URL.revokeObjectURL(url), 0);
-			setActionMessage(`已导出 ${format === "pdf" ? "PDF" : "Word"} 文档：${exported.filename}`);
+			setActionMessage(`已导出 ${EXPORT_FORMAT_LABELS[format]} 文档：${exported.filename}`);
 		} catch (e) {
 			setActionError(e);
 		} finally {
@@ -239,6 +241,7 @@ export default function ReportFactoryPage() {
 		{ value: "markdown", label: "Markdown" },
 		{ value: "docx", label: "Word (.docx)" },
 		{ value: "pdf", label: "PDF (.pdf)" },
+		{ value: "xlsx", label: "Excel (.xlsx)" },
 	];
 
 	return (
@@ -470,6 +473,14 @@ export default function ReportFactoryPage() {
 														>
 															导出 PDF
 														</Button>
+														<Button
+															type="link"
+															size="small"
+															loading={exportingKey === `${id}:xlsx`}
+															onClick={() => void exportRunDocument(row.id, "xlsx")}
+														>
+															导出 Excel
+														</Button>
 													</div>
 												</td>
 											</tr>
@@ -498,6 +509,13 @@ export default function ReportFactoryPage() {
 									onClick={() => void exportRunDocument(selectedRun.value.id, "pdf")}
 								>
 									导出 PDF
+								</Button>
+								<Button
+									size="small"
+									loading={exportingKey === `${toIdString(selectedRun.value.id)}:xlsx`}
+									onClick={() => void exportRunDocument(selectedRun.value.id, "xlsx")}
+								>
+									导出 Excel
 								</Button>
 							</div>
 						) : null

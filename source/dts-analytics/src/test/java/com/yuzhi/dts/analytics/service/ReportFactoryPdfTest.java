@@ -22,10 +22,15 @@ import com.yuzhi.dts.analytics.repository.AnalyticsScreenVersionRepository;
 import com.yuzhi.dts.analytics.web.rest.ReportFactoryResource;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
+import org.apache.poi.ss.usermodel.Sheet;
+import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.apache.poi.xwpf.extractor.XWPFWordExtractor;
 import org.apache.poi.xwpf.usermodel.XWPFDocument;
 import org.junit.jupiter.api.BeforeEach;
@@ -65,7 +70,8 @@ class ReportFactoryPdfTest {
                 screenVersionRepository,
                 objectMapper,
                 new ReportWordRenderer(),
-                new ReportPdfRenderer());
+                new ReportPdfRenderer(),
+                new ReportExcelRenderer());
         reportFactoryResource = new ReportFactoryResource(sessionService, reportFactoryService);
     }
 
@@ -200,6 +206,50 @@ class ReportFactoryPdfTest {
             assertThat(new PDFTextStripper().getText(document)).contains(
                     "月度经营大屏", "经营总览", "总览指标 Overview KPI", "经营明细", "采购明细表 Details Table", "Notes");
         }
+
+        ResponseEntity<byte[]> xlsx = reportFactoryResource.exportRun(89L, "xlsx", request);
+        assertThat(xlsx.getHeaders().getContentType())
+                .isEqualTo(MediaType.parseMediaType(ReportExcelRenderer.XLSX_CONTENT_TYPE));
+        assertThat(xlsx.getHeaders().getContentDisposition().getFilename()).isEqualTo("report-run-89.xlsx");
+        try (XSSFWorkbook workbook = new XSSFWorkbook(new ByteArrayInputStream(xlsx.getBody()))) {
+            Sheet report = workbook.getSheet("报告");
+            assertThat(report.getRow(0).getCell(0).getStringCellValue()).isEqualTo("月度经营大屏");
+            List<String> lines = new ArrayList<>();
+            for (int i = 3; i <= report.getLastRowNum(); i++) {
+                lines.add(report.getRow(i).getCell(0).getStringCellValue() + "|"
+                        + report.getRow(i).getCell(1).getStringCellValue());
+            }
+            assertThat(lines).contains(
+                    "大屏概览|页面数：3",
+                    "关键组件|经营总览（1 个组件）",
+                    "关键组件|总览指标 Overview KPI (number)",
+                    "关键组件|采购明细表 Details Table (table)",
+                    "关键组件|（暂无组件）");
+            Sheet summarySheet = workbook.getSheet("摘要");
+            Map<String, String> summaryValues = new HashMap<>();
+            for (int i = 1; i <= summarySheet.getLastRowNum(); i++) {
+                summaryValues.put(
+                        summarySheet.getRow(i).getCell(0).getStringCellValue(),
+                        summarySheet.getRow(i).getCell(1).getStringCellValue());
+            }
+            assertThat(summaryValues).containsEntry("pageCount", "3").containsEntry("componentCount", "2");
+        }
+    }
+
+    @Test
+    void generateAcceptsExcelOutputAndRejectsUnknownFormats() throws Exception {
+        AnalyticsExploreSession session = new AnalyticsExploreSession();
+        ReflectionTestUtils.setField(session, "id", 15L);
+        session.setCreatorId(7L);
+        when(exploreSessionRepository.findById(15L)).thenReturn(Optional.of(session));
+        when(reportRunRepository.save(any(AnalyticsReportRun.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        var excel = objectMapper.readTree("{\"sourceType\":\"session\",\"sourceId\":15,\"outputFormat\":\"excel\"}");
+        assertThat(reportFactoryService.generate(excel, 7L, false).get("outputFormat")).isEqualTo("xlsx");
+        var csv = objectMapper.readTree("{\"sourceType\":\"session\",\"sourceId\":15,\"outputFormat\":\"csv\"}");
+        assertThatThrownBy(() -> reportFactoryService.generate(csv, 7L, false))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("xlsx");
     }
 
     @Test

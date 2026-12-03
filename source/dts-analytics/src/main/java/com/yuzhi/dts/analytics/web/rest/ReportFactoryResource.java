@@ -3,6 +3,7 @@ package com.yuzhi.dts.analytics.web.rest;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.yuzhi.dts.analytics.domain.AnalyticsUser;
 import com.yuzhi.dts.analytics.service.AnalyticsSessionService;
+import com.yuzhi.dts.analytics.service.ReportExcelRenderer;
 import com.yuzhi.dts.analytics.service.ReportFactoryService;
 import com.yuzhi.dts.analytics.service.ReportWordRenderer;
 import com.yuzhi.dts.analytics.web.support.MetabaseAuth;
@@ -29,6 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 public class ReportFactoryResource {
 
     private static final MediaType DOCX_MEDIA_TYPE = MediaType.parseMediaType(ReportWordRenderer.DOCX_CONTENT_TYPE);
+    private static final MediaType XLSX_MEDIA_TYPE = MediaType.parseMediaType(ReportExcelRenderer.XLSX_CONTENT_TYPE);
 
     private final AnalyticsSessionService sessionService;
     private final ReportFactoryService reportFactoryService;
@@ -133,6 +135,9 @@ public class ReportFactoryResource {
         } else if ("pdf".equals(safeFormat)) {
             contentType = MediaType.APPLICATION_PDF;
             extension = "pdf";
+        } else if ("xlsx".equals(safeFormat) || "excel".equals(safeFormat)) {
+            contentType = XLSX_MEDIA_TYPE;
+            extension = "xlsx";
         } else if ("markdown".equals(safeFormat)) {
             contentType = MediaType.TEXT_PLAIN;
             extension = "md";
