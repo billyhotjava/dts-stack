@@ -11,13 +11,13 @@
 | R3-01 | GAP-09 | 新建日志文件采集计划生效返回 422 `TARGET_ASSET_UNRESOLVED`，`FILE_SOURCE_TYPES` 缺 `logfilereader` | `FILE_SOURCE_TYPES` 补齐 `txt/json/log` 及对应读取器类型，新增日志/JSON 新文件目标单测 | 已随 `066c2e8b9` 部署，待接口与页面复测 |
 | R3-02 | GAP-21 | 大屏导出重试已打开新窗口，仍提示“请允许弹窗后重试导出” | 去掉 `noopener` 特性参数后判断窗口句柄，再置 `popup.opener = null` | 已随 `066c2e8b9` 部署，现场前端产物已核对，待 Chrome 95 复测 |
 | R3-03 | GAP-21 | 现有账号打开报表工厂返回 403。根因：`/bi/report-factory` 不是门户菜单，也未挂到任何菜单宿主，前端守卫对所有账号拒绝 | 在 `menuRouteAccess.ts` 的 `INTERNAL_ROUTE_HOSTS` 中挂到 BI 菜单与数据大屏菜单下，不新增菜单 | 已随 `066c2e8b9` 部署，现场前端产物已核对，待持 BI 或大屏菜单的账号复测 |
-| R3-04 | GAP-12 | Python/Shell 在正式部署下返回 `ENGINE_UNAVAILABLE`，交付件无沙箱镜像与容器运行时 | 用户决策：受控沙箱运行时与镜像，或改由 Airflow 执行 | 待决策 |
+| R3-04 | GAP-12 | Python/Shell 在正式部署下返回 `ENGINE_UNAVAILABLE`，交付件无沙箱镜像与容器运行时 | 改由 Airflow 执行：`AirflowScriptExecutionRunner` 触发 `dts_script_sandbox` DAG，调度器以 `dts-dbt` 镜像起一次性隔离容器（无网络、只读根、无 capability、资源限制、`65534` 用户），结果经 XCom 回传；平台不挂 Docker 套接字，不新增镜像或 Compose 变更 | `3691c5f58` 已提交，本机真实 Docker 隔离验证通过，待 25.38 构建部署与实机验证 |
 | R3-05 | GAP-10 | 带主键实时微批默认回看 5 秒，晚到超过窗口的记录仍漏采 | 验收口径写明窗口，按现场延迟配置 | 待确认口径 |
 | R3-06 | GAP-02 | 外部待办只有入站接口，缺外推与状态回写 | 随目标系统联调确定接口 | 待联调 |
 | R3-07 | GAP-07 / F6 | `dts-mdm` 未进 `imgversion.conf` | 用户确认后合入 | 待确认 |
 | R3-08 | GAP-26/27 | `dts-platform` 多副本时约 28 个定时任务类无分布式锁，会重复执行 | 用户决策：本期单实例，或先补分布式锁 | 待决策 |
-| R3-09 | GAP-33 | 清洗原地改写 `ods_*`，可能被下次全量采集覆盖 | 评估改为输出加工层 | 待设计 |
-| R3-10 | GAP-21 | 2.3.2.8-6 要求 EXCEL、PDF、WORD：报表工厂无 Excel 输出，分析与卡片无 Word | 报表工厂补 Excel，或甲方书面确认按报表类型分别满足 | 待开发 |
+| R3-09 | GAP-33 | 清洗原地改写 `ods_*`，可能被下次全量采集覆盖 | 同事务内由 `ods_*` 重建加工层表 `dwd_<名>_cleansed` 并在副本上清洗，贴源表不改写；副本不带默认值，不阻塞采集重建 ODS | `65a35c533` 已提交，本机 PostgreSQL 16 验证 SQL 语义，待 25.38 构建部署与实机验证 |
+| R3-10 | GAP-21 | 2.3.2.8-6 要求 EXCEL、PDF、WORD：报表工厂无 Excel 输出，分析与卡片无 Word | 报表工厂补 Excel（`.xlsx`：报告页按章节逐行、Markdown 表格展开为单元格，摘要页列运行元数据）；分析与卡片 Word 仍按报表类型分别满足，待甲方确认 | `c8bd2ce77` 已提交，待 25.38 构建部署与页面验证 |
 | R3-11 | — | 2.3.2.1-2 文件分组：制度标准文件仅挂在单条标准下，无独立分组 | 先确认按标准归组能否验收 | 待确认口径 |
 | R3-12 | GAP-11 | 2.3.2.2-4 填报导入不支持旧版 `.xls` | 协议未指定格式，按需补 | 待确认口径 |
 
