@@ -268,15 +268,122 @@ run_config_only_check() {
   echo "  Min Replicas : ${MIN_REPLICAS}"
   echo "=============================================================================="
 
-  if ! docker compose \
-      --project-directory "${REPO_ROOT}" \
-      --env-file "${eff_env}" \
-      -f "${COMPOSE_FILE}" \
-      -f "${HA_FILE}" \
-      config --format json >"${rendered_json}" 2>"${stderr_log}"; then
-    echo "[FAIL] docker compose config validation failed:" >&2
-    cat "${stderr_log}" >&2
-    exit 1
+  if docker compose version >/dev/null 2>&1; then
+    if ! docker compose \
+        --project-directory "${REPO_ROOT}" \
+        --env-file "${eff_env}" \
+        -f "${COMPOSE_FILE}" \
+        -f "${HA_FILE}" \
+        config --format json >"${rendered_json}" 2>"${stderr_log}"; then
+      echo "[FAIL] docker compose config validation failed:" >&2
+      cat "${stderr_log}" >&2
+      exit 1
+    fi
+  else
+    local rendered_yaml="${TMP_DIR}/compose-merged.yml"
+    if command -v docker-compose >/dev/null 2>&1 && docker-compose \
+        --project-directory "${REPO_ROOT}" \
+        --env-file "${eff_env}" \
+        -f "${COMPOSE_FILE}" \
+        -f "${HA_FILE}" \
+        config >"${rendered_yaml}" 2>"${stderr_log}"; then
+      python3 - "${rendered_yaml}" "${rendered_json}" <<'PY'
+import json, sys, yaml
+with open(sys.argv[1], "r", encoding="utf-8") as fh:
+    data = yaml.safe_load(fh)
+with open(sys.argv[2], "w", encoding="utf-8") as fh:
+    json.dump(data, fh)
+PY
+    else
+      # Fallback for legacy Docker 18.09 / docker-compose v1 hosts validating Compose Spec files
+      python3 - "${COMPOSE_FILE}" "${HA_FILE}" "${eff_env}" "${rendered_json}" <<'PY'
+import json, os, re, sys, yaml
+
+base_file, ha_file, env_file, out_file = sys.argv[1:5]
+env_map = {}
+with open(env_file, "r", encoding="utf-8") as fh:
+    for raw in fh:
+        line = raw.strip()
+        if not line or line.startswith("#") or "=" not in line:
+            continue
+        k, v = line.split("=", 1)
+        env_map[k.strip()] = v.strip()
+
+var_re = re.compile(r"\$\{([A-Za-z_][A-Za-z0-9_]*)(?:(:?[-?])([^}]*))?\}")
+
+def interpolate(text):
+    def repl(m):
+        name, op, default = m.group(1), m.group(2), m.group(3)
+        val = env_map.get(name)
+        if op == ":-":
+            return val if val else (default or "")
+        if op == "-":
+            return val if val is not None else (default or "")
+        if op in (":?", "?"):
+            if (op == ":?" and not val) or (op == "?" and val is None):
+                raise ValueError(f"Missing required variable {name}: {default or ''}")
+            return val
+        return val if val is not None else ""
+    prev = None
+    cur = text
+    for _ in range(5):
+        if cur == prev:
+            break
+        prev = cur
+        cur = var_re.sub(repl, cur)
+    return cur
+
+def resolve_obj(obj):
+    if isinstance(obj, str):
+        return interpolate(obj)
+    if isinstance(obj, list):
+        return [resolve_obj(item) for item in obj]
+    if isinstance(obj, dict):
+        return {k: resolve_obj(v) for k, v in obj.items()}
+    return obj
+
+def normalize_labels_dict(raw):
+    if isinstance(raw, dict):
+        return {str(k): str(v) for k, v in raw.items()}
+    res = {}
+    if isinstance(raw, list):
+        for item in raw:
+            if isinstance(item, str) and "=" in item:
+                k, v = item.split("=", 1)
+                res[k.strip()] = v.strip()
+    return res
+
+def merge_service(base_svc, ov_svc):
+    merged = dict(base_svc or {})
+    for k, v in (ov_svc or {}).items():
+        if k == "labels":
+            lbl = normalize_labels_dict(merged.get("labels"))
+            lbl.update(normalize_labels_dict(v))
+            merged["labels"] = lbl
+        elif k == "deploy" and isinstance(v, dict):
+            dep = dict(merged.get("deploy") or {})
+            dep.update(v)
+            merged["deploy"] = dep
+        elif k == "container_name" and v is None:
+            merged.pop("container_name", None)
+        else:
+            merged[k] = v
+    return merged
+
+with open(base_file, "r", encoding="utf-8") as fh:
+    base_cfg = resolve_obj(yaml.safe_load(fh) or {})
+with open(ha_file, "r", encoding="utf-8") as fh:
+    ha_cfg = resolve_obj(yaml.safe_load(fh) or {})
+
+services = dict(base_cfg.get("services") or {})
+for name, ov in (ha_cfg.get("services") or {}).items():
+    services[name] = merge_service(services.get(name), ov)
+base_cfg["services"] = services
+
+with open(out_file, "w", encoding="utf-8") as fh:
+    json.dump(base_cfg, fh)
+PY
+    fi
   fi
 
   python3 - "${rendered_json}" "${IMGVERSION_FILE}" "${MIN_REPLICAS}" <<'PY'

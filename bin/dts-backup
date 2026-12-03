@@ -162,7 +162,7 @@ pg_container() {
     echo "${DTS_PG_CONTAINER}"
     return
   fi
-  docker ps --format '{{.Names}}' | grep -E '(^|-)dts-pg(-|[0-9]|$)' | head -n 1
+  docker ps --format '{{.Names}}' | grep -E '(^|[-_])dts-pg([-_]|[0-9]|$)' | head -n 1
 }
 
 PG_CONTAINER="$(pg_container || true)"
