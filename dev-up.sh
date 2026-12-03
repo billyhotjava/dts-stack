@@ -145,6 +145,14 @@ dev_backend_state_dir() {
   fi
 }
 
+sync_local_runtime_services() {
+  if [[ -d "${SCRIPT_DIR}/.local/runtime/services" && -f "${SCRIPT_DIR}/bin/lib/dts-runtime-files.sh" ]]; then
+    # shellcheck source=bin/lib/dts-runtime-files.sh
+    source "${SCRIPT_DIR}/bin/lib/dts-runtime-files.sh"
+    dts_sync_local_runtime_services "${SCRIPT_DIR}" "${SCRIPT_DIR}/.local/runtime"
+  fi
+}
+
 resolve_dev_maven_settings() {
   local state_dir="$1"
   if [[ -n "${DTS_DEV_MAVEN_SETTINGS:-}" && -f "${DTS_DEV_MAVEN_SETTINGS}" ]]; then
@@ -439,6 +447,7 @@ print("[dev-watch] Stopped.", flush=True)
 }
 
 if [[ "${RELOAD_ONLY}" == "1" ]]; then
+  sync_local_runtime_services
   compile_backend_hot 1 "${RELOAD_SERVICES[@]}"
   exit 0
 fi
@@ -652,6 +661,7 @@ compose_files=(-f "$SCRIPT_DIR/docker-compose-app.yml")
 if [[ "$MODE" == "local" ]]; then
   compose_files+=(-f "$SCRIPT_DIR/docker-compose.dev.yml")
   if [[ -d .local/runtime/services ]]; then
+    sync_local_runtime_services
     compose_files=(--project-directory "$SCRIPT_DIR/.local/runtime" "${compose_files[@]}")
   fi
 fi

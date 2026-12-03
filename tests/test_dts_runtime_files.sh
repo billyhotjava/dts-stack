@@ -153,4 +153,54 @@ chmod 600 "${TARGET_DIR}/${RUNTIME_REL}"
 upgrade_sync_new_files "${SOURCE_ROOT}" "${TARGET_DIR}"
 [[ "$(stat -c %a "${TARGET_DIR}/${RUNTIME_REL}")" == 644 ]]
 [[ "$(stat -c %a "${TARGET_DIR}/services/dts-airflow/extra")" == 755 ]]
+
+# Local dev runtime sync updates managed service files, removes retired flat platform macros,
+# preserves site/business files, and never copies repo-root scripts into .local/runtime.
+LOCAL_SRC="${TMP_DIR}/local-repo"
+LOCAL_RT="${LOCAL_SRC}/.local/runtime"
+mkdir -p \
+  "${LOCAL_SRC}/bin" \
+  "${LOCAL_SRC}/services/dts-dbt/macros/dts_platform" \
+  "${LOCAL_SRC}/services/dts-airflow/extra/dts_runtime" \
+  "${LOCAL_RT}/services/dts-dbt/macros/dts_platform" \
+  "${LOCAL_RT}/services/dts-dbt/models" \
+  "${LOCAL_RT}/services/dts-airflow/extra/dts_runtime" \
+  "${LOCAL_RT}/services/dts-airflow/dags"
+printf 'root tool\n' > "${LOCAL_SRC}/bin/dts-reset"
+printf 'new macro\n' > "${LOCAL_SRC}/services/dts-dbt/macros/dts_platform/dts_data_run.sql"
+printf 'new contract\n' > "${LOCAL_SRC}/services/dts-dbt/macros/dts_platform/dts_platform_contract.sql"
+printf '#!/bin/sh\necho new\n' > "${LOCAL_SRC}/services/dts-dbt/run-model-build.sh"
+printf 'print("plan")\n' > "${LOCAL_SRC}/services/dts-dbt/run-with-plan.py"
+chmod 600 "${LOCAL_SRC}/services/dts-dbt/run-with-plan.py"
+printf 'new operator\n' > "${LOCAL_SRC}/services/dts-airflow/extra/dts_runtime/ingestion_operator.py"
+printf 'old flat macro\n' > "${LOCAL_RT}/services/dts-dbt/macros/dts_data_run.sql"
+printf 'retired macro\n' > "${LOCAL_RT}/services/dts-dbt/macros/dts_platform/dropped.sql"
+printf 'site macro\n' > "${LOCAL_RT}/services/dts-dbt/macros/site_custom.sql"
+printf 'site model\n' > "${LOCAL_RT}/services/dts-dbt/models/site.sql"
+printf 'site dag\n' > "${LOCAL_RT}/services/dts-airflow/dags/custom.py"
+printf 'old operator\n' > "${LOCAL_RT}/services/dts-airflow/extra/dts_runtime/ingestion_operator.py"
+
+dts_sync_local_runtime_services "${LOCAL_SRC}" "${LOCAL_RT}"
+cmp "${LOCAL_SRC}/services/dts-dbt/macros/dts_platform/dts_data_run.sql" "${LOCAL_RT}/services/dts-dbt/macros/dts_platform/dts_data_run.sql"
+cmp "${LOCAL_SRC}/services/dts-dbt/macros/dts_platform/dts_platform_contract.sql" "${LOCAL_RT}/services/dts-dbt/macros/dts_platform/dts_platform_contract.sql"
+cmp "${LOCAL_SRC}/services/dts-dbt/run-model-build.sh" "${LOCAL_RT}/services/dts-dbt/run-model-build.sh"
+cmp "${LOCAL_SRC}/services/dts-dbt/run-with-plan.py" "${LOCAL_RT}/services/dts-dbt/run-with-plan.py"
+cmp "${LOCAL_SRC}/services/dts-airflow/extra/dts_runtime/ingestion_operator.py" "${LOCAL_RT}/services/dts-airflow/extra/dts_runtime/ingestion_operator.py"
+[[ "$(stat -c %a "${LOCAL_RT}/services/dts-dbt/run-model-build.sh")" == 755 ]]
+[[ "$(stat -c %a "${LOCAL_RT}/services/dts-dbt/run-with-plan.py")" == 644 ]]
+[[ "$(stat -c %a "${LOCAL_RT}/services/dts-airflow/extra/dts_runtime/ingestion_operator.py")" == 644 ]]
+test ! -e "${LOCAL_RT}/services/dts-dbt/macros/dts_data_run.sql"
+test ! -e "${LOCAL_RT}/services/dts-dbt/macros/dts_platform/dropped.sql"
+test ! -e "${LOCAL_RT}/bin/dts-reset"
+grep -Fq 'site macro' "${LOCAL_RT}/services/dts-dbt/macros/site_custom.sql"
+grep -Fq 'site model' "${LOCAL_RT}/services/dts-dbt/models/site.sql"
+grep -Fq 'site dag' "${LOCAL_RT}/services/dts-airflow/dags/custom.py"
+# Idempotent when nothing changed, still repairs tight file modes silently, and refuses unsafe targets.
+chmod 600 "${LOCAL_RT}/services/dts-dbt/run-with-plan.py"
+[[ -z "$(dts_sync_local_runtime_services "${LOCAL_SRC}" "${LOCAL_RT}")" ]]
+[[ "$(stat -c %a "${LOCAL_RT}/services/dts-dbt/run-with-plan.py")" == 644 ]]
+if dts_sync_local_runtime_services "${LOCAL_SRC}" "${LOCAL_SRC}" 2>/dev/null; then exit 1; fi
+mkdir -p "${LOCAL_SRC}/services/nested/services"
+if dts_sync_local_runtime_services "${LOCAL_SRC}" "${LOCAL_SRC}/services/nested" 2>/dev/null; then exit 1; fi
+rm -rf "${LOCAL_SRC}/services/nested"
 echo 'runtime package and rollback contract OK'
