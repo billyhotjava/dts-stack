@@ -102,6 +102,15 @@ public class KeycloakUserProvisioningService {
      */
     @Transactional(propagation = Propagation.MANDATORY)
     public ProvisionResult provision(PersonnelPayload payload, String keycloakUsername, boolean allowDepartmentWrite) {
+        return provision(payload, keycloakUsername, allowDepartmentWrite, false);
+    }
+
+    @Transactional(propagation = Propagation.MANDATORY)
+    public ProvisionResult provisionAuthorityPerson(PersonnelPayload payload, String keycloakUsername) {
+        return provision(payload, keycloakUsername, true, true);
+    }
+
+    private ProvisionResult provision(PersonnelPayload payload, String keycloakUsername, boolean allowDepartmentWrite, boolean strictGroupSync) {
         String username = StringUtils.trimToNull(keycloakUsername);
         if (username == null) {
             username = firstNonBlank(payload.account(), payload.personCode());
@@ -178,8 +187,11 @@ public class KeycloakUserProvisioningService {
         }
         assignBaseRoles(keycloakUserId, token);
         List<String> groupPaths = allowDepartmentWrite
-            ? syncDeptGroup(keycloakUserId, payload, resolvedTargetOrg, token, preexisting)
+            ? syncDeptGroup(keycloakUserId, payload, resolvedTargetOrg, token, preexisting, strictGroupSync)
             : null;
+        if (strictGroupSync && StringUtils.isNotBlank(payload.deptCode()) && groupPaths == null) {
+            throw new PersonnelImportException("人员的 Keycloak 部门组同步未完成");
+        }
         return new ProvisionResult(keycloakUserId, groupPaths, !preexisting, keycloakEnabled);
     }
 
@@ -278,7 +290,8 @@ public class KeycloakUserProvisioningService {
         PersonnelPayload payload,
         OrganizationNode preResolvedOrg,
         String token,
-        boolean preexisting
+        boolean preexisting,
+        boolean strictGroupSync
     ) {
         if (userId == null || token == null) {
             return null;
@@ -321,10 +334,11 @@ public class KeycloakUserProvisioningService {
         if (StringUtils.isBlank(groupPath)) {
             groupPath = buildGroupPathFromRepository(targetNode);
         }
-        List<KeycloakGroupDTO> remaining = preexisting ? removeStaleDeptGroups(userId, groupId, token) : List.of();
+        List<KeycloakGroupDTO> remaining = preexisting ? removeStaleDeptGroups(userId, groupId, token, strictGroupSync) : List.of();
         try {
             keycloakAdminClient.addUserToGroup(userId, groupId, token);
-        } catch (Exception ex) {
+        } catch (RuntimeException ex) {
+            if (strictGroupSync) throw ex;
             LOG.warn("bind user {} to dept {} group failed: {}", userId, deptCode, ex.getMessage());
             return null;
         }
@@ -356,17 +370,18 @@ public class KeycloakUserProvisioningService {
      *
      * @return 清理后仍保留的组（含非部门组、摘除失败的部门组及目标组）；取不到组列表时返回 {@code null}
      */
-    private List<KeycloakGroupDTO> removeStaleDeptGroups(String userId, String keepGroupId, String token) {
+    private List<KeycloakGroupDTO> removeStaleDeptGroups(String userId, String keepGroupId, String token, boolean strictGroupSync) {
         List<KeycloakGroupDTO> current;
         try {
             current = keycloakAdminClient.listUserGroups(userId, token);
-        } catch (Exception ex) {
+        } catch (RuntimeException ex) {
+            if (strictGroupSync) throw ex;
             LOG.warn("list groups for user {} failed, skip stale dept group cleanup: {}", userId, ex.getMessage());
             return null;
         }
         List<KeycloakGroupDTO> remaining = new java.util.ArrayList<>();
         if (current == null) {
-            return remaining;
+            return strictGroupSync ? null : remaining;
         }
         for (KeycloakGroupDTO group : current) {
             if (group == null || StringUtils.isBlank(group.getId())) {
@@ -382,7 +397,8 @@ public class KeycloakUserProvisioningService {
             try {
                 keycloakAdminClient.removeUserFromGroup(userId, group.getId(), token);
                 LOG.info("removed user {} from stale dept group {} ({})", userId, group.getId(), group.getPath());
-            } catch (Exception ex) {
+            } catch (RuntimeException ex) {
+                if (strictGroupSync) throw ex;
                 LOG.warn("remove user {} from stale dept group {} failed: {}", userId, group.getId(), ex.getMessage());
                 remaining.add(group);
             }

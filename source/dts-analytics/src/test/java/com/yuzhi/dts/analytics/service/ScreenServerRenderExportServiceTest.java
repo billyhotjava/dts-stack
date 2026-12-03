@@ -15,6 +15,7 @@ import java.nio.file.Path;
 import java.util.Base64;
 import javax.imageio.ImageIO;
 import org.apache.pdfbox.pdmodel.PDDocument;
+import org.apache.pdfbox.rendering.PDFRenderer;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
 
@@ -89,7 +90,7 @@ class ScreenServerRenderExportServiceTest {
                 }
                 """);
 
-        byte[] png = service.renderPng(spec, true, "DTS", 2.0d);
+        byte[] png = service.renderPng(spec, true, "DTS", 2.0d, null);
         assertThat(png).isNotEmpty();
 
         BufferedImage image = ImageIO.read(new ByteArrayInputStream(png));
@@ -128,9 +129,13 @@ class ScreenServerRenderExportServiceTest {
                 }
                 """);
 
-        byte[] pdf = service.renderPdf(spec, false, "", 1.5d);
+        byte[] pdf = service.renderPdf(spec, false, "", 1.5d, "DATA_INTERNAL | snapshot-001");
         assertThat(pdf).isNotEmpty();
         assertThat(new String(pdf, 0, Math.min(4, pdf.length))).isEqualTo("%PDF");
+        try (PDDocument document = PDDocument.load(pdf)) {
+            BufferedImage page = new PDFRenderer(document).renderImage(0);
+            assertThat(new Color(page.getRGB(778, 424)).getRed()).isLessThan(100);
+        }
     }
 
     @Test
@@ -240,7 +245,7 @@ class ScreenServerRenderExportServiceTest {
                 }
                 """);
 
-        byte[] png = service.renderPng(spec, false, "", 1.0d);
+        byte[] png = service.renderPng(spec, false, "", 1.0d, null);
         assertThat(png).isNotEmpty();
         BufferedImage image = ImageIO.read(new ByteArrayInputStream(png));
         assertThat(image).isNotNull();
@@ -346,7 +351,7 @@ class ScreenServerRenderExportServiceTest {
                 }
                 """.formatted(redDataUri, blueDataUri);
 
-        byte[] png = service.renderPng(objectMapper.readTree(specJson), false, "", 1.0d);
+        byte[] png = service.renderPng(objectMapper.readTree(specJson), false, "", 1.0d, null);
         BufferedImage rendered = ImageIO.read(new ByteArrayInputStream(png));
         assertThat(rendered).isNotNull();
 

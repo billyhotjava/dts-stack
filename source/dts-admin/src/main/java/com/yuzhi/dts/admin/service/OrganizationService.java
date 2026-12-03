@@ -150,6 +150,14 @@ public class OrganizationService {
      * 基于院方 MDM 数据同步组织树（deptCode 作为唯一键，parentCode 建立层级）。
      */
     public int syncFromMdm(List<MdmOrgRecord> records) {
+        return syncOrganizations(records, false);
+    }
+
+    public int projectMdmAuthorityOrganization(MdmOrgRecord record) {
+        return syncOrganizations(List.of(record), true);
+    }
+
+    private int syncOrganizations(List<MdmOrgRecord> records, boolean independentAuthority) {
         if (records == null || records.isEmpty()) {
             return 0;
         }
@@ -160,7 +168,10 @@ public class OrganizationService {
             if (deptCode == null) {
                 continue;
             }
-            Optional<String> invalidReason = departmentAuthorityResolver.validateMdmDeptCode(deptCode);
+            Optional<String> invalidReason = independentAuthority && DepartmentCodePolicy.isValidFormat(deptCode)
+                && !DepartmentCodePolicy.UNASSIGNED_CODE.equalsIgnoreCase(deptCode)
+                ? Optional.empty()
+                : departmentAuthorityResolver.validateMdmDeptCode(deptCode);
             if (invalidReason.isPresent()) {
                 LOG.warn(
                     "Skip invalid MDM organization record deptCode={} name={} reason={}",
@@ -194,7 +205,7 @@ public class OrganizationService {
                     continue;
                 }
                 OrganizationNode node = cache.get(code);
-                if (node != null && DepartmentCodePolicy.isLocalCode(node.getDeptCode())) {
+                if (!independentAuthority && node != null && DepartmentCodePolicy.isLocalCode(node.getDeptCode())) {
                     LOG.warn("Skip MDM overwrite of local organization deptCode={}", node.getDeptCode());
                     processed.add(code);
                     continue;
@@ -240,6 +251,17 @@ public class OrganizationService {
                 node.setSortOrder(r.sort());
                 node.setMdmType(r.type());
                 node.setDataLevel(determineDataLevel(parent, node.getDataLevel()));
+                if (independentAuthority) {
+                    node.setMdmParentCode(StringUtils.defaultString(r.mdmParentCode()));
+                    node.setContact(r.contact());
+                    node.setPhone(r.phone());
+                    node.setDescription(r.description());
+                    if (StringUtils.isNotBlank(r.dataLevel())) {
+                        String sourceLevel = normalizeDataLevel(r.dataLevel());
+                        if (sourceLevel == null) throw new IllegalArgumentException("独立主数据部门密级无效");
+                        node.setDataLevel(sourceLevel);
+                    }
+                }
                 node.setRoot(parent == null);
                 if (parent != null) {
                     node.setParent(parent);
@@ -264,6 +286,17 @@ public class OrganizationService {
                     }
                     ensureGroupSynced(saved, token, saved.getParent());
                     synchronizeGroup(saved, token);
+                    if (independentAuthority && StringUtils.isNotBlank(saved.getKeycloakGroupId())) {
+                        String expectedPath = buildKeycloakGroupPath(saved);
+                        boolean pathSynced = keycloakAdminClient.findGroup(saved.getKeycloakGroupId(), token)
+                            .filter(group -> Objects.equals(expectedPath, group.getPath())).isPresent();
+                        if (!pathSynced) throw new IllegalStateException("主数据部门对应的 Keycloak 组织层级未同步");
+                    }
+                }
+                if (independentAuthority && groupProvisioningEnabled
+                    && StringUtils.isNotBlank(managementClientId) && StringUtils.isNotBlank(managementClientSecret)
+                    && (StringUtils.isBlank(saved.getKeycloakGroupId()) || !isKeycloakSyncEnabled())) {
+                    throw new IllegalStateException("主数据部门对应的 Keycloak 组织同步未完成");
                 }
             }
         }
@@ -977,6 +1010,16 @@ public class OrganizationService {
         String shortName,
         String status,
         String sort,
-        String type
-    ) {}
+        String type,
+        String mdmParentCode,
+        String dataLevel,
+        String contact,
+        String phone,
+        String description
+    ) {
+        public MdmOrgRecord(String deptCode, String orgCode, String parentCode, String deptName, String shortName,
+                            String status, String sort, String type) {
+            this(deptCode, orgCode, parentCode, deptName, shortName, status, sort, type, null, null, null, null, null);
+        }
+    }
 }

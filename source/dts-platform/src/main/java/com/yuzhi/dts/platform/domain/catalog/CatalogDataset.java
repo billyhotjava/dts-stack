@@ -1,5 +1,6 @@
 package com.yuzhi.dts.platform.domain.catalog;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import com.yuzhi.dts.platform.domain.AbstractAuditingEntity;
 import jakarta.persistence.*;
 import jakarta.validation.constraints.NotBlank;
@@ -62,6 +63,9 @@ public class CatalogDataset extends AbstractAuditingEntity<UUID> implements Seri
 
     @Column(name = "enabled", nullable = false)
     private Boolean enabled = Boolean.TRUE;
+
+    @Transient
+    private boolean enabledProvided;
 
     // VIEW | RANGER | API (how the dataset is exposed/consumed)
     @Column(name = "exposed_by", length = 16)
@@ -206,6 +210,12 @@ public class CatalogDataset extends AbstractAuditingEntity<UUID> implements Seri
 
     public void setEnabled(Boolean enabled) {
         this.enabled = enabled;
+        this.enabledProvided = true;
+    }
+
+    @JsonIgnore
+    public boolean isEnabledProvided() {
+        return enabledProvided;
     }
 
     public String getExposedBy() {

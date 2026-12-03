@@ -450,7 +450,6 @@ export function RunDetailPage() {
 			if (sequence !== loadSequence.current || activeRunId.current !== requestedRunId) return;
 			const message = error instanceof Error ? error.message : "运行详情加载失败";
 			setLoadError(message);
-			toast.error(message);
 		} finally {
 			if (sequence === loadSequence.current && activeRunId.current === requestedRunId) setLoading(false);
 		}
@@ -496,7 +495,14 @@ export function RunDetailPage() {
 		];
 	}, [failingRows]);
 
-	if (!loading && loadError) return <QualityEmpty description={`运行详情加载失败：${loadError}`} />;
+	if (!loading && loadError) {
+		return (
+			<div className="dq-page">
+				<QualityEmpty description={`运行详情加载失败：${loadError}`} />
+				<RunIssueDisposition runId={runId} existingOnly />
+			</div>
+		);
+	}
 
 	return (
 		<div className="dq-page">
@@ -602,7 +608,7 @@ export function RunDetailPage() {
 					<pre className="dq-code-block">{run.executedSql}</pre>
 				</Card>
 			) : null}
-			<RunIssueDisposition runId={runId} datasetId={run?.datasetId} runStatus={run?.status} />
+			{run && <RunIssueDisposition runId={runId} datasetId={run.datasetId} runStatus={run.status} />}
 			<Card
 				title={
 					<Space>

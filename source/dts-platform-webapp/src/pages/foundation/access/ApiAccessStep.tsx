@@ -367,7 +367,7 @@ export function ApiAccessStep({
 									name="apiLandingWriteMode"
 									label="写入方式"
 									initialValue="append_dedup"
-									extra="追加去重按记录哈希幂等写入；Upsert 需配合业务主键字段按主键覆盖更新；全量快照替换支持单页及分页全量采集，待全部分页完成后再原子清理旧快照记录。"
+								extra="追加去重按记录哈希写入。Upsert 使用业务主键更新。全量快照替换须配置业务成功条件和总数路径，全部记录校验完成后才替换旧数据。"
 								>
 									<Select
 										onChange={onPreviewInputChange}

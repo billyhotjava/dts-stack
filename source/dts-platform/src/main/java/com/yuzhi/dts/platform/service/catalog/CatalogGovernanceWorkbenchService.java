@@ -25,6 +25,47 @@ import org.springframework.util.StringUtils;
 @Transactional(readOnly = true)
 public class CatalogGovernanceWorkbenchService {
 
+    private static final String DATASET_VOLUME_CTES = """
+        metadata_profiles as (
+            select e.legacy_dataset_id as dataset_id, 1 as priority, o.id, o.profile_json, o.raw_json,
+                   coalesce(o.last_synced_at, o.last_modified_date) as synced_at
+              from catalog_asset_extension e
+              join om_asset_cache o on o.id = e.om_asset_id
+             where e.legacy_dataset_id is not null
+            union all
+            select m.legacy_dataset_id as dataset_id, 2 as priority, o.id, o.profile_json, o.raw_json,
+                   coalesce(o.last_synced_at, o.last_modified_date) as synced_at
+              from catalog_asset_mapping m
+              join om_asset_cache o on lower(o.fqn) = lower(m.fqn)
+             where m.legacy_dataset_id is not null
+        ),
+        metadata_volume as (
+            select distinct on (dataset_id) dataset_id,
+                   coalesce(
+                       (regexp_match(profile_json, '"(?:sizeInByte|size_in_byte|sizeInBytes|sizeBytes)"[[:space:]]*:[[:space:]]*([0-9]{1,18})'))[1],
+                       (regexp_match(raw_json, '"(?:sizeInByte|size_in_byte|sizeInBytes|sizeBytes)"[[:space:]]*:[[:space:]]*([0-9]{1,18})'))[1]
+                   )::bigint as known_bytes,
+                   coalesce(
+                       (regexp_match(profile_json, '"(?:rowCount|row_count|rows|numRows)"[[:space:]]*:[[:space:]]*([0-9]{1,18})'))[1],
+                       (regexp_match(raw_json, '"(?:rowCount|row_count|rows|numRows)"[[:space:]]*:[[:space:]]*([0-9]{1,18})'))[1]
+                   )::bigint as known_rows
+              from metadata_profiles
+             order by dataset_id, priority, synced_at desc nulls last, id desc
+        ),
+        quality_volume as (
+            select distinct on (dataset_id) dataset_id, rows_total::bigint as known_rows
+              from gov_quality_run
+             where dataset_id is not null and rows_total >= 0 and status = 'SUCCEEDED'
+             order by dataset_id, coalesce(finished_at, created_date) desc nulls last, id desc
+        ),
+        dataset_volume as (
+            select d.id as dataset_id, m.known_bytes, coalesce(m.known_rows, q.known_rows) as known_rows
+              from catalog_dataset d
+              left join metadata_volume m on m.dataset_id = d.id
+              left join quality_volume q on q.dataset_id = d.id
+        )
+        """;
+
     private final JdbcTemplate jdbcTemplate;
     private final CatalogClassificationService classificationService;
     private final CatalogLifecycleProjectionService lifecycleProjectionService;
@@ -98,90 +139,9 @@ public class CatalogGovernanceWorkbenchService {
         int safeDays = Math.max(1, Math.min(days, 366));
         List<LifecycleMetricRow> current = jdbcTemplate.query(
             """
-            with latest_event_volume as (
-                select distinct on (dataset_id) dataset_id, data_volume
-                  from catalog_lifecycle_event
-                 where data_volume is not null
-                 order by dataset_id, occurred_at desc, id desc
-            ),
-            cached_om_volume as (
-                select distinct on (dataset_id) dataset_id, data_volume
-                  from (
-                        select e.legacy_dataset_id as dataset_id,
-                               1 as match_priority,
-                               coalesce(
-                                   nullif((regexp_match(o.profile_json, '"(?:sizeInByte|size_in_byte|sizeInBytes|sizeBytes|totalSize|dataSize)"[[:space:]]*:[[:space:]]*([0-9]{1,18})'))[1], '')::bigint,
-                                   nullif((regexp_match(o.profile_json, '"(?:rowCount|row_count|rows|numRows)"[[:space:]]*:[[:space:]]*([0-9]{1,18})'))[1], '')::bigint,
-                                   nullif((regexp_match(o.raw_json, '"(?:sizeInByte|size_in_byte|sizeInBytes|sizeBytes|totalSize|dataSize)"[[:space:]]*:[[:space:]]*([0-9]{1,18})'))[1], '')::bigint,
-                                   nullif((regexp_match(o.raw_json, '"(?:rowCount|row_count|rows|numRows)"[[:space:]]*:[[:space:]]*([0-9]{1,18})'))[1], '')::bigint
-                               ) as data_volume,
-                               coalesce(o.last_synced_at, o.last_modified_date) as synced_at,
-                               o.id as om_id
-                          from catalog_asset_extension e
-                          join om_asset_cache o on o.id = e.om_asset_id
-                         where e.legacy_dataset_id is not null
-                        union all
-                        select m.legacy_dataset_id as dataset_id,
-                               2 as match_priority,
-                               coalesce(
-                                   nullif((regexp_match(o.profile_json, '"(?:sizeInByte|size_in_byte|sizeInBytes|sizeBytes|totalSize|dataSize)"[[:space:]]*:[[:space:]]*([0-9]{1,18})'))[1], '')::bigint,
-                                   nullif((regexp_match(o.profile_json, '"(?:rowCount|row_count|rows|numRows)"[[:space:]]*:[[:space:]]*([0-9]{1,18})'))[1], '')::bigint,
-                                   nullif((regexp_match(o.raw_json, '"(?:sizeInByte|size_in_byte|sizeInBytes|sizeBytes|totalSize|dataSize)"[[:space:]]*:[[:space:]]*([0-9]{1,18})'))[1], '')::bigint,
-                                   nullif((regexp_match(o.raw_json, '"(?:rowCount|row_count|rows|numRows)"[[:space:]]*:[[:space:]]*([0-9]{1,18})'))[1], '')::bigint
-                               ) as data_volume,
-                               coalesce(o.last_synced_at, o.last_modified_date) as synced_at,
-                               o.id as om_id
-                          from catalog_asset_mapping m
-                          join om_asset_cache o on lower(o.fqn) = lower(m.fqn)
-                         where m.legacy_dataset_id is not null
-                        union all
-                        select d.id as dataset_id,
-                               3 as match_priority,
-                               coalesce(
-                                   nullif((regexp_match(o.profile_json, '"(?:sizeInByte|size_in_byte|sizeInBytes|sizeBytes|totalSize|dataSize)"[[:space:]]*:[[:space:]]*([0-9]{1,18})'))[1], '')::bigint,
-                                   nullif((regexp_match(o.profile_json, '"(?:rowCount|row_count|rows|numRows)"[[:space:]]*:[[:space:]]*([0-9]{1,18})'))[1], '')::bigint,
-                                   nullif((regexp_match(o.raw_json, '"(?:sizeInByte|size_in_byte|sizeInBytes|sizeBytes|totalSize|dataSize)"[[:space:]]*:[[:space:]]*([0-9]{1,18})'))[1], '')::bigint,
-                                   nullif((regexp_match(o.raw_json, '"(?:rowCount|row_count|rows|numRows)"[[:space:]]*:[[:space:]]*([0-9]{1,18})'))[1], '')::bigint
-                               ) as data_volume,
-                               coalesce(o.last_synced_at, o.last_modified_date) as synced_at,
-                               o.id as om_id
-                          from catalog_dataset d
-                          join om_asset_cache o
-                            on lower(coalesce(o.table_name, '')) = lower(coalesce(nullif(trim(d.hive_table), ''), d.name))
-                           and (
-                                 nullif(trim(coalesce(d.hive_database, '')), '') is null
-                                 or lower(coalesce(o.schema_name, '')) = lower(trim(d.hive_database))
-                                 or lower(coalesce(o.database_name, '')) = lower(trim(d.hive_database))
-                               )
-                  ) om_candidates
-                 where data_volume is not null
-                 order by dataset_id, match_priority asc, synced_at desc nulls last, om_id desc
-            ),
-            quality_volume as (
-                select distinct on (dataset_id) dataset_id, rows_total::bigint as data_volume
-                  from gov_quality_run
-                 where dataset_id is not null and rows_total is not null and rows_total >= 0
-                 order by dataset_id, coalesce(finished_at, created_date) desc nulls last, id desc
-            ),
-            query_volume as (
-                select distinct on (dataset_id)
-                       dataset_id,
-                       coalesce(nullif(bytes_processed, 0), nullif(row_count, 0), bytes_processed, row_count) as data_volume
-                  from query_execution
-                 where dataset_id is not null
-                   and (bytes_processed is not null or row_count is not null)
-                   and coalesce(bytes_processed, row_count) >= 0
-                 order by dataset_id, coalesce(finished_at, created_date) desc nulls last, id desc
-            ),
-            latest_volume as (
-                select d.id as dataset_id,
-                       coalesce(ev.data_volume, om.data_volume, qr.data_volume, qe.data_volume) as data_volume
-                  from catalog_dataset d
-                  left join latest_event_volume ev on ev.dataset_id = d.id
-                  left join cached_om_volume om on om.dataset_id = d.id
-                  left join quality_volume qr on qr.dataset_id = d.id
-                  left join query_volume qe on qe.dataset_id = d.id
-            ),
+            with
+            """ + DATASET_VOLUME_CTES + """
+            ,
             dataset_subject as (
                 select d.id,
                        d.owner_dept,
@@ -236,9 +196,9 @@ public class CatalogGovernanceWorkbenchService {
                        sc.dataset_id,
                        sc.effective_level,
                        sc.owner_dept,
-                       v.data_volume
+                       v.known_bytes, v.known_rows
                   from shared_candidates sc
-                  left join latest_volume v on v.dataset_id = sc.dataset_id
+                  left join dataset_volume v on v.dataset_id = sc.dataset_id
                  order by sc.dataset_id
             ),
             destroyed_datasets as (
@@ -246,43 +206,43 @@ public class CatalogGovernanceWorkbenchService {
                        p.dataset_id,
                        coalesce(a.effective_level, d.classification, 'INTERNAL')::varchar as effective_level,
                        d.owner_dept,
-                       v.data_volume
+                       v.known_bytes, v.known_rows
                   from catalog_destruction_proof p
                   join catalog_lifecycle_control_action a on a.id = p.action_id
                   join catalog_dataset d on d.id = p.dataset_id
-                  left join latest_volume v on v.dataset_id = d.id
+                  left join dataset_volume v on v.dataset_id = d.id
                  where p.result_status = 'SUCCEEDED'
                  order by p.dataset_id, p.executed_at desc, p.id desc
             ),
             buckets as (
                 select 'IN_USE'::varchar as lifecycle_bucket,
                        coalesce(d.classification, 'INTERNAL')::varchar as effective_level,
-                       d.owner_dept, v.data_volume
+                       d.owner_dept, v.known_bytes, v.known_rows
                   from catalog_dataset d
-                  left join latest_volume v on v.dataset_id=d.id
+                  left join dataset_volume v on v.dataset_id=d.id
                  where d.enabled=true
                    and coalesce(d.lifecycle_status, 'ACTIVE') not in ('ARCHIVED','TRASHED','DESTROYED')
                 union all
-                select 'SHARED', sd.effective_level, sd.owner_dept, sd.data_volume
+                select 'SHARED', sd.effective_level, sd.owner_dept, sd.known_bytes, sd.known_rows
                   from shared_datasets sd
                 union all
-                select 'ARCHIVED', coalesce(d.classification, 'INTERNAL'), d.owner_dept, v.data_volume
+                select 'ARCHIVED', coalesce(d.classification, 'INTERNAL'), d.owner_dept, v.known_bytes, v.known_rows
                   from catalog_dataset d
-                  left join latest_volume v on v.dataset_id=d.id
+                  left join dataset_volume v on v.dataset_id=d.id
                  where d.lifecycle_status='ARCHIVED'
                 union all
-                select 'TRASH', t.effective_level, d.owner_dept, v.data_volume
+                select 'TRASH', t.effective_level, d.owner_dept, v.known_bytes, v.known_rows
                   from catalog_lifecycle_trash_fact t
                   join catalog_dataset d on d.id=t.dataset_id
-                  left join latest_volume v on v.dataset_id=d.id
+                  left join dataset_volume v on v.dataset_id=d.id
                  where t.status in ('TRASHED','DESTRUCTION_CANDIDATE','RESTORE_REQUESTED')
                 union all
-                select 'DESTROYED', dd.effective_level, dd.owner_dept, dd.data_volume
+                select 'DESTROYED', dd.effective_level, dd.owner_dept, dd.known_bytes, dd.known_rows
                   from destroyed_datasets dd
             )
             select lifecycle_bucket, effective_level, count(*) as asset_count,
-                   sum(data_volume) filter (where data_volume is not null) as known_data_volume,
-                   count(*) filter (where data_volume is null) as unknown_volume_count
+                   sum(known_bytes) as known_bytes, sum(known_rows) as known_rows,
+                   count(*) filter (where known_bytes is null and known_rows is null) as unknown_volume_count
               from buckets
              where (?::varchar is null or owner_dept=?)
                and (?::varchar is null or effective_level=?)
@@ -293,7 +253,8 @@ public class CatalogGovernanceWorkbenchService {
                 rs.getString("lifecycle_bucket"),
                 rs.getString("effective_level"),
                 rs.getLong("asset_count"),
-                nullableLong(rs, "known_data_volume"),
+                nullableLong(rs, "known_bytes"),
+                nullableLong(rs, "known_rows"),
                 rs.getLong("unknown_volume_count")
             ),
             normalizedDept,
@@ -303,91 +264,16 @@ public class CatalogGovernanceWorkbenchService {
         );
         List<LifecycleTrendRow> trends = jdbcTemplate.query(
             """
-            with cached_om_volume as (
-                select distinct on (dataset_id) dataset_id, data_volume
-                  from (
-                        select e.legacy_dataset_id as dataset_id,
-                               1 as match_priority,
-                               coalesce(
-                                   nullif((regexp_match(o.profile_json, '"(?:sizeInByte|size_in_byte|sizeInBytes|sizeBytes|totalSize|dataSize)"[[:space:]]*:[[:space:]]*([0-9]{1,18})'))[1], '')::bigint,
-                                   nullif((regexp_match(o.profile_json, '"(?:rowCount|row_count|rows|numRows)"[[:space:]]*:[[:space:]]*([0-9]{1,18})'))[1], '')::bigint,
-                                   nullif((regexp_match(o.raw_json, '"(?:sizeInByte|size_in_byte|sizeInBytes|sizeBytes|totalSize|dataSize)"[[:space:]]*:[[:space:]]*([0-9]{1,18})'))[1], '')::bigint,
-                                   nullif((regexp_match(o.raw_json, '"(?:rowCount|row_count|rows|numRows)"[[:space:]]*:[[:space:]]*([0-9]{1,18})'))[1], '')::bigint
-                               ) as data_volume,
-                               coalesce(o.last_synced_at, o.last_modified_date) as synced_at,
-                               o.id as om_id
-                          from catalog_asset_extension e
-                          join om_asset_cache o on o.id = e.om_asset_id
-                         where e.legacy_dataset_id is not null
-                        union all
-                        select m.legacy_dataset_id as dataset_id,
-                               2 as match_priority,
-                               coalesce(
-                                   nullif((regexp_match(o.profile_json, '"(?:sizeInByte|size_in_byte|sizeInBytes|sizeBytes|totalSize|dataSize)"[[:space:]]*:[[:space:]]*([0-9]{1,18})'))[1], '')::bigint,
-                                   nullif((regexp_match(o.profile_json, '"(?:rowCount|row_count|rows|numRows)"[[:space:]]*:[[:space:]]*([0-9]{1,18})'))[1], '')::bigint,
-                                   nullif((regexp_match(o.raw_json, '"(?:sizeInByte|size_in_byte|sizeInBytes|sizeBytes|totalSize|dataSize)"[[:space:]]*:[[:space:]]*([0-9]{1,18})'))[1], '')::bigint,
-                                   nullif((regexp_match(o.raw_json, '"(?:rowCount|row_count|rows|numRows)"[[:space:]]*:[[:space:]]*([0-9]{1,18})'))[1], '')::bigint
-                               ) as data_volume,
-                               coalesce(o.last_synced_at, o.last_modified_date) as synced_at,
-                               o.id as om_id
-                          from catalog_asset_mapping m
-                          join om_asset_cache o on lower(o.fqn) = lower(m.fqn)
-                         where m.legacy_dataset_id is not null
-                        union all
-                        select d.id as dataset_id,
-                               3 as match_priority,
-                               coalesce(
-                                   nullif((regexp_match(o.profile_json, '"(?:sizeInByte|size_in_byte|sizeInBytes|sizeBytes|totalSize|dataSize)"[[:space:]]*:[[:space:]]*([0-9]{1,18})'))[1], '')::bigint,
-                                   nullif((regexp_match(o.profile_json, '"(?:rowCount|row_count|rows|numRows)"[[:space:]]*:[[:space:]]*([0-9]{1,18})'))[1], '')::bigint,
-                                   nullif((regexp_match(o.raw_json, '"(?:sizeInByte|size_in_byte|sizeInBytes|sizeBytes|totalSize|dataSize)"[[:space:]]*:[[:space:]]*([0-9]{1,18})'))[1], '')::bigint,
-                                   nullif((regexp_match(o.raw_json, '"(?:rowCount|row_count|rows|numRows)"[[:space:]]*:[[:space:]]*([0-9]{1,18})'))[1], '')::bigint
-                               ) as data_volume,
-                               coalesce(o.last_synced_at, o.last_modified_date) as synced_at,
-                               o.id as om_id
-                          from catalog_dataset d
-                          join om_asset_cache o
-                            on lower(coalesce(o.table_name, '')) = lower(coalesce(nullif(trim(d.hive_table), ''), d.name))
-                           and (
-                                 nullif(trim(coalesce(d.hive_database, '')), '') is null
-                                 or lower(coalesce(o.schema_name, '')) = lower(trim(d.hive_database))
-                                 or lower(coalesce(o.database_name, '')) = lower(trim(d.hive_database))
-                               )
-                  ) om_candidates
-                 where data_volume is not null
-                 order by dataset_id, match_priority asc, synced_at desc nulls last, om_id desc
-            ),
-            quality_volume as (
-                select distinct on (dataset_id) dataset_id, rows_total::bigint as data_volume
-                  from gov_quality_run
-                 where dataset_id is not null and rows_total is not null and rows_total >= 0
-                 order by dataset_id, coalesce(finished_at, created_date) desc nulls last, id desc
-            ),
-            query_volume as (
-                select distinct on (dataset_id)
-                       dataset_id,
-                       coalesce(nullif(bytes_processed, 0), nullif(row_count, 0), bytes_processed, row_count) as data_volume
-                  from query_execution
-                 where dataset_id is not null
-                   and (bytes_processed is not null or row_count is not null)
-                   and coalesce(bytes_processed, row_count) >= 0
-                 order by dataset_id, coalesce(finished_at, created_date) desc nulls last, id desc
-            ),
-            fallback_volume as (
-                select d.id as dataset_id,
-                       coalesce(om.data_volume, qr.data_volume, qe.data_volume) as data_volume
-                  from catalog_dataset d
-                  left join cached_om_volume om on om.dataset_id = d.id
-                  left join quality_volume qr on qr.dataset_id = d.id
-                  left join query_volume qe on qe.dataset_id = d.id
-            )
+            with
+            """ + DATASET_VOLUME_CTES + """
             select date_trunc('day', e.occurred_at) as day,
                    e.stage, e.status, coalesce(e.effective_level, 'INTERNAL') as effective_level,
                    count(*) as event_count,
-                   sum(coalesce(e.data_volume, fv.data_volume)) filter (where coalesce(e.data_volume, fv.data_volume) is not null) as known_data_volume,
-                   count(*) filter (where coalesce(e.data_volume, fv.data_volume) is null) as unknown_volume_count
+                   sum(v.known_bytes) as known_bytes, sum(v.known_rows) as known_rows,
+                   count(*) filter (where v.known_bytes is null and v.known_rows is null) as unknown_volume_count
               from catalog_lifecycle_event e
               join catalog_dataset d on d.id=e.dataset_id
-              left join fallback_volume fv on fv.dataset_id=e.dataset_id
+              left join dataset_volume v on v.dataset_id=e.dataset_id
              where e.occurred_at >= current_timestamp - (? * interval '1 day')
                and (?::varchar is null or d.owner_dept=?)
                and (?::varchar is null or e.effective_level=?)
@@ -400,7 +286,8 @@ public class CatalogGovernanceWorkbenchService {
                 rs.getString("status"),
                 rs.getString("effective_level"),
                 rs.getLong("event_count"),
-                nullableLong(rs, "known_data_volume"),
+                nullableLong(rs, "known_bytes"),
+                nullableLong(rs, "known_rows"),
                 rs.getLong("unknown_volume_count")
             ),
             safeDays,
@@ -668,7 +555,8 @@ public class CatalogGovernanceWorkbenchService {
         String lifecycleBucket,
         String effectiveLevel,
         long assetCount,
-        Long knownDataVolume,
+        Long knownBytes,
+        Long knownRows,
         long unknownVolumeCount
     ) {}
 
@@ -678,7 +566,8 @@ public class CatalogGovernanceWorkbenchService {
         String status,
         String effectiveLevel,
         long eventCount,
-        Long knownDataVolume,
+        Long knownBytes,
+        Long knownRows,
         long unknownVolumeCount
     ) {}
 

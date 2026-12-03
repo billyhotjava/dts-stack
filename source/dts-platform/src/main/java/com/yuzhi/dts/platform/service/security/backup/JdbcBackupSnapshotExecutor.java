@@ -171,7 +171,6 @@ public class JdbcBackupSnapshotExecutor {
 
         int exportedTables = 0;
         long totalRows = 0L;
-        int truncatedTables = 0;
 
         try (Connection conn = dataSource.getConnection()) {
             boolean previousReadOnly = false;
@@ -190,7 +189,7 @@ public class JdbcBackupSnapshotExecutor {
                 List<TableRef> allSafeTables = discoverSafeTables(conn);
                 List<TableRef> selectedTables = filterTablesByScope(allSafeTables, scopeType, targetKey);
                 if (selectedTables.size() > MAX_TABLES_PER_SNAPSHOT) {
-                    selectedTables = selectedTables.subList(0, MAX_TABLES_PER_SNAPSHOT);
+                    throw new IllegalStateException("备份表数量超过 " + MAX_TABLES_PER_SNAPSHOT + "，请使用数据库原生备份");
                 }
 
                 try (
@@ -232,7 +231,7 @@ public class JdbcBackupSnapshotExecutor {
                     // Tables
                     gen.writeArrayFieldStart("tables");
                     for (TableRef table : selectedTables) {
-                        TableExportStats stats = exportSingleTable(
+                        long tableRows = exportSingleTable(
                             conn,
                             table,
                             effectiveMode,
@@ -241,10 +240,7 @@ public class JdbcBackupSnapshotExecutor {
                             gen
                         );
                         exportedTables++;
-                        totalRows += stats.rowCount();
-                        if (stats.truncated()) {
-                            truncatedTables++;
-                        }
+                        totalRows += tableRows;
                     }
                     gen.writeEndArray();
 
@@ -252,7 +248,7 @@ public class JdbcBackupSnapshotExecutor {
                     gen.writeObjectFieldStart("summary");
                     gen.writeNumberField("tableCount", exportedTables);
                     gen.writeNumberField("totalRows", totalRows);
-                    gen.writeNumberField("truncatedTables", truncatedTables);
+                    gen.writeNumberField("truncatedTables", 0);
                     gen.writeEndObject();
 
                     gen.writeEndObject();
@@ -290,7 +286,7 @@ public class JdbcBackupSnapshotExecutor {
         metadata.put("scopeType", scopeType);
         metadata.put("tableCount", exportedTables);
         metadata.put("totalRows", totalRows);
-        metadata.put("truncatedTables", truncatedTables);
+        metadata.put("truncatedTables", 0);
         metadata.put("storageFallbackUsed", resolvedPath.fallbackUsed());
         metadata.put("requestedStoragePath", resolvedPath.requestedPath());
         metadata.put("actualArtifactPath", finalArtifactPath.toAbsolutePath().toString());
@@ -444,13 +440,19 @@ public class JdbcBackupSnapshotExecutor {
                         }
                         String safeSchema = StringUtils.hasText(schema) ? schema : "public";
                         String key = safeSchema + "." + tableName;
+                        if (tbl.path("truncated").asBoolean() || tbl.path("activePrimaryKeysTruncated").asBoolean()) {
+                            throw new IllegalStateException("备份快照不完整，拒绝恢复：" + key);
+                        }
                         String filterMode = textOrNull(tbl.get("filterMode"));
                         String primaryKeyColumn = textOrNull(tbl.get("primaryKeyColumn"));
                         if (primaryKeyColumn != null && !isSafeIdentifier(primaryKeyColumn)) {
                             primaryKeyColumn = null;
                         }
                         JsonNode rowsNode = tbl.path("rows");
-                        long rowCount = rowsNode.isArray() ? rowsNode.size() : tbl.path("rowCount").asLong(0L);
+                        if (!rowsNode.isArray() || rowsNode.size() != tbl.path("rowCount").asLong(-1L)) {
+                            throw new IllegalStateException("备份快照行数与清单不一致：" + key);
+                        }
+                        long rowCount = rowsNode.size();
                         List<ColumnMeta> colMetas = extractColumnMetas(tbl.path("columns"));
                         List<String> colNames = colMetas.stream().map(ColumnMeta::name).toList();
 
@@ -467,7 +469,6 @@ public class JdbcBackupSnapshotExecutor {
                         if (!dryRun) {
                             List<Map<String, Object>> extractedRows = extractRows(rowsNode);
                             Set<String> activePks = extractActivePrimaryKeys(tbl.get("activePrimaryKeys"));
-                            boolean activePksTruncated = tbl.path("activePrimaryKeysTruncated").asBoolean(false);
                             replaySlices.add(
                                 new TableSnapshotSlice(
                                     safeSchema,
@@ -477,7 +478,7 @@ public class JdbcBackupSnapshotExecutor {
                                     colMetas,
                                     extractedRows,
                                     activePks,
-                                    activePksTruncated
+                                    false
                                 )
                             );
                         }
@@ -737,7 +738,7 @@ public class JdbcBackupSnapshotExecutor {
         }
     }
 
-    private TableExportStats exportSingleTable(
+    private long exportSingleTable(
         Connection conn,
         TableRef table,
         String effectiveMode,
@@ -786,7 +787,6 @@ public class JdbcBackupSnapshotExecutor {
         }
 
         long rowCount = 0L;
-        boolean truncated = false;
         List<String> inlineActivePks = new ArrayList<>();
         boolean collectInlinePks = primaryKeyColumn != null && !"INCREMENTAL".equals(filterMode);
 
@@ -832,8 +832,9 @@ public class JdbcBackupSnapshotExecutor {
                 gen.writeArrayFieldStart("rows");
                 while (rs.next()) {
                     if (rowCount >= maxRowsPerTable) {
-                        truncated = true;
-                        break;
+                        throw new IllegalStateException(
+                            "表 " + table.schema() + "." + table.table() + " 超过每表 " + maxRowsPerTable + " 行备份上限，请使用数据库原生备份"
+                        );
                     }
                     gen.writeStartObject();
                     for (int i = 1; i <= colCount; i++) {
@@ -855,27 +856,23 @@ public class JdbcBackupSnapshotExecutor {
 
         if (primaryKeyColumn != null) {
             List<String> activePks;
-            boolean activePksTruncated;
             if (collectInlinePks) {
                 activePks = inlineActivePks;
-                activePksTruncated = truncated;
             } else {
-                ActivePrimaryKeyCapture captured = fetchActivePrimaryKeys(conn, table, primaryKeyColumn);
-                activePks = captured.keys();
-                activePksTruncated = captured.truncated();
+                activePks = fetchActivePrimaryKeys(conn, table, primaryKeyColumn);
             }
             gen.writeArrayFieldStart("activePrimaryKeys");
             for (String pk : activePks) {
                 gen.writeString(pk);
             }
             gen.writeEndArray();
-            gen.writeBooleanField("activePrimaryKeysTruncated", activePksTruncated);
+            gen.writeBooleanField("activePrimaryKeysTruncated", false);
         }
 
         gen.writeNumberField("rowCount", rowCount);
-        gen.writeBooleanField("truncated", truncated);
+        gen.writeBooleanField("truncated", false);
         gen.writeEndObject();
-        return new TableExportStats(rowCount, truncated);
+        return rowCount;
     }
 
     @Nullable
@@ -912,7 +909,7 @@ public class JdbcBackupSnapshotExecutor {
         }
     }
 
-    private ActivePrimaryKeyCapture fetchActivePrimaryKeys(Connection conn, TableRef table, String primaryKeyColumn) {
+    private List<String> fetchActivePrimaryKeys(Connection conn, TableRef table, String primaryKeyColumn) throws SQLException {
         String sql =
             "SELECT \"" +
             primaryKeyColumn +
@@ -924,7 +921,6 @@ public class JdbcBackupSnapshotExecutor {
             primaryKeyColumn +
             "\" ASC LIMIT ?";
         List<String> keys = new ArrayList<>();
-        boolean truncated = false;
         try (PreparedStatement ps = conn.prepareStatement(sql)) {
             try {
                 ps.setFetchSize(500);
@@ -940,8 +936,9 @@ public class JdbcBackupSnapshotExecutor {
             try (ResultSet rs = ps.executeQuery()) {
                 while (rs.next()) {
                     if (keys.size() >= maxRowsPerTable) {
-                        truncated = true;
-                        break;
+                        throw new IllegalStateException(
+                            "表 " + table.schema() + "." + table.table() + " 的行键数量超过 " + maxRowsPerTable + "，无法完整记录增量删除"
+                        );
                     }
                     Object val = normalizeJdbcValue(rs.getObject(1));
                     if (val != null) {
@@ -949,11 +946,8 @@ public class JdbcBackupSnapshotExecutor {
                     }
                 }
             }
-        } catch (SQLException ex) {
-            log.warn("Failed to capture activePrimaryKeys for {}.{}: {}", table.schema(), table.table(), ex.getMessage());
-            return new ActivePrimaryKeyCapture(List.of(), true);
         }
-        return new ActivePrimaryKeyCapture(keys, truncated);
+        return keys;
     }
 
     private ReplaySummary replayChainIntoIsolatedSchema(String isolatedSchema, List<TableSnapshotSlice> allSlices) {
@@ -1528,7 +1522,7 @@ public class JdbcBackupSnapshotExecutor {
         }
     }
 
-    private Object normalizeJdbcValue(Object value) {
+    private Object normalizeJdbcValue(Object value) throws SQLException {
         if (value == null) {
             return null;
         }
@@ -1562,26 +1556,17 @@ public class JdbcBackupSnapshotExecutor {
             return temporal.toString();
         }
         if (value instanceof byte[] bytes) {
-            int len = Math.min(bytes.length, MAX_LOB_BYTES);
-            byte[] slice = len == bytes.length ? bytes : java.util.Arrays.copyOf(bytes, len);
-            return "base64:" + Base64.getEncoder().encodeToString(slice);
+            checkLobSize(bytes.length);
+            return "base64:" + Base64.getEncoder().encodeToString(bytes);
         }
         if (value instanceof Clob clob) {
-            try {
-                long len = Math.min(clob.length(), MAX_LOB_BYTES);
-                return len > 0 ? clob.getSubString(1L, (int) len) : "";
-            } catch (SQLException ex) {
-                return "";
-            }
+            int length = checkLobSize(clob.length());
+            return length == 0 ? "" : clob.getSubString(1L, length);
         }
         if (value instanceof Blob blob) {
-            try {
-                long len = Math.min(blob.length(), MAX_LOB_BYTES);
-                byte[] bytes = len > 0 ? blob.getBytes(1L, (int) len) : new byte[0];
-                return "base64:" + Base64.getEncoder().encodeToString(bytes);
-            } catch (SQLException ex) {
-                return "";
-            }
+            int length = checkLobSize(blob.length());
+            byte[] bytes = length == 0 ? new byte[0] : blob.getBytes(1L, length);
+            return "base64:" + Base64.getEncoder().encodeToString(bytes);
         }
         if (value instanceof Array sqlArray) {
             try {
@@ -1594,8 +1579,6 @@ public class JdbcBackupSnapshotExecutor {
                     return list;
                 }
                 return Objects.toString(rawArr, "");
-            } catch (SQLException ex) {
-                return "";
             } finally {
                 try {
                     sqlArray.free();
@@ -1605,6 +1588,13 @@ public class JdbcBackupSnapshotExecutor {
             }
         }
         return value.toString();
+    }
+
+    private static int checkLobSize(long length) {
+        if (length > MAX_LOB_BYTES) {
+            throw new IllegalStateException("备份包含超过 " + MAX_LOB_BYTES + " 的大字段，请使用数据库原生备份");
+        }
+        return (int) length;
     }
 
     private List<TableRef> discoverSafeTables(Connection conn) throws SQLException {
@@ -2008,9 +1998,6 @@ public class JdbcBackupSnapshotExecutor {
 
     private record ColumnMeta(String name, String typeName, int jdbcType) {}
 
-    private record TableExportStats(long rowCount, boolean truncated) {}
-
-    private record ActivePrimaryKeyCapture(List<String> keys, boolean truncated) {}
 
     private record TableSnapshotSlice(
         String sourceSchema,

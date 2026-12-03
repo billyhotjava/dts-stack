@@ -88,6 +88,8 @@ export type OrchestrationBulkLoadStagePlan = {
 	loadMode: string;
 	qualifiedTarget: string;
 	targetValid: boolean;
+	runId?: number | null;
+	runStatus?: string | null;
 };
 export type OrchestrationStageExecutionResult = {
 	stageId: string;

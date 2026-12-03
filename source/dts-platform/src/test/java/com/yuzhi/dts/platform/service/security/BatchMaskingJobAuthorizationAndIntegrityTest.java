@@ -1,6 +1,7 @@
 package com.yuzhi.dts.platform.service.security;
 
 import static org.assertj.core.api.Assertions.*;
+import static org.junit.jupiter.api.Assumptions.assumeTrue;
 import static org.mockito.ArgumentMatchers.*;
 import static org.mockito.Mockito.*;
 
@@ -8,11 +9,17 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDataset;
 import com.yuzhi.dts.platform.domain.security.SecurityMaskingJob;
 import com.yuzhi.dts.platform.domain.security.SecurityMaskingRun;
+import com.yuzhi.dts.platform.domain.service.InfraDataSource;
 import com.yuzhi.dts.platform.repository.catalog.CatalogDatasetRepository;
 import com.yuzhi.dts.platform.repository.security.SecurityMaskingJobRepository;
 import com.yuzhi.dts.platform.repository.security.SecurityMaskingRunRepository;
+import com.yuzhi.dts.platform.repository.service.InfraDataSourceRepository;
 import com.yuzhi.dts.platform.security.policy.AssetAction;
 import com.yuzhi.dts.platform.service.audit.AuditService;
+import com.yuzhi.dts.platform.service.sql.JdbcSqlExecutor;
+import java.sql.Connection;
+import java.sql.DatabaseMetaData;
+import java.sql.DriverManager;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -20,10 +27,14 @@ import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.springframework.jdbc.core.ConnectionCallback;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.jdbc.datasource.DriverManagerDataSource;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.server.ResponseStatusException;
+import org.testcontainers.DockerClientFactory;
+import org.testcontainers.containers.PostgreSQLContainer;
 
 class BatchMaskingJobAuthorizationAndIntegrityTest {
 
@@ -32,17 +43,28 @@ class BatchMaskingJobAuthorizationAndIntegrityTest {
     private CatalogDatasetRepository datasetRepo;
     private AccessChecker accessChecker;
     private JdbcTemplate jdbcTemplate;
+    private InfraDataSourceRepository dataSourceRepository;
+    private JdbcSqlExecutor jdbcSqlExecutor;
     private AuditService auditService;
     private BatchMaskingJobService service;
 
     @BeforeEach
-    void setUp() {
+    void setUp() throws Exception {
         jobRepo = mock(SecurityMaskingJobRepository.class);
         runRepo = mock(SecurityMaskingRunRepository.class);
         datasetRepo = mock(CatalogDatasetRepository.class);
         accessChecker = mock(AccessChecker.class);
         jdbcTemplate = mock(JdbcTemplate.class);
+        dataSourceRepository = mock(InfraDataSourceRepository.class);
+        jdbcSqlExecutor = mock(JdbcSqlExecutor.class);
         auditService = mock(AuditService.class);
+        Connection localConnection = mock(Connection.class);
+        DatabaseMetaData localMetadata = mock(DatabaseMetaData.class);
+        when(localConnection.getMetaData()).thenReturn(localMetadata);
+        when(localMetadata.getDatabaseProductName()).thenReturn("PostgreSQL");
+        when(jdbcTemplate.execute(org.mockito.ArgumentMatchers.<ConnectionCallback<Long>>any())).thenAnswer(invocation ->
+            invocation.<ConnectionCallback<Long>>getArgument(0).doInConnection(localConnection)
+        );
 
         service = new BatchMaskingJobService(
             jobRepo,
@@ -50,6 +72,8 @@ class BatchMaskingJobAuthorizationAndIntegrityTest {
             datasetRepo,
             accessChecker,
             jdbcTemplate,
+            dataSourceRepository,
+            jdbcSqlExecutor,
             new ObjectMapper(),
             auditService
         );
@@ -359,7 +383,7 @@ class BatchMaskingJobAuthorizationAndIntegrityTest {
         priorRun.setId(UUID.randomUUID());
         priorRun.setJobId(job.getId());
         priorRun.setStatus("SUCCESS");
-        priorRun.setLogText("源数据集=" + sourceDs.getId() + ", 源表=ods.customer, 目标表=ods.preexisting_raw, 模式=OVERWRITE\n");
+        priorRun.setLogText("源数据源=null, 目标表=ods.preexisting_raw\n");
         when(runRepo.findTop50ByJobIdOrderByStartedAtDesc(job.getId())).thenReturn(List.of(priorRun));
         when(jdbcTemplate.update(startsWith("INSERT INTO \"ods\".\"preexisting_raw\""))).thenReturn(5);
 
@@ -420,6 +444,50 @@ class BatchMaskingJobAuthorizationAndIntegrityTest {
         assertThat(overwriteRun.getRowsProcessed()).isEqualTo(12L);
         verify(jdbcTemplate).execute("TRUNCATE TABLE \"dts_masked\".\"customer_overwrite\"");
         verify(jdbcTemplate, never()).queryForObject(contains("SELECT count(*)"), eq(Long.class));
+    }
+
+    @Test
+    void usesTheBoundPostgresDatabaseAndRollsBackFailedOverwrite() throws Exception {
+        assumeTrue(DockerClientFactory.instance().isDockerAvailable(), "PostgreSQL integration test requires Docker");
+        try (PostgreSQLContainer<?> postgres = new PostgreSQLContainer<>("postgres:17.6")) {
+            postgres.start();
+            JdbcTemplate targetDb = new JdbcTemplate(
+                new DriverManagerDataSource(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword())
+            );
+            targetDb.execute("CREATE SCHEMA ods");
+            targetDb.execute("CREATE SCHEMA masked");
+            targetDb.execute("CREATE TABLE ods.customer (phone text NOT NULL)");
+            targetDb.update("INSERT INTO ods.customer VALUES ('13812345678')");
+            CatalogDataset sourceDs = dataset("ods", "customer", "D01");
+            sourceDs.setSourceId(UUID.randomUUID());
+            InfraDataSource dataSource = new InfraDataSource();
+            when(dataSourceRepository.findById(sourceDs.getSourceId())).thenReturn(Optional.of(dataSource));
+            when(jdbcSqlExecutor.getConnection(dataSource)).thenAnswer(ignored ->
+                DriverManager.getConnection(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword())
+            );
+            when(datasetRepo.findById(sourceDs.getId())).thenReturn(Optional.of(sourceDs));
+            when(accessChecker.canRead(sourceDs)).thenReturn(true);
+            when(accessChecker.departmentAllowedExact(eq(sourceDs), any())).thenReturn(true);
+
+            SecurityMaskingJob job = service.createJob(
+                Map.of(
+                    "name", "bound-database",
+                    "sourceDatasetId", sourceDs.getId().toString(),
+                    "targetTable", "masked.customer",
+                    "columnRules", List.of(Map.of("column", "phone", "strategy", "PHONE_MASK"))
+                ),
+                "alice"
+            );
+            when(jobRepo.findById(job.getId())).thenReturn(Optional.of(job));
+            assertThat(service.runJob(job.getId(), "alice").getStatus()).isEqualTo("SUCCESS");
+            assertThat(targetDb.queryForList("SELECT phone FROM masked.customer", String.class)).containsExactly("138****5678");
+
+            targetDb.execute("ALTER TABLE masked.customer ADD CHECK (phone <> '139****5678')");
+            targetDb.update("UPDATE ods.customer SET phone = '13912345678'");
+            assertThat(service.runJob(job.getId(), "alice").getStatus()).isEqualTo("FAILED");
+            assertThat(targetDb.queryForList("SELECT phone FROM masked.customer", String.class)).containsExactly("138****5678");
+            verifyNoInteractions(jdbcTemplate);
+        }
     }
 
     private CatalogDataset dataset(String schema, String table, String ownerDept) {

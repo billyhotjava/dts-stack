@@ -25,6 +25,7 @@ import com.yuzhi.dts.platform.security.AuthoritiesConstants;
 import com.yuzhi.dts.platform.security.policy.AssetAction;
 import com.yuzhi.dts.platform.service.audit.AuditService;
 import com.yuzhi.dts.platform.service.catalog.CatalogDbtLineageService;
+import com.yuzhi.dts.platform.service.catalog.CatalogClassificationEditService;
 import com.yuzhi.dts.platform.service.catalog.CatalogDomainVisibilityService;
 import com.yuzhi.dts.platform.service.catalog.CatalogLifecycleControlService;
 import com.yuzhi.dts.platform.service.catalog.CatalogMetadataService;
@@ -120,6 +121,7 @@ class CatalogDatasetCreateApprovalGateTest {
         ReflectionTestUtils.setField(resource, "metadataStagingApprovalService", stagingApprovalService);
         ReflectionTestUtils.setField(resource, "lifecycleControlService", lifecycleControlService);
         ReflectionTestUtils.setField(resource, "governanceProperties", governanceProperties);
+        ReflectionTestUtils.setField(resource, "classificationEdits", mock(CatalogClassificationEditService.class));
 
         SecurityContextHolder.getContext().setAuthentication(
             new UsernamePasswordAuthenticationToken(
@@ -139,10 +141,13 @@ class CatalogDatasetCreateApprovalGateTest {
     void strictModeCreateWithoutTokenStagesDatasetAsPendingApprovalUntilApproved() {
         CatalogDataset input = sampleDataset();
         input.setEnabled(true);
+        UUID requestedId = UUID.randomUUID();
+        input.setId(requestedId);
 
         var response = resource.createDataset(input);
         CatalogDataset saved = response.getData();
 
+        assertThat(saved.getId()).isNotEqualTo(requestedId);
         assertThat(saved.getEnabled()).isFalse();
         assertThat(saved.getLifecycleStatus()).isEqualTo(MetadataStagingApprovalService.LIFECYCLE_PENDING_APPROVAL);
 
@@ -182,6 +187,35 @@ class CatalogDatasetCreateApprovalGateTest {
         assertThat(cmdCaptor.getValue().actionType()).isEqualTo("CREATE");
         assertThat(cmdCaptor.getValue().payloadChecksum()).isEqualTo(expectedChecksum);
         verify(stagingRepo, never()).save(any());
+    }
+
+    @Test
+    void suppliedChecksumCannotAuthorizeAChangedDataset() {
+        CatalogDataset input = sampleDataset();
+        String checksum = CatalogDatasetResource.computeCreatePayloadChecksum(input);
+        input.setDescription("modified after approval");
+
+        assertThatThrownBy(() -> resource.createDataset(input, "create-token", UUID.randomUUID(), checksum))
+            .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
+                assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY));
+        verify(lifecycleControlService, never()).consume(any(), any());
+        verify(datasetRepo, never()).save(any());
+    }
+
+    @Test
+    void strictModeRequiresApprovalToChangeEnabledFromAnOrdinaryUpdate() {
+        CatalogDataset dataset = sampleDataset();
+        dataset.setId(UUID.randomUUID());
+        dataset.setEnabled(false);
+        when(datasetRepo.findById(dataset.getId())).thenReturn(Optional.of(dataset));
+        CatalogDataset patch = sampleDataset();
+        patch.setEnabled(true);
+
+        assertThatThrownBy(() -> resource.updateDataset(dataset.getId(), CatalogDatasetResource.datasetEtag(dataset), patch))
+            .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
+                assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY));
+        assertThat(dataset.getEnabled()).isFalse();
+        verify(datasetRepo, never()).save(any());
     }
 
     @Test

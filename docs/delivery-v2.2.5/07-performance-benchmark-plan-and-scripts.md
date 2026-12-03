@@ -48,7 +48,9 @@
 | 参数 / 环境变量 | 默认值 | 说明 |
 |---|---|---|
 | `--scenario MODE` | `all` | 可选 `openapi \| bi \| mixed_core \| ingestion \| all` |
-| `--base-url URL` / `DTS_BENCH_BASE_URL` | 必填 | 目标 DTS 网关地址（`http://` 或 `https://`） |
+| `--base-url URL` / `DTS_BENCH_BASE_URL` | 无 | 默认 DTS 网关地址。采集场景需要此地址，也可用它为同域 OpenAPI 和 BI 提供默认值 |
+| `--openapi-base-url URL` / `DTS_BENCH_OPENAPI_BASE_URL` | `--base-url` | OpenAPI 网关地址，对应正式配置 `HOST_API` |
+| `--bi-base-url URL` / `DTS_BENCH_BI_BASE_URL` | `--base-url` | BI 网关地址，对应正式配置 `HOST_PLATFORM_UI` |
 | `--token` / `--openapi-token` / `--bi-token` | 空 | 通用 Bearer 令牌与 OpenAPI/BI 分离令牌（对应 `DTS_BENCH_TOKEN` / `DTS_BENCH_OPENAPI_TOKEN` / `DTS_BENCH_BI_TOKEN`） |
 | `--api-code` / `--screen-id` / `--database-id` | `proc_plan_exec` / `1` / `1` | OpenAPI 数据接口编码、BI 大屏上下文 ID 与分析数据库 ID |
 | `--concurrency N` | `32` | 并发压测工作线程数（启用 HTTP Keep-Alive + `TCP_NODELAY`） |
@@ -77,7 +79,8 @@ bash docs/delivery-v2.2.5/scripts/benchmark-dts-api.sh \
 # 1. 核心混合业务接口 5 分钟稳态吞吐压测（PG-083 / GAP-45：OpenAPI 核心接口 + BI 单表/复杂 KPI 混合，强制校验 >=500 QPS、持续 >=300s、错误率 <1%）
 bash docs/delivery-v2.2.5/scripts/benchmark-dts-api.sh \
   --scenario mixed_core \
-  --base-url https://<target-host> \
+  --openapi-base-url https://<api-host> \
+  --bi-base-url https://<platform-ui-host> \
   --openapi-token "<external-app-bearer-token>" \
   --bi-token "<platform-user-jwt>" \
   --api-code "<published-data-api-code>" \

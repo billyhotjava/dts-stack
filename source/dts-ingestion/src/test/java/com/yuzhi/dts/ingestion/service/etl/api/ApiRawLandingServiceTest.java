@@ -294,6 +294,74 @@ class ApiRawLandingServiceTest {
         assertThat(jdbc.queryForObject("SELECT _dts_batch_id FROM ods_api_erp_guard", String.class)).isEqualTo("snap-batch-1");
     }
 
+    @Test void paginatedSnapshotPublishesOnlyCompleteDataForTheSameScope() throws Exception {
+        var targets = mock(com.yuzhi.dts.ingestion.service.etl.ModelTargetGuard.class);
+        when(targets.checkUnboundTarget(any(), any(), any(), any()))
+            .thenReturn(new com.yuzhi.dts.ingestion.service.etl.ModelTargetGuard.UnboundTargetPolicy(true, true, true));
+        var landing = new ApiRawLandingService(metadata, null, objectMapper, new ApiProperties(), targets, null);
+        ExecutionPlan plan = pagedSnapshotPlan("current");
+        var first = execution();
+        first.setId(301L);
+        first.setBatchId("paged-first");
+        assertThat(landing.land(plan, task(), first,
+            List.of(snapshotPage(1, 2, "current", 1), snapshotPage(2, 2, "current", 2))).rowsWritten()).isEqualTo(2);
+
+        var second = execution();
+        second.setId(302L);
+        second.setBatchId("paged-second");
+        assertThatThrownBy(() -> landing.land(plan, task(), second, List.of(snapshotPage(1, 2, "current", 3))))
+            .hasStackTraceContaining("源端总条数不一致");
+        assertThatThrownBy(() -> landing.land(plan, task(), second,
+            List.of(snapshotPage(1, 2, "current", 3), snapshotPage(2, 2, "current", 3))))
+            .hasStackTraceContaining("存在重复记录");
+        assertThatThrownBy(() -> landing.land(plan, task(), second,
+            List.of(snapshotPage(1, 2, "current", 3), snapshotPage(2, 3, "current", 4))))
+            .hasStackTraceContaining("声明总数");
+        assertThatThrownBy(() -> landing.land(plan, task(), second,
+            List.of(snapshotPage(1, 2, "current", 3), snapshotPage(2, 2, "other", 4))))
+            .hasStackTraceContaining("取数范围");
+        assertThatThrownBy(() -> landing.land(plan, task(), second,
+            List.of(snapshotPage(1, 2, "current&offset=0", 3), snapshotPage(2, 2, "current&offset=5", 4))))
+            .hasStackTraceContaining("取数范围");
+        assertThatThrownBy(() -> landing.land(pagedSnapshotPlan("other"), task(), second,
+            List.of(snapshotPage(1, 2, "other", 3), snapshotPage(2, 2, "other", 4))))
+            .hasStackTraceContaining("取数范围");
+        assertThat(jdbc.queryForList("SELECT _dts_batch_id FROM ods_api_paged_snapshot", String.class))
+            .containsExactly("paged-first", "paged-first");
+
+        assertThat(landing.land(plan, task(), second,
+            List.of(snapshotPage(1, 1, "current", 4))).rowsWritten()).isEqualTo(1);
+        assertThat(jdbc.queryForList("SELECT _dts_raw_record->>'id' FROM ods_api_paged_snapshot", String.class))
+            .containsExactly("4");
+    }
+
+    private ApiHttpEngine.ApiHttpResult snapshotPage(int page, long total, String scope, int id) throws Exception {
+        return new ApiHttpEngine.ApiHttpResult("orders",
+            URI.create("https://erp.example.test/orders?scope=" + scope + "&page=" + page),
+            200, Map.of(), new byte[0], 1, page, List.of(objectMapper.readTree("{\"id\":" + id + "}")), null, total);
+    }
+
+    private ExecutionPlan pagedSnapshotPlan(String scope) {
+        Map<String, Object> resource = Map.of(
+            "resourceId", "orders",
+            "path", "/orders",
+            "query", Map.of("scope", scope),
+            "pagination", Map.of("type", "page"),
+            "recordPath", "data.records",
+            "targetTable", "ods_api_paged_snapshot",
+            "responsePolicy", Map.of(
+                "successPath", "success", "successValue", true,
+                "codePath", "code", "successCode", 0,
+                "totalPath", "data.total"
+            ),
+            "landing", Map.of("writeMode", "replace_snapshot")
+        );
+        return new ExecutionPlan("api-http", "api", "1.2.0", null,
+            Map.of("syncMode", "full_refresh", "sourceConfig",
+                Map.of("baseUrl", "https://erp.example.test", "resource", resource)),
+            List.of(), new ExecutionPlan.CheckpointPolicy("none", null, "task_success"), Map.of());
+    }
+
     private boolean tableExists(String name) { return Boolean.TRUE.equals(jdbc.queryForObject("SELECT to_regclass(?) IS NOT NULL", Boolean.class, name)); }
     private long count(String table) { return jdbc.queryForObject("SELECT count(*) FROM " + table, Long.class); }
 

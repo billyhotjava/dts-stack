@@ -15,9 +15,13 @@ import com.yuzhi.dts.mdm.repository.MdmPersonImportDetailRepository;
 import com.yuzhi.dts.mdm.repository.MdmPersonRepository;
 import java.time.Clock;
 import java.time.Instant;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.BitSet;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
@@ -114,7 +118,7 @@ public class MdmInstitutionalSyncService {
         int orgsSkippedProtected = 0;
         int orgsInvalid = 0;
         if (request.orgs() != null) {
-            for (MdmOrgSyncItem item : request.orgs()) {
+            for (MdmOrgSyncItem item : parentsFirst(request.orgs())) {
                 if (item == null || isBlank(item.deptCode()) || isBlank(item.deptName())) {
                     orgsInvalid++;
                     outcomes.add(
@@ -350,6 +354,35 @@ public class MdmInstitutionalSyncService {
             changeLogRepository.latestSeq(),
             outcomes
         );
+    }
+
+    private static List<MdmOrgSyncItem> parentsFirst(List<MdmOrgSyncItem> items) {
+        Map<String, Integer> firstDepartmentIndex = new HashMap<>();
+        for (int index = 0; index < items.size(); index++) {
+            MdmOrgSyncItem item = items.get(index);
+            if (item != null && !isBlank(item.deptCode()) && !isBlank(item.deptName())) {
+                firstDepartmentIndex.putIfAbsent(item.deptCode().trim().toUpperCase(Locale.ROOT), index);
+            }
+        }
+
+        List<MdmOrgSyncItem> ordered = new ArrayList<>(items.size());
+        BitSet visited = new BitSet(items.size());
+        ArrayDeque<Integer> ancestors = new ArrayDeque<>();
+        for (int index = 0; index < items.size(); index++) {
+            Integer current = index;
+            // Follow only in-batch dependencies. An iterative walk also handles deep hierarchies.
+            while (current != null && !visited.get(current)) {
+                visited.set(current);
+                ancestors.push(current);
+                MdmOrgSyncItem item = items.get(current);
+                current = item == null || isBlank(item.parentCode()) ? null
+                    : firstDepartmentIndex.get(item.parentCode().trim().toUpperCase(Locale.ROOT));
+            }
+            while (!ancestors.isEmpty()) {
+                ordered.add(items.get(ancestors.pop()));
+            }
+        }
+        return ordered;
     }
 
     private String resolveParentDeptCode(String rawParent) {

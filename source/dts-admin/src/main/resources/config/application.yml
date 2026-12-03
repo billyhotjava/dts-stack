@@ -319,6 +319,10 @@ dts:
     logging:
       operations-log: ${DTS_PERSONNEL_LOG_PATH:${LOG_ROOT:-../../logs}/dts-admin/personnel-operations.log}
   mdm:
+    base-url: ${DTS_MDM_BASE_URL:}
+    service-token: ${DTS_MDM_SERVICE_TOKEN:}
+    sync-enabled: ${DTS_MDM_SYNC_ENABLED:false}
+    write-routing-enabled: ${DTS_MDM_WRITE_ROUTING_ENABLED:false}
     gateway:
       enabled: ${DTS_MDM_GATEWAY_ENABLED:true}
       storage-path: ${DTS_MDM_GATEWAY_STORAGE_PATH:${DATA_ROOT:-../../data}/mdm}

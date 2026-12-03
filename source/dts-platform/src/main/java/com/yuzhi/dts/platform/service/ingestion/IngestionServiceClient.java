@@ -335,6 +335,10 @@ public class IngestionServiceClient {
         return exchangeTaskLong("/api/ingestion/tasks/" + id + "/execute/async", HttpMethod.POST, null);
     }
 
+    public ApiResponse<Map<String, Object>> executeCheckedBulkLoad(Long id, Map<String, String> targetAndRevision) {
+        return exchangeTaskLong("/api/ingestion/tasks/" + id + "/execute/bulk-load", HttpMethod.POST, targetAndRevision);
+    }
+
     public ApiResponse<Map<String, Object>> executeTaskAsync(Long id, String idempotencyKey) {
         return exchangeTaskWithHeaders(
             "/api/ingestion/tasks/" + id + "/execute/async",

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.inOrder;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -48,6 +49,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
+import org.mockito.InOrder;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.http.HttpStatus;
@@ -207,7 +209,6 @@ class QualityRuleCleansingServiceTest {
         // Execute JDBC mocks
         Connection execConn = mock(Connection.class);
         Statement updateStmt = mock(Statement.class);
-        when(execConn.getAutoCommit()).thenReturn(true);
         when(execConn.createStatement()).thenReturn(updateStmt);
         when(updateStmt.executeUpdate(
             "UPDATE public.ods_customer SET customer_name = TRIM(customer_name) "
@@ -250,9 +251,9 @@ class QualityRuleCleansingServiceTest {
         assertThat(run.getCleansingApplied()).isTrue();
 
         verify(execConn).setAutoCommit(false);
-        verify(execConn).commit();
-        verify(execConn).setAutoCommit(true);
-        verify(runRepository).save(run);
+        InOrder commitOrder = inOrder(runRepository, execConn);
+        commitOrder.verify(runRepository).saveAndFlush(run);
+        commitOrder.verify(execConn).commit();
 
         ArgumentCaptor<GovDataEditLog> logCaptor = ArgumentCaptor.forClass(GovDataEditLog.class);
         verify(editLogRepository).save(logCaptor.capture());
@@ -481,7 +482,6 @@ class QualityRuleCleansingServiceTest {
         Connection conn = mock(Connection.class);
         Statement stmt = mock(Statement.class);
         when(jdbcSqlExecutor.getConnection(source)).thenReturn(conn);
-        when(conn.getAutoCommit()).thenReturn(true);
         when(conn.createStatement()).thenReturn(stmt);
         when(stmt.executeUpdate(anyString())).thenThrow(new SQLException("permission denied for table ods_orders"));
 
@@ -498,8 +498,32 @@ class QualityRuleCleansingServiceTest {
         verify(conn).rollback();
         verify(conn, never()).commit();
         verifyNoInteractions(editLogRepository);
-        verify(runRepository, never()).save(any());
+        verify(runRepository, never()).saveAndFlush(any());
         assertThat(run.getCleansingApplied()).isNull();
+    }
+
+    @Test
+    void failedPlatformLedgerWriteRollsBackExternalUpdatesBeforeCommit() throws Exception {
+        governanceProperties.getQuality().setAutoCleanseEnabled(true);
+        GovCleansingFunction trim = cleansingFn("TRIM", "去首尾空格", "TRIM({{column}})", 10);
+        CatalogDataset dataset = odsDataset("public", "ods_orders", SOURCE_ID);
+        GovQualityRun run = qualityRun(dataset, "TRIM_WHITESPACE", "{\"column\":\"vendor_name\"}", "vendor_name");
+        stubAuthorizedRun(run, dataset, "D01");
+        when(functionRepository.findByEnabledTrueOrderByDisplayOrderAsc()).thenReturn(List.of(trim));
+
+        InfraDataSource source = new InfraDataSource();
+        when(dataSourceRepository.findById(SOURCE_ID)).thenReturn(Optional.of(source));
+        Connection conn = mock(Connection.class);
+        Statement stmt = mock(Statement.class);
+        when(jdbcSqlExecutor.getConnection(source)).thenReturn(conn);
+        when(conn.createStatement()).thenReturn(stmt);
+        when(stmt.executeUpdate(anyString())).thenReturn(2);
+        when(runRepository.saveAndFlush(run)).thenThrow(new IllegalStateException("ledger unavailable"));
+
+        assertThatThrownBy(() -> service.autoCleanseIfEligible(RUN_ID, "alice", "D01"))
+            .hasMessage("ledger unavailable");
+        verify(conn).rollback();
+        verify(conn, never()).commit();
     }
 
     @Test
@@ -568,7 +592,6 @@ class QualityRuleCleansingServiceTest {
         Connection conn = mock(Connection.class);
         Statement stmt = mock(Statement.class);
         when(jdbcSqlExecutor.getConnection(source)).thenReturn(conn);
-        when(conn.getAutoCommit()).thenReturn(true);
         when(conn.createStatement()).thenReturn(stmt);
         when(stmt.executeUpdate(anyString())).thenReturn(4);
         when(editLogRepository.save(any(GovDataEditLog.class))).thenAnswer(inv -> {

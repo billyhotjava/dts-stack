@@ -2093,6 +2093,51 @@ class IngestionTaskServiceTest {
     }
 
     @Test
+    void checkedBulkLoadDoesNotQueueWhenAuthorizedRevisionHasChanged() {
+        var task = createTestTaskEntity();
+        task.setId(17L);
+        task.setStatus("active");
+        var revision = new IngestionTaskRevision();
+        revision.setEffectiveConfigChecksum("new-checksum");
+        ingestionTaskService.setAccessContractService(accessContractService);
+        when(taskRepository.findByIdForUpdate(17L)).thenReturn(Optional.of(task));
+        when(accessContractService.requireActiveRevision(task)).thenReturn(revision);
+
+        assertThatThrownBy(() -> ingestionTaskService.executeCheckedBulkLoad(17L,
+            new IngestionTaskService.BulkLoadExpectation("old-checksum", "ods", "orders", "FULL")))
+            .isInstanceOf(IllegalStateException.class).hasMessageContaining("接入任务配置已变更");
+
+        verify(executionRepository, never()).save(any());
+    }
+
+    @Test
+    void checkedBulkLoadDoesNotQueueWithoutMatchingTargetAndStrategy() {
+        var task = createTestTaskEntity();
+        task.setId(17L);
+        task.setStatus("active");
+        task.setSyncMode("full_refresh");
+        task.setDestinationConfig(objectMapper.createObjectNode().put("table", "ods.orders"));
+        var revision = new IngestionTaskRevision();
+        revision.setId(2L);
+        revision.setEffectiveConfigChecksum("approved-checksum");
+        ingestionTaskService.setAccessContractService(accessContractService);
+        org.springframework.test.util.ReflectionTestUtils.setField(ingestionTaskService, "targetResolver",
+            new com.yuzhi.dts.ingestion.service.etl.IngestionTargetResolver());
+        when(taskRepository.findByIdForUpdate(17L)).thenReturn(Optional.of(task));
+        when(accessContractService.requireActiveRevision(task)).thenReturn(revision);
+        when(accessContractService.materializeExecutionTask(task, 2L)).thenReturn(task);
+
+        assertThatThrownBy(() -> ingestionTaskService.executeCheckedBulkLoad(17L,
+            new IngestionTaskService.BulkLoadExpectation("approved-checksum", "ods", "different", "FULL")))
+            .isInstanceOf(IllegalStateException.class).hasMessageContaining("批量加载目标表");
+        assertThatThrownBy(() -> ingestionTaskService.executeCheckedBulkLoad(17L,
+            new IngestionTaskService.BulkLoadExpectation("approved-checksum", "ods", "orders", "INCREMENTAL")))
+            .isInstanceOf(IllegalStateException.class).hasMessageContaining("批量加载策略");
+
+        verify(executionRepository, never()).save(any());
+    }
+
+    @Test
     void shouldExecuteTaskWithAirflow() throws Exception {
         // Given
         Long taskId = 1L;

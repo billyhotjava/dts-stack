@@ -3052,6 +3052,27 @@ public class IngestionTaskResource {
         }
     }
 
+    @PostMapping("/tasks/{id}/execute/bulk-load")
+    @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
+    public ResponseEntity<com.yuzhi.dts.ingestion.service.dto.IngestionExecutionDTO> executeCheckedBulkLoad(
+        @PathVariable Long id,
+        @RequestBody com.yuzhi.dts.ingestion.service.IngestionTaskService.BulkLoadExpectation expectation
+    ) {
+        String operator = SecurityUtils.getCurrentUserLogin().orElse("system");
+        try {
+            var execution = ingestionTaskService.executeCheckedBulkLoad(id, expectation);
+            auditRunAction("INGESTION_TASK_EXECUTE", AuditStage.SUCCESS, id, execution.getId(), execution.getExecutionId(),
+                null, true, operator, "编排批量加载已提交", execution, null);
+            return ResponseEntity.accepted().body(execution);
+        } catch (IllegalArgumentException e) {
+            auditRunAction("INGESTION_TASK_EXECUTE", AuditStage.FAIL, id, null, null, null, true, operator, "编排批量加载提交失败", e);
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, e.getMessage(), e);
+        } catch (IllegalStateException e) {
+            auditRunAction("INGESTION_TASK_EXECUTE", AuditStage.FAIL, id, null, null, null, true, operator, "编排批量加载提交失败", e);
+            throw new ResponseStatusException(HttpStatus.CONFLICT, e.getMessage(), e);
+        }
+    }
+
     /**
      * POST /api/ingestion/tasks/{id}/execute/async : 异步触发任务执行
      */

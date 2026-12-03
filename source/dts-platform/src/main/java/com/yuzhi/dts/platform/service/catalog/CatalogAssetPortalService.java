@@ -1,6 +1,7 @@
 package com.yuzhi.dts.platform.service.catalog;
 
 import com.yuzhi.dts.common.security.SecurityLevelCatalog;
+import com.yuzhi.dts.platform.config.GovernanceProperties;
 import com.yuzhi.dts.platform.domain.catalog.CatalogAssetExtension;
 import com.yuzhi.dts.platform.domain.catalog.CatalogAssetMapping;
 import com.yuzhi.dts.platform.domain.catalog.CatalogClassificationSnapshot;
@@ -21,6 +22,7 @@ import com.yuzhi.dts.platform.repository.catalog.OpenMetadataColumnCacheReposito
 import com.yuzhi.dts.platform.repository.catalog.OpenMetadataLineageCacheRepository;
 import com.yuzhi.dts.platform.security.AuthoritiesConstants;
 import com.yuzhi.dts.platform.security.SecurityUtils;
+import com.yuzhi.dts.platform.security.policy.AssetAction;
 import com.yuzhi.dts.platform.service.catalog.dto.AssetRef;
 import com.yuzhi.dts.platform.service.catalog.dto.CatalogTagDto;
 import com.yuzhi.dts.platform.service.catalog.CatalogAssetSemanticsContract.GovernanceReadiness;
@@ -42,6 +44,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -114,6 +117,8 @@ public class CatalogAssetPortalService {
 
     @Autowired
     private CatalogOwnerDirectory ownerDirectory;
+    @Autowired
+    private GovernanceProperties governanceProperties = new GovernanceProperties();
 
     public CatalogAssetPortalService(
         OpenMetadataAssetCacheRepository assetRepository,
@@ -846,6 +851,23 @@ public class CatalogAssetPortalService {
         return new AssetDetail(summary, columns, asset.getRawJson(), asset.getProfileJson());
     }
 
+    boolean canAccessMetamodelAsset(UUID id, String activeDept, boolean edit) {
+        Optional<OpenMetadataAssetCache> cached = assetRepository.findById(id);
+        CatalogAssetExtension extension = null;
+        CatalogDataset legacy;
+        if (cached.isPresent()) {
+            OpenMetadataAssetCache asset = cached.orElseThrow();
+            extension = extensionRepository.findFirstByOmAsset(asset).orElse(null);
+            CatalogAssetMapping mapping = mappingRepository.findFirstByFqnIgnoreCase(asset.getFqn()).orElse(null);
+            legacy = resolveContractLegacy(extension, mapping);
+        } else {
+            legacy = datasetRepository.findById(id).orElse(null);
+        }
+        return (cached.isPresent() || legacy != null) && canRead(extension, legacy, activeDept)
+            && (!edit || (canMaintainGovernance(extension, legacy, activeDept)
+                && (legacy == null || accessChecker.canPerform(legacy, AssetAction.UPDATE))));
+    }
+
     public CatalogAssetContract getAssetContract(UUID id, String activeDept) {
         Optional<OpenMetadataAssetCache> assetOptional = assetRepository.findById(id);
         if (assetOptional.isPresent()) {
@@ -982,6 +1004,11 @@ public class CatalogAssetPortalService {
         if (!canMaintainGovernance(extension, legacy, activeDept)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "资产不存在或无权访问");
         }
+        boolean lifecycleWritable = allowGovernanceLifecycleWrite(
+            update,
+            extension.getLifecycleStatus() == null && legacy != null ? legacy.getLifecycleStatus() : extension.getLifecycleStatus(),
+            extension.getEnabled() == null && legacy != null ? legacy.getEnabled() : extension.getEnabled()
+        );
         extension.setOmAsset(asset);
         CatalogOwnerDirectory.Assignment ownership = resolveGovernanceOwnership(update,
             CatalogAssetContractMapper.businessOwner(asset, extension, legacy),
@@ -1010,10 +1037,10 @@ public class CatalogAssetPortalService {
             if (update.warehouseLayer() != null) {
                 extension.setWarehouseLayer(normalize(update.warehouseLayer()));
             }
-            if (update.lifecycleStatus() != null) {
+            if (lifecycleWritable && update.lifecycleStatus() != null) {
                 extension.setLifecycleStatus(normalize(update.lifecycleStatus()));
             }
-            if (update.enabled() != null) {
+            if (lifecycleWritable && update.enabled() != null) {
                 extension.setEnabled(update.enabled());
             }
             if (update.securityPolicyRefs() != null) {
@@ -1041,6 +1068,7 @@ public class CatalogAssetPortalService {
         if (!canMaintainGovernance(null, legacy, activeDept)) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "资产不存在或无权访问");
         }
+        boolean lifecycleWritable = allowGovernanceLifecycleWrite(update, legacy.getLifecycleStatus(), legacy.getEnabled());
         CatalogOwnerDirectory.Assignment ownership = resolveGovernanceOwnership(update, legacy.getOwner(), legacy.getOwnerDept(), activeDept);
         if (ownership != null) {
             legacy.setOwner(ownership.owner());
@@ -1066,10 +1094,10 @@ public class CatalogAssetPortalService {
             if (update.warehouseLayer() != null) {
                 legacy.setWarehouseLayer(normalize(update.warehouseLayer()));
             }
-            if (update.lifecycleStatus() != null) {
+            if (lifecycleWritable && update.lifecycleStatus() != null) {
                 legacy.setLifecycleStatus(normalize(update.lifecycleStatus()));
             }
-            if (update.enabled() != null) {
+            if (lifecycleWritable && update.enabled() != null) {
                 legacy.setEnabled(update.enabled());
             }
         }
@@ -1077,6 +1105,19 @@ public class CatalogAssetPortalService {
         AssetSummary summary = hydrateAssetSummaries(List.of(toLegacySummary(saved))).get(0);
         synchronizeGovernanceProjection(summary);
         return new AssetDetail(summary, List.of(), null, null);
+    }
+
+    private boolean allowGovernanceLifecycleWrite(GovernanceUpdate update, String currentStatus, Boolean currentEnabled) {
+        if (governanceProperties.isRelaxed()) {
+            return true;
+        }
+        if (update != null && (
+            (update.lifecycleStatus() != null && !Objects.equals(normalize(update.lifecycleStatus()), normalize(currentStatus))) ||
+            (update.enabled() != null && !update.enabled().equals(currentEnabled))
+        )) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "请通过数据资产生命周期审批变更状态");
+        }
+        return false;
     }
 
     private void synchronizeGovernanceProjection(AssetSummary summary) {

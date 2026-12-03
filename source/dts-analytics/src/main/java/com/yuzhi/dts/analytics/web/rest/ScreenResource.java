@@ -780,8 +780,8 @@ public class ScreenResource {
                 "screen-export:" + UUID.randomUUID() + ":" + fileName
             );
             byte[] bytes;
+            String sealText = buildScreenClassificationSealText(exportSeal.effectiveLevel(), exportSeal.snapshotId());
             if (snapshotDataUrl != null) {
-                String sealText = buildScreenClassificationSealText(exportSeal.effectiveLevel(), exportSeal.snapshotId());
                 int fallbackW = screenSpec.path("width").asInt(1920);
                 int fallbackH = screenSpec.path("height").asInt(1080);
                 bytes = "pdf".equals(format)
@@ -791,8 +791,8 @@ public class ScreenResource {
                                 snapshotDataUrl, fallbackW, fallbackH, watermarkEnabled, watermarkText, sealText);
             } else {
                 bytes = "pdf".equals(format)
-                        ? screenServerRenderExportService.renderPdf(screenSpec, watermarkEnabled, watermarkText, pixelRatio)
-                        : screenServerRenderExportService.renderPng(screenSpec, watermarkEnabled, watermarkText, pixelRatio);
+                        ? screenServerRenderExportService.renderPdf(screenSpec, watermarkEnabled, watermarkText, pixelRatio, sealText)
+                        : screenServerRenderExportService.renderPng(screenSpec, watermarkEnabled, watermarkText, pixelRatio, sealText);
             }
 
             ObjectNode auditPayload = objectMapper.createObjectNode();

@@ -147,7 +147,7 @@ public class CatalogLineageResource {
             links.stream().filter(l -> datasetId.equals(l.getUpstreamDatasetId())).map(l -> toEdgeDto(l, effDept)).filter(Objects::nonNull).toList()
         );
         if (metamodelService != null) {
-            payload.put("customRelations", metamodelService.listCustomRelationsForAsset(datasetId));
+            payload.put("customRelations", metamodelService.listCustomRelationsForAsset(datasetId, effDept));
         }
 
         audit.auditAction("CATALOG_LINEAGE_VIEW", AuditStage.SUCCESS, datasetId.toString(), Map.of("summary", "查看血缘关系"));
@@ -374,7 +374,7 @@ public class CatalogLineageResource {
 
         List<Map<String, Object>> customMetamodelEdges = List.of();
         if (metamodelService != null) {
-            CatalogMetamodelService.ImpactGraphResult customImpact = metamodelService.findImpactNeighbors(datasetId, safeDepth, dir);
+            CatalogMetamodelService.ImpactGraphResult customImpact = metamodelService.findImpactNeighbors(datasetId, safeDepth, dir, effDept);
             if (customImpact != null && !customImpact.edges().isEmpty()) {
                 List<Map<String, Object>> mergedNodes = new ArrayList<>(nodeDtos);
                 List<Map<String, Object>> mergedEdges = new ArrayList<>(edgeDtos);

@@ -100,18 +100,22 @@ public class ScreenServerRenderExportService {
                         : Path.of(configuredGeoJsonDir.trim()));
     }
 
-    public byte[] renderPng(JsonNode screenSpec, boolean watermarkEnabled, String watermarkText, double pixelRatio) throws IOException {
+    public byte[] renderPng(
+            JsonNode screenSpec, boolean watermarkEnabled, String watermarkText, double pixelRatio,
+            String classificationSeal) throws IOException {
         RenderContext context = resolveContext(screenSpec);
-        BufferedImage image = renderToImage(context, watermarkEnabled, watermarkText, pixelRatio);
+        BufferedImage image = renderToImage(context, watermarkEnabled, watermarkText, pixelRatio, classificationSeal);
         try (ByteArrayOutputStream output = new ByteArrayOutputStream()) {
             ImageIO.write(image, "png", output);
             return output.toByteArray();
         }
     }
 
-    public byte[] renderPdf(JsonNode screenSpec, boolean watermarkEnabled, String watermarkText, double pixelRatio) throws IOException {
+    public byte[] renderPdf(
+            JsonNode screenSpec, boolean watermarkEnabled, String watermarkText, double pixelRatio,
+            String classificationSeal) throws IOException {
         RenderContext context = resolveContext(screenSpec);
-        BufferedImage image = renderToImage(context, watermarkEnabled, watermarkText, pixelRatio);
+        BufferedImage image = renderToImage(context, watermarkEnabled, watermarkText, pixelRatio, classificationSeal);
         return wrapImageAsPdf(image, context.width, context.height);
     }
 
@@ -260,7 +264,9 @@ public class ScreenServerRenderExportService {
         return count == 0 || (sum / count) < 140;
     }
 
-    private BufferedImage renderToImage(RenderContext context, boolean watermarkEnabled, String watermarkText, double pixelRatioRaw) {
+    private BufferedImage renderToImage(
+            RenderContext context, boolean watermarkEnabled, String watermarkText, double pixelRatioRaw,
+            String classificationSeal) {
         double pixelRatio = normalizePixelRatio(pixelRatioRaw);
         int renderWidth = clamp((int) Math.round(context.width * pixelRatio), 640, 16384);
         int renderHeight = clamp((int) Math.round(context.height * pixelRatio), 360, 16384);
@@ -277,6 +283,10 @@ public class ScreenServerRenderExportService {
             paintComponents(context, graphics);
             if (watermarkEnabled && watermarkText != null && !watermarkText.isBlank()) {
                 paintWatermark(context, graphics, watermarkText.trim());
+            }
+            String seal = trimToNull(classificationSeal);
+            if (seal != null) {
+                paintClassificationSealBadge(graphics, context.width, context.height, seal);
             }
         } finally {
             graphics.dispose();

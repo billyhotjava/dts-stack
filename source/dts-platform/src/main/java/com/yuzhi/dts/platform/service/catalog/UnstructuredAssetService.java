@@ -138,7 +138,7 @@ public class UnstructuredAssetService {
         @Nullable OrganizationVisibilityService organizationVisibilityService,
         @Nullable CurrentUserDeptResolver currentUserDeptResolver,
         @Nullable AuditService auditService,
-        @Value("${dts.storage.unstructured-dir:${java.io.tmpdir}/dts-unstructured-assets}") String storageDirStr,
+        @Value("${dts.storage.unstructured-dir:/opt/dts/upload/unstructured-assets}") String storageDirStr,
         @Value("${dts.storage.unstructured-max-bytes:52428800}") long maxFileSizeBytes
     ) {
         this.assetRepository = assetRepository;
@@ -318,12 +318,7 @@ public class UnstructuredAssetService {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND, "物理文件不存在或已被清理");
         }
 
-        long fileSize;
-        try {
-            fileSize = Files.size(filePath);
-        } catch (IOException ex) {
-            fileSize = asset.getFileSize() != null ? asset.getFileSize() : 0L;
-        }
+        long fileSize = verifyStoredFile(asset, filePath);
 
         Map<String, Object> auditPayload = new LinkedHashMap<>();
         auditPayload.put("summary", "下载非结构化文件资产：" + asset.getName());
@@ -346,6 +341,30 @@ public class UnstructuredAssetService {
             fileSize,
             asset.getSha256()
         );
+    }
+
+    private long verifyStoredFile(CatalogUnstructuredAsset asset, Path filePath) {
+        try (InputStream input = Files.newInputStream(filePath)) {
+            MessageDigest sha256 = MessageDigest.getInstance("SHA-256");
+            byte[] buffer = new byte[STREAM_BUFFER_SIZE];
+            long fileSize = 0;
+            int read;
+            while ((read = input.read(buffer)) != -1) {
+                fileSize += read;
+                if (fileSize > asset.getFileSize()) {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT, "文件大小与资产登记不符");
+                }
+                sha256.update(buffer, 0, read);
+            }
+            if (fileSize != asset.getFileSize() || !HexFormat.of().formatHex(sha256.digest()).equals(asset.getSha256())) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "文件完整性校验未通过");
+            }
+            return fileSize;
+        } catch (IOException ex) {
+            throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "文件读取失败", ex);
+        } catch (NoSuchAlgorithmException ex) {
+            throw new IllegalStateException("SHA-256 algorithm unavailable", ex);
+        }
     }
 
     public Map<String, Object> update(UUID id, UpdateRequest request, String activeDeptHeader) {

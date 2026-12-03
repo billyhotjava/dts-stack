@@ -63,6 +63,28 @@ class ServiceTokenAuthFilterTest {
         assertThat(res.getStatus()).isEqualTo(200);
     }
 
+    @Test
+    void grantsMaintenanceAndMigrationOnlyToTheirAuthorizedServices() throws Exception {
+        MdmProperties properties = new MdmProperties();
+        properties.setServiceTokens(Map.of("dts-dataservice", "reader", "dts-admin", "admin", "dts-mdm-cli", "cli"));
+        ServiceTokenAuthFilter scopedFilter = new ServiceTokenAuthFilter(properties, new ObjectMapper());
+
+        assertThat(call(scopedFilter, "GET", "/api/internal/open-mdm/v1/changes", "dts-dataservice", "reader")).isEqualTo(200);
+        assertThat(call(scopedFilter, "POST", "/api/internal/mdm/v1/orgs", "dts-dataservice", "reader")).isEqualTo(403);
+        assertThat(call(scopedFilter, "POST", "/api/internal/mdm/v1/orgs", "dts-admin", "admin")).isEqualTo(200);
+        assertThat(call(scopedFilter, "POST", "/api/internal/mdm/v1/migration/import", "dts-admin", "admin")).isEqualTo(403);
+        assertThat(call(scopedFilter, "POST", "/api/internal/mdm/v1/migration/import", "dts-mdm-cli", "cli")).isEqualTo(200);
+    }
+
+    private int call(ServiceTokenAuthFilter filter, String method, String path, String service, String token) throws Exception {
+        MockHttpServletRequest request = new MockHttpServletRequest(method, path);
+        request.addHeader(ServiceTokenAuthFilter.SERVICE_HEADER, service);
+        request.addHeader(ServiceTokenAuthFilter.TOKEN_HEADER, token);
+        MockHttpServletResponse response = new MockHttpServletResponse();
+        filter.doFilter(request, response, (req, res) -> {});
+        return response.getStatus();
+    }
+
     private void assertDenied(MockHttpServletRequest req) throws Exception {
         MockHttpServletResponse res = new MockHttpServletResponse();
         AtomicBoolean passed = new AtomicBoolean(false);

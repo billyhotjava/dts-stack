@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.anyList;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -19,6 +20,7 @@ import com.yuzhi.dts.platform.domain.explore.ExecEnums;
 import com.yuzhi.dts.platform.domain.explore.QueryExecution;
 import com.yuzhi.dts.platform.domain.explore.QueryExecutionChunk;
 import com.yuzhi.dts.platform.domain.explore.ResultSet;
+import com.yuzhi.dts.platform.domain.service.InfraDataSource;
 import com.yuzhi.dts.platform.domain.service.SvcApi;
 import com.yuzhi.dts.platform.repository.catalog.CatalogDatasetRepository;
 import com.yuzhi.dts.platform.repository.catalog.CatalogMaskingRuleRepository;
@@ -245,16 +247,9 @@ class DatasetRowColumnPolicyEvaluatorTest {
         DatasetDataAccessApprovalService approvalService = mock(DatasetDataAccessApprovalService.class);
         when(approvalService.checkDataAccess(dataset, DatasetDataAccessApprovalService.DataAction.QUERY, ACTIVE_DEPT))
             .thenReturn(DatasetDataAccessApprovalService.Decision.allow());
-        when(queryGateway.execute(anyString())).thenReturn(sampleQueryResult());
+        when(queryGateway.executeDataset(anyString(), eq(SOURCE_ID), eq(List.of()), anyInt())).thenReturn(sampleQueryResult());
 
-        SqlResource sqlResource = new SqlResource(
-            datasetRepository,
-            accessChecker,
-            approvalService,
-            queryGateway,
-            mock(AuditService.class),
-            policyEvaluator
-        );
+        SqlResource sqlResource = new SqlResource(catalogRead(queryGateway, approvalService), mock(AuditService.class));
 
         ApiResponse<Map<String, Object>> response = sqlResource.query(
             Map.of("datasetId", DATASET_ID.toString(), "sql", "SELECT * FROM dwd.customer_orders ORDER BY id LIMIT 10"),
@@ -262,9 +257,37 @@ class DatasetRowColumnPolicyEvaluatorTest {
         );
 
         ArgumentCaptor<String> sqlCaptor = ArgumentCaptor.forClass(String.class);
-        verify(queryGateway).execute(sqlCaptor.capture());
+        verify(queryGateway).executeDataset(sqlCaptor.capture(), eq(SOURCE_ID), eq(List.of()), anyInt());
         assertUnifiedRowGuard(sqlCaptor.getValue());
         assertMaskedPhone(response.getData());
+    }
+
+    @Test
+    void sqlResourceRequiresReadPermissionForEachAssetInAQuery() {
+        QueryGateway gateway = mock(QueryGateway.class);
+        DatasetDataAccessApprovalService approvalService = mock(DatasetDataAccessApprovalService.class);
+        SqlResource resource = new SqlResource(catalogRead(gateway, approvalService), mock(AuditService.class));
+        CatalogDataset refunds = new CatalogDataset();
+        refunds.setId(UUID.randomUUID());
+        refunds.setSourceId(SOURCE_ID);
+        refunds.setHiveDatabase("dwd");
+        refunds.setHiveTable("refunds");
+        when(datasetRepository.findByHiveDatabaseIgnoreCaseAndHiveTableIgnoreCase("dwd", "refunds")).thenReturn(List.of(refunds));
+        when(approvalService.checkDataAccess(dataset, DatasetDataAccessApprovalService.DataAction.QUERY, ACTIVE_DEPT))
+            .thenReturn(DatasetDataAccessApprovalService.Decision.allow());
+        when(accessChecker.canRead(refunds)).thenReturn(false);
+
+        ApiResponse<Map<String, Object>> response = resource.query(
+            Map.of("datasetId", DATASET_ID, "sql", """
+                WITH orders AS (SELECT id FROM dwd.customer_orders)
+                SELECT orders.id FROM orders JOIN dwd.refunds refunds ON orders.id = refunds.order_id
+                """),
+            ACTIVE_DEPT
+        );
+
+        assertThat(response.getCode()).isEqualTo("FORBIDDEN");
+        verify(accessChecker).canRead(refunds);
+        verify(gateway, never()).executeDataset(anyString(), any(), anyList(), anyInt());
     }
 
     @Test
@@ -745,22 +768,15 @@ class DatasetRowColumnPolicyEvaluatorTest {
         DatasetDataAccessApprovalService approvalService = mock(DatasetDataAccessApprovalService.class);
         when(approvalService.checkDataAccess(dataset, DatasetDataAccessApprovalService.DataAction.QUERY, ACTIVE_DEPT))
             .thenReturn(DatasetDataAccessApprovalService.Decision.allow());
-        when(sqlGateway.execute(anyString())).thenReturn(sampleQueryResult());
+        when(sqlGateway.executeDataset(anyString(), eq(SOURCE_ID), eq(List.of()), anyInt())).thenReturn(sampleQueryResult());
 
-        SqlResource sqlResource = new SqlResource(
-            datasetRepository,
-            accessChecker,
-            approvalService,
-            sqlGateway,
-            mock(AuditService.class),
-            policyEvaluator
-        );
+        SqlResource sqlResource = new SqlResource(catalogRead(sqlGateway, approvalService), mock(AuditService.class));
         ApiResponse<Map<String, Object>> sqlResp = sqlResource.query(
             Map.of("datasetId", DATASET_ID.toString(), "sql", "SELECT * FROM dwd.customer_orders LIMIT 10"),
             ACTIVE_DEPT
         );
         ArgumentCaptor<String> sqlCaptor = ArgumentCaptor.forClass(String.class);
-        verify(sqlGateway).execute(sqlCaptor.capture());
+        verify(sqlGateway).executeDataset(sqlCaptor.capture(), eq(SOURCE_ID), eq(List.of()), anyInt());
         assertThat(sqlCaptor.getValue()).doesNotContain(ROW_FILTER_EXPR).doesNotContain("'D01'");
         assertUnmaskedPhone(sqlResp.getData());
 
@@ -839,6 +855,18 @@ class DatasetRowColumnPolicyEvaluatorTest {
         List<Map<String, Object>> rows = new ArrayList<>();
         rows.add(row);
         return rows;
+    }
+
+    private CatalogBoundReadService catalogRead(QueryGateway gateway, DatasetDataAccessApprovalService approvals) {
+        InfraDataSourceRepository sources = mock(InfraDataSourceRepository.class);
+        InfraDataSource source = new InfraDataSource();
+        source.setId(SOURCE_ID);
+        source.setType("POSTGRESQL");
+        source.setStatus("ACTIVE");
+        when(sources.findById(SOURCE_ID)).thenReturn(Optional.of(source));
+        when(datasetRepository.findByHiveDatabaseIgnoreCaseAndHiveTableIgnoreCase("dwd", "customer_orders"))
+            .thenReturn(List.of(dataset));
+        return new CatalogBoundReadService(datasetRepository, sources, accessChecker, approvals, policyEvaluator, gateway);
     }
 
     private void assertUnifiedRowGuard(String sql) {

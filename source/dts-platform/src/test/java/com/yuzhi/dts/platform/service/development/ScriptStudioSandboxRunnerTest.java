@@ -29,136 +29,16 @@ import org.mockito.ArgumentCaptor;
 class ScriptStudioSandboxRunnerTest {
 
     @Test
-    void restrictedPythonExecutionCapturesStdoutStderrSanitizesEnvAndCleansWorkDir(@TempDir Path tempRoot) throws Exception {
-        SandboxedScriptExecutionRunner runner = new SandboxedScriptExecutionRunner("RESTRICTED_SUBPROCESS", "", "docker");
-        Path runDir = tempRoot.resolve("py-run");
-        String script = """
-            import os, sys
-            print("PY_OUT=ok")
-            print("PY_CWD=" + os.getcwd())
-            print("PY_ENV=" + ",".join(sorted(os.environ.keys())))
-            sys.stderr.write("PY_ERR=warn\\n")
-            """;
-
-        ScriptExecutionRunner.ExecutionResult result = runner.execute(
-            new ScriptExecutionRunner.ExecutionRequest(
-                UUID.randomUUID(),
-                "PYTHON",
-                script,
-                15,
-                64 * 1024,
-                512,
-                15,
-                64,
-                true,
-                runDir
-            )
+    void automaticModeDoesNotFallBackToApplicationProcess(@TempDir Path tempRoot) {
+        SandboxedScriptExecutionRunner runner = new SandboxedScriptExecutionRunner();
+        Path runDir = tempRoot.resolve("run");
+        var request = new ScriptExecutionRunner.ExecutionRequest(
+            UUID.randomUUID(), "PYTHON", "print('ok')", 15, 64 * 1024, 512, 15, 64, true, runDir
         );
-
-        assertThat(result.exitCode()).isZero();
-        assertThat(result.timedOut()).isFalse();
-        assertThat(result.isolationMode()).isEqualTo(SandboxedScriptExecutionRunner.MODE_RESTRICTED_SUBPROCESS_RLIMIT);
-        assertThat(result.stdout()).contains("PY_OUT=ok");
-        assertThat(result.stdout()).contains("PY_CWD=" + runDir.toAbsolutePath());
-        assertThat(result.stdout()).contains("PYTHONDONTWRITEBYTECODE");
-        assertThat(result.stdout()).contains("PYTHONNOUSERSITE");
-        assertThat(result.stdout()).doesNotContain("SPRING_DATASOURCE_PASSWORD");
-        assertThat(result.stdout()).doesNotContain("SSH_AUTH_SOCK");
-        assertThat(result.stdout()).doesNotContain("JAVA_HOME");
-        assertThat(result.stderr()).contains("PY_ERR=warn");
-        assertThat(Files.exists(runDir)).isFalse();
-    }
-
-    @Test
-    void restrictedShellExecutionCapturesOutputAndCleansWorkDir(@TempDir Path tempRoot) throws Exception {
-        SandboxedScriptExecutionRunner runner = new SandboxedScriptExecutionRunner("AUTO", "", "docker");
-        Path runDir = tempRoot.resolve("sh-run");
-        String script = """
-            echo "SH_OUT=hello"
-            echo "SH_HOME=$HOME"
-            echo "SH_TMP=$TMPDIR"
-            echo "SH_ERR=notice" >&2
-            """;
-
-        ScriptExecutionRunner.ExecutionResult result = runner.execute(
-            new ScriptExecutionRunner.ExecutionRequest(
-                UUID.randomUUID(),
-                "SHELL",
-                script,
-                15,
-                64 * 1024,
-                512,
-                15,
-                64,
-                true,
-                runDir
-            )
-        );
-
-        assertThat(result.exitCode()).isZero();
-        assertThat(result.timedOut()).isFalse();
-        assertThat(result.isolationMode()).isEqualTo(SandboxedScriptExecutionRunner.MODE_RESTRICTED_SUBPROCESS_RLIMIT);
-        assertThat(result.stdout()).contains("SH_OUT=hello");
-        assertThat(result.stdout()).contains("SH_HOME=" + runDir.toAbsolutePath());
-        assertThat(result.stdout()).contains("SH_TMP=" + runDir.toAbsolutePath());
-        assertThat(result.stderr()).contains("SH_ERR=notice");
-        assertThat(Files.exists(runDir)).isFalse();
-    }
-
-    @Test
-    void restrictedExecutionEnforcesTimeoutForceKillsDescendantsAndCleansWorkDir(@TempDir Path tempRoot) throws Exception {
-        SandboxedScriptExecutionRunner runner = new SandboxedScriptExecutionRunner("RESTRICTED_SUBPROCESS", "", "docker");
-        Path runDir = tempRoot.resolve("timeout-run");
-
-        long startNanos = System.nanoTime();
-        ScriptExecutionRunner.ExecutionResult result = runner.execute(
-            new ScriptExecutionRunner.ExecutionRequest(
-                UUID.randomUUID(),
-                "SHELL",
-                "echo started\nsleep 30\necho never_reached",
-                1,
-                64 * 1024,
-                512,
-                10,
-                64,
-                true,
-                runDir
-            )
-        );
-        long elapsedMs = (System.nanoTime() - startNanos) / 1_000_000L;
-
-        assertThat(result.timedOut()).isTrue();
-        assertThat(result.exitCode()).isEqualTo(-1);
-        assertThat(result.isolationMode()).isEqualTo(SandboxedScriptExecutionRunner.MODE_RESTRICTED_SUBPROCESS_RLIMIT);
-        assertThat(result.stdout()).doesNotContain("never_reached");
-        assertThat(elapsedMs).isLessThan(10_000L);
-        assertThat(Files.exists(runDir)).isFalse();
-    }
-
-    @Test
-    void restrictedExecutionTruncatesOversizedOutputSafely(@TempDir Path tempRoot) throws Exception {
-        SandboxedScriptExecutionRunner runner = new SandboxedScriptExecutionRunner("RESTRICTED_SUBPROCESS", "", "docker");
-        Path runDir = tempRoot.resolve("truncate-run");
-
-        ScriptExecutionRunner.ExecutionResult result = runner.execute(
-            new ScriptExecutionRunner.ExecutionRequest(
-                UUID.randomUUID(),
-                "PYTHON",
-                "print('A' * 4096)",
-                15,
-                256,
-                512,
-                15,
-                64,
-                true,
-                runDir
-            )
-        );
-
-        assertThat(result.exitCode()).isZero();
-        assertThat(result.timedOut()).isFalse();
-        assertThat(result.stdout()).contains("已截断");
-        assertThat(Files.exists(runDir)).isFalse();
+        assertThatThrownBy(() -> runner.execute(request))
+            .isInstanceOf(SandboxedScriptExecutionRunner.SandboxUnavailableException.class)
+            .hasMessageContaining("sandbox-image");
+        assertThat(runDir).doesNotExist();
     }
 
     @Test
@@ -190,11 +70,13 @@ class ScriptStudioSandboxRunnerTest {
     }
 
     @Test
-    void containerModeBuildsHardenedDockerCommandWithNoNetworkReadOnlyCapDropAndPidsLimit(@TempDir Path workDir) {
+    void containerModeBuildsHardenedDockerCommandWithNoNetworkReadOnlyCapDropAndPidsLimit(@TempDir Path workDir) throws Exception {
+        Path runtime = Files.createFile(workDir.resolve("docker"));
+        Files.setPosixFilePermissions(runtime, java.nio.file.attribute.PosixFilePermissions.fromString("rwx------"));
         SandboxedScriptExecutionRunner runner = new SandboxedScriptExecutionRunner(
             "CONTAINER",
             "registry.local/dts/script-sandbox:3.12",
-            "docker"
+            runtime.toString()
         );
         assertThat(runner.resolveEffectiveIsolationMode()).isEqualTo(SandboxedScriptExecutionRunner.MODE_CONTAINER_SANDBOX);
 
@@ -210,9 +92,9 @@ class ScriptStudioSandboxRunnerTest {
             true,
             workDir
         );
-        List<String> pyCmd = runner.buildContainerCommand(pyReq, workDir, "script.py");
+        List<String> pyCmd = runner.buildContainerCommand(pyReq);
 
-        assertThat(pyCmd).containsSequence("docker", "run", "--rm");
+        assertThat(pyCmd).containsSequence(runtime.toString(), "run", "--rm");
         assertThat(pyCmd).contains(
             "--network=none",
             "--read-only",
@@ -221,11 +103,11 @@ class ScriptStudioSandboxRunnerTest {
             "--memory=256m",
             "--cpus=1",
             "--pids-limit=32",
-            workDir.toAbsolutePath() + ":/work:ro",
             "registry.local/dts/script-sandbox:3.12"
         );
+        assertThat(pyCmd).doesNotContain("-v");
         assertThat(pyCmd).containsSequence("--user", "65534:65534");
-        assertThat(pyCmd).containsSequence("python3", "-I", "-S", "/work/script.py");
+        assertThat(pyCmd).containsSequence("--entrypoint", "python3", "registry.local/dts/script-sandbox:3.12", "-I", "-S", "-");
 
         ScriptExecutionRunner.ExecutionRequest shReq = new ScriptExecutionRunner.ExecutionRequest(
             UUID.randomUUID(),
@@ -239,9 +121,9 @@ class ScriptStudioSandboxRunnerTest {
             true,
             workDir
         );
-        List<String> shCmd = runner.buildContainerCommand(shReq, workDir, "script.sh");
+        List<String> shCmd = runner.buildContainerCommand(shReq);
         assertThat(shCmd).contains("--memory=128m", "--pids-limit=16");
-        assertThat(shCmd).containsSequence("bash", "--noprofile", "--norc", "/work/script.sh");
+        assertThat(shCmd).containsSequence("--entrypoint", "bash", "registry.local/dts/script-sandbox:3.12", "--noprofile", "--norc", "-s");
     }
 
     @Test

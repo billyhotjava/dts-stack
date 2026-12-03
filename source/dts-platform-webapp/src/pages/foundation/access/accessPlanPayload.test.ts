@@ -281,14 +281,28 @@ describe("buildAccessPlanCreateRequest", () => {
 				apiSizeParam: "pageSize",
 				apiPageSize: 50,
 				apiLandingWriteMode: "replace_snapshot",
+				apiResponsePolicy: {
+					successPath: "success",
+					successValue: "true",
+					codePath: "code",
+					successCode: "0",
+					totalPath: "data.total",
+				},
 			}),
 		);
 		expect(pagedSnapshot.source.config.resource).toMatchObject({
 			pagination: { type: "page", pageParam: "page", sizeParam: "pageSize", pageSize: 50 },
 			landing: { writeMode: "replace_snapshot", allowEmptySnapshot: false },
+			responsePolicy: { totalPath: "data.total" },
 		});
 		expect(() =>
-			buildAccessPlanCreateRequest(context("api", { ...values, apiLandingWriteMode: "replace_snapshot" })),
+			buildAccessPlanCreateRequest(context("api", {
+				...values,
+				apiLandingWriteMode: "replace_snapshot",
+				apiRecordPath: "data.items",
+				apiPageParam: "page",
+				apiSizeParam: "pageSize",
+			})),
 		).toThrow("快照替换需要填写业务成功条件、记录路径和记录总数路径");
 	});
 

@@ -6,7 +6,6 @@ import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
-import java.nio.file.attribute.PosixFilePermissions;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.List;
@@ -23,15 +22,12 @@ import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
 /**
- * Default {@link ScriptExecutionRunner} supporting hardened container execution
- * ({@code CONTAINER_SANDBOX}) and OS resource-limited subprocess execution
- * ({@code RESTRICTED_SUBPROCESS_RLIMIT}).
+ * Runs development scripts in an explicitly configured, isolated container.
  */
 @Component
 public class SandboxedScriptExecutionRunner implements ScriptExecutionRunner {
 
     public static final String MODE_CONTAINER_SANDBOX = "CONTAINER_SANDBOX";
-    public static final String MODE_RESTRICTED_SUBPROCESS_RLIMIT = "RESTRICTED_SUBPROCESS_RLIMIT";
 
     public static final int DEFAULT_TIMEOUT_SECONDS = 60;
     public static final int DEFAULT_MAX_OUTPUT_BYTES = 64 * 1024;
@@ -39,8 +35,6 @@ public class SandboxedScriptExecutionRunner implements ScriptExecutionRunner {
     public static final int DEFAULT_MAX_CPU_SECONDS = 60;
     public static final int DEFAULT_MAX_PROCESSES = 64;
 
-    private static final int DEFAULT_MAX_FILE_BLOCKS = 20_480; // 10 MiB in 512-byte blocks
-    private static final int DEFAULT_MAX_OPEN_FILES = 64;
     private static final Pattern SAFE_IMAGE_PATTERN = Pattern.compile("^[A-Za-z0-9][A-Za-z0-9._/:@-]{0,254}$");
     private static final Pattern SAFE_RUNTIME_PATTERN = Pattern.compile("^[A-Za-z0-9._/-]{1,128}$");
 
@@ -64,17 +58,14 @@ public class SandboxedScriptExecutionRunner implements ScriptExecutionRunner {
     }
 
     public String resolveEffectiveIsolationMode() {
-        if ("CONTAINER".equals(configuredIsolationMode)) {
-            requireValidContainerConfig();
-            return MODE_CONTAINER_SANDBOX;
+        if (!"AUTO".equals(configuredIsolationMode) && !"CONTAINER".equals(configuredIsolationMode)) {
+            throw new SandboxUnavailableException("脚本执行须配置容器沙箱，应用进程不执行用户脚本");
         }
-        if ("RESTRICTED_SUBPROCESS".equals(configuredIsolationMode)) {
-            return MODE_RESTRICTED_SUBPROCESS_RLIMIT;
+        requireValidContainerConfig();
+        if (!isContainerRuntimeAvailable(containerRuntime)) {
+            throw new SandboxUnavailableException("已配置的脚本容器运行时不可用");
         }
-        if (StringUtils.hasText(sandboxImage) && SAFE_IMAGE_PATTERN.matcher(sandboxImage).matches() && isContainerRuntimeAvailable(containerRuntime)) {
-            return MODE_CONTAINER_SANDBOX;
-        }
-        return MODE_RESTRICTED_SUBPROCESS_RLIMIT;
+        return MODE_CONTAINER_SANDBOX;
     }
 
     @Override
@@ -98,18 +89,8 @@ public class SandboxedScriptExecutionRunner implements ScriptExecutionRunner {
             Path scriptFile = workDir.resolve(scriptFileName);
             Files.writeString(scriptFile, request.content(), StandardCharsets.UTF_8);
 
-            List<String> command;
-            if (MODE_CONTAINER_SANDBOX.equals(effectiveMode)) {
-                applyPosixPermissions(workDir, "rwxr-xr-x");
-                applyPosixPermissions(scriptFile, "rw-r--r--");
-                command = buildContainerCommand(request, workDir, scriptFileName);
-            } else {
-                applyPosixPermissions(workDir, "rwx------");
-                applyPosixPermissions(scriptFile, "rw-------");
-                command = buildRestrictedSubprocessCommand(request, scriptFile);
-            }
-
-            ProcessBuilder pb = new ProcessBuilder(command);
+            requireLocalSandboxImage(workDir);
+            ProcessBuilder pb = new ProcessBuilder(buildContainerCommand(request)).redirectInput(scriptFile.toFile());
             pb.directory(workDir.toFile());
             sanitizeEnvironment(pb.environment(), workDir);
 
@@ -120,7 +101,7 @@ public class SandboxedScriptExecutionRunner implements ScriptExecutionRunner {
             try {
                 boolean finished = process.waitFor(timeoutSeconds, TimeUnit.SECONDS);
                 if (!finished) {
-                    destroyProcessTree(process);
+                    stopSandbox(process, request, workDir);
                     String stdout = stdoutFuture.completeOnTimeout("", 2, TimeUnit.SECONDS).join();
                     String stderr = stderrFuture.completeOnTimeout("", 2, TimeUnit.SECONDS).join();
                     return new ExecutionResult(-1, true, stdout, stderr, effectiveMode);
@@ -130,7 +111,7 @@ public class SandboxedScriptExecutionRunner implements ScriptExecutionRunner {
                 String stderr = stderrFuture.get(5, TimeUnit.SECONDS);
                 return new ExecutionResult(process.exitValue(), false, stdout, stderr, effectiveMode);
             } catch (InterruptedException ex) {
-                destroyProcessTree(process);
+                stopSandbox(process, request, workDir);
                 throw ex;
             }
         } finally {
@@ -138,7 +119,7 @@ public class SandboxedScriptExecutionRunner implements ScriptExecutionRunner {
         }
     }
 
-    public List<String> buildContainerCommand(ExecutionRequest request, Path workDir, String scriptFileName) {
+    public List<String> buildContainerCommand(ExecutionRequest request) {
         requireValidContainerConfig();
         String scriptType = normalizeScriptType(request.scriptType());
         int maxMemoryMb = request.maxMemoryMb() > 0 ? request.maxMemoryMb() : DEFAULT_MAX_MEMORY_MB;
@@ -148,9 +129,10 @@ public class SandboxedScriptExecutionRunner implements ScriptExecutionRunner {
         command.add(containerRuntime);
         command.add("run");
         command.add("--rm");
-        if (request.networkDisabled()) {
-            command.add("--network=none");
-        }
+        command.add("-i");
+        command.add("--name");
+        command.add(containerName(request));
+        command.add("--network=none");
         command.add("--read-only");
         command.add("--tmpfs");
         command.add("/tmp:rw,noexec,nosuid,size=64m");
@@ -173,44 +155,31 @@ public class SandboxedScriptExecutionRunner implements ScriptExecutionRunner {
         command.add("PYTHONDONTWRITEBYTECODE=1");
         command.add("-e");
         command.add("PYTHONNOUSERSITE=1");
-        command.add("-v");
-        command.add(workDir.toAbsolutePath() + ":/work:ro");
         command.add("-w");
-        command.add("/work");
+        command.add("/tmp");
+        command.add("--entrypoint");
+        boolean python = "PYTHON".equals(scriptType);
+        command.add(python ? "python3" : "bash");
         command.add(sandboxImage);
-
-        String containerScript = "/work/" + scriptFileName;
-        if ("PYTHON".equals(scriptType)) {
-            command.add("python3");
-            command.add("-I");
-            command.add("-S");
-            command.add(containerScript);
-        } else {
-            command.add("bash");
-            command.add("--noprofile");
-            command.add("--norc");
-            command.add(containerScript);
-        }
+        command.add(python ? "-I" : "--noprofile");
+        command.add(python ? "-S" : "--norc");
+        command.add(python ? "-" : "-s");
         return List.copyOf(command);
     }
 
-    public List<String> buildRestrictedSubprocessCommand(ExecutionRequest request, Path scriptFile) {
-        String scriptType = normalizeScriptType(request.scriptType());
-        int timeoutSeconds = request.timeoutSeconds() > 0 ? request.timeoutSeconds() : DEFAULT_TIMEOUT_SECONDS;
-        int cpuSeconds = request.maxCpuSeconds() > 0 ? request.maxCpuSeconds() : timeoutSeconds;
-        int maxMemoryMb = request.maxMemoryMb() > 0 ? request.maxMemoryMb() : DEFAULT_MAX_MEMORY_MB;
-        long memKb = (long) maxMemoryMb * 1024L;
-
-        String execCommand = "PYTHON".equals(scriptType)
-            ? "exec python3 -I -S \"$1\""
-            : "exec bash --noprofile --norc \"$1\"";
-        String wrapper =
-            "umask 077; " +
-            "ulimit -c 0 -t " + cpuSeconds + " -v " + memKb + " -f " + DEFAULT_MAX_FILE_BLOCKS + " -n " + DEFAULT_MAX_OPEN_FILES +
-            " 2>/dev/null || ulimit -c 0 -t " + cpuSeconds + " -f " + DEFAULT_MAX_FILE_BLOCKS + " -n " + DEFAULT_MAX_OPEN_FILES + "; " +
-            execCommand;
-
-        return List.of("bash", "--noprofile", "--norc", "-c", wrapper, "_", scriptFile.toAbsolutePath().toString());
+    private void requireLocalSandboxImage(Path workDir) throws IOException, InterruptedException {
+        ProcessBuilder inspect = new ProcessBuilder(containerRuntime, "image", "inspect", sandboxImage)
+            .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+            .redirectError(ProcessBuilder.Redirect.DISCARD);
+        sanitizeEnvironment(inspect.environment(), workDir);
+        Process process = inspect.start();
+        try {
+            if (!process.waitFor(5, TimeUnit.SECONDS) || process.exitValue() != 0) {
+                throw new SandboxUnavailableException("脚本容器运行时不可达，或配置的沙箱镜像尚未导入");
+            }
+        } finally {
+            if (process.isAlive()) process.destroyForcibly();
+        }
     }
 
     public static void sanitizeEnvironment(Map<String, String> env, Path workDir) {
@@ -244,10 +213,10 @@ public class SandboxedScriptExecutionRunner implements ScriptExecutionRunner {
 
     private void requireValidContainerConfig() {
         if (!StringUtils.hasText(sandboxImage) || !SAFE_IMAGE_PATTERN.matcher(sandboxImage).matches()) {
-            throw new IllegalStateException("CONTAINER 隔离模式需要配置合法的 dts.development.script.sandbox-image");
+            throw new SandboxUnavailableException("请配置 dts.development.script.sandbox-image 后再执行 Python 或 Shell");
         }
         if (!SAFE_RUNTIME_PATTERN.matcher(containerRuntime).matches()) {
-            throw new IllegalStateException("CONTAINER 隔离模式的容器运行时命令非法: " + containerRuntime);
+            throw new SandboxUnavailableException("脚本容器运行时命令无效");
         }
     }
 
@@ -283,21 +252,27 @@ public class SandboxedScriptExecutionRunner implements ScriptExecutionRunner {
         return false;
     }
 
-    private static void applyPosixPermissions(Path path, String perms) {
-        try {
-            Files.setPosixFilePermissions(path, PosixFilePermissions.fromString(perms));
-        } catch (UnsupportedOperationException | IOException ignored) {}
+    private static String containerName(ExecutionRequest request) {
+        return "dts-script-" + request.runId();
     }
 
-    private static void destroyProcessTree(Process process) {
-        try {
-            process.descendants().forEach(ProcessHandle::destroyForcibly);
-        } catch (Exception ignored) {}
+    private void stopSandbox(Process process, ExecutionRequest request, Path workDir) throws IOException, InterruptedException {
         process.destroyForcibly();
-        try {
-            process.waitFor(2, TimeUnit.SECONDS);
-        } catch (InterruptedException ex) {
-            Thread.currentThread().interrupt();
+        process.waitFor(2, TimeUnit.SECONDS);
+        ProcessBuilder cleanup = new ProcessBuilder(containerRuntime, "rm", "-f", containerName(request))
+            .redirectOutput(ProcessBuilder.Redirect.DISCARD)
+            .redirectError(ProcessBuilder.Redirect.DISCARD);
+        sanitizeEnvironment(cleanup.environment(), workDir);
+        Process removal = cleanup.start();
+        if (!removal.waitFor(5, TimeUnit.SECONDS)) {
+            removal.destroyForcibly();
+            throw new IOException("脚本容器清理超时");
+        }
+    }
+
+    static final class SandboxUnavailableException extends IllegalStateException {
+        SandboxUnavailableException(String message) {
+            super(message);
         }
     }
 

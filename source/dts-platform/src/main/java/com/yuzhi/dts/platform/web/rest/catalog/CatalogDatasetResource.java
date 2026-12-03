@@ -590,6 +590,8 @@ public class CatalogDatasetResource {
         @RequestHeader(value = "X-Lifecycle-Approval-Dataset-Id", required = false) UUID approvalDatasetId,
         @RequestHeader(value = "X-Lifecycle-Payload-Checksum", required = false) String payloadChecksum
     ) {
+        UUID requestedAnchor = dataset.getId();
+        dataset.setId(null);
         helper.applySourcePolicy(dataset);
         helper.normalizeClassification(dataset);
         helper.normalizeWarehouseLayer(dataset);
@@ -603,10 +605,12 @@ public class CatalogDatasetResource {
         String actor = SecurityUtils.getCurrentUserLogin().orElse("system");
         boolean tokenConsumed = false;
         if (hasText(approvalToken)) {
+            String checksum = computeCreatePayloadChecksum(dataset);
+            verifyProvidedChecksum(payloadChecksum, checksum);
             consumeCreateApprovalToken(
                 approvalToken,
-                approvalDatasetId != null ? approvalDatasetId : dataset.getId(),
-                hasText(payloadChecksum) ? payloadChecksum.trim() : computeCreatePayloadChecksum(dataset),
+                approvalDatasetId != null ? approvalDatasetId : requestedAnchor,
+                checksum,
                 actor
             );
             tokenConsumed = true;
@@ -624,7 +628,7 @@ public class CatalogDatasetResource {
             dataset.setLifecycleStatus(
                 com.yuzhi.dts.platform.service.catalog.MetadataStagingApprovalService.LIFECYCLE_PENDING_APPROVAL
             );
-        } else if (tokenConsumed && !hasText(dataset.getLifecycleStatus())) {
+        } else if (tokenConsumed) {
             dataset.setLifecycleStatus(
                 com.yuzhi.dts.platform.service.catalog.MetadataStagingApprovalService.LIFECYCLE_PUBLISHED
             );
@@ -707,8 +711,13 @@ public class CatalogDatasetResource {
         if (items == null || items.isEmpty()) {
             return ApiResponses.ok(Map.of("imported", 0));
         }
+        UUID requestedAnchor = items.size() == 1 && items.getFirst() != null ? items.getFirst().getId() : null;
         List<CatalogDataset> prepared = new ArrayList<>(items.size());
         for (CatalogDataset item : items) {
+            if (item == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "导入记录不能为空");
+            }
+            item.setId(null);
             helper.applySourcePolicy(item);
             helper.normalizeClassification(item);
             helper.normalizeWarehouseLayer(item);
@@ -723,12 +732,9 @@ public class CatalogDatasetResource {
         String actor = SecurityUtils.getCurrentUserLogin().orElse("system");
         boolean tokenConsumed = false;
         if (hasText(approvalToken)) {
-            UUID anchorDatasetId = approvalDatasetId != null
-                ? approvalDatasetId
-                : (prepared.size() == 1 ? prepared.get(0).getId() : null);
-            String checksum = hasText(payloadChecksum)
-                ? payloadChecksum.trim()
-                : computeImportPayloadChecksum(prepared);
+            UUID anchorDatasetId = approvalDatasetId != null ? approvalDatasetId : requestedAnchor;
+            String checksum = computeImportPayloadChecksum(prepared);
+            verifyProvidedChecksum(payloadChecksum, checksum);
             consumeCreateApprovalToken(approvalToken, anchorDatasetId, checksum, actor);
             tokenConsumed = true;
         }
@@ -749,11 +755,9 @@ public class CatalogDatasetResource {
             }
         } else if (tokenConsumed) {
             for (CatalogDataset item : prepared) {
-                if (!hasText(item.getLifecycleStatus())) {
-                    item.setLifecycleStatus(
-                        com.yuzhi.dts.platform.service.catalog.MetadataStagingApprovalService.LIFECYCLE_PUBLISHED
-                    );
-                }
+                item.setLifecycleStatus(
+                    com.yuzhi.dts.platform.service.catalog.MetadataStagingApprovalService.LIFECYCLE_PUBLISHED
+                );
             }
         }
 
@@ -808,6 +812,14 @@ public class CatalogDatasetResource {
         classificationEdits.lockCurrent(existing);
         helper.ensureDatasetEditPermission(existing);
         requireDatasetEtag(existing, ifMatch);
+        boolean governedLifecycle = isCreateApprovalRequired();
+        String requestedLifecycle = helper.trimToNull(patch.getLifecycleStatus());
+        if (governedLifecycle && (
+            (patch.isEnabledProvided() && patch.getEnabled() != null && !Objects.equals(patch.getEnabled(), existing.getEnabled())) ||
+            (requestedLifecycle != null && !requestedLifecycle.equalsIgnoreCase(existing.getLifecycleStatus()))
+        )) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "请通过数据资产生命周期审批变更状态");
+        }
         Map<String, Object> before = helper.datasetSnapshot(existing);
         classificationEdits.apply(existing, patch.getClassification(), patch.isClassificationProvided());
         try {
@@ -827,11 +839,13 @@ public class CatalogDatasetResource {
             existing.setDescription(helper.trimToNull(patch.getDescription()));
             existing.setWarehouseLayer(helper.trimToNull(patch.getWarehouseLayer()));
             helper.normalizeWarehouseLayer(existing);
-            if (patch.getEnabled() != null) {
-                existing.setEnabled(Boolean.TRUE.equals(patch.getEnabled()));
+            if (!governedLifecycle) {
+                if (patch.getEnabled() != null) {
+                    existing.setEnabled(Boolean.TRUE.equals(patch.getEnabled()));
+                }
+                existing.setLifecycleStatus(requestedLifecycle);
             }
             existing.setExposedBy(patch.getExposedBy());
-            existing.setLifecycleStatus(helper.trimToNull(patch.getLifecycleStatus()));
             existing.setRetentionDays(patch.getRetentionDays());
             existing.setExpiresAt(patch.getExpiresAt());
             CatalogDataset saved = datasetRepo.save(existing);
@@ -1060,18 +1074,21 @@ public class CatalogDatasetResource {
         }
     }
 
+    private static void verifyProvidedChecksum(String supplied, String computed) {
+        if (hasText(supplied) && !computed.equalsIgnoreCase(supplied.trim())) {
+            throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "请求内容与 CREATE 审批摘要不一致");
+        }
+    }
+
     static String computeCreatePayloadChecksum(CatalogDataset dataset) {
-        String canonical = String.join(
-            "|",
-            "CREATE",
-            normalizePart(dataset != null ? dataset.getName() : null),
-            normalizePart(dataset != null ? dataset.getType() : null),
-            normalizePart(dataset != null ? dataset.getOwnerDept() : null),
-            normalizePart(dataset != null ? dataset.getClassification() : null),
-            normalizePart(dataset != null ? dataset.getHiveDatabase() : null),
-            normalizePart(dataset != null ? dataset.getHiveTable() : null)
-        );
-        return sha256Hex(canonical);
+        return sha256Hex(canonicalParts(
+            "CREATE", dataset.getId(), dataset.getName(), dataset.getType(), dataset.getSourceId(),
+            dataset.getDomain() == null ? null : dataset.getDomain().getId(), dataset.getOwnerDept(),
+            dataset.getOwner(), dataset.getClassification(), dataset.getHiveDatabase(), dataset.getHiveTable(),
+            dataset.getTrinoCatalog(), dataset.getTags(), dataset.getDescription(), dataset.getWarehouseLayer(),
+            dataset.getEnabled(), dataset.getExposedBy(), dataset.getHarvestStatus(), dataset.getRetentionDays(),
+            dataset.getExpiresAt(), dataset.getSnapshotTime()
+        ));
     }
 
     static String computeImportPayloadChecksum(List<CatalogDataset> items) {
@@ -1084,8 +1101,17 @@ public class CatalogDatasetResource {
         return sha256Hex(sb.toString());
     }
 
-    private static String normalizePart(String value) {
-        return value == null ? "" : value.trim().toLowerCase(Locale.ROOT);
+    private static String canonicalParts(Object... parts) {
+        StringBuilder canonical = new StringBuilder();
+        for (Object part : parts) {
+            if (part == null) {
+                canonical.append("-1:");
+            } else {
+                String value = part.toString();
+                canonical.append(value.length()).append(':').append(value);
+            }
+        }
+        return canonical.toString();
     }
 
     private static boolean hasText(String value) {

@@ -34,8 +34,8 @@
 #     and incremental chains via pg_combinebackup into an isolated temporary directory.
 #   - --restore requires explicit --target-dir (never mutates /data/dts-stack by default),
 #     verifies SHA256SUMS across the full chain, defaults to dry-run plan without --confirm-apply,
-#     and with --confirm-apply extracts app-config/app-data + reconstructs PG backup + optionally
-#     validates imgversion.conf and starts Docker Compose (--start-stack).
+#     and with --confirm-apply extracts app-config/app-data and restores PostgreSQL in that directory.
+#     --start-stack launches a private Compose project using the restored data.
 # =============================================================================
 set -euo pipefail
 
@@ -162,10 +162,14 @@ pg_container() {
     echo "${DTS_PG_CONTAINER}"
     return
   fi
-  docker ps --format '{{.Names}}' | grep -E '(^|[-_])dts-pg([-_]|[0-9]|$)' | head -n 1
+  docker ps --format '{{.Label "com.docker.compose.project"}}|{{.Names}}' \
+    | awk -F '|' '$1 !~ /^dts-restore-/ && $2 ~ /(^|[-_])dts-pg([-_]|[0-9]|$)/ && !seen++ {print $2}'
 }
 
-PG_CONTAINER="$(pg_container || true)"
+PG_CONTAINER=""
+if [[ "${ACTION}" != restore ]]; then
+  PG_CONTAINER="$(pg_container || true)"
+fi
 
 require_pg() {
   [[ -n "${PG_CONTAINER}" ]] || die "no running dts-pg container found (set DTS_PG_CONTAINER to override)"
@@ -297,6 +301,11 @@ snapshot_app_config() {
   if [[ -d "${ROOT_DIR}/services/dts-pg/init" ]]; then
     rel_items+=("services/dts-pg/init")
   fi
+  for rel in services/certs services/dts-admin/vendor services/dts-platform/drivers \
+    services/dts-platform/prepare-dbt-runtime-profile-root.sh services/dts-platform/dts-platform-entrypoint.sh \
+    services/dts-airflow/dags services/dts-openmetadata/ingestion; do
+    [[ ! -e "${ROOT_DIR}/${rel}" ]] || rel_items+=("${rel}")
+  done
 
   # Archive .env separately with mode 600 (never echo contents) so --restore can
   # safely restore .env into a clean target without blindly overwriting an existing one.
@@ -310,8 +319,7 @@ snapshot_app_config() {
       env_src="${ROOT_DIR}/.env"
     fi
     if [[ -n "${env_src}" ]]; then
-      install -m 600 "${env_src}" "${wip_dir}/env.backup"
-      chmod 600 "${wip_dir}/env.backup"
+      install -m 600 "${env_src}" "${wip_dir}/env.backup" || return 1
       env_status="env.backup"
       info "app-config snapshot: archived .env -> env.backup (mode 600, source=${env_src})"
     else
@@ -328,17 +336,17 @@ snapshot_app_config() {
       (
         cd "${ROOT_DIR}"
         find "${rel_items[@]}" -type f | sort | while IFS= read -r rf; do
-          sha256sum "${rf}"
+          sha256sum -- "${rf}" || exit 1
         done
-      )
+      ) || return 1
     fi
     if [[ -f "${wip_dir}/env.backup" ]]; then
       (cd "${wip_dir}" && sha256sum "env.backup")
     fi
-  } > "${wip_dir}/config-manifest.txt"
+  } > "${wip_dir}/config-manifest.txt" || return 1
 
   if [[ ${#rel_items[@]} -gt 0 ]]; then
-    tar -C "${ROOT_DIR}" -czf "${wip_dir}/app-config.tar.gz" "${rel_items[@]}"
+    tar -C "${ROOT_DIR}" --hard-dereference -czf "${wip_dir}/app-config.tar.gz" -- "${rel_items[@]}"
   fi
 }
 
@@ -371,9 +379,9 @@ snapshot_app_data() {
     rel="${cand#./}"
     rel="${rel%/}"
     [[ -n "${rel}" ]] || continue
-    if [[ "${rel}" == /* || "${rel}" == ".." || "${rel}" == */.. || "${rel}" == ../* || "${rel}" == */../* ]]; then
-      warn "snapshot_app_data: ignoring unsafe path outside root: ${cand}"
-      continue
+    if [[ "${rel}" == "." || "${rel}" == ".env" || "${rel}" == /* || "${rel}" == ".." || "${rel}" == */.. || "${rel}" == ../* || "${rel}" == */../* ]]; then
+      warn "snapshot_app_data: invalid archive path: ${cand}"
+      return 1
     fi
     [[ -z "${seen_paths[${rel}]:-}" ]] || continue
     if [[ -e "${ROOT_DIR}/${rel}" ]]; then
@@ -403,19 +411,19 @@ snapshot_app_data() {
           if [[ -n "${rel_backup:-}" && ( "${rf}" == "${rel_backup}" || "${rf}" == "${rel_backup}/"* ) ]]; then
             continue
           fi
-          sha256sum "${rf}"
+          sha256sum -- "${rf}" || exit 1
         done
-      )
+      ) || return 1
     else
       echo "paths="
     fi
-  } > "${wip_dir}/app-data-manifest.txt"
+  } > "${wip_dir}/app-data-manifest.txt" || return 1
 
   if [[ ${#rel_items[@]} -gt 0 ]]; then
     if [[ ${#tar_excludes[@]} -gt 0 ]]; then
-      tar -C "${ROOT_DIR}" "${tar_excludes[@]}" -czf "${wip_dir}/app-data.tar.gz" "${rel_items[@]}"
+      tar -C "${ROOT_DIR}" "${tar_excludes[@]}" --hard-dereference -czf "${wip_dir}/app-data.tar.gz" -- "${rel_items[@]}" || return 1
     else
-      tar -C "${ROOT_DIR}" -czf "${wip_dir}/app-data.tar.gz" "${rel_items[@]}"
+      tar -C "${ROOT_DIR}" --hard-dereference -czf "${wip_dir}/app-data.tar.gz" -- "${rel_items[@]}" || return 1
     fi
     info "app-data snapshot: archived ${#rel_items[@]} path(s) (${rel_items[*]})"
   else
@@ -724,12 +732,14 @@ run_backup() {
 
   # 3) Application config snapshot (imgversion.conf, docker-compose*.yml, .env -> env.backup, config manifest)
   snapshot_app_config "${wip}" || {
-    warn "app config snapshot reported warnings"
+    failures=$(( failures + 1 ))
+    warn "application configuration snapshot FAILED"
   }
 
   # 4) Application data & runtime config snapshot (allowlist-driven)
   snapshot_app_data "${wip}" || {
-    warn "app data snapshot reported warnings"
+    failures=$(( failures + 1 ))
+    warn "application data snapshot FAILED"
   }
 
   pg_version="$(psql_query postgres 'SHOW server_version')"
@@ -1020,7 +1030,7 @@ resolve_backup_chain() {
   local require_physical="${2:-0}"
   local rev_chain=()
   local cur_dir="${target_dir}"
-  local cur_base cur_mode parent_base parent_root
+  local cur_base cur_mode cur_status parent_base parent_root
   declare -A seen=()
 
   parent_root="$(dirname "${target_dir}")"
@@ -1029,6 +1039,8 @@ resolve_backup_chain() {
     [[ -z "${seen[${cur_base}]:-}" ]] || die "cycle detected in incremental backup chain at ${cur_base}"
     seen["${cur_base}"]=1
     [[ -d "${cur_dir}" ]] || die "missing backup directory in backup chain: ${cur_dir}"
+    cur_status="$(read_manifest_field "${cur_dir}/backup-manifest.json" "status")"
+    [[ "${cur_status}" == SUCCESS ]] || die "backup is incomplete: ${cur_dir}"
     if [[ "${require_physical}" -eq 1 ]]; then
       [[ -s "${cur_dir}/physical/backup_manifest" ]] || die "missing physical/backup_manifest in ${cur_dir}"
     fi
@@ -1039,6 +1051,7 @@ resolve_backup_chain() {
     if [[ "${cur_mode}" == "full" || -z "${parent_base}" || "${parent_base}" == "null" ]]; then
       break
     fi
+    [[ "${parent_base}" =~ ^[0-9]{8}-[0-9]{6}$ ]] || die "invalid parent backup name: ${parent_base}"
     if [[ -d "${BACKUP_DIR}/${parent_base}" ]]; then
       cur_dir="${BACKUP_DIR}/${parent_base}"
     else
@@ -1077,94 +1090,63 @@ verify_and_extract_tar_archive() {
   local archive="$1"
   local target_dir="$2"
   [[ -f "${archive}" ]] || return 0
-  if tar -tzf "${archive}" | grep -qE '(^/|(^|/)\.\.(/|$))'; then
-    die "refusing to extract unsafe tar archive with absolute or parent path traversal: ${archive}"
-  fi
-  tar -C "${target_dir}" -xzf "${archive}"
+  python3 - "${archive}" <<'PY'
+import sys
+import tarfile
+from pathlib import PurePosixPath
+
+with tarfile.open(sys.argv[1], "r|gz") as archive:
+    for member in archive:
+        path = PurePosixPath(member.name)
+        if (
+            path.is_absolute()
+            or ".." in path.parts
+            or not path.parts
+            or path == PurePosixPath(".env")
+            or not (member.isfile() or member.isdir())
+        ):
+            sys.exit(f"Unsupported restore archive member: {member.name}")
+PY
+  tar -C "${target_dir}" --no-same-owner --no-same-permissions -xzf "${archive}"
 }
 
 combine_incremental_chain_to_dir() {
-  local out_dir="$1"
-  local chain=("${RESOLVED_CHAIN[@]}")
-  [[ ${#chain[@]} -ge 2 ]] || die "incremental chain requires at least full + incremental backup"
-  local link
-  for link in "${chain[@]}"; do
+  local out_dir="$1" image="$2"
+  [[ ! -e "${out_dir}" ]] || die "restore data path already exists: ${out_dir}"
+  [[ ${#RESOLVED_CHAIN[@]} -ge 2 ]] || die "incremental chain requires at least full + incremental backup"
+  install -d -m 700 "$(dirname "${out_dir}")"
+  local local_steps=() mounts=() container_steps=() link step_idx=0
+  for link in "${RESOLVED_CHAIN[@]}"; do
     [[ -s "${link}/physical/backup_manifest" ]] || die "missing physical/backup_manifest in ${link}"
+    local_steps+=("${link}/physical")
+    mounts+=(-v "$(realpath "${link}/physical"):/backup-${step_idx}:ro")
+    container_steps+=("/backup-${step_idx}")
+    step_idx=$((step_idx + 1))
   done
-
-  rm -rf -- "${out_dir}"
-  mkdir -p "$(dirname "${out_dir}")"
-
-  local start_ts end_ts dur rc=0
-  start_ts="$(date +%s)"
-
   if command -v pg_combinebackup >/dev/null 2>&1; then
-    local phys_args=()
-    for link in "${chain[@]}"; do
-      phys_args+=("${link}/physical")
-    done
-    local log_tmp
-    log_tmp="$(mktemp "${TMPDIR:-/tmp}/dts-combine-XXXXXX.log")"
-    if ! pg_combinebackup "${phys_args[@]}" -o "${out_dir}" >"${log_tmp}" 2>&1; then
-      warn "pg_combinebackup failed: $(tail -n 3 "${log_tmp}" | tr '\n' ' ')"
-      rm -f -- "${log_tmp}"
-      return 1
-    fi
-    if [[ ! -f "${out_dir}/PG_VERSION" || ! -s "${out_dir}/backup_manifest" ]]; then
-      warn "pg_combinebackup output missing PG_VERSION or backup_manifest"
-      rm -f -- "${log_tmp}"
-      return 1
-    fi
-    if command -v pg_verifybackup >/dev/null 2>&1; then
-      if ! pg_verifybackup "${out_dir}" >>"${log_tmp}" 2>&1; then
-        warn "pg_verifybackup failed on combined backup: $(tail -n 3 "${log_tmp}" | tr '\n' ' ')"
-        rm -f -- "${log_tmp}"
-        return 1
-      fi
-    fi
-    rm -f -- "${log_tmp}"
+    pg_combinebackup "${local_steps[@]}" -o "${out_dir}" || return 1
   else
-    require_pg
-    local pg_tmp="/tmp/dts-pg-restore-combine-$$"
-    CONTAINER_TMP_DIRS+=("${pg_tmp}")
-    docker exec "${PG_CONTAINER}" rm -rf -- "${pg_tmp}" >/dev/null 2>&1 || true
-    docker exec "${PG_CONTAINER}" mkdir -p "${pg_tmp}"
-    docker exec "${PG_CONTAINER}" chmod 700 "${pg_tmp}"
-
-    local container_steps=()
-    local step_idx=0 step_dir
-    for link in "${chain[@]}"; do
-      step_dir="${pg_tmp}/step-${step_idx}"
-      docker exec "${PG_CONTAINER}" mkdir -p "${step_dir}"
-      tar -C "${link}/physical" -cf - . | docker exec -i "${PG_CONTAINER}" tar -C "${step_dir}" -xf -
-      container_steps+=("${step_dir}")
-      step_idx=$(( step_idx + 1 ))
-    done
-
-    local cb_out
-    cb_out="$(docker exec "${PG_CONTAINER}" pg_combinebackup "${container_steps[@]}" -o "${pg_tmp}/combined" 2>&1)" || rc=$?
-    if [[ "${rc}" -ne 0 ]]; then
-      warn "pg_combinebackup failed (rc=${rc}): $(echo "${cb_out}" | tail -n 3 | tr '\n' ' ')"
-      docker exec "${PG_CONTAINER}" rm -rf -- "${pg_tmp}" >/dev/null 2>&1 || true
-      return 1
-    fi
-    cb_out="$(docker exec "${PG_CONTAINER}" pg_verifybackup "${pg_tmp}/combined" 2>&1)" || rc=$?
-    if [[ "${rc}" -ne 0 ]]; then
-      warn "pg_verifybackup failed on combined backup (rc=${rc}): $(echo "${cb_out}" | tail -n 3 | tr '\n' ' ')"
-      docker exec "${PG_CONTAINER}" rm -rf -- "${pg_tmp}" >/dev/null 2>&1 || true
-      return 1
-    fi
-    install -d -m 700 "${out_dir}"
-    if ! docker exec "${PG_CONTAINER}" tar -C "${pg_tmp}/combined" -cf - . | tar -C "${out_dir}" -xf -; then
-      docker exec "${PG_CONTAINER}" rm -rf -- "${pg_tmp}" >/dev/null 2>&1 || true
-      return 1
-    fi
-    docker exec "${PG_CONTAINER}" rm -rf -- "${pg_tmp}" >/dev/null 2>&1 || true
+    docker image inspect "${image}" >/dev/null 2>&1 || die "required local PostgreSQL image missing: ${image}"
+    docker run --rm --network none --user "$(id -u):$(id -g)" "${mounts[@]}" \
+      -v "$(dirname "${out_dir}"):/restored" --entrypoint pg_combinebackup \
+      "${image}" "${container_steps[@]}" -o "/restored/$(basename "${out_dir}")" || return 1
   fi
+  [[ -f "${out_dir}/PG_VERSION" && -s "${out_dir}/backup_manifest" ]]
+}
 
-  end_ts="$(date +%s)"; dur=$(( end_ts - start_ts ))
-  info "reconstructed PG incremental chain (${#chain[@]} links) -> ${out_dir} (${dur}s)"
-  return 0
+verify_restore_data_directory() {
+  local data_dir="$1" image="$2"
+  [[ -s "${data_dir}/PG_VERSION" && -s "${data_dir}/backup_manifest" ]] || return 1
+  if [[ -n "$(find "${data_dir}" -type l -print -quit)" ]]; then
+    die "physical backup contains links to external storage; isolated restore does not support them"
+  fi
+  if command -v pg_verifybackup >/dev/null 2>&1; then
+    pg_verifybackup "${data_dir}" >/dev/null
+  else
+    docker image inspect "${image}" >/dev/null 2>&1 || die "required local PostgreSQL image missing: ${image}"
+    docker run --rm --network none --user "$(id -u):$(id -g)" -v "${data_dir}:/backup:ro" \
+      --entrypoint pg_verifybackup "${image}" /backup >/dev/null
+  fi
 }
 
 validate_restored_imgversion() {
@@ -1190,60 +1172,99 @@ detect_compose_cmd() {
   fi
 }
 
-start_restored_stack() {
-  local target_dir="$1"
-  local ts_base="$2"
+start_restored_stack() (
+  set -euo pipefail
+  umask 077
+  local target_dir="$1" image="$2" snapshot="$3"
+  shift 3
+  local dbs=("$@")
   validate_restored_imgversion "${target_dir}"
+  cd "${target_dir}"
 
-  local compose_file=""
-  if [[ -f "${target_dir}/docker-compose.yml" ]]; then
+  local compose_cmd compose_file
+  compose_cmd="$(detect_compose_cmd)"
+  if [[ "${compose_cmd}" == "docker-compose" && -f docker-compose.legacy.yml ]]; then
+    compose_file="docker-compose.legacy.yml"
+  elif [[ -f docker-compose.yml ]]; then
     compose_file="docker-compose.yml"
-  elif [[ -f "${target_dir}/docker-compose-app.yml" ]]; then
+  elif [[ -f docker-compose-app.yml ]]; then
     compose_file="docker-compose-app.yml"
   else
-    die "--start-stack requires docker-compose.yml (or docker-compose-app.yml) in ${target_dir}"
+    die "restored Compose file missing in ${target_dir}"
+  fi
+  [[ -s .env ]] || die "isolated startup requires a nonempty restored .env in ${target_dir}"
+
+  local project_hash project_name resolved_config pg_id mounted_source attempt
+  project_hash="$(printf '%s' "${target_dir}" | sha256sum)"
+  project_name="dts-restore-${project_hash:0:16}"
+  local -a compose=(docker compose)
+  if [[ "${compose_cmd}" == "docker-compose" ]]; then
+    compose=(docker-compose)
+    resolved_config="$(mktemp "${target_dir}/.restore-config-XXXXXXXX.yaml")"
+    trap 'rm -f -- "${resolved_config}"' EXIT
+    STACK_ROOT="${target_dir}" PG_HOST=dts-pg PG_PORT=5432 \
+      "${compose[@]}" -p "${project_name}" -f "${compose_file}" config >"${resolved_config}"
+  else
+    resolved_config="$(mktemp "${target_dir}/.restore-config-XXXXXXXX.json")"
+    trap 'rm -f -- "${resolved_config}"' EXIT
+    STACK_ROOT="${target_dir}" PG_HOST=dts-pg PG_PORT=5432 \
+      "${compose[@]}" -p "${project_name}" -f "${compose_file}" config --format json >"${resolved_config}"
+  fi
+  python3 "${SCRIPT_DIR}/lib/dts-restore-compose.py" "${resolved_config}" .dts-restore.compose.json "${target_dir}" "${image}"
+  compose+=(-p "${project_name}" -f .dts-restore.compose.json)
+  local existing
+  existing="$(docker ps -aq --filter "label=com.docker.compose.project=${project_name}")"
+  [[ -z "${existing}" ]] || die "isolated restore project already exists: ${project_name}"
+
+  "${compose[@]}" up -d dts-pg
+  pg_id="$("${compose[@]}" ps -q dts-pg)"
+  [[ -n "${pg_id}" ]] || die "isolated PostgreSQL did not start"
+  mounted_source="$(docker inspect --format '{{range .Mounts}}{{if eq .Destination "/var/lib/postgresql/data"}}{{.Source}}{{end}}{{end}}' "${pg_id}")"
+  [[ "${mounted_source}" == "${target_dir}/services/dts-pg/data" ]] || die "isolated PostgreSQL does not mount the restored data directory"
+  for (( attempt=1; attempt<=45; attempt++ )); do
+    if docker exec "${pg_id}" pg_isready -q -h 127.0.0.1; then break; fi
+    sleep 2
+  done
+  docker exec "${pg_id}" pg_isready -q -h 127.0.0.1 || die "isolated PostgreSQL is not ready"
+  local db
+  for db in "${dbs[@]}"; do
+    info "restoring ${db}.dump -> ${db} in isolated project ${project_name}"
+    docker exec -i "${pg_id}" sh -c 'exec pg_restore --exit-on-error --clean --if-exists --create -U "${POSTGRES_USER:-postgres}" -d postgres' \
+      <"${snapshot}/${db}.dump"
+    docker exec "${pg_id}" sh -c 'exec psql -X -v ON_ERROR_STOP=1 -U "${POSTGRES_USER:-postgres}" -d "$1" -Atc "SELECT 1"' \
+      restore "${db}" >/dev/null
+  done
+  docker exec "${pg_id}" sh -c 'exec psql -X -v ON_ERROR_STOP=1 -U "${POSTGRES_USER:-postgres}" -d postgres -Atc "SELECT system_identifier FROM pg_control_system()"' >/dev/null
+  info "isolated PostgreSQL started from ${mounted_source}: PASS"
+
+  if [[ "${START_STACK}" -eq 0 ]]; then
+    "${compose[@]}" down
+    return 0
   fi
 
-  if [[ ! -s "${target_dir}/.env" ]]; then
-    die "--start-stack pre-flight failed: missing or empty ${target_dir}/.env (缺少或为空的 .env 运行环境配置，继续执行 docker compose up 将因 IMAGE_*/PG_*/HOST_* 等变量未定义而失败；请从包含 env.backup 的备份恢复、或从现网部署目录复制并核对 .env 后执行 'chmod 600 ${target_dir}/.env' 再重试)"
-  fi
-
-  local compose_cmd ts_slug project_name
-  compose_cmd="$(detect_compose_cmd)"
-  ts_slug="$(printf '%s' "${ts_base}" | tr -cd '0-9')"
-  [[ -n "${ts_slug}" ]] || ts_slug="$(date +%Y%m%d%H%M%S)"
-  project_name="dts-restore-${ts_slug}"
-
-  info "starting restored Compose stack in ${target_dir} (file=${compose_file}, project=${project_name})..."
-  (
-    cd "${target_dir}"
-    if [[ "${compose_cmd}" == "docker compose" ]]; then
-      docker compose -f "${compose_file}" -p "${project_name}" up -d
-    else
-      docker-compose -f "${compose_file}" -p "${project_name}" up -d
-    fi
-  ) || die "Compose startup failed in ${target_dir}"
-
-  local attempt max_attempts=12 unhealthy_cnt exited_cnt total_cnt
-  for (( attempt=1; attempt<=max_attempts; attempt++ )); do
-    total_cnt="$(docker ps -a --filter "label=com.docker.compose.project=${project_name}" --format '{{.ID}}' | wc -l | tr -d '[:space:]')"
-    exited_cnt="$(docker ps -a --filter "label=com.docker.compose.project=${project_name}" --filter "status=exited" --format '{{.ID}}' | wc -l | tr -d '[:space:]')"
-    unhealthy_cnt="$(docker ps --filter "label=com.docker.compose.project=${project_name}" --filter "health=unhealthy" --format '{{.ID}}' | wc -l | tr -d '[:space:]')"
-    if [[ "${total_cnt}" -gt 0 && "${exited_cnt}" -eq 0 && "${unhealthy_cnt}" -eq 0 ]]; then
-      local starting_cnt
-      starting_cnt="$(docker ps --filter "label=com.docker.compose.project=${project_name}" --filter "health=starting" --format '{{.ID}}' | wc -l | tr -d '[:space:]')"
-      if [[ "${starting_cnt}" -eq 0 ]]; then
-        info "restored stack health check (${project_name}, containers=${total_cnt}): PASS"
-        return 0
-      fi
+  "${compose[@]}" up -d
+  local container_ids=() id state failed pending
+  for (( attempt=1; attempt<=60; attempt++ )); do
+    mapfile -t container_ids < <(docker ps -aq --filter "label=com.docker.compose.project=${project_name}")
+    failed=0
+    pending=0
+    for id in "${container_ids[@]}"; do
+      state="$(docker inspect --format '{{.State.Status}}:{{.State.ExitCode}}{{if .State.Health}}:{{.State.Health.Status}}{{end}}' "${id}")"
+      case "${state}" in
+        running:0|running:0:healthy|exited:0) ;;
+        exited:*|dead:*|*:unhealthy) failed=1 ;;
+        *) pending=1 ;;
+      esac
+    done
+    [[ "${failed}" -eq 0 ]] || die "isolated restored stack contains failed or unhealthy containers"
+    if [[ "${pending}" -eq 0 && ${#container_ids[@]} -gt 0 ]]; then
+      info "restored stack health check (${project_name}, containers=${#container_ids[@]}): PASS"
+      return 0
     fi
     sleep 5
   done
-
-  warn "restored stack health check timed out or detected non-healthy containers in project ${project_name}"
-  docker ps -a --filter "label=com.docker.compose.project=${project_name}" --format 'table {{.Names}}\t{{.Status}}'
-  return 1
-}
+  die "restored stack health check timed out in project ${project_name}"
+)
 
 # ---------------------------------------------------------------------------
 # restore-check mode
@@ -1347,13 +1368,16 @@ run_restore_check() {
 # ---------------------------------------------------------------------------
 run_restore() {
   [[ -n "${RESTORE_TARGET_DIR}" ]] || die "--restore requires explicit --target-dir <DIR> (refusing to default to /data/dts-stack)"
-  local target_dir="${RESTORE_TARGET_DIR%/}"
+  local target_dir
+  target_dir="$(realpath -m -- "${RESTORE_TARGET_DIR}")"
   [[ -n "${target_dir}" && "${target_dir}" != "/" ]] || die "invalid --target-dir: ${RESTORE_TARGET_DIR}"
 
-  local norm_backup_root="${BACKUP_DIR%/}"
-  if [[ "${target_dir}" == "${norm_backup_root}" || "${target_dir}" == "${norm_backup_root}/"* ]]; then
-    die "refusing to restore into backup directory itself: ${target_dir}"
-  fi
+  local protected_dir
+  for protected_dir in "$(realpath -m -- "${BACKUP_DIR}")" "$(realpath -m -- "${ROOT_DIR}")" "$(realpath -m -- /data/dts-stack)"; do
+    if [[ "${target_dir}/" == "${protected_dir}/"* || "${protected_dir}/" == "${target_dir}/"* ]]; then
+      die "restore target overlaps an existing deployment or backup directory: ${target_dir}"
+    fi
+  done
 
   local ts_dir ts_base backup_mode
   ts_dir="$(resolve_backup_dir "${RESTORE_TS}")"
@@ -1387,9 +1411,21 @@ run_restore() {
   [[ -f "${ts_dir}/app-data.tar.gz" ]] && has_app_data=1
   [[ -s "${ts_dir}/physical/backup_manifest" ]] && has_physical=1
 
-  local ts_slug
-  ts_slug="$(printf '%s' "${ts_base}" | tr -cd '0-9')"
-  [[ -n "${ts_slug}" ]] || ts_slug="$(date +%Y%m%d%H%M%S)"
+  local data_dir="${target_dir}/services/dts-pg/data/pgdata" use_physical=0
+  if [[ "${backup_mode}" == "incremental" ]]; then
+    [[ -z "${RESTORE_DBS}" ]] || die "--dbs applies only to logical full backup restoration"
+    use_physical=1
+  elif [[ "${has_physical}" -eq 1 && -z "${RESTORE_DBS}" ]]; then
+    use_physical=1
+  fi
+  if [[ "${use_physical}" -eq 0 ]]; then
+    [[ ${#dbs[@]} -gt 0 ]] || die "backup has no complete physical copy or logical dump"
+    [[ -z "${RESTORE_DBS}" || "${START_STACK}" -eq 0 ]] || die "a selected database subset cannot start the entire application stack"
+    for db in "${dbs[@]}"; do
+      [[ "${db}" =~ ^[a-zA-Z_][a-zA-Z0-9_]*$ && "${db}" != postgres && -s "${ts_dir}/${db}.dump" ]] \
+        || die "invalid database name or missing logical dump: ${db}"
+    done
+  fi
 
   if [[ "${CONFIRM_APPLY}" -eq 0 ]]; then
     info "DRY-RUN restore plan (no files or databases modified; pass --confirm-apply to execute)"
@@ -1418,17 +1454,14 @@ run_restore() {
       info "  [step 2] extract  : app-data.tar.gz not present (skip)"
     fi
     if [[ "${backup_mode}" == "incremental" ]]; then
-      info "  [step 3] database : pg_combinebackup (${#RESOLVED_CHAIN[@]} links) -> ${target_dir}/pgdata-restored"
+      info "  [step 3] database : pg_combinebackup (${#RESOLVED_CHAIN[@]} links) -> ${data_dir}"
+    elif [[ "${use_physical}" -eq 1 ]]; then
+      info "  [step 3] database : verify physical base backup -> ${data_dir}"
     else
-      if [[ "${has_physical}" -eq 1 ]]; then
-        info "  [step 3a] pg phys : verify & stage ${ts_dir}/physical -> ${target_dir}/pgdata-restored"
-      fi
-      if [[ ${#dbs[@]} -gt 0 ]]; then
-        info "  [step 3b] pg dump : pg_restore (${dbs[*]}) into isolated <db>_restored_${ts_slug} databases"
-      fi
+      info "  [step 3] database : pg_restore (${dbs[*]}) into new isolated PostgreSQL using original database names"
     fi
     if [[ "${START_STACK}" -eq 1 ]]; then
-      info "  [step 4] compose  : validate ${target_dir}/imgversion.conf and ${target_dir}/.env, then start Compose project dts-restore-${ts_slug}"
+      info "  [step 4] compose  : start the isolated Compose project with ${data_dir}, without external networks or published ports"
     else
       info "  [step 4] compose  : skipped (pass --start-stack with --confirm-apply to start stack)"
     fi
@@ -1436,16 +1469,14 @@ run_restore() {
     return 0
   fi
 
-  if [[ "${target_dir}" == "/data/dts-stack" ]]; then
-    warn "applying restore explicitly targeting /data/dts-stack (--confirm-apply set)"
-  fi
-
   install -d -m 700 "${target_dir}"
+  [[ ! -L "${target_dir}/.env" && ( ! -e "${target_dir}/.env" || -f "${target_dir}/.env" ) ]] \
+    && [[ -z "$(find "${target_dir}" -mindepth 1 -maxdepth 1 ! -name .env -print -quit)" ]] \
+    || die "restore requires an empty target directory (a regular .env file may already exist)"
   info "applying restore from ${ts_dir} (mode=${backup_mode}) into ${target_dir}"
 
   if [[ "${has_app_config}" -eq 1 ]]; then
     verify_and_extract_tar_archive "${ts_dir}/app-config.tar.gz" "${target_dir}"
-    [[ -f "${target_dir}/.env" ]] && chmod 600 "${target_dir}/.env"
     info "extracted app-config.tar.gz -> ${target_dir}"
   fi
   if [[ "${has_env_backup}" -eq 1 ]]; then
@@ -1468,49 +1499,25 @@ run_restore() {
     info "extracted app-data.tar.gz -> ${target_dir}"
   fi
 
-  if [[ "${backup_mode}" == "incremental" ]]; then
-    combine_incremental_chain_to_dir "${target_dir}/pgdata-restored" \
-      || die "failed to reconstruct PG incremental chain into ${target_dir}/pgdata-restored"
+  local postgres_image
+  [[ -s "${target_dir}/imgversion.conf" ]] || die "backup lacks restored imgversion.conf"
+  postgres_image="$(sed -n 's/^IMAGE_POSTGRES=//p' "${target_dir}/imgversion.conf")"
+  [[ -n "${postgres_image}" ]] || die "restored imgversion.conf lacks IMAGE_POSTGRES"
+  if [[ "${use_physical}" -eq 1 ]]; then
+    [[ ! -e "${data_dir}" ]] || die "restore data path already exists: ${data_dir}"
+    if [[ "${backup_mode}" == "incremental" ]]; then
+      combine_incremental_chain_to_dir "${data_dir}" "${postgres_image}" || die "failed to reconstruct PG incremental chain"
+    else
+      install -d -m 700 "${data_dir}"
+      tar -C "${ts_dir}/physical" -cf - . | tar -C "${data_dir}" -xf -
+    fi
+    verify_restore_data_directory "${data_dir}" "${postgres_image}" || die "restored PostgreSQL data directory verification failed"
+    info "verified physical PostgreSQL data -> ${data_dir}"
+    if [[ "${START_STACK}" -eq 1 ]]; then
+      start_restored_stack "${target_dir}" "${postgres_image}" "${ts_dir}"
+    fi
   else
-    if [[ "${has_physical}" -eq 1 ]]; then
-      if command -v pg_verifybackup >/dev/null 2>&1 || [[ -n "${PG_CONTAINER}" ]]; then
-        verify_physical_full_backup "${ts_dir}/physical" || die "physical backup verification failed for ${ts_dir}/physical"
-      fi
-      rm -rf -- "${target_dir}/pgdata-restored"
-      install -d -m 700 "${target_dir}/pgdata-restored"
-      tar -C "${ts_dir}/physical" -cf - . | tar -C "${target_dir}/pgdata-restored" -xf -
-      info "staged verified PG physical backup -> ${target_dir}/pgdata-restored"
-    fi
-
-    if [[ ${#dbs[@]} -gt 0 ]]; then
-      if [[ -n "${PG_CONTAINER}" ]] && docker exec -i "${PG_CONTAINER}" pg_isready -q >/dev/null 2>&1; then
-        local failures=0 isolated_db rc_out rc
-        for db in "${dbs[@]}"; do
-          [[ -f "${ts_dir}/${db}.dump" ]] || { warn "restore ${db}: dump file missing"; failures=$((failures+1)); continue; }
-          isolated_db="${db}_restored_${ts_slug}"
-          info "restoring ${db}.dump -> isolated database ${isolated_db} ..."
-          psql_admin "DROP DATABASE IF EXISTS \"${isolated_db}\""
-          psql_admin "CREATE DATABASE \"${isolated_db}\""
-          rc=0
-          rc_out="$(docker exec -i "${PG_CONTAINER}" pg_restore -U postgres --no-owner --no-privileges -d "${isolated_db}" < "${ts_dir}/${db}.dump" 2>&1)" || rc=$?
-          if [[ "${rc}" -ne 0 ]]; then
-            warn "pg_restore ${db} -> ${isolated_db} exited ${rc}: $(echo "${rc_out}" | tail -n 3 | tr '\n' ' ')"
-            failures=$(( failures + 1 ))
-          else
-            info "restored logical dump ${db} -> ${isolated_db}: PASS"
-          fi
-        done
-        [[ ${failures} -eq 0 ]] || die "logical pg_restore finished with ${failures} failure(s)"
-      elif [[ "${has_physical}" -eq 0 ]]; then
-        require_pg
-      else
-        warn "no running dts-pg container found; logical pg_restore skipped while physical pgdata-restored was staged in ${target_dir}/pgdata-restored"
-      fi
-    fi
-  fi
-
-  if [[ "${START_STACK}" -eq 1 ]]; then
-    start_restored_stack "${target_dir}" "${ts_base}" || die "restored stack startup/health check failed"
+    start_restored_stack "${target_dir}" "${postgres_image}" "${ts_dir}" "${dbs[@]}"
   fi
 
   info "restore completed into ${target_dir}: PASS"

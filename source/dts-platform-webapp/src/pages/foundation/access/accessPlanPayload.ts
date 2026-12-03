@@ -180,7 +180,7 @@ const buildApiPagination = (values: AccessPlanFormValues) => {
 	};
 };
 
-const buildApiResponsePolicy = (values: AccessPlanFormValues, paginated = false) => {
+const buildApiResponsePolicy = (values: AccessPlanFormValues) => {
 	const policy = values.apiResponsePolicy;
 	const successPath = normalizeText(policy?.successPath);
 	const successValue = normalizeText(policy?.successValue);
@@ -190,13 +190,9 @@ const buildApiResponsePolicy = (values: AccessPlanFormValues, paginated = false)
 	if (Boolean(successPath) !== Boolean(successValue) || Boolean(codePath) !== Boolean(successCode)) {
 		throw new Error("请同时填写响应字段路径和对应的成功值");
 	}
-	if (values.apiLandingWriteMode === "replace_snapshot") {
-		if (!paginated && (!successPath || !codePath || !totalPath || !normalizeText(values.apiRecordPath))) {
-			throw new Error("快照替换需要填写业务成功条件、记录路径和记录总数路径");
-		}
-		if (paginated && !normalizeText(values.apiRecordPath)) {
-			throw new Error("分页快照替换需要填写记录路径");
-		}
+	if (values.apiLandingWriteMode === "replace_snapshot"
+		&& (!successPath || !codePath || !totalPath || !normalizeText(values.apiRecordPath))) {
+		throw new Error("快照替换需要填写业务成功条件、记录路径和记录总数路径");
 	}
 	if (!successPath && !codePath && !totalPath) return undefined;
 	const expectedSuccess = successValue === "true" ? true : successValue === "false" ? false : successValue;
@@ -217,7 +213,7 @@ export const buildAccessPlanApiSourceConfig = (values: AccessPlanFormValues): Ac
 	if (replaceSnapshot && values.syncMode === "incremental") {
 		throw new Error("快照替换仅支持全量采集");
 	}
-	const responsePolicy = buildApiResponsePolicy(values, Boolean(pagination));
+	const responsePolicy = buildApiResponsePolicy(values);
 	const cursor =
 		values.syncMode === "incremental"
 			? {
@@ -277,7 +273,7 @@ export const buildManagedApiConnectionTestRequest = (
 	if (replaceSnapshot && values.syncMode === "incremental") {
 		throw new Error("快照替换仅支持全量采集");
 	}
-	const responsePolicy = buildApiResponsePolicy(values, Boolean(pagination));
+	const responsePolicy = buildApiResponsePolicy(values);
 	const rawBody = values.apiBodyTemplateJson;
 	const bodyTemplate =
 		rawMethod === "POST" && typeof rawBody === "string" && normalizeText(rawBody) ? rawBody : undefined;

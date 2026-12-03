@@ -3,6 +3,8 @@ package com.yuzhi.dts.platform.service.catalog;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.anyBoolean;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -45,6 +47,7 @@ class CatalogMetamodelServiceTest {
     private CatalogAssetRelationInstanceRepository relationInstanceRepo;
     private AuditService auditService;
     private ObjectMapper objectMapper;
+    private CatalogAssetPortalService assetPortal;
     private CatalogMetamodelService service;
 
     @BeforeEach
@@ -56,6 +59,8 @@ class CatalogMetamodelServiceTest {
         relationInstanceRepo = mock(CatalogAssetRelationInstanceRepository.class);
         auditService = mock(AuditService.class);
         objectMapper = new ObjectMapper();
+        assetPortal = mock(CatalogAssetPortalService.class);
+        when(assetPortal.canAccessMetamodelAsset(any(), anyString(), anyBoolean())).thenReturn(true);
         service = new CatalogMetamodelService(
             typeRepo,
             attributeRepo,
@@ -63,7 +68,8 @@ class CatalogMetamodelServiceTest {
             attrValueRepo,
             relationInstanceRepo,
             objectMapper,
-            auditService
+            auditService,
+            assetPortal
         );
 
         when(typeRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -311,7 +317,7 @@ class CatalogMetamodelServiceTest {
         when(attrValueRepo.findByAssetIdAndTypeCodeOrderByAttrKeyAsc(assetId, "TABLE"))
             .thenReturn(List.of(existingStale));
 
-        service.saveAssetCustomAttributes(assetId, "TABLE", Map.of("slaTier", "P0"), "alice");
+        service.saveAssetCustomAttributes(assetId, "TABLE", Map.of("slaTier", "P0"), "alice", "D01");
 
         verify(attrValueRepo).save(any(CatalogAssetCustomAttrValue.class));
         verify(attrValueRepo).delete(existingStale);
@@ -375,7 +381,8 @@ class CatalogMetamodelServiceTest {
             service.createCustomRelationInstance(
                 assetA,
                 new CatalogMetamodelService.RelationInstanceRequest("LEGACY_LINK", assetA, assetZ, null, null, null),
-                "alice"
+                "alice",
+                "D01"
             )
         )
             .isInstanceOf(ResponseStatusException.class)
@@ -387,7 +394,8 @@ class CatalogMetamodelServiceTest {
         CatalogMetamodelService.CustomRelationView createdView = service.createCustomRelationInstance(
             assetA,
             new CatalogMetamodelService.RelationInstanceRequest("FEEDS_REPORT", assetA, assetB, null, null, "{\"weight\":1}"),
-            "alice"
+            "alice",
+            "D01"
         );
         assertThat(createdView.relationCode()).isEqualTo("FEEDS_REPORT");
         assertThat(createdView.directionRelativeToAsset()).isEqualTo("OUTGOING");
@@ -415,7 +423,7 @@ class CatalogMetamodelServiceTest {
             .thenReturn(List.of(eCD));
 
         // 1. Downstream depth=2 from A -> B (hop 1), C (hop 2); excludes D (hop 3), X (upstream), Z (disabled)
-        CatalogMetamodelService.ImpactGraphResult downstream2 = service.findImpactNeighbors(assetA, 2, "DOWNSTREAM");
+        CatalogMetamodelService.ImpactGraphResult downstream2 = service.findImpactNeighbors(assetA, 2, "DOWNSTREAM", "D01");
         assertThat(downstream2.nodes())
             .extracting(CatalogMetamodelService.ImpactNode::assetId)
             .containsExactly(assetB, assetC);
@@ -427,7 +435,7 @@ class CatalogMetamodelServiceTest {
             .doesNotContain("LEGACY_LINK");
 
         // 2. Both directions depth=3 from A -> X (hop 1), B (hop 1), C (hop 1 via eCA or hop 2 via eBC), D
-        CatalogMetamodelService.ImpactGraphResult both3 = service.findImpactNeighbors(assetA, 3);
+        CatalogMetamodelService.ImpactGraphResult both3 = service.findImpactNeighbors(assetA, 3, "BOTH", "D01");
         assertThat(both3.nodes())
             .extracting(CatalogMetamodelService.ImpactNode::assetId)
             .containsExactlyInAnyOrder(assetX, assetB, assetC, assetD)
@@ -439,11 +447,26 @@ class CatalogMetamodelServiceTest {
         CatalogAssetRelationInstance ePeer = relInst("PEER_SYNC", peer1, peer2, "TABLE", "TABLE");
         when(relationInstanceRepo.findBySourceAssetIdOrTargetAssetIdOrderByCreatedAtDesc(peer1, peer1))
             .thenReturn(List.of(ePeer));
-        CatalogMetamodelService.ImpactGraphResult undirectedUpstream = service.findImpactNeighbors(peer1, 1, "UPSTREAM");
+        CatalogMetamodelService.ImpactGraphResult undirectedUpstream = service.findImpactNeighbors(peer1, 1, "UPSTREAM", "D01");
         assertThat(undirectedUpstream.nodes())
             .extracting(CatalogMetamodelService.ImpactNode::assetId)
             .containsExactly(peer2);
         assertThat(undirectedUpstream.nodes().getFirst().relationDirection()).isEqualTo("UNDIRECTED");
+
+        when(assetPortal.canAccessMetamodelAsset(assetB, "D01", false)).thenReturn(false);
+        CatalogMetamodelService.ImpactGraphResult restricted = service.findImpactNeighbors(assetA, 2, "DOWNSTREAM", "D01");
+        assertThat(restricted.nodes()).isEmpty();
+        assertThat(restricted.edges()).isEmpty();
+    }
+
+    @Test
+    void deniesDirectWritesWhenCurrentAssetIsReadOnly() {
+        UUID assetId = UUID.randomUUID();
+        when(assetPortal.canAccessMetamodelAsset(assetId, "D01", true)).thenReturn(false);
+
+        assertThatThrownBy(() -> service.saveAssetCustomAttributes(assetId, "TABLE", Map.of("slaTier", "P0"), "alice", "D01"))
+            .isInstanceOfSatisfying(ResponseStatusException.class, ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND));
+        verify(attrValueRepo, never()).save(any());
     }
 
     // -------------------------------------------------------------------------

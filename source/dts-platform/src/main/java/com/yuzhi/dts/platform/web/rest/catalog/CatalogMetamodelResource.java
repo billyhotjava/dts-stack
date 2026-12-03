@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
@@ -148,52 +149,60 @@ public class CatalogMetamodelResource {
     @GetMapping("/assets-v2/{assetId}/custom-attributes")
     public ApiResponse<CatalogMetamodelService.AssetCustomAttributesView> getAssetCustomAttributes(
         @PathVariable UUID assetId,
-        @RequestParam(required = false) String typeCode
+        @RequestParam(required = false) String typeCode,
+        @RequestHeader(value = "X-Active-Dept", required = false) String activeDept
     ) {
-        return ApiResponses.ok(metamodelService.getAssetCustomAttributes(assetId, typeCode));
+        return ApiResponses.ok(metamodelService.getAssetCustomAttributes(assetId, typeCode, activeDept));
     }
 
     @PutMapping("/assets-v2/{assetId}/custom-attributes")
     @PreAuthorize(CATALOG_MAINTAINER_EXPRESSION)
     public ApiResponse<CatalogMetamodelService.AssetCustomAttributesView> saveAssetCustomAttributes(
         @PathVariable UUID assetId,
-        @RequestBody CatalogMetamodelService.AssetCustomAttributesRequest body
+        @RequestBody CatalogMetamodelService.AssetCustomAttributesRequest body,
+        @RequestHeader(value = "X-Active-Dept", required = false) String activeDept
     ) {
         String typeCode = body != null ? body.typeCode() : null;
         Map<String, Object> values = body != null ? body.values() : Map.of();
-        return ApiResponses.ok(metamodelService.saveAssetCustomAttributes(assetId, typeCode, values, currentUser()));
+        return ApiResponses.ok(metamodelService.saveAssetCustomAttributes(assetId, typeCode, values, currentUser(), activeDept));
     }
 
     @GetMapping("/assets-v2/{assetId}/custom-relations")
-    public ApiResponse<List<CatalogMetamodelService.CustomRelationView>> listAssetCustomRelations(@PathVariable UUID assetId) {
-        return ApiResponses.ok(metamodelService.listCustomRelationsForAsset(assetId));
+    public ApiResponse<List<CatalogMetamodelService.CustomRelationView>> listAssetCustomRelations(
+        @PathVariable UUID assetId,
+        @RequestHeader(value = "X-Active-Dept", required = false) String activeDept
+    ) {
+        return ApiResponses.ok(metamodelService.listCustomRelationsForAsset(assetId, activeDept));
     }
 
     @GetMapping("/assets-v2/{assetId}/custom-relations/impact")
     public ApiResponse<CatalogMetamodelService.ImpactGraphResult> getAssetCustomRelationImpact(
         @PathVariable UUID assetId,
         @RequestParam(defaultValue = "3") int depth,
-        @RequestParam(defaultValue = "BOTH") String direction
+        @RequestParam(defaultValue = "BOTH") String direction,
+        @RequestHeader(value = "X-Active-Dept", required = false) String activeDept
     ) {
-        return ApiResponses.ok(metamodelService.findImpactNeighbors(assetId, depth, direction));
+        return ApiResponses.ok(metamodelService.findImpactNeighbors(assetId, depth, direction, activeDept));
     }
 
     @PostMapping("/assets-v2/{assetId}/custom-relations")
     @PreAuthorize(CATALOG_MAINTAINER_EXPRESSION)
     public ApiResponse<CatalogMetamodelService.CustomRelationView> createAssetCustomRelation(
         @PathVariable UUID assetId,
-        @RequestBody CatalogMetamodelService.RelationInstanceRequest body
+        @RequestBody CatalogMetamodelService.RelationInstanceRequest body,
+        @RequestHeader(value = "X-Active-Dept", required = false) String activeDept
     ) {
-        return ApiResponses.ok(metamodelService.createCustomRelationInstance(assetId, body, currentUser()));
+        return ApiResponses.ok(metamodelService.createCustomRelationInstance(assetId, body, currentUser(), activeDept));
     }
 
     @DeleteMapping("/assets-v2/{assetId}/custom-relations/{instanceId}")
     @PreAuthorize(CATALOG_MAINTAINER_EXPRESSION)
     public ApiResponse<Boolean> deleteAssetCustomRelation(
         @PathVariable UUID assetId,
-        @PathVariable UUID instanceId
+        @PathVariable UUID instanceId,
+        @RequestHeader(value = "X-Active-Dept", required = false) String activeDept
     ) {
-        metamodelService.deleteCustomRelationInstance(assetId, instanceId, currentUser());
+        metamodelService.deleteCustomRelationInstance(assetId, instanceId, currentUser(), activeDept);
         return ApiResponses.ok(Boolean.TRUE);
     }
 

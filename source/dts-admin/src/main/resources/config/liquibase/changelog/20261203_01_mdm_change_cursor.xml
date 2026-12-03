@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+
+    <changeSet id="20261203-01-admin-mdm-change-cursor" author="dts">
+        <createTable tableName="admin_mdm_change_cursor">
+            <column name="id" type="INTEGER">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="last_seq" type="BIGINT">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <insert tableName="admin_mdm_change_cursor">
+            <column name="id" valueNumeric="1"/>
+            <column name="last_seq" valueNumeric="0"/>
+        </insert>
+    </changeSet>
+</databaseChangeLog>

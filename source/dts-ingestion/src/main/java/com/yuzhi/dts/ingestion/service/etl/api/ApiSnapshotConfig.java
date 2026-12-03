@@ -42,15 +42,11 @@ public record ApiSnapshotConfig(String resourceId, boolean allowEmpty, Map<?, ?>
             if (followsRedirects(sourceConfig.get("requestPolicy")) || followsRedirects(resource.get("requestPolicy"))) {
                 throw new IllegalArgumentException("API 快照替换不允许跟随重定向");
             }
-            if (!paginated) {
-                if (!(resource.get("responsePolicy") instanceof Map<?, ?> policy)
-                    || !hasText(policy.get("successPath")) || policy.get("successValue") == null
-                    || !hasText(policy.get("codePath")) || policy.get("successCode") == null
-                    || !hasText(policy.get("totalPath")) || !hasText(resource.get("recordPath"))) {
-                    throw new IllegalArgumentException("API 快照替换必须配置业务成功条件、记录路径和总条数路径");
-                }
-            } else if (!hasText(resource.get("recordPath"))) {
-                throw new IllegalArgumentException("API 分页快照替换必须配置记录路径");
+            if (!(resource.get("responsePolicy") instanceof Map<?, ?> policy)
+                || !hasText(policy.get("successPath")) || policy.get("successValue") == null
+                || !hasText(policy.get("codePath")) || policy.get("successCode") == null
+                || !hasText(policy.get("totalPath")) || !hasText(resource.get("recordPath"))) {
+                throw new IllegalArgumentException("API 快照替换必须配置业务成功条件、记录路径和总条数路径");
             }
             Object id = resource.get("resourceId");
             if (!hasText(id)) {

@@ -14,8 +14,6 @@ import com.yuzhi.dts.ingestion.service.etl.IngestionSourceResolver;
 import com.yuzhi.dts.ingestion.service.etl.JdbcMetadataService;
 import com.yuzhi.dts.ingestion.service.etl.ManagedOdsTableWriter;
 import com.yuzhi.dts.ingestion.service.etl.mq.KafkaIngestionService;
-import java.lang.reflect.InvocationTargetException;
-import java.lang.reflect.Proxy;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.Statement;
@@ -28,10 +26,11 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
-import java.util.concurrent.CopyOnWriteArrayList;
+import java.util.concurrent.Callable;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
+import org.testcontainers.containers.PostgreSQLContainer;
 
 class RealtimeIngestionRunnerTest {
 
@@ -323,73 +322,61 @@ class RealtimeIngestionRunnerTest {
     }
 
     @Test
-    void keylessPostgresDrainsSameWatermarkExceedingMaxBatchSizeWithRestartRecovery() throws Exception {
-        String h2Url = "jdbc:h2:mem:rt_pg_keyless_" + UUID.randomUUID() + ";MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1";
-        try (Connection conn = DriverManager.getConnection(h2Url, "sa", "");
-             Statement st = conn.createStatement()) {
-            st.execute("CREATE TABLE metric_logs (event_ts TIMESTAMP NOT NULL, metric_name VARCHAR(64), metric_val INT)");
-            // 8 rows share exact same watermark T1 (> maxBatchSize=3)
-            for (int i = 1; i <= 8; i++) {
-                String name = String.format(Locale.ROOT, "row_%02d", i);
-                st.execute("INSERT INTO metric_logs VALUES (TIMESTAMP '2026-10-01 12:00:00', '" + name + "', " + i + ")");
+    void keylessPostgresDrainsOneSnapshotAndRetriesPreviouslyWrittenChunks() throws Exception {
+        try (var postgres = new PostgreSQLContainer<>("postgres:17.6")) {
+            postgres.start();
+            try (Connection conn = DriverManager.getConnection(postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword());
+                Statement st = conn.createStatement()) {
+                st.execute("CREATE TABLE metric_logs (event_ts TIMESTAMP NOT NULL, metric_name VARCHAR(64), metric_val INT)");
+                List<String> firstWatermark = new ArrayList<>();
+                for (int i = 1; i <= 8; i++) {
+                    String name = String.format(Locale.ROOT, "row_%02d", i);
+                    firstWatermark.add(name);
+                    st.execute("INSERT INTO metric_logs VALUES (TIMESTAMP '2026-10-01 12:00:00', '" + name + "', " + i + ")");
+                }
+                st.execute("INSERT INTO metric_logs VALUES (TIMESTAMP '2026-10-01 12:01:00', 'row_09', 9)");
+                st.execute("INSERT INTO metric_logs VALUES (TIMESTAMP '2026-10-01 12:01:00', 'row_10', 10)");
+
+                InMemoryOdsWriter ods = new InMemoryOdsWriter();
+                String target = "ods.metric_logs_pg";
+                TestHarness harness = createHarness(
+                    postgres.getJdbcUrl(), postgres.getUsername(), postgres.getPassword(), ods,
+                    Map.of("sourceTable", "metric_logs", "incrementalColumn", "event_ts", "targetTable", target, "batchSize", 2),
+                    3
+                );
+                ods.afterNextWrite = () -> {
+                    ods.failNextWrites.set(1);
+                    return null;
+                };
+                harness.runner.triggerOnce(101L);
+                assertThat(ods.tableRows(target)).hasSize(3);
+                assertThat(harness.state.get().getCheckpointValue()).isNull();
+                assertThat(harness.state.get().getLastError()).contains("simulated_ods_disconnect");
+
+                ods.afterNextWrite = () -> {
+                    List<Object> written = ods.columnValues(target, "metric_name");
+                    String unread = firstWatermark.stream().filter(name -> !written.contains(name)).findFirst().orElseThrow();
+                    try (var delete = conn.prepareStatement("DELETE FROM metric_logs WHERE metric_name = ?")) {
+                        delete.setString(1, unread);
+                        assertThat(delete.executeUpdate()).isEqualTo(1);
+                    }
+                    return null;
+                };
+                RealtimeIngestionRunner restarted = harness.rebuildRunner();
+                restarted.triggerOnce(101L);
+                assertThat(ods.columnValues(target, "metric_name")).containsExactlyInAnyOrderElementsOf(firstWatermark);
+                String checkpoint = harness.state.get().getCheckpointValue();
+                assertThat(checkpoint).isNotBlank();
+                assertThat(harness.state.get().getLastError()).isNull();
+
+                restarted.triggerOnce(101L);
+                assertThat(ods.columnValues(target, "metric_name")).contains("row_09", "row_10").hasSize(10);
+                assertThat(harness.state.get().getCheckpointValue()).isNotEqualTo(checkpoint);
+                long processedBefore = harness.state.get().getProcessedRows();
+                restarted.triggerOnce(101L);
+                assertThat(ods.tableRows(target)).hasSize(10);
+                assertThat(harness.state.get().getProcessedRows()).isEqualTo(processedBefore);
             }
-            // 2 rows at later watermark T2
-            st.execute("INSERT INTO metric_logs VALUES (TIMESTAMP '2026-10-01 12:01:00', 'row_09', 9)");
-            st.execute("INSERT INTO metric_logs VALUES (TIMESTAMP '2026-10-01 12:01:00', 'row_10', 10)");
-
-            List<String> capturedSql = new CopyOnWriteArrayList<>();
-            InMemoryOdsWriter ods = new InMemoryOdsWriter();
-            TestHarness harness = createPostgresProxyHarness(h2Url, capturedSql, ods, Map.of(
-                "sourceTable", "metric_logs",
-                "incrementalColumn", "event_ts",
-                "targetTable", "ods.metric_logs_pg",
-                "batchSize", 2
-            ), 3);
-
-            // Poll 1: drains row_01..row_03 at T1 with deterministic (event_ts, ctid) pagination
-            harness.runner.triggerOnce(101L);
-            assertThat(ods.columnValues("ods.metric_logs_pg", "metric_name"))
-                .containsExactly("row_01", "row_02", "row_03");
-            assertThat(harness.state.get().getConfigJson().path(RealtimeIngestionRunner.CONFIG_SAME_WATERMARK_OFFSET_KEY).asLong())
-                .isEqualTo(3L);
-            assertThat(capturedSql)
-                .anySatisfy(sql -> assertThat(sql).contains("ORDER BY \"event_ts\" ASC, ctid ASC LIMIT ? OFFSET ?"));
-            String cpT1 = harness.state.get().getCheckpointValue();
-
-            // Simulate ODS disconnect on Poll 2 -> offset and checkpoint MUST NOT advance
-            ods.failNextWrites.set(1);
-            harness.runner.triggerOnce(101L);
-            assertThat(harness.state.get().getCheckpointValue()).isEqualTo(cpT1);
-            assertThat(harness.state.get().getConfigJson().path(RealtimeIngestionRunner.CONFIG_SAME_WATERMARK_OFFSET_KEY).asLong())
-                .isEqualTo(3L);
-            assertThat(ods.tableRows("ods.metric_logs_pg")).hasSize(3);
-
-            // Simulate service restart and finish draining T1 -> T2
-            RealtimeIngestionRunner restarted = harness.rebuildRunner();
-            restarted.triggerOnce(101L); // row_04..row_06 -> offset=6
-            assertThat(ods.tableRows("ods.metric_logs_pg")).hasSize(6);
-            assertThat(harness.state.get().getConfigJson().path(RealtimeIngestionRunner.CONFIG_SAME_WATERMARK_OFFSET_KEY).asLong())
-                .isEqualTo(6L);
-
-            restarted.triggerOnce(101L); // row_07, row_08 (T1) + row_09 (T2) -> checkpoint advances to T2, offset=1
-            assertThat(ods.tableRows("ods.metric_logs_pg")).hasSize(9);
-            assertThat(harness.state.get().getCheckpointValue()).isNotEqualTo(cpT1);
-            assertThat(harness.state.get().getConfigJson().path(RealtimeIngestionRunner.CONFIG_SAME_WATERMARK_OFFSET_KEY).asLong())
-                .isEqualTo(1L);
-
-            restarted.triggerOnce(101L); // row_10 (T2) -> drain complete, offset reset/cleared
-            assertThat(ods.tableRows("ods.metric_logs_pg")).hasSize(10);
-            assertThat(ods.columnValues("ods.metric_logs_pg", "metric_name"))
-                .containsExactly("row_01", "row_02", "row_03", "row_04", "row_05", "row_06", "row_07", "row_08", "row_09", "row_10");
-            assertThat(harness.state.get().getConfigJson().has(RealtimeIngestionRunner.CONFIG_SAME_WATERMARK_OFFSET_KEY)).isFalse();
-            assertThat(harness.state.get().getStatus()).isEqualTo(RealtimeIngestionRunner.STATUS_RUNNING);
-            assertThat(harness.state.get().getLastError()).isNull();
-
-            // Steady-state re-poll is completely idempotent
-            long processedBefore = harness.state.get().getProcessedRows();
-            restarted.triggerOnce(101L);
-            assertThat(ods.tableRows("ods.metric_logs_pg")).hasSize(10);
-            assertThat(harness.state.get().getProcessedRows()).isEqualTo(processedBefore);
         }
     }
 
@@ -453,49 +440,11 @@ class RealtimeIngestionRunnerTest {
 
     private TestHarness createHarness(String dbUrl, InMemoryOdsWriter ods, Map<String, Object> config, int maxBatchSize)
         throws Exception {
-        IngestionRealtimeStateRepository stateRepo = mock(IngestionRealtimeStateRepository.class);
-        IngestionTaskRepository taskRepo = mock(IngestionTaskRepository.class);
-        KafkaIngestionService kafka = mock(KafkaIngestionService.class);
-        IngestionSourceResolver resolver = mock(IngestionSourceResolver.class);
-        JdbcMetadataService metadata = mock(JdbcMetadataService.class);
-
-        Map<String, Object> fullConfig = new LinkedHashMap<>(config);
-        fullConfig.put("sourceJdbcUrl", dbUrl);
-        fullConfig.put("sourceUsername", "sa");
-        fullConfig.put("sourcePassword", "");
-
-        IngestionRealtimeState initial = new IngestionRealtimeState();
-        initial.setId(1L);
-        initial.setTaskId(101L);
-        initial.setMode(RealtimeIngestionRunner.MODE_DB_MICRO_BATCH);
-        initial.setStatus(RealtimeIngestionRunner.STATUS_RUNNING);
-        initial.setIntervalSeconds(5);
-        initial.setProcessedRows(0L);
-        initial.setConfigJson(objectMapper.valueToTree(fullConfig));
-
-        AtomicReference<IngestionRealtimeState> store = new AtomicReference<>(initial);
-        when(stateRepo.findByTaskId(101L)).thenAnswer(inv -> Optional.of(cloneState(store.get())));
-        when(stateRepo.save(any())).thenAnswer(inv -> {
-            IngestionRealtimeState saved = cloneState(inv.getArgument(0));
-            store.set(saved);
-            return cloneState(saved);
-        });
-        when(taskRepo.findById(anyLong())).thenReturn(Optional.empty());
-        when(metadata.openConnection(any())).thenAnswer(inv -> DriverManager.getConnection(dbUrl, "sa", ""));
-        when(metadata.getTableColumns(any(), any())).thenReturn(List.of());
-
-        RealtimeIngestionRunner runner = new RealtimeIngestionRunner(
-            stateRepo, taskRepo, kafka, resolver, metadata, ods, objectMapper, maxBatchSize
-        );
-        return new TestHarness(runner, store, stateRepo, taskRepo, kafka, resolver, metadata, ods, maxBatchSize);
+        return createHarness(dbUrl, "sa", "", ods, config, maxBatchSize);
     }
 
-    private TestHarness createPostgresProxyHarness(
-        String backingH2Url,
-        List<String> capturedSql,
-        InMemoryOdsWriter ods,
-        Map<String, Object> config,
-        int maxBatchSize
+    private TestHarness createHarness(
+        String dbUrl, String username, String password, InMemoryOdsWriter ods, Map<String, Object> config, int maxBatchSize
     ) throws Exception {
         IngestionRealtimeStateRepository stateRepo = mock(IngestionRealtimeStateRepository.class);
         IngestionTaskRepository taskRepo = mock(IngestionTaskRepository.class);
@@ -504,9 +453,9 @@ class RealtimeIngestionRunnerTest {
         JdbcMetadataService metadata = mock(JdbcMetadataService.class);
 
         Map<String, Object> fullConfig = new LinkedHashMap<>(config);
-        fullConfig.put("sourceJdbcUrl", "jdbc:postgresql://localhost:5432/testdb");
-        fullConfig.put("sourceUsername", "postgres");
-        fullConfig.put("sourcePassword", "");
+        fullConfig.put("sourceJdbcUrl", dbUrl);
+        fullConfig.put("sourceUsername", username);
+        fullConfig.put("sourcePassword", password);
 
         IngestionRealtimeState initial = new IngestionRealtimeState();
         initial.setId(1L);
@@ -525,36 +474,13 @@ class RealtimeIngestionRunnerTest {
             return cloneState(saved);
         });
         when(taskRepo.findById(anyLong())).thenReturn(Optional.empty());
-        when(metadata.openConnection(any())).thenAnswer(inv ->
-            wrapPostgresCtidProxy(DriverManager.getConnection(backingH2Url, "sa", ""), capturedSql)
-        );
+        when(metadata.openConnection(any())).thenAnswer(inv -> DriverManager.getConnection(dbUrl, username, password));
         when(metadata.getTableColumns(any(), any())).thenReturn(List.of());
 
         RealtimeIngestionRunner runner = new RealtimeIngestionRunner(
             stateRepo, taskRepo, kafka, resolver, metadata, ods, objectMapper, maxBatchSize
         );
         return new TestHarness(runner, store, stateRepo, taskRepo, kafka, resolver, metadata, ods, maxBatchSize);
-    }
-
-    private Connection wrapPostgresCtidProxy(Connection delegate, List<String> capturedSql) {
-        return (Connection) Proxy.newProxyInstance(
-            Connection.class.getClassLoader(),
-            new Class<?>[] { Connection.class },
-            (proxy, method, args) -> {
-                Object[] effectiveArgs = args;
-                if ("prepareStatement".equals(method.getName()) && args != null && args.length > 0 && args[0] instanceof String sql) {
-                    capturedSql.add(sql);
-                    effectiveArgs = args.clone();
-                    // Translate PostgreSQL system column ctid to deterministic test ordering column on H2
-                    effectiveArgs[0] = sql.replace(", ctid ASC", ", \"metric_name\" ASC");
-                }
-                try {
-                    return method.invoke(delegate, effectiveArgs);
-                } catch (InvocationTargetException ex) {
-                    throw ex.getTargetException();
-                }
-            }
-        );
     }
 
     private IngestionRealtimeState cloneState(IngestionRealtimeState src) {
@@ -620,6 +546,7 @@ class RealtimeIngestionRunnerTest {
     private static final class InMemoryOdsWriter extends ManagedOdsTableWriter {
         final Map<String, Map<String, Map<String, Object>>> tables = new ConcurrentHashMap<>();
         final AtomicInteger failNextWrites = new AtomicInteger(0);
+        Callable<Void> afterNextWrite;
         volatile List<String> lastConflictCols = List.of();
         volatile ConflictMode lastConflictMode = ConflictMode.NONE;
 
@@ -673,6 +600,11 @@ class RealtimeIngestionRunnerTest {
                         written++;
                     }
                 }
+            }
+            if (afterNextWrite != null) {
+                Callable<Void> callback = afterNextWrite;
+                afterNextWrite = null;
+                callback.call();
             }
             return written;
         }

@@ -145,6 +145,9 @@ public class IngestionTaskService {
 
     @Autowired
     private IngestionResourceAdmission resourceAdmission;
+
+    @Autowired
+    private com.yuzhi.dts.ingestion.service.etl.IngestionTargetResolver targetResolver;
     private long admissionAfterId;
     private long admissionThroughId;
 
@@ -787,6 +790,17 @@ public class IngestionTaskService {
         return execute(taskId, "MANUAL", null);
     }
 
+    public IngestionExecutionDTO executeCheckedBulkLoad(Long taskId, BulkLoadExpectation expectation) {
+        if (expectation == null || !StringUtils.hasText(expectation.expectedChecksum())
+            || !StringUtils.hasText(expectation.targetSchema()) || !StringUtils.hasText(expectation.targetTable())
+            || !StringUtils.hasText(expectation.loadMode())) {
+            throw new IllegalArgumentException("批量加载须提供接入任务版本、目标表和加载策略");
+        }
+        return execute(taskId, "MANUAL", null, null, false, null, null, expectation);
+    }
+
+    public record BulkLoadExpectation(String expectedChecksum, String targetSchema, String targetTable, String loadMode) {}
+
     public IngestionExecutionDTO executeWithBatchId(Long taskId, String batchId) {
         return execute(taskId, "MANUAL", null, batchId, false, null);
     }
@@ -920,6 +934,19 @@ public class IngestionTaskService {
         ExactRevisionContext exactRevision,
         RetryLineage retryLineage
     ) {
+        return execute(taskId, triggerMode, backfillWindow, requestedBatchId, apiOnly, exactRevision, retryLineage, null);
+    }
+
+    private IngestionExecutionDTO execute(
+        Long taskId,
+        String triggerMode,
+        BackfillWindow backfillWindow,
+        String requestedBatchId,
+        boolean apiOnly,
+        ExactRevisionContext exactRevision,
+        RetryLineage retryLineage,
+        BulkLoadExpectation bulkLoad
+    ) {
         log.info("Executing ingestion task ID: {}", taskId);
 
         IngestionTask canonicalTask = loadExecutableTask(taskId);
@@ -928,6 +955,15 @@ public class IngestionTaskService {
         if (autoFollowedModelTarget && exactRevision != null && accessContractService != null) {
             IngestionTaskRevision activeRev = accessContractService.requireActiveRevision(canonicalTask);
             task = accessContractService.materializeExecutionTask(canonicalTask, activeRev.getId());
+        }
+        IngestionTaskRevision checkedRevision = null;
+        if (bulkLoad != null) {
+            checkedRevision = accessContractService.requireActiveRevision(canonicalTask);
+            if (!bulkLoad.expectedChecksum().equals(checkedRevision.getEffectiveConfigChecksum())) {
+                throw new IllegalStateException("接入任务配置已变更，请重新核对并执行");
+            }
+            task = accessContractService.materializeExecutionTask(canonicalTask, checkedRevision.getId());
+            requireMatchingBulkLoad(task, bulkLoad);
         }
         if (apiOnly && !isApiSourceTask(task)) {
             throw new IllegalArgumentException("Internal API ingestion endpoint only supports API source tasks: " + taskId);
@@ -973,7 +1009,9 @@ public class IngestionTaskService {
         IngestionExecutionLineageSnapshot.apply(execution, task);
         execution.setFileSourceSnapshot(fileExecutionSources.freeze(task));
         if (accessContractService != null) {
-            if (exactRevision == null || autoFollowedModelTarget) {
+            if (checkedRevision != null) {
+                accessContractService.bindExactRevision(execution, canonicalTask, checkedRevision.getId(), bulkLoad.expectedChecksum());
+            } else if (exactRevision == null || autoFollowedModelTarget) {
                 accessContractService.bindActiveRevision(execution, canonicalTask);
             } else {
                 accessContractService.bindExactRevision(
@@ -1006,6 +1044,22 @@ public class IngestionTaskService {
 
         log.info("Execution {} for task {} submitted to background trigger phase", execution.getId(), taskId);
         return executionMapper.toDto(execution);
+    }
+
+    private void requireMatchingBulkLoad(IngestionTask task, BulkLoadExpectation expectation) {
+        var targets = targetResolver.resolveTaskTargets(task);
+        if (targets.size() != 1 || !expectation.targetSchema().equals(targets.getFirst().effectiveSchema())
+            || !expectation.targetTable().equals(targets.getFirst().tableName())) {
+            throw new IllegalStateException("批量加载目标表与接入任务准入配置不一致，当前仅支持单一装载目标");
+        }
+        String expectedSyncMode = switch (expectation.loadMode()) {
+            case "FULL" -> "full_refresh";
+            case "INCREMENTAL" -> "incremental";
+            default -> throw new IllegalStateException("批量加载暂只支持按接入任务执行全量和增量同步");
+        };
+        if (!expectedSyncMode.equals(task.getSyncMode())) {
+            throw new IllegalStateException("批量加载策略与接入任务准入配置不一致");
+        }
     }
 
     /**

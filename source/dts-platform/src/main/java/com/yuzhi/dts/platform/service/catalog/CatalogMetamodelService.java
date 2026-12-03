@@ -63,6 +63,7 @@ public class CatalogMetamodelService {
     private final CatalogAssetRelationInstanceRepository relationInstanceRepo;
     private final ObjectMapper objectMapper;
     private final AuditService auditService;
+    private final CatalogAssetPortalService assetPortal;
 
     public CatalogMetamodelService(
         CatalogMetamodelTypeRepository typeRepo,
@@ -71,7 +72,8 @@ public class CatalogMetamodelService {
         CatalogAssetCustomAttrValueRepository attrValueRepo,
         CatalogAssetRelationInstanceRepository relationInstanceRepo,
         ObjectMapper objectMapper,
-        AuditService auditService
+        AuditService auditService,
+        CatalogAssetPortalService assetPortal
     ) {
         this.typeRepo = typeRepo;
         this.attributeRepo = attributeRepo;
@@ -80,6 +82,7 @@ public class CatalogMetamodelService {
         this.relationInstanceRepo = relationInstanceRepo;
         this.objectMapper = objectMapper;
         this.auditService = auditService;
+        this.assetPortal = assetPortal;
     }
 
     public record TypeRequest(
@@ -634,7 +637,12 @@ public class CatalogMetamodelService {
     }
 
     @Transactional(readOnly = true)
-    public AssetCustomAttributesView getAssetCustomAttributes(UUID assetId, String typeCode) {
+    public AssetCustomAttributesView getAssetCustomAttributes(UUID assetId, String typeCode, String activeDept) {
+        requireAssetAccess(assetId, activeDept, false);
+        return readAssetCustomAttributes(assetId, typeCode);
+    }
+
+    private AssetCustomAttributesView readAssetCustomAttributes(UUID assetId, String typeCode) {
         if (assetId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "资产 ID 不能为空");
         }
@@ -662,6 +670,18 @@ public class CatalogMetamodelService {
     }
 
     public AssetCustomAttributesView saveAssetCustomAttributes(
+        UUID assetId,
+        String typeCode,
+        Map<String, Object> attrs,
+        String actor,
+        String activeDept
+    ) {
+        requireAssetAccess(assetId, activeDept, true);
+        return saveAssetCustomAttributes(assetId, typeCode, attrs, actor);
+    }
+
+    // The staging approval service has already authorized the approved projection.
+    AssetCustomAttributesView saveAssetCustomAttributes(
         UUID assetId,
         String typeCode,
         Map<String, Object> attrs,
@@ -708,7 +728,7 @@ public class CatalogMetamodelService {
             assetId.toString(),
             Map.of("summary", "保存资产自定义元模型属性", "assetId", assetId.toString(), "typeCode", normalizedTypeCode, "count", validated.size())
         );
-        return getAssetCustomAttributes(assetId, normalizedTypeCode);
+        return readAssetCustomAttributes(assetId, normalizedTypeCode);
     }
 
     // -------------------------------------------------------------------------
@@ -716,17 +736,21 @@ public class CatalogMetamodelService {
     // -------------------------------------------------------------------------
 
     @Transactional(readOnly = true)
-    public List<CustomRelationView> listCustomRelationsForAsset(UUID assetId) {
-        if (assetId == null) {
-            return List.of();
-        }
+    public List<CustomRelationView> listCustomRelationsForAsset(UUID assetId, String activeDept) {
+        requireAssetAccess(assetId, activeDept, false);
         List<CatalogAssetRelationInstance> instances = relationInstanceRepo.findBySourceAssetIdOrTargetAssetIdOrderByCreatedAtDesc(assetId, assetId);
         if (instances.isEmpty()) {
             return List.of();
         }
         Map<String, CatalogMetamodelRelation> relationByCode = loadRelationMap();
         List<CustomRelationView> views = new ArrayList<>(instances.size());
+        Map<UUID, Boolean> visible = new HashMap<>();
+        visible.put(assetId, true);
         for (CatalogAssetRelationInstance inst : instances) {
+            UUID neighbor = assetId.equals(inst.getSourceAssetId()) ? inst.getTargetAssetId() : inst.getSourceAssetId();
+            if (neighbor == null || !visible.computeIfAbsent(neighbor, id -> assetPortal.canAccessMetamodelAsset(id, activeDept, false))) {
+                continue;
+            }
             CatalogMetamodelRelation rel = relationByCode.get(inst.getRelationCode());
             if (rel != null && !rel.isEnabled()) {
                 continue;
@@ -736,7 +760,7 @@ public class CatalogMetamodelService {
         return views;
     }
 
-    public CustomRelationView createCustomRelationInstance(UUID assetId, RelationInstanceRequest req, String actor) {
+    public CustomRelationView createCustomRelationInstance(UUID assetId, RelationInstanceRequest req, String actor, String activeDept) {
         if (assetId == null || req == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "资产 ID 和关系参数不能为空");
         }
@@ -759,6 +783,8 @@ public class CatalogMetamodelService {
         if (!assetId.equals(sourceId) && !assetId.equals(targetId)) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "关系实例必须包含当前资产");
         }
+        requireAssetAccess(sourceId, activeDept, true);
+        requireAssetAccess(targetId, activeDept, true);
 
         String sourceType = normalizeOptionalCode(req.sourceTypeCode());
         if (sourceType == null) {
@@ -818,16 +844,19 @@ public class CatalogMetamodelService {
         return toRelationView(saved, relation, assetId);
     }
 
-    public void deleteCustomRelationInstance(UUID assetId, UUID instanceId, String actor) {
+    public void deleteCustomRelationInstance(UUID assetId, UUID instanceId, String actor, String activeDept) {
         if (assetId == null || instanceId == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "资产 ID 与关系实例 ID 不能为空");
         }
+        requireAssetAccess(assetId, activeDept, true);
         CatalogAssetRelationInstance existing = relationInstanceRepo
             .findById(instanceId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "资产关系实例不存在"));
         if (!assetId.equals(existing.getSourceAssetId()) && !assetId.equals(existing.getTargetAssetId())) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "该关系实例不属于当前资产");
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "资产关系实例不存在");
         }
+        UUID neighbor = assetId.equals(existing.getSourceAssetId()) ? existing.getTargetAssetId() : existing.getSourceAssetId();
+        requireAssetAccess(neighbor, activeDept, true);
         relationInstanceRepo.delete(existing);
         audit(
             "CATALOG_METAMODEL_RELATION_INSTANCE_DELETE",
@@ -836,16 +865,15 @@ public class CatalogMetamodelService {
         );
     }
 
-    @Transactional(readOnly = true)
-    public ImpactGraphResult findImpactNeighbors(UUID assetId, int maxDepth) {
-        return findImpactNeighbors(assetId, maxDepth, "BOTH");
+    private void requireAssetAccess(UUID assetId, String activeDept, boolean edit) {
+        if (assetId == null || !assetPortal.canAccessMetamodelAsset(assetId, activeDept, edit)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "资产不存在或无权访问");
+        }
     }
 
     @Transactional(readOnly = true)
-    public ImpactGraphResult findImpactNeighbors(UUID assetId, int maxDepth, String direction) {
-        if (assetId == null) {
-            return new ImpactGraphResult(null, 0, "BOTH", List.of(), List.of());
-        }
+    public ImpactGraphResult findImpactNeighbors(UUID assetId, int maxDepth, String direction, String activeDept) {
+        requireAssetAccess(assetId, activeDept, false);
         int safeDepth = Math.max(1, Math.min(maxDepth, MAX_IMPACT_DEPTH));
         String dir = StringUtils.hasText(direction) ? direction.trim().toUpperCase(Locale.ROOT) : "BOTH";
         if (!"UPSTREAM".equals(dir) && !"DOWNSTREAM".equals(dir) && !"BOTH".equals(dir)) {
@@ -858,6 +886,8 @@ public class CatalogMetamodelService {
 
         Set<UUID> visited = new LinkedHashSet<>();
         visited.add(assetId);
+        Map<UUID, Boolean> visible = new HashMap<>();
+        visible.put(assetId, true);
         Set<UUID> seenEdges = new LinkedHashSet<>();
         List<ImpactNode> nodes = new ArrayList<>();
         List<ImpactEdge> edges = new ArrayList<>();
@@ -904,7 +934,7 @@ public class CatalogMetamodelService {
                         }
                     }
 
-                    if (neighbor == null) {
+                    if (neighbor == null || !visible.computeIfAbsent(neighbor, id -> assetPortal.canAccessMetamodelAsset(id, activeDept, false))) {
                         continue;
                     }
 

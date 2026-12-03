@@ -1,9 +1,14 @@
 package com.yuzhi.dts.platform.service.modeling;
 
+import com.yuzhi.dts.platform.security.AuthoritiesConstants;
+import com.yuzhi.dts.platform.security.SecurityUtils;
 import com.yuzhi.dts.platform.service.development.ScriptStudioService;
 import com.yuzhi.dts.platform.service.development.dto.ScriptRunRequest;
 import com.yuzhi.dts.platform.service.development.dto.ScriptRunResponse;
-import com.yuzhi.dts.platform.service.governance.PgStatementExecutor;
+import com.yuzhi.dts.platform.service.ingestion.IngestionAccessDecisionService;
+import com.yuzhi.dts.platform.service.ingestion.IngestionServiceClient;
+import com.yuzhi.dts.platform.service.security.CatalogBoundReadService;
+import com.yuzhi.dts.platform.web.rest.ApiResponse;
 import java.security.Principal;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -14,6 +19,7 @@ import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
+import org.springframework.web.server.ResponseStatusException;
 
 /**
  * State-Pull orchestration compiler and executor for multi-stage / multi-target transform pipelines.
@@ -25,16 +31,22 @@ public class ModelTransformPipelineOrchestrationService {
     private static final int DEFAULT_MAX_PREVIEW_ROWS = 50;
     private static final int MAX_PREVIEW_ROWS_CAP = 100;
 
-    @Autowired(required = false)
-    private PgStatementExecutor pgStatementExecutor;
+    @Autowired
+    private CatalogBoundReadService catalogRead;
 
     @Autowired(required = false)
     private ScriptStudioService scriptStudioService;
 
+    @Autowired
+    private IngestionAccessDecisionService ingestionAccess;
+
+    @Autowired
+    private IngestionServiceClient ingestionClient;
+
     public ModelTransformPipelineOrchestrationService() {}
 
-    public void setPgStatementExecutor(PgStatementExecutor pgStatementExecutor) {
-        this.pgStatementExecutor = pgStatementExecutor;
+    public void setCatalogRead(CatalogBoundReadService catalogRead) {
+        this.catalogRead = catalogRead;
     }
 
     public void setScriptStudioService(ScriptStudioService scriptStudioService) {
@@ -59,7 +71,9 @@ public class ModelTransformPipelineOrchestrationService {
         String targetTable,
         String loadMode,
         String qualifiedTarget,
-        boolean targetValid
+        boolean targetValid,
+        Long runId,
+        String runStatus
     ) {}
 
     public record StageExecutionResult(
@@ -117,13 +131,18 @@ public class ModelTransformPipelineOrchestrationService {
             boolean upstreamFailed = stage.upstreamStageIds().stream()
                 .map(stageStatuses::get)
                 .anyMatch(st -> "FAILED".equals(st) || "SKIPPED".equals(st));
-            if (upstreamFailed) {
+            boolean upstreamPending = !dryRun && !stage.upstreamStageIds().isEmpty() && (
+                stage.stageKind() != ModelTransformPipeline.StageKind.SQL_MODEL || stage.upstreamStageIds().stream()
+                    .map(stageStatuses::get)
+                    .anyMatch(st -> st == null || "DISPATCHED".equals(st) || "PLANNED".equals(st) || "BLOCKED".equals(st))
+            );
+            if (upstreamFailed || upstreamPending) {
                 StageExecutionResult skipped = new StageExecutionResult(
                     stage.stageId(),
                     stage.stageKind(),
                     stage.upstreamStageIds(),
-                    "SKIPPED",
-                    "上游阶段未成功，已跳过本阶段执行",
+                    upstreamFailed ? "SKIPPED" : "BLOCKED",
+                    upstreamFailed ? "上游阶段执行失败，已跳过本阶段" : "上游阶段未产出可用结果，本阶段暂未执行",
                     stage.sql(),
                     stage.outputFields(),
                     stage.branchKey(),
@@ -131,7 +150,7 @@ public class ModelTransformPipelineOrchestrationService {
                     List.of(),
                     null,
                     null,
-                    "UPSTREAM_STAGE_FAILED"
+                    upstreamFailed ? "UPSTREAM_STAGE_FAILED" : null
                 );
                 results.add(skipped);
                 stageStatuses.put(stage.stageId(), skipped.status());
@@ -139,7 +158,7 @@ public class ModelTransformPipelineOrchestrationService {
             }
 
             StageExecutionResult stageResult = switch (stage.stageKind()) {
-                case SQL_MODEL -> executeSqlStage(stage, dryRun, resolvedMaxRows);
+                case SQL_MODEL -> executeSqlStage(stage, dryRun, resolvedMaxRows, activeDeptHeader);
                 case SCRIPT_REF -> executeScriptStage(stage, dryRun, activeDeptHeader, principal);
                 case BULK_LOAD_REF -> executeBulkLoadStage(stage, dryRun);
             };
@@ -154,7 +173,8 @@ public class ModelTransformPipelineOrchestrationService {
     private StageExecutionResult executeSqlStage(
         ModelTransformPipeline.OrchestrationStage stage,
         boolean dryRun,
-        int maxPreviewRows
+        int maxPreviewRows,
+        String activeDeptHeader
     ) {
         String sql = stage.sql() == null ? "" : stage.sql().strip();
         if (dryRun) {
@@ -191,7 +211,7 @@ public class ModelTransformPipelineOrchestrationService {
                 null
             );
         }
-        if (pgStatementExecutor == null) {
+        if (catalogRead == null) {
             return new StageExecutionResult(
                 stage.stageId(),
                 stage.stageKind(),
@@ -209,14 +229,12 @@ public class ModelTransformPipelineOrchestrationService {
             );
         }
         try {
-            String wrapped = "SELECT * FROM (" + sql + ") _dts_orch_stage";
-            List<Map<String, Object>> rows = pgStatementExecutor.executeQualityCheck(wrapped, maxPreviewRows);
-            List<Map<String, Object>> safeRows = rows == null ? List.of() : rows;
+            List<Map<String, Object>> safeRows = catalogRead.execute(sql, null, activeDeptHeader, maxPreviewRows).rows();
             return new StageExecutionResult(
                 stage.stageId(),
                 stage.stageKind(),
                 stage.upstreamStageIds(),
-                "SUCCESS",
+                "PREVIEWED",
                 "SQL 阶段受控只读执行完成，返回 " + safeRows.size() + " 行预览",
                 sql,
                 stage.outputFields(),
@@ -424,21 +442,54 @@ public class ModelTransformPipelineOrchestrationService {
                 "BULK_LOAD_REFERENCE_MISSING"
             );
         }
-        String qualifiedTarget = ref.targetSchema() + "." + ref.targetTable();
-        BulkLoadStagePlan plan = new BulkLoadStagePlan(
-            ref.ingestionTaskId(),
-            ref.targetSchema(),
-            ref.targetTable(),
-            ref.loadMode(),
-            qualifiedTarget,
-            true
-        );
+        BulkLoadStagePlan plan = bulkLoadPlan(ref, dryRun, null, null);
+        if (dryRun) {
+            return bulkLoadResult(stage, plan, "DRY_RUN", "目标名称和加载策略格式校验通过，未提交接入任务", null);
+        }
+        if (!SecurityUtils.hasCurrentUserAnyOfAuthorities(AuthoritiesConstants.INFRA_MAINTAINERS)) {
+            return bulkLoadResult(stage, plan, "FAILED", "当前用户无权运行批量加载任务", "BULK_LOAD_ACCESS_DENIED");
+        }
+        long taskId;
+        try {
+            taskId = Long.parseLong(ref.ingestionTaskId());
+        } catch (NumberFormatException ex) {
+            return bulkLoadResult(stage, plan, "FAILED", "批量加载须绑定有效的接入任务编号", "BULK_LOAD_TASK_INVALID");
+        }
+        Map<String, Object> task;
+        try {
+            task = ingestionAccess.requireTaskAccess(taskId, true);
+        } catch (ResponseStatusException ex) {
+            return bulkLoadResult(stage, plan, "FAILED", "接入任务不可访问或不可用", "BULK_LOAD_TASK_UNAVAILABLE");
+        }
+        if (!(task.get("effectiveConfigChecksum") instanceof String checksum) || !StringUtils.hasText(checksum)) {
+            return bulkLoadResult(stage, plan, "FAILED", "接入任务没有已校验的配置版本", "BULK_LOAD_REVISION_MISSING");
+        }
+        ApiResponse<Map<String, Object>> response = ingestionClient.executeCheckedBulkLoad(taskId, Map.of(
+            "expectedChecksum", checksum, "targetSchema", ref.targetSchema(), "targetTable", ref.targetTable(), "loadMode", ref.loadMode()));
+        if (response.getStatus() < 200 || response.getStatus() >= 300 || response.getData() == null
+            || !(response.getData().get("id") instanceof Number runId)) {
+            return bulkLoadResult(stage, plan, "FAILED", "接入任务提交未确认，请核对任务版本、目标表、策略和执行记录",
+                "BULK_LOAD_SUBMISSION_NOT_CONFIRMED");
+        }
+        String runStatus = String.valueOf(response.getData().get("status"));
+        return bulkLoadResult(stage, bulkLoadPlan(ref, true, runId.longValue(), runStatus), "DISPATCHED",
+            "接入任务已提交，可在接入执行记录中查看运行结果", null);
+    }
+
+    private static BulkLoadStagePlan bulkLoadPlan(ModelTransformPipeline.BulkLoadReference ref, boolean targetValid, Long runId, String runStatus) {
+        return new BulkLoadStagePlan(ref.ingestionTaskId(), ref.targetSchema(), ref.targetTable(), ref.loadMode(),
+            ref.targetSchema() + "." + ref.targetTable(), targetValid, runId, runStatus);
+    }
+
+    private static StageExecutionResult bulkLoadResult(
+        ModelTransformPipeline.OrchestrationStage stage, BulkLoadStagePlan plan, String status, String summary, String error
+    ) {
         return new StageExecutionResult(
             stage.stageId(),
             stage.stageKind(),
             stage.upstreamStageIds(),
-            dryRun ? "DRY_RUN" : "PLANNED",
-            "批量加载阶段 State-Pull 校验通过：采集任务 " + ref.ingestionTaskId() + " 按 " + ref.loadMode() + " 策略装载至 " + qualifiedTarget,
+            status,
+            summary,
             null,
             stage.outputFields(),
             stage.branchKey(),
@@ -446,7 +497,7 @@ public class ModelTransformPipelineOrchestrationService {
             List.of(),
             null,
             plan,
-            null
+            error
         );
     }
 
@@ -465,14 +516,11 @@ public class ModelTransformPipelineOrchestrationService {
         if (dryRun) {
             return "DRY_RUN";
         }
-        long failedCount = results.stream().filter(r -> "FAILED".equals(r.status())).count();
-        long skippedCount = results.stream().filter(r -> "SKIPPED".equals(r.status())).count();
-        if (failedCount == 0 && skippedCount == 0) {
-            return "SUCCESS";
-        }
-        if (failedCount + skippedCount == results.size()) {
-            return "FAILED";
-        }
-        return "PARTIAL";
+        long failedCount = results.stream().filter(r -> "FAILED".equals(r.status()) || "SKIPPED".equals(r.status())).count();
+        if (failedCount > 0) return failedCount == results.size() ? "FAILED" : "PARTIAL";
+        if (results.stream().anyMatch(r -> "DISPATCHED".equals(r.status()))) return "DISPATCHED";
+        if (results.stream().anyMatch(r -> "PLANNED".equals(r.status()) || "BLOCKED".equals(r.status()))) return "INCOMPLETE";
+        if (results.stream().anyMatch(r -> "PREVIEWED".equals(r.status()))) return "PREVIEWED";
+        return "SUCCESS";
     }
 }

@@ -16,6 +16,8 @@ set -euo pipefail
 
 SCENARIO="all"
 BASE_URL="${DTS_BENCH_BASE_URL:-}"
+OPENAPI_BASE_URL="${DTS_BENCH_OPENAPI_BASE_URL:-}"
+BI_BASE_URL="${DTS_BENCH_BI_BASE_URL:-}"
 TOKEN="${DTS_BENCH_TOKEN:-}"
 OPENAPI_TOKEN="${DTS_BENCH_OPENAPI_TOKEN:-}"
 BI_TOKEN="${DTS_BENCH_BI_TOKEN:-}"
@@ -46,11 +48,13 @@ OUTPUT_JSON=""
 usage() {
   cat <<'EOF'
 Usage:
-  benchmark-dts-api.sh --base-url URL [options]
+  benchmark-dts-api.sh [--base-url URL] [--openapi-base-url URL] [--bi-base-url URL] [options]
 
 Options:
   --scenario MODE          openapi | bi | mixed_core | ingestion | all (default: all)
-  --base-url URL           DTS platform/gateway base URL (e.g. https://10.0.0.10)
+  --base-url URL           Default DTS gateway URL and ingestion target
+  --openapi-base-url URL   OpenAPI gateway URL (falls back to --base-url)
+  --bi-base-url URL        BI/Analytics gateway URL (falls back to --base-url)
   --token TOKEN            Default Bearer token fallback for both OpenAPI and BI endpoints
   --openapi-token TOKEN    Bearer token for OpenAPI endpoints (/openapi/*); falls back to --token
   --bi-token TOKEN         Bearer token for BI/Analytics endpoints (/analytics/*); falls back to --token
@@ -68,6 +72,8 @@ Options:
   -h, --help               Show this help message
 
 Environment Overrides (protocol defaults enforced unless overridden):
+  DTS_BENCH_OPENAPI_BASE_URL    OpenAPI gateway URL override
+  DTS_BENCH_BI_BASE_URL         BI/Analytics gateway URL override
   DTS_BENCH_OPENAPI_TOKEN       OpenAPI app bearer token override
   DTS_BENCH_BI_TOKEN            BI/platform JWT bearer token override
   DTS_BENCH_DURATION_SEC        Steady-state duration seconds (0 = request-count mode; 300 = 5-min steady gate)
@@ -94,6 +100,14 @@ while [[ $# -gt 0 ]]; do
       ;;
     --base-url)
       BASE_URL="${2:?missing value for --base-url}"
+      shift 2
+      ;;
+    --openapi-base-url)
+      OPENAPI_BASE_URL="${2:?missing value for --openapi-base-url}"
+      shift 2
+      ;;
+    --bi-base-url)
+      BI_BASE_URL="${2:?missing value for --bi-base-url}"
       shift 2
       ;;
     --token)
@@ -172,11 +186,6 @@ case "${SCENARIO}" in
     ;;
 esac
 
-if [[ -z "${BASE_URL}" ]]; then
-  echo "ERROR: --base-url is required (or set DTS_BENCH_BASE_URL)" >&2
-  exit 2
-fi
-
 if ! [[ "${CONCURRENCY}" =~ ^[0-9]+$ && "${CONCURRENCY}" -ge 1 ]]; then
   echo "ERROR: --concurrency must be a positive integer" >&2
   exit 2
@@ -204,6 +213,8 @@ fi
 
 export DTS_BENCH_SCENARIO="${SCENARIO}"
 export DTS_BENCH_BASE_URL="${BASE_URL%/}"
+export DTS_BENCH_OPENAPI_BASE_URL="${OPENAPI_BASE_URL%/}"
+export DTS_BENCH_BI_BASE_URL="${BI_BASE_URL%/}"
 export DTS_BENCH_TOKEN="${TOKEN}"
 export DTS_BENCH_OPENAPI_TOKEN="${OPENAPI_TOKEN}"
 export DTS_BENCH_BI_TOKEN="${BI_TOKEN}"
@@ -247,6 +258,11 @@ import urllib.parse
 
 scenario_arg = os.environ["DTS_BENCH_SCENARIO"]
 base_url = os.environ["DTS_BENCH_BASE_URL"]
+base_urls = {
+    "default": base_url,
+    "openapi": os.environ["DTS_BENCH_OPENAPI_BASE_URL"] or base_url,
+    "bi": os.environ["DTS_BENCH_BI_BASE_URL"] or base_url,
+}
 token = os.environ["DTS_BENCH_TOKEN"]
 openapi_token = os.environ["DTS_BENCH_OPENAPI_TOKEN"] or token
 bi_token = os.environ["DTS_BENCH_BI_TOKEN"] or token
@@ -280,16 +296,6 @@ timeout_sec = float(os.environ["DTS_BENCH_TIMEOUT"])
 insecure_tls = os.environ["DTS_BENCH_INSECURE"] == "1"
 dry_run = os.environ["DTS_BENCH_DRY_RUN"] == "1"
 output_json = os.environ["DTS_BENCH_OUTPUT_JSON"]
-
-parsed_url = urllib.parse.urlsplit(base_url)
-if parsed_url.scheme.lower() not in ("http", "https") or not parsed_url.hostname:
-    sys.stderr.write(f"ERROR: invalid --base-url '{base_url}' (must start with http:// or https://)\n")
-    sys.exit(2)
-
-target_scheme = parsed_url.scheme.lower()
-target_host = parsed_url.hostname
-target_port = parsed_url.port or (443 if target_scheme == "https" else 80)
-base_path_prefix = parsed_url.path.rstrip("/")
 
 OPENAPI_TARGETS = [
     {"name": "data_query_json", "category": "single_table", "tokenScope": "openapi", "method": "POST", "path": f"/openapi/data/v1/{api_code}?format=json", "body": "{}"},
@@ -383,12 +389,27 @@ SCENARIOS = {
 }
 
 selected = list(SCENARIOS.keys()) if scenario_arg == "all" else [scenario_arg]
+required_scopes = {target["tokenScope"] for name in selected for target in SCENARIOS[name]["targets"]}
+targets_by_scope = {}
+for scope in sorted(required_scopes):
+    try:
+        parsed = urllib.parse.urlsplit(base_urls[scope])
+        if (parsed.scheme not in ("http", "https") or not parsed.hostname or parsed.username is not None
+                or parsed.password is not None or parsed.query or parsed.fragment):
+            raise ValueError("expected an HTTP(S) gateway URL without credentials, query or fragment")
+        port = parsed.port or (443 if parsed.scheme == "https" else 80)
+    except ValueError as exc:
+        flag = {"default": "--base-url", "openapi": "--openapi-base-url (or --base-url)", "bi": "--bi-base-url (or --base-url)"}[scope]
+        sys.exit(f"ERROR: configure {flag}: {exc}")
+    targets_by_scope[scope] = (parsed.scheme, parsed.hostname, port, parsed.path.rstrip("/"))
+active_base_urls = {scope: base_urls[scope] for scope in sorted(required_scopes)}
 
 if dry_run:
     plan = {
         "mode": "DRY_RUN",
         "generatedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
         "baseUrl": base_url,
+        "targetBaseUrls": active_base_urls,
         "executionMode": "DURATION" if duration_sec > 0 else "REQUEST_COUNT",
         "concurrency": concurrency,
         "requestsPerScenario": requests_total if duration_sec == 0 else None,
@@ -428,7 +449,8 @@ def percentile(sorted_vals, pct):
     return round(sorted_vals[idx], 2)
 
 
-def open_connection():
+def open_connection(origin):
+    target_scheme, target_host, target_port = origin
     if target_scheme == "https":
         conn = http.client.HTTPSConnection(target_host, target_port, timeout=timeout_sec, context=ssl_ctx)
     else:
@@ -450,10 +472,13 @@ def close_quietly(conn):
             pass
 
 
-def execute_request(conn_holder, target):
+def execute_request(connections, target):
+    scope = target["tokenScope"]
+    target_scheme, target_host, target_port, base_path_prefix = targets_by_scope[scope]
+    origin = (target_scheme, target_host, target_port)
     path = base_path_prefix + target["path"]
     headers = {"Accept": "application/json", "Connection": "keep-alive"}
-    tok = resolve_token(target.get("tokenScope", "default"))
+    tok = resolve_token(scope)
     if tok:
         headers["Authorization"] = f"Bearer {tok}"
     data = None
@@ -463,31 +488,29 @@ def execute_request(conn_holder, target):
 
     t0 = time.perf_counter()
     for attempt in range(2):
-        reused = conn_holder[0] is not None
-        conn = None
+        conn = connections.get(origin)
+        reused = conn is not None
         try:
-            conn = conn_holder[0] if reused else open_connection()
-            conn_holder[0] = conn
+            if not reused:
+                conn = open_connection(origin)
+                connections[origin] = conn
             conn.request(target["method"], path, body=data, headers=headers)
             resp = conn.getresponse()
             resp.read()
             elapsed_ms = (time.perf_counter() - t0) * 1000.0
             status = resp.status
             if (resp.getheader("Connection") or "").lower() == "close":
-                close_quietly(conn)
-                conn_holder[0] = None
+                close_quietly(connections.pop(origin, None))
             err = None if 200 <= status < 300 else f"HTTP_{status}"
             return target["name"], target.get("category", "general"), status, elapsed_ms, err
         except (http.client.RemoteDisconnected, http.client.BadStatusLine, ConnectionResetError, BrokenPipeError) as exc:
-            close_quietly(conn or conn_holder[0])
-            conn_holder[0] = None
+            close_quietly(connections.pop(origin, None))
             if reused and attempt == 0:
                 continue
             elapsed_ms = (time.perf_counter() - t0) * 1000.0
             return target["name"], target.get("category", "general"), 0, elapsed_ms, type(exc).__name__
         except Exception as exc:
-            close_quietly(conn or conn_holder[0])
-            conn_holder[0] = None
+            close_quietly(connections.pop(origin, None))
             elapsed_ms = (time.perf_counter() - t0) * 1000.0
             return target["name"], target.get("category", "general"), 0, elapsed_ms, type(exc).__name__
 
@@ -499,16 +522,17 @@ def run_warmup(targets):
     n_targets = len(targets)
 
     def warmup_worker(worker_idx):
-        conn_holder = [None]
+        connections = {}
         sent = 0
         idx = worker_idx
         try:
             while time.perf_counter() < deadline:
-                execute_request(conn_holder, targets[idx % n_targets])
+                execute_request(connections, targets[idx % n_targets])
                 idx += 1
                 sent += 1
         finally:
-            close_quietly(conn_holder[0])
+            for conn in connections.values():
+                close_quietly(conn)
         return sent
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=concurrency) as pool:
@@ -523,15 +547,16 @@ def run_scenario_load(targets):
         deadline = t_start + duration_sec
 
         def duration_worker(worker_idx):
-            conn_holder = [None]
+            connections = {}
             out = []
             idx = worker_idx
             try:
                 while time.perf_counter() < deadline:
-                    out.append(execute_request(conn_holder, targets[idx % n_targets]))
+                    out.append(execute_request(connections, targets[idx % n_targets]))
                     idx += 1
             finally:
-                close_quietly(conn_holder[0])
+                for conn in connections.values():
+                    close_quietly(conn)
             return out
 
         with concurrent.futures.ThreadPoolExecutor(max_workers=concurrency) as pool:
@@ -548,7 +573,7 @@ def run_scenario_load(targets):
     t_start = time.perf_counter()
 
     def count_worker():
-        conn_holder = [None]
+        connections = {}
         out = []
         try:
             while True:
@@ -557,9 +582,10 @@ def run_scenario_load(targets):
                         break
                     idx = next_index[0]
                     next_index[0] += 1
-                out.append(execute_request(conn_holder, targets[idx % n_targets]))
+                out.append(execute_request(connections, targets[idx % n_targets]))
         finally:
-            close_quietly(conn_holder[0])
+            for conn in connections.values():
+                close_quietly(conn)
         return out
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=concurrency) as pool:
@@ -575,6 +601,7 @@ report = {
     "mode": "LIVE_EXECUTION",
     "executedAt": datetime.datetime.now(datetime.timezone.utc).isoformat(),
     "baseUrl": base_url,
+    "targetBaseUrls": active_base_urls,
     "screenId": screen_id,
     "databaseId": database_id,
     "executionMode": "DURATION" if duration_sec > 0 else "REQUEST_COUNT",

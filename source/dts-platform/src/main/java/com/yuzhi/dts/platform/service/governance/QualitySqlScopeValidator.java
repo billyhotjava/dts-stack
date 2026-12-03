@@ -1,8 +1,14 @@
 package com.yuzhi.dts.platform.service.governance;
 
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.HashSet;
+import java.util.IdentityHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
 import java.util.Set;
+import java.util.function.Consumer;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import net.sf.jsqlparser.expression.AnalyticExpression;
@@ -26,16 +32,19 @@ import net.sf.jsqlparser.statement.Statement;
 import net.sf.jsqlparser.statement.Statements;
 import net.sf.jsqlparser.statement.piped.FromQuery;
 import net.sf.jsqlparser.statement.select.FromItem;
+import net.sf.jsqlparser.statement.select.Join;
 import net.sf.jsqlparser.statement.select.LateralSubSelect;
 import net.sf.jsqlparser.statement.select.ParenthesedSelect;
 import net.sf.jsqlparser.statement.select.ParenthesedFromItem;
 import net.sf.jsqlparser.statement.select.PlainSelect;
 import net.sf.jsqlparser.statement.select.Select;
 import net.sf.jsqlparser.statement.select.SelectItem;
+import net.sf.jsqlparser.statement.select.SelectVisitor;
 import net.sf.jsqlparser.statement.select.SetOperationList;
 import net.sf.jsqlparser.statement.select.TableFunction;
 import net.sf.jsqlparser.statement.select.TableStatement;
 import net.sf.jsqlparser.statement.select.Values;
+import net.sf.jsqlparser.statement.select.WithItem;
 import net.sf.jsqlparser.util.TablesNamesFinder;
 import org.springframework.util.StringUtils;
 
@@ -243,6 +252,43 @@ public final class QualitySqlScopeValidator {
         }
     }
 
+    public record BoundRelation(Table table, Consumer<FromItem> replace) {}
+
+    public record BoundRead(Select select, List<BoundRelation> relations) {}
+
+    public static String boundIdentifier(String input) {
+        if (input == null) {
+            return null;
+        }
+        if (input.matches("\"[A-Za-z_][A-Za-z0-9_$]{0,62}\"")) {
+            return input.substring(1, input.length() - 1);
+        }
+        return input.matches("[A-Za-z_][A-Za-z0-9_$]{0,62}") ? input.toLowerCase(Locale.ROOT) : null;
+    }
+
+    /** Parse once, returning the actual relation nodes so execution can bind and guard each scan. */
+    public static BoundRead parseBoundRead(String sql) {
+        try {
+            Statements statements = CCJSqlParserUtil.parseStatements(sql, parser ->
+                configureParser(parser, IdentifierDialect.POSTGRESQL)
+            );
+            if (statements.size() != 1 || !(statements.get(0) instanceof Select select)) {
+                throw new IllegalArgumentException("只允许一条 SELECT 查询");
+            }
+            SecurityTablesFinder finder = new SecurityTablesFinder(IdentifierDialect.POSTGRESQL, false, true);
+            finder.boundRoot = select;
+            finder.getTables(statements.get(0));
+            if (finder.rejected()) {
+                throw new IllegalArgumentException("SQL 来源校验拒绝：" + finder.detail());
+            }
+            return new BoundRead(select, List.copyOf(finder.boundRelations));
+        } catch (IllegalArgumentException rejected) {
+            throw rejected;
+        } catch (Exception parseFailure) {
+            throw new IllegalArgumentException("SQL 语法无法解析或解析超时", parseFailure);
+        }
+    }
+
     private static void configureParser(CCJSqlParser parser, IdentifierDialect identifierDialect) {
         configureParser(parser, identifierDialect, PARSE_TIMEOUT_MILLIS);
     }
@@ -358,6 +404,12 @@ public final class QualitySqlScopeValidator {
         private String detail;
         private boolean aggregates;
         private boolean analytics;
+        private Select boundRoot;
+        private final Map<Table, Consumer<FromItem>> relationLocations = new IdentityHashMap<>();
+        private final Set<Table> confirmedRelations = Collections.newSetFromMap(new IdentityHashMap<>());
+        private final Set<WithItem<?>> visitedCtes = Collections.newSetFromMap(new IdentityHashMap<>());
+        private final List<BoundRelation> boundRelations = new ArrayList<>();
+        private final Set<String> visibleCtes = new HashSet<>();
 
         private SecurityTablesFinder(IdentifierDialect identifierDialect) {
             this(identifierDialect, true);
@@ -399,6 +451,8 @@ public final class QualitySqlScopeValidator {
 
         @Override
         public <S> Void visit(PlainSelect select, S context) {
+            inspectBoundWithScope(select);
+            recordBoundLocations(select.getFromItem(), select::setFromItem, select.getJoins());
             aggregates |= select.getGroupBy() != null;
             inspectFromItem(select);
             inspectFromItem(select.getFromItem());
@@ -424,6 +478,7 @@ public final class QualitySqlScopeValidator {
 
         @Override
         public <S> Void visit(ParenthesedSelect select, S context) {
+            inspectBoundWithScope(select);
             inspectFromItem(select);
             if (hasUnsafeSelectOptions(select)) {
                 rejectSyntax("FOR UPDATE/锁定子句");
@@ -435,6 +490,7 @@ public final class QualitySqlScopeValidator {
 
         @Override
         public <S> Void visit(SetOperationList select, S context) {
+            inspectBoundWithScope(select);
             inspectFromItem(select);
             if (hasUnsafeSelectOptions(select)) {
                 rejectSyntax("FOR UPDATE/锁定子句");
@@ -446,6 +502,9 @@ public final class QualitySqlScopeValidator {
 
         @Override
         public <S> Void visit(TableStatement select, S context) {
+            if (boundRoot != null) {
+                rejectSyntax("TABLE 简写");
+            }
             inspectFromItem(select);
             if (hasUnsafeSelectOptions(select)) {
                 rejectSyntax("FOR UPDATE/锁定子句");
@@ -457,6 +516,7 @@ public final class QualitySqlScopeValidator {
 
         @Override
         public <S> Void visit(Values select, S context) {
+            inspectBoundWithScope(select);
             inspectFromItem(select);
             if (hasUnsafeSelectOptions(select)) {
                 rejectSyntax("FOR UPDATE/锁定子句");
@@ -537,13 +597,75 @@ public final class QualitySqlScopeValidator {
             if (table.getIndexHint() != null || table.getSqlServerHints() != null) {
                 rejectSyntax("表级索引提示");
             }
+            if (boundRoot != null) {
+                inspectBoundTable(table);
+            }
             return super.visit(table, context);
         }
 
         @Override
         public <S> Void visit(ParenthesedFromItem fromItem, S context) {
             inspectFromItem(fromItem);
+            recordBoundLocations(fromItem.getFromItem(), fromItem::setFromItem, fromItem.getJoins());
             return super.visit(fromItem, context);
+        }
+
+        @Override
+        public <S> Void visit(WithItem<?> item, S context) {
+            if (boundRoot == null) {
+                return super.visit(item, context);
+            }
+            if (!visitedCtes.add(item)) {
+                return null;
+            }
+            String name = boundIdentifier(item.getAliasName());
+            if (item.isRecursive() || item.getSelect() == null || name == null || visibleCtes.contains(name)) {
+                rejectSyntax("递归、重复或非查询 WITH");
+                return null;
+            }
+            item.getSelect().accept((SelectVisitor<Void>) this, context);
+            visibleCtes.add(name);
+            return null;
+        }
+
+        private void inspectBoundWithScope(Select select) {
+            if (boundRoot != null && boundRoot != select && select.getWithItemsList() != null && !select.getWithItemsList().isEmpty()) {
+                rejectSyntax("嵌套 WITH");
+            }
+        }
+
+        private void recordBoundLocations(FromItem from, Consumer<FromItem> replace, List<Join> joins) {
+            if (boundRoot == null) {
+                return;
+            }
+            if (from instanceof Table table) {
+                relationLocations.put(table, replace);
+            }
+            if (joins != null) {
+                for (Join join : joins) {
+                    if (join.getRightItem() instanceof Table table) {
+                        relationLocations.put(table, join::setRightItem);
+                    }
+                }
+            }
+        }
+
+        private void inspectBoundTable(Table table) {
+            String name = boundIdentifier(table.getName());
+            String schema = table.getSchemaName();
+            if (name == null || table.getNameParts().size() > 2 || (schema != null && boundIdentifier(schema) == null)) {
+                rejectSyntax("不受支持的表标识符");
+                return;
+            }
+            if (schema == null && visibleCtes.contains(name)) {
+                return;
+            }
+            Consumer<FromItem> replace = relationLocations.get(table);
+            if (replace == null) {
+                rejectSyntax("无法绑定的表引用");
+            } else if (confirmedRelations.add(table)) {
+                boundRelations.add(new BoundRelation(table, replace));
+            }
         }
 
         @Override

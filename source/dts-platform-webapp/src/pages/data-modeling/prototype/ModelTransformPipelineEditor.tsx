@@ -225,7 +225,7 @@ export function ModelTransformPipelineEditor({
 				break;
 			case "BULK_LOAD":
 				config = {
-					ingestionTaskId: `ing_task_${index}`,
+					ingestionTaskId: "",
 					targetSchema: "ods",
 					targetTable: `ods_load_${index}`,
 					loadMode: "INCREMENTAL",
@@ -545,7 +545,7 @@ export function ModelTransformPipelineEditor({
 			) : null}
 			{confirmingLiveExec && !orchestrateDryRun ? (
 				<div role="alert" className="rounded border border-amber-300 bg-amber-50 p-3 text-xs">
-					<p>当前已关闭预演模式，真实执行将运行只读查询预览并委托脚本工作室沙箱执行脚本阶段，确认继续？</p>
+					<p>执行可能提交有权限的批量加载任务和脚本任务。查询阶段返回预览，依赖未完成结果的阶段保持待执行。</p>
 					<div className="mt-2 flex gap-2">
 						<Button
 							onClick={() => {
@@ -567,7 +567,7 @@ export function ModelTransformPipelineEditor({
 			) : null}
 			{execFresh && orchestrationExec?.state === "error" ? <p role="alert">{orchestrationExec.error}</p> : null}
 			{execFresh && orchestrationExec?.state === "success" && orchestrationExec.value ? (
-				<details open className="rounded border border-emerald-200 bg-emerald-50/60 p-3">
+				<details open className="rounded border border-slate-200 bg-slate-50 p-3">
 					<summary>
 						编排执行结果：{orchestrationExec.value.execution.overallStatus}（
 						{orchestrationExec.value.execution.dryRun ? "预演模式 DRY_RUN" : "真实执行"}，共{" "}
@@ -599,8 +599,10 @@ export function ModelTransformPipelineEditor({
 								) : null}
 								{stage.bulkLoadPlan ? (
 									<div className="mt-1 text-slate-700">
-										批量加载计划：任务 {stage.bulkLoadPlan.ingestionTaskId} → {stage.bulkLoadPlan.qualifiedTarget} (
+										批量加载：任务 {stage.bulkLoadPlan.ingestionTaskId} → {stage.bulkLoadPlan.qualifiedTarget} (
 										{stage.bulkLoadPlan.loadMode})
+										{stage.bulkLoadPlan.runId != null ? ` · 执行编号 ${stage.bulkLoadPlan.runId}` : ""}
+										{stage.bulkLoadPlan.runStatus ? ` · ${stage.bulkLoadPlan.runStatus}` : ""}
 									</div>
 								) : null}
 								{stage.errorMessage ? (
@@ -793,7 +795,7 @@ export function ModelTransformPipelineEditor({
 									) : node.kind === "BULK_LOAD" ? (
 										<div className="space-y-2">
 											<label>
-												采集任务标识（ingestionTaskId）
+												已准入的接入任务编号
 												<input
 													value={
 														typeof node.config.ingestionTaskId === "string" ||
@@ -801,7 +803,8 @@ export function ModelTransformPipelineEditor({
 															? String(node.config.ingestionTaskId)
 															: ""
 													}
-													placeholder="例如 ing_task_2026_01"
+													inputMode="numeric"
+													placeholder="例如 17"
 													onChange={(e) => patchNodeConfig({ ingestionTaskId: e.target.value.trim() })}
 												/>
 											</label>
@@ -829,12 +832,12 @@ export function ModelTransformPipelineEditor({
 												>
 													<option value="INCREMENTAL">INCREMENTAL（增量）</option>
 													<option value="FULL">FULL（全量）</option>
-													<option value="APPEND">APPEND（追加）</option>
-													<option value="OVERWRITE">OVERWRITE（覆盖）</option>
-													<option value="UPSERT">UPSERT（更新插入）</option>
+													<option value="APPEND" disabled>APPEND（追加，暂不可执行）</option>
+													<option value="OVERWRITE" disabled>OVERWRITE（覆盖，暂不可执行）</option>
+													<option value="UPSERT" disabled>UPSERT（更新插入，暂不可执行）</option>
 												</select>
 											</label>
-											<small>批量加载节点仅按标识引用采集任务与目标装载策略，保持与采集模块零耦合。</small>
+											<small>目标表和加载模式须与已准入任务一致。提交后可在接入任务执行记录中查看结果。</small>
 										</div>
 									) : (
 										<>

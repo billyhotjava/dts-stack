@@ -131,9 +131,8 @@ flowchart TB
 
 ### 3.4 图形化加工编排、沙箱脚本与跨库融合围栏（`GAP-12/32`）
 - **13 类图形加工组件与多目标轻编排（`GAP-12`）**：`ModelTransformPipeline` 与 `ModelTransformPipelineSqlRenderer` 完整支持输入、输出、查询、转换、去重、合并、拆分（`SPLIT` 多分支输出）、过滤、连接、统计、排序（`SORT`）、批量加载与脚本操作；新增 **`ModelTransformPipelineOrchestrationService`**（`/api/modeling/model-specs/{id}/implementation/pipeline/orchestrate/{compile|execute}`）对多目标分支及 `QUERY` / `SCRIPT` / `BULK_LOAD` 阶段执行 DAG 拓扑编排（上游失败自动跳过下游 `SKIPPED`）。
-- **沙箱化脚本真实执行（`GAP-12`）**：`ScriptStudioService` + **`SandboxedScriptExecutionRunner`** 彻底替代模拟执行，SQL 直连目标 PostgreSQL，Python/Shell 支持两种安全隔离模式：
-  - `CONTAINER_SANDBOX`（配置 `dts.development.script.sandbox-image` 且容器运行时可用时自动启用无特权容器沙箱）；
-  - `RESTRICTED_SUBPROCESS_RLIMIT`（Linux 进程资源限制回退模式：默认 60s 超时、64 KiB 输出截断、512 MiB 内存、60s CPU、64 进程数、64 文件描述符、隔离工作目录与环境变量清洗），完整持久化 `execution_id`、`isolation_mode`、`exit_code` 与截断日志。
+- **编排结果与装载（`GAP-12`）**。SQL 阶段按实际资产权限返回 `PREVIEWED`。批量加载在已准入接入任务的配置版本、唯一目标表和同步策略一致时提交全量或增量执行，返回 `DISPATCHED` 和执行编号。等待上游结果的阶段标为 `BLOCKED`。多目标写入和等待异步结果后自动续跑仍需实现。
+- **沙箱脚本（`GAP-12`）**。SQL 脚本经受控查询入口执行。Python 与 Shell 需要配置可访问的受信容器运行时 `dts.development.script.container-runtime` 和已导入的 `dts.development.script.sandbox-image`。脚本经标准输入传入非特权、无网络、只读根目录的容器。执行记录保存运行编号、隔离模式、退出码与截断日志。未配置可用沙箱时，执行记录返回 `ENGINE_UNAVAILABLE`。
 - **跨库建模目标围栏（`GAP-32`）**：`ModelExecutionTargetSourceFence` 在模型编译、预览与物化前校验表来源是否位于当前 dbt 执行目标库；对跨库引用直接抛出 `MODEL_SOURCE_OUTSIDE_EXECUTION_TARGET` 并附带纯 State-Pull 结构化指引 `SuggestedIngestionAction`，前端 `SuggestedIngestionActionButton.tsx` 支持一键跳转 `/foundation/data-sources/access?prefillSourceId=...&prefillTable=...` 预填向导完成多库入湖融合。
 
 ### 3.5 指标扩展属性、离线地图、多页模板素材库、多端缩放与 PDF/Word 报表（`GAP-20/21/41/42/43/44`）

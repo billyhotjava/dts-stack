@@ -355,7 +355,7 @@ class CatalogLifecycleGap14And37Test {
     }
 
     @Test
-    void governanceWorkbenchLifecycleMetricsUsesCoalesceFallbackForHistoricalNullDataVolume() {
+    void governanceWorkbenchLifecycleMetricsKeepsBytesAndRowsSeparate() {
         List<String> capturedQueries = new ArrayList<>();
         JdbcTemplate recordingJdbc = new JdbcTemplate() {
             @Override
@@ -376,13 +376,13 @@ class CatalogLifecycleGap14And37Test {
 
         assertThat(capturedQueries).hasSize(2);
         assertThat(capturedQueries.get(0))
-            .contains("cached_om_volume")
-            .contains("quality_volume")
-            .contains("query_volume")
-            .contains("coalesce(ev.data_volume, om.data_volume, qr.data_volume, qe.data_volume)");
+            .contains("sum(known_bytes) as known_bytes, sum(known_rows) as known_rows")
+            .contains("coalesce(m.known_rows, q.known_rows) as known_rows")
+            .contains("known_bytes is null and known_rows is null")
+            .doesNotContain("query_execution", "catalog_lifecycle_event");
         assertThat(capturedQueries.get(1))
-            .contains("fallback_volume")
-            .contains("coalesce(e.data_volume, fv.data_volume)");
+            .contains("sum(v.known_bytes) as known_bytes, sum(v.known_rows) as known_rows")
+            .doesNotContain("e.data_volume");
     }
 
     private SubmitCommand command(String actionType) {

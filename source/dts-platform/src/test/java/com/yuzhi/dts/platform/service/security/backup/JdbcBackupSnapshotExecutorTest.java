@@ -41,14 +41,14 @@ class JdbcBackupSnapshotExecutorTest {
     private final ObjectMapper objectMapper = new ObjectMapper();
 
     @Test
-    void fullSnapshotExportsSafeTablesSkipsSystemAndUnsafeNamesAndHonorsRowLimit(@TempDir Path tempDir) throws Exception {
+    void fullSnapshotPublishesOnlyCompleteResultsAndSkipsNonBusinessTables(@TempDir Path tempDir) throws Exception {
         InMemoryJdbcFixture fixture = new InMemoryJdbcFixture();
         // System & unsafe tables MUST be filtered out
         fixture.addTable("pg_catalog", "pg_class", List.of(col("relname", "varchar", Types.VARCHAR)), List.of(Map.of("relname", "x")));
         fixture.addTable("information_schema", "tables", List.of(col("table_name", "varchar", Types.VARCHAR)), List.of(Map.of("table_name", "y")));
         fixture.addTable("public", "evil;drop_table", List.of(col("id", "varchar", Types.VARCHAR)), List.of(Map.of("id", "1")));
 
-        // Valid user table with 5 rows; executor maxRowsPerTable = 3 -> truncated = true
+        // A lower row limit must fail without publishing an incomplete artifact.
         Instant t1 = Instant.parse("2026-12-01T01:00:00Z");
         fixture.addTable(
             "public",
@@ -85,7 +85,21 @@ class JdbcBackupSnapshotExecutorTest {
             60
         );
 
-        BackupCommandExecutor.BackupExecutionResult res = executor.execute(req);
+        BackupCommandExecutor.BackupExecutionResult refused = executor.execute(req);
+        assertThat(refused.succeededProcess()).isFalse();
+        assertThat(refused.errorMessage()).contains("超过每表 3 行备份上限");
+        assertThat(refused.producedArtifactPath()).doesNotExist();
+        try (var artifacts = Files.list(requested.getParent())) {
+            assertThat(artifacts).isEmpty();
+        }
+
+        JdbcBackupSnapshotExecutor completeExecutor = new JdbcBackupSnapshotExecutor(
+            fixture.dataSource(),
+            objectMapper,
+            tempDir.resolve("fallback").toString(),
+            5
+        );
+        BackupCommandExecutor.BackupExecutionResult res = completeExecutor.execute(req);
 
         assertThat(res.succeededProcess()).isTrue();
         assertThat(res.producedArtifactPath()).isNotNull();
@@ -94,8 +108,8 @@ class JdbcBackupSnapshotExecutorTest {
         assertThat(res.metadata().get("engine")).isEqualTo("JDBC_SNAPSHOT");
         assertThat(res.metadata().get("effectiveMode")).isEqualTo("FULL");
         assertThat(res.metadata().get("tableCount")).isEqualTo(1);
-        assertThat(res.metadata().get("totalRows")).isEqualTo(3L);
-        assertThat(res.metadata().get("truncatedTables")).isEqualTo(1);
+        assertThat(res.metadata().get("totalRows")).isEqualTo(5L);
+        assertThat(res.metadata().get("truncatedTables")).isEqualTo(0);
 
         JsonNode snapshot = readGzipJson(res.producedArtifactPath());
         assertThat(snapshot.path("format").asText()).isEqualTo(JdbcBackupSnapshotExecutor.SNAPSHOT_FORMAT);
@@ -104,9 +118,30 @@ class JdbcBackupSnapshotExecutorTest {
         JsonNode tbl = snapshot.path("tables").get(0);
         assertThat(tbl.path("schema").asText()).isEqualTo("public");
         assertThat(tbl.path("table").asText()).isEqualTo("security_backup_plan");
-        assertThat(tbl.path("rowCount").asLong()).isEqualTo(3L);
-        assertThat(tbl.path("truncated").asBoolean()).isTrue();
-        assertThat(tbl.path("rows")).hasSize(3);
+        assertThat(tbl.path("rowCount").asLong()).isEqualTo(5L);
+        assertThat(tbl.path("truncated").asBoolean()).isFalse();
+        assertThat(tbl.path("rows")).hasSize(5);
+    }
+
+    @Test
+    void refusesOversizedBinaryValuesWithoutPublishingArtifact(@TempDir Path tempDir) {
+        InMemoryJdbcFixture fixture = new InMemoryJdbcFixture();
+        fixture.addTable(
+            "public",
+            "file_assets",
+            List.of(col("content", "bytea", Types.BINARY)),
+            List.of(Map.of("content", new byte[1024 * 1024 + 1]))
+        );
+        JdbcBackupSnapshotExecutor executor = new JdbcBackupSnapshotExecutor(fixture.dataSource(), objectMapper);
+        var request = new BackupCommandExecutor.BackupExecutionRequest(
+            UUID.randomUUID(), "platform_pg", "FULL", "FULL_DB", tempDir.resolve("full.bak"), 14, 60
+        );
+
+        var result = executor.execute(request);
+
+        assertThat(result.succeededProcess()).isFalse();
+        assertThat(result.errorMessage()).contains("大字段");
+        assertThat(result.producedArtifactPath()).doesNotExist();
     }
 
     @Test

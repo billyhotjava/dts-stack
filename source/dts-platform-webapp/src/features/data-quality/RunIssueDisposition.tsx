@@ -29,10 +29,12 @@ export function RunIssueDisposition({
 	runId,
 	datasetId,
 	runStatus,
+	existingOnly = false,
 }: {
 	runId: string;
 	datasetId?: string;
 	runStatus?: string;
+	existingOnly?: boolean;
 }) {
 	const canManage = useQualityMaintainerAccess();
 	const userInfo = useUserInfo();
@@ -97,7 +99,7 @@ export function RunIssueDisposition({
 	};
 
 	const createForRun = () => {
-		if (loadError || loading || saving) return;
+		if (existingOnly || loadError || loading || saving) return;
 		setSaving(true);
 		Modal.confirm({
 			title: "确认创建该质量运行的问题单？",
@@ -201,6 +203,7 @@ export function RunIssueDisposition({
 	const isAssigneeOrOwner = isIssueAssigneeOrOwner(issue, userInfo);
 	const canDispose = canManage || isAssigneeOrOwner;
 	const isClosed = status === "CLOSED";
+	if (existingOnly && !loading && !loadError && !currentIssueMatches) return null;
 	const actionColumns = [
 		{ title: "时间", dataIndex: "createdDate", width: 180, render: formatTime },
 		{ title: "处理人", dataIndex: "actor", width: 130, render: (value: unknown) => String(value || "-") },
@@ -224,7 +227,7 @@ export function RunIssueDisposition({
 					action={<Button onClick={() => void load()}>重试</Button>}
 				/>
 			) : !issue ? (
-				runNeedsDisposition(runStatus) ? (
+				existingOnly ? null : runNeedsDisposition(runStatus) ? (
 					<Alert
 						showIcon
 						type="warning"

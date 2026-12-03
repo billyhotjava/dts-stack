@@ -12,15 +12,12 @@ import { isVisibleForDevice, resolveDeviceModeByViewport } from './deviceMode';
 import { normalizeScreenConfig, buildScreenPayload } from './screenSpec';
 import { resolveScreenTheme } from './screenThemes';
 import { applyThemeCssVariables } from './themes/screenCssVariables';
-import { escapeHtml, safeCssBackgroundUrl } from './sanitize';
+import { safeCssBackgroundUrl } from './sanitize';
 import type { ScreenConfig, ScreenTheme } from './types';
 import { resolveComponentAppearanceStyle } from './componentAppearance';
 import { resolveScreenFontFamily } from './screenTypography';
 import { useScreenFontFaces } from './hooks/useScreenFontFaces';
-import {
-	captureElementAsPngDataUrl,
-	tryCaptureScreenCanvasSnapshot,
-} from './utils/screenCanvasSnapshot';
+import { tryCaptureScreenCanvasSnapshot } from './utils/screenCanvasSnapshot';
 
 function parseFormat(raw: string | null): 'png' | 'pdf' | 'json' {
 	const text = String(raw || '').trim().toLowerCase();
@@ -73,18 +70,6 @@ function toErrorMessage(error: unknown, fallback: string): string {
 		return error.message;
 	}
 	return fallback;
-}
-
-function isCrossOriginLikeError(error: unknown): boolean {
-	if (!(error instanceof Error)) {
-		return false;
-	}
-	const msg = String(error.message || '').toLowerCase();
-	return msg.includes('tainted')
-		|| msg.includes('cross-origin')
-		|| msg.includes('cross origin')
-		|| msg.includes('securityerror')
-		|| msg.includes('toDataURL'.toLowerCase());
 }
 
 /* ── Theme-dependent inline style helpers ── */
@@ -314,35 +299,8 @@ export default function ScreenExportPage() {
 		}
 	};
 
-	const printCanvasDomFallback = () => {
-		const canvasEl = canvasRef.current;
-		if (!canvasEl || !screen) {
-			throw new Error('导出画布未就绪');
-		}
-		const { width, height } = exportViewport;
-		const popup = window.open('', '_blank');
-		if (!popup) {
-			throw new Error('请允许弹窗后重试 PDF 导出');
-		}
-		const serialized = new XMLSerializer().serializeToString(canvasEl);
-		popup.document.write(
-			`<html><head><title>${escapeHtml(screenName)}</title>`
-			+ '<style>'
-			+ 'html,body{margin:0;padding:0;background:#fff;}'
-			+ `.print-root{width:${width}px;height:${height}px;position:relative;overflow:hidden;}`
-			+ '@page{size:auto;margin:0;}'
-			+ '</style></head>'
-			+ `<body><div class="print-root">${serialized}</div></body></html>`,
-		);
-		popup.document.close();
-		window.setTimeout(() => {
-			popup.focus();
-			popup.print();
-		}, 200);
-	};
-
 	const reportExport = async (
-		status: 'success' | 'failed' | 'fallback',
+		status: 'success' | 'failed',
 		message?: string,
 	) => {
 		if (!id) {
@@ -373,15 +331,6 @@ export default function ScreenExportPage() {
 		link.click();
 		document.body.removeChild(link);
 		URL.revokeObjectURL(url);
-	};
-
-	const captureCanvasAsPngDataUrl = async (): Promise<string> => {
-		const canvasEl = canvasRef.current;
-		if (!canvasEl || !screen) {
-			throw new Error('导出画布未就绪');
-		}
-		const { width, height } = exportViewport;
-		return captureElementAsPngDataUrl(canvasEl, width, height);
 	};
 
 	useEffect(() => {
@@ -416,118 +365,57 @@ export default function ScreenExportPage() {
 					return;
 				}
 
-				if (format === 'png' || format === 'pdf') {
-					if (!id) {
-						throw new Error('未找到大屏 ID');
-					}
-					setStatusText('正在捕获实时画布并执行服务端一致性导出...');
-					try {
-						const snapshotDataUrl = await tryCaptureScreenCanvasSnapshot({
-							element: canvasRef.current,
-							width: exportViewport.width,
-							height: exportViewport.height,
-							excludeSelectors: ['[data-export-server-exclude="true"]'],
-						});
-						if (cancelled) return;
-						const baseRequest = {
-							format,
-							mode: effectiveMode || mode,
-							device: effectiveDevice,
-							pixelRatio: exportPixelRatio,
-							screenSpec: buildScreenPayload(screen),
-						};
-						let rendered;
-						try {
-							rendered = await analyticsApi.renderScreenExport(id, {
-								...baseRequest,
-								...(snapshotDataUrl ? { snapshotDataUrl } : {}),
-							});
-						} catch (snapshotRenderError) {
-							if (
-								snapshotDataUrl
-								&& snapshotRenderError instanceof HttpError
-								&& snapshotRenderError.status === 400
-								&& snapshotRenderError.bodyText.includes('SCREEN_EXPORT_INVALID_SNAPSHOT')
-							) {
-								rendered = await analyticsApi.renderScreenExport(id, baseRequest);
-							} else {
-								throw snapshotRenderError;
-							}
-						}
-						if (cancelled) return;
-						const ext = format === 'pdf' ? 'pdf' : 'png';
-						const fallbackName = `${screenName}.${ext}`;
-						downloadBlob(rendered.blob, rendered.fileName || fallbackName);
-						const resolvedRatio = rendered.pixelRatio ?? exportPixelRatio;
-						const hiddenByDevice = rendered.hiddenByDevice ?? 0;
-						void reportExport(
-							'success',
-							`server_render:${rendered.renderEngine || 'unknown'};ratio:${resolvedRatio};hiddenByDevice:${hiddenByDevice}`,
-						);
-						setStatusText(
-							`${format.toUpperCase()} 服务端导出完成，可关闭窗口`
-							+ (hiddenByDevice > 0 ? `（按设备模式隐藏 ${hiddenByDevice} 个组件）` : ''),
-						);
-						return;
-					} catch (serverError) {
-						console.warn('[screen-export] server render failed, fallback to browser path:', serverError);
-						setStatusText('服务端导出失败，切换浏览器回退导出...');
-					}
+				if (!id) {
+					throw new Error('未找到大屏 ID');
 				}
-
-				setStatusText('正在生成导出文件...');
-				const dataUrl = await captureCanvasAsPngDataUrl();
+				setStatusText('正在生成带密级标识的导出文件...');
+				const snapshotDataUrl = await tryCaptureScreenCanvasSnapshot({
+					element: canvasRef.current,
+					width: exportViewport.width,
+					height: exportViewport.height,
+					excludeSelectors: ['[data-export-server-exclude="true"]'],
+				});
 				if (cancelled) return;
-
-				if (format === 'png') {
-					const link = document.createElement('a');
-					link.href = dataUrl;
-					link.download = `${screenName}.png`;
-					document.body.appendChild(link);
-					link.click();
-					document.body.removeChild(link);
-					void reportExport('success');
-					setStatusText('PNG 导出完成，可关闭窗口');
-					return;
+				const baseRequest = {
+					format,
+					mode: effectiveMode || mode,
+					device: effectiveDevice,
+					pixelRatio: exportPixelRatio,
+					screenSpec: buildScreenPayload(screen),
+				};
+				let rendered;
+				try {
+					rendered = await analyticsApi.renderScreenExport(id, {
+						...baseRequest,
+						...(snapshotDataUrl ? { snapshotDataUrl } : {}),
+					});
+				} catch (snapshotRenderError) {
+					if (
+						snapshotDataUrl
+						&& snapshotRenderError instanceof HttpError
+						&& snapshotRenderError.status === 400
+						&& snapshotRenderError.bodyText.includes('SCREEN_EXPORT_INVALID_SNAPSHOT')
+					) {
+						rendered = await analyticsApi.renderScreenExport(id, baseRequest);
+					} else {
+						throw snapshotRenderError;
+					}
 				}
-
-				const popup = window.open('', '_blank');
-				if (!popup) {
-					throw new Error('请允许弹窗后重试 PDF 导出');
-				}
-				popup.document.write(
-					`<html><head><title>${escapeHtml(screenName)}</title></head>`
-					+ '<body style="margin:0"><img src="'
-					+ dataUrl
-					+ '" style="width:100%;height:auto;display:block"/></body></html>',
+				if (cancelled) return;
+				const ext = format === 'pdf' ? 'pdf' : 'png';
+				const fallbackName = `${screenName}.${ext}`;
+				downloadBlob(rendered.blob, rendered.fileName || fallbackName);
+				const resolvedRatio = rendered.pixelRatio ?? exportPixelRatio;
+				const hiddenByDevice = rendered.hiddenByDevice ?? 0;
+				void reportExport(
+					'success',
+					`server_render:${rendered.renderEngine || 'unknown'};ratio:${resolvedRatio};hiddenByDevice:${hiddenByDevice}`,
 				);
-				popup.document.close();
-				popup.focus();
-				popup.print();
-				void reportExport('success');
-				setStatusText('PDF 导出窗口已打开');
+				setStatusText(
+					`${format.toUpperCase()} 服务端导出完成，可关闭窗口`
+					+ (hiddenByDevice > 0 ? `（按设备模式隐藏 ${hiddenByDevice} 个组件）` : ''),
+				);
 			} catch (e) {
-				if (format === 'pdf') {
-					try {
-						printCanvasDomFallback();
-						void reportExport('fallback', 'capture_failed_print_fallback');
-						setStatusText('截图导出失败，已切换打印回退模式');
-						return;
-					} catch {
-						// continue to unified error handling
-					}
-				}
-				if (format === 'png' && isCrossOriginLikeError(e)) {
-					try {
-						openPreviewFallback();
-						void reportExport('fallback', 'capture_failed_preview_fallback');
-						setStatusText('PNG 自动导出失败，已打开预览页回退模式');
-					} catch {
-						// fallback open failed, keep original error
-					}
-					setError('PNG 自动导出失败（跨域资源限制）。已尝试打开预览页，请使用系统截图导出。');
-					return;
-				}
 				const msg = toErrorMessage(e, '导出失败');
 				void reportExport('failed', msg);
 				setError(msg);
@@ -694,21 +582,6 @@ export default function ScreenExportPage() {
 						>
 							打开预览页
 						</button>
-						{format === 'pdf' && (
-							<button
-								type="button"
-								className="runtime-control-btn"
-								onClick={() => {
-									try {
-										printCanvasDomFallback();
-									} catch (printError) {
-										toast.error(toErrorMessage(printError, 'PDF 打印回退失败'));
-									}
-								}}
-							>
-								PDF 打印回退
-							</button>
-						)}
 					</div>
 				)}
 

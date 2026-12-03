@@ -111,10 +111,10 @@ bin/dts-upgrade-rollback
 ### 4.2 备份产物、`.env` 前置依赖与 `app-data.tar.gz` 白名单快照
 - **`.env` 强前置约定（对齐 `bin/dts-backup` 真实行为）**：
   - **备份阶段**：执行 `bin/dts-backup` 全量备份（默认 `--mode full`，或 `--mode incremental` 因未开启 `summarize_wal`/无有效父备份而回退至全量时），脚本通过 `discover_databases()` 自动解析 `.env` 中的 `PG_DB_*` 键发现待备份业务库（默认路径 `${ROOT_DIR}/.env`，可通过环境变量 **`DTS_BACKUP_ENV_FILE=/data/dts-stack/.env`** 显式覆盖）；若缺失 `.env` 或未声明非空 `PG_DB_*`，脚本将 fail-closed 直接报错退出。默认同时以权限 `600` 归档 `.env` 为独立产物 **`env.backup`**（可通过 `--exclude-env` 或 `DTS_BACKUP_EXCLUDE_ENV=1` 显式跳过）。
-  - **恢复阶段**：`--restore --confirm-apply` 若在快照中发现 `env.backup` 且目标恢复目录无 `.env`，将自动按权限 `600` 还原 `.env`；若目标目录已存在 `.env`，默认保留现有文件不覆写（须显式传入 `--overwrite-env` 才覆盖）；执行 `--start-stack` 时强制 pre-flight 校验 `${target_dir}/.env` 非空（否则直接阻断，防止因 `IMAGE_*`/`PG_*`/`HOST_*` 未定义导致启动异常），并自动识别 `${target_dir}/docker-compose.yml` 或 `${target_dir}/docker-compose-app.yml`。
+  - **恢复阶段**：每次演练指定一个新的空目录，可提前放入权限为 `600` 的 `.env`。备份中的 `env.backup` 默认仅在目标缺少 `.env` 时恢复，指定 `--overwrite-env` 可以替换。逻辑库恢复与 `--start-stack` 都要求非空 `.env` 和备份内的正式 Compose 配置。Compose v1 还需要安装 Python 3 的 PyYAML 模块。
 - 每次执行 `bin/dts-backup`（`--mode full` 或 `--mode incremental`）均生成完整可验证产物目录 `<dir>/<YYYYMMDD-HHMMSS>/`：
 1. **数据库层**：全量模式生成各业务库逻辑归档 `<db>.dump`（`pg_dump -Fc`，从 `.env` `PG_DB_*` 自动发现）+ PG 17 物理全量 `physical/`（`pg_basebackup --checkpoint=fast --manifest-checksums=SHA256`）；增量模式生成基于最近有效父 `backup_manifest` 的 PG 17 物理增量 `physical/`（前置不满足时自动告警并安全回退全量）。
-2. **配置与环境快照**：`app-config.tar.gz`（打包 `imgversion.conf`、根目录 `docker-compose*.yml` 与 `services/dts-pg/{conf,init}`）+ **`env.backup`**（mode `600`，除非指定 `--exclude-env`）+ `config-manifest.txt`。
+2. **配置与环境快照**使用 `app-config.tar.gz` 归档 `imgversion.conf`、Compose 配置、PostgreSQL 初始化配置，以及运行需要的证书、驱动、DAG 与挂载脚本。环境变量单独归档到权限为 `600` 的 `env.backup`，指定 `--exclude-env` 可跳过。文件校验值存于 `config-manifest.txt`。
 3. **应用数据快照（`app-data.tar.gz` + `app-data-manifest.txt`，`v2.2.5` 新增）**：按安全白名单打包并逐文件生成 SHA256 清单（禁止路径穿越，自动排除备份目录本身避免递归打包），默认覆盖存在路径：
    - `./config`、`./data`
    - `./services/dts-platform/upload`（平台上传与受管文件目录）
@@ -147,10 +147,11 @@ bin/dts-backup --restore latest --target-dir /var/tmp/dts-restore-drill --dir /d
 # 6. 完整隔离目录恢复演练 — Step B：显式 --confirm-apply 落地还原至隔离目录（全链 SHA256SUMS 校验 + 解包 app-config/env.backup/app-data + 合成/恢复 PG 备份；如需覆盖已有 .env 加 --overwrite-env）
 bin/dts-backup --restore latest --target-dir /var/tmp/dts-restore-drill --dir /data/dts-backups/postgres --confirm-apply
 
-# 7. 可选（仅在独立恢复测试机执行）：附加 --start-stack 核对 imgversion.conf 与非空 .env，自动识别 docker-compose-app.yml 并启动隔离恢复栈
-#    注：若该备份创建时使用了 --exclude-env，请先在 --target-dir 就位受控 .env（chmod 600）后再执行 --start-stack
-bin/dts-backup --restore latest --target-dir /var/tmp/dts-restore-drill --dir /data/dts-backups/postgres --confirm-apply --start-stack
+# 7. 可选：使用另一空目录启动独立的恢复栈并验证容器健康状态
+bin/dts-backup --restore latest --target-dir /var/tmp/dts-restore-start --dir /data/dts-backups/postgres --confirm-apply --start-stack
 ```
+
+物理恢复将通过 `pg_verifybackup` 的数据写入目标目录下的 `services/dts-pg/data/pgdata`，启动时直接使用这份数据。逻辑恢复先启动专用 PostgreSQL，按原库名导入并逐库确认可连接。未指定 `--start-stack` 时，逻辑恢复结束后会移除专用容器，保留恢复数据。恢复栈的 Compose 配置生成在目标目录的 `.dts-restore.compose.json`，使用独立内部网络，无宿主机端口或 Docker 套接字挂载。
 
 ### 4.4 备份安全与保留策略
 - **权限收紧**：备份目录权限强制 `700`，备份文件强制 `600`；命令行与日志严禁打印明文口令。

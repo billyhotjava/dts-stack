@@ -51,6 +51,7 @@ import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.jdbc.datasource.DataSourceUtils;
 import org.springframework.lang.Nullable;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -1106,7 +1107,22 @@ public class QualityRuleCleansingService {
             return jdbcSqlExecutor.getConnection(source);
         }
 
-        // Fallback to platform default datasource ONLY when sourceId == null and dataset is local PostgreSQL
+        validateLocalDataset(dataset);
+        Connection conn = defaultDataSource.getConnection();
+        try {
+            validateLocalDatabase(conn);
+            return conn;
+        } catch (SQLException | RuntimeException ex) {
+            try {
+                conn.close();
+            } catch (SQLException closeFailure) {
+                ex.addSuppressed(closeFailure);
+            }
+            throw ex;
+        }
+    }
+
+    private void validateLocalDataset(CatalogDataset dataset) {
         String datasetType = StringUtils.hasText(dataset.getType())
             ? dataset.getType().trim().toLowerCase(Locale.ROOT)
             : null;
@@ -1118,76 +1134,88 @@ public class QualityRuleCleansingService {
         if (defaultDataSource == null) {
             throw new IllegalStateException("未配置默认平台数据源，无法连接清洗目标");
         }
-        Connection conn = defaultDataSource.getConnection();
-        try {
-            DatabaseMetaData meta = conn.getMetaData();
-            if (meta != null && StringUtils.hasText(meta.getDatabaseProductName())) {
-                String product = meta.getDatabaseProductName().toLowerCase(Locale.ROOT);
-                if (!product.contains("postgres") && !product.contains("h2")) {
-                    conn.close();
-                    throw new InvalidCleansingRequestException(
-                        "默认数据源不是本地 PostgreSQL，拒绝执行清洗: " + meta.getDatabaseProductName()
-                    );
-                }
+    }
+
+    private static void validateLocalDatabase(Connection conn) throws SQLException {
+        DatabaseMetaData meta = conn.getMetaData();
+        if (meta != null && StringUtils.hasText(meta.getDatabaseProductName())) {
+            String product = meta.getDatabaseProductName().toLowerCase(Locale.ROOT);
+            if (!product.contains("postgres") && !product.contains("h2")) {
+                throw new InvalidCleansingRequestException(
+                    "默认数据源不是本地 PostgreSQL，拒绝执行清洗: " + meta.getDatabaseProductName()
+                );
             }
-            return conn;
-        } catch (SQLException | RuntimeException ex) {
-            try {
-                conn.close();
-            } catch (SQLException ignored) {}
-            throw ex;
         }
     }
 
     private Map<String, Object> executePlan(CleansingPlan plan, String actor, @Nullable String customReason) {
-        long totalUpdatedRows = 0L;
-        try (Connection conn = openTargetConnection(plan.dataset())) {
-            boolean originalAutoCommit = conn.getAutoCommit();
-            if (originalAutoCommit) {
-                conn.setAutoCommit(false);
-            }
-            boolean committed = false;
+        if (plan.dataset().getSourceId() == null) {
+            validateLocalDataset(plan.dataset());
+            Connection conn = DataSourceUtils.getConnection(defaultDataSource);
             try {
-                for (ColumnCleansingStep step : plan.steps()) {
-                    String updateSql = buildUpdateSql(plan.targetTable(), step.column(), step.renderedExpression());
-                    try (Statement stmt = conn.createStatement()) {
-                        applyQueryTimeout(stmt);
-                        totalUpdatedRows += stmt.executeUpdate(updateSql);
-                    }
+                validateLocalDatabase(conn);
+                if (conn.getAutoCommit()) {
+                    throw new IllegalStateException("清洗与台账记录需要使用平台事务");
                 }
-                conn.commit();
-                committed = true;
-            } catch (SQLException | RuntimeException ex) {
-                if (!committed) {
-                    try {
-                        conn.rollback();
-                    } catch (SQLException rollbackEx) {
-                        log.warn(
-                            "event=quality_cleansing_rollback_failed runId={} error={}",
-                            plan.run().getId(),
-                            rollbackEx.getMessage()
-                        );
-                    }
-                }
-                throw ex;
+                long updatedRows = updateTargetRows(conn, plan);
+                return recordCleansingResult(plan, updatedRows, actor, customReason);
+            } catch (SQLException ex) {
+                throw new IllegalStateException("数据清洗执行 SQL 失败: " + ex.getMessage(), ex);
             } finally {
-                if (originalAutoCommit) {
-                    try {
-                        conn.setAutoCommit(true);
-                    } catch (SQLException ignored) {}
-                }
+                DataSourceUtils.releaseConnection(conn, defaultDataSource);
             }
-        } catch (SQLException ex) {
-            throw new IllegalStateException("数据清洗执行 SQL 失败: " + ex.getMessage(), ex);
         }
 
+        Map<String, Object> committed = null;
+        try (Connection conn = openTargetConnection(plan.dataset())) {
+            conn.setAutoCommit(false);
+            try {
+                long updatedRows = updateTargetRows(conn, plan);
+                Map<String, Object> result = recordCleansingResult(plan, updatedRows, actor, customReason);
+                conn.commit();
+                committed = result;
+            } catch (SQLException | RuntimeException ex) {
+                try {
+                    conn.rollback();
+                } catch (SQLException rollbackFailure) {
+                    ex.addSuppressed(rollbackFailure);
+                }
+                throw ex;
+            }
+        } catch (SQLException ex) {
+            if (committed == null) {
+                throw new IllegalStateException("数据清洗执行 SQL 失败: " + ex.getMessage(), ex);
+            }
+            log.warn("event=quality_cleansing_connection_close_failed runId={}", plan.run().getId(), ex);
+        }
+        return committed;
+    }
+
+    private long updateTargetRows(Connection conn, CleansingPlan plan) throws SQLException {
+        long updatedRows = 0;
+        for (ColumnCleansingStep step : plan.steps()) {
+            String updateSql = buildUpdateSql(plan.targetTable(), step.column(), step.renderedExpression());
+            try (Statement stmt = conn.createStatement()) {
+                applyQueryTimeout(stmt);
+                updatedRows += stmt.executeUpdate(updateSql);
+            }
+        }
+        return updatedRows;
+    }
+
+    private Map<String, Object> recordCleansingResult(
+        CleansingPlan plan,
+        long totalUpdatedRows,
+        String actor,
+        @Nullable String customReason
+    ) {
         GovDataEditLog editLog = buildEditLog(plan, totalUpdatedRows, actor, customReason);
         GovDataEditLog savedLog = editLogRepository.save(editLog);
         UUID editLogId = savedLog != null && savedLog.getId() != null ? savedLog.getId() : editLog.getId();
 
         GovQualityRun run = plan.run();
         run.setCleansingApplied(Boolean.TRUE);
-        runRepository.save(run);
+        runRepository.saveAndFlush(run);
 
         Map<String, Object> response = new LinkedHashMap<>();
         response.put("matched", Boolean.TRUE);

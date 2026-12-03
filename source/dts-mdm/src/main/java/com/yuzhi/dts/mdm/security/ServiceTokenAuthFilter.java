@@ -12,6 +12,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.web.filter.OncePerRequestFilter;
 import org.springframework.web.util.UrlPathHelper;
@@ -67,15 +68,33 @@ public class ServiceTokenAuthFilter extends OncePerRequestFilter {
             deny(request, response, "token_mismatch", "内部服务令牌校验失败");
             return;
         }
+        String path = UrlPathHelper.defaultInstance.getPathWithinApplication(request);
+        boolean permitted;
+        if (path.startsWith("/api/internal/open-mdm/v1/")) {
+            permitted = HttpMethod.GET.matches(request.getMethod());
+        } else if (path.startsWith("/api/internal/mdm/v1/migration/")) {
+            permitted = "dts-mdm-cli".equalsIgnoreCase(canonical);
+        } else {
+            permitted = path.startsWith("/api/internal/mdm/v1/") && "dts-admin".equalsIgnoreCase(canonical);
+        }
+        if (!permitted) {
+            log.warn("mdm.internal.auth.forbidden path={} caller={}", path, canonical);
+            respond(response, HttpServletResponse.SC_FORBIDDEN, "FORBIDDEN", "内部服务无权访问此主数据接口");
+            return;
+        }
         request.setAttribute(CALLER_SERVICE_ATTR, canonical);
         chain.doFilter(request, response);
     }
 
     private void deny(HttpServletRequest request, HttpServletResponse response, String reason, String message) throws IOException {
         log.warn("mdm.internal.auth.denied path={} reason={}", request.getRequestURI(), reason);
-        response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
+        respond(response, HttpServletResponse.SC_UNAUTHORIZED, "UNAUTHORIZED", message);
+    }
+
+    private void respond(HttpServletResponse response, int status, String code, String message) throws IOException {
+        response.setStatus(status);
         response.setCharacterEncoding(StandardCharsets.UTF_8.name());
         response.setContentType(MediaType.APPLICATION_JSON_VALUE);
-        objectMapper.writeValue(response.getWriter(), ApiEnvelope.error("UNAUTHORIZED", message));
+        objectMapper.writeValue(response.getWriter(), ApiEnvelope.error(code, message));
     }
 }

@@ -152,6 +152,12 @@ public class PersonnelImportService {
         return processBatch(PersonSourceType.MDM, reference, false, payloads, rejected, metadata == null ? Map.of() : metadata);
     }
 
+    public PersonnelImportResult projectMdmAuthorityPerson(long changeSeq, PersonnelPayload person) {
+        return processBatch(
+            PersonSourceType.MDM, "mdm-change-" + changeSeq, false, List.of(person), List.of(), Map.of("changeSeq", changeSeq), true
+        );
+    }
+
     /** 预校验未通过的一条记录及原因。 */
     public record RejectedPayload(PersonnelPayload payload, String reason) {}
 
@@ -162,6 +168,18 @@ public class PersonnelImportService {
         List<PersonnelPayload> payloads,
         List<RejectedPayload> rejected,
         Map<String, Object> metadata
+    ) {
+        return processBatch(sourceType, reference, dryRun, payloads, rejected, metadata, false);
+    }
+
+    private PersonnelImportResult processBatch(
+        PersonSourceType sourceType,
+        String reference,
+        boolean dryRun,
+        List<PersonnelPayload> payloads,
+        List<RejectedPayload> rejected,
+        Map<String, Object> metadata,
+        boolean requireKeycloakDepartmentSync
     ) {
         List<PersonnelPayload> accepted = payloads == null ? List.of() : payloads;
         List<RejectedPayload> rejectedRecords = rejected == null ? List.of() : rejected;
@@ -197,7 +215,7 @@ public class PersonnelImportService {
         for (PersonnelPayload payload : accepted) {
             RecordOutcome outcome;
             try {
-                outcome = processRecordInNewTransaction(batch.getId(), payload, dryRun);
+                outcome = processRecordInNewTransaction(batch.getId(), payload, dryRun, requireKeycloakDepartmentSync);
             } catch (Exception ex) {
                 outcome = saveRecordFailureInNewTransaction(batch.getId(), payload, ex);
             }
@@ -252,7 +270,7 @@ public class PersonnelImportService {
         return record;
     }
 
-    private RecordOutcome processRecordInNewTransaction(Long batchId, PersonnelPayload payload, boolean dryRun) {
+    private RecordOutcome processRecordInNewTransaction(Long batchId, PersonnelPayload payload, boolean dryRun, boolean requireKeycloakDepartmentSync) {
         RecordOutcome outcome = requiresNewTransaction()
             .execute(status -> {
                 if (!dryRun) {
@@ -260,7 +278,7 @@ public class PersonnelImportService {
                 }
                 PersonImportBatch batchRef = batchRepository.getReferenceById(batchId);
                 PersonImportRecord record = buildRecord(batchRef, payload);
-                RecordOutcome recordOutcome = applyPayload(batchId, record, payload, dryRun);
+                RecordOutcome recordOutcome = applyPayload(batchId, record, payload, dryRun, requireKeycloakDepartmentSync);
                 record.setProcessedAt(Instant.now());
                 recordRepository.save(record);
                 return recordOutcome;
@@ -268,7 +286,9 @@ public class PersonnelImportService {
         return outcome == null ? RecordOutcome.oneFailed() : outcome;
     }
 
-    private RecordOutcome applyPayload(Long batchId, PersonImportRecord record, PersonnelPayload payload, boolean dryRun) {
+    private RecordOutcome applyPayload(
+        Long batchId, PersonImportRecord record, PersonnelPayload payload, boolean dryRun, boolean requireKeycloakDepartmentSync
+    ) {
         try {
             if (dryRun) {
                 record.setStatus(PersonRecordStatus.SKIPPED);
@@ -321,9 +341,13 @@ public class PersonnelImportService {
 
             KeycloakUserProvisioningService.ProvisionResult provisioned;
             try {
-                provisioned = authority.allowMdmDepartmentWrite()
-                    ? provisioningService.provision(effectivePayload, keycloakUsername)
-                    : provisioningService.provisionWithoutDepartmentChange(effectivePayload, keycloakUsername);
+                if (!authority.allowMdmDepartmentWrite()) {
+                    provisioned = provisioningService.provisionWithoutDepartmentChange(effectivePayload, keycloakUsername);
+                } else if (requireKeycloakDepartmentSync) {
+                    provisioned = provisioningService.provisionAuthorityPerson(effectivePayload, keycloakUsername);
+                } else {
+                    provisioned = provisioningService.provision(effectivePayload, keycloakUsername);
+                }
             } catch (RuntimeException ex) {
                 // provision 走 @Transactional(MANDATORY)，异常穿过事务代理时当前事务已被标记 rollback-only。
                 // 在这里吞掉只会让外层提交抛 UnexpectedRollbackException，失败明细变成无信息的「事务异常」。

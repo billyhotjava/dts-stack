@@ -330,7 +330,8 @@ export type LifecycleMetrics = {
 		lifecycleBucket?: string;
 		effectiveLevel?: string;
 		assetCount?: number;
-		knownDataVolume?: number | null;
+		knownBytes?: number | null;
+		knownRows?: number | null;
 		unknownVolumeCount?: number;
 	}>;
 	trends?: Array<{
@@ -339,7 +340,8 @@ export type LifecycleMetrics = {
 		status?: string;
 		effectiveLevel?: string;
 		eventCount?: number;
-		knownDataVolume?: number | null;
+		knownBytes?: number | null;
+		knownRows?: number | null;
 		unknownVolumeCount?: number;
 	}>;
 	days?: number;

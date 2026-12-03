@@ -400,12 +400,26 @@ class UnstructuredAssetServiceTest {
     }
 
     @Test
+    void rejectsDownloadWhenStoredBytesChangeWithoutChangingSize() throws Exception {
+        authenticate("alice", AuthoritiesConstants.EMPLOYEE, "ROLE_INTERNAL");
+        UUID assetId = uploadAsSeed("研发方案", "design.pdf", "DOCUMENT", "DATA_INTERNAL", "D01", "original");
+        Files.writeString(tempDir.resolve(store.get(0).getStorageKey()), "modified");
+
+        assertThatThrownBy(() -> service.prepareDownload(assetId, "D01"))
+            .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
+                assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.CONFLICT)
+            );
+    }
+
+    @Test
     @DisplayName("GAP-34 Part B: application.yml 配置持久化 unstructured-dir 默认目录而非 /tmp")
     void applicationYmlConfiguresPersistentUnstructuredStorageDir() throws Exception {
         Path appYml = Path.of("src/main/resources/config/application.yml");
         assertThat(Files.exists(appYml)).isTrue();
         String content = Files.readString(appYml, StandardCharsets.UTF_8);
-        assertThat(content).contains("unstructured-dir: ${DTS_STORAGE_UNSTRUCTURED_DIR:/opt/dts/data/unstructured-assets}");
+        assertThat(content).contains(
+            "unstructured-dir: ${DTS_STORAGE_UNSTRUCTURED_DIR:${DATA_STANDARD_STORAGE_DIR:/opt/dts/upload}/unstructured-assets}"
+        );
     }
 
     private UUID uploadAsSeed(

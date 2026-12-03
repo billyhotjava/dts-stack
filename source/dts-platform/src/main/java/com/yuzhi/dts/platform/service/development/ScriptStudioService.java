@@ -10,8 +10,8 @@ import com.yuzhi.dts.platform.repository.development.DevScriptAssetRepository;
 import com.yuzhi.dts.platform.repository.development.DevScriptRunRepository;
 import com.yuzhi.dts.platform.repository.development.DevScriptVersionRepository;
 import com.yuzhi.dts.platform.service.audit.AuditService;
-import com.yuzhi.dts.platform.service.governance.PgStatementExecutor;
 import com.yuzhi.dts.platform.service.modeling.DataStandardSecurity;
+import com.yuzhi.dts.platform.service.security.CatalogBoundReadService;
 import com.yuzhi.dts.platform.service.security.OrganizationVisibilityService;
 import com.yuzhi.dts.platform.service.development.dto.ScriptAssetResponse;
 import com.yuzhi.dts.platform.service.development.dto.ScriptCreateRequest;
@@ -34,6 +34,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.Executor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.concurrent.DelegatingSecurityContextRunnable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.transaction.support.TransactionSynchronization;
@@ -57,7 +58,7 @@ public class ScriptStudioService {
     private final DataStandardSecurity security;
 
     @Autowired(required = false)
-    private PgStatementExecutor pgStatementExecutor;
+    private CatalogBoundReadService catalogRead;
 
     @Autowired(required = false)
     private ObjectMapper objectMapper;
@@ -248,7 +249,10 @@ public class ScriptStudioService {
         UUID runId = run.getId();
         String scriptContent = version.getContent();
         String scriptType = asset.getScriptType();
-        Runnable dispatch = () -> asyncExecutor.execute(() -> executeRun(runId, scriptType, scriptContent, timeoutSeconds));
+        Runnable execution = new DelegatingSecurityContextRunnable(
+            () -> executeRun(runId, scriptType, scriptContent, timeoutSeconds, activeDeptHeader)
+        );
+        Runnable dispatch = () -> asyncExecutor.execute(execution);
         if (TransactionSynchronizationManager.isActualTransactionActive()) {
             TransactionSynchronizationManager.registerSynchronization(
                 new TransactionSynchronization() {
@@ -265,7 +269,7 @@ public class ScriptStudioService {
         return toRunResponse(run);
     }
 
-    private void executeRun(UUID runId, String scriptType, String content, int timeoutSeconds) {
+    private void executeRun(UUID runId, String scriptType, String content, int timeoutSeconds, String activeDept) {
         DevScriptRun run = runRepository.findById(runId).orElse(null);
         if (run == null) {
             return;
@@ -294,7 +298,7 @@ public class ScriptStudioService {
             }
             String normalizedType = scriptType == null ? "SQL" : scriptType.trim().toUpperCase(Locale.ROOT);
             if ("SQL".equals(normalizedType)) {
-                executeSql(run, content, logs);
+                executeSql(run, content, logs, activeDept);
             } else if ("PYTHON".equals(normalizedType) || "SHELL".equals(normalizedType)) {
                 executeSandboxed(run, normalizedType, content, timeoutSeconds, logs);
             } else {
@@ -306,6 +310,11 @@ public class ScriptStudioService {
             run.setFailureType("CANCELED");
             run.setErrorMessage("运行被中断");
             logs.append("结果：CANCELED\n");
+        } catch (SandboxedScriptExecutionRunner.SandboxUnavailableException ex) {
+            run.setStatus("FAILED");
+            run.setFailureType("ENGINE_UNAVAILABLE");
+            run.setErrorMessage(ex.getMessage());
+            logs.append("结果：FAILED, failureType=ENGINE_UNAVAILABLE, message=").append(ex.getMessage()).append("\n");
         } catch (ScriptExecutionException ex) {
             run.setStatus("FAILED");
             run.setFailureType(ex.failureType());
@@ -325,8 +334,8 @@ public class ScriptStudioService {
         runRepository.save(run);
     }
 
-    private void executeSql(DevScriptRun run, String sql, StringBuilder logs) {
-        if (pgStatementExecutor == null) {
+    private void executeSql(DevScriptRun run, String sql, StringBuilder logs, String activeDept) {
+        if (catalogRead == null) {
             throw new ScriptExecutionException("ENGINE_UNAVAILABLE", "SQL 执行器未初始化");
         }
         String trimmed = sql.trim();
@@ -336,7 +345,9 @@ public class ScriptStudioService {
         logs.append("引擎：PostgreSQL 受控只读查询执行器（最多返回 100 行预览）\n");
         List<Map<String, Object>> rows;
         try {
-            rows = pgStatementExecutor.executeQualityCheck(trimmed, 100);
+            rows = catalogRead.execute(trimmed, null, activeDept, 100).rows();
+        } catch (CatalogBoundReadService.Rejected ex) {
+            throw new ScriptExecutionException("ACCESS_DENIED", ex.getMessage());
         } catch (IllegalArgumentException ex) {
             throw new ScriptExecutionException("VALIDATION_ERROR", ex.getMessage());
         }
@@ -370,13 +381,11 @@ public class ScriptStudioService {
                 workDir
             );
             ScriptExecutionRunner.ExecutionResult result = runner.execute(request);
-            if (result == null) {
+            if (result == null || !StringUtils.hasText(result.isolationMode())) {
                 throw new ScriptExecutionException("SYSTEM_ERROR", "脚本执行器未返回执行结果");
             }
 
-            String isolationMode = StringUtils.hasText(result.isolationMode())
-                ? result.isolationMode().trim()
-                : SandboxedScriptExecutionRunner.MODE_RESTRICTED_SUBPROCESS_RLIMIT;
+            String isolationMode = result.isolationMode().trim();
             logs.append("沙箱隔离模式：").append(isolationMode).append("\n");
 
             Map<String, Object> summary = new LinkedHashMap<>();
