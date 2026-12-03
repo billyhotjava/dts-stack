@@ -3,7 +3,7 @@
 - **唯一标识**：`V225-F1/S9/T01`（溯源原 `sprint-109/F1/S9/T08`）
 - **原事项 / Jira**：`PG-057` / [S10DC-303](https://jira.yuzhicloud.com/browse/S10DC-303)；`PG-058` / [S10DC-304](https://jira.yuzhicloud.com/browse/S10DC-304)
 - **协议条款**：`2.3.2.8-6`（PDF p.9，GAP-21）
-- **波次 / 状态**：Wave 1（低成本快赢）+ Wave R2-1 / `IN_PROGRESS（P1 二轮复核复开 · GAP-21，关联 PG-057 / PG-058）`
+- **波次 / `STAGE1_DONE（基线 origin/v2.2.5 @ 83ef41ca3，阶段 1 源码与本机单测已完成；阶段 2–4 待执行）`
 
 ## 1. 极简实现方案（原则二，直接复用已内置 `poi-ooxml 5.3.0`）
 

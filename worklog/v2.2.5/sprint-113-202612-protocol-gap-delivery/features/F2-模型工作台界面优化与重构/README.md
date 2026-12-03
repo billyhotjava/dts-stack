@@ -1,10 +1,10 @@
 # V225-F2：模型工作台界面优化与重构
 
-> 当前复核状态为 **IN_PROGRESS（`4f6238c41` 二轮复核）**。一轮发现的 `PARTIAL` 展示、重试端点与删除影响预检已完成修复；二轮复核发现 **T031（`2.3.2.3-2`）跨页批量发布仍可能排除他页已选模型**（翻页重置 `summaryByModel` 导致未在当前页的已选模型被判 `SUMMARY_PENDING` 跳过）。下文保留原交付和验证记录，详见 [二轮复核报告](../../review/20261202-v2-gap-review-4f6238c41.md)。
+> 当前状态：**STAGE1_DONE（`origin/v2.2.5 @ 83ef41ca3`；二轮复核发现的代码与测试缺口已全部在本机收口并通过回归验证，待阶段 2–4 鲲鹏 ARM64 正式构建、部署与真实页面验收）**。
 
 - **稳定标识**：`V225-F2`（迁移自 `v2.2.4/sprint-109-202611-protocol-ui-review/features/F4-模型工作台界面优化与重构` 剩余开发任务）
 - **所属版本 / Sprint**：`v2.2.5` / [Sprint 113](../../README.md)
-- **当前状态**：`IN_PROGRESS`（Stage 1 源码实现与本机单测完成；待协调者汇总构建、ARM64 正式构建/部署与真实页面验收）
+- **当前状态**：`STAGE1_DONE`（Stage 1 源码与本机测试已全部完成，基线 `origin/v2.2.5 @ 83ef41ca3`；待阶段 2–4 ARM64 正式构建、部署与真实页面验收）
 - **架构约束**：State-Pull 只读状态汇总（无跨模块推送耦合）、保留全部既有菜单/路由/权限/功能入口、严格兼容 Chrome 95（禁用 `Object.groupBy`、`toSorted`、`toReversed`、`findLast`、`structuredClone`、CSS `:has()`、`@container`、原生 CSS 嵌套与 `eval`）。
 
 ## 1. 迁移范围与完成内容

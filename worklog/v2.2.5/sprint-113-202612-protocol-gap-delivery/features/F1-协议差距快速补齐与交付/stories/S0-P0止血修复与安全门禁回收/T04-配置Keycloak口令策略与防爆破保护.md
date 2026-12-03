@@ -3,7 +3,7 @@
 - **唯一标识**：`V225-F1/S0/T04`（溯源原 `sprint-109/F1/S6/T06–T07`）
 - **原事项 / Jira**：`PG-061` / [S10DC-307](https://jira.yuzhicloud.com/browse/S10DC-307)；`PG-062` / [S10DC-308](https://jira.yuzhicloud.com/browse/S10DC-308)
 - **协议条款**：`2.3.2.10-1`（PDF p.10，GAP-23）
-- **波次 / 状态**：Wave 0 / IN_PROGRESS（P0 二轮复核复开 · GAP-23，关联 **D-06**）
+- **波次 / `STAGE1_DONE（基线 origin/v2.2.5 @ 83ef41ca3，阶段 1 源码与本机单测已完成；阶段 2–4 待执行）`
 
 ## 1. 协议要求与源码现状
 

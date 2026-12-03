@@ -1,6 +1,6 @@
 # F6 独立主数据模块（V225-F6）
 
-> 当前复核状态为 **IN_PROGRESS（`4f6238c41` 二轮复核）**。一轮发现的两个消费组件 P0 启动阻断、JSON 对象 `payload` 契约、`created_xid` 并发游标保护与默认关闭的权威写路由（`MdmAuthorityWriteClient`、`PUT /api/internal/mdm/v1/persons/department`）均已在阶段一完成；剩余为独立服务正式发布配置（`imgversion.conf`/Compose）确认、生产消费切换与真实一体化平台联调（GAP-07）。下文保留原交付和验证记录，详见 [二轮复核报告](../../review/20261202-v2-gap-review-4f6238c41.md)。
+> 当前状态：**STAGE1_DONE（`origin/v2.2.5 @ 83ef41ca3`；阶段 1 源码/本机测试/离线构建容器化 `builds/dts-mdm/` + `docker-compose.mdm.yml` 已完成，待用户确认合入正式 `imgversion.conf` 及阶段 2–4 联调切换）**。
 
 - **稳定标识**：`V225-F6`（承接 `v2.2.4/sprint-112/F1` `DTS-MASTER-DATA-MODULE` S1–S5）
 - **归属**：[Sprint 113](../../README.md)

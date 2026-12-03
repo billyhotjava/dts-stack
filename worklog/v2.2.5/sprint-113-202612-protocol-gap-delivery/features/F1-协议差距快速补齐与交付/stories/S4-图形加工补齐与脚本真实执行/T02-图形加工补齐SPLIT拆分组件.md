@@ -3,7 +3,7 @@
 - **唯一标识**：`V225-F1/S4/T02`（溯源原 `sprint-109/F1/S4/T07`）
 - **原事项 / Jira**：`PG-022` / [S10DC-268](https://jira.yuzhicloud.com/browse/S10DC-268)
 - **协议条款**：`2.3.2.2-6`（PDF p.6，GAP-12）
-- **波次 / 状态**：Wave 2 / IN_PROGRESS（P1 二轮复核复开 · GAP-12，关联 **D-03**）
+- **波次 / `STAGE1_DONE（基线 origin/v2.2.5 @ 83ef41ca3，阶段 1 源码与本机单测已完成；阶段 2–4 待执行）`
 
 ## 1. 极简无破坏实现方案（原则二，不破坏单 `TARGET` 契约）
 

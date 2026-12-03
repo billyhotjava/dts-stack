@@ -172,7 +172,10 @@ public class DataCleansingService {
         }
 
         // SQL 表达式安全校验
-        String rawExpression = function.getSqlExpression();
+        String rawExpression = QualityRuleCleansingService.normalizeBuiltinSqlExpression(
+            function.getCode(),
+            function.getSqlExpression()
+        );
         if (rawExpression == null || rawExpression.isBlank()) {
             throw new IllegalArgumentException("Cleansing function SQL expression is empty: " + function.getCode());
         }

@@ -1,6 +1,6 @@
 # F5 全平台统一部门编码（V225-F5）
 
-> 当前复核状态为 **STAGE1_DONE（`4f6238c41` 二轮复核，待阶段 2–4 升级演练与验收）**。一轮发现的 `dryRun` 写事务、`COMPLETE` 严格模式及跨服务冲突盘点均已闭环（`DeptCodeUnificationPostgresIT` 真实事务代理验证零写入；`dts-platform`/`dts-analytics`/`dts-ingestion` 新增只读 `GET /api/internal/dept-unification/audit-summary` 及 `bin/dts-dept-code-unify.sh audit-all`）。下文保留原交付和验证记录，详见 [二轮复核报告](../../review/20261202-v2-gap-review-4f6238c41.md)。
+> 当前状态：**STAGE1_DONE（`origin/v2.2.5 @ 83ef41ca3`；部门编码统一与跨服务只读盘点已收口并通过 PG 集成测试，待阶段 2–4 升级演练与实机验收）**。
 
 - **稳定标识**：`V225-F5`（承接 `v2.2.4/sprint-110-202611-open-mdm-api/features/F10-全平台统一部门编码/` S1–S4 与原 `Sprint107/F4` 规则 `D33–D45`、`R36–R44`）
 - **归属**：[Sprint 113](../../README.md)

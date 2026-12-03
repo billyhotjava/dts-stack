@@ -49,7 +49,9 @@ class FileSourceRowServiceTest {
         when(settings.getSettings(any())).thenReturn(new IngestionSettingsService.SettingsSnapshot(
             Map.of("jobDir", directory.toString())));
         var csv = new CsvParseService();
-        uploads = new FileUploadService(mock(AddaxProperties.class), settings, csv, crypto);
+        var addaxProps = new AddaxProperties();
+        addaxProps.setJobDir(directory.toString());
+        uploads = new FileUploadService(addaxProps, settings, csv, crypto);
         service = new FileSourceRowService(uploads, csv);
     }
 

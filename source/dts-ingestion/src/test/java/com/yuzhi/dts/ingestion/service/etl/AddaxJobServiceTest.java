@@ -63,7 +63,8 @@ class AddaxJobServiceTest {
             .withProperty("spring.datasource.password", "test");
         addaxJobService = newAddaxJobServiceWithKey(mockEnv, "0123456789abcdef0123456789abcdef");
 
-        // Mock settings service
+        // Mock settings service and deployment-owned Addax job directory
+        lenient().when(addaxProperties.getJobDir()).thenReturn(tempDir.toString());
         IngestionSettingsService.SettingsSnapshot settingsSnapshot = new IngestionSettingsService.SettingsSnapshot(
             Map.of(
                 "jobDir", tempDir.toString(),
