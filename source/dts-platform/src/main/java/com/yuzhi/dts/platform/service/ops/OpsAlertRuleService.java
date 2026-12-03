@@ -116,21 +116,21 @@ public class OpsAlertRuleService {
         return ruleRepo.save(req);
     }
 
-    public OpsAlertRule updateRule(UUID id, OpsAlertRule patch) {
+    public OpsAlertRule updateRule(UUID id, RuleUpdate patch) {
         OpsAlertRule existing = ruleRepo
             .findById(id)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "告警规则不存在"));
         if (patch == null) return existing;
-        if (StringUtils.hasText(patch.getName())) existing.setName(patch.getName().trim());
-        if (StringUtils.hasText(patch.getMetricType())) existing.setMetricType(normalizeMetric(patch.getMetricType()));
-        if (patch.getTargetFilter() != null) existing.setTargetFilter(StringUtils.hasText(patch.getTargetFilter()) ? patch.getTargetFilter().trim() : null);
-        if (StringUtils.hasText(patch.getOperator())) existing.setOperator(normalizeOperator(patch.getOperator()));
-        if (patch.getThresholdValue() != null) existing.setThresholdValue(patch.getThresholdValue());
-        if (patch.getWindowMinutes() != null && patch.getWindowMinutes() > 0) existing.setWindowMinutes(patch.getWindowMinutes());
+        if (StringUtils.hasText(patch.name())) existing.setName(patch.name().trim());
+        if (StringUtils.hasText(patch.metricType())) existing.setMetricType(normalizeMetric(patch.metricType()));
+        if (patch.targetFilter() != null) existing.setTargetFilter(StringUtils.hasText(patch.targetFilter()) ? patch.targetFilter().trim() : null);
+        if (StringUtils.hasText(patch.operator())) existing.setOperator(normalizeOperator(patch.operator()));
+        if (patch.thresholdValue() != null) existing.setThresholdValue(patch.thresholdValue());
+        if (patch.windowMinutes() != null && patch.windowMinutes() > 0) existing.setWindowMinutes(patch.windowMinutes());
         validateMetricScope(existing.getMetricType(), existing.getTargetFilter(), existing.getWindowMinutes());
-        if (StringUtils.hasText(patch.getSeverity())) existing.setSeverity(normalizeSeverity(patch.getSeverity()));
-        if (patch.getEnabled() != null) existing.setEnabled(patch.getEnabled());
-        if (patch.getOwnerLogin() != null) existing.setOwnerLogin(StringUtils.hasText(patch.getOwnerLogin()) ? patch.getOwnerLogin().trim() : null);
+        if (StringUtils.hasText(patch.severity())) existing.setSeverity(normalizeSeverity(patch.severity()));
+        if (patch.enabled() != null) existing.setEnabled(patch.enabled());
+        if (patch.ownerLogin() != null) existing.setOwnerLogin(StringUtils.hasText(patch.ownerLogin()) ? patch.ownerLogin().trim() : null);
         existing.setUpdatedAt(Instant.now());
         return ruleRepo.save(existing);
     }
@@ -540,4 +540,16 @@ public class OpsAlertRuleService {
         String u = StringUtils.hasText(raw) ? raw.trim().toUpperCase(Locale.ROOT) : "WARNING";
         return List.of("INFO", "WARNING", "CRITICAL").contains(u) ? u : "WARNING";
     }
+
+    public record RuleUpdate(
+        String name,
+        String metricType,
+        String targetFilter,
+        String operator,
+        Double thresholdValue,
+        Integer windowMinutes,
+        String severity,
+        Boolean enabled,
+        String ownerLogin
+    ) {}
 }

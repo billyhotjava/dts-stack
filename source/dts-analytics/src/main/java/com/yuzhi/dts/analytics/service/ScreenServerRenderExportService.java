@@ -7,12 +7,12 @@ import java.awt.AlphaComposite;
 import java.awt.Color;
 import java.awt.Font;
 import java.awt.FontFormatException;
-import java.awt.FontMetrics;
 import java.awt.Graphics2D;
 import java.awt.RenderingHints;
 import java.awt.Shape;
 import java.awt.font.TextAttribute;
 import java.awt.font.TextLayout;
+import java.awt.font.TextMeasurer;
 import java.awt.geom.Arc2D;
 import java.awt.geom.Ellipse2D;
 import java.awt.geom.Path2D;
@@ -77,7 +77,7 @@ public class ScreenServerRenderExportService {
         System.setProperty("java.awt.headless", "true");
     }
 
-    private static final Font CLASSIFICATION_SEAL_FONT = loadClassificationSealFont();
+    private static final Font BUNDLED_EXPORT_FONT = loadBundledExportFont();
 
     private final ObjectMapper objectMapper;
     private final Path screenImagesDir;
@@ -229,18 +229,7 @@ public class ScreenServerRenderExportService {
 
     private void paintClassificationSealBadge(Graphics2D graphics, int width, int height, String sealText) {
         int fontSize = clamp(Math.round(Math.min(width, height) * 0.014f), 11, 18);
-        Font latinFont = new Font(Font.SANS_SERIF, Font.BOLD, fontSize);
-        Font cjkFont = CLASSIFICATION_SEAL_FONT.deriveFont(Font.BOLD, (float) fontSize);
-        AttributedString label = new AttributedString(sealText);
-        label.addAttribute(TextAttribute.FONT, latinFont);
-        for (int index = 0; index < sealText.length();) {
-            int codePoint = sealText.codePointAt(index);
-            int end = index + Character.charCount(codePoint);
-            if (cjkFont.canDisplay(codePoint)) {
-                label.addAttribute(TextAttribute.FONT, cjkFont, index, end);
-            }
-            index = end;
-        }
+        AttributedString label = exportText(sealText, new Font(Font.SANS_SERIF, Font.BOLD, fontSize));
         TextLayout layout = new TextLayout(label.getIterator(), graphics.getFontRenderContext());
         int padX = 12;
         int padY = 6;
@@ -269,15 +258,30 @@ public class ScreenServerRenderExportService {
         }
     }
 
-    private static Font loadClassificationSealFont() {
+    private static Font loadBundledExportFont() {
         try (InputStream font = ScreenServerRenderExportService.class.getResourceAsStream(ReportPdfRenderer.BUNDLED_CJK_FONT_RESOURCE)) {
             if (font == null) {
-                throw new IllegalStateException("Bundled classification seal font is missing");
+                throw new IllegalStateException("Bundled screen export font is missing");
             }
             return Font.createFont(Font.TRUETYPE_FONT, font);
         } catch (IOException | FontFormatException ex) {
-            throw new IllegalStateException("Bundled classification seal font could not be loaded", ex);
+            throw new IllegalStateException("Bundled screen export font could not be loaded", ex);
         }
+    }
+
+    private static AttributedString exportText(String text, Font baseFont) {
+        Font cjkFont = BUNDLED_EXPORT_FONT.deriveFont(baseFont.getStyle(), baseFont.getSize2D());
+        AttributedString label = new AttributedString(text);
+        label.addAttribute(TextAttribute.FONT, baseFont);
+        for (int index = 0; index < text.length();) {
+            int codePoint = text.codePointAt(index);
+            int end = index + Character.charCount(codePoint);
+            if (codePoint > 0x7f && cjkFont.canDisplay(codePoint)) {
+                label.addAttribute(TextAttribute.FONT, cjkFont, index, end);
+            }
+            index = end;
+        }
+        return label;
     }
 
     private boolean estimateDarkImage(BufferedImage img) {
@@ -1992,10 +1996,11 @@ public class ScreenServerRenderExportService {
         if (text == null || text.isBlank()) {
             return;
         }
-        FontMetrics metrics = graphics.getFontMetrics();
-        int textWidth = Math.min(metrics.stringWidth(text), width);
+        AttributedString label = exportText(text, graphics.getFont());
+        TextLayout layout = new TextLayout(label.getIterator(), graphics.getFontRenderContext());
+        int textWidth = Math.min((int) Math.ceil(layout.getAdvance()), width);
         int startX = x + Math.max(0, (width - textWidth) / 2);
-        drawTruncatedText(graphics, text, startX, baselineY, Math.max(12, width - 2));
+        fitText(graphics, text, label, layout, Math.max(12, width - 2)).draw(graphics, startX, baselineY);
     }
 
     private void paintMultilineText(
@@ -2030,12 +2035,13 @@ public class ScreenServerRenderExportService {
         graphics.setComposite(AlphaComposite.SrcOver.derive(context.darkTheme ? 0.14f : 0.1f));
         graphics.setColor(context.darkTheme ? new Color(248, 250, 252) : new Color(17, 24, 39));
         graphics.setFont(new Font(Font.SANS_SERIF, Font.BOLD, 20));
+        TextLayout layout = new TextLayout(exportText(watermarkText, graphics.getFont()).getIterator(), graphics.getFontRenderContext());
         for (int row = 0; row < 6; row++) {
             for (int col = 0; col < 5; col++) {
                 int x = 60 + col * Math.max(220, context.width / 5);
                 int y = 140 + row * Math.max(140, context.height / 6);
                 graphics.rotate(Math.toRadians(-16), x, y);
-                graphics.drawString(watermarkText, x, y);
+                layout.draw(graphics, x, y);
                 graphics.rotate(Math.toRadians(16), x, y);
             }
         }
@@ -2109,26 +2115,24 @@ public class ScreenServerRenderExportService {
     }
 
     private void drawTruncatedText(Graphics2D graphics, String text, int x, int y, int maxWidth) {
-        String value = text == null ? "" : text;
-        if (value.isBlank()) {
+        if (text == null || text.isBlank()) {
             return;
         }
-        FontMetrics metrics = graphics.getFontMetrics();
-        if (metrics.stringWidth(value) <= maxWidth) {
-            graphics.drawString(value, x, y);
-            return;
+        AttributedString label = exportText(text, graphics.getFont());
+        TextLayout layout = new TextLayout(label.getIterator(), graphics.getFontRenderContext());
+        fitText(graphics, text, label, layout, maxWidth).draw(graphics, x, y);
+    }
+
+    private TextLayout fitText(Graphics2D graphics, String text, AttributedString label, TextLayout layout, int maxWidth) {
+        if (layout.getAdvance() <= maxWidth) {
+            return layout;
         }
+        var fontContext = graphics.getFontRenderContext();
         String ellipsis = "...";
-        int targetWidth = Math.max(12, maxWidth - metrics.stringWidth(ellipsis));
-        StringBuilder out = new StringBuilder();
-        for (int i = 0; i < value.length(); i++) {
-            String next = out.toString() + value.charAt(i);
-            if (metrics.stringWidth(next) > targetWidth) {
-                break;
-            }
-            out.append(value.charAt(i));
-        }
-        graphics.drawString(out + ellipsis, x, y);
+        float targetWidth = Math.max(12, maxWidth - new TextLayout(ellipsis, graphics.getFont(), fontContext).getAdvance());
+        int end = new TextMeasurer(label.getIterator(), fontContext).getLineBreakIndex(0, targetWidth);
+        String truncated = text.substring(0, end) + ellipsis;
+        return new TextLayout(exportText(truncated, graphics.getFont()).getIterator(), fontContext);
     }
 
     private int clamp(int value, int min, int max) {

@@ -4,6 +4,7 @@ import com.yuzhi.dts.platform.domain.ops.OpsAlertEvent;
 import com.yuzhi.dts.platform.domain.ops.OpsAlertRule;
 import com.yuzhi.dts.platform.security.SecurityUtils;
 import com.yuzhi.dts.platform.service.ops.OpsAlertRuleService;
+import com.yuzhi.dts.platform.service.ops.OpsAlertRuleService.RuleUpdate;
 import com.yuzhi.dts.platform.service.ops.OpsSystemMonitorService;
 import java.util.List;
 import java.util.Map;
@@ -52,8 +53,8 @@ public class OpsAlertAndMonitorResource {
 
     @PutMapping("/alert-rules/{id}")
     @PreAuthorize(OPS_MAINTAIN)
-    public ApiResponse<OpsAlertRule> updateRule(@PathVariable UUID id, @RequestBody OpsAlertRule rule) {
-        return ApiResponses.ok(alertRuleService.updateRule(id, rule));
+    public ApiResponse<OpsAlertRule> updateRule(@PathVariable UUID id, @RequestBody RuleUpdate patch) {
+        return ApiResponses.ok(alertRuleService.updateRule(id, patch));
     }
 
     @DeleteMapping("/alert-rules/{id}")

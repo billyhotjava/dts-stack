@@ -409,6 +409,34 @@ class ScreenServerRenderExportServiceTest {
         assertThat(Arrays.equals(firstBadge, secondBadge)).isFalse();
     }
 
+    @Test
+    void renderPng_distinguishesChineseScreenTitlesAndTableText() throws Exception {
+        String spec = """
+                {"name":"%s BI", "width":800, "height":450, "components":[
+                  {"type":"table", "name":"%s", "x":40, "y":96, "width":400, "height":132,
+                   "config":{"header":["%s"],"data":[["%s A01"]]}}
+                ]}
+                """;
+        ScreenServerRenderExportService service = new ScreenServerRenderExportService();
+        var firstSpec = objectMapper.readTree(spec.formatted("经营总览", "采购明细", "物料名称", "设备组件"));
+        var secondSpec = objectMapper.readTree(spec.formatted("治理监控", "生产报表", "异常指标", "检修工具"));
+        String seal = "密级: INTERNAL | 快照: a9424138";
+        BufferedImage first = ImageIO.read(new ByteArrayInputStream(service.renderPng(firstSpec, false, "", 1, seal)));
+        BufferedImage second = ImageIO.read(new ByteArrayInputStream(service.renderPng(secondSpec, false, "", 1, seal)));
+
+        // Equal-length labels must produce different glyphs even when the OS supplies no Chinese fonts.
+        assertDifferentPixels(first, second, 44, 34, 250, 30);
+        assertDifferentPixels(first, second, 52, 103, 150, 16);
+        assertDifferentPixels(first, second, 56, 129, 150, 15);
+        assertDifferentPixels(first, second, 56, 150, 150, 15);
+    }
+
+    private void assertDifferentPixels(BufferedImage first, BufferedImage second, int x, int y, int width, int height) {
+        int[] firstPixels = first.getRGB(x, y, width, height, null, 0, width);
+        int[] secondPixels = second.getRGB(x, y, width, height, null, 0, width);
+        assertThat(Arrays.equals(firstPixels, secondPixels)).as("screen text at (%s, %s)", x, y).isFalse();
+    }
+
     private byte[] solidColorPng(int width, int height, Color color) throws Exception {
         BufferedImage img = new BufferedImage(width, height, BufferedImage.TYPE_INT_ARGB);
         Graphics2D g = img.createGraphics();
