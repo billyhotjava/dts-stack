@@ -1,6 +1,6 @@
 # F6 独立主数据模块（V225-F6）
 
-> 当前状态：**STAGE1_DONE（`origin/v2.2.5 @ 83ef41ca3`；阶段 1 源码/本机测试/离线构建容器化 `builds/dts-mdm/` + `docker-compose.mdm.yml` 已完成，待用户确认合入正式 `imgversion.conf` 及阶段 2–4 联调切换）**。
+> 当前状态：**阶段 1 源码、本机测试与离线构建容器化（`builds/dts-mdm/`、`docker-compose.mdm.yml`）已完成；`dts-mdm` 未进入 `imgversion.conf`，不能通过正式交付发布（三轮复核 R3-07）**。合入正式配置、阶段 2–4 联调与生产切换须经用户确认。基线 `origin/v2.2.5 @ 9bb2c8bf4`。
 
 - **稳定标识**：`V225-F6`（承接 `v2.2.4/sprint-112/F1` `DTS-MASTER-DATA-MODULE` S1–S5）
 - **归属**：[Sprint 113](../../README.md)

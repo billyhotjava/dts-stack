@@ -1,8 +1,8 @@
 # v2.2.5 Sprint 队列
 
-| Sprint | 目标 | Feature | 当前四阶段状态（基线 `origin/v2.2.5 @ ab2ab9163` + Batch R6-2 文档校准） |
+| Sprint | 目标 | Feature | 当前四阶段状态（基线 `origin/v2.2.5 @ 9bb2c8bf4`） |
 |---|---|---|---|
-| [Sprint 113](sprint-113-202612-protocol-gap-delivery/README.md) | 技术协议补齐及核心能力收口，承接原 Sprint 113、114、115 | F1 协议差距与交付、F2 模型工作台、F3 大屏权限、F4 数据集成与用友 ERP、F5 部门编码、F6 独立主数据 | **STAGE1_DONE（G2 100% PASS；G3/G4 PENDING）**：阶段 1（全部 45 条 GAP 本地可交付代码/UI/脚本/7 套离线 dbt 包/16 条采购域质量规则/3 套采购域大屏/16 份正式交付文档底稿）已 100% 收口并通过本机验证；阶段 2（G3：`116.204.25.38` ARM64 正式构建与出包，因 SSH 临时不可达暂挂）、阶段 3（`/data/dts-stack` 容器部署）、阶段 4（G4：真机页面验收/外部系统与四库联调/500 QPS 实机压测/甲方书面确认与第三方安全测评签收）均**未执行 / PENDING** |
+| [Sprint 113](sprint-113-202612-protocol-gap-delivery/README.md) | 技术协议补齐及核心能力收口，承接原 Sprint 113、114、115 | F1 协议差距与交付、F2 模型工作台、F3 大屏权限、F4 数据集成与用友 ERP、F5 部门编码、F6 独立主数据 | **阶段 1 主体完成，有未闭合项；25.38 补丁已部署（镜像来自三个提交）；整套正式包与 G4 未完成**：未闭合项 R3-01～R3-09 见 [三轮复核](sprint-113-202612-protocol-gap-delivery/review/20261204-v3-architecture-gap-review-9bb2c8bf4.md)；G3 须按同一 SHA 构建整套正式包；G4 待真机页面验收、外部系统与四库联调、500 QPS 实机压测、甲方书面确认与安全测评 |
 
 详细范围与原编号见 [Sprint 113](sprint-113-202612-protocol-gap-delivery/README.md)；当前全量基线对账与待执行清单见 [剩余工作](sprint-113-202612-protocol-gap-delivery/remaining-work.md)；全套 16 份正式交付文档索引见 [docs/delivery-v2.2.5/README.md](../../docs/delivery-v2.2.5/README.md)；历史审计存档见 [二轮复核报告（`4f6238c41`）](sprint-113-202612-protocol-gap-delivery/review/20261202-v2-gap-review-4f6238c41.md) 与 [一轮复核快照（`a3f9ebb94`）](sprint-113-202612-protocol-gap-delivery/review/20261202-feature-and-protocol-review.md)。
 
@@ -25,6 +25,7 @@
      - Batch R5-2 正式交付文档补齐与台账同步（`5653d35e3`）：全套 16 份正式交付文档底稿（`docs/delivery-v2.2.5/01..16`）与 144 项 `protocol-gap-task-matrix.csv` 全量对账；
      - Batch R6-1 对抗审计 P0/P1 代码加固（`ab2ab9163`）：86 文件覆盖 `dts-admin`/`dts-analytics`/`dts-ingestion`/`dts-platform`/`dts-platform-webapp` 的 RLS/脱敏/受控写入/采集连接器/图形编排与质量治理深度加固；
      - Batch R6-2 对抗审计文档、压测四场景与台账校准：`07`/`03`/`13`/`14`/`16`/Sprint 113 `README` & `remaining-work` & CSV 一致性同步并通过 0 断链校验。
-   - **仅剩未执行 / PENDING（G3 & G4）**：
-     - **G3（阶段 2）**：待旧鲲鹏 `116.204.25.38` SSH 恢复后，在 `/opt/s10-stack/v2.2.5` 干净工作区按正式 `imgversion.conf` 完成 ARM64 正式构建与出包（并视用户确认决定是否纳入 F6 `dts-mdm` 正式标签）；
-     - **G4（阶段 3–4）**：经用户确认后升级部署至 `/data/dts-stack`，随后进入真实 Chrome 95 / 360 / 奇安信页面验收、真机/真库/外部系统联调、500 QPS 实机压测、甲方书面口径确认（`PG-142`）、16 份文档与双套介质签收及第三方指定机构安全测评。
+   - **未闭合（截至 `9bb2c8bf4`）**：
+     - **阶段 1**：三轮复核 R3-01～R3-09（GAP-09/21 现场缺陷、GAP-12 沙箱运行条件、GAP-26/27 多副本定时任务、F6 正式配置等）；
+     - **G3**：在 `/opt/s10-stack/v2.2.5` 干净工作区按同一 SHA 与 `imgversion.conf` 构建全部镜像、整套交付包与双套光盘介质（是否纳入 F6 `dts-mdm` 待用户确认）；
+     - **G4**：经用户确认后以整套正式包升级 `/data/dts-stack`，再完成 Chrome 95 / 360 / 奇安信全量验收、外部系统与四库联调、500 QPS 实机压测、甲方书面口径确认（`PG-142`）、文档与介质签收及安全测评。

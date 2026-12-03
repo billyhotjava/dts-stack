@@ -1,6 +1,6 @@
 # Sprint 113 协议补齐与核心能力收口
 
-版本为 `v2.2.5`，源基线为 `fbd17d995`，一轮评审代码为 `a3f9ebb94`，二轮起始审计基线为 `4f6238c41`，全量功能/离线包/16 份交付文档基线为 `b226dfb35` + `5653d35e3`，**当前最新代码与台账基线为 `origin/v2.2.5 @ ab2ab9163`（Batch R6-1 对抗审计 P0/P1 加固，86 文件）叠加 Batch R6-2 文档与台账校准**（对应 [protocol-gap-review-20261202.xlsx](../req/protocol-gap-review-20261202.xlsx) 全部 125 条原文、45 条「真实GAP清单」与 144 项 `PG-001`～`PG-144` 矩阵）。Sprint 自 2026-12-02 建立，当前状态为 **STAGE1_DONE（G2 100% PASS；G3 远程构建与 G4 部署/现场验收未执行 PENDING）**。结束日期、剩余容量和验收排期沿用项目安排，现有资料未记录具体承诺。
+版本为 `v2.2.5`，源基线为 `fbd17d995`，一轮评审代码为 `a3f9ebb94`，二轮起始审计基线为 `4f6238c41`，全量功能/离线包/16 份交付文档基线为 `b226dfb35` + `5653d35e3`，**当前代码与台账基线为 `origin/v2.2.5 @ 9bb2c8bf4`**（对应 [protocol-gap-review-20261202.xlsx](../req/protocol-gap-review-20261202.xlsx) 全部 125 条原文、45 条「真实GAP清单」与 144 项 `PG-001`～`PG-144` 矩阵）。Sprint 自 2026-12-02 建立，当前状态为 **阶段 1 主体完成但有未闭合项；25.38 已部署开发环境补丁（镜像来自三个提交）；整套正式交付包、页面全量验收与外部联调未完成**，未闭合项见 [三轮架构与 GAP 复核](review/20261204-v3-architecture-gap-review-9bb2c8bf4.md)。结束日期、剩余容量和验收排期沿用项目安排，现有资料未记录具体承诺。
 
 ## 本期目标
 
@@ -8,7 +8,7 @@
 
 全局硬约束继续适用：**大模块不耦合纯状态拉取通信（State-Pull）、功能先简单满足协议要求、做完一个 Feature/波次才集中测试**。既有极简决策（D-01～D-06）见 [F1](features/F1-协议差距快速补齐与交付/README.md)。
 
-## 合并范围与最新状态（`v2.2.5 @ ab2ab9163` + Batch R6-2）
+## 合并范围与状态（Feature 状态截至 `ab2ab9163` + Batch R6-2，后续变化见三轮复核）
 
 | Feature | 迁移来源 | 范围与规模 | 当前状态（`ab2ab9163` + R6-2，2026-12-03） |
 |---|---|---|---|
@@ -23,20 +23,21 @@
 
 ## 剩余工作、交付文档与历史复核归档
 
-- **当前剩余工作与四阶段退出条件（权威入口）**：[remaining-work.md](remaining-work.md)（登记 `01d6180f1`→`ab2ab9163` + Batch R6-2 全量台账与 G3/G4 未执行清单）
+- **三轮架构与 GAP 复核（`9bb2c8bf4`，当前未闭合项权威入口）**：[review/20261204-v3-architecture-gap-review-9bb2c8bf4.md](review/20261204-v3-architecture-gap-review-9bb2c8bf4.md)
+- **当前剩余工作与四阶段退出条件**：[remaining-work.md](remaining-work.md)（登记 `01d6180f1`→`ab2ab9163` + Batch R6-2 全量台账与 G3/G4 未执行清单）
 - **全套 16 份正式交付文档总索引**：[docs/delivery-v2.2.5/README.md](../../../docs/delivery-v2.2.5/README.md)（含 [14-internal-test-plan-and-report.md](../../../docs/delivery-v2.2.5/14-internal-test-plan-and-report.md) 与 [08-acceptance-test-and-external-signoff-ledger.md](../../../docs/delivery-v2.2.5/08-acceptance-test-and-external-signoff-ledger.md)）
 - **144 项 PG/Jira 跟踪矩阵（CSV）**：[protocol-gap-task-matrix.csv](features/F1-协议差距快速补齐与交付/assets/protocol-gap-task-matrix.csv)
 - **二轮历史审计基线（`4f6238c41`）**：[review/20261202-v2-gap-review-4f6238c41.md](review/20261202-v2-gap-review-4f6238c41.md)（25 组代码/脚本发现 100% 实证定位，对应整改已在 `5f8ee964d`～`ab2ab9163` 闭环）
 - **一轮历史复核快照（`a3f9ebb94`）**：[review/20261202-feature-and-protocol-review.md](review/20261202-feature-and-protocol-review.md)
 
-## 四阶段验证与交付状态
+## 四阶段验证与交付状态（截至 `9bb2c8bf4`）
 
-| 阶段 | 当前状态 | 准确事实说明 |
+| 阶段 | 当前状态 | 事实说明 |
 |---|---|---|
-| **阶段 1：源码、本机测试、离线包与文档底稿（G2）** | **100% DONE（PASS）** | 自 `4f6238c41` 起已连续完成 `01d6180f1`～`b226dfb35`（9 轮功能/治理包收口）、`5653d35e3`（16 份正式交付文档）、**`ab2ab9163`（Batch R6-1 对抗审计 P0/P1 代码加固，86 文件）**及 **Batch R6-2（文档/脚本规范/台账校准）**；7 套离线 dbt 包校验 `checked=383 missing=0 mismatches=0`，全部本机单元/PG 17.6 IT/契约/Chrome 95 legacy 构建与文档 0 断链/CSV 校验通过。 |
-| **阶段 2：鲲鹏 ARM64 正式构建和交付包（`116.204.25.38` — G3）** | **未执行 / PENDING** | `v2.2.5` 正式构建与部署服务器固定为旧鲲鹏 `116.204.25.38`（构建目录 `/opt/s10-stack/v2.2.5`）。此前仅基于旧提交 `f5e0ddae3` 产过 `dts-patch-20261202-v225-r2`；`4f6238c41`～`ab2ab9163` 及 Batch R6-2 均尚未在 ARM64 正式重建出包（因主机 SSH 临时不可达暂挂）。 |
-| **阶段 3：容器部署（`116.204.25.38:/data/dts-stack` — G4 前置）** | **未执行 / PENDING（须经用户确认）** | 旧补丁 `dts-patch-20261202-v225-r2`（`f5e0ddae3`）曾完成健康检查；`ab2ab9163` 对应正式包尚未产出与部署，须待阶段 2 正式出包并经用户确认后再执行升级部署与存量 Keycloak `S10` Realm 安全加固。 |
-| **阶段 4：真实页面和业务验收（G4）** | **未执行 / PENDING** | 含 Chrome 95 / 360（78+）/ 奇安信浏览器实机走查、外部系统与四库真机联调、采购/PJM 真实源对账、`mixed_core` 5 分钟 ≥500 QPS 实机压测、甲方书面口径确认（`PG-142`）、16 份正式文档（纸质 1 套 + 光盘 2 套）评审签收与指定机构离线/在线安全测评。 |
+| **阶段 1：源码、本机测试、离线包与文档底稿（G2）** | **主体完成，存在未闭合项** | `01d6180f1`～`190af3ddd` 已完成 45 条 GAP 的主体源码、7 套离线 dbt 包与 16 份交付文档底稿。三轮复核登记 R3-01～R3-07：GAP-09 日志计划生效 422、GAP-21 导出弹窗误提示与报表工厂 403、GAP-12 Python/Shell 缺沙箱运行条件、GAP-10 回看窗口口径、GAP-02 外部待办外推、F6 未进 `imgversion.conf`。 |
+| **阶段 2：鲲鹏 ARM64 正式构建和交付包（`116.204.25.38` — G3）** | **开发环境补丁已构建；整套正式包未产出** | `8e2337879` 构建 7 个应用镜像并出补丁包；此后 `d9b617551`、`7421d6df9`、`190af3ddd` 按服务子集构建补丁。尚未按同一 SHA 构建全部镜像、整套交付包与双套光盘介质。 |
+| **阶段 3：容器部署（`116.204.25.38:/data/dts-stack`）** | **补丁已部署，版本不一致** | 运行镜像来源：`dts-platform`、`dts-analytics` 为 `190af3ddd`；`dts-ingestion`、`dts-platform-webapp` 为 `7421d6df9`；`dts-admin`、`dts-admin-webapp`、`dts-dataservice` 为 `8e2337879`。存量 Keycloak `S10` realm 加固待确认。 |
+| **阶段 4：真实页面和业务验收（G4）** | **部分页面已验收，其余未执行** | GAP-09/21/22 已做现场与 Chrome 95 复测（见 [现场复测](review/20261204-2538-site-retest-190af3ddd.md)、[Chrome 95 验收](review/20261204-2538-chrome95-ui-retest.md)）。360 / 奇安信实机、外部系统与四库联调、采购/PJM 真实源对账、500 QPS 实机压测、甲方书面口径（`PG-142`）、文档签收与安全测评未执行。 |
 
 ## F1 编码前初始源码基线（历史追溯）
 
