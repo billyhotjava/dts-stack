@@ -7,6 +7,8 @@
 - `OpmCredential.java`：纯 JDK 21 单文件源码（零外部依赖、不联网、不落盘）。
 - `OpmCredential.jar`：由正式交付打包流程预编译生成的可执行 JAR，适用于仅安装 JRE 21（无 `jdk.compiler`）的现场环境。
 - `opm-connection-config-guide.html`：离线单文件配置手册，可直接使用浏览器（含麒麟 Chrome 95）打开。
+- `check_dts_ingestion_env.sh`：现场只读自检。检查运行中的 dts-ingestion 镜像是否带 API 修复与诊断日志，列出 HTTP API 数据源的脱敏配置，并把 `event=api_*` 诊断日志全量导出为 `<报告名>-api-events.log`。
+- `diagnose_erp_opm.sh` + `erp-diagnose.env.example`：绕开 DTS、按 DTS 的请求方式直接调用用友登录和业务接口，输出脱敏诊断报告和判定码。参数模板复制为 `erp-diagnose.env`（`chmod 600`）后填写，填好的文件不要外传或提交。
 
 ## 运行方式
 
