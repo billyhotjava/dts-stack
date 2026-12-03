@@ -18,6 +18,7 @@ import com.yuzhi.dts.ingestion.service.etl.IngestionSourceResolver;
 import com.yuzhi.dts.ingestion.service.etl.api.ApiHttpEngine;
 import com.yuzhi.dts.ingestion.service.etl.api.ApiHttpException;
 import com.yuzhi.dts.ingestion.service.etl.api.ApiAuthProviderRegistry;
+import com.yuzhi.dts.ingestion.service.etl.api.ApiDiagnosticEventBuffer;
 import com.yuzhi.dts.ingestion.service.etl.connector.ExecutionPlan;
 import java.io.IOException;
 import java.net.InetSocketAddress;
@@ -47,7 +48,7 @@ class ApiConnectorContractResourceTest {
     void setUp() {
         sourceResolver = mock(IngestionSourceResolver.class);
         apiHttpEngine = mock(ApiHttpEngine.class);
-        resource = new ApiConnectorContractResource(new ApiAuthProviderRegistry(), sourceResolver, apiHttpEngine);
+        resource = new ApiConnectorContractResource(new ApiAuthProviderRegistry(), sourceResolver, apiHttpEngine, new ApiDiagnosticEventBuffer());
     }
 
     @AfterEach
@@ -334,7 +335,7 @@ class ApiConnectorContractResourceTest {
             }
             write(exchange, 200, "{\"data\":{\"items\":[{\"id\":1,\"name\":\"order-1\"}]}}");
         });
-        resource = new ApiConnectorContractResource(new ApiAuthProviderRegistry(), sourceResolver, realHttpEngine());
+        resource = new ApiConnectorContractResource(new ApiAuthProviderRegistry(), sourceResolver, realHttpEngine(), new ApiDiagnosticEventBuffer());
         UUID dataSourceId = UUID.randomUUID();
         when(sourceResolver.resolveApiInfo(dataSourceId)).thenReturn(
             managedApiInfo(
@@ -374,7 +375,7 @@ class ApiConnectorContractResourceTest {
             }
             write(exchange, 200, "{\"data\":{\"items\":[{\"id\":1}]}}");
         });
-        resource = new ApiConnectorContractResource(new ApiAuthProviderRegistry(), sourceResolver, realHttpEngine());
+        resource = new ApiConnectorContractResource(new ApiAuthProviderRegistry(), sourceResolver, realHttpEngine(), new ApiDiagnosticEventBuffer());
         UUID dataSourceId = UUID.randomUUID();
         when(sourceResolver.resolveApiInfo(dataSourceId)).thenReturn(
             managedApiInfo(
@@ -416,7 +417,7 @@ class ApiConnectorContractResourceTest {
             }
             write(exchange, 200, "{\"data\":{\"items\":[{\"id\":1}]}}");
         });
-        resource = new ApiConnectorContractResource(new ApiAuthProviderRegistry(), sourceResolver, realHttpEngine());
+        resource = new ApiConnectorContractResource(new ApiAuthProviderRegistry(), sourceResolver, realHttpEngine(), new ApiDiagnosticEventBuffer());
         UUID dataSourceId = UUID.randomUUID();
         when(sourceResolver.resolveApiInfo(dataSourceId)).thenReturn(
             managedApiInfo(
@@ -452,7 +453,7 @@ class ApiConnectorContractResourceTest {
     @Test
     void testConnection_shouldClassifyMockApiAuthFailureWithRealEngine() throws Exception {
         startMockApi(exchange -> write(exchange, 401, "{\"error\":\"unauthorized\"}"));
-        resource = new ApiConnectorContractResource(new ApiAuthProviderRegistry(), sourceResolver, realHttpEngine());
+        resource = new ApiConnectorContractResource(new ApiAuthProviderRegistry(), sourceResolver, realHttpEngine(), new ApiDiagnosticEventBuffer());
         UUID dataSourceId = UUID.randomUUID();
         when(sourceResolver.resolveApiInfo(dataSourceId)).thenReturn(
             managedApiInfo(
@@ -498,7 +499,7 @@ class ApiConnectorContractResourceTest {
             (proxy, method, args) -> new java.net.InetAddress[] { privateIp }
         );
         org.springframework.test.util.ReflectionTestUtils.setField(engine, "hostAddressResolver", fakeResolver);
-        ApiConnectorContractResource realResource = new ApiConnectorContractResource(new ApiAuthProviderRegistry(), sourceResolver, engine);
+        ApiConnectorContractResource realResource = new ApiConnectorContractResource(new ApiAuthProviderRegistry(), sourceResolver, engine, new ApiDiagnosticEventBuffer());
 
         String secretVal = "SYN_TEST_CONN_ENC_SECRET%2B%3D";
         String sigVal = "SYN_TEST_CONN_SIG_999";
@@ -553,7 +554,7 @@ class ApiConnectorContractResourceTest {
             }
             write(exchange, 200, "{\"success\":true,\"code\":\"1000000000\",\"data\":{\"total\":2,\"datas\":[{\"budget_code\":\"B01\"},{\"budget_code\":\"B02\"}]}}");
         });
-        resource = new ApiConnectorContractResource(new ApiAuthProviderRegistry(), sourceResolver, realHttpEngine());
+        resource = new ApiConnectorContractResource(new ApiAuthProviderRegistry(), sourceResolver, realHttpEngine(), new ApiDiagnosticEventBuffer());
         UUID dataSourceId = UUID.randomUUID();
         when(sourceResolver.resolveApiInfo(dataSourceId)).thenReturn(
             managedApiInfo(
@@ -651,7 +652,7 @@ class ApiConnectorContractResourceTest {
             calls.incrementAndGet();
             write(exchange, 200, json.get());
         });
-        resource = new ApiConnectorContractResource(new ApiAuthProviderRegistry(), sourceResolver, realHttpEngine());
+        resource = new ApiConnectorContractResource(new ApiAuthProviderRegistry(), sourceResolver, realHttpEngine(), new ApiDiagnosticEventBuffer());
         UUID id = UUID.randomUUID();
         when(sourceResolver.resolveApiInfo(id)).thenReturn(managedApiInfo(id, mockApiBaseUrl(), "none", Map.of("provider","none"), Map.of()));
         var probe = new java.util.LinkedHashMap<String, Object>();
@@ -756,6 +757,92 @@ class ApiConnectorContractResourceTest {
                 .doesNotContain("token-123");
         } finally {
             logger.detachAppender(appender);
+        }
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void diagnoseConnection_forcesFreshLoginExplainsGatewayFailureAndLeaksNothing() throws Exception {
+        String loginSig = "1".repeat(64);
+        String bizSig = "2".repeat(64);
+        String secret = "ENC_DIAG_SECRET";
+        String token = "DIAG_ACCESS_TOKEN_123";
+        java.util.concurrent.atomic.AtomicInteger logins = new java.util.concurrent.atomic.AtomicInteger();
+        java.util.concurrent.atomic.AtomicReference<String> businessBody = new java.util.concurrent.atomic.AtomicReference<>(
+            "{\"code\":\"5001\",\"msg\":\"签名验证失败 SECRET_NOTE\"}");
+        startMockApi(exchange -> {
+            if (exchange.getRequestURI().getPath().equals("/nccloud/opm/accesstoken")) {
+                logins.incrementAndGet();
+                write(exchange, 200, "{\"success\":true,\"code\":\"1000000000\",\"data\":{\"access_token\":\"" + token + "\",\"expires_in\":3600}}");
+                return;
+            }
+            exchange.getRequestBody().readAllBytes();
+            exchange.getResponseHeaders().set("Server", "nginx/1.20.1");
+            write(exchange, 200, businessBody.get());
+        });
+        ApiDiagnosticEventBuffer buffer = new ApiDiagnosticEventBuffer();
+        buffer.attach();
+        try {
+            resource = new ApiConnectorContractResource(new ApiAuthProviderRegistry(), sourceResolver, realHttpEngine(), buffer);
+            UUID id = UUID.randomUUID();
+            when(sourceResolver.resolveApiInfo(id)).thenReturn(new IngestionSourceResolver.ApiConnectionInfo(
+                id,
+                "用友 ERP",
+                mockApiBaseUrl(),
+                "jwtLogin",
+                Map.of(
+                    "provider", "jwtLogin",
+                    "loginUrl", "/nccloud/opm/accesstoken?grant_type=client_credentials&client_id=BI&biz_center=S001&client_secret={{secrets.password}}&signature=" + loginSig,
+                    "loginMethod", "POST",
+                    "tokenPath", "data.access_token",
+                    "expiresInPath", "data.expires_in",
+                    "tokenPlacement", "header",
+                    "tokenHeaderName", "access_token"
+                ),
+                Map.of("client_id", "BI", "signature", bizSig, "repeat_check", "Y", "ucg_flag", "y", "Content-Type", "application/json;charset=utf-8"),
+                Map.of("connectorType", "api", "requestPolicy", Map.of("allowHttp", true)),
+                Map.of("password", secret)
+            ));
+            Map<String, Object> resourceConfig = Map.of(
+                "path", "/nccloud/api/pim/bi/queryProject",
+                "method", "POST",
+                "bodyTemplate", "{}",
+                "recordPath", "data.datas",
+                "responsePolicy", Map.of("successPath", "success", "successValue", true, "codePath", "code", "successCode", "1000000000", "totalPath", "data.total"),
+                "landing", Map.of("writeMode", "replace_snapshot")
+            );
+
+            // A normal preview caches the token; the diagnosis must log in again instead of reusing it.
+            resource.testConnection(new ApiConnectorContractResource.ApiConnectionTestRequest(id, resourceConfig, Map.of()));
+            assertThat(logins.get()).isEqualTo(1);
+
+            Map<String, Object> body = resource
+                .diagnoseConnection(new ApiConnectorContractResource.ApiConnectionDiagnoseRequest(id, resourceConfig, true))
+                .getBody();
+
+            assertThat(logins.get()).isEqualTo(2);
+            assertThat((Map<String, Object>) body.get("verdict")).containsEntry("code", "DIAG_MISSING_TOP_LEVEL_SUCCESS");
+            assertThat((Map<String, Object>) body.get("test")).containsEntry("previewStatus", "invalid_sample").doesNotContainKey("sampleRecords");
+            List<Map<String, Object>> steps = (List<Map<String, Object>>) body.get("steps");
+            assertThat(steps).extracting(step -> step.get("name")).containsExactly("取令牌", "业务调用", "响应校验");
+            assertThat((Map<String, Object>) steps.get(1).get("fields"))
+                .containsEntry("token_source", "LOGIN")
+                .containsEntry("sig_source", "default_headers")
+                .containsEntry("req_body_sha8", "44136fa3")
+                .containsEntry("server", "nginx/1.20.1");
+            List<ApiDiagnosticEventBuffer.Event> events = (List<ApiDiagnosticEventBuffer.Event>) body.get("events");
+            assertThat(events).isNotEmpty().allSatisfy(event -> assertThat(event.runId()).isEqualTo(body.get("runId")));
+            assertThat(String.valueOf(body))
+                .doesNotContain(loginSig).doesNotContain(bizSig).doesNotContain(secret).doesNotContain(token).doesNotContain("SECRET_NOTE");
+
+            assertThatThrownBy(() -> resource.diagnoseConnection(new ApiConnectorContractResource.ApiConnectionDiagnoseRequest(id, resourceConfig, true)))
+                .isInstanceOf(ResponseStatusException.class).hasMessageContaining("API_DIAGNOSE_TOO_FREQUENT");
+
+            Map<String, Object> recent = resource.diagnosticEvents(50).getBody();
+            assertThat((List<?>) recent.get("events")).isNotEmpty();
+            assertThat(resource.diagnosticInfo().getBody()).containsKeys("sourceRevision", "buildTimestamp", "capabilities");
+        } finally {
+            buffer.detach();
         }
     }
 

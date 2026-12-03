@@ -751,6 +751,9 @@ build_image_ctx() {
   echo "[dts-build] Building ${name} -> ${tag} (${cache_label})"
   local source_revision
   source_revision="$(git -C "${REPO_ROOT}" rev-parse HEAD)"
+  if [[ "$name" == "dts-ingestion" ]]; then
+    args+=(--build-arg "DTS_SOURCE_REVISION=${source_revision}" --build-arg "DTS_BUILD_TIMESTAMP=${DTS_BUILD_TIMESTAMP}")
+  fi
   docker build "${cache_args[@]}" --label "org.opencontainers.image.revision=${source_revision}" \
     --label "com.yuzhi.dts.product.version=${DTS_PRODUCT_VERSION:-unknown}" \
     --label "com.yuzhi.dts.build.timestamp=${DTS_BUILD_TIMESTAMP}" \

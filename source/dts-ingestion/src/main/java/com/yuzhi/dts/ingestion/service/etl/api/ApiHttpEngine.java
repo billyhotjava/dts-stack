@@ -1757,6 +1757,14 @@ public class ApiHttpEngine {
         }
     }
 
+    /** Drops this connection's cached JWT so the next call performs a real login (used by connection diagnosis). */
+    public void evictJwtToken(Map<String, Object> sourceConfig) {
+        Map<String, Object> auth = normalizedAuth(sourceConfig);
+        if (StringUtils.hasText(firstText(auth, "loginUrl")) && StringUtils.hasText(firstText(auth, "tokenPath"))) {
+            jwtTokenCache.remove(jwtCacheKey(sourceConfig, auth, safeMap(sourceConfig.get("secrets"))));
+        }
+    }
+
     /** Short body fingerprint so a site can compare the sent body with the body a signature was computed for. */
     private static String sha256Hex(byte[] value) {
         try {

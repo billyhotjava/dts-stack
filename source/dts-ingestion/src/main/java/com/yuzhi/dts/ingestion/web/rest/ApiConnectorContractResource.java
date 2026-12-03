@@ -3,7 +3,10 @@ package com.yuzhi.dts.ingestion.web.rest;
 import com.yuzhi.dts.ingestion.service.etl.ExecutionFailureClassifier;
 import com.yuzhi.dts.ingestion.service.etl.api.ApiAuthProviderDescriptor;
 import com.yuzhi.dts.ingestion.service.etl.api.ApiAuthProviderRegistry;
+import com.yuzhi.dts.ingestion.security.SecurityUtils;
+import com.yuzhi.dts.ingestion.service.etl.api.ApiConnectionDiagnosis;
 import com.yuzhi.dts.ingestion.service.etl.api.ApiConnectorTypes;
+import com.yuzhi.dts.ingestion.service.etl.api.ApiDiagnosticEventBuffer;
 import com.yuzhi.dts.ingestion.service.etl.api.ApiHttpEngine;
 import com.yuzhi.dts.ingestion.service.etl.api.ApiHttpException;
 import com.yuzhi.dts.ingestion.service.etl.api.ApiSnapshotConfig;
@@ -20,9 +23,12 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import java.util.concurrent.ConcurrentHashMap;
+import java.util.concurrent.ConcurrentMap;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.slf4j.MDC;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -31,6 +37,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.util.StringUtils;
@@ -46,6 +53,11 @@ public class ApiConnectorContractResource {
     private static final int CONNECTION_TEST_MAX_RESPONSE_BYTES = 1_048_576;
     private static final String OPM_TOKEN_PATH = "/nccloud/opm/accesstoken";
     private static final String OPM_BUDGET_QUERY = "/nccloud/api/pim/bi/queryData";
+    /** Registered read-only YonBIP OPM queries that may be previewed or diagnosed with POST. */
+    private static final Set<String> OPM_READ_QUERIES = Set.of(
+        OPM_BUDGET_QUERY, "/nccloud/api/pim/bi/queryProject", "/nccloud/api/pim/bi/queryPBS"
+    );
+    private static final Duration DIAGNOSE_MIN_INTERVAL = Duration.ofSeconds(5);
     private static final Pattern OPM_SIGNATURE = Pattern.compile("[0-9a-fA-F]{64}");
     private static final int CONNECTION_TEST_MAX_BODY_BYTES = 65_536;
     private static final Set<String> CONNECTION_TEST_RESOURCE_KEYS = Set.of(
@@ -63,16 +75,23 @@ public class ApiConnectorContractResource {
     private final ApiAuthProviderRegistry authProviderRegistry;
     private final com.yuzhi.dts.ingestion.service.etl.IngestionSourceResolver sourceResolver;
     private final ApiHttpEngine apiHttpEngine;
+    private final ApiDiagnosticEventBuffer eventBuffer;
+    private final Set<UUID> runningDiagnoses = ConcurrentHashMap.newKeySet();
+    private final ConcurrentMap<UUID, Instant> lastDiagnoseFinished = new ConcurrentHashMap<>();
 
     public ApiConnectorContractResource(
         ApiAuthProviderRegistry authProviderRegistry,
         com.yuzhi.dts.ingestion.service.etl.IngestionSourceResolver sourceResolver,
-        ApiHttpEngine apiHttpEngine
+        ApiHttpEngine apiHttpEngine,
+        ApiDiagnosticEventBuffer eventBuffer
     ) {
         this.authProviderRegistry = authProviderRegistry;
         this.sourceResolver = sourceResolver;
         this.apiHttpEngine = apiHttpEngine;
+        this.eventBuffer = eventBuffer;
     }
+
+    public record ApiConnectionDiagnoseRequest(UUID dataSourceId, Map<String, Object> resource, Boolean freshLogin) {}
 
     public record ApiConnectionTestRequest(
         UUID dataSourceId,
@@ -118,6 +137,104 @@ public class ApiConnectorContractResource {
     @PostMapping("/test-connection")
     @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
     public ResponseEntity<Map<String, Object>> testConnection(@RequestBody ApiConnectionTestRequest request) {
+        return ResponseEntity.ok(runConnectionTest(request, false).body());
+    }
+
+    /**
+     * Runs a connection test for a saved connection and explains the result for maintainers who cannot reach the
+     * server: configuration checks, login / business-call / validation steps and a verdict, plus the run's own
+     * sanitized {@code event=api_*} lines. Sample records are left out so the result can be sent back as is.
+     */
+    @PostMapping("/diagnose-connection")
+    @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
+    public ResponseEntity<Map<String, Object>> diagnoseConnection(@RequestBody ApiConnectionDiagnoseRequest request) {
+        if (request == null || request.dataSourceId() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "MANAGED_API_DATASOURCE_REQUIRED: 诊断只接受已保存的数据源 dataSourceId");
+        }
+        UUID dataSourceId = request.dataSourceId();
+        Instant startedAt = Instant.now();
+        Instant last = lastDiagnoseFinished.get(dataSourceId);
+        if (last != null && last.plus(DIAGNOSE_MIN_INTERVAL).isAfter(startedAt)) {
+            throw new ResponseStatusException(HttpStatus.TOO_MANY_REQUESTS, "API_DIAGNOSE_TOO_FREQUENT: 同一连接两次诊断至少间隔 5 秒");
+        }
+        if (!runningDiagnoses.add(dataSourceId)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "API_DIAGNOSE_BUSY: 该连接正在诊断，请等本次完成");
+        }
+        String runId = UUID.randomUUID().toString();
+        boolean freshLogin = !Boolean.FALSE.equals(request.freshLogin());
+        try {
+            ConnectionTestRun run;
+            MDC.put(ApiDiagnosticEventBuffer.RUN_ID_MDC_KEY, runId);
+            try {
+                run = runConnectionTest(new ApiConnectionTestRequest(dataSourceId, request.resource(), null), freshLogin);
+            } finally {
+                MDC.remove(ApiDiagnosticEventBuffer.RUN_ID_MDC_KEY);
+            }
+            List<ApiDiagnosticEventBuffer.Event> events = eventBuffer.forRun(runId);
+            Map<String, Object> diagnosis = ApiConnectionDiagnosis.analyze(
+                run.sourceConfig(),
+                run.probeResource(),
+                run.body(),
+                events.stream().map(ApiDiagnosticEventBuffer.Event::message).toList()
+            );
+            Map<String, Object> test = new LinkedHashMap<>(run.body());
+            test.remove("sampleRecords");
+            Map<String, Object> response = new LinkedHashMap<>();
+            response.put("runId", runId);
+            response.put("startedAt", startedAt.toString());
+            response.put("freshLogin", freshLogin);
+            response.put("test", test);
+            response.putAll(diagnosis);
+            response.put("events", events);
+            LOG.info(
+                "event=api_connection_diagnose_done data_source_id={} run_id={} operator={} fresh_login={} verdict={} elapsed_ms={}",
+                dataSourceId,
+                runId,
+                SecurityUtils.getCurrentUserLogin().orElse("-"),
+                freshLogin,
+                ((Map<?, ?>) diagnosis.get("verdict")).get("code"),
+                Duration.between(startedAt, Instant.now()).toMillis()
+            );
+            return ResponseEntity.ok(response);
+        } finally {
+            lastDiagnoseFinished.put(dataSourceId, Instant.now());
+            runningDiagnoses.remove(dataSourceId);
+        }
+    }
+
+    /** Recent sanitized API diagnostic lines kept in memory by this ingestion instance, oldest first. */
+    @GetMapping("/diagnostic-events")
+    @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
+    public ResponseEntity<Map<String, Object>> diagnosticEvents(@RequestParam(defaultValue = "200") int limit) {
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("capacity", ApiDiagnosticEventBuffer.CAPACITY);
+        response.put("instanceStartedAt", eventBuffer.startedAt().toString());
+        response.put("events", eventBuffer.recent(limit));
+        return ResponseEntity.ok(response);
+    }
+
+    /** Build revision and diagnostic capabilities of the running ingestion image. */
+    @GetMapping("/diagnostic-info")
+    @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
+    public ResponseEntity<Map<String, Object>> diagnosticInfo() {
+        Map<String, Object> response = new LinkedHashMap<>();
+        response.put("sourceRevision", envOrUnknown("DTS_SOURCE_REVISION"));
+        response.put("buildTimestamp", envOrUnknown("DTS_BUILD_TIMESTAMP"));
+        response.put("instanceStartedAt", eventBuffer.startedAt().toString());
+        response.put("eventBufferCapacity", ApiDiagnosticEventBuffer.CAPACITY);
+        response.put("capabilities", List.of("diagnostic_log", "sig_source", "req_body_sha8", "connection_diagnosis"));
+        return ResponseEntity.ok(response);
+    }
+
+    private static String envOrUnknown(String name) {
+        String value = System.getenv(name);
+        return StringUtils.hasText(value) ? value.trim() : "unknown";
+    }
+
+    /** Connection test result plus the resolved configuration a diagnosis needs (null when resolution failed). */
+    private record ConnectionTestRun(Map<String, Object> body, Map<String, Object> sourceConfig, Map<String, Object> probeResource) {}
+
+    private ConnectionTestRun runConnectionTest(ApiConnectionTestRequest request, boolean freshLogin) {
         if (request == null) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请求不能为空");
         }
@@ -126,9 +243,14 @@ public class ApiConnectorContractResource {
         Instant startedAt = Instant.now();
         String loggedMethod = "-";
         String loggedPath = "-";
+        Map<String, Object> sourceConfig = null;
+        Map<String, Object> probeResource = null;
         try {
-            Map<String, Object> sourceConfig = connectionTestSourceConfig(request);
-            Map<String, Object> probeResource = probeResource(sourceConfig, requested);
+            sourceConfig = connectionTestSourceConfig(request);
+            probeResource = probeResource(sourceConfig, requested);
+            if (freshLogin) {
+                apiHttpEngine.evictJwtToken(sourceConfig);
+            }
             loggedMethod = String.valueOf(probeResource.getOrDefault("method", "GET"));
             loggedPath = stripQuery(text(probeResource.get("path")));
             String authProvider = text(safeMap(sourceConfig.get("auth")).get("provider"));
@@ -158,7 +280,7 @@ public class ApiConnectorContractResource {
                 body.get("sampleCount"),
                 body.get("elapsedMs")
             );
-            return ResponseEntity.ok(body);
+            return new ConnectionTestRun(body, sourceConfig, probeResource);
         } catch (ResponseStatusException ex) {
             LOG.warn(
                 "event=api_connection_test_rejected data_source_id={} method={} path={} http_status={} reason={}",
@@ -176,7 +298,7 @@ public class ApiConnectorContractResource {
                 response.put("errorCode", ex.getCode());
                 response.put("message", "接口已返回响应，超过预览容量，未验证完整样本或鉴权结果。");
                 logConnectionTestFailure(request.dataSourceId(), loggedMethod, loggedPath, response);
-                return ResponseEntity.ok(response);
+                return new ConnectionTestRun(response, sourceConfig, probeResource);
             }
             if ("API_RUNTIME_NETWORK".equals(ex.getCode()) && ex.getCause() instanceof SocketTimeoutException) {
                 Map<String, Object> response = baseResponse(startedAt);
@@ -184,7 +306,7 @@ public class ApiConnectorContractResource {
                 response.put("errorCode", ex.getCode());
                 response.put("message", "连接或读取响应在 5 秒内未完成，本次未取得样本。");
                 logConnectionTestFailure(request.dataSourceId(), loggedMethod, loggedPath, response);
-                return ResponseEntity.ok(response);
+                return new ConnectionTestRun(response, sourceConfig, probeResource);
             }
             Integer status = ex.getStatusCode();
             if (status != null && status >= 200 && status < 300
@@ -196,11 +318,11 @@ public class ApiConnectorContractResource {
                 response.put("errorCode", ex.getCode());
                 response.put("message", ex.getMessage());
                 logConnectionTestFailure(request.dataSourceId(), loggedMethod, loggedPath, response);
-                return ResponseEntity.ok(response);
+                return new ConnectionTestRun(response, sourceConfig, probeResource);
             }
             Map<String, Object> response = failureResponse(ex.getCode(), ex.getMessage(), ex.getStatusCode(), startedAt);
             logConnectionTestFailure(request.dataSourceId(), loggedMethod, loggedPath, response);
-            return ResponseEntity.ok(response);
+            return new ConnectionTestRun(response, sourceConfig, probeResource);
         } catch (IllegalArgumentException ex) {
             LOG.warn(
                 "event=api_connection_test_bad_request data_source_id={} method={} path={} message={}",
@@ -213,7 +335,7 @@ public class ApiConnectorContractResource {
         } catch (IllegalStateException | RestClientException ex) {
             Map<String, Object> response = failureResponse(null, ex.getMessage(), null, startedAt);
             logConnectionTestFailure(request.dataSourceId(), loggedMethod, loggedPath, response);
-            return ResponseEntity.ok(response);
+            return new ConnectionTestRun(response, sourceConfig, probeResource);
         }
     }
 
@@ -307,9 +429,9 @@ public class ApiConnectorContractResource {
         validateRelativeResourcePath(text(resource.get("path")));
         resource.putIfAbsent("method", "GET");
         if ("POST".equals(resource.get("method"))
-            && (!OPM_BUDGET_QUERY.equals(resource.get("path")) || !isManagedOpmConnection(sourceConfig))) {
+            && (!OPM_READ_QUERIES.contains(resource.get("path")) || !isManagedOpmConnection(sourceConfig))) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
-                "API_TEST_POST_NOT_READ_ONLY: POST 预览仅开放已登记的用友预算执行明细查询");
+                "API_TEST_POST_NOT_READ_ONLY: POST 预览仅开放已登记的用友只读查询（预算执行明细、项目档案、PBS）");
         }
         resource.putIfAbsent("resourceId", "connection_test");
         Map<String, Object> pagination = new LinkedHashMap<>(safeMap(resource.get("pagination")));

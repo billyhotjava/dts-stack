@@ -142,5 +142,10 @@ RUN set -eux; \
 WORKDIR /app
 COPY --from=build /workspace/dist/app.jar /app/app.jar
 RUN chmod 0644 /app/app.jar
+# Build provenance shown on the connection diagnosis page (dts-build.sh passes the real values).
+ARG DTS_SOURCE_REVISION=unknown
+ARG DTS_BUILD_TIMESTAMP=unknown
+ENV DTS_SOURCE_REVISION=${DTS_SOURCE_REVISION} \
+    DTS_BUILD_TIMESTAMP=${DTS_BUILD_TIMESTAMP}
 EXPOSE 8080
 ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]
