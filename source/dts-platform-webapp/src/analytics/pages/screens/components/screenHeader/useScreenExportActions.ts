@@ -137,10 +137,13 @@ export function useScreenExportActions({
             params.set('device', previewDeviceMode);
         }
         const url = resolveRouteForOpen(`/bi/screens/${id}/export?${params.toString()}`);
-        const popup = window.open(url, '_blank', 'noopener,noreferrer');
+        // A "noopener" feature makes window.open return null even when the tab opens,
+        // so detect blocking first and then detach the opener explicitly.
+        const popup = window.open(url, '_blank');
         if (!popup) {
             throw new Error('请允许弹窗后重试导出');
         }
+        popup.opener = null;
     }, [currentPageId, id, previewDeviceMode]);
 
     const renderExportByServer = useCallback(async (format: ScreenExportFormat): Promise<ScreenExportRenderResult> => {

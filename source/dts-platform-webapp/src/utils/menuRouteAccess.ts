@@ -94,6 +94,7 @@ const INTERNAL_ROUTE_HOSTS: Record<string, string[]> = {
 	"/bi/virtual-datasets": ["/bi/data", "/bi/questions"],
 	"/bi/explore": ["/bi/questions"],
 	"/bi/collections": ["/bi/dashboards", "/bi/questions"],
+	"/bi/report-factory": [...BI_MENUS, "/bi/screens"],
 	"/catalog/datasets": CATALOG_MENUS,
 	"/catalog/metadata": ["/catalog/metadata-management"],
 	// Same host as directOverrideParentPath in dynamic-resolver.tsx.

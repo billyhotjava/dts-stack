@@ -213,6 +213,30 @@ class IngestionFlowProjectionServiceTest {
     }
 
     @Test
+    void designReferenceValidationAllowsNewLogAndJsonFileTargetsBeforeCatalogObservation() {
+        for (String sourceType : List.of("logfilereader", "jsonfilereader")) {
+            Map<String, Object> design = Map.of(
+                "sourceType", sourceType,
+                "sourceConfig", Map.of(
+                    "_fileLanding", Map.of(
+                        "landingMode", "create_new",
+                        "targetTable", "ods_nginx_access_log"
+                    )
+                ),
+                "destinationConfig", Map.of(
+                    "targetDataSourceId", "a0000000-0000-0000-0000-000000000001"
+                )
+            );
+
+            IngestionFlowProjectionService.AssetProjection asset = service.validateDesignReferences(design, null);
+
+            assertThat(asset.resolutionState()).as(sourceType).isEqualTo("UNRESOLVED");
+            assertThat(asset.datasetId()).as(sourceType).isNull();
+        }
+        verify(datasetRepository, never()).findById(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
     void confirmedFileRecreationCanPrecedeCatalogObservationButCannotBypassIdentityOrQualityChecks() {
         String connection = "a0000000-0000-0000-0000-000000000001";
         Map<String, Object> landing = new java.util.LinkedHashMap<>(Map.of(

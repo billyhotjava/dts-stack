@@ -37,11 +37,18 @@ public class IngestionFlowProjectionService {
 
     private static final String DATASET_PREFIX = "dataset:";
     private static final Set<String> FILE_SOURCE_TYPES = Set.of(
+        "file",
+        "csv",
+        "txt",
+        "excel",
+        "json",
+        "log",
         "txtfilereader",
         "excelreader",
-        "csv",
-        "excel",
-        "file"
+        "jsonfilereader",
+        "logfilereader",
+        "jsonreader",
+        "logreader"
     );
 
     private final CatalogDatasetRepository datasetRepository;

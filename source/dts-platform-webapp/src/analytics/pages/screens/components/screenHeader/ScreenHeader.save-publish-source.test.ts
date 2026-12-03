@@ -95,6 +95,9 @@ test("ScreenHeader delegates export preparation, render, fallback, and report fl
 	assert.match(exportActionsSource, /reportScreenExport/);
 	assert.match(exportActionsSource, /openExportWindow/);
 	assert.match(exportActionsSource, /status,\s*format,\s*mode: 'draft'/);
+	// "noopener" makes window.open return null for an opened tab; the blocked-popup check needs the handle.
+	assert.match(exportActionsSource, /const popup = window\.open\(url, '_blank'\);/);
+	assert.match(exportActionsSource, /popup\.opener = null;/);
 });
 
 test("ScreenHeader moves primary actions into the existing operation menu on narrow screens", async () => {

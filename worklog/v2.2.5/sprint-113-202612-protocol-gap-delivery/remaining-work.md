@@ -8,9 +8,9 @@
 
 | 编号 | GAP | 问题 | 处理方向 | 状态 |
 |---|---|---|---|---|
-| R3-01 | GAP-09 | 新建日志文件采集计划生效返回 422 `TARGET_ASSET_UNRESOLVED`，`FILE_SOURCE_TYPES` 缺 `logfilereader` | 本机修复后随正式包复测 | 待修复 |
-| R3-02 | GAP-21 | 大屏导出重试已打开新窗口，仍提示“请允许弹窗后重试导出” | 修正弹窗判断 | 待修复 |
-| R3-03 | GAP-21 | 现有账号打开报表工厂返回 403 | 排查权限或菜单配置 | 待排查 |
+| R3-01 | GAP-09 | 新建日志文件采集计划生效返回 422 `TARGET_ASSET_UNRESOLVED`，`FILE_SOURCE_TYPES` 缺 `logfilereader` | `FILE_SOURCE_TYPES` 补齐 `txt/json/log` 及对应读取器类型，新增日志/JSON 新文件目标单测 | 本机已修复，待随正式包现场复测 |
+| R3-02 | GAP-21 | 大屏导出重试已打开新窗口，仍提示“请允许弹窗后重试导出” | 去掉 `noopener` 特性参数后判断窗口句柄，再置 `popup.opener = null` | 本机已修复，待 Chrome 95 复测 |
+| R3-03 | GAP-21 | 现有账号打开报表工厂返回 403。根因：`/bi/report-factory` 不是门户菜单，也未挂到任何菜单宿主，前端守卫对所有账号拒绝 | 在 `menuRouteAccess.ts` 的 `INTERNAL_ROUTE_HOSTS` 中挂到 BI 菜单与数据大屏菜单下，不新增菜单 | 本机已修复，待持 BI 或大屏菜单的账号现场复测 |
 | R3-04 | GAP-12 | Python/Shell 在正式部署下返回 `ENGINE_UNAVAILABLE`，交付件无沙箱镜像与容器运行时 | 用户决策：受控沙箱运行时与镜像，或改由 Airflow 执行 | 待决策 |
 | R3-05 | GAP-10 | 带主键实时微批默认回看 5 秒，晚到超过窗口的记录仍漏采 | 验收口径写明窗口，按现场延迟配置 | 待确认口径 |
 | R3-06 | GAP-02 | 外部待办只有入站接口，缺外推与状态回写 | 随目标系统联调确定接口 | 待联调 |

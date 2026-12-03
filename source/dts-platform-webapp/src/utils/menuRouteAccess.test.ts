@@ -69,6 +69,12 @@ describe("pages opened from a granted menu", () => {
 		expect(isPathInMenuTree(new Set(["/bi/screens"]), "/catalog/datasets/d-1")).toBe(false);
 		expect(isPathInMenuTree(new Set(["/catalog/assets"]), "/governance/indicators/dictionary")).toBe(false);
 	});
+	it("hosts the report factory under the BI and screen menus that link to it", () => {
+		expect(isPathInMenuTree(new Set(["/bi/screens"]), "/bi/report-factory")).toBe(true);
+		expect(isPathInMenuTree(new Set(["/bi/dashboards"]), "/bi/report-factory")).toBe(true);
+		expect(isPathInMenuTree(new Set(["/catalog/assets"]), "/bi/report-factory")).toBe(false);
+		expect(isPathInMenuTree(new Set(), "/bi/report-factory")).toBe(false);
+	});
 	it("keeps hub hosts exact so they never grant sibling pages", () => {
 		expect(isPathInMenuTree(new Set(["/bi/dashboards"]), "/bi")).toBe(true);
 		expect(isPathInMenuTree(new Set(["/bi/dashboards"]), "/bi/screens")).toBe(false);
