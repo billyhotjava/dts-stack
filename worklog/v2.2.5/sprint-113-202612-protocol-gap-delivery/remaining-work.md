@@ -1,11 +1,11 @@
-# Sprint 113 剩余工作与验收条件（2026-12-03 刷新至 `ab2ab9163` Batch R6-1 + Batch R6-2）
+# Sprint 113 剩余工作与验收条件（2026-12-03 刷新至 `8e2337879` · `25.38` ARM64 已部署）
 
-当前源码对账基线为 **`origin/v2.2.5 @ ab2ab9163`**（在 `b226dfb35` 全量功能收口与 `5653d35e3` 全套 **16 份正式交付文档底稿** 基础上，完成 **Batch R6-1 对抗审计 P0/P1 代码加固**，叠加 **Batch R6-2 文档/脚本规范/台账一致性校准** 及全量刷新的 144 项 `protocol-gap-task-matrix.csv`），依据 [技术协议原件](../../../docs/req/dts.pdf)（125 条）与 [protocol-gap-review-20261202.xlsx](../req/protocol-gap-review-20261202.xlsx)（45 条「真实GAP清单」与 144 项 PG/Jira 编号）。二轮起始审计实证见 [二轮代码与协议复核（`4f6238c41`）](review/20261202-v2-gap-review-4f6238c41.md)。
+当前源码对账基线为 **`origin/v2.2.5 @ 8e2337879`**（含 Batch R5-2 16 份正式交付文档、Batch R6-1 `ab2ab9163` 对抗审计代码加固、Batch R6-2 `83ef41ca3` 前端/校验和/文档校准与 `8e2337879` 本机尾项清理），已在 `116.204.25.38` 完成 ARM64 7 镜像正式构建、`dts-patch-20261203-v225-r3.tar.gz` 打包与 `/data/dts-stack` 升级部署（实证记录见 [20261203-2538-arm64-build-deploy-8e2337879.md](review/20261203-2538-arm64-build-deploy-8e2337879.md)）。依据 [技术协议原件](../../../docs/req/dts.pdf)（125 条）与 [protocol-gap-review-20261202.xlsx](../req/protocol-gap-review-20261202.xlsx)（45 条「真实GAP清单」与 144 项 PG/Jira 编号）。二轮起始审计实证见 [二轮代码与协议复核（`4f6238c41`）](review/20261202-v2-gap-review-4f6238c41.md)。
 
 > **四阶段诚实状态声明（严格区分本机与远程/现场）**
-> - **阶段 1（源码、本机测试、离线治理包与 16 份交付文档正文底稿 — G2）**：**100% DONE（PASS）**。`01d6180f1` → `b226dfb35`（9 轮功能/治理包收口）+ `5653d35e3`（16 份正式交付文档）+ **`ab2ab9163`（Batch R6-1 对抗审计 P0/P1 代码加固，86 文件）** + **Batch R6-2（文档/脚本/台账一致性校准）**已 100% 收口全部 45 条 GAP（`GAP-01`～`GAP-45`）的本机可交付源码、UI、Schema、脚本、7 套离线 dbt 模型包（含 `pjm` r8 重打包 + `procurement` r1 + 16 条采购域质量规则 + 3 套采购域驾驶舱大屏，`bin/verify-delivery-manifest.sh` `checked=383 missing=0 mismatches=0`）及 16 份独立成册的正式交付文档底稿，且全部通过本机编译、单元/PG 17.6 集成/契约/对抗回归测试及 Chrome 95 legacy 构建与文档 0 断链校验。
-> - **阶段 2（远程鲲鹏 `116.204.25.38` ARM64 正式构建与交付包 — G3）**：**未执行 / PENDING**。此前仅基于旧提交 `f5e0ddae3` 产过 `dts-patch-20261202-v225-r2`；`4f6238c41`～`ab2ab9163` 及 Batch R6-2 尚未在 ARM64 正式构建。**注：旧鲲鹏 `116.204.25.38` SSH 连通性临时不可达，远程构建暂挂，待主机恢复后第一时间同步 `origin/v2.2.5` 按 `imgversion.conf` 正式出包。**
-> - **阶段 3（纯部署目录 `116.204.25.38:/data/dts-stack` 容器部署 — G4 前置）**：**未执行 / PENDING**（须待阶段 2 正式出包且经用户确认后执行升级部署与存量 Keycloak `S10` realm 安全基线加固）。
+> - **阶段 1（源码、本机测试、离线治理包与 16 份交付文档正文底稿 — G2）**：**100% DONE（PASS）**。`01d6180f1` → `8e2337879` 已 100% 收口全部 45 条 GAP（`GAP-01`～`GAP-45`）的本机可交付源码、UI、Schema、脚本、7 套离线 dbt 模型包（`CONTENT-SHA256SUMS` 589/589、`delivery-manifest.json` 383/383、`content-index.json` 588/588 零失配）及 16 份独立成册的正式交付文档底稿。
+> - **阶段 2（远程鲲鹏 `116.204.25.38` ARM64 正式构建与交付包 — G3）**：**DONE（`25.38` `8e2337879` 补丁交付包已产出；双套光盘介质与 F6 `dts-mdm` 正式合入待确认）**。已在 `116.204.25.38:/opt/s10-stack/v2.2.5` 干净工作区按 `imgversion.conf` 构建全部 7 个 ARM64 应用镜像（构建批次 `20261203134028`，35 项静态契约通过）并产出 `dts-patch-20261203-v225-r3.tar.gz`（SHA-256 `0d1a7d6d228e8cf9fca042c8e7b4cdd273646bc3541fb34f9377a11b12734703`）。
+> - **阶段 3（纯部署目录 `116.204.25.38:/data/dts-stack` 容器部署 — G4 前置）**：**DONE（`25.38` 升级部署与 `upgrade.sh check` 已通过；存量 Keycloak `S10` realm `--apply` 加固待确认）**。7 个新镜像应用容器及全栈 18 个服务均 `running/healthy`，`dts_admin`/`dts_platform`/`dts_analytics` 全部新增 Liquibase 迁移执行成功，HTTPS 入口与 36 套离线 GeoJSON 实测 `HTTP 200`。
 > - **阶段 4（真实页面验收、实机压测、真机/真库/外部系统联调、甲方书面口径确认、正式文档/双套介质签收与第三方安全测评 — G4）**：**未执行 / PENDING**。
 
 ---
