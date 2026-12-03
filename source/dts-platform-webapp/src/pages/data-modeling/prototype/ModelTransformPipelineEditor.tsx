@@ -5,6 +5,7 @@ import { ModelTransformPipelineNodeFields } from "./ModelTransformPipelineNodeFi
 import { Button } from "./PrototypePrimitives";
 import {
 	compilePipelineOrchestration,
+	executePipelineOrchestration,
 	inspectPipeline,
 	isMultiStageOrchestration,
 	movePipelineStep,
@@ -12,6 +13,7 @@ import {
 	type PipelineInspection,
 	type PipelineNode,
 	type PipelineOrchestrationCompileResult,
+	type PipelineOrchestrationExecuteResult,
 	pipelineFields,
 	pipelineIssue,
 	type TransformPipeline,
@@ -84,8 +86,17 @@ export function ModelTransformPipelineEditor({
 		value?: PipelineOrchestrationCompileResult;
 		error?: string;
 	} | null>(null);
+	const [orchestrateDryRun, setOrchestrateDryRun] = useState(true);
+	const [confirmingLiveExec, setConfirmingLiveExec] = useState(false);
+	const [orchestrationExec, setOrchestrationExec] = useState<{
+		key: string;
+		state: "loading" | "success" | "error";
+		value?: PipelineOrchestrationExecuteResult;
+		error?: string;
+	} | null>(null);
 	const request = useRef(0);
 	const orchRequest = useRef(0);
+	const orchExecRequest = useRef(0);
 	const currentSelection = useRef(selected);
 
 	const schemaSaved = Boolean(draft.base) && JSON.stringify(draft.fields) === JSON.stringify(draft.base?.fields);
@@ -103,6 +114,7 @@ export function ModelTransformPipelineEditor({
 		() => () => {
 			request.current += 1;
 			orchRequest.current += 1;
+			orchExecRequest.current += 1;
 		},
 		[],
 	);
@@ -120,6 +132,7 @@ export function ModelTransformPipelineEditor({
 		setPast((value) => [...value, pipeline].slice(-10));
 		setFuture([]);
 		setMessage("");
+		setConfirmingLiveExec(false);
 		onChange({ ...draft, pipeline: next });
 	};
 	const change = (next: PipelineNode) =>
@@ -286,6 +299,38 @@ export function ModelTransformPipelineEditor({
 			}
 		}
 	};
+	const runOrchestration = async (dryRun: boolean) => {
+		const owner = draft.base;
+		if (!owner) return;
+		const sequence = ++orchExecRequest.current;
+		setOrchestrationExec({ key, state: "loading" });
+		try {
+			const value = await executePipelineOrchestration(owner.id, pipeline, {
+				dryRun,
+				maxPreviewRows: 50,
+				modelRevision: owner.revision,
+				modelChecksum: owner.checksum,
+			});
+			if (orchExecRequest.current === sequence && currentKey.current === key) {
+				setOrchestrationExec({ key, state: "success", value });
+			}
+		} catch (error) {
+			if (orchExecRequest.current === sequence && currentKey.current === key) {
+				const response = error as { response?: { data?: { message?: string; data?: { location?: string } } } };
+				const serverMessage = response.response?.data?.message;
+				const location = response.response?.data?.data?.location;
+				setOrchestrationExec({
+					key,
+					state: "error",
+					error: serverMessage
+						? `${serverMessage}${location ? `（${location}）` : ""}`
+						: error instanceof Error
+							? error.message
+							: "编排执行失败，请检查节点配置后重试",
+				});
+			}
+		}
+	};
 	const inspect = async (selectedStepId?: string) => {
 		const owner = draft.base;
 		if (!owner) return;
@@ -334,6 +379,7 @@ export function ModelTransformPipelineEditor({
 	};
 	const fresh = check?.key === key && (!check?.selectedStepId || check.selectedStepId === node?.id);
 	const orchestrationFresh = orchestration?.key === key;
+	const execFresh = orchestrationExec?.key === key;
 	const multiStage = isMultiStageOrchestration(pipeline);
 	const hasBranchSplit = pipeline.nodes.some((n) => n.kind === "SPLIT" && n.config.mode === "BRANCH_SPLIT");
 	const canRestore =
@@ -385,6 +431,32 @@ export function ModelTransformPipelineEditor({
 					onClick={() => void compileOrchestration()}
 				>
 					编排编译预览
+				</Button>
+				<label className="inline-flex items-center gap-1 text-xs">
+					<input
+						type="checkbox"
+						checked={orchestrateDryRun}
+						disabled={!editable || !draft.base || (execFresh && orchestrationExec?.state === "loading")}
+						onChange={(e) => {
+							const nextDryRun = e.target.checked;
+							setOrchestrateDryRun(nextDryRun);
+							if (nextDryRun) setConfirmingLiveExec(false);
+						}}
+					/>
+					预演模式（Dry-Run）
+				</label>
+				<Button
+					disabled={!editable || !draft.base || (execFresh && orchestrationExec?.state === "loading")}
+					onClick={() => {
+						if (orchestrateDryRun) {
+							setConfirmingLiveExec(false);
+							void runOrchestration(true);
+						} else {
+							setConfirmingLiveExec(true);
+						}
+					}}
+				>
+					执行编排
 				</Button>
 				<Button disabled={!canRestore} onClick={onRestore}>
 					返回基础配置
@@ -469,6 +541,76 @@ export function ModelTransformPipelineEditor({
 							</ul>
 						</div>
 					) : null}
+				</details>
+			) : null}
+			{confirmingLiveExec && !orchestrateDryRun ? (
+				<div role="alert" className="rounded border border-amber-300 bg-amber-50 p-3 text-xs">
+					<p>当前已关闭预演模式，真实执行将运行只读查询预览并委托脚本工作室沙箱执行脚本阶段，确认继续？</p>
+					<div className="mt-2 flex gap-2">
+						<Button
+							onClick={() => {
+								setConfirmingLiveExec(false);
+								void runOrchestration(false);
+							}}
+						>
+							确认真实执行
+						</Button>
+						<Button onClick={() => setConfirmingLiveExec(false)}>取消</Button>
+					</div>
+				</div>
+			) : null}
+			{orchestrationExec && !execFresh ? (
+				<output>加工步骤已更新，旧编排执行结果已过期，请重新点击“执行编排”。</output>
+			) : null}
+			{execFresh && orchestrationExec?.state === "loading" ? (
+				<output>{orchestrateDryRun ? "正在预演执行多阶段编排（Dry-Run）…" : "正在执行多阶段编排…"}</output>
+			) : null}
+			{execFresh && orchestrationExec?.state === "error" ? <p role="alert">{orchestrationExec.error}</p> : null}
+			{execFresh && orchestrationExec?.state === "success" && orchestrationExec.value ? (
+				<details open className="rounded border border-emerald-200 bg-emerald-50/60 p-3">
+					<summary>
+						编排执行结果：{orchestrationExec.value.execution.overallStatus}（
+						{orchestrationExec.value.execution.dryRun ? "预演模式 DRY_RUN" : "真实执行"}，共{" "}
+						{orchestrationExec.value.execution.stages.length} 个阶段）
+					</summary>
+					<ol aria-label="编排阶段执行结果" className="mt-2 space-y-2 text-xs">
+						{orchestrationExec.value.execution.stages.map((stage, idx) => (
+							<li key={stage.stageId} className="rounded border border-slate-200 bg-white p-2">
+								<div className="font-medium">
+									#{idx + 1} {stage.stageId} · {stageKindLabels[stage.stageKind] || stage.stageKind} ({stage.stageKind}) ·
+									状态：{stage.status}
+									{stage.branchKey ? `（分支：${stage.branchKey}）` : ""}
+									{stage.upstreamStageIds.length ? ` · 上游：${stage.upstreamStageIds.join("、")}` : ""}
+								</div>
+								{stage.summary ? <div className="mt-1 text-slate-600">{stage.summary}</div> : null}
+								{stage.previewRowCount != null ? (
+									<div className="mt-1 text-slate-700">返回预览行数（rowsReturned）：{stage.previewRowCount}</div>
+								) : null}
+								{stage.scriptExecution ? (
+									<div className="mt-1 text-slate-700">
+										脚本执行：{stage.scriptExecution.scriptId} (v{stage.scriptExecution.versionNo},{" "}
+										{stage.scriptExecution.scriptType})
+										{stage.scriptExecution.runId ? ` · runId=${stage.scriptExecution.runId}` : ""}
+										{stage.scriptExecution.executionId ? ` · executionId=${stage.scriptExecution.executionId}` : ""}
+										{stage.scriptExecution.isolationMode ? ` · isolationMode=${stage.scriptExecution.isolationMode}` : ""}
+										{stage.scriptExecution.runStatus ? ` · runStatus=${stage.scriptExecution.runStatus}` : ""}
+										{stage.scriptExecution.exitCode != null ? ` · exitCode=${stage.scriptExecution.exitCode}` : ""}
+									</div>
+								) : null}
+								{stage.bulkLoadPlan ? (
+									<div className="mt-1 text-slate-700">
+										批量加载计划：任务 {stage.bulkLoadPlan.ingestionTaskId} → {stage.bulkLoadPlan.qualifiedTarget} (
+										{stage.bulkLoadPlan.loadMode})
+									</div>
+								) : null}
+								{stage.errorMessage ? (
+									<div role="alert" className="mt-1 text-red-700">
+										执行错误：{stage.errorMessage}
+									</div>
+								) : null}
+							</li>
+						))}
+					</ol>
 				</details>
 			) : null}
 			{!schemaSaved ? <small>可以先编辑步骤；保存当前模型字段设计后再使用服务端步骤检查。</small> : null}

@@ -389,6 +389,9 @@ public class GovernanceResource {
         item.put("status", normalizeQualityRunHistoryStatus(run.getStatus()));
         item.put("passRate", calculatePassRate(run));
         item.put("failingRows", run.getFailingRowCount() != null ? run.getFailingRowCount() : 0);
+        item.put("alertStatus", run.getAlertStatus());
+        item.put("alertOwnerLogin", run.getAlertOwnerLogin());
+        item.put("alertRecoveredAt", run.getAlertRecoveredAt());
         return item;
     }
 

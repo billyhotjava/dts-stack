@@ -126,8 +126,7 @@ class AnalysisSqlCompilerTest {
             .endsWith("ORDER BY \"record_count\" DESC OFFSET 0 ROWS FETCH NEXT 51 ROWS ONLY")
             .doesNotContain("LIMIT ");
         assertThat(repoCompiler.compile(unorderedSpec, contract, 22L, List.of()).sql())
-            .startsWith("SELECT TOP (51) * FROM (SELECT ")
-            .endsWith(") _dts_lim")
+            .endsWith("ORDER BY (SELECT NULL) OFFSET 0 ROWS FETCH NEXT 51 ROWS ONLY")
             .doesNotContain("LIMIT ");
 
         for (String engine : List.of("dm", "kingbase", "opengauss", "mysql", "postgres")) {

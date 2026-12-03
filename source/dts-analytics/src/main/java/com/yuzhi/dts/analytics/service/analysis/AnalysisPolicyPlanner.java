@@ -14,6 +14,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Component;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 @Component
 public class AnalysisPolicyPlanner {
@@ -62,15 +64,21 @@ public class AnalysisPolicyPlanner {
         List<String> sqlPredicates = new ArrayList<>();
         PlatformPermissionClient.SourcePolicy sourcePolicy = pullPlatformPolicy(actor, context, contract);
         if (sourcePolicy != null) {
-            if ("DENIED".equals(sourcePolicy.status())) {
-                throw new AnalysisForbiddenException("platform dataset policy denied read access");
+            if ("DENIED".equals(sourcePolicy.status()) || (platformSourceEnabled && !sourcePolicy.authorized())) {
+                throw new AnalysisForbiddenException(
+                    "platform dataset policy denied read access (status=" + sourcePolicy.status() + ")"
+                );
             }
             if (sourcePolicy.authorized() && !sourcePolicy.bypassed() && sourcePolicy.applyRls()) {
                 for (String predicate : sourcePolicy.predicates()) {
-                    String safe = sanitizePredicate(predicate);
-                    if (safe != null) {
-                        sqlPredicates.add(safe);
+                    if (predicate == null || predicate.isBlank()) {
+                        continue;
                     }
+                    String safe = sanitizePredicate(predicate);
+                    if (safe == null) {
+                        throw new AnalysisForbiddenException("unsafe platform dataset RLS predicate rejected");
+                    }
+                    sqlPredicates.add(safe);
                 }
             }
         }
@@ -88,17 +96,20 @@ public class AnalysisPolicyPlanner {
         AnalysisRequestContext context,
         GovernedAnalysisDatasetContract contract
     ) {
-        if (!platformSourceEnabled || permissionClient == null || contract == null || contract.datasetId() == null) {
+        if (!platformSourceEnabled) {
             return null;
         }
-        String username = text(actor.getPlatformUsername());
-        if (username.isEmpty()) {
-            username = text(actor.getEmail());
+        if (permissionClient == null) {
+            throw new AnalysisForbiddenException("platform dataset policy client is unavailable");
         }
-        if (username.isEmpty()) {
-            return null;
+        if (contract == null || contract.datasetId() == null) {
+            throw new AnalysisForbiddenException("dataset identity is required for platform policy evaluation");
         }
-        return permissionClient.sourceReadPolicy(
+        String username = resolveUsername(actor);
+        if (username.isEmpty()) {
+            throw new AnalysisForbiddenException("authenticated platform user identity is required");
+        }
+        PlatformPermissionClient.SourcePolicy policy = permissionClient.sourceReadPolicy(
             username,
             context.roles(),
             context.department(),
@@ -106,6 +117,27 @@ public class AnalysisPolicyPlanner {
             contract.datasetId().toString(),
             contract.classification()
         );
+        if (policy == null || !policy.authorized()) {
+            throw new AnalysisForbiddenException(
+                "platform dataset policy denied or unavailable (status="
+                    + (policy == null ? "NULL" : policy.status()) + ")"
+            );
+        }
+        return policy;
+    }
+
+    private String resolveUsername(AnalyticsUser actor) {
+        if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attrs) {
+            String headerUser = text(attrs.getRequest().getHeader("X-DTS-User"));
+            if (!headerUser.isEmpty()) {
+                return headerUser;
+            }
+        }
+        String username = text(actor.getPlatformUsername());
+        if (!username.isEmpty()) {
+            return username;
+        }
+        return text(actor.getEmail());
     }
 
     private String platformPolicyHashSegment(PlatformPermissionClient.SourcePolicy policy) {

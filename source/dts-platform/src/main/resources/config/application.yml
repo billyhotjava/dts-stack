@@ -422,6 +422,8 @@ dts:
     # Optional: specify a particular jar file name or absolute path to load, instead of scanning the directory.
     # Example: inceptor-driver-8.37.3.jar or /opt/dts/drivers/inceptor-driver-8.37.3.jar
     driver-jar: 
+  storage:
+    unstructured-dir: ${DTS_STORAGE_UNSTRUCTURED_DIR:/opt/dts/data/unstructured-assets}
 
 # ===================================================================
 # JHipster specific properties

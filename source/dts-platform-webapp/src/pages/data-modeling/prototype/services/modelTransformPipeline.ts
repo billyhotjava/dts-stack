@@ -70,6 +70,59 @@ export type PipelineOrchestrationCompileResult = {
 	plan: OrchestrationPlan;
 	executionStatus: "NOT_EXECUTED";
 };
+export type OrchestrationScriptStageExecution = {
+	scriptId: string;
+	versionNo: number;
+	scriptType: string;
+	timeoutSeconds?: number | null;
+	runId?: string | null;
+	executionId?: string | null;
+	runStatus?: string | null;
+	isolationMode?: string | null;
+	exitCode?: number | null;
+};
+export type OrchestrationBulkLoadStagePlan = {
+	ingestionTaskId: string;
+	targetSchema: string;
+	targetTable: string;
+	loadMode: string;
+	qualifiedTarget: string;
+	targetValid: boolean;
+};
+export type OrchestrationStageExecutionResult = {
+	stageId: string;
+	stageKind: "SQL_MODEL" | "SCRIPT_REF" | "BULK_LOAD_REF";
+	upstreamStageIds: string[];
+	status: string;
+	summary?: string | null;
+	sql?: string | null;
+	outputFields: string[];
+	branchKey?: string | null;
+	previewRowCount?: number | null;
+	previewRows?: Array<Record<string, unknown>>;
+	scriptExecution?: OrchestrationScriptStageExecution | null;
+	bulkLoadPlan?: OrchestrationBulkLoadStagePlan | null;
+	errorMessage?: string | null;
+};
+export type OrchestrationExecutionResult = {
+	schemaVersion: number;
+	dryRun: boolean;
+	overallStatus: string;
+	plan: OrchestrationPlan;
+	stages: OrchestrationStageExecutionResult[];
+};
+export type PipelineOrchestrationExecuteResult = {
+	modelSpecId: string;
+	modelRevision: number;
+	modelChecksum: string;
+	execution: OrchestrationExecutionResult;
+};
+export type ExecutePipelineOrchestrationOptions = {
+	dryRun?: boolean;
+	maxPreviewRows?: number;
+	modelRevision?: number;
+	modelChecksum?: string;
+};
 export type PipelineInspection = {
 	modelSpecId: string;
 	modelRevision: number;
@@ -383,6 +436,25 @@ export const compilePipelineOrchestration = (draft: ModelSpecDraft) => {
 			pipeline: draft.pipeline,
 		},
 		timeout: 10000,
+		_skipErrorToast: true,
+	} as any);
+};
+export const executePipelineOrchestration = (
+	modelSpecId: string,
+	pipeline: TransformPipeline,
+	options?: ExecutePipelineOrchestrationOptions,
+) => {
+	if (!modelSpecId) throw new Error("请先保存模型设计，再执行多阶段编排");
+	return api.post<PipelineOrchestrationExecuteResult>({
+		url: `/modeling/model-specs/${encodeURIComponent(modelSpecId)}/implementation/pipeline/orchestrate/execute`,
+		data: {
+			...(options?.modelRevision !== undefined ? { modelRevision: options.modelRevision } : {}),
+			...(options?.modelChecksum !== undefined ? { modelChecksum: options.modelChecksum } : {}),
+			pipeline,
+			dryRun: options?.dryRun ?? true,
+			...(options?.maxPreviewRows !== undefined ? { maxPreviewRows: options.maxPreviewRows } : {}),
+		},
+		timeout: 30000,
 		_skipErrorToast: true,
 	} as any);
 };

@@ -14,6 +14,7 @@ import com.yuzhi.dts.analytics.repository.AnalyticsFieldRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsMetricRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsSemanticJoinRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsSemanticModelRepository;
+import com.yuzhi.dts.analytics.repository.AnalyticsUserRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsVirtualDatasetRepository;
 import com.yuzhi.dts.analytics.service.DatasetQueryService;
 import com.yuzhi.dts.analytics.service.QueryExecutionFacade;
@@ -40,9 +41,13 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
 
 @Service
 @Transactional
@@ -78,6 +83,7 @@ public class SemanticQueryService {
     private final ObjectMapper objectMapper;
     private final PlatformIndicatorPlanClient indicatorPlans;
     private final com.yuzhi.dts.analytics.repository.AnalyticsDatabaseRepository databases;
+    private final AnalyticsUserRepository userRepository;
 
     public SemanticQueryService(
         AnalyticsSemanticModelRepository semanticModelRepository,
@@ -90,6 +96,33 @@ public class SemanticQueryService {
         PlatformIndicatorPlanClient indicatorPlans,
         com.yuzhi.dts.analytics.repository.AnalyticsDatabaseRepository databases
     ) {
+        this(
+            semanticModelRepository,
+            semanticJoinRepository,
+            metricRepository,
+            fieldRepository,
+            virtualDatasetRepository,
+            analysisQueryGateway,
+            objectMapper,
+            indicatorPlans,
+            databases,
+            null
+        );
+    }
+
+    @Autowired
+    public SemanticQueryService(
+        AnalyticsSemanticModelRepository semanticModelRepository,
+        AnalyticsSemanticJoinRepository semanticJoinRepository,
+        AnalyticsMetricRepository metricRepository,
+        AnalyticsFieldRepository fieldRepository,
+        AnalyticsVirtualDatasetRepository virtualDatasetRepository,
+        AnalysisQueryGateway analysisQueryGateway,
+        ObjectMapper objectMapper,
+        PlatformIndicatorPlanClient indicatorPlans,
+        com.yuzhi.dts.analytics.repository.AnalyticsDatabaseRepository databases,
+        @Nullable AnalyticsUserRepository userRepository
+    ) {
         this.semanticModelRepository = semanticModelRepository;
         this.semanticJoinRepository = semanticJoinRepository;
         this.metricRepository = metricRepository;
@@ -97,7 +130,9 @@ public class SemanticQueryService {
         this.virtualDatasetRepository = virtualDatasetRepository;
         this.analysisQueryGateway = analysisQueryGateway;
         this.objectMapper = objectMapper;
-        this.indicatorPlans = indicatorPlans; this.databases = databases;
+        this.indicatorPlans = indicatorPlans;
+        this.databases = databases;
+        this.userRepository = userRepository;
     }
 
     @Transactional(readOnly = true)
@@ -240,10 +275,7 @@ public class SemanticQueryService {
         boolean skipCache,
         String requestUri
     ) {
-        AnalyticsUser actor = new AnalyticsUser();
-        actor.setId(userId == null ? -1L : userId);
-        actor.setEmail("analytics-user-" + actor.getId());
-        actor.setActive(true);
+        AnalyticsUser actor = resolveSemanticActor(userId);
         PlatformContext safeContext = context == null ? new PlatformContext(null, null, null) : context;
         AnalysisRequestContext requestContext = new AnalysisRequestContext(
             safeContext.dept(),
@@ -269,6 +301,28 @@ public class SemanticQueryService {
             compiled.constraints().maxResults(),
             skipCache
         );
+    }
+
+    private AnalyticsUser resolveSemanticActor(Long userId) {
+        String headerUser = null;
+        if (RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attrs) {
+            headerUser = trimToNull(attrs.getRequest().getHeader("X-DTS-User"));
+        }
+        AnalyticsUser persisted = (userId != null && userRepository != null)
+            ? userRepository.findById(userId).orElse(null)
+            : null;
+        AnalyticsUser actor = new AnalyticsUser();
+        actor.setId(userId == null ? -1L : userId);
+        actor.setActive(persisted == null || persisted.isActive());
+        actor.setSuperuser(persisted != null && persisted.isSuperuser());
+        String platformUsername = headerUser != null
+            ? headerUser
+            : (persisted == null ? null : trimToNull(persisted.getPlatformUsername()));
+        actor.setPlatformUsername(platformUsername);
+        if (persisted != null) {
+            actor.setEmail(trimToNull(persisted.getEmail()));
+        }
+        return actor;
     }
 
     @Transactional(readOnly = true)

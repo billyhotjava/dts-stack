@@ -34,6 +34,8 @@ import com.yuzhi.dts.analytics.web.support.RequestContextUtils;
 import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.web.bind.annotation.RequestParam;
 import jakarta.servlet.http.HttpServletResponse;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.sql.SQLException;
 import java.time.Instant;
 import java.time.OffsetDateTime;
@@ -664,7 +666,8 @@ public class CardResource {
             return;
         }
 
-        String filename = sanitizeFilename(card.getName()) + queryExportService.getFileExtension(format);
+        String extension = queryExportService.getFileExtension(format);
+        String filename = sanitizeFilename(card.getName()) + extension;
         String fileSubjectKey = "analytics-export:" + UUID.randomUUID() + ":" + filename;
         AnalyticsClassificationClient.ExportSeal exportSeal;
         try {
@@ -696,7 +699,21 @@ public class CardResource {
             DatasetQueryService.DatasetConstraints exportConstraints =
                     new DatasetQueryService.DatasetConstraints(100000, 300, "UTC");
             DatasetQueryService.DatasetResult result;
-            if (isSemanticDatasetQuery(datasetQuery)) {
+            if (isGovernedAnalysisCard(card, datasetQuery)) {
+                AnalyticsUser analysisActor = sessionService.resolveUser(request)
+                    .orElseThrow(() -> new IllegalArgumentException("Authentication required"));
+                AnalysisQueryGateway.AnalysisQueryResult analysisResult = analysisQueryGateway.preview(
+                    analysisActor,
+                    objectMapper.convertValue(datasetQuery, AnalysisQuerySpec.class),
+                    AnalysisRequestContext.from(request)
+                );
+                result = new DatasetQueryService.DatasetResult(
+                    analysisResult.rows(),
+                    analysisResult.columns(),
+                    analysisResult.columns(),
+                    "UTC"
+                );
+            } else if (isSemanticDatasetQuery(datasetQuery)) {
                 result = semanticQueryService.executeForCard(
                     extractSemanticQuery(datasetQuery),
                     PlatformContext.from(request),
@@ -719,9 +736,14 @@ public class CardResource {
                 ).datasetResult();
             }
 
-            // Set response headers
+            // Set response headers (RFC 5987 for non-ASCII card names)
             response.setContentType(queryExportService.getContentType(format));
-            response.setHeader("Content-Disposition", "attachment; filename=\"" + filename + "\"");
+            String asciiFilename = "card-" + cardId + extension;
+            String encodedFilename = URLEncoder.encode(filename, StandardCharsets.UTF_8).replace("+", "%20");
+            response.setHeader(
+                "Content-Disposition",
+                "attachment; filename=\"" + asciiFilename + "\"; filename*=UTF-8''" + encodedFilename
+            );
             response.setHeader("X-DTS-Classification", exportSeal.effectiveLevel());
             response.setHeader("X-DTS-Classification-Snapshot", exportSeal.snapshotId());
 

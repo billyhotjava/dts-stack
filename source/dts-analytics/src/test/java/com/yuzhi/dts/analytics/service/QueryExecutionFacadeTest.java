@@ -295,7 +295,7 @@ class QueryExecutionFacadeTest {
                 new QueryExecutionFacade.PolicyContext("alice", "ROLE_EMPLOYEE", "D01", "INTERNAL"));
 
         assertThat(datasetQueryService.executedSql).singleElement().isEqualTo(
-                "SELECT * FROM (SELECT order_no, phone, salary FROM dws.orders) _dts_rls WHERE (dept_code = 'D01') AND (region = 'EAST')");
+                "SELECT order_no, phone, salary FROM dws.orders WHERE (dept_code = 'D01') AND (region = 'EAST')");
         assertThat(result.rows().get(0)).containsExactly("ORD-1", "138****5678", null);
         verify(permissionClient).sourceReadPolicy("alice", "ROLE_EMPLOYEE", "D01", "INTERNAL", "orders", null);
     }
@@ -376,6 +376,125 @@ class QueryExecutionFacadeTest {
                         new QueryExecutionFacade.PolicyContext("bob", "ROLE_EMPLOYEE", "D02", "PUBLIC")))
                 .isInstanceOf(AnalysisForbiddenException.class);
         assertThat(datasetQueryService.executedSql).isEmpty();
+    }
+
+    @Test
+    void executeWithCompliance_failsClosedWhenPlatformUnavailableNotResolvedOrUserMissing() {
+        RetryDatasetQueryService datasetQueryService = new RetryDatasetQueryService();
+        PlatformPermissionClient permissionClient = mock(PlatformPermissionClient.class);
+        QueryExecutionFacade facade = new QueryExecutionFacade(
+                datasetQueryService,
+                null,
+                new NativeQueryTemplateService(),
+                new ScreenComplianceService(objectMapper),
+                permissionClient,
+                null,
+                true);
+
+        QueryExecutionFacade.PreparedQuery prepared = new QueryExecutionFacade.PreparedQuery(
+                1L,
+                "native",
+                "SELECT * FROM dws.orders",
+                List.of(),
+                null,
+                DatasetQueryService.DatasetConstraints.defaults());
+
+        // Missing username / null PolicyContext -> fail closed
+        assertThatThrownBy(() -> facade.executeWithCompliance(prepared, (QueryExecutionFacade.PolicyContext) null))
+                .isInstanceOf(AnalysisForbiddenException.class);
+        assertThatThrownBy(() -> facade.executeWithCompliance(
+                        prepared, new QueryExecutionFacade.PolicyContext("   ", "ROLE_EMPLOYEE", "D01", "INTERNAL")))
+                .isInstanceOf(AnalysisForbiddenException.class);
+
+        // UNAVAILABLE -> fail closed
+        when(permissionClient.sourceReadPolicy(eq("bob"), any(), any(), any(), eq("orders"), any()))
+                .thenReturn(PlatformPermissionClient.SourcePolicy.unavailable());
+        assertThatThrownBy(() -> facade.executeWithCompliance(
+                        prepared, new QueryExecutionFacade.PolicyContext("bob", "ROLE_EMPLOYEE", "D01", "INTERNAL")))
+                .isInstanceOf(AnalysisForbiddenException.class);
+
+        // NOT_RESOLVED -> fail closed
+        when(permissionClient.sourceReadPolicy(eq("bob"), any(), any(), any(), eq("orders"), any()))
+                .thenReturn(PlatformPermissionClient.SourcePolicy.notResolved());
+        assertThatThrownBy(() -> facade.executeWithCompliance(
+                        prepared, new QueryExecutionFacade.PolicyContext("bob", "ROLE_EMPLOYEE", "D01", "INTERNAL")))
+                .isInstanceOf(AnalysisForbiddenException.class);
+
+        assertThat(datasetQueryService.executedSql).isEmpty();
+    }
+
+    @Test
+    void extractPhysicalTables_blocksSqlBypassPatternsIncludingCommaJoinOnlyLateralAndComments() {
+        assertThat(QueryExecutionFacade.extractPhysicalTables(
+                        "SELECT * FROM safe_table, secret_table"))
+                .containsExactly(
+                        new QueryExecutionFacade.TableRef(null, "safe_table"),
+                        new QueryExecutionFacade.TableRef(null, "secret_table"));
+
+        assertThat(QueryExecutionFacade.extractPhysicalTables(
+                        "SELECT * FROM ONLY dws.safe_table s, ONLY \"dws\".\"secret_table\" AS t WHERE s.id = t.id"))
+                .containsExactly(
+                        new QueryExecutionFacade.TableRef("dws", "safe_table"),
+                        new QueryExecutionFacade.TableRef("dws", "secret_table"));
+
+        assertThat(QueryExecutionFacade.extractPhysicalTables(
+                        "SELECT * FROM safe_table a CROSS JOIN LATERAL (SELECT * FROM secret_table WHERE secret_table.id = a.id) b"))
+                .containsExactly(
+                        new QueryExecutionFacade.TableRef(null, "safe_table"),
+                        new QueryExecutionFacade.TableRef(null, "secret_table"));
+
+        assertThat(QueryExecutionFacade.extractPhysicalTables(
+                        "SELECT 'FROM ignored_str', * FROM /* FROM fake */ dws /* c */ . /* c */ secret_table -- FROM fake2"))
+                .containsExactly(new QueryExecutionFacade.TableRef("dws", "secret_table"));
+
+        assertThat(QueryExecutionFacade.extractPhysicalTables(
+                        "SELECT * FROM (safe_table JOIN secret_table ON safe_table.id = secret_table.id)"))
+                .containsExactly(
+                        new QueryExecutionFacade.TableRef(null, "safe_table"),
+                        new QueryExecutionFacade.TableRef(null, "secret_table"));
+
+        assertThat(QueryExecutionFacade.extractPhysicalTables(
+                        "WITH cte AS MATERIALIZED (SELECT * FROM dws.orders) SELECT * FROM cte, dws.secret"))
+                .containsExactly(
+                        new QueryExecutionFacade.TableRef("dws", "orders"),
+                        new QueryExecutionFacade.TableRef("dws", "secret"));
+    }
+
+    @Test
+    void applyRowPredicates_injectsWhereIntoSimpleSelectAndSafelyWrapsComplexQueries() {
+        // Simple aggregate without projecting RLS column
+        assertThat(QueryExecutionFacade.applyRowPredicates(
+                        "SELECT COUNT(*) FROM dws.orders;", List.of("dept_code = 'D01'")))
+                .isEqualTo("SELECT COUNT(*) FROM dws.orders WHERE (dept_code = 'D01')");
+
+        // Injects before GROUP BY / ORDER BY / LIMIT
+        assertThat(QueryExecutionFacade.applyRowPredicates(
+                        "SELECT status, COUNT(*) FROM dws.orders GROUP BY status ORDER BY 2 DESC LIMIT 10; -- trailing",
+                        List.of("dept_code = 'D01'")))
+                .isEqualTo("SELECT status, COUNT(*) FROM dws.orders WHERE (dept_code = 'D01') GROUP BY status ORDER BY 2 DESC LIMIT 10");
+
+        // Parenthesizes existing OR condition so RLS cannot be bypassed by operator precedence
+        assertThat(QueryExecutionFacade.applyRowPredicates(
+                        "SELECT id FROM dws.orders WHERE status = 'A' OR status = 'B' ORDER BY id OFFSET 0 ROWS FETCH NEXT 10 ROWS ONLY",
+                        List.of("dept_code = 'D01'")))
+                .isEqualTo("SELECT id FROM dws.orders WHERE (status = 'A' OR status = 'B') AND (dept_code = 'D01') ORDER BY id OFFSET 0 ROWS FETCH NEXT 10 ROWS ONLY");
+
+        // Oracle FETCH FIRST
+        assertThat(QueryExecutionFacade.applyRowPredicates(
+                        "SELECT id FROM dws.orders FETCH FIRST 5 ROWS ONLY",
+                        List.of("dept_code = 'D01'")))
+                .isEqualTo("SELECT id FROM dws.orders WHERE (dept_code = 'D01') FETCH FIRST 5 ROWS ONLY");
+
+        // WITH CTE and UNION fall back to wrapped subquery with newline before ) _dts_rls
+        assertThat(QueryExecutionFacade.applyRowPredicates(
+                        "WITH c AS (SELECT * FROM dws.orders) SELECT * FROM c -- trailing comment",
+                        List.of("dept_code = 'D01'")))
+                .isEqualTo("SELECT * FROM (WITH c AS (SELECT * FROM dws.orders) SELECT * FROM c\n) _dts_rls WHERE (dept_code = 'D01')");
+
+        assertThat(QueryExecutionFacade.applyRowPredicates(
+                        "SELECT id FROM a UNION SELECT id FROM b; /* trailing */",
+                        List.of("dept_code = 'D01'")))
+                .isEqualTo("SELECT * FROM (SELECT id FROM a UNION SELECT id FROM b\n) _dts_rls WHERE (dept_code = 'D01')");
     }
 
     @Test

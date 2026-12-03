@@ -160,6 +160,10 @@ export default function ConnectionProfileFormModal({
 	const [advancedOpen, setAdvancedOpen] = useState(false);
 	const [opmModalOpen, setOpmModalOpen] = useState(false);
 	const [pendingOpmResult, setPendingOpmResult] = useState<YonbipOpmCredentialResult | null>(null);
+	const [pendingApiPresetDefaults, setPendingApiPresetDefaults] = useState<{
+		authProvider: string;
+		authConfig: Record<string, any>;
+	} | null>(null);
 
 	const [excelModalOpen, setExcelModalOpen] = useState(false);
 	const [excelUploading, setExcelUploading] = useState(false);
@@ -258,6 +262,7 @@ export default function ConnectionProfileFormModal({
 		setAdvancedOpen(false);
 		setOpmModalOpen(false);
 		setPendingOpmResult(null);
+		setPendingApiPresetDefaults(null);
 		if (!editing) {
 			form.resetFields();
 			if (initialConnectorKey) {
@@ -426,6 +431,30 @@ export default function ConnectionProfileFormModal({
 		message.success("已生成用友 OPM 凭据并回填至表单（含默认请求头），请核对 API Base URL 后点击保存");
 	}, [pendingOpmResult, selectedApiAuthProvider?.id, form]);
 
+	// 切换到预设 API 连接器（如 erp_yonbip_opm / plm_http / qmis_http）并挂载子表单项后再回填非敏感默认值
+	useEffect(() => {
+		if (!pendingApiPresetDefaults) return;
+		if (
+			String(selectedApiAuthProvider?.id || "").toLowerCase() !==
+			pendingApiPresetDefaults.authProvider.toLowerCase()
+		) {
+			return;
+		}
+		const currentAuthConfig = asRecord(form.getFieldValue("apiAuthConfig")) || {};
+		const nextAuthConfig: Record<string, any> = { ...currentAuthConfig };
+		let hasUpdates = false;
+		Object.entries(pendingApiPresetDefaults.authConfig).forEach(([key, value]) => {
+			if (value === undefined || value === null || value === "") return;
+			if (form.isFieldTouched(["apiAuthConfig", key])) return;
+			nextAuthConfig[key] = value;
+			hasUpdates = true;
+		});
+		if (hasUpdates) {
+			form.setFieldsValue({ apiAuthConfig: nextAuthConfig });
+		}
+		setPendingApiPresetDefaults(null);
+	}, [pendingApiPresetDefaults, selectedApiAuthProvider?.id, form]);
+
 	const handleTypeChange = useCallback(
 		(type: string) => {
 			if (isApiSourceType(type)) {
@@ -456,7 +485,8 @@ export default function ConnectionProfileFormModal({
 			if (!nextType) return;
 			const previousType = form.getFieldValue("type");
 			const defaults = asRecord(connector.configSchema?.defaults);
-			form.setFieldsValue({
+			const nextIsApi = isApiSourceType(nextType);
+			const nextFields: Record<string, any> = {
 				type: nextType,
 				driverId: undefined,
 				driverClass:
@@ -467,17 +497,77 @@ export default function ConnectionProfileFormModal({
 					connector.driver?.version ||
 					(typeof defaults?.driverVersion === "string" ? defaults.driverVersion : undefined),
 				readerType:
-					connectorKey === "http-api"
-						? apiContractRef.current?.defaultReaderType || "httpreader"
+					connectorKey === "http-api" || nextIsApi
+						? typeof defaults?.readerType === "string"
+							? defaults.readerType
+							: apiContractRef.current?.defaultReaderType || "httpreader"
 						: typeof defaults?.readerType === "string"
 							? defaults.readerType
 							: isApiSourceType(previousType)
 								? undefined
 								: form.getFieldValue("readerType"),
-			});
+			};
+			if (nextIsApi && defaults) {
+				const rawAuthType = typeof defaults.authType === "string" ? defaults.authType.trim() : "";
+				const matchedProvider = rawAuthType
+					? apiAuthProviders.find(
+							(item) => item.id.toLowerCase() === rawAuthType.toLowerCase() && item.enabled !== false,
+						)
+					: undefined;
+				const authProviderTouched = form.isFieldTouched("apiAuthProvider");
+				if (matchedProvider && !authProviderTouched) {
+					nextFields.apiAuthProvider = matchedProvider.id;
+				}
+				const targetAuthProvider =
+					matchedProvider && !authProviderTouched
+						? matchedProvider.id
+						: String(form.getFieldValue("apiAuthProvider") || matchedProvider?.id || "none");
+				const authConfigDefaults: Record<string, any> = {};
+				const rawLoginMethod =
+					typeof defaults.loginMethod === "string" && defaults.loginMethod.trim()
+						? defaults.loginMethod.trim().toUpperCase()
+						: typeof defaults.method === "string" && defaults.method.trim()
+							? defaults.method.trim().toUpperCase()
+							: undefined;
+				if (typeof defaults.tokenPath === "string" && defaults.tokenPath.trim()) {
+					authConfigDefaults.tokenPath = defaults.tokenPath.trim();
+				}
+				if (typeof defaults.expiresInPath === "string" && defaults.expiresInPath.trim()) {
+					authConfigDefaults.expiresInPath = defaults.expiresInPath.trim();
+				}
+				if (rawLoginMethod && targetAuthProvider.toLowerCase() === "jwtlogin") {
+					authConfigDefaults.loginMethod = rawLoginMethod;
+				}
+				if (typeof defaults.loginContentType === "string" && defaults.loginContentType.trim()) {
+					authConfigDefaults.loginContentType = defaults.loginContentType.trim();
+				}
+				if (typeof defaults.tokenPlacement === "string" && defaults.tokenPlacement.trim()) {
+					authConfigDefaults.tokenPlacement = defaults.tokenPlacement.trim();
+				}
+				if (typeof defaults.tokenHeaderName === "string" && defaults.tokenHeaderName.trim()) {
+					authConfigDefaults.tokenHeaderName = defaults.tokenHeaderName.trim();
+				}
+				if (typeof defaults.location === "string" && defaults.location.trim()) {
+					authConfigDefaults.location = defaults.location.trim();
+				}
+				if (typeof defaults.scope === "string" && defaults.scope.trim()) {
+					authConfigDefaults.scope = defaults.scope.trim();
+				}
+				if (Object.keys(authConfigDefaults).length > 0) {
+					setPendingApiPresetDefaults({
+						authProvider: targetAuthProvider,
+						authConfig: authConfigDefaults,
+					});
+				} else {
+					setPendingApiPresetDefaults(null);
+				}
+			} else {
+				setPendingApiPresetDefaults(null);
+			}
+			form.setFieldsValue(nextFields);
 			handleTypeChange(nextType);
 		},
-		[connectors, form, handleTypeChange],
+		[apiAuthProviders, connectors, form, handleTypeChange],
 	);
 
 	useEffect(() => {
@@ -780,10 +870,13 @@ export default function ConnectionProfileFormModal({
 				kafkaSourceFlag && values.kafkaSaslPassword
 					? { saslPassword: String(values.kafkaSaslPassword), password: String(values.kafkaSaslPassword) }
 					: undefined;
+			const knownConnectorKeys = connectors.map((item) => item.connectorKey);
 			const payload: DataSourceUpsertPayload = {
 				name: String(values.name).trim(),
 				type: String(values.type).trim(),
-				connectorKey: normalizeConnectorKey(values.connectorKey) || inferConnectorKey(values.type, props),
+				connectorKey:
+					normalizeConnectorKey(values.connectorKey, knownConnectorKeys) ||
+					inferConnectorKey(values.type, props, knownConnectorKeys),
 				jdbcUrl: jdbc ? String(values.jdbcUrl || "").trim() || undefined : undefined,
 				username: jdbc
 					? String(values.username || "").trim() || undefined

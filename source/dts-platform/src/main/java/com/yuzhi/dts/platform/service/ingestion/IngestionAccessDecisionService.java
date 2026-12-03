@@ -1011,7 +1011,16 @@ public class IngestionAccessDecisionService {
             return false;
         }
         String normalized = type.toLowerCase(Locale.ROOT);
-        return normalized.contains("file") || normalized.contains("excel") || normalized.contains("csv") || normalized.contains("txt");
+        return normalized.contains("file")
+            || normalized.contains("excel")
+            || normalized.contains("csv")
+            || normalized.contains("txt")
+            || "json".equals(normalized)
+            || "log".equals(normalized)
+            || "jsonreader".equals(normalized)
+            || "logreader".equals(normalized)
+            || "jsonfilereader".equals(normalized)
+            || "logfilereader".equals(normalized);
     }
 
     private List<Map<String, Object>> classificationSeals(Map<String, Object> task) {

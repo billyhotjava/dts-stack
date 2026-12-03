@@ -125,6 +125,43 @@ class AnalysisPolicyPlannerTest {
         )).isInstanceOf(AnalysisForbiddenException.class);
     }
 
+    @Test
+    void failsClosedWhenPlatformPolicyUnavailableNotResolvedOrUserUnidentified() {
+        PlatformPermissionClient client = mock(PlatformPermissionClient.class);
+        AnalysisPolicyPlanner platformPlanner = new AnalysisPolicyPlanner(client, true);
+        GovernedAnalysisDatasetContract contract = contract("DATA_INTERNAL", List.of());
+
+        AnalyticsUser anonymous = new AnalyticsUser();
+        anonymous.setId(9L);
+        anonymous.setActive(true);
+        assertThatThrownBy(() -> platformPlanner.plan(
+            anonymous,
+            new AnalysisRequestContext("D1", "INTERNAL", "ROLE_EMPLOYEE", "r4", "/api/analysis/1/query", null),
+            contract
+        )).isInstanceOf(AnalysisForbiddenException.class);
+
+        AnalyticsUser analyst = new AnalyticsUser();
+        analyst.setId(10L);
+        analyst.setPlatformUsername("carol");
+        analyst.setActive(true);
+
+        when(client.sourceReadPolicy(eq("carol"), any(), any(), any(), eq(contract.datasetId().toString()), any()))
+            .thenReturn(PlatformPermissionClient.SourcePolicy.unavailable());
+        assertThatThrownBy(() -> platformPlanner.plan(
+            analyst,
+            new AnalysisRequestContext("D1", "INTERNAL", "ROLE_EMPLOYEE", "r5", "/api/analysis/1/query", null),
+            contract
+        )).isInstanceOf(AnalysisForbiddenException.class);
+
+        when(client.sourceReadPolicy(eq("carol"), any(), any(), any(), eq(contract.datasetId().toString()), any()))
+            .thenReturn(PlatformPermissionClient.SourcePolicy.notResolved());
+        assertThatThrownBy(() -> platformPlanner.plan(
+            analyst,
+            new AnalysisRequestContext("D1", "INTERNAL", "ROLE_EMPLOYEE", "r6", "/api/analysis/1/query", null),
+            contract
+        )).isInstanceOf(AnalysisForbiddenException.class);
+    }
+
     private GovernedAnalysisDatasetContract contract(String classification, List<String> policyRefs) {
         return new GovernedAnalysisDatasetContract(
             UUID.randomUUID(),

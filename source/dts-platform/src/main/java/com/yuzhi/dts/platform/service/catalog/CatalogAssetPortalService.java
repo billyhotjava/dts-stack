@@ -32,8 +32,11 @@ import com.yuzhi.dts.platform.service.security.AccessChecker;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
 import jakarta.persistence.criteria.Subquery;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Comparator;
+import java.util.Deque;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -60,6 +63,8 @@ import org.springframework.web.server.ResponseStatusException;
 public class CatalogAssetPortalService {
 
     static final long MAX_TAG_FILTER_CANDIDATES = 5_000;
+    private static final int TAG_FILTER_DB_PAGE_SIZE = 500;
+    private static final long MAX_TAG_FILTER_EXACT_COUNT_SCAN = 50_000L;
 
     /**
      * 概览统计的内存聚合扫描上限。批量元数据加载消除逐行查询后，与标签筛选候选上限同档。
@@ -355,7 +360,7 @@ public class CatalogAssetPortalService {
     }
 
     private AssetPage listAssetsByTags(AssetQuery query, String activeDept) {
-        int page = Math.max(0, query.page());
+        int page = Math.min(Math.max(0, query.page()), MAX_PAGE_INDEX);
         int size = Math.max(1, Math.min(query.size(), 200));
         Specification<OpenMetadataAssetCache> openMetadataSpec = buildSpec(query);
         Specification<CatalogDataset> legacySpec = buildLegacySpec(query);
@@ -365,9 +370,15 @@ public class CatalogAssetPortalService {
             openMetadataCandidates > MAX_TAG_FILTER_CANDIDATES ||
             legacyCandidates > MAX_TAG_FILTER_CANDIDATES - openMetadataCandidates
         ) {
-            throw new ResponseStatusException(
-                HttpStatus.UNPROCESSABLE_ENTITY,
-                "标签或状态筛选候选超过 5000，请增加关键词、数据域或其他基础条件"
+            return listAssetsByTagsPaged(
+                query,
+                activeDept,
+                page,
+                size,
+                openMetadataSpec,
+                legacySpec,
+                openMetadataCandidates,
+                legacyCandidates
             );
         }
         var openMetadataSort = Sort.by(Sort.Direction.DESC, "lastSyncedAt")
@@ -436,6 +447,258 @@ public class CatalogAssetPortalService {
             content.size(),
             resolveMetadataSource(content)
         );
+    }
+
+    private AssetPage listAssetsByTagsPaged(
+        AssetQuery query,
+        String activeDept,
+        int page,
+        int size,
+        Specification<OpenMetadataAssetCache> openMetadataSpec,
+        Specification<CatalogDataset> legacySpec,
+        long openMetadataCandidates,
+        long legacyCandidates
+    ) {
+        Sort openMetadataSort = Sort.by(
+            Sort.Order.desc("lastSyncedAt").nullsLast(),
+            Sort.Order.asc("fqn"),
+            Sort.Order.asc("id")
+        );
+        Sort legacySort = Sort.by(
+            Sort.Order.desc("lastModifiedDate").nullsLast(),
+            Sort.Order.desc("createdDate").nullsLast(),
+            Sort.Order.asc("id")
+        );
+        Comparator<AssetSummary> comparator = assetSummaryComparator();
+        Set<UUID> seenLegacyIds = new HashSet<>();
+
+        PagedCandidateCursor omCursor = new PagedCandidateCursor(
+            openMetadataCandidates > 0,
+            batchPage -> fetchOpenMetadataFilteredBatch(
+                openMetadataSpec,
+                PageRequest.of(batchPage, TAG_FILTER_DB_PAGE_SIZE, openMetadataSort),
+                query,
+                activeDept,
+                seenLegacyIds,
+                comparator
+            )
+        );
+        PagedCandidateCursor legacyCursor = new PagedCandidateCursor(
+            legacyCandidates > 0,
+            batchPage -> fetchLegacyFilteredBatch(
+                legacySpec,
+                PageRequest.of(batchPage, TAG_FILTER_DB_PAGE_SIZE, legacySort),
+                query,
+                activeDept,
+                seenLegacyIds,
+                comparator
+            )
+        );
+
+        long requestedOffset = (long) page * size;
+        long requestedEnd = requestedOffset + size;
+        long matchedTotal = 0L;
+        long totalRawCandidates = openMetadataCandidates + legacyCandidates;
+        List<AssetSummary> content = new ArrayList<>(size);
+        Set<String> seenIdentities = (openMetadataCandidates > 0 && legacyCandidates > 0) ? new HashSet<>() : null;
+
+        while (omCursor.hasNext() || legacyCursor.hasNext()) {
+            AssetSummary next;
+            if (!legacyCursor.hasNext()) {
+                next = omCursor.poll();
+            } else if (!omCursor.hasNext()) {
+                next = legacyCursor.poll();
+            } else {
+                next = comparator.compare(omCursor.peek(), legacyCursor.peek()) <= 0
+                    ? omCursor.poll()
+                    : legacyCursor.poll();
+            }
+            if (seenIdentities != null && !seenIdentities.add(assetIdentity(next))) {
+                continue;
+            }
+            if (matchedTotal >= requestedOffset && matchedTotal < requestedEnd) {
+                content.add(next);
+            }
+            matchedTotal++;
+
+            long totalScannedRaw = omCursor.scannedRaw() + legacyCursor.scannedRaw();
+            if (
+                (matchedTotal >= requestedEnd || requestedOffset >= totalRawCandidates) &&
+                totalScannedRaw >= MAX_TAG_FILTER_EXACT_COUNT_SCAN &&
+                (omCursor.hasMorePages() || legacyCursor.hasMorePages())
+            ) {
+                long exactMatchedSoFar = matchedTotal + omCursor.bufferedCount() + legacyCursor.bufferedCount();
+                long remainingRaw = Math.max(0L, totalRawCandidates - totalScannedRaw);
+                matchedTotal = exactMatchedSoFar + Math.round((double) exactMatchedSoFar / totalScannedRaw * remainingRaw);
+                break;
+            }
+        }
+
+        if (!query.hasOperationalFilters() && !content.isEmpty()) {
+            content = hydrateAssetStatus(content);
+        }
+        content = hydrateAssetTags(content);
+        return new AssetPage(
+            content,
+            matchedTotal,
+            page,
+            size,
+            content.size(),
+            resolveMetadataSource(content)
+        );
+    }
+
+    private FilteredBatch fetchOpenMetadataFilteredBatch(
+        Specification<OpenMetadataAssetCache> spec,
+        PageRequest pageable,
+        AssetQuery query,
+        String activeDept,
+        Set<UUID> seenLegacyIds,
+        Comparator<AssetSummary> comparator
+    ) {
+        Page<OpenMetadataAssetCache> rawPage = assetRepository.findAll(spec, pageable);
+        if (rawPage == null || !rawPage.hasContent()) {
+            return FilteredBatch.EXHAUSTED;
+        }
+        List<OpenMetadataAssetCache> batch = rawPage.getContent();
+        CandidateMetadata candidateMetadata = loadCandidateMetadata(batch);
+        List<AssetSummary> visible = new ArrayList<>(batch.size());
+        for (OpenMetadataAssetCache asset : batch) {
+            CatalogAssetExtension extension = candidateMetadata.extensionsByAssetId().get(asset.getId());
+            CatalogAssetMapping mapping = candidateMetadata.mappingsByFqn().get(normalizedFqn(asset.getFqn()));
+            CatalogDataset legacy = candidateMetadata.legacyById().get(resolveLegacyDatasetId(extension, mapping));
+            if (!canRead(extension, legacy, activeDept)) {
+                continue;
+            }
+            if (legacy != null && legacy.getId() != null) {
+                seenLegacyIds.add(legacy.getId());
+            }
+            visible.add(toSummary(asset, extension, mapping, legacy));
+        }
+        List<AssetSummary> filtered = filterBatchByTagsAndStatus(visible, query, comparator);
+        return new FilteredBatch(filtered, batch.size(), rawPage.hasNext());
+    }
+
+    private FilteredBatch fetchLegacyFilteredBatch(
+        Specification<CatalogDataset> spec,
+        PageRequest pageable,
+        AssetQuery query,
+        String activeDept,
+        Set<UUID> seenLegacyIds,
+        Comparator<AssetSummary> comparator
+    ) {
+        Page<CatalogDataset> rawPage = datasetRepository.findAll(spec, pageable);
+        if (rawPage == null || !rawPage.hasContent()) {
+            return FilteredBatch.EXHAUSTED;
+        }
+        List<CatalogDataset> batch = rawPage.getContent();
+        List<AssetSummary> visible = new ArrayList<>(batch.size());
+        for (CatalogDataset dataset : batch) {
+            if (dataset.getId() != null && seenLegacyIds.contains(dataset.getId())) {
+                continue;
+            }
+            if (!canRead(null, dataset, activeDept)) {
+                continue;
+            }
+            visible.add(toLegacySummary(dataset));
+        }
+        List<AssetSummary> filtered = filterBatchByTagsAndStatus(visible, query, comparator);
+        return new FilteredBatch(filtered, batch.size(), rawPage.hasNext());
+    }
+
+    private List<AssetSummary> filterBatchByTagsAndStatus(
+        List<AssetSummary> visible,
+        AssetQuery query,
+        Comparator<AssetSummary> comparator
+    ) {
+        if (visible.isEmpty()) {
+            return List.of();
+        }
+        List<AssetSummary> matched = visible;
+        if (!query.tagIds().isEmpty()) {
+            Set<String> matchingAssetKeys = assetTagService.findMatchingAssetKeysWithin(
+                "DATASET",
+                visible.stream().map(AssetSummary::assetKey).toList(),
+                query.tagIds()
+            );
+            if (matchingAssetKeys == null || matchingAssetKeys.isEmpty()) {
+                return List.of();
+            }
+            matched = visible.stream().filter(summary -> matchingAssetKeys.contains(summary.assetKey())).toList();
+            if (matched.isEmpty()) {
+                return List.of();
+            }
+        }
+        if (query.hasOperationalFilters()) {
+            matched = hydrateAssetStatus(matched)
+                .stream()
+                .filter(summary -> matchesOperationalFilters(summary, query))
+                .toList();
+            if (matched.isEmpty()) {
+                return List.of();
+            }
+        }
+        List<AssetSummary> sorted = new ArrayList<>(matched);
+        sorted.sort(comparator);
+        return sorted;
+    }
+
+    private record FilteredBatch(List<AssetSummary> items, int rawCount, boolean hasNext) {
+        static final FilteredBatch EXHAUSTED = new FilteredBatch(List.of(), 0, false);
+    }
+
+    private static final class PagedCandidateCursor {
+
+        private final java.util.function.IntFunction<FilteredBatch> pageFetcher;
+        private final Deque<AssetSummary> buffer = new ArrayDeque<>();
+        private int nextPage;
+        private boolean exhausted;
+        private long scannedRaw;
+
+        private PagedCandidateCursor(boolean enabled, java.util.function.IntFunction<FilteredBatch> pageFetcher) {
+            this.exhausted = !enabled;
+            this.pageFetcher = pageFetcher;
+        }
+
+        private boolean hasNext() {
+            fillIfNeeded();
+            return !buffer.isEmpty();
+        }
+
+        private AssetSummary peek() {
+            fillIfNeeded();
+            return buffer.peekFirst();
+        }
+
+        private AssetSummary poll() {
+            fillIfNeeded();
+            return buffer.pollFirst();
+        }
+
+        private long scannedRaw() {
+            return scannedRaw;
+        }
+
+        private boolean hasMorePages() {
+            return !exhausted;
+        }
+
+        private int bufferedCount() {
+            return buffer.size();
+        }
+
+        private void fillIfNeeded() {
+            while (buffer.isEmpty() && !exhausted) {
+                FilteredBatch batch = pageFetcher.apply(nextPage++);
+                scannedRaw += batch.rawCount();
+                if (!batch.items().isEmpty()) {
+                    buffer.addAll(batch.items());
+                }
+                if (!batch.hasNext() || batch.rawCount() == 0) {
+                    exhausted = true;
+                }
+            }
+        }
     }
 
     private CandidateMetadata loadCandidateMetadata(List<OpenMetadataAssetCache> assets) {

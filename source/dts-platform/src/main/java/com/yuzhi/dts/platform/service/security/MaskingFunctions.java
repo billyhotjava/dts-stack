@@ -23,19 +23,20 @@ public final class MaskingFunctions {
             return value;
         }
         String mode = strategy.trim().toUpperCase(Locale.ROOT);
-        if ("NONE".equals(mode)) {
+        if ("NONE".equals(mode) || "RAW".equals(mode)) {
             return value;
         }
         String text = stringify(value);
         return switch (mode) {
-            case "NULL" -> null;
+            case "NULL", "NULLIFY" -> null;
             case "REDACT", "FIXED" -> "***";
-            case "MASK", "MASK_EMAIL", "MASK_PHONE" -> maskPartial(text);
-            case "PARTIAL" -> maskPartial(text);
-            case "HASH" -> hash(text);
+            case "PHONE_MASK", "MASK_PHONE" -> maskPhone(text);
+            case "ID_CARD_MASK", "MASK_ID_CARD" -> maskIdCard(text);
+            case "EMAIL_MASK", "MASK_EMAIL" -> maskEmail(text);
+            case "MASK", "PARTIAL" -> maskPartial(text);
+            case "HASH", "CUSTOM" -> hash(text);
             case "TOKENIZE" -> tokenize(text);
-            case "CUSTOM" -> hash(text); // treat custom as hash until extended rules are provided
-            default -> value;
+            default -> "***"; // Fail closed: never leak raw plaintext for unrecognized strategy
         };
     }
 
@@ -49,6 +50,51 @@ public final class MaskingFunctions {
         return String.valueOf(value);
     }
 
+    private static String maskPhone(String input) {
+        if (!StringUtils.hasText(input)) {
+            return input;
+        }
+        String trimmed = input.trim();
+        if (trimmed.length() >= 7) {
+            return trimmed.substring(0, 3) + "****" + trimmed.substring(trimmed.length() - 4);
+        }
+        return maskShort(trimmed);
+    }
+
+    private static String maskIdCard(String input) {
+        if (!StringUtils.hasText(input)) {
+            return input;
+        }
+        String trimmed = input.trim();
+        if (trimmed.length() >= 8) {
+            int middleLen = trimmed.length() - 7;
+            return trimmed.substring(0, 3) + "*".repeat(middleLen) + trimmed.substring(trimmed.length() - 4);
+        }
+        return maskShort(trimmed);
+    }
+
+    private static String maskEmail(String input) {
+        if (!StringUtils.hasText(input)) {
+            return input;
+        }
+        String trimmed = input.trim();
+        int at = trimmed.indexOf('@');
+        if (at > 1) {
+            return trimmed.substring(0, 1) + "***" + trimmed.substring(at);
+        }
+        if (at >= 0) {
+            return "***" + trimmed.substring(at);
+        }
+        return maskPartial(trimmed);
+    }
+
+    private static String maskShort(String trimmed) {
+        if (trimmed.length() <= 2) {
+            return "*".repeat(trimmed.length());
+        }
+        return trimmed.substring(0, 1) + "*".repeat(Math.max(1, trimmed.length() - 2)) + trimmed.substring(trimmed.length() - 1);
+    }
+
     private static String maskPartial(String input) {
         if (!StringUtils.hasText(input)) {
             return input;
@@ -58,10 +104,10 @@ public final class MaskingFunctions {
             return "*".repeat(trimmed.length());
         }
         if (trimmed.contains("@")) {
-            return trimmed.replaceAll("(^.).*(@.*$)", "$1***$2");
+            return maskEmail(trimmed);
         }
         String digits = trimmed.replaceAll("\\D", "");
-        if (digits.length() >= 7) {
+        if (digits.length() >= 8) {
             return trimmed.replaceAll("(\\d{3})\\d*(\\d{4})", "$1****$2");
         }
         int keep = Math.max(1, trimmed.length() / 4);

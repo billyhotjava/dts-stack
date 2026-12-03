@@ -446,4 +446,203 @@ class ModelTransformPipelineOrchestrationTest {
         assertThat(inspection.nodes()).extracting(ModelTransformPipeline.StepSchema::kind)
             .containsExactly("SOURCE", "FILTER", "TARGET");
     }
+
+    @Test
+    void saveTimeSettingsAndLifecycleValidationAcceptOrchestrationPipelinesWhileRejectingInvalidDags() {
+        // 1) Multi-target BRANCH_SPLIT with outputs + targetSchema/targetTable/branchKey
+        var branchSplit = Map.of(
+            "id", "route_amount",
+            "kind", "SPLIT",
+            "inputs", List.of("src"),
+            "config", Map.of(
+                "mode", "BRANCH_SPLIT",
+                "branches", List.of(
+                    Map.of(
+                        "key", "high_value",
+                        "filters", List.of(Map.of("field", "amount", "operator", "GTE", "valueType", "NUMBER", "value", "100"))
+                    ),
+                    Map.of(
+                        "key", "low_value",
+                        "filters", List.of(Map.of("field", "amount", "operator", "LT", "valueType", "NUMBER", "value", "100"))
+                    )
+                )
+            )
+        );
+        var targetA = Map.of(
+            "id", "target_high",
+            "kind", "TARGET",
+            "inputs", List.of("route_amount"),
+            "config", Map.of(
+                "branchKey", "high_value",
+                "targetSchema", "dwd",
+                "targetTable", "dwd_high_orders",
+                "fields", List.of("id", "amount")
+            )
+        );
+        var targetB = Map.of(
+            "id", "target_low",
+            "kind", "TARGET",
+            "inputs", List.of("route_amount"),
+            "config", Map.of(
+                "branchKey", "low_value",
+                "targetSchema", "dwd",
+                "targetTable", "dwd_low_orders",
+                "fields", List.of("id", "amount", "region")
+            )
+        );
+        Map<String, Object> multiTargetPipeline = Map.of(
+            "version", 1,
+            "output", "target_high",
+            "outputs", List.of("target_high", "target_low"),
+            "nodes", List.of(sourceNode(), branchSplit, targetA, targetB)
+        );
+        assertThat(ModelTransformPipeline.isOrchestrationPipeline(multiTargetPipeline)).isTrue();
+        ModelImplementationSettingsContract.validate(Map.of("pipeline", multiTargetPipeline));
+        var multiTargetCmd = new ModelLifecycleContract.SaveImplementationCommand(
+            ModelLifecycleContract.InputMode.PHYSICAL_ASSET,
+            List.of(new ModelLifecycleContract.PhysicalAssetInput(UUID.randomUUID(), "v1")),
+            List.of(),
+            Map.of("pipeline", multiTargetPipeline),
+            ModelSpecContract.ImplementationMode.DESIGNER_GENERATED,
+            "table",
+            "save-multi-target"
+        );
+        assertThat(multiTargetCmd.settings()).containsKey("pipeline");
+
+        // 2) Mixed BULK_LOAD -> QUERY (no manual fields array) -> SCRIPT -> TARGET
+        var bulkLoad = Map.of(
+            "id", "ingest_orders",
+            "kind", "BULK_LOAD",
+            "inputs", List.of(),
+            "config", Map.of(
+                "ingestionTaskId", "ing_task_01",
+                "targetSchema", "ods",
+                "targetTable", "ods_orders_raw",
+                "loadMode", "INCREMENTAL"
+            )
+        );
+        var inlineQuery = Map.of(
+            "id", "q_inline",
+            "kind", "QUERY",
+            "inputs", List.of("ingest_orders"),
+            "config", Map.of("sql", "SELECT id, amount FROM ods.ods_orders_raw WHERE amount > 0")
+        );
+        var script = Map.of(
+            "id", "score_orders",
+            "kind", "SCRIPT",
+            "inputs", List.of("q_inline"),
+            "config", Map.of(
+                "scriptId", UUID.randomUUID().toString(),
+                "versionNo", 1,
+                "scriptType", "PYTHON",
+                "timeoutSeconds", 60
+            )
+        );
+        var target = Map.of(
+            "id", "publish_dwd",
+            "kind", "TARGET",
+            "inputs", List.of("score_orders"),
+            "config", Map.of(
+                "targetSchema", "dwd",
+                "targetTable", "dwd_scored_orders",
+                "fields", List.of("id", "amount")
+            )
+        );
+        Map<String, Object> mixedPipeline = Map.of(
+            "version", 1,
+            "output", "publish_dwd",
+            "nodes", List.of(bulkLoad, inlineQuery, script, target)
+        );
+        assertThat(ModelTransformPipeline.isOrchestrationPipeline(mixedPipeline)).isTrue();
+        var mixedCmd = new ModelLifecycleContract.SaveImplementationCommand(
+            ModelLifecycleContract.InputMode.PHYSICAL_ASSET,
+            List.of(new ModelLifecycleContract.PhysicalAssetInput(UUID.randomUUID(), "v1")),
+            List.of(),
+            Map.of("pipeline", mixedPipeline),
+            ModelSpecContract.ImplementationMode.DESIGNER_GENERATED,
+            "table",
+            "save-mixed-dag"
+        );
+        assertThat(mixedCmd.settings()).containsKey("pipeline");
+
+        // 3) Single-target QUERY without manual fields + optional targetSchema/targetTable also works in read() & save
+        var standaloneQuery = Map.of(
+            "id", "q_only",
+            "kind", "QUERY",
+            "inputs", List.of(),
+            "config", Map.of("sql", "SELECT 1 AS id")
+        );
+        var annotatedTarget = Map.of(
+            "id", "out",
+            "kind", "TARGET",
+            "inputs", List.of("q_only"),
+            "config", Map.of("targetSchema", "dwd", "targetTable", "dwd_q", "fields", List.of("id"))
+        );
+        Map<String, Object> queryOnlyPipeline = Map.of(
+            "version", 1,
+            "output", "out",
+            "nodes", List.of(standaloneQuery, annotatedTarget)
+        );
+        assertThat(ModelTransformPipeline.isOrchestrationPipeline(queryOnlyPipeline)).isTrue();
+        assertThat(ModelTransformPipeline.read(queryOnlyPipeline).output()).isEqualTo("out");
+        ModelImplementationSettingsContract.validate(Map.of("pipeline", queryOnlyPipeline));
+
+        // 4) Plain single-SQL pipeline is NOT treated as orchestration
+        var plainTarget = Map.of(
+            "id", "out",
+            "kind", "TARGET",
+            "inputs", List.of("src"),
+            "config", Map.of("fields", List.of("id", "amount"))
+        );
+        Map<String, Object> plainPipeline = Map.of("version", 1, "output", "out", "nodes", List.of(sourceNode(), plainTarget));
+        assertThat(ModelTransformPipeline.isOrchestrationPipeline(plainPipeline)).isFalse();
+
+        // 5) Invalid orchestration DAGs are still rejected at save time
+        Map<String, Object> badQueryPipeline = Map.of(
+            "version", 1,
+            "output", "out",
+            "nodes", List.of(
+                Map.of("id", "bad_q", "kind", "QUERY", "inputs", List.of(), "config", Map.of("sql", "DROP TABLE ods.orders")),
+                Map.of("id", "out", "kind", "TARGET", "inputs", List.of("bad_q"), "config", Map.of("fields", List.of("id")))
+            )
+        );
+        assertThatThrownBy(() -> ModelImplementationSettingsContract.validate(Map.of("pipeline", badQueryPipeline)))
+            .isInstanceOf(ModelingDbtCompiler.CompileException.class)
+            .hasMessageContaining("QUERY_READ_ONLY_REQUIRED");
+
+        Map<String, Object> outOfBoundsSource = Map.of(
+            "version", 1,
+            "output", "publish_dwd",
+            "nodes", List.of(
+                Map.of(
+                    "id", "src_bad",
+                    "kind", "SOURCE",
+                    "inputs", List.of(),
+                    "config", Map.of(
+                        "inputIndex", 2,
+                        "fields", List.of(Map.of("name", "id", "sourceField", "id", "dataType", "bigint"))
+                    )
+                ),
+                Map.of(
+                    "id", "publish_dwd",
+                    "kind", "TARGET",
+                    "inputs", List.of("src_bad"),
+                    "config", Map.of("targetSchema", "dwd", "targetTable", "dwd_t", "fields", List.of("id"))
+                )
+            )
+        );
+        assertThatThrownBy(() ->
+            new ModelLifecycleContract.SaveImplementationCommand(
+                ModelLifecycleContract.InputMode.PHYSICAL_ASSET,
+                List.of(new ModelLifecycleContract.PhysicalAssetInput(UUID.randomUUID(), "v1")),
+                List.of(),
+                Map.of("pipeline", outOfBoundsSource),
+                ModelSpecContract.ImplementationMode.DESIGNER_GENERATED,
+                "table",
+                "save-bad-source-idx"
+            )
+        )
+            .isInstanceOf(ModelingDbtCompiler.CompileException.class)
+            .hasMessageContaining("INPUT_UNKNOWN");
+    }
 }

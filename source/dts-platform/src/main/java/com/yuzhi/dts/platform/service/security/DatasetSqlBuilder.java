@@ -6,6 +6,7 @@ import com.yuzhi.dts.platform.security.policy.DataLevelSqlHelper;
 import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
@@ -17,6 +18,25 @@ public class DatasetSqlBuilder {
 
     private static final int LIMIT_MIN = 1;
     private static final int LIMIT_MAX = 500;
+
+    private static final Set<String> DOUBLE_QUOTE_TYPES = Set.of(
+        "POSTGRES",
+        "POSTGRESQL",
+        "PG",
+        "DM",
+        "DAMENG",
+        "ORACLE",
+        "KINGBASE",
+        "KINGBASE8",
+        "KINGBASEES",
+        "OPENGAUSS",
+        "GAUSSDB",
+        "H2"
+    );
+
+    private static final Set<String> BRACKET_QUOTE_TYPES = Set.of("SQLSERVER", "MSSQL");
+
+    private static final Set<String> BACKTICK_QUOTE_TYPES = Set.of("MYSQL", "MARIADB", "HIVE", "SPARK", "CLICKHOUSE");
 
     private final AccessChecker accessChecker;
     private final DatasetSecurityMetadataResolver metadataResolver;
@@ -37,12 +57,20 @@ public class DatasetSqlBuilder {
             throw new IllegalArgumentException("dataset must not be null");
         }
         int limit = sanitizeLimit(requestedLimit);
-        String type = resolveType(dataset);
-
-        if ("POSTGRES".equals(type)) {
-            return buildPostgresSelect(dataset, limit);
+        QuoteDialect dialect = resolveDialect(dataset);
+        String schema = resolveText(dataset.getHiveDatabase());
+        String table = resolveText(dataset.getHiveTable());
+        if (table == null) {
+            table = resolveText(dataset.getName());
         }
-        return buildHiveSelect(dataset, limit);
+        if (table == null) {
+            throw new IllegalStateException("数据集未配置表名");
+        }
+        String qualified = qualifyTable(schema, table, dialect);
+        if (dialect == QuoteDialect.BRACKET) {
+            return "SELECT TOP " + limit + " * FROM " + qualified;
+        }
+        return "SELECT * FROM " + qualified + " LIMIT " + limit;
     }
 
     /**
@@ -93,42 +121,10 @@ public class DatasetSqlBuilder {
     }
 
     private String resolveType(CatalogDataset dataset) {
-        if (!StringUtils.hasText(dataset.getType())) {
+        if (dataset == null || !StringUtils.hasText(dataset.getType())) {
             return "";
         }
-        String type = dataset.getType().trim().toUpperCase(Locale.ROOT);
-        return type.equals("POSTGRESQL") ? "POSTGRES" : type;
-    }
-
-    private String buildHiveSelect(CatalogDataset dataset, int limit) {
-        String table = resolveText(dataset.getHiveTable());
-        if (table == null) {
-            table = resolveText(dataset.getName());
-        }
-        if (table == null) {
-            throw new IllegalStateException("数据集未配置 Hive 表名");
-        }
-        String qualified = qualifyHive(dataset.getHiveDatabase(), table);
-        StringBuilder builder = new StringBuilder("SELECT * FROM ").append(qualified);
-        // resolveDataLevelPredicate(dataset, null, QuoteDialect.HIVE).ifPresent(predicate -> builder.append(" WHERE ").append(predicate));
-        builder.append(" LIMIT ").append(limit);
-        return builder.toString();
-    }
-
-    private String buildPostgresSelect(CatalogDataset dataset, int limit) {
-        String schema = resolveText(dataset.getHiveDatabase());
-        String table = resolveText(dataset.getHiveTable());
-        if (table == null) {
-            table = resolveText(dataset.getName());
-        }
-        if (table == null) {
-            throw new IllegalStateException("数据集未配置 PostgreSQL 表名");
-        }
-        String qualified = qualifyPostgres(schema, table);
-        StringBuilder builder = new StringBuilder("SELECT * FROM ").append(qualified);
-        // resolveDataLevelPredicate(dataset, null, QuoteDialect.POSTGRES).ifPresent(predicate -> builder.append(" WHERE ").append(predicate));
-        builder.append(" LIMIT ").append(limit);
-        return builder.toString();
+        return dataset.getType().trim().toUpperCase(Locale.ROOT);
     }
 
     private Optional<String> resolveDataLevelPredicate(CatalogDataset dataset, String tableAlias, QuoteDialect dialect) {
@@ -152,18 +148,10 @@ public class DatasetSqlBuilder {
         return Optional.ofNullable(DataLevelSqlHelper.buildPredicate(columnExpression, allowedLevels, columnInfo.numeric()));
     }
 
-    private String qualifyHive(String database, String table) {
-        String tableName = quoteIdentifier(table, QuoteDialect.HIVE);
-        if (StringUtils.hasText(database)) {
-            return quoteIdentifier(database.trim(), QuoteDialect.HIVE) + "." + tableName;
-        }
-        return tableName;
-    }
-
-    private String qualifyPostgres(String schema, String table) {
-        String tableName = quoteIdentifier(table, QuoteDialect.POSTGRES);
+    private String qualifyTable(String schema, String table, QuoteDialect dialect) {
+        String tableName = quoteIdentifier(table, dialect);
         if (StringUtils.hasText(schema)) {
-            return quoteIdentifier(schema.trim(), QuoteDialect.POSTGRES) + "." + tableName;
+            return quoteIdentifier(schema.trim(), dialect) + "." + tableName;
         }
         return tableName;
     }
@@ -174,8 +162,9 @@ public class DatasetSqlBuilder {
         }
         String trimmed = identifier.trim();
         return switch (dialect) {
-            case HIVE -> "`" + trimmed.replace("`", "``") + "`";
-            case POSTGRES -> "\"" + trimmed.replace("\"", "\"\"") + "\"";
+            case BACKTICK -> "`" + trimmed.replace("`", "``") + "`";
+            case DOUBLE_QUOTE -> "\"" + trimmed.replace("\"", "\"\"") + "\"";
+            case BRACKET -> "[" + trimmed.replace("]", "]]") + "]";
         };
     }
 
@@ -188,11 +177,22 @@ public class DatasetSqlBuilder {
     }
 
     private QuoteDialect resolveDialect(CatalogDataset dataset) {
-        return "POSTGRES".equals(resolveType(dataset)) ? QuoteDialect.POSTGRES : QuoteDialect.HIVE;
+        String type = resolveType(dataset);
+        if (DOUBLE_QUOTE_TYPES.contains(type)) {
+            return QuoteDialect.DOUBLE_QUOTE;
+        }
+        if (BRACKET_QUOTE_TYPES.contains(type)) {
+            return QuoteDialect.BRACKET;
+        }
+        if (BACKTICK_QUOTE_TYPES.contains(type)) {
+            return QuoteDialect.BACKTICK;
+        }
+        return QuoteDialect.BACKTICK;
     }
 
     private enum QuoteDialect {
-        HIVE,
-        POSTGRES
+        BACKTICK,
+        DOUBLE_QUOTE,
+        BRACKET
     }
 }

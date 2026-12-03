@@ -140,13 +140,12 @@ public class OpsAlertRuleService {
         String normStatus = StringUtils.hasText(status) ? status.trim().toUpperCase(Locale.ROOT) : null;
         String normSeverity = StringUtils.hasText(severity) ? severity.trim().toUpperCase(Locale.ROOT) : null;
         String normMetric = StringUtils.hasText(metricType) ? metricType.trim().toUpperCase(Locale.ROOT) : null;
-        return eventRepo
-            .findAllByOrderByOccurredAtDesc(PageRequest.of(0, safeLimit))
-            .stream()
-            .filter(e -> normStatus == null || normStatus.equalsIgnoreCase(e.getStatus()))
-            .filter(e -> normSeverity == null || normSeverity.equalsIgnoreCase(e.getSeverity()))
-            .filter(e -> normMetric == null || normMetric.equalsIgnoreCase(e.getMetricType()))
-            .toList();
+        return eventRepo.findByFiltersOrderByOccurredAtDesc(
+            normStatus,
+            normSeverity,
+            normMetric,
+            PageRequest.of(0, safeLimit)
+        );
     }
 
     public OpsAlertEvent acknowledgeEvent(UUID id, String actor) {

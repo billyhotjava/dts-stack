@@ -143,19 +143,40 @@ public class IssueTicketService {
         String activeDeptHeader
     ) {
         if ("QUALITY_RUN".equalsIgnoreCase(StringUtils.trimToEmpty(sourceType))) {
-            GovQualityRun run = issueSourcePolicy.requireReadableQualityRun(sourceRefId, activeDeptHeader);
-            if (run != null) {
-                GovIssueTicket ticket = ticketRepository
-                    .findFirstByProblemKeyAndStatusInOrderByCreatedDateDesc(
-                        QualityIssueIdentity.problemKey(run),
-                        OPEN_STATUSES
-                    )
-                    .orElse(null);
-                if (ticket != null) {
-                    IssueTicketDto result = queryService.get(ticket.getId(), actor, activeDeptHeader);
-                    result.setSourceId(sourceRefId);
-                    return Optional.of(result);
+            String effectiveActor = StringUtils.defaultIfBlank(actor, SecurityUtils.getCurrentUserLogin().orElse("anonymous"));
+            try {
+                GovQualityRun run = issueSourcePolicy.requireReadableQualityRun(sourceRefId, activeDeptHeader);
+                if (run != null) {
+                    GovIssueTicket ticket = ticketRepository
+                        .findFirstByProblemKeyAndStatusInOrderByCreatedDateDesc(
+                            QualityIssueIdentity.problemKey(run),
+                            OPEN_STATUSES
+                        )
+                        .orElse(null);
+                    if (ticket != null) {
+                        IssueTicketDto result = queryService.get(ticket.getId(), actor, activeDeptHeader);
+                        result.setSourceId(sourceRefId);
+                        return Optional.of(result);
+                    }
                 }
+            } catch (AccessDeniedException | IllegalArgumentException | IllegalStateException ex) {
+                if (sourceRefId != null) {
+                    GovIssueTicket direct = ticketRepository
+                        .findFirstBySourceTypeIgnoreCaseAndSourceRefIdOrderByCreatedDateDesc("QUALITY_RUN", sourceRefId)
+                        .orElse(null);
+                    if (direct != null) {
+                        if (isOwnerOrAssignee(direct, effectiveActor) && dataLevelAllowed(direct)) {
+                            IssueTicketDto result = GovernanceMapper.toDto(direct);
+                            result.setSourceId(sourceRefId);
+                            return Optional.of(result);
+                        }
+                        if (ex instanceof AccessDeniedException) {
+                            throw ex;
+                        }
+                        throw new AccessDeniedException("无权访问该问题单");
+                    }
+                }
+                throw ex;
             }
         }
         return queryService.findBySource(sourceType, sourceRefId, actor, activeDeptHeader);

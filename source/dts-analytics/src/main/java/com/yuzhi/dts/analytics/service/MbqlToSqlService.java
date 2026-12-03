@@ -115,8 +115,10 @@ public class MbqlToSqlService {
         allBindings.addAll(ctx.joinBindings);
         allBindings.addAll(where.bindings());
 
-        String sql = "SELECT %s FROM %s%s%s%s LIMIT %d%s"
-                .formatted(select, from, where.sql(), groupBy, orderBy, limit, offset > 0 ? " OFFSET " + offset : "");
+        String baseSql = "SELECT %s FROM %s%s%s%s"
+                .formatted(select, from, where.sql(), groupBy, orderBy);
+        boolean hasOrderBy = orderBy != null && !orderBy.isBlank();
+        String sql = SqlDialectHelper.applyLimit(baseSql, engine, limit, offset, hasOrderBy);
         return new TranslationResult(ctx.primaryTableId, sql, allBindings);
     }
 

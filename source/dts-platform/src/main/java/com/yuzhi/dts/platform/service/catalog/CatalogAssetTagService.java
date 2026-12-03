@@ -44,6 +44,8 @@ public class CatalogAssetTagService {
     public static final int MAX_SEARCH_PAGE_SIZE = 100;
     public static final int MAX_EXACT_SEARCH_CANDIDATES = 5_000;
     private static final int EXACT_SEARCH_SCAN_BATCH_SIZE = 500;
+    private static final int MATCH_KEY_CHUNK_SIZE = 1_000;
+    private static final long MAX_EXACT_COUNT_SCAN = 50_000L;
 
     private static final Logger LOG = LoggerFactory.getLogger(CatalogAssetTagService.class);
 
@@ -159,26 +161,35 @@ public class CatalogAssetTagService {
                 );
             }
         }
-        if (
-            normalizedCandidateKeys.size() > MAX_EXACT_SEARCH_CANDIDATES
-        ) {
-            throw new ResponseStatusException(
-                HttpStatus.UNPROCESSABLE_ENTITY,
-                "精确标签检索候选超过 5000，请增加基础筛选条件"
-            );
-        }
         List<UUID> normalizedTagIds = requireSearchTagIds(tagIds);
         if (normalizedCandidateKeys.isEmpty()) {
             return Set.of();
         }
-        return new LinkedHashSet<>(
-            assetTagRepository.findAssetKeysHavingAllTagsWithin(
+        List<String> allKeys = List.copyOf(normalizedCandidateKeys);
+        if (allKeys.size() <= MATCH_KEY_CHUNK_SIZE) {
+            return new LinkedHashSet<>(
+                assetTagRepository.findAssetKeysHavingAllTagsWithin(
+                    normalizedType,
+                    allKeys,
+                    normalizedTagIds,
+                    normalizedTagIds.size()
+                )
+            );
+        }
+        LinkedHashSet<String> matched = new LinkedHashSet<>();
+        for (int start = 0; start < allKeys.size(); start += MATCH_KEY_CHUNK_SIZE) {
+            List<String> chunk = allKeys.subList(start, Math.min(start + MATCH_KEY_CHUNK_SIZE, allKeys.size()));
+            List<String> chunkMatches = assetTagRepository.findAssetKeysHavingAllTagsWithin(
                 normalizedType,
-                List.copyOf(normalizedCandidateKeys),
+                chunk,
                 normalizedTagIds,
                 normalizedTagIds.size()
-            )
-        );
+            );
+            if (chunkMatches != null) {
+                matched.addAll(chunkMatches);
+            }
+        }
+        return matched;
     }
 
     @Transactional(readOnly = true)
@@ -211,6 +222,7 @@ public class CatalogAssetTagService {
         long requestedOffset = (long) page * size;
         long requestedEnd = requestedOffset + size;
         long visibleTotal = 0;
+        long scannedCandidates = 0;
         List<AssetRef> content = new ArrayList<>(size);
         int scanPage = 0;
         while (true) {
@@ -220,17 +232,15 @@ public class CatalogAssetTagService {
                 normalizedType,
                 PageRequest.of(scanPage, EXACT_SEARCH_SCAN_BATCH_SIZE)
             );
-            if (candidates.getTotalElements() > MAX_EXACT_SEARCH_CANDIDATES) {
-                throw new ResponseStatusException(
-                    HttpStatus.UNPROCESSABLE_ENTITY,
-                    "精确标签检索候选超过 5000，请增加 assetType 或缩小标签范围"
-                );
-            }
             List<AssetRef> candidateRefs = candidates
                 .getContent()
                 .stream()
                 .map(row -> new AssetRef(row.getAssetType(), row.getAssetKey()))
                 .toList();
+            if (candidateRefs.isEmpty()) {
+                break;
+            }
+            scannedCandidates += candidateRefs.size();
             Set<AssetRef> readableRefs = new LinkedHashSet<>(readFilter.apply(candidateRefs));
             for (AssetRef candidate : candidateRefs) {
                 if (!readableRefs.contains(candidate)) {
@@ -242,6 +252,15 @@ public class CatalogAssetTagService {
                 visibleTotal++;
             }
             if (!candidates.hasNext()) {
+                break;
+            }
+            long rawTotal = candidates.getTotalElements();
+            if (
+                (visibleTotal >= requestedEnd || requestedOffset >= rawTotal) &&
+                scannedCandidates >= MAX_EXACT_COUNT_SCAN
+            ) {
+                long remainingRaw = Math.max(0L, rawTotal - scannedCandidates);
+                visibleTotal += Math.round((double) visibleTotal / scannedCandidates * remainingRaw);
                 break;
             }
             scanPage++;

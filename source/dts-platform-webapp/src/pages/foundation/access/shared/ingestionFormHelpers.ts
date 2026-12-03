@@ -28,6 +28,12 @@ export const JDBC_READER_BY_TYPE: Record<string, string> = {
 	dameng: "rdbmsreader",
 	dm8: "rdbmsreader",
 	dameng8: "rdbmsreader",
+	kingbase: "rdbmsreader",
+	kingbase8: "rdbmsreader",
+	kingbasees: "rdbmsreader",
+	opengauss: "rdbmsreader",
+	gaussdb: "rdbmsreader",
+	gbase: "rdbmsreader",
 	postgres: "postgresqlreader",
 	postgresql: "postgresqlreader",
 	pg: "postgresqlreader",
@@ -70,6 +76,10 @@ export const GENERIC_JDBC_READER = "rdbmsreader";
 
 export const JDBC_READER_BY_URL: Record<string, string> = {
 	"jdbc:dm:": "rdbmsreader",
+	"jdbc:kingbase8:": "rdbmsreader",
+	"jdbc:opengauss:": "rdbmsreader",
+	"jdbc:gaussdb:": "rdbmsreader",
+	"jdbc:gbase:": "rdbmsreader",
 	"jdbc:postgresql:": "postgresqlreader",
 	"jdbc:mysql:": "mysqlreader",
 	"jdbc:mariadb:": "mysqlreader",
@@ -1196,8 +1206,21 @@ export const mapTaskToForm = (task: IngestionTaskDTO) => {
 		extractWriterTypeFromAddax(addaxConfig);
 	const resolvedReaderType =
 		normalizeReaderType(task.sourceType) || readerTypeFromConfig || readerTypeFromAddax || undefined;
-	const isFileReader =
-		resolvedReaderType && ["txtfilereader", "excelreader", "csv", "excel"].includes(resolvedReaderType.toLowerCase());
+	const isFileReader = Boolean(
+		resolvedReaderType &&
+			[
+				"txtfilereader",
+				"excelreader",
+				"csv",
+				"excel",
+				"jsonfilereader",
+				"logfilereader",
+				"json",
+				"log",
+				"jsonreader",
+				"logreader",
+			].includes(resolvedReaderType.toLowerCase()),
+	);
 	const isApiReader =
 		isApiReaderType(resolvedReaderType) ||
 		isApiSourceType(task.sourceType) ||
@@ -1310,7 +1333,9 @@ export const mapTaskToForm = (task: IngestionTaskDTO) => {
 		apiPaginationJson: apiResource.pagination ? JSON.stringify(apiResource.pagination, null, 2) : undefined,
 		apiCursorJson: apiResource.cursor ? JSON.stringify(apiResource.cursor, null, 2) : undefined,
 		fileAutoId: fileAutoId,
-		fileTableName: isFileReader && writerTables.length ? writerTables[0] : undefined,
+		fileTableName: isFileReader
+			? writerTables[0] || normalizeText(sourceConfig?._fileLanding?.targetTable) || undefined
+			: undefined,
 		selectedTables: restoredSelectedTables.length ? restoredSelectedTables.join("\n") : undefined,
 		readerTables:
 			mappingTables.length && !readerTablesFromConfig.length

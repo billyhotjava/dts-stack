@@ -513,24 +513,65 @@ class CatalogAssetTagServiceTest {
     }
 
     @Test
-    void datasetMatchingKeysRejectsMoreThanFiveThousandCandidateKeys() {
+    void datasetMatchingKeysChunksMoreThanFiveThousandCandidateKeysWithout422() {
         UUID tagId = UUID.randomUUID();
         List<String> candidates = java.util.stream.IntStream
-            .range(0, 5_001)
+            .range(0, 5_500)
             .mapToObj(index -> "dataset:item-" + index)
             .toList();
-
-        assertThatThrownBy(() ->
-                service.findMatchingAssetKeysWithin(
-                    "DATASET",
-                    candidates,
-                    List.of(tagId)
-                )
+        when(
+            assetTagRepository.findAssetKeysHavingAllTagsWithin(
+                eq("DATASET"),
+                any(),
+                eq(List.of(tagId)),
+                eq(1L)
             )
-            .isInstanceOf(ResponseStatusException.class)
-            .hasMessageContaining("5000");
-        verify(assetTagRepository, never())
-            .findAssetKeysHavingAllTagsWithin(any(), any(), any(), any(Long.class));
+        ).thenAnswer(inv -> {
+            java.util.Collection<String> chunk = inv.getArgument(1);
+            return chunk.stream().filter(k -> k.endsWith("-0") || k.endsWith("-5499")).toList();
+        });
+
+        Set<String> matched = service.findMatchingAssetKeysWithin("DATASET", candidates, List.of(tagId));
+
+        assertThat(matched).containsExactly("dataset:item-0", "dataset:item-5499");
+        verify(assetTagRepository, times(6))
+            .findAssetKeysHavingAllTagsWithin(eq("DATASET"), any(), eq(List.of(tagId)), eq(1L));
+    }
+
+    @Test
+    void exactSearchPaginatesMoreThanFiveThousandCandidatesWithout422() {
+        UUID tagId = UUID.randomUUID();
+        when(
+            assetTagRepository.findAssetRefsHavingAllTags(
+                eq(List.of(tagId)),
+                eq(1L),
+                eq("DATASET"),
+                any(PageRequest.class)
+            )
+        ).thenAnswer(inv -> {
+            PageRequest pr = inv.getArgument(3);
+            int total = 5_500;
+            int start = (int) pr.getOffset();
+            int end = Math.min(start + pr.getPageSize(), total);
+            List<CatalogAssetTagRepository.AssetRefProjection> rows = java.util.stream.IntStream
+                .range(start, end)
+                .mapToObj(i -> projection("DATASET", "dataset:item-" + i))
+                .toList();
+            return new PageImpl<>(rows, pr, total);
+        });
+
+        AssetRefPage result = service.searchAssets(
+            List.of(tagId),
+            "DATASET",
+            549,
+            10,
+            refs -> refs
+        );
+
+        assertThat(result.total()).isEqualTo(5_500);
+        assertThat(result.content()).hasSize(10);
+        assertThat(result.content().get(0)).isEqualTo(new AssetRef("DATASET", "dataset:item-5490"));
+        assertThat(result.content().get(9)).isEqualTo(new AssetRef("DATASET", "dataset:item-5499"));
     }
 
     private CatalogAssetTag assignment(UUID tagId) {

@@ -193,6 +193,24 @@ class IngestionAccessDecisionServiceTest {
     }
 
     @Test
+    void jsonAndLogSourceTypesAreRecognizedAsFileTasksWithoutSourceDataSourceId() {
+        UUID targetId = UUID.randomUUID();
+        when(dataSourceRepository.findById(targetId)).thenReturn(Optional.of(dataSource(targetId, "POSTGRESQL", "dept-a", null)));
+        when(classificationUtils.getCurrentUserExplicitMaxLevel()).thenReturn(Optional.of("INTERNAL"));
+
+        for (String sourceType : List.of("json", "log", "jsonreader", "logreader", "jsonfilereader", "logfilereader")) {
+            Map<String, Object> task = Map.of(
+                "sourceType", sourceType,
+                "sourceConfig", Map.of(
+                    "classificationSeal", Map.of("effectiveLevel", "INTERNAL", "fileFloor", "INTERNAL")
+                ),
+                "destinationConfig", Map.of("targetDataSourceId", targetId.toString())
+            );
+            service.requireCreateOrUpdateAccess(task, true);
+        }
+    }
+
+    @Test
     void sameDepartmentUserCannotReuseFileTaskAboveExplicitClearanceEvenOnReadPath() {
         UUID targetId = UUID.randomUUID();
         Map<String, Object> task = Map.of(

@@ -70,25 +70,23 @@ export async function listSubjectDomainTree(params?: {
 	martId?: string;
 	status?: SubjectDomainStatus;
 }): Promise<SubjectDomainTreeNode[]> {
-	const getter = (api as { get?: <T>(config: Record<string, unknown>) => Promise<T> } | null)?.get;
-	if (typeof getter !== "function") return [];
-	const result = await getter<SubjectDomainTreeNode[]>({
+	if (!api || typeof api.get !== "function") return [];
+	const result = await api.get<SubjectDomainTreeNode[]>({
 		url: `${SUBJECT_DOMAIN_RESOURCE}/tree`,
 		params,
 		_skipErrorToast: true,
-	});
+	} as any);
 	return Array.isArray(result) ? result : [];
 }
 
 export async function listSubjectDomainParentCandidates(martId: string): Promise<HierarchicalSubjectDomainView[]> {
 	if (!martId) return [];
-	const getter = (api as { get?: <T>(config: Record<string, unknown>) => Promise<T> } | null)?.get;
-	if (typeof getter !== "function") return [];
-	const result = await getter<HierarchicalSubjectDomainView[]>({
+	if (!api || typeof api.get !== "function") return [];
+	const result = await api.get<HierarchicalSubjectDomainView[]>({
 		url: SUBJECT_DOMAIN_RESOURCE,
 		params: { martId, limit: 100 },
 		_skipErrorToast: true,
-	});
+	} as any);
 	return Array.isArray(result) ? result : [];
 }
 

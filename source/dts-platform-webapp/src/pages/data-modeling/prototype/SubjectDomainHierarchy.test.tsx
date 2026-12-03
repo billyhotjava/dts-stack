@@ -5,22 +5,38 @@ import { MemoryRouter } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import type { DataMartView } from "@/features/modeling/contracts/dataMartContract";
 
-const mocks = vi.hoisted(() => ({
-	apiGet: vi.fn(),
-	createDataMart: vi.fn(),
-	updateDataMart: vi.fn(),
-	confirmDataMart: vi.fn(),
-	retireDataMart: vi.fn(),
-	listDataMarts: vi.fn(),
-	createSubjectDomain: vi.fn(),
-	updateSubjectDomain: vi.fn(),
-	confirmSubjectDomain: vi.fn(),
-	retireSubjectDomain: vi.fn(),
-	listSubjectDomains: vi.fn(),
-	listPlanningCatalogDomains: vi.fn(),
-}));
+const mocks = vi.hoisted(() => {
+	const apiGet = vi.fn();
+	class StrictApiClient {
+		request(config: Record<string, unknown>) {
+			return apiGet(config);
+		}
+		get(config: Record<string, unknown>) {
+			if (!this || typeof this.request !== "function") {
+				throw new TypeError("Cannot read properties of undefined (reading 'request')");
+			}
+			return this.request(config);
+		}
+	}
+	return {
+		apiClient: new StrictApiClient(),
+		StrictApiClient,
+		apiGet,
+		createDataMart: vi.fn(),
+		updateDataMart: vi.fn(),
+		confirmDataMart: vi.fn(),
+		retireDataMart: vi.fn(),
+		listDataMarts: vi.fn(),
+		createSubjectDomain: vi.fn(),
+		updateSubjectDomain: vi.fn(),
+		confirmSubjectDomain: vi.fn(),
+		retireSubjectDomain: vi.fn(),
+		listSubjectDomains: vi.fn(),
+		listPlanningCatalogDomains: vi.fn(),
+	};
+});
 
-vi.mock("@/api/apiClient", () => ({ default: { get: mocks.apiGet } }));
+vi.mock("@/api/apiClient", () => ({ default: mocks.apiClient }));
 vi.mock("@/utils/confirmDialog", () => ({ confirmDialog: vi.fn().mockResolvedValue(true) }));
 vi.mock("@/store/userStore", () => ({ useUserInfo: () => ({ id: "owner-1" }) }));
 vi.mock("@/pages/data-architecture/useArchitectureDictionaryWriteAccess", () => ({
@@ -54,6 +70,8 @@ import { PlanningPage } from "./PlanningPage";
 import {
 	filterValidParentCandidates,
 	type HierarchicalSubjectDomainView,
+	listSubjectDomainParentCandidates,
+	listSubjectDomainTree,
 	orderSubjectDomainsHierarchically,
 } from "./services/subjectDomainHierarchyService";
 
@@ -135,6 +153,36 @@ describe("SubjectDomain hierarchy helpers", () => {
 			["n2", 1, "根主题域", "BUSINESS_OBJECT"],
 			["n3", 2, "业务对象", "ANALYSIS_SUBJECT"],
 		]);
+	});
+
+	it("preserves APIClient `this` binding in listSubjectDomainTree and listSubjectDomainParentCandidates (GAP-30)", async () => {
+		// Verify our StrictApiClient test double would fail immediately if `get` were detached
+		const detachedGet = mocks.apiClient.get;
+		expect(() => detachedGet({ url: "/modeling/subject-domains/tree" })).toThrow(TypeError);
+
+		const treeNode = {
+			...makeSubject({ id: "t1", code: "FIN", name: "财务域", nodeType: "SUBJECT_DOMAIN" }),
+			depth: 0,
+			children: [],
+		};
+		const candidate = makeSubject({ id: "c1", code: "ORD", name: "订单对象", nodeType: "BUSINESS_OBJECT" });
+		mocks.apiGet.mockResolvedValueOnce([treeNode]).mockResolvedValueOnce([candidate]);
+
+		const tree = await listSubjectDomainTree({ martId: "mart-1", status: "CURRENT" });
+		expect(tree).toEqual([treeNode]);
+		expect(mocks.apiGet).toHaveBeenNthCalledWith(1, {
+			url: "/modeling/subject-domains/tree",
+			params: { martId: "mart-1", status: "CURRENT" },
+			_skipErrorToast: true,
+		});
+
+		const candidates = await listSubjectDomainParentCandidates("mart-1");
+		expect(candidates).toEqual([candidate]);
+		expect(mocks.apiGet).toHaveBeenNthCalledWith(2, {
+			url: "/modeling/subject-domains",
+			params: { martId: "mart-1", limit: 100 },
+			_skipErrorToast: true,
+		});
 	});
 });
 

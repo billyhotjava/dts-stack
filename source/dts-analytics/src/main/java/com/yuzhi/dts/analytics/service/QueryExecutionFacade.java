@@ -7,16 +7,18 @@ import com.yuzhi.dts.analytics.service.analysis.AnalysisForbiddenException;
 import com.yuzhi.dts.analytics.web.support.PlatformContext;
 import jakarta.servlet.http.HttpServletRequest;
 import java.sql.SQLException;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Collections;
+import java.util.Deque;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.TreeMap;
 import java.util.UUID;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -41,10 +43,28 @@ public class QueryExecutionFacade {
     private static final Pattern COMMA_BEFORE_CLOSE_PAREN_PATTERN = Pattern.compile(",\\s*\\)");
     private static final Pattern TRAILING_SQL_DELIMITER_PATTERN = Pattern.compile("\\s*[;；]+\\s*$");
     private static final Pattern TRAILING_COMMA_PATTERN = Pattern.compile(",\\s*$");
-    private static final Pattern CTE_NAME_PATTERN = Pattern.compile(
-            "(?is)(?:\\bwith\\s+(?:recursive\\s+)?|,)\\s*([`\"\\[]?[A-Za-z_][A-Za-z0-9_]*[`\"\\]]?)\\s*(?:\\([^)]*\\))?\\s+as\\s*\\(");
-    private static final Pattern FROM_OR_JOIN_TABLE_PATTERN = Pattern.compile(
-            "(?is)\\b(from|join)\\s+([`\"\\[\\]A-Za-z0-9_.]+)");
+    private static final Set<String> FROM_CLAUSE_TERMINATORS = Set.of(
+            "WHERE",
+            "GROUP",
+            "HAVING",
+            "WINDOW",
+            "ORDER",
+            "LIMIT",
+            "OFFSET",
+            "FETCH",
+            "FOR",
+            "UNION",
+            "INTERSECT",
+            "EXCEPT",
+            "INTO",
+            "SET",
+            "VALUES",
+            "SELECT",
+            "QUALIFY",
+            "CLUSTER",
+            "DISTRIBUTE",
+            "SORT");
+    private static final Set<String> SET_OPERATORS = Set.of("UNION", "INTERSECT", "EXCEPT");
     private static final Set<String> SYSTEM_SCHEMAS = Set.of(
             "information_schema",
             "pg_catalog",
@@ -468,6 +488,37 @@ public class QueryExecutionFacade {
         throw new SQLException("Query execution failed");
     }
 
+    public boolean isPlatformSourceEnabled() {
+        return platformSourceEnabled;
+    }
+
+    public PlatformPermissionClient.SourcePolicy resolveLiveSourcePolicy(PreparedQuery prepared) {
+        if (prepared == null) {
+            throw new IllegalArgumentException("prepared query is required");
+        }
+        PolicyContext effectivePolicyContext = resolvePolicyContext(prepared);
+        return resolveSourcePolicy(prepared, effectivePolicyContext);
+    }
+
+    public static String sourcePolicyDigest(@Nullable PlatformPermissionClient.SourcePolicy policy) {
+        if (policy == null) {
+            return "none";
+        }
+        StringBuilder sb = new StringBuilder();
+        sb.append(policy.authorized()).append('|')
+                .append(policy.status() == null ? "" : policy.status()).append('|')
+                .append(policy.bypassed()).append('|')
+                .append(policy.applyRls()).append('|')
+                .append(String.join(";", policy.predicates())).append('|')
+                .append(String.join(",", policy.maskedColumns())).append('|');
+        TreeMap<String, String> sortedStrategies = new TreeMap<>(String.CASE_INSENSITIVE_ORDER);
+        sortedStrategies.putAll(policy.maskingStrategies());
+        for (Map.Entry<String, String> entry : sortedStrategies.entrySet()) {
+            sb.append(entry.getKey()).append('=').append(entry.getValue()).append(',');
+        }
+        return sb.toString();
+    }
+
     public DatasetQueryService.DatasetResult applyCompliance(DatasetQueryService.DatasetResult result) {
         return screenComplianceService.applyMasking(result);
     }
@@ -486,14 +537,120 @@ public class QueryExecutionFacade {
         if (safePredicates.isEmpty()) {
             return sql;
         }
-        String trimmed = TRAILING_SQL_DELIMITER_PATTERN.matcher(sql.trim()).replaceAll("").trim();
-        if (trimmed.isBlank() || !isReadOnlySql(normalizeSql(trimmed))) {
+        List<SqlToken> tokens = tokenizeSql(sql);
+        int lastIdx = tokens.size() - 1;
+        while (lastIdx >= 0 && tokens.get(lastIdx).kind() == TokenKind.SEMICOLON) {
+            lastIdx--;
+        }
+        if (lastIdx < 0) {
             return sql;
         }
-        return "SELECT * FROM (" + trimmed + ") _dts_rls WHERE " + String.join(" AND ", safePredicates);
+        List<SqlToken> activeTokens = tokens.subList(0, lastIdx + 1);
+        String cleaned = sql.substring(0, activeTokens.get(lastIdx).end()).trim();
+        if (cleaned.isBlank() || !isReadOnlySql(normalizeSql(cleaned))) {
+            return sql;
+        }
+
+        String predicateSql = String.join(" AND ", safePredicates);
+        String directInjected = tryInjectWhereIntoSimpleSelect(cleaned, activeTokens, predicateSql);
+        if (directInjected != null) {
+            return directInjected;
+        }
+        return "SELECT * FROM (" + cleaned + "\n) _dts_rls WHERE " + predicateSql;
+    }
+
+    private static String tryInjectWhereIntoSimpleSelect(
+            String cleaned, List<SqlToken> tokens, String predicateSql) {
+        List<SqlToken> topTokens = new ArrayList<>();
+        for (SqlToken token : tokens) {
+            if (token.depth() == 0 && token.kind() != TokenKind.SEMICOLON) {
+                topTokens.add(token);
+            }
+        }
+        if (topTokens.isEmpty() || topTokens.get(0).kind() != TokenKind.WORD
+                || !"SELECT".equals(topTokens.get(0).upper())) {
+            return null;
+        }
+
+        int fromIdx = -1;
+        int whereIdx = -1;
+        int postWhereIdx = -1;
+
+        for (int i = 1; i < topTokens.size(); i++) {
+            SqlToken token = topTokens.get(i);
+            if (token.kind() != TokenKind.WORD) {
+                continue;
+            }
+            String upper = token.upper();
+            if (SET_OPERATORS.contains(upper)) {
+                return null;
+            }
+            if (fromIdx < 0) {
+                if ("FROM".equals(upper)) {
+                    fromIdx = i;
+                }
+                continue;
+            }
+            if (whereIdx < 0 && "WHERE".equals(upper)) {
+                whereIdx = i;
+                continue;
+            }
+            if (postWhereIdx < 0 && isPostWhereClauseStart(topTokens, i)) {
+                postWhereIdx = i;
+            }
+        }
+
+        if (fromIdx < 0) {
+            return null;
+        }
+
+        int insertPos = postWhereIdx >= 0 ? topTokens.get(postWhereIdx).start() : cleaned.length();
+        if (whereIdx >= 0) {
+            if (postWhereIdx >= 0 && whereIdx > postWhereIdx) {
+                return null;
+            }
+            SqlToken whereToken = topTokens.get(whereIdx);
+            String beforeWhere = cleaned.substring(0, whereToken.start()).trim();
+            String existingCondition = cleaned.substring(whereToken.end(), insertPos).trim();
+            if (existingCondition.isEmpty()) {
+                return null;
+            }
+            String suffix = cleaned.substring(insertPos).trim();
+            return beforeWhere + " WHERE (" + existingCondition + ") AND " + predicateSql
+                    + (suffix.isEmpty() ? "" : " " + suffix);
+        }
+
+        String prefix = cleaned.substring(0, insertPos).trim();
+        String suffix = cleaned.substring(insertPos).trim();
+        return prefix + " WHERE " + predicateSql + (suffix.isEmpty() ? "" : " " + suffix);
+    }
+
+    private static boolean isPostWhereClauseStart(List<SqlToken> topTokens, int index) {
+        String upper = topTokens.get(index).upper();
+        if ("HAVING".equals(upper)
+                || "WINDOW".equals(upper)
+                || "LIMIT".equals(upper)
+                || "OFFSET".equals(upper)
+                || "FETCH".equals(upper)
+                || "FOR".equals(upper)
+                || "QUALIFY".equals(upper)) {
+            return true;
+        }
+        if (("GROUP".equals(upper) || "ORDER".equals(upper)) && index + 1 < topTokens.size()) {
+            SqlToken next = topTokens.get(index + 1);
+            return next.kind() == TokenKind.WORD && "BY".equals(next.upper());
+        }
+        return false;
     }
 
     private PreparedQuery withRowPredicates(PreparedQuery query, List<String> predicates) {
+        if (predicates != null) {
+            for (String predicate : predicates) {
+                if (hasText(predicate) && sanitizePredicate(predicate) == null) {
+                    throw new AnalysisForbiddenException("Unsafe RLS predicate rejected");
+                }
+            }
+        }
         String rewritten = applyRowPredicates(query.sql(), predicates);
         if (rewritten.equals(query.sql())) {
             return query;
@@ -545,13 +702,21 @@ public class QueryExecutionFacade {
             PreparedQuery prepared, @Nullable PolicyContext ctx) {
         if (ctx != null && ctx.preResolvedPolicy() != null) {
             PlatformPermissionClient.SourcePolicy pre = ctx.preResolvedPolicy();
-            if ("DENIED".equals(pre.status())) {
-                throw new AnalysisForbiddenException("Access denied by platform dataset policy");
+            if ("DENIED".equals(pre.status()) || (platformSourceEnabled && !pre.authorized())) {
+                throw new AnalysisForbiddenException(
+                        "Access denied by platform dataset policy (status=" + pre.status() + ")");
             }
             return pre;
         }
-        if (!platformSourceEnabled || platformPermissionClient == null || ctx == null || !hasText(ctx.username())) {
+        if (!platformSourceEnabled) {
             return null;
+        }
+        if (platformPermissionClient == null) {
+            throw new AnalysisForbiddenException("Platform dataset policy client is unavailable");
+        }
+        if (ctx == null || !hasText(ctx.username())) {
+            throw new AnalysisForbiddenException(
+                    "Authenticated platform user is required for dataset policy evaluation");
         }
 
         if (hasText(ctx.explicitDatasetId())) {
@@ -562,17 +727,13 @@ public class QueryExecutionFacade {
                     ctx.userClassification(),
                     ctx.explicitDatasetId().trim(),
                     ctx.assetClassification());
-            if (policy == null) {
-                return null;
-            }
-            if ("DENIED".equals(policy.status())) {
+            if (policy == null || !policy.authorized()) {
                 throw new AnalysisForbiddenException(
-                        "Access denied by platform dataset policy for " + ctx.explicitDatasetId().trim());
+                        "Access denied by platform dataset policy for "
+                                + ctx.explicitDatasetId().trim()
+                                + " (status=" + (policy == null ? "NULL" : policy.status()) + ")");
             }
-            if (policy.authorized()) {
-                return policy;
-            }
-            return null;
+            return policy;
         }
 
         List<TableRef> tableRefs = extractPhysicalTables(prepared.sql());
@@ -584,21 +745,15 @@ public class QueryExecutionFacade {
         List<PlatformPermissionClient.SourcePolicy> authorizedPolicies = new ArrayList<>();
         for (TableRef ref : tableRefs) {
             PlatformPermissionClient.SourcePolicy policy = pullPolicyForTable(ctx, platformSourceId, ref);
-            if (policy == null) {
-                continue;
-            }
-            if ("DENIED".equals(policy.status())) {
+            if (policy == null || !policy.authorized()) {
                 throw new AnalysisForbiddenException(
-                        "Access denied by platform dataset policy for table " + ref.table());
+                        "Access denied by platform dataset policy for table "
+                                + ref.table()
+                                + " (status=" + (policy == null ? "NULL" : policy.status()) + ")");
             }
-            if (policy.authorized()) {
-                authorizedPolicies.add(policy);
-            }
+            authorizedPolicies.add(policy);
         }
 
-        if (authorizedPolicies.isEmpty()) {
-            return null;
-        }
         if (authorizedPolicies.size() == 1) {
             return authorizedPolicies.get(0);
         }
@@ -689,140 +844,395 @@ public class QueryExecutionFacade {
         if (sql == null || sql.isBlank()) {
             return List.of();
         }
-        String scrubbed = stripCommentsAndSingleQuotedStrings(sql);
-        Set<String> cteNames = extractCteNames(scrubbed);
+        List<SqlToken> tokens = tokenizeSql(sql);
+        if (tokens.isEmpty()) {
+            return List.of();
+        }
+        Set<String> cteNames = extractCteNames(tokens);
         Set<TableRef> tables = new LinkedHashSet<>();
-        Matcher matcher = FROM_OR_JOIN_TABLE_PATTERN.matcher(scrubbed);
-        while (matcher.find()) {
-            String keyword = matcher.group(1);
-            if ("from".equalsIgnoreCase(keyword) && isInsideFunctionFromClause(scrubbed, matcher.start())) {
-                continue;
+        Deque<Boolean> funcFromStack = new ArrayDeque<>();
+        Deque<Integer> fromClauseDepths = new ArrayDeque<>();
+
+        int i = 0;
+        while (i < tokens.size()) {
+            SqlToken token = tokens.get(i);
+            switch (token.kind()) {
+                case LPAREN -> {
+                    boolean isFuncFrom = i > 0
+                            && tokens.get(i - 1).kind() == TokenKind.WORD
+                            && FUNCTION_FROM_KEYWORDS.contains(tokens.get(i - 1).text().toLowerCase(Locale.ROOT));
+                    funcFromStack.push(isFuncFrom);
+                    i++;
+                }
+                case RPAREN -> {
+                    while (!fromClauseDepths.isEmpty() && fromClauseDepths.peek() > token.depth()) {
+                        fromClauseDepths.pop();
+                    }
+                    if (!funcFromStack.isEmpty()) {
+                        funcFromStack.pop();
+                    }
+                    i++;
+                }
+                case SEMICOLON -> {
+                    fromClauseDepths.clear();
+                    i++;
+                }
+                case COMMA -> {
+                    if (!fromClauseDepths.isEmpty() && fromClauseDepths.peek() == token.depth()) {
+                        i = consumeTableFactor(tokens, i + 1, cteNames, tables, funcFromStack, fromClauseDepths);
+                    } else {
+                        i++;
+                    }
+                }
+                case WORD -> {
+                    String upper = token.upper();
+                    if ("FROM".equals(upper)) {
+                        if (!funcFromStack.isEmpty() && Boolean.TRUE.equals(funcFromStack.peek())) {
+                            i++;
+                        } else {
+                            if (fromClauseDepths.isEmpty() || fromClauseDepths.peek() != token.depth()) {
+                                fromClauseDepths.push(token.depth());
+                            }
+                            i = consumeTableFactor(tokens, i + 1, cteNames, tables, funcFromStack, fromClauseDepths);
+                        }
+                    } else if ("JOIN".equals(upper) || "STRAIGHT_JOIN".equals(upper)) {
+                        i = consumeTableFactor(tokens, i + 1, cteNames, tables, funcFromStack, fromClauseDepths);
+                    } else if (FROM_CLAUSE_TERMINATORS.contains(upper)) {
+                        while (!fromClauseDepths.isEmpty() && fromClauseDepths.peek() == token.depth()) {
+                            fromClauseDepths.pop();
+                        }
+                        i++;
+                    } else {
+                        i++;
+                    }
+                }
+                default -> i++;
             }
-            String rawRef = matcher.group(2);
-            if (rawRef == null || rawRef.isBlank() || rawRef.startsWith("(")) {
-                continue;
-            }
-            TableRef ref = parseTableRef(rawRef);
-            if (ref == null) {
-                continue;
-            }
-            if (ref.schema() == null && cteNames.contains(ref.table().toLowerCase(Locale.ROOT))) {
-                continue;
-            }
-            if (isSystemTable(ref.schema(), ref.table())) {
-                continue;
-            }
-            tables.add(ref);
         }
         return List.copyOf(tables);
     }
 
-    private static String stripCommentsAndSingleQuotedStrings(String sql) {
-        String text = sql == null ? "" : sql;
-        StringBuilder out = new StringBuilder(text.length());
-        boolean inSingleQuote = false;
-        boolean inLineComment = false;
-        boolean inBlockComment = false;
-        for (int i = 0; i < text.length(); i++) {
-            char ch = text.charAt(i);
-            char next = i + 1 < text.length() ? text.charAt(i + 1) : '\0';
-            if (inLineComment) {
-                if (ch == '\n' || ch == '\r') {
-                    inLineComment = false;
-                    out.append(' ');
-                }
-                continue;
-            }
-            if (inBlockComment) {
-                if (ch == '*' && next == '/') {
-                    inBlockComment = false;
-                    i++;
-                    out.append(' ');
-                }
-                continue;
-            }
-            if (inSingleQuote) {
-                if (ch == '\'' && next == '\'') {
-                    i++;
-                    continue;
-                }
-                if (ch == '\'') {
-                    inSingleQuote = false;
-                    out.append("''");
-                }
-                continue;
-            }
-            if (ch == '-' && next == '-') {
-                inLineComment = true;
-                i++;
-                out.append(' ');
-                continue;
-            }
-            if (ch == '/' && next == '*') {
-                inBlockComment = true;
-                i++;
-                out.append(' ');
-                continue;
-            }
-            if (ch == '\'') {
-                inSingleQuote = true;
-                continue;
-            }
-            out.append(ch);
+    private static int consumeTableFactor(
+            List<SqlToken> tokens,
+            int index,
+            Set<String> cteNames,
+            Set<TableRef> tables,
+            Deque<Boolean> funcFromStack,
+            Deque<Integer> fromClauseDepths) {
+        int i = index;
+        while (i < tokens.size()
+                && tokens.get(i).kind() == TokenKind.WORD
+                && ("ONLY".equals(tokens.get(i).upper()) || "LATERAL".equals(tokens.get(i).upper()))) {
+            i++;
         }
-        return out.toString();
+        if (i >= tokens.size()) {
+            return i;
+        }
+        SqlToken current = tokens.get(i);
+        if (current.kind() == TokenKind.LPAREN) {
+            funcFromStack.push(false);
+            int innerIdx = i + 1;
+            if (innerIdx < tokens.size()) {
+                SqlToken inner = tokens.get(innerIdx);
+                boolean isSubquery = inner.kind() == TokenKind.WORD
+                        && ("SELECT".equals(inner.upper())
+                                || "WITH".equals(inner.upper())
+                                || "VALUES".equals(inner.upper()));
+                if (!isSubquery) {
+                    int innerDepth = current.depth() + 1;
+                    if (fromClauseDepths.isEmpty() || fromClauseDepths.peek() != innerDepth) {
+                        fromClauseDepths.push(innerDepth);
+                    }
+                    return consumeTableFactor(tokens, innerIdx, cteNames, tables, funcFromStack, fromClauseDepths);
+                }
+            }
+            return innerIdx;
+        }
+        if (!isIdentifierToken(current)) {
+            return i;
+        }
+
+        List<String> parts = new ArrayList<>(3);
+        parts.add(current.text());
+        int cursor = i + 1;
+        while (cursor + 1 < tokens.size()
+                && tokens.get(cursor).kind() == TokenKind.DOT
+                && isIdentifierToken(tokens.get(cursor + 1))) {
+            parts.add(tokens.get(cursor + 1).text());
+            cursor += 2;
+        }
+
+        // Table-valued function call like unnest(...), generate_series(...), TABLE(...)
+        if (cursor < tokens.size() && tokens.get(cursor).kind() == TokenKind.LPAREN) {
+            return cursor;
+        }
+
+        TableRef ref = buildTableRef(parts);
+        if (ref != null
+                && !(ref.schema() == null && cteNames.contains(ref.table().toLowerCase(Locale.ROOT)))
+                && !isSystemTable(ref.schema(), ref.table())) {
+            tables.add(ref);
+        }
+        return cursor;
     }
 
-    private static Set<String> extractCteNames(String scrubbedSql) {
+    private static Set<String> extractCteNames(List<SqlToken> tokens) {
         Set<String> names = new LinkedHashSet<>();
-        Matcher matcher = CTE_NAME_PATTERN.matcher(scrubbedSql);
-        while (matcher.find()) {
-            String raw = stripQuotes(matcher.group(1));
-            if (hasText(raw)) {
-                names.add(raw.toLowerCase(Locale.ROOT));
+        for (int i = 0; i < tokens.size(); i++) {
+            SqlToken token = tokens.get(i);
+            if (token.kind() != TokenKind.WORD || !"WITH".equals(token.upper())) {
+                continue;
+            }
+            int cursor = i + 1;
+            if (cursor < tokens.size()
+                    && tokens.get(cursor).kind() == TokenKind.WORD
+                    && "RECURSIVE".equals(tokens.get(cursor).upper())) {
+                cursor++;
+            }
+            while (cursor < tokens.size()) {
+                SqlToken nameTok = tokens.get(cursor);
+                if (!isIdentifierToken(nameTok)) {
+                    break;
+                }
+                int afterName = cursor + 1;
+                // Optional CTE column list: cte_name (col1, col2)
+                if (afterName < tokens.size() && tokens.get(afterName).kind() == TokenKind.LPAREN) {
+                    afterName = skipParenthesized(tokens, afterName);
+                }
+                if (afterName >= tokens.size()
+                        || tokens.get(afterName).kind() != TokenKind.WORD
+                        || !"AS".equals(tokens.get(afterName).upper())) {
+                    break;
+                }
+                int afterAs = afterName + 1;
+                if (afterAs < tokens.size()
+                        && tokens.get(afterAs).kind() == TokenKind.WORD
+                        && "NOT".equals(tokens.get(afterAs).upper())) {
+                    afterAs++;
+                }
+                if (afterAs < tokens.size()
+                        && tokens.get(afterAs).kind() == TokenKind.WORD
+                        && "MATERIALIZED".equals(tokens.get(afterAs).upper())) {
+                    afterAs++;
+                }
+                if (afterAs >= tokens.size() || tokens.get(afterAs).kind() != TokenKind.LPAREN) {
+                    break;
+                }
+                if (hasText(nameTok.text())) {
+                    names.add(nameTok.text().trim().toLowerCase(Locale.ROOT));
+                }
+                cursor = skipParenthesized(tokens, afterAs);
+                if (cursor < tokens.size() && tokens.get(cursor).kind() == TokenKind.COMMA) {
+                    cursor++;
+                } else {
+                    break;
+                }
             }
         }
         return names;
     }
 
-    private static boolean isInsideFunctionFromClause(String sql, int fromIndex) {
-        int depth = 0;
-        for (int i = fromIndex - 1; i >= 0; i--) {
-            char ch = sql.charAt(i);
-            if (ch == ';') {
-                return false;
+    private static int skipParenthesized(List<SqlToken> tokens, int openParenIndex) {
+        int targetDepth = tokens.get(openParenIndex).depth();
+        int i = openParenIndex + 1;
+        while (i < tokens.size()) {
+            SqlToken tok = tokens.get(i);
+            if (tok.kind() == TokenKind.RPAREN && tok.depth() == targetDepth) {
+                return i + 1;
             }
-            if (ch == ')') {
-                depth++;
-            } else if (ch == '(') {
-                if (depth == 0) {
-                    int end = i - 1;
-                    while (end >= 0 && Character.isWhitespace(sql.charAt(end))) {
-                        end--;
-                    }
-                    int start = end;
-                    while (start >= 0 && (Character.isLetterOrDigit(sql.charAt(start)) || sql.charAt(start) == '_')) {
-                        start--;
-                    }
-                    if (end >= 0 && start < end) {
-                        String word = sql.substring(start + 1, end + 1).toLowerCase(Locale.ROOT);
-                        return FUNCTION_FROM_KEYWORDS.contains(word);
-                    }
-                    return false;
-                }
-                depth--;
-            }
+            i++;
         }
-        return false;
+        return tokens.size();
     }
 
-    private static TableRef parseTableRef(String rawRef) {
-        String[] rawParts = rawRef.trim().split("\\.");
-        List<String> parts = new ArrayList<>(rawParts.length);
+    private static List<SqlToken> tokenizeSql(String sql) {
+        List<SqlToken> tokens = new ArrayList<>();
+        int len = sql.length();
+        int depth = 0;
+        int i = 0;
+        while (i < len) {
+            char ch = sql.charAt(i);
+            if (Character.isWhitespace(ch)) {
+                i++;
+                continue;
+            }
+            // Line comment --
+            if (ch == '-' && i + 1 < len && sql.charAt(i + 1) == '-') {
+                i += 2;
+                while (i < len && sql.charAt(i) != '\n' && sql.charAt(i) != '\r') {
+                    i++;
+                }
+                continue;
+            }
+            // Block comment /* ... */
+            if (ch == '/' && i + 1 < len && sql.charAt(i + 1) == '*') {
+                i += 2;
+                while (i + 1 < len && !(sql.charAt(i) == '*' && sql.charAt(i + 1) == '/')) {
+                    i++;
+                }
+                i = (i + 1 < len) ? i + 2 : len;
+                continue;
+            }
+            // Single-quoted string literal
+            if (ch == '\'') {
+                int start = i++;
+                while (i < len) {
+                    if (sql.charAt(i) == '\'') {
+                        if (i + 1 < len && sql.charAt(i + 1) == '\'') {
+                            i += 2;
+                            continue;
+                        }
+                        i++;
+                        break;
+                    }
+                    i++;
+                }
+                tokens.add(new SqlToken(TokenKind.STRING, sql.substring(start, i), "", start, i, depth));
+                continue;
+            }
+            // PostgreSQL dollar-quoted string $tag$...$tag$
+            if (ch == '$') {
+                int tagEnd = matchDollarQuoteTagEnd(sql, i);
+                if (tagEnd > i) {
+                    int start = i;
+                    String tag = sql.substring(i, tagEnd);
+                    int closeIdx = sql.indexOf(tag, tagEnd);
+                    i = closeIdx >= 0 ? closeIdx + tag.length() : len;
+                    tokens.add(new SqlToken(TokenKind.STRING, sql.substring(start, i), "", start, i, depth));
+                    continue;
+                }
+            }
+            // Double-quoted identifier
+            if (ch == '"') {
+                int start = i++;
+                StringBuilder unquoted = new StringBuilder();
+                while (i < len) {
+                    char c = sql.charAt(i);
+                    if (c == '"') {
+                        if (i + 1 < len && sql.charAt(i + 1) == '"') {
+                            unquoted.append('"');
+                            i += 2;
+                            continue;
+                        }
+                        i++;
+                        break;
+                    }
+                    unquoted.append(c);
+                    i++;
+                }
+                String value = unquoted.toString().trim();
+                tokens.add(new SqlToken(TokenKind.QUOTED_IDENT, value, value.toUpperCase(Locale.ROOT), start, i, depth));
+                continue;
+            }
+            // Backtick-quoted identifier
+            if (ch == '`') {
+                int start = i++;
+                StringBuilder unquoted = new StringBuilder();
+                while (i < len) {
+                    char c = sql.charAt(i);
+                    if (c == '`') {
+                        if (i + 1 < len && sql.charAt(i + 1) == '`') {
+                            unquoted.append('`');
+                            i += 2;
+                            continue;
+                        }
+                        i++;
+                        break;
+                    }
+                    unquoted.append(c);
+                    i++;
+                }
+                String value = unquoted.toString().trim();
+                tokens.add(new SqlToken(TokenKind.QUOTED_IDENT, value, value.toUpperCase(Locale.ROOT), start, i, depth));
+                continue;
+            }
+            // Bracket-quoted identifier [name]
+            if (ch == '[') {
+                int start = i++;
+                StringBuilder unquoted = new StringBuilder();
+                while (i < len && sql.charAt(i) != ']') {
+                    unquoted.append(sql.charAt(i));
+                    i++;
+                }
+                if (i < len) {
+                    i++;
+                }
+                String value = unquoted.toString().trim();
+                tokens.add(new SqlToken(TokenKind.QUOTED_IDENT, value, value.toUpperCase(Locale.ROOT), start, i, depth));
+                continue;
+            }
+            if (ch == '(') {
+                tokens.add(new SqlToken(TokenKind.LPAREN, "(", "(", i, i + 1, depth));
+                depth++;
+                i++;
+                continue;
+            }
+            if (ch == ')') {
+                if (depth > 0) {
+                    depth--;
+                }
+                tokens.add(new SqlToken(TokenKind.RPAREN, ")", ")", i, i + 1, depth));
+                i++;
+                continue;
+            }
+            if (ch == ',') {
+                tokens.add(new SqlToken(TokenKind.COMMA, ",", ",", i, i + 1, depth));
+                i++;
+                continue;
+            }
+            if (ch == '.') {
+                tokens.add(new SqlToken(TokenKind.DOT, ".", ".", i, i + 1, depth));
+                i++;
+                continue;
+            }
+            if (ch == ';' || ch == '；') {
+                tokens.add(new SqlToken(TokenKind.SEMICOLON, ";", ";", i, i + 1, depth));
+                i++;
+                continue;
+            }
+            if (Character.isLetter(ch) || ch == '_') {
+                int start = i++;
+                while (i < len && (Character.isLetterOrDigit(sql.charAt(i)) || sql.charAt(i) == '_')) {
+                    i++;
+                }
+                String word = sql.substring(start, i);
+                tokens.add(new SqlToken(TokenKind.WORD, word, word.toUpperCase(Locale.ROOT), start, i, depth));
+                continue;
+            }
+            String sym = sql.substring(i, i + 1);
+            tokens.add(new SqlToken(TokenKind.OTHER, sym, sym, i, i + 1, depth));
+            i++;
+        }
+        return tokens;
+    }
+
+    private static int matchDollarQuoteTagEnd(String sql, int start) {
+        int len = sql.length();
+        int i = start + 1;
+        if (i < len && sql.charAt(i) == '$') {
+            return i + 1;
+        }
+        if (i < len && (Character.isLetter(sql.charAt(i)) || sql.charAt(i) == '_')) {
+            i++;
+            while (i < len && (Character.isLetterOrDigit(sql.charAt(i)) || sql.charAt(i) == '_')) {
+                i++;
+            }
+            if (i < len && sql.charAt(i) == '$') {
+                return i + 1;
+            }
+        }
+        return -1;
+    }
+
+    private static boolean isIdentifierToken(SqlToken token) {
+        return token.kind() == TokenKind.WORD || token.kind() == TokenKind.QUOTED_IDENT;
+    }
+
+    private static TableRef buildTableRef(List<String> rawParts) {
+        List<String> parts = new ArrayList<>(rawParts.size());
         for (String part : rawParts) {
-            String cleaned = stripQuotes(part);
-            if (hasText(cleaned)) {
-                parts.add(cleaned);
+            if (hasText(part)) {
+                parts.add(part.trim());
             }
         }
         if (parts.isEmpty()) {
@@ -844,19 +1254,19 @@ public class QueryExecutionFacade {
         return (schema == null || "pg_catalog".equalsIgnoreCase(schema)) && lowerTable.startsWith("pg_");
     }
 
-    private static String stripQuotes(String value) {
-        if (value == null) {
-            return "";
-        }
-        String s = value.trim();
-        while (s.length() >= 2
-                && ((s.startsWith("\"") && s.endsWith("\""))
-                        || (s.startsWith("`") && s.endsWith("`"))
-                        || (s.startsWith("[") && s.endsWith("]")))) {
-            s = s.substring(1, s.length() - 1).trim();
-        }
-        return s;
+    private enum TokenKind {
+        WORD,
+        QUOTED_IDENT,
+        STRING,
+        LPAREN,
+        RPAREN,
+        COMMA,
+        DOT,
+        SEMICOLON,
+        OTHER
     }
+
+    private record SqlToken(TokenKind kind, String text, String upper, int start, int end, int depth) {}
 
     private static String sanitizePredicate(@Nullable String expression) {
         if (!hasText(expression)) {

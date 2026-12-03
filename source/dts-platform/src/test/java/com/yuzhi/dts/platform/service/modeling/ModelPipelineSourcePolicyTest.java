@@ -74,6 +74,78 @@ class ModelPipelineSourcePolicyTest {
             .isEqualTo("MODEL_IMPLEMENTATION_PIPELINE_SOURCE_CLASSIFICATION_REQUIRED");
     }
 
+    @Test
+    void orchestrationPipelinePassesSourcePolicyAndExecutionPlannerWhenAuthorized() {
+        when(previews.preview(anyString(), any())).thenReturn(preview(true, "SECRET"));
+        Map<String, Object> orchestration = Map.of(
+            "version", 1,
+            "outputs", List.of("target_a", "target_b"),
+            "nodes", List.of(
+                source("src", 0),
+                Map.of(
+                    "id", "py_enrich",
+                    "kind", "SCRIPT",
+                    "inputs", List.of("src"),
+                    "config", Map.of(
+                        "scriptId", UUID.randomUUID().toString(),
+                        "versionNo", 1,
+                        "scriptType", "PYTHON",
+                        "timeoutSeconds", 30
+                    )
+                ),
+                Map.of(
+                    "id", "target_a",
+                    "kind", "TARGET",
+                    "inputs", List.of("py_enrich"),
+                    "config", Map.of("targetSchema", "dwd", "targetTable", "dwd_a", "fields", List.of("id"))
+                ),
+                Map.of(
+                    "id", "target_b",
+                    "kind", "TARGET",
+                    "inputs", List.of("src"),
+                    "config", Map.of("targetSchema", "dwd", "targetTable", "dwd_b", "fields", List.of("id"))
+                )
+            )
+        );
+        var spec = owner("SECRET");
+        policy.validate("tenant", spec, List.of(input), orchestration);
+        var command = new ModelLifecycleContract.SaveImplementationCommand(
+            InputMode.PHYSICAL_ASSET,
+            List.of(input),
+            List.of(),
+            Map.of(
+                "pipeline", orchestration,
+                "targetPhysicalName", "dwd_a",
+                "loadStrategy", "FULL"
+            ),
+            ModelSpecContract.ImplementationMode.DESIGNER_GENERATED,
+            "table",
+            "save-orchestration"
+        );
+        var result = ModelImplementationExecutionPlanner.plan(spec, command, "model.dts.dwd_a");
+        assertThat(result.valid()).isTrue();
+    }
+
+    @Test
+    void orchestrationPipelineStillRejectsSourceClassificationConflict() {
+        when(previews.preview(anyString(), any())).thenReturn(preview(true, "SECRET"));
+        Map<String, Object> orchestration = Map.of(
+            "version", 1,
+            "outputs", List.of("target_a", "target_b"),
+            "nodes", List.of(
+                source("src", 0),
+                Map.of("id", "target_a", "kind", "TARGET", "inputs", List.of("src"),
+                    "config", Map.of("targetSchema", "dwd", "targetTable", "dwd_a", "fields", List.of("id"))),
+                Map.of("id", "target_b", "kind", "TARGET", "inputs", List.of("src"),
+                    "config", Map.of("targetSchema", "dwd", "targetTable", "dwd_b", "fields", List.of("id")))
+            )
+        );
+        assertThatThrownBy(() -> policy.validate("tenant", owner("PUBLIC"), List.of(input), orchestration))
+            .isInstanceOf(ModelSpecException.class)
+            .extracting(error -> ((ModelSpecException) error).code())
+            .isEqualTo("MODEL_IMPLEMENTATION_PIPELINE_OUTPUT_CLASSIFICATION_CONFLICT");
+    }
+
     private ModelFieldSourcePreviewService.Preview preview(boolean available, String securityLevel) {
         return new ModelFieldSourcePreviewService.Preview("v1", InputMode.PHYSICAL_ASSET,
             new ModelFieldSourcePreviewService.PhysicalReference(binding, "v1"), available,

@@ -380,6 +380,7 @@ public class QualityRuleService {
             rule.getOwnerDept()
         );
         boolean wasEnabled = !Boolean.FALSE.equals(rule.getEnabled());
+        boolean wasAlertEnabled = !Boolean.FALSE.equals(rule.getAlertEnabled());
         applyRuleMetadata(rule, request, ownerDept);
         ruleRepository.save(rule);
 
@@ -388,7 +389,9 @@ public class QualityRuleService {
         rule.setLatestVersion(version);
         ruleRepository.save(rule);
         ruleRepository.flush();
-        if (wasEnabled && Boolean.FALSE.equals(rule.getEnabled()) && qualityRunService != null) {
+        boolean disabledRule = wasEnabled && Boolean.FALSE.equals(rule.getEnabled());
+        boolean disabledAlert = wasAlertEnabled && Boolean.FALSE.equals(rule.getAlertEnabled());
+        if ((disabledRule || disabledAlert) && qualityRunService != null) {
             qualityRunService.resolveAlertsForRule(rule.getId());
         }
 

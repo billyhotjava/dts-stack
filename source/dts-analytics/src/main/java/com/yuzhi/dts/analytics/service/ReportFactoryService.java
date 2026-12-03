@@ -8,11 +8,14 @@ import com.yuzhi.dts.analytics.domain.AnalyticsReportRun;
 import com.yuzhi.dts.analytics.domain.AnalyticsReportTemplate;
 import com.yuzhi.dts.analytics.domain.AnalyticsScreen;
 import com.yuzhi.dts.analytics.domain.AnalyticsScreenVersion;
+import com.yuzhi.dts.analytics.domain.AnalyticsUser;
 import com.yuzhi.dts.analytics.repository.AnalyticsExploreSessionRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsReportRunRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsReportTemplateRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsScreenRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsScreenVersionRepository;
+import com.yuzhi.dts.analytics.repository.AnalyticsUserRepository;
+import com.yuzhi.dts.analytics.web.support.PlatformContext;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.LinkedHashMap;
@@ -21,8 +24,12 @@ import java.util.Locale;
 import java.util.Map;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.context.request.RequestContextHolder;
+import org.springframework.web.context.request.ServletRequestAttributes;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 @Transactional
@@ -36,6 +43,8 @@ public class ReportFactoryService {
     private final ObjectMapper objectMapper;
     private final ReportWordRenderer reportWordRenderer;
     private final ReportPdfRenderer reportPdfRenderer;
+    private ScreenPermissionService screenPermissionService;
+    private AnalyticsUserRepository userRepository;
 
     public ReportFactoryService(
             AnalyticsReportTemplateRepository reportTemplateRepository,
@@ -92,6 +101,16 @@ public class ReportFactoryService {
         this.objectMapper = objectMapper;
         this.reportWordRenderer = reportWordRenderer;
         this.reportPdfRenderer = reportPdfRenderer;
+    }
+
+    @Autowired(required = false)
+    void setScreenPermissionService(ScreenPermissionService screenPermissionService) {
+        this.screenPermissionService = screenPermissionService;
+    }
+
+    @Autowired(required = false)
+    void setUserRepository(AnalyticsUserRepository userRepository) {
+        this.userRepository = userRepository;
     }
 
     @Transactional(readOnly = true)
@@ -168,6 +187,10 @@ public class ReportFactoryService {
     }
 
     public Map<String, Object> generate(JsonNode body, Long actorUserId) {
+        return generate(body, actorUserId, false);
+    }
+
+    public Map<String, Object> generate(JsonNode body, Long actorUserId, boolean superuser) {
         if (body == null || !body.isObject()) {
             throw new IllegalArgumentException("payload must be object");
         }
@@ -206,8 +229,8 @@ public class ReportFactoryService {
         }
 
         ReportContent content = "session".equals(sourceType)
-                ? buildFromSession(sourceId, templateSpec)
-                : buildFromScreen(sourceId, templateSpec);
+                ? buildFromSession(sourceId, templateSpec, actorUserId, superuser)
+                : buildFromScreen(sourceId, templateSpec, actorUserId, superuser);
 
         AnalyticsReportRun run = new AnalyticsReportRun();
         run.setTemplateId(template == null ? null : template.getId());
@@ -260,10 +283,17 @@ public class ReportFactoryService {
         return safeText(run.getContentHtml()).getBytes(StandardCharsets.UTF_8);
     }
 
-    private ReportContent buildFromSession(long sessionId, JsonNode templateSpec) {
+    private ReportContent buildFromSession(
+            long sessionId, JsonNode templateSpec, Long actorUserId, boolean superuser) {
         AnalyticsExploreSession session = exploreSessionRepository
                 .findById(sessionId)
                 .orElseThrow(() -> new IllegalArgumentException("explore session not found"));
+        if (!superuser
+                && (session.getCreatorId() == null
+                        || actorUserId == null
+                        || !session.getCreatorId().equals(actorUserId))) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "forbidden: no access to explore session");
+        }
 
         JsonNode steps = parseJson(session.getStepsJson());
         ArrayNode stepArray = steps != null && steps.isArray() ? (ArrayNode) steps : objectMapper.createArrayNode();
@@ -305,13 +335,17 @@ public class ReportFactoryService {
         return new ReportContent(md.toString(), html, summary);
     }
 
-    private ReportContent buildFromScreen(long screenId, JsonNode templateSpec) {
+    private ReportContent buildFromScreen(
+            long screenId, JsonNode templateSpec, Long actorUserId, boolean superuser) {
         AnalyticsScreen screen = screenRepository
                 .findById(screenId)
                 .orElseThrow(() -> new IllegalArgumentException("screen not found"));
+        if (!superuser && !canReadScreen(screen, actorUserId)) {
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "forbidden: no access to screen");
+        }
         AnalyticsScreenVersion version = screenVersionRepository
                 .findFirstByScreenIdAndCurrentPublishedTrue(screenId)
-                .orElse(screenVersionRepository
+                .orElseGet(() -> screenVersionRepository
                         .findFirstByScreenIdOrderByVersionNoDesc(screenId)
                         .orElseThrow(() -> new IllegalArgumentException("screen version not found")));
 
@@ -355,6 +389,25 @@ public class ReportFactoryService {
         summary.put("templateSections", sectionTitles(templateSpec));
         summary.put("generatedAt", Instant.now());
         return new ReportContent(md.toString(), html, summary);
+    }
+
+    private boolean canReadScreen(AnalyticsScreen screen, Long actorUserId) {
+        if (actorUserId == null) {
+            return false;
+        }
+        if (screen.getCreatorId() != null && screen.getCreatorId().equals(actorUserId)) {
+            return true;
+        }
+        if (screenPermissionService != null && userRepository != null) {
+            AnalyticsUser actor = userRepository.findById(actorUserId).orElse(null);
+            if (actor != null) {
+                PlatformContext context = RequestContextHolder.getRequestAttributes() instanceof ServletRequestAttributes attrs
+                        ? PlatformContext.from(attrs.getRequest())
+                        : new PlatformContext(null, null, null);
+                return screenPermissionService.snapshot(screen, actor, context).canRead();
+            }
+        }
+        return false;
     }
 
     private Map<String, Object> toTemplateResponse(AnalyticsReportTemplate row) {

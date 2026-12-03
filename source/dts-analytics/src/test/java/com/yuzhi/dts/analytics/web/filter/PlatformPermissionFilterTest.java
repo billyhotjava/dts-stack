@@ -22,6 +22,8 @@ class PlatformPermissionFilterTest {
         assertAction("GET", "/api/card/42", "READ");
         assertAction("POST", "/api/card/42/query", "READ");
         assertAction("POST", "/api/card/42/query/csv", "EXPORT");
+        assertAction("POST", "/api/card/42/query/pdf", "EXPORT");
+        assertAction("POST", "/api/analysis/42/query/pdf", "EXPORT");
         assertAction("PUT", "/api/card/42", "EDIT");
         assertAction("POST", "/api/dashboard/7/cards", "EDIT");
         assertAction("DELETE", "/api/dashboard/7", "MANAGE");

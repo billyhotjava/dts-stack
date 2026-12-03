@@ -468,6 +468,61 @@ class OpsSystemMonitorAndAlertGap22Test {
         verify(monitorService).currentDiskUsagePct();
     }
 
+    @Test
+    @DisplayName("GAP-22: listEvents 将 status/severity/metricType 下推至仓储分页查询，避免 OPEN 告警被 >100 条 RESOLVED 事件遮蔽")
+    void listEventsPushesFiltersBeforePageLimitSoOpenAlertsAreNotHiddenBehindResolvedEvents() {
+        OpsAlertRuleRepository ruleRepo = mock(OpsAlertRuleRepository.class);
+        OpsAlertEventRepository eventRepo = mock(OpsAlertEventRepository.class);
+        OpsSystemMonitorService monitorService = mock(OpsSystemMonitorService.class);
+
+        OpsAlertEvent olderOpen = new OpsAlertEvent();
+        olderOpen.setId(UUID.randomUUID());
+        olderOpen.setMetricType("CPU_USAGE_PCT");
+        olderOpen.setSeverity("CRITICAL");
+        olderOpen.setStatus("OPEN");
+        olderOpen.setOccurredAt(Instant.now().minus(2, ChronoUnit.HOURS));
+
+        List<OpsAlertEvent> dbStore = new ArrayList<>();
+        dbStore.add(olderOpen);
+        for (int i = 0; i < 150; i++) {
+            OpsAlertEvent resolved = new OpsAlertEvent();
+            resolved.setId(UUID.randomUUID());
+            resolved.setMetricType("CPU_USAGE_PCT");
+            resolved.setSeverity("WARNING");
+            resolved.setStatus("RESOLVED");
+            resolved.setOccurredAt(Instant.now().minus(150 - i, ChronoUnit.SECONDS));
+            dbStore.add(resolved);
+        }
+
+        when(eventRepo.findByFiltersOrderByOccurredAtDesc(any(), any(), any(), any(Pageable.class))).thenAnswer(inv -> {
+            String status = inv.getArgument(0);
+            String severity = inv.getArgument(1);
+            String metricType = inv.getArgument(2);
+            Pageable pageable = inv.getArgument(3);
+            return dbStore
+                .stream()
+                .filter(e -> status == null || status.equalsIgnoreCase(e.getStatus()))
+                .filter(e -> severity == null || severity.equalsIgnoreCase(e.getSeverity()))
+                .filter(e -> metricType == null || metricType.equalsIgnoreCase(e.getMetricType()))
+                .sorted(java.util.Comparator.comparing(OpsAlertEvent::getOccurredAt).reversed())
+                .limit(pageable.getPageSize())
+                .toList();
+        });
+
+        OpsAlertRuleService service = new OpsAlertRuleService(ruleRepo, eventRepo, mock(JdbcTemplate.class), monitorService, null);
+
+        List<OpsAlertEvent> openEvents = service.listEvents("open", " critical ", "cpu_usage_pct", 100);
+
+        assertThat(openEvents).containsExactly(olderOpen);
+        verify(eventRepo).findByFiltersOrderByOccurredAtDesc(
+            eq("OPEN"),
+            eq("CRITICAL"),
+            eq("CPU_USAGE_PCT"),
+            eq(org.springframework.data.domain.PageRequest.of(0, 100))
+        );
+        verify(eventRepo, never()).findAllByOrderByOccurredAtDesc(any(Pageable.class));
+    }
+
     private static OpsAlertRule rule(String name, String metricType, String targetFilter, String op, double threshold, int windowMinutes) {
         OpsAlertRule r = new OpsAlertRule();
         r.setId(UUID.randomUUID());

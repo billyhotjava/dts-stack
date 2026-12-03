@@ -40,6 +40,7 @@ import com.yuzhi.dts.platform.service.modeling.DataStandardSecurity;
 import com.yuzhi.dts.platform.service.security.AccessChecker;
 import com.yuzhi.dts.platform.service.security.OrganizationVisibilityService;
 import com.yuzhi.dts.platform.service.security.dto.StatementExecutionResult;
+import com.yuzhi.dts.platform.web.rest.GovernanceResource;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -461,6 +462,214 @@ class QualityAlertAndIssueHardeningTest {
             .isInstanceOf(AccessDeniedException.class);
         assertThat(queryService.listTickets(null, null, null, null, null, null, null, null, 20, "alice", "D01"))
             .isEmpty();
+    }
+
+    @Test
+    void ruleHistoryIncludesAlertAndRecoveryFieldsFromQualityRunDto() {
+        QualityRunService qualityRunService = mock(QualityRunService.class);
+        GovernanceResource resource = new GovernanceResource(
+            null,
+            qualityRunService,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            new GovernanceProperties(),
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+        );
+
+        UUID ruleId = UUID.randomUUID();
+        UUID runId = UUID.randomUUID();
+        Instant finishedAt = Instant.parse("2026-12-03T01:00:00Z");
+        Instant recoveredAt = Instant.parse("2026-12-03T01:30:00Z");
+        QualityRunDto run = new QualityRunDto();
+        run.setId(runId);
+        run.setStatus("FAILED");
+        run.setFinishedAt(finishedAt);
+        run.setRowsTotal(100);
+        run.setFailingRowCount(5);
+        run.setAlertStatus("RESOLVED");
+        run.setAlertOwnerLogin("alert_owner");
+        run.setAlertRecoveredAt(recoveredAt);
+
+        when(qualityRunService.recentByRule(ruleId, 10, "D01")).thenReturn(List.of(run));
+
+        List<Map<String, Object>> history = resource.getRuleHistory(ruleId, 10, "D01").getData();
+        assertThat(history).hasSize(1);
+        Map<String, Object> item = history.get(0);
+        assertThat(item).containsEntry("runId", runId);
+        assertThat(item).containsEntry("status", "FAILED");
+        assertThat(item).containsEntry("failingRows", 5);
+        assertThat(item).containsEntry("alertStatus", "RESOLVED");
+        assertThat(item).containsEntry("alertOwnerLogin", "alert_owner");
+        assertThat(item).containsEntry("alertRecoveredAt", recoveredAt);
+    }
+
+    @Test
+    void disablingAlertEnabledViaUpdateRuleResolvesActiveAlertsOnce() {
+        SecurityContextHolder.getContext().setAuthentication(
+            new TestingAuthenticationToken("admin", "n/a", AuthoritiesConstants.ADMIN)
+        );
+        GovRuleRepository ruleRepo = mock(GovRuleRepository.class);
+        GovRuleVersionRepository versionRepo = mock(GovRuleVersionRepository.class);
+        GovRuleBindingRepository bindingRepo = mock(GovRuleBindingRepository.class);
+        QualityRunService qualityRunService = mock(QualityRunService.class);
+        QualityRuleService ruleService = new QualityRuleService(
+            ruleRepo,
+            versionRepo,
+            bindingRepo,
+            mock(CatalogDatasetRepository.class),
+            mock(DefaultLakeDatasetGuard.class),
+            mock(QualityAuditRecorder.class),
+            new ObjectMapper().findAndRegisterModules(),
+            new GovernanceProperties(),
+            mock(AccessChecker.class),
+            mock(OrganizationVisibilityService.class),
+            mock(QualityEffectiveDepartmentResolver.class),
+            mock(QualityDatasetReadGuard.class),
+            mock(QualityRulePreflightService.class),
+            qualityRunService
+        );
+
+        UUID ruleId = UUID.randomUUID();
+        GovRule rule = new GovRule();
+        rule.setId(ruleId);
+        rule.setName("告警开关测试规则");
+        rule.setEnabled(Boolean.TRUE);
+        rule.setAlertEnabled(null); // null defaults to enabled
+        GovRuleVersion latest = new GovRuleVersion();
+        latest.setId(UUID.randomUUID());
+        latest.setRule(rule);
+        latest.setVersion(1);
+        latest.setStatus("PUBLISHED");
+        rule.setLatestVersion(latest);
+
+        when(ruleRepo.findByIdForUpdate(ruleId)).thenReturn(Optional.of(rule));
+        when(ruleRepo.findById(ruleId)).thenReturn(Optional.of(rule));
+        when(ruleRepo.save(any(GovRule.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(versionRepo.findFirstByRuleIdOrderByVersionDesc(ruleId)).thenReturn(Optional.of(latest));
+        when(versionRepo.save(any(GovRuleVersion.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        // 1) Transition alertEnabled from default(enabled) -> false while rule stays enabled -> resolves alerts
+        QualityRuleUpsertRequest disableAlertReq = new QualityRuleUpsertRequest();
+        disableAlertReq.setName("告警开关测试规则");
+        disableAlertReq.setExpectedVersion(1);
+        disableAlertReq.setEnabled(Boolean.TRUE);
+        disableAlertReq.setAlertEnabled(Boolean.FALSE);
+        disableAlertReq.setPublishNow(Boolean.FALSE);
+        disableAlertReq.setDefinition(Map.of("sql", "SELECT 1"));
+
+        ruleService.updateRule(ruleId, disableAlertReq, "admin", null);
+        verify(qualityRunService, times(1)).resolveAlertsForRule(ruleId);
+
+        // 2) Updating again while alertEnabled is already false does NOT re-trigger resolution
+        latest.setVersion(2);
+        QualityRuleUpsertRequest keepDisabledReq = new QualityRuleUpsertRequest();
+        keepDisabledReq.setName("告警开关测试规则");
+        keepDisabledReq.setExpectedVersion(2);
+        keepDisabledReq.setEnabled(Boolean.TRUE);
+        keepDisabledReq.setAlertEnabled(Boolean.FALSE);
+        keepDisabledReq.setPublishNow(Boolean.FALSE);
+        keepDisabledReq.setDefinition(Map.of("sql", "SELECT 1"));
+
+        ruleService.updateRule(ruleId, keepDisabledReq, "admin", null);
+        verify(qualityRunService, times(1)).resolveAlertsForRule(ruleId);
+    }
+
+    @Test
+    void findBySourceAllowsReassignedNonMaintainerAssigneeAndFailsClosedForUnauthorizedUsers() {
+        SecurityContextHolder.getContext().setAuthentication(
+            new TestingAuthenticationToken("bob", "n/a", AuthoritiesConstants.EMPLOYEE)
+        );
+        GovIssueTicketRepository ticketRepo = mock(GovIssueTicketRepository.class);
+        AccessChecker accessChecker = mock(AccessChecker.class);
+        IssueSourcePolicy issueSourcePolicy = mock(IssueSourcePolicy.class);
+
+        IssueTicketService issueService = new IssueTicketService(
+            ticketRepo,
+            mock(GovIssueActionRepository.class),
+            mock(GovComplianceBatchRepository.class),
+            mock(CatalogDatasetRepository.class),
+            accessChecker,
+            mock(OrganizationVisibilityService.class),
+            new GovernanceProperties(),
+            mock(QualityAuditRecorder.class),
+            mock(QualityEffectiveDepartmentResolver.class),
+            mock(QualityDatasetReadGuard.class),
+            issueSourcePolicy
+        );
+
+        UUID runId = UUID.randomUUID();
+        UUID ticketId = UUID.randomUUID();
+        GovIssueTicket ticket = new GovIssueTicket();
+        ticket.setId(ticketId);
+        ticket.setTitle("跨部门质量异常问题");
+        ticket.setStatus("OPEN");
+        ticket.setDataLevel("INTERNAL");
+        ticket.setSourceType("QUALITY_RUN");
+        ticket.setSourceRefId(runId);
+        ticket.setOwnerDept("D01");
+        ticket.setOwner("alice");
+        ticket.setAssignedTo("bob");
+        ticket.setCreatedBy("system");
+
+        doThrow(new AccessDeniedException("当前账号无权访问该数据集"))
+            .when(issueSourcePolicy)
+            .requireReadableQualityRun(runId, "D02");
+        when(ticketRepo.findFirstBySourceTypeIgnoreCaseAndSourceRefIdOrderByCreatedDateDesc("QUALITY_RUN", runId))
+            .thenReturn(Optional.of(ticket));
+        when(accessChecker.resolveHighestDataLevel()).thenReturn(DataLevel.DATA_INTERNAL);
+
+        // 1) Reassigned non-maintainer assignee with sufficient clearance -> ALLOWED
+        Optional<IssueTicketDto> found = issueService.findBySource("QUALITY_RUN", runId, "bob", "D02");
+        assertThat(found).isPresent();
+        assertThat(found.orElseThrow().getId()).isEqualTo(ticketId);
+        assertThat(found.orElseThrow().getSourceId()).isEqualTo(runId);
+
+        // 2) Same assignee when dataset is non-default-lake (IllegalArgumentException) -> ALLOWED
+        doThrow(new IllegalArgumentException("数据质量仅允许选择默认数据湖下的数据集"))
+            .when(issueSourcePolicy)
+            .requireReadableQualityRun(runId, "D02");
+        Optional<IssueTicketDto> foundNonLake = issueService.findBySource("QUALITY_RUN", runId, "bob", "D02");
+        assertThat(foundNonLake).isPresent();
+        assertThat(foundNonLake.orElseThrow().getId()).isEqualTo(ticketId);
+
+        // 3) Reassigned assignee lacking dataLevel clearance -> FAILS CLOSED (403)
+        ticket.setDataLevel("CONFIDENTIAL");
+        doThrow(new AccessDeniedException("当前账号无权访问该数据集"))
+            .when(issueSourcePolicy)
+            .requireReadableQualityRun(runId, "D02");
+        assertThatThrownBy(() -> issueService.findBySource("QUALITY_RUN", runId, "bob", "D02"))
+            .isInstanceOf(AccessDeniedException.class);
+
+        // 4) Unrelated non-maintainer user -> FAILS CLOSED (403) even for INTERNAL ticket
+        ticket.setDataLevel("INTERNAL");
+        SecurityContextHolder.getContext().setAuthentication(
+            new TestingAuthenticationToken("charlie", "n/a", AuthoritiesConstants.EMPLOYEE)
+        );
+        assertThatThrownBy(() -> issueService.findBySource("QUALITY_RUN", runId, "charlie", "D02"))
+            .isInstanceOf(AccessDeniedException.class);
+
+        // 5) Unrelated user on non-default-lake quality run with linked ticket -> FAILS CLOSED (403)
+        doThrow(new IllegalArgumentException("数据质量仅允许选择默认数据湖下的数据集"))
+            .when(issueSourcePolicy)
+            .requireReadableQualityRun(runId, "D02");
+        assertThatThrownBy(() -> issueService.findBySource("QUALITY_RUN", runId, "charlie", "D02"))
+            .isInstanceOf(AccessDeniedException.class);
     }
 
     private QualityRunService buildRunService(

@@ -637,4 +637,86 @@ describe("ConnectionProfileFormModal compact layout", () => {
 		expect(document.body.querySelector<HTMLInputElement>("#username")?.getAttribute("autocomplete")).toBe("off");
 		expect(document.body.querySelector<HTMLInputElement>("#password")?.getAttribute("autocomplete")).toBe("new-password");
 	});
+
+	it("preserves exact underscore connectorKey and prefills non-secret defaults for erp_yonbip_opm", async () => {
+		const YONBIP_CONNECTOR = {
+			connectorKey: "erp_yonbip_opm",
+			name: "用友 ERP (YonBIP OPM)",
+			sourceType: "httpreader",
+			defaultEngine: "API_HTTP",
+			description: "用友 ERP / NCC YonBIP OPM 标准 HTTP 集成连接器",
+			configSchema: {
+				defaults: {
+					readerType: "httpreader",
+					method: "POST",
+					authType: "jwtLogin",
+					loginMethod: "POST",
+					loginContentType: "application/x-www-form-urlencoded",
+					tokenPath: "data.access_token",
+					expiresInPath: "data.expires_in",
+					tokenPlacement: "header",
+					tokenHeaderName: "access_token",
+				},
+			},
+		};
+		mocks.listConnectors.mockResolvedValue([HTTP_CONNECTOR, YONBIP_CONNECTOR]);
+		mocks.getApiConnectorContract.mockResolvedValue({
+			contractVersion: "1.2.0",
+			defaultReaderType: "httpreader",
+			authProviders: [
+				{ id: "none", label: "无鉴权", enabled: true },
+				{ id: "jwtLogin", label: "JWT 登录", enabled: true },
+			],
+		});
+
+		await act(async () => {
+			root.render(
+				<ConnectionProfileFormModal
+					open
+					editing={null}
+					initialConnectorKey="erp_yonbip_opm"
+					onClose={vi.fn()}
+					onSaved={vi.fn()}
+				/>,
+			);
+		});
+		await flush();
+		await flush();
+
+		expect(document.body.querySelector<HTMLInputElement>("#apiAuthConfig_tokenPath")?.value).toBe("data.access_token");
+		expect(document.body.querySelector<HTMLInputElement>("#apiAuthConfig_expiresInPath")?.value).toBe("data.expires_in");
+		expect(document.body.querySelector<HTMLInputElement>("#apiAuthConfig_tokenHeaderName")?.value).toBe("access_token");
+
+		const setInputValue = (selector: string, value: string) => {
+			const input = document.body.querySelector<HTMLInputElement>(selector);
+			expect(input, `expected input ${selector}`).not.toBeNull();
+			const setter = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+			setter?.call(input, value);
+			input!.dispatchEvent(new Event("input", { bubbles: true }));
+		};
+
+		await act(async () => {
+			setInputValue("#name", "用友测试连接");
+			setInputValue("#apiBaseUrl", "https://erp.example.com");
+			setInputValue("#apiAuthConfig_loginUrl", "/nccloud/opm/accesstoken");
+			setInputValue("#apiAuthSecrets_password", "enc-secret");
+		});
+		await flush();
+
+		const saveButton = [...document.body.querySelectorAll(".ant-modal-footer button")].find(
+			(btn) => btn.textContent?.replace(/\s/g, "") === "保存",
+		) as HTMLButtonElement;
+		await act(async () => {
+			saveButton.click();
+		});
+		await flush();
+
+		expect(mocks.createDataSource).toHaveBeenCalledTimes(1);
+		const [payload] = mocks.createDataSource.mock.calls[0];
+		expect(payload.connectorKey).toBe("erp_yonbip_opm");
+		expect(payload.props?.authProvider).toBe("jwtLogin");
+		expect(payload.props?.auth?.tokenPath).toBe("data.access_token");
+		expect(payload.props?.auth?.tokenHeaderName).toBe("access_token");
+		expect(payload.props?.auth?.loginMethod).toBe("POST");
+	});
 });

@@ -119,13 +119,20 @@ public class InfraManagementService {
         "jdbc",
         "postgres",
         "postgresql",
+        "opengauss",
+        "gaussdb",
         "mysql",
         "mariadb",
         "oracle",
         "dm",
+        "dameng",
+        "dm8",
         "kingbase",
+        "kingbase8",
+        "kingbasees",
         "gbase",
         "sqlserver",
+        "mssql",
         "clickhouse",
         "hive",
         "inceptor",
@@ -1430,12 +1437,13 @@ public class InfraManagementService {
         }
         return switch (normalized) {
             case "postgres", "postgresql", "pg", "postgre" -> "postgresql";
+            case "opengauss", "gaussdb" -> "opengauss";
             case "mysql", "mariadb" -> "mysql";
             case "mssql", "sqlserver", "sql_server" -> "sqlserver";
             case "dameng", "dm8" -> "dm";
             case "kingbase8", "kingbasees" -> "kingbase";
             case "api", "http", "https", "http_api", "api_http", "rest", "rest_api", "httpreader" -> "http-api";
-            default -> normalized.replace('_', '-');
+            default -> normalizeConnectorKey(normalized);
         };
     }
 
@@ -1443,8 +1451,25 @@ public class InfraManagementService {
         if (value == null) {
             return null;
         }
-        String text = value.toString().trim().toLowerCase(Locale.ROOT).replace('_', '-');
-        return text.isEmpty() ? null : text;
+        String trimmed = value.toString().trim().toLowerCase(Locale.ROOT);
+        if (trimmed.isEmpty()) {
+            return null;
+        }
+        if (trimmed.contains("_")) {
+            Optional<InfraConnector> exact = loadConnector(trimmed);
+            if (exact.isPresent()) {
+                InfraConnector connector = exact.orElseThrow();
+                return StringUtils.hasText(connector.getConnectorKey())
+                    ? connector.getConnectorKey().trim().toLowerCase(Locale.ROOT)
+                    : trimmed;
+            }
+            String hyphenated = trimmed.replace('_', '-');
+            if (loadConnector(hyphenated).isPresent()) {
+                return hyphenated;
+            }
+            return trimmed;
+        }
+        return trimmed;
     }
 
     private Optional<InfraConnector> loadConnector(String connectorKey) {

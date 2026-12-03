@@ -5,7 +5,12 @@ import type { InfraDataSource } from "@/api/services/dataSourcesService";
 export const JDBC_TYPES = new Set([
 	"dm",
 	"dameng",
+	"dm8",
 	"kingbase",
+	"kingbase8",
+	"kingbasees",
+	"opengauss",
+	"gaussdb",
 	"gbase",
 	"postgresql",
 	"postgres",
@@ -32,7 +37,8 @@ export const TYPE_OPTIONS = [
 	{ label: "MySQL / MariaDB", value: "mysql" },
 	{ label: "Oracle", value: "oracle" },
 	{ label: "SQLServer", value: "sqlserver" },
-	{ label: "人大金仓", value: "kingbase" },
+	{ label: "人大金仓 (Kingbase)", value: "kingbase" },
+	{ label: "openGauss", value: "opengauss" },
 	{ label: "GBase", value: "gbase" },
 	{ label: "Hive", value: "hive" },
 	{ label: "Inceptor", value: "inceptor" },
@@ -43,28 +49,44 @@ export const TYPE_OPTIONS = [
 	{ label: "通用 JDBC", value: "jdbc" },
 ];
 
+export const EXACT_UNDERSCORE_CONNECTOR_KEYS = new Set(["erp_yonbip_opm", "plm_http", "qmis_http"]);
+
 export const normalizeType = (value?: string) =>
 	String(value || "")
 		.trim()
 		.toLowerCase();
 
-export const normalizeConnectorKey = (value?: string) =>
-	String(value || "")
+export const normalizeConnectorKey = (value?: string, knownKeys?: Iterable<string>) => {
+	const trimmed = String(value || "")
 		.trim()
-		.toLowerCase()
-		.replace(/_/g, "-");
+		.toLowerCase();
+	if (!trimmed) return "";
+	if (EXACT_UNDERSCORE_CONNECTOR_KEYS.has(trimmed)) {
+		return trimmed;
+	}
+	if (knownKeys) {
+		for (const key of knownKeys) {
+			if (String(key || "").trim().toLowerCase() === trimmed) {
+				return trimmed;
+			}
+		}
+	}
+	return trimmed.replace(/_/g, "-");
+};
 
-export const inferConnectorKey = (type?: string, props?: Record<string, any>) => {
-	const explicit = normalizeConnectorKey(props?.connectorKey);
+export const inferConnectorKey = (type?: string, props?: Record<string, any>, knownKeys?: Iterable<string>) => {
+	const explicit = normalizeConnectorKey(props?.connectorKey, knownKeys);
 	if (explicit) return explicit;
 	const normalized = normalizeType(type);
 	if (!normalized) return "";
 	if (["postgres", "postgresql", "pg"].includes(normalized)) return "postgresql";
 	if (["mssql", "sqlserver", "sql_server"].includes(normalized)) return "sqlserver";
 	if (["dameng", "dm8"].includes(normalized)) return "dm";
+	if (["kingbase", "kingbase8", "kingbasees"].includes(normalized)) return "kingbase";
+	if (["opengauss", "gaussdb"].includes(normalized)) return "opengauss";
 	if (["api", "http", "https", "http_api", "api_http", "rest", "rest_api", "httpreader"].includes(normalized))
 		return "http-api";
-	return normalized.replace(/_/g, "-");
+	return normalizeConnectorKey(normalized, knownKeys);
 };
 
 export const isJdbcType = (type?: string, jdbcUrl?: string) => {

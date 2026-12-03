@@ -61,10 +61,17 @@ public final class ModelImplementationExecutionPlanner {
                     return invalid("IMPLEMENTATION_PIPELINE_INPUT_CONFIGURATION", "settings.pipeline",
                         "多步骤加工使用步骤内字段映射，且需要已固定的实际来源", "UPDATE_PIPELINE");
                 }
-                var pipeline = ModelTransformPipeline.read(command.settings().get("pipeline"));
-                ModelTransformPipeline.validateSourceCoverage(pipeline, command.inputs().size());
-                ModelTransformPipeline.validateOutput(pipeline, owner.fields().stream().map(field ->
-                    new ModelSpecCompilerProjection.CompilerField(field.name(), field.dataType(), field.nullable())).toList());
+                Object rawPipeline = command.settings().get("pipeline");
+                if (ModelTransformPipeline.isOrchestrationPipeline(rawPipeline)) {
+                    @SuppressWarnings("unchecked")
+                    Map<String, Object> orchestrationPipeline = (Map<String, Object>) rawPipeline;
+                    ModelTransformPipeline.validateOrchestrationSourceCoverage(orchestrationPipeline, command.inputs().size());
+                } else {
+                    var pipeline = ModelTransformPipeline.read(rawPipeline);
+                    ModelTransformPipeline.validateSourceCoverage(pipeline, command.inputs().size());
+                    ModelTransformPipeline.validateOutput(pipeline, owner.fields().stream().map(field ->
+                        new ModelSpecCompilerProjection.CompilerField(field.name(), field.dataType(), field.nullable())).toList());
+                }
             }
             List<String> fields = owner.fields().stream().map(ModelSpecContract.ModelField::name).toList();
             if (ModelDeduplicationSettings.unknownField(command.settings(), fields) != null) {

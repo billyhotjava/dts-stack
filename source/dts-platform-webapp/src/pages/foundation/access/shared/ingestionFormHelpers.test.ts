@@ -1,6 +1,12 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { API_RAW_RECORD_COLUMN, buildApiReaderConfig, mapTaskToForm } from "./ingestionFormHelpers";
+import {
+	API_RAW_RECORD_COLUMN,
+	buildApiReaderConfig,
+	isJdbcSource,
+	mapTaskToForm,
+	resolveReaderTypeFromDataSource,
+} from "./ingestionFormHelpers";
 
 test("buildApiReaderConfig adds raw ODS landing and schema snapshot contract", () => {
 	const config = buildApiReaderConfig({
@@ -74,4 +80,41 @@ test("mapTaskToForm restores api resource pagination and cursor fields", () => {
 	assert.equal(form.apiRecordPath, "$.data.items");
 	assert.equal(form.apiPaginationJson, '{\n  "type": "page",\n  "pageParam": "page",\n  "sizeParam": "size",\n  "pageSize": 100\n}');
 	assert.equal(form.apiCursorJson, '{\n  "type": "field",\n  "field": "updatedAt",\n  "injectInto": "query",\n  "parameterName": "updatedAfter"\n}');
+});
+
+test("isJdbcSource and resolveReaderTypeFromDataSource support Kingbase, openGauss, GBase, DM8 and MSSQL without jdbcUrl", () => {
+	for (const [type, expectedReader] of [
+		["kingbase", "rdbmsreader"],
+		["kingbase8", "rdbmsreader"],
+		["kingbasees", "rdbmsreader"],
+		["opengauss", "rdbmsreader"],
+		["gaussdb", "rdbmsreader"],
+		["gbase", "rdbmsreader"],
+		["dameng", "rdbmsreader"],
+		["dm8", "rdbmsreader"],
+		["mssql", "sqlserverreader"],
+	] as const) {
+		const item = { id: `ds-${type}`, name: type, type } as any;
+		assert.equal(isJdbcSource(item), true, `expected ${type} to be detected as JDBC source`);
+		assert.equal(resolveReaderTypeFromDataSource(item), expectedReader, `expected ${type} -> ${expectedReader}`);
+	}
+});
+
+test("mapTaskToForm detects JSON and Log tasks as file sourceCategory instead of database", () => {
+	for (const sourceType of ["jsonfilereader", "logfilereader", "json", "log", "jsonreader", "logreader"]) {
+		const form = mapTaskToForm({
+			name: `file-${sourceType}`,
+			sourceType,
+			syncMode: "full_refresh",
+			sourceConfig: {
+				_fileId: "file-1",
+				_fileLanding: { targetTable: "ods.ods_json_events", loadMode: "replace_scope", scopeCode: "east" },
+			},
+			destinationConfig: { table: ["ods.ods_json_events"] },
+		} as any);
+
+		assert.equal(form.sourceCategory, "file", `expected ${sourceType} sourceCategory=file`);
+		assert.equal(form.editorMode, "visual", `expected ${sourceType} editorMode=visual`);
+		assert.equal(form.fileTableName, "ods.ods_json_events", `expected ${sourceType} fileTableName`);
+	}
 });

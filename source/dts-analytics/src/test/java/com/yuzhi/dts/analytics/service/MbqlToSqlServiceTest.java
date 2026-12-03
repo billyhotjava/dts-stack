@@ -7,6 +7,7 @@ import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yuzhi.dts.analytics.domain.AnalyticsDatabase;
 import com.yuzhi.dts.analytics.domain.AnalyticsField;
 import com.yuzhi.dts.analytics.domain.AnalyticsTable;
 import com.yuzhi.dts.analytics.repository.AnalyticsDatabaseRepository;
@@ -92,5 +93,64 @@ class MbqlToSqlServiceTest {
         assertThatThrownBy(() -> service.translateSelect(1L, mbql, DatasetQueryService.DatasetConstraints.defaults()))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("MBQL query key is not supported yet");
+    }
+
+    @Test
+    void translateSelect_usesDialectAwareLimitForOracleSqlServerAndDefault() throws Exception {
+        AnalyticsDatabaseRepository databaseRepository = mock(AnalyticsDatabaseRepository.class);
+        AnalyticsTableRepository tableRepository = mock(AnalyticsTableRepository.class);
+        AnalyticsFieldRepository fieldRepository = mock(AnalyticsFieldRepository.class);
+
+        AnalyticsTable table = new AnalyticsTable();
+        table.setId(10L);
+        table.setDatabaseId(99L);
+        table.setSchemaName("public");
+        table.setName("orders");
+        when(tableRepository.findById(10L)).thenReturn(Optional.of(table));
+
+        AnalyticsField id = new AnalyticsField();
+        id.setId(100L);
+        id.setTableId(10L);
+        id.setDatabaseId(99L);
+        id.setName("id");
+        when(fieldRepository.findAllByTableIdOrderByPositionAscIdAsc(10L)).thenReturn(List.of(id));
+
+        MbqlToSqlService service = new MbqlToSqlService(databaseRepository, tableRepository, fieldRepository);
+        JsonNode unorderedMbql = objectMapper.readTree("{\"source-table\": 10, \"fields\": [[\"field\", 100]], \"limit\": 25}");
+        JsonNode orderedMbql = objectMapper.readTree("""
+                {
+                  "source-table": 10,
+                  "fields": [["field", 100]],
+                  "order-by": [["desc", ["field", 100]]],
+                  "page": {"items": 25, "page": 2}
+                }
+                """);
+
+        // Oracle
+        AnalyticsDatabase oracleDb = new AnalyticsDatabase();
+        oracleDb.setEngine("oracle");
+        when(databaseRepository.findById(99L)).thenReturn(Optional.of(oracleDb));
+        assertThat(service.translateSelect(99L, unorderedMbql, DatasetQueryService.DatasetConstraints.defaults()).sql())
+                .endsWith("FETCH FIRST 25 ROWS ONLY")
+                .doesNotContain("LIMIT ");
+        assertThat(service.translateSelect(99L, orderedMbql, DatasetQueryService.DatasetConstraints.defaults()).sql())
+                .endsWith("OFFSET 25 ROWS FETCH NEXT 25 ROWS ONLY")
+                .doesNotContain("LIMIT ");
+
+        // SQL Server
+        AnalyticsDatabase sqlServerDb = new AnalyticsDatabase();
+        sqlServerDb.setEngine("sqlserver");
+        when(databaseRepository.findById(99L)).thenReturn(Optional.of(sqlServerDb));
+        assertThat(service.translateSelect(99L, unorderedMbql, DatasetQueryService.DatasetConstraints.defaults()).sql())
+                .endsWith("ORDER BY (SELECT NULL) OFFSET 0 ROWS FETCH NEXT 25 ROWS ONLY")
+                .doesNotContain("LIMIT ");
+        assertThat(service.translateSelect(99L, orderedMbql, DatasetQueryService.DatasetConstraints.defaults()).sql())
+                .endsWith("DESC OFFSET 25 ROWS FETCH NEXT 25 ROWS ONLY")
+                .doesNotContain("LIMIT ");
+
+        // Unspecified engine -> PG LIMIT default
+        when(databaseRepository.findById(99L)).thenReturn(Optional.empty());
+        assertThat(service.translateSelect(99L, unorderedMbql, DatasetQueryService.DatasetConstraints.defaults()).sql())
+                .endsWith("LIMIT 25");
     }
 }

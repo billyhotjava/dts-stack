@@ -131,10 +131,91 @@ public final class ModelTransformPipeline {
     }
 
 
+    public static boolean isOrchestrationPipeline(Map<String, Object> rawPipeline) {
+        if (rawPipeline == null) {
+            return false;
+        }
+        if (rawPipeline.containsKey("outputs")) {
+            return true;
+        }
+        Object rawNodes = rawPipeline.get("nodes");
+        if (!(rawNodes instanceof List<?> nodes)) {
+            return false;
+        }
+        int targetCount = 0;
+        for (Object item : nodes) {
+            if (!(item instanceof Map<?, ?> node)) {
+                continue;
+            }
+            Object rawKind = node.get("kind");
+            if (!(rawKind instanceof String kind)) {
+                continue;
+            }
+            if ("SCRIPT".equals(kind) || "BULK_LOAD".equals(kind) || "QUERY".equals(kind)) {
+                return true;
+            }
+            if ("TARGET".equals(kind)) {
+                targetCount++;
+                if (targetCount >= 2) {
+                    return true;
+                }
+                if (node.get("config") instanceof Map<?, ?> cfg &&
+                    (cfg.containsKey("targetSchema") || cfg.containsKey("targetTable") ||
+                     cfg.containsKey("branchKey") || cfg.containsKey("branch") || cfg.containsKey("targetName"))) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    @SuppressWarnings("unchecked")
+    static boolean isOrchestrationPipeline(Object raw) {
+        if (!(raw instanceof Map<?, ?> map)) {
+            return false;
+        }
+        for (Object key : map.keySet()) {
+            if (!(key instanceof String)) {
+                return false;
+            }
+        }
+        return isOrchestrationPipeline((Map<String, Object>) map);
+    }
+
+    static void validateOrchestrationSourceCoverage(Map<String, Object> rawPipeline, int inputCount) {
+        compileOrchestration(rawPipeline);
+        Object rawNodes = rawPipeline.get("nodes");
+        if (!(rawNodes instanceof List<?> nodes)) {
+            return;
+        }
+        for (Object item : nodes) {
+            if (!(item instanceof Map<?, ?> node)) {
+                continue;
+            }
+            if ("SOURCE".equals(node.get("kind")) && node.get("config") instanceof Map<?, ?> config) {
+                if (config.containsKey("sourceRef")) {
+                    continue;
+                }
+                String id = node.get("id") instanceof String s ? s : "source";
+                int index = integer(config.get("inputIndex"), 0, 199, id + ".inputIndex");
+                if (index >= inputCount) {
+                    throw error("INPUT_UNKNOWN", id);
+                }
+            }
+        }
+    }
+
     static void validateSettings(Map<String, Object> settings) {
         if (!settings.containsKey("pipeline")) return;
         if (settings.keySet().stream().anyMatch(LEGACY_KEYS::contains)) throw error("MIXED_CONFIGURATION", "pipeline");
-        read(settings.get("pipeline"));
+        Object rawPipeline = settings.get("pipeline");
+        if (isOrchestrationPipeline(rawPipeline)) {
+            @SuppressWarnings("unchecked")
+            Map<String, Object> orchestrationPipeline = (Map<String, Object>) rawPipeline;
+            compileOrchestration(orchestrationPipeline);
+            return;
+        }
+        read(rawPipeline);
     }
 
     static Plan read(Object raw) {
@@ -213,8 +294,9 @@ public final class ModelTransformPipeline {
         int expressionNodes = 0;
         for (Node node : ordered) {
             validateArity(node);
-            List<Field> result = infer(node, fields);
-            if (result.isEmpty() || result.size() > MAX_FIELDS ||
+            List<Field> result = infer(node, fields, nodes);
+            boolean allowEmptyFields = node.kind() == Kind.QUERY;
+            if ((!allowEmptyFields && result.isEmpty()) || result.size() > MAX_FIELDS ||
                 result.stream().map(Field::name).distinct().count() != result.size()) throw error("OUTPUT_FIELDS", node.id());
             fields.put(node.id(), List.copyOf(result));
             if (node.kind() == Kind.MAP) {
@@ -288,7 +370,7 @@ public final class ModelTransformPipeline {
         if (!valid) throw error("INPUT_ARITY", node.id());
     }
 
-    private static List<Field> infer(Node node, Map<String, List<Field>> available) {
+    private static List<Field> infer(Node node, Map<String, List<Field>> available, Map<String, Node> nodes) {
         String path = node.id();
         Map<String, Object> config = node.config();
         List<Field> input = node.inputs().isEmpty() ? List.of() : available.get(node.inputs().getFirst());
@@ -460,10 +542,7 @@ public final class ModelTransformPipeline {
                 yield input;
             }
             case SPLIT -> split(config, input, known, path, false);
-            case TARGET -> {
-                object(config, Set.of("fields"), path);
-                yield names(config.get("fields"), 1, path).stream().map(n -> new Field(n, requireField(known, n, path))).toList();
-            }
+            case TARGET -> inferOrchestrationTarget(node, input, nodes);
             case QUERY -> inferQuery(node, input);
             case SCRIPT, BULK_LOAD -> throw error("NON_SQL_STAGE_REQUIRES_ORCHESTRATION", path);
         };
@@ -756,7 +835,7 @@ public final class ModelTransformPipeline {
                 }
                 case SPLIT -> split(node.config(), input, fieldMap(input), node.id(), true);
                 case TARGET -> inferOrchestrationTarget(node, input, nodes);
-                default -> infer(node, fields);
+                default -> infer(node, fields, nodes);
             };
             boolean allowEmptyFields = node.kind() == Kind.QUERY || node.kind() == Kind.SCRIPT || node.kind() == Kind.BULK_LOAD;
             if ((!allowEmptyFields && result.isEmpty()) || result.size() > MAX_FIELDS ||
@@ -1000,7 +1079,11 @@ public final class ModelTransformPipeline {
         }
         validatedReadOnlyQuerySql(config.get("sql"), path);
         if (config.containsKey("fields")) {
-            return parseDeclaredFields(config.get("fields"), path + ".fields");
+            Object rawFields = config.get("fields");
+            if (rawFields instanceof List<?> list && list.isEmpty()) {
+                return input;
+            }
+            return parseDeclaredFields(rawFields, path + ".fields");
         }
         return input;
     }

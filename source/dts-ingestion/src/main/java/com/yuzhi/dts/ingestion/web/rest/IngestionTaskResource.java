@@ -447,7 +447,7 @@ public class IngestionTaskResource {
                 }
                 taskDTO.setSyncMode(syncMode);
                 taskDTO.setSyncSchedule(resolveSyncSchedule(request.sync()));
-                taskDTO.setSyncConfig(toJsonNode(buildSyncConfig(request.sync())));
+                taskDTO.setSyncConfig(toJsonNode(buildSyncConfig(request.sync(), true)));
                 taskDTO.setAirflowEnabled(airflowRequest == null ? null : airflowRequest.enabled());
                 taskDTO.setAirflowDagId(airflowRequest == null ? null : normalize(airflowRequest.dagId()));
                 List<Map<String, String>> apiTableMapping = ApiSourceConfigNormalizer.deriveOdsMappings(
@@ -545,7 +545,7 @@ public class IngestionTaskResource {
                 taskDTO.setSyncMode(syncMode);
                 taskDTO.setSyncSchedule(resolveSyncSchedule(request.sync()));
                 taskDTO.setSyncPrefix(syncPrefix);
-                taskDTO.setSyncConfig(toJsonNode(buildSyncConfig(request.sync())));
+                taskDTO.setSyncConfig(toJsonNode(buildSyncConfig(request.sync(), isApiSource || isKafkaSource)));
                 taskDTO.setAddaxConfig(toJsonNode(request.jobConfig()));
                 taskDTO.setAirflowEnabled(airflowRequest == null ? null : airflowRequest.enabled());
                 taskDTO.setAirflowDagId(airflowRequest == null ? null : normalize(airflowRequest.dagId()));
@@ -672,7 +672,7 @@ public class IngestionTaskResource {
             taskDTO.setSyncMode(syncMode);
             taskDTO.setSyncSchedule(resolveSyncSchedule(request.sync()));
             taskDTO.setSyncPrefix(syncPrefix);
-            taskDTO.setSyncConfig(toJsonNode(buildSyncConfig(request.sync())));
+            taskDTO.setSyncConfig(toJsonNode(buildSyncConfig(request.sync(), isApiSource || isKafkaSource)));
             taskDTO.setAddaxConfig(toJsonNode(request.jobConfig()));
             taskDTO.setAirflowEnabled(airflowRequest == null ? null : airflowRequest.enabled());
             taskDTO.setAirflowDagId(airflowRequest == null ? null : normalize(airflowRequest.dagId()));
@@ -1768,6 +1768,10 @@ public class IngestionTaskResource {
     }
 
     private Map<String, Object> buildSyncConfig(SyncSpec sync) {
+        return buildSyncConfig(sync, false);
+    }
+
+    private Map<String, Object> buildSyncConfig(SyncSpec sync, boolean allowImplicitIncrementalCursor) {
         if (sync == null) {
             return null;
         }
@@ -1790,7 +1794,7 @@ public class IngestionTaskResource {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "源字段时区无效", invalidZone);
                 }
             }
-            if (!StringUtils.hasText(incrementalColumn)) {
+            if (!allowImplicitIncrementalCursor && !StringUtils.hasText(incrementalColumn)) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "增量同步缺少增量列配置");
             }
             if (StringUtils.hasText(incrementalColumn)) {
@@ -2612,9 +2616,10 @@ public class IngestionTaskResource {
         }
         String connectorType = resolveConnectorType(isFileSourceUpdate, taskDTO.getSourceType());
         boolean isApiSourceUpdate = ApiConnectorTypes.CONNECTOR_TYPE.equals(connectorType);
+        boolean isKafkaSourceUpdate = com.yuzhi.dts.ingestion.service.etl.mq.KafkaSourceConnector.CONNECTOR_TYPE.equals(connectorType);
         validateSyncModeCapability(connectorType, syncMode);
         Map<String, Object> syncConfig = safeMap(jsonNodeToMap(taskDTO.getSyncConfig()));
-        if ("incremental".equalsIgnoreCase(syncMode) && !isApiSourceUpdate) {
+        if ("incremental".equalsIgnoreCase(syncMode) && !isApiSourceUpdate && !isKafkaSourceUpdate) {
             if (!StringUtils.hasText(normalize(syncConfig.get("incrementalColumn")))) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "增量同步缺少增量列配置");
             }
@@ -2653,7 +2658,7 @@ public class IngestionTaskResource {
         taskDTO.setSourceConfig(
             sourceOverrides.isEmpty()
                 ? null
-                : (isApiSourceUpdate
+                : ((isApiSourceUpdate || isKafkaSourceUpdate)
                     ? IngestionSensitiveConfigSupport.stripRawSecrets(toJsonNode(sourceOverrides))
                     : toJsonNode(sourceOverrides))
         );
@@ -2674,7 +2679,7 @@ public class IngestionTaskResource {
         }
         com.yuzhi.dts.ingestion.service.etl.IngestionSourceResolver.ResolvedSource resolvedSource = null;
         if ((!StringUtils.hasText(taskDTO.getSourceType()) || rebuildMapping)
-                && !isFileSourceUpdate && !isApiSourceUpdate && taskDTO.getSourceDataSourceId() != null) {
+                && !isFileSourceUpdate && !isApiSourceUpdate && !isKafkaSourceUpdate && taskDTO.getSourceDataSourceId() != null) {
             resolvedSource = sourceResolver.resolve(taskDTO.getSourceDataSourceId(), List.of());
         }
         if (!StringUtils.hasText(taskDTO.getSourceType())) {
@@ -2700,6 +2705,8 @@ public class IngestionTaskResource {
         }
         if (isApiSourceUpdate) {
             taskDTO.setSourceType(ApiConnectorTypes.DEFAULT_READER_TYPE);
+        } else if (isKafkaSourceUpdate) {
+            taskDTO.setSourceType(com.yuzhi.dts.ingestion.service.etl.mq.KafkaSourceConnector.CONNECTOR_TYPE);
         }
         if (StringUtils.hasText(taskDTO.getDestinationType())) {
             taskDTO.setDestinationType(normalizeAddaxPlugin(taskDTO.getDestinationType(), false));
@@ -2727,6 +2734,21 @@ public class IngestionTaskResource {
             }
             if (!apiDestinationConfig.isEmpty()) {
                 taskDTO.setDestinationConfig(toJsonNode(apiDestinationConfig));
+            }
+        } else if (isKafkaSourceUpdate) {
+            String kafkaTopic = normalize(sourceOverrides.get("topic"));
+            if (!StringUtils.hasText(kafkaTopic)) {
+                kafkaTopic = normalize(sourceOverrides.get("topicName"));
+            }
+            String kafkaTarget = normalize(sourceOverrides.get("targetTable"));
+            if (!StringUtils.hasText(kafkaTarget)) {
+                List<String> destTables = extractTables(writerConfigForUpdate);
+                if (!destTables.isEmpty()) {
+                    kafkaTarget = normalize(destTables.get(0));
+                }
+            }
+            if (StringUtils.hasText(kafkaTopic) && StringUtils.hasText(kafkaTarget)) {
+                taskDTO.setTableMapping(toJsonNode(List.of(Map.of("source", kafkaTopic, "target", kafkaTarget))));
             }
         } else if (rebuildMapping) {
             com.yuzhi.dts.ingestion.service.etl.IngestionSourceResolver.ResolvedSource resolved =

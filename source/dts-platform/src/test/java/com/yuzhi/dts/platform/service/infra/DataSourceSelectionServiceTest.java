@@ -133,7 +133,7 @@ class DataSourceSelectionServiceTest {
     }
 
     @Test
-    void ingestionSourceIncludesManagedJdbcAndApiButExcludesUnsupportedTypesAndSecrets() throws Exception {
+    void ingestionSourceIncludesManagedJdbcApiAndKafkaButExcludesUnsupportedTypesAndSecrets() throws Exception {
         InfraDataSource jdbc = source(
             UUID.randomUUID(),
             "CRM database",
@@ -142,9 +142,14 @@ class DataSourceSelectionServiceTest {
         );
         InfraDataSource api = source(UUID.randomUUID(), "CRM API", "API", null);
         InfraDataSource kafka = source(UUID.randomUUID(), "event bus", "KAFKA", null);
-        when(dataSourceRepository.findByStatusIgnoreCase("ACTIVE")).thenReturn(List.of(jdbc, api, kafka));
+        InfraDataSource minio = source(UUID.randomUUID(), "object store", "MINIO", null);
+        when(dataSourceRepository.findByStatusIgnoreCase("ACTIVE")).thenReturn(List.of(jdbc, api, kafka, minio));
         when(connectorRepository.findByStatusIgnoreCaseOrderByDisplayOrderAscConnectorKeyAsc("ACTIVE"))
-            .thenReturn(List.of(connector("mysql", "MySQL", "DATABASE"), connector("api", "HTTP API", "API")));
+            .thenReturn(List.of(
+                connector("mysql", "MySQL", "DATABASE"),
+                connector("api", "HTTP API", "API"),
+                connector("kafka", "Kafka", "STREAM")
+            ));
 
         DataSourceSelectionService.DataSourceSelectionResponse response = new DataSourceSelectionService(
             dataSourceRepository,
@@ -155,8 +160,8 @@ class DataSourceSelectionServiceTest {
         assertThat(response.capability()).isEqualTo("INGESTION_SOURCE");
         assertThat(response.items())
             .extracting(DataSourceSelectionService.DataSourceSelectionItem::id)
-            .containsExactlyInAnyOrder(jdbc.getId(), api.getId())
-            .doesNotContain(kafka.getId());
+            .containsExactlyInAnyOrder(jdbc.getId(), api.getId(), kafka.getId())
+            .doesNotContain(minio.getId());
         DataSourceSelectionService.DataSourceSelectionItem apiItem = response.items()
             .stream()
             .filter(item -> api.getId().equals(item.id()))
@@ -164,12 +169,78 @@ class DataSourceSelectionServiceTest {
             .orElseThrow();
         assertThat(apiItem.connectorName()).isEqualTo("HTTP API");
         assertThat(apiItem.capabilities()).containsExactly("INGESTION_SOURCE");
+        DataSourceSelectionService.DataSourceSelectionItem kafkaItem = response.items()
+            .stream()
+            .filter(item -> kafka.getId().equals(item.id()))
+            .findFirst()
+            .orElseThrow();
+        assertThat(kafkaItem.connectorName()).isEqualTo("Kafka");
+        assertThat(kafkaItem.capabilities()).containsExactly("INGESTION_SOURCE");
         verifyNoInteractions(defaultDestinationSyncService);
 
         String serialized = new ObjectMapper().writeValueAsString(response);
         assertThat(serialized)
             .doesNotContain("jdbcUrl", "username", "props", "secureProps", "db.internal", "biadmin")
             .contains("connectorKey", "connectorName", "capabilities");
+    }
+
+    @Test
+    void xinchuangJdbcTypesAndKafkaAndUnderscoreApiConnectorsAreSelectableWithExpectedCapabilities() {
+        InfraDataSource openGauss = source(UUID.randomUUID(), "openGauss 主库", "opengauss", "jdbc:opengauss://og:5432/app");
+        InfraDataSource kingbase8 = source(UUID.randomUUID(), "人大金仓 V8", "kingbase8", "jdbc:kingbase8://kb:54321/app");
+        kingbase8.setConnectorKey("kingbase");
+        InfraDataSource dm8 = source(UUID.randomUUID(), "达梦 DM8", "dm8", "jdbc:dm://dm:5236/app");
+        dm8.setConnectorKey("dm");
+        InfraDataSource mssql = source(UUID.randomUUID(), "SQLServer 业务库", "mssql", "jdbc:sqlserver://ms:1433;databaseName=app");
+        mssql.setConnectorKey("sqlserver");
+        InfraDataSource kafkaStream = source(UUID.randomUUID(), "Kafka 事件流", "kafka_stream", null);
+        kafkaStream.setConnectorKey("kafka");
+        InfraDataSource yonbip = source(UUID.randomUUID(), "用友 ERP", "httpreader", null);
+        yonbip.setConnectorKey("erp_yonbip_opm");
+
+        when(dataSourceRepository.findByStatusIgnoreCase("ACTIVE"))
+            .thenReturn(List.of(openGauss, kingbase8, dm8, mssql, kafkaStream, yonbip));
+        when(connectorRepository.findByStatusIgnoreCaseOrderByDisplayOrderAscConnectorKeyAsc("ACTIVE"))
+            .thenReturn(List.of(
+                connector("opengauss", "openGauss", "DATABASE"),
+                connector("kingbase", "人大金仓", "DATABASE"),
+                connector("dm", "DM8 达梦", "DATABASE"),
+                connector("sqlserver", "SQL Server", "DATABASE"),
+                connector("kafka", "Kafka", "STREAM"),
+                connector("erp_yonbip_opm", "用友 ERP (YonBIP OPM)", "API")
+            ));
+
+        DataSourceSelectionService selectionService = new DataSourceSelectionService(
+            dataSourceRepository,
+            connectorRepository,
+            defaultDestinationSyncService
+        );
+        DataSourceSelectionService.DataSourceSelectionResponse ingestionResp = selectionService.listSelections("INGESTION_SOURCE", null);
+
+        assertThat(ingestionResp.items())
+            .extracting(DataSourceSelectionService.DataSourceSelectionItem::id)
+            .containsExactlyInAnyOrder(
+                openGauss.getId(),
+                kingbase8.getId(),
+                dm8.getId(),
+                mssql.getId(),
+                kafkaStream.getId(),
+                yonbip.getId()
+            );
+
+        DataSourceSelectionService.DataSourceSelectionItem yonbipItem = ingestionResp.items()
+            .stream()
+            .filter(item -> yonbip.getId().equals(item.id()))
+            .findFirst()
+            .orElseThrow();
+        assertThat(yonbipItem.connectorKey()).isEqualTo("erp_yonbip_opm");
+        assertThat(yonbipItem.connectorName()).isEqualTo("用友 ERP (YonBIP OPM)");
+
+        DataSourceSelectionService.DataSourceSelectionResponse lakeResp = selectionService.listSelections("MODELING_LAKEHOUSE", null);
+        assertThat(lakeResp.items())
+            .extracting(DataSourceSelectionService.DataSourceSelectionItem::id)
+            .containsExactlyInAnyOrder(openGauss.getId(), kingbase8.getId(), dm8.getId(), mssql.getId())
+            .doesNotContain(kafkaStream.getId(), yonbip.getId());
     }
 
     @Test
@@ -219,6 +290,7 @@ class DataSourceSelectionServiceTest {
             .header("alg", "none")
             .claim("sub", "dept-owner")
             .claim("dept_code", department)
+            .claim("roles", List.of(AuthoritiesConstants.DEPT_DATA_OWNER))
             .build();
         SecurityContextHolder.getContext().setAuthentication(
             new JwtAuthenticationToken(

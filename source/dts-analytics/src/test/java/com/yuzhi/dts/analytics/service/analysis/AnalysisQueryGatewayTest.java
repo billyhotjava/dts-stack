@@ -11,9 +11,11 @@ import static org.mockito.Mockito.when;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.analytics.domain.AnalyticsUser;
 import com.yuzhi.dts.analytics.service.DatasetQueryService;
+import com.yuzhi.dts.analytics.service.PlatformPermissionClient;
 import com.yuzhi.dts.analytics.service.QueryCacheService;
 import com.yuzhi.dts.analytics.service.QueryExecutionFacade;
 import com.yuzhi.dts.analytics.service.audit.AnalyticsAuditForwarderService;
+import static org.mockito.Mockito.times;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
@@ -198,6 +200,60 @@ class AnalysisQueryGatewayTest {
         assertThat(AnalysisQueryGateway.isQueryRejected(new java.sql.SQLException("too many connections", "53300"))).isFalse();
         assertThat(AnalysisQueryGateway.isQueryRejected(new java.sql.SQLException("Table default.x doesn't exist"))).isTrue();
         assertThat(AnalysisQueryGateway.isQueryRejected(new java.sql.SQLException("I/O error"))).isFalse();
+    }
+
+    @Test
+    void checksLiveSourcePolicyBeforeCacheAndMixesLivePolicyDigestIntoCacheKey() throws Exception {
+        QueryExecutionFacade executionFacade = mock(QueryExecutionFacade.class);
+        QueryCacheService realCache = new QueryCacheService(new ObjectMapper());
+        AnalysisQueryGateway gateway = legacyGateway(executionFacade, realCache);
+
+        PlatformPermissionClient.SourcePolicy phonePolicy = new PlatformPermissionClient.SourcePolicy(
+            true, true, List.of("dept = 'D1'"), List.of("phone"), Map.of("phone", "PHONE_MASK"), false, "platform", "READY"
+        );
+        PlatformPermissionClient.SourcePolicy nullifyPolicy = new PlatformPermissionClient.SourcePolicy(
+            true, true, List.of("dept = 'D1'"), List.of("phone"), Map.of("phone", "NULLIFY"), false, "platform", "READY"
+        );
+
+        when(executionFacade.isPlatformSourceEnabled()).thenReturn(true);
+        when(executionFacade.resolveLiveSourcePolicy(any()))
+            .thenReturn(phonePolicy)
+            .thenReturn(phonePolicy)
+            .thenReturn(nullifyPolicy)
+            .thenThrow(new AnalysisForbiddenException("Access revoked"));
+        when(executionFacade.executeWithCompliance(any()))
+            .thenReturn(new DatasetQueryService.DatasetResult(
+                List.of(List.of("138****5678")), List.of(Map.of("name", "phone")), List.of(), "UTC"
+            ))
+            .thenReturn(new DatasetQueryService.DatasetResult(
+                List.of(java.util.Collections.singletonList((Object) null)), List.of(Map.of("name", "phone")), List.of(), "UTC"
+            ));
+
+        AnalyticsUser actor = actor();
+        AnalysisRequestContext ctx = new AnalysisRequestContext("D1", "INTERNAL", "ROLE_ANALYST", null, "/api/card/1/query", null);
+        QueryExecutionFacade.PreparedQuery query = prepared("SELECT phone FROM customers");
+
+        // 1st call: cache miss, executes query
+        AnalysisQueryGateway.GatewayExecution first = gateway.executePrepared(actor, query, ctx, "legacy-card:1", 10, false);
+        assertThat(first.result().cacheHit()).isFalse();
+        assertThat(first.result().rows().get(0)).containsExactly("138****5678");
+
+        // 2nd call with identical live policy: cache hit
+        AnalysisQueryGateway.GatewayExecution second = gateway.executePrepared(actor, query, ctx, "legacy-card:1", 10, false);
+        assertThat(second.result().cacheHit()).isTrue();
+        assertThat(second.result().rows().get(0)).containsExactly("138****5678");
+
+        // 3rd call after masking policy tightened: cache key digest changes -> cache miss -> re-executes!
+        AnalysisQueryGateway.GatewayExecution third = gateway.executePrepared(actor, query, ctx, "legacy-card:1", 10, false);
+        assertThat(third.result().cacheHit()).isFalse();
+        assertThat(third.result().rows().get(0)).containsExactly((Object) null);
+
+        // 4th call after access revoked: fails immediately BEFORE returning cached result!
+        assertThatThrownBy(() -> gateway.executePrepared(actor, query, ctx, "legacy-card:1", 10, false))
+            .isInstanceOf(AnalysisForbiddenException.class)
+            .hasMessageContaining("Access revoked");
+
+        verify(executionFacade, times(2)).executeWithCompliance(any());
     }
 
     private AnalysisQueryGateway legacyGateway(QueryExecutionFacade executionFacade, QueryCacheService cacheService) {

@@ -38,6 +38,7 @@ import com.yuzhi.dts.ingestion.service.etl.ManagedOdsTableWriter;
 import com.yuzhi.dts.ingestion.service.etl.TargetTableProvisioner;
 import com.yuzhi.dts.ingestion.service.etl.api.ApiIngestionExecutor;
 import com.yuzhi.dts.ingestion.service.etl.connector.SourceConnectorRegistry;
+import com.yuzhi.dts.ingestion.service.etl.mq.KafkaIngestionService;
 import com.yuzhi.dts.ingestion.service.infra.PlatformInfraClient;
 import com.yuzhi.dts.ingestion.service.mapper.IngestionExecutionMapper;
 import com.yuzhi.dts.ingestion.service.mapper.IngestionTaskMapper;
@@ -66,6 +67,7 @@ class DirectStructuredFileExecutionTest {
     private AirflowAdapter airflowAdapter;
     private FileUploadService fileUploadService;
     private ManagedOdsTableWriter odsTableWriter;
+    private KafkaIngestionService kafkaIngestionService;
     private IngestionTaskService service;
 
     @BeforeEach
@@ -76,6 +78,7 @@ class DirectStructuredFileExecutionTest {
         airflowAdapter = mock(AirflowAdapter.class);
         fileUploadService = mock(FileUploadService.class);
         odsTableWriter = mock(ManagedOdsTableWriter.class);
+        kafkaIngestionService = mock(KafkaIngestionService.class);
 
         PlatformTransactionManager txManager = mock(PlatformTransactionManager.class);
         when(txManager.getTransaction(any())).thenReturn(new SimpleTransactionStatus());
@@ -120,6 +123,7 @@ class DirectStructuredFileExecutionTest {
             directExecutor
         );
         service.setOdsTableWriter(odsTableWriter);
+        service.setKafkaIngestionService(kafkaIngestionService);
 
         IngestionResourceAdmission admission = mock(IngestionResourceAdmission.class);
         when(admission.submit(any(), any())).thenReturn(true);
@@ -367,5 +371,231 @@ class DirectStructuredFileExecutionTest {
         assertThat(finished.getStatus()).isEqualTo("failed");
         assertThat(finished.getErrorMessage()).contains("解析 JSON 文件失败");
         assertThat(finished.getEndTime()).isNotNull();
+    }
+
+    @Test
+    void jsonFileTaskWithReplaceScopeWritesScopeColumnsAndDeletesOnlyMatchingScopeAndPeriod() throws Exception {
+        UUID targetDsId = UUID.randomUUID();
+        IngestionTask task = new IngestionTask();
+        task.setId(504L);
+        task.setName("json-scoped-task");
+        task.setStatus("active");
+        task.setSourceType("jsonfilereader");
+        task.setSyncMode("full_refresh");
+        task.setAirflowEnabled(false);
+
+        ObjectNode srcCfg = objectMapper.createObjectNode();
+        srcCfg.put("_fileId", "file-json-scope");
+        srcCfg.put("_fileType", "json");
+        srcCfg.put("_originalName", "sales_202604.json");
+        ObjectNode landing = srcCfg.putObject("_fileLanding");
+        landing.put("targetTable", "public.ods_sales_json");
+        landing.put("loadMode", "replace_scope");
+        landing.put("landingMode", "recreate_existing"); // replace_scope must never truncate whole table
+        landing.put("scopeCode", "dept-east");
+        landing.put("periodCode", "2026-04");
+        task.setSourceConfig(srcCfg);
+        task.setDestinationConfig(objectMapper.createObjectNode().put("targetDataSourceId", targetDsId.toString()));
+
+        when(taskRepository.findById(504L)).thenReturn(Optional.of(task));
+        when(taskRepository.findByIdForUpdate(504L)).thenReturn(Optional.of(task));
+        when(executionRepository.save(any())).thenAnswer(inv -> {
+            IngestionExecution ex = inv.getArgument(0);
+            if (ex.getId() == null) ex.setId(904L);
+            when(executionRepository.findById(904L)).thenReturn(Optional.of(ex));
+            when(executionRepository.findByIdForUpdate(904L)).thenReturn(Optional.of(ex));
+            return ex;
+        });
+        when(executionRepository.saveAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(executionRepository.existsLaterAttempt(504L, 904L)).thenReturn(false);
+
+        when(fileUploadService.parseAllRowsById("file-json-scope", null, null, null, null)).thenReturn(
+            new FileUploadService.ParsedFileRows(
+                "file-json-scope",
+                "sales_202604.json",
+                "json",
+                "hash-scope-1",
+                List.of(new ColumnInfo("order_id", "STRING", 100, "order_id")),
+                List.of(List.of("ORD-1")),
+                0,
+                null,
+                List.of(),
+                null
+            )
+        );
+        when(odsTableWriter.writeRows(eq(targetDsId), eq("public.ods_sales_json"), anyList(), anyList(), eq(false), anyMap(), anyList(), any()))
+            .thenReturn(1L);
+
+        TransactionSynchronizationManager.initSynchronization();
+        service.execute(504L);
+        List<TransactionSynchronization> syncs = List.copyOf(TransactionSynchronizationManager.getSynchronizations());
+        TransactionSynchronizationManager.clearSynchronization();
+        syncs.forEach(TransactionSynchronization::afterCommit);
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<ManagedOdsTableWriter.ColumnDef>> colsCaptor = ArgumentCaptor.forClass(List.class);
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<List<Object>>> rowsCaptor = ArgumentCaptor.forClass(List.class);
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Map<String, Object>> deleteCaptor = ArgumentCaptor.forClass(Map.class);
+        verify(odsTableWriter).writeRows(
+            eq(targetDsId),
+            eq("public.ods_sales_json"),
+            colsCaptor.capture(),
+            rowsCaptor.capture(),
+            eq(false),
+            deleteCaptor.capture(),
+            anyList(),
+            eq(ManagedOdsTableWriter.ConflictMode.NONE)
+        );
+        assertThat(colsCaptor.getValue())
+            .extracting(ManagedOdsTableWriter.ColumnDef::name)
+            .contains("_dts_scope_code", "_dts_period_code");
+        assertThat(rowsCaptor.getValue().get(0)).contains("dept-east", "2026-04");
+        assertThat(deleteCaptor.getValue())
+            .containsExactlyInAnyOrderEntriesOf(Map.of(
+                "_dts_task_id", "504",
+                "_dts_scope_code", "dept-east",
+                "_dts_period_code", "2026-04"
+            ));
+        IngestionExecution finished = executionRepository.findById(904L).orElseThrow();
+        assertThat(finished.getStatus()).isEqualTo("success");
+        assertThat(finished.getRowsWritten()).isEqualTo(1L);
+    }
+
+    @Test
+    void kafkaTaskStandardExecuteRunsMicroBatchAndPersistsSuccessMetrics() throws Exception {
+        UUID sourceDsId = UUID.randomUUID();
+        UUID targetDsId = UUID.randomUUID();
+        IngestionTask task = new IngestionTask();
+        task.setId(601L);
+        task.setName("kafka-orders-stream");
+        task.setStatus("active");
+        task.setSourceType("kafka");
+        task.setSourceDataSourceId(sourceDsId);
+        task.setSyncMode("KAFKA_STREAM");
+        task.setAirflowEnabled(false);
+
+        ObjectNode srcCfg = objectMapper.createObjectNode();
+        srcCfg.put("connectorType", "kafka");
+        srcCfg.put("bootstrapServers", "kafka:9092");
+        srcCfg.put("topic", "ods-orders");
+        srcCfg.put("consumerGroup", "cg-orders");
+        srcCfg.put("targetTable", "ods.mq_orders");
+        srcCfg.put("dataFormat", "JSON");
+        srcCfg.put("maxBatchSize", 100);
+        srcCfg.putArray("primaryKeyColumns").add("order_id");
+        task.setSourceConfig(srcCfg);
+        task.setDestinationConfig(objectMapper.createObjectNode().put("targetDataSourceId", targetDsId.toString()));
+
+        when(taskRepository.findById(601L)).thenReturn(Optional.of(task));
+        when(taskRepository.findByIdForUpdate(601L)).thenReturn(Optional.of(task));
+        when(executionRepository.save(any())).thenAnswer(inv -> {
+            IngestionExecution ex = inv.getArgument(0);
+            if (ex.getId() == null) ex.setId(961L);
+            when(executionRepository.findById(961L)).thenReturn(Optional.of(ex));
+            when(executionRepository.findByIdForUpdate(961L)).thenReturn(Optional.of(ex));
+            return ex;
+        });
+        when(executionRepository.saveAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(executionRepository.existsLaterAttempt(601L, 961L)).thenReturn(false);
+
+        when(kafkaIngestionService.pullBatch(any())).thenReturn(
+            new KafkaIngestionService.KafkaPullResult(
+                true,
+                601L,
+                "ods-orders",
+                "ods.mq_orders",
+                12L,
+                11L,
+                1,
+                Map.of(0, 12L),
+                45L,
+                null,
+                null
+            )
+        );
+
+        TransactionSynchronizationManager.initSynchronization();
+        service.execute(601L);
+        List<TransactionSynchronization> syncs = List.copyOf(TransactionSynchronizationManager.getSynchronizations());
+        TransactionSynchronizationManager.clearSynchronization();
+        syncs.forEach(TransactionSynchronization::afterCommit);
+
+        verifyNoInteractions(addaxJobService);
+        verifyNoInteractions(airflowAdapter);
+
+        ArgumentCaptor<KafkaIngestionService.KafkaPullRequest> reqCaptor =
+            ArgumentCaptor.forClass(KafkaIngestionService.KafkaPullRequest.class);
+        verify(kafkaIngestionService).pullBatch(reqCaptor.capture());
+        assertThat(reqCaptor.getValue().taskId()).isEqualTo(601L);
+        assertThat(reqCaptor.getValue().targetTable()).isEqualTo("ods.mq_orders");
+        assertThat(reqCaptor.getValue().targetDataSourceId()).isEqualTo(targetDsId);
+        assertThat(reqCaptor.getValue().maxBatchSize()).isEqualTo(100);
+        assertThat(reqCaptor.getValue().primaryKeyColumns()).containsExactly("order_id");
+        assertThat(reqCaptor.getValue().connection().sourceDataSourceId()).isEqualTo(sourceDsId);
+        assertThat(reqCaptor.getValue().connection().topic()).isEqualTo("ods-orders");
+
+        IngestionExecution finished = executionRepository.findById(961L).orElseThrow();
+        assertThat(finished.getStatus()).isEqualTo("success");
+        assertThat(finished.getRowsRead()).isEqualTo(12L);
+        assertThat(finished.getRowsWritten()).isEqualTo(11L);
+        assertThat(finished.getRowsFailed()).isEqualTo(1L);
+        assertThat(finished.getErrorMessage()).isNull();
+    }
+
+    @Test
+    void kafkaTaskStandardExecutePersistsFailedStatusWhenPullFails() throws Exception {
+        IngestionTask task = new IngestionTask();
+        task.setId(602L);
+        task.setName("kafka-broken-stream");
+        task.setStatus("active");
+        task.setSourceType("kafka");
+        task.setSourceDataSourceId(UUID.randomUUID());
+        task.setSyncMode("KAFKA_STREAM");
+        task.setAirflowEnabled(false);
+
+        ObjectNode srcCfg = objectMapper.createObjectNode();
+        srcCfg.put("topic", "missing-topic");
+        srcCfg.put("targetTable", "ods.mq_missing");
+        task.setSourceConfig(srcCfg);
+
+        when(taskRepository.findById(602L)).thenReturn(Optional.of(task));
+        when(taskRepository.findByIdForUpdate(602L)).thenReturn(Optional.of(task));
+        when(executionRepository.save(any())).thenAnswer(inv -> {
+            IngestionExecution ex = inv.getArgument(0);
+            if (ex.getId() == null) ex.setId(962L);
+            when(executionRepository.findById(962L)).thenReturn(Optional.of(ex));
+            when(executionRepository.findByIdForUpdate(962L)).thenReturn(Optional.of(ex));
+            return ex;
+        });
+        when(executionRepository.saveAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(executionRepository.existsLaterAttempt(602L, 962L)).thenReturn(false);
+
+        when(kafkaIngestionService.pullBatch(any())).thenReturn(
+            new KafkaIngestionService.KafkaPullResult(
+                false,
+                602L,
+                "missing-topic",
+                "ods.mq_missing",
+                0L,
+                0L,
+                0,
+                Map.of(),
+                30L,
+                "未找到 Kafka Topic 或无可用分区: missing-topic",
+                "KAFKA_TOPIC_NOT_FOUND"
+            )
+        );
+
+        TransactionSynchronizationManager.initSynchronization();
+        service.execute(602L);
+        List<TransactionSynchronization> syncs = List.copyOf(TransactionSynchronizationManager.getSynchronizations());
+        TransactionSynchronizationManager.clearSynchronization();
+        syncs.forEach(TransactionSynchronization::afterCommit);
+
+        IngestionExecution finished = executionRepository.findById(962L).orElseThrow();
+        assertThat(finished.getStatus()).isEqualTo("failed");
+        assertThat(finished.getErrorMessage()).contains("未找到 Kafka Topic");
     }
 }

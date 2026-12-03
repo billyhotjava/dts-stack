@@ -1,7 +1,6 @@
 package com.yuzhi.dts.platform.service.catalog;
 
 import static org.assertj.core.api.Assertions.assertThat;
-import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -40,8 +39,6 @@ import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
-import org.springframework.http.HttpStatus;
-import org.springframework.web.server.ResponseStatusException;
 
 @ExtendWith(MockitoExtension.class)
 class CatalogAssetPortalTagFilterTest {
@@ -243,19 +240,173 @@ class CatalogAssetPortalTagFilterTest {
     }
 
     @Test
-    void tagFilterRejectsAnUnboundedCandidateScanBeforeMaterializingRows() {
+    void tagFilterPaginatesCleanlyBeyondFiveThousandCandidatesWithout422() {
         UUID tagId = UUID.randomUUID();
-        when(assetRepository.count(any(Specification.class))).thenReturn(5_001L);
-        when(datasetRepository.count(any(Specification.class))).thenReturn(0L);
+        OpenMetadataAssetCache newestMatched = openMetadataAsset(
+            "svc.db.public.matched_newest",
+            "matched_newest",
+            Instant.parse("2026-07-26T02:00:00Z")
+        );
+        OpenMetadataAssetCache olderMatched = openMetadataAsset(
+            "svc.db.public.matched_older",
+            "matched_older",
+            Instant.parse("2026-07-25T02:00:00Z")
+        );
+        OpenMetadataAssetCache unmatched = openMetadataAsset(
+            "svc.db.public.unmatched",
+            "unmatched",
+            Instant.parse("2026-07-25T01:00:00Z")
+        );
+        CatalogAssetExtension newestExt = enabledExtension();
+        newestExt.setOmAsset(newestMatched);
+        CatalogAssetExtension olderExt = enabledExtension();
+        olderExt.setOmAsset(olderMatched);
+        CatalogAssetExtension unmatchedExt = enabledExtension();
+        unmatchedExt.setOmAsset(unmatched);
+        String newestKey = CatalogAssetKey.openMetadataDataset(newestMatched);
+        String olderKey = CatalogAssetKey.openMetadataDataset(olderMatched);
 
-        assertThatThrownBy(() -> service.listAssets(query(List.of(tagId), 0, 20), "D01"))
-            .isInstanceOfSatisfying(ResponseStatusException.class, exception ->
-                assertThat(exception.getStatusCode()).isEqualTo(HttpStatus.UNPROCESSABLE_ENTITY)
-            );
+        CatalogDataset legacyMatched = legacyDataset("legacy_matched");
+        legacyMatched.setLastModifiedDate(Instant.parse("2026-07-25T12:00:00Z"));
+        String legacyKey = CatalogAssetKey.dataset(legacyMatched);
+
+        when(assetRepository.count(any(Specification.class))).thenReturn(5_200L);
+        when(datasetRepository.count(any(Specification.class))).thenReturn(300L);
+        when(assetRepository.findAll(any(Specification.class), any(Pageable.class))).thenAnswer(inv -> {
+            Pageable p = inv.getArgument(1);
+            if (p.getPageNumber() == 0) {
+                return new PageImpl<>(List.of(newestMatched, unmatched), p, 5_200L);
+            }
+            if (p.getPageNumber() == 1) {
+                return new PageImpl<>(List.of(olderMatched), p, p.getOffset() + 1);
+            }
+            return new PageImpl<>(List.of(), p, p.getOffset());
+        });
+        when(datasetRepository.findAll(any(Specification.class), any(Pageable.class))).thenAnswer(inv -> {
+            Pageable p = inv.getArgument(1);
+            if (p.getPageNumber() == 0) {
+                return new PageImpl<>(List.of(legacyMatched), p, 1);
+            }
+            return new PageImpl<>(List.of(), p, 1);
+        });
+        when(extensionRepository.findByOmAssetIn(List.of(newestMatched, unmatched))).thenReturn(List.of(newestExt, unmatchedExt));
+        when(extensionRepository.findByOmAssetIn(List.of(olderMatched))).thenReturn(List.of(olderExt));
+        when(mappingRepository.findByNormalizedFqnIn(any())).thenReturn(List.of());
+        when(accessChecker.canRead(any(CatalogDataset.class))).thenReturn(true);
+        when(accessChecker.departmentAllowed(any(CatalogDataset.class), any())).thenReturn(true);
+        when(
+            assetTagService.findMatchingAssetKeysWithin(
+                org.mockito.ArgumentMatchers.eq("DATASET"),
+                any(),
+                org.mockito.ArgumentMatchers.eq(List.of(tagId))
+            )
+        ).thenAnswer(inv -> {
+            java.util.Collection<String> batchKeys = inv.getArgument(1);
+            Set<String> allowed = Set.of(newestKey, legacyKey, olderKey);
+            return batchKeys.stream().filter(allowed::contains).collect(java.util.stream.Collectors.toCollection(java.util.LinkedHashSet::new));
+        });
+        when(assetTagService.listAssetTags(any())).thenReturn(Map.of());
+
+        CatalogAssetPortalService.AssetPage page0 = service.listAssets(query(List.of(tagId), 0, 2), "D01");
+        CatalogAssetPortalService.AssetPage page1 = service.listAssets(query(List.of(tagId), 1, 2), "D01");
+
+        assertThat(page0.total()).isEqualTo(3);
+        assertThat(page0.content())
+            .extracting(CatalogAssetPortalService.AssetSummary::assetKey)
+            .containsExactly(newestKey, legacyKey);
+        assertThat(page1.total()).isEqualTo(3);
+        assertThat(page1.content())
+            .extracting(CatalogAssetPortalService.AssetSummary::assetKey)
+            .containsExactly(olderKey);
         verify(assetRepository, never()).findAll(any(Specification.class), any(Sort.class));
         verify(datasetRepository, never()).findAll(any(Specification.class), any(Sort.class));
-        verify(assetTagService, never())
-            .findMatchingAssetKeysWithin(any(), any(), any());
+    }
+
+    @Test
+    void operationalStatusFilterPaginatesBeyondFiveThousandCandidatesWithout422() {
+        OpenMetadataAssetCache eligible = openMetadataAsset(
+            "svc.db.public.large_eligible",
+            "large_eligible",
+            Instant.parse("2026-07-26T02:00:00Z")
+        );
+        OpenMetadataAssetCache blocked = openMetadataAsset(
+            "svc.db.public.large_blocked",
+            "large_blocked",
+            Instant.parse("2026-07-26T01:00:00Z")
+        );
+        CatalogAssetExtension eligibleExt = enabledExtension();
+        eligibleExt.setOmAsset(eligible);
+        CatalogAssetExtension blockedExt = enabledExtension();
+        blockedExt.setOmAsset(blocked);
+        String eligibleKey = CatalogAssetKey.openMetadataDataset(eligible);
+        String blockedKey = CatalogAssetKey.openMetadataDataset(blocked);
+        AssetRef eligibleRef = new AssetRef("DATASET", eligibleKey);
+        AssetRef blockedRef = new AssetRef("DATASET", blockedKey);
+
+        CatalogAssetStatusViewService statusViewService = org.mockito.Mockito.mock(CatalogAssetStatusViewService.class);
+        CatalogAssetPortalService statusAwareService = new CatalogAssetPortalService(
+            assetRepository,
+            columnRepository,
+            lineageRepository,
+            extensionRepository,
+            mappingRepository,
+            datasetRepository,
+            domainRepository,
+            tableSchemaRepository,
+            catalogColumnSchemaRepository,
+            accessChecker,
+            classificationService,
+            assetTagService,
+            assetRegistrationService,
+            statusViewService
+        );
+        when(assetRepository.count(any(Specification.class))).thenReturn(6_000L);
+        when(datasetRepository.count(any(Specification.class))).thenReturn(0L);
+        when(assetRepository.findAll(any(Specification.class), any(Pageable.class))).thenAnswer(inv -> {
+            Pageable p = inv.getArgument(1);
+            if (p.getPageNumber() == 0) {
+                return new PageImpl<>(List.of(eligible, blocked), p, 2);
+            }
+            return new PageImpl<>(List.of(), p, 2);
+        });
+        when(extensionRepository.findByOmAssetIn(List.of(eligible, blocked))).thenReturn(List.of(eligibleExt, blockedExt));
+        when(mappingRepository.findByNormalizedFqnIn(any())).thenReturn(List.of());
+        when(accessChecker.canRead(any(CatalogDataset.class))).thenReturn(true);
+        when(accessChecker.departmentAllowed(any(CatalogDataset.class), any())).thenReturn(true);
+        when(assetTagService.listAssetTags(List.of(eligibleRef))).thenReturn(Map.of());
+        when(statusViewService.read(List.of(eligibleRef, blockedRef))).thenReturn(
+            Map.of(
+                eligibleRef,
+                new AssetDeliveryStatus(
+                    null,
+                    "ELIGIBLE",
+                    List.of(),
+                    Instant.parse("2026-07-26T02:01:00Z"),
+                    List.of(),
+                    new ServingSync("SYNCED", 0, null, null, Instant.parse("2026-07-26T02:01:00Z")),
+                    "PASSED"
+                ),
+                blockedRef,
+                new AssetDeliveryStatus(
+                    null,
+                    "BLOCKED",
+                    List.of("QUALITY_GATE_FAILED"),
+                    Instant.parse("2026-07-26T01:01:00Z"),
+                    List.of(),
+                    new ServingSync("SYNC_FAILED", 1, "err", null, Instant.parse("2026-07-26T01:01:00Z")),
+                    "FAILED"
+                )
+            )
+        );
+
+        CatalogAssetPortalService.AssetPage page = statusAwareService.listAssets(
+            operationalQuery("ELIGIBLE", "SYNCED", "PASSED"),
+            "D01"
+        );
+
+        assertThat(page.total()).isEqualTo(1);
+        assertThat(page.content()).extracting(CatalogAssetPortalService.AssetSummary::assetKey).containsExactly(eligibleKey);
+        verify(assetRepository, never()).findAll(any(Specification.class), any(Sort.class));
     }
 
     @Test

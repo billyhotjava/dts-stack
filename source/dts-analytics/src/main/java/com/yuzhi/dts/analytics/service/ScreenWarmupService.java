@@ -13,6 +13,9 @@ import java.util.Map;
 import java.util.Set;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -24,16 +27,37 @@ public class ScreenWarmupService {
     private final DatasetQueryService datasetQueryService;
     private final QueryCacheService queryCacheService;
     private final QueryPermissionService queryPermissionService;
+    private final QueryExecutionFacade queryExecutionFacade;
+    private final boolean platformSourceEnabled;
 
     public ScreenWarmupService(
             ObjectMapper objectMapper,
             DatasetQueryService datasetQueryService,
             QueryCacheService queryCacheService,
             QueryPermissionService queryPermissionService) {
+        this(
+                objectMapper,
+                datasetQueryService,
+                queryCacheService,
+                queryPermissionService,
+                null,
+                false);
+    }
+
+    @Autowired
+    public ScreenWarmupService(
+            ObjectMapper objectMapper,
+            DatasetQueryService datasetQueryService,
+            QueryCacheService queryCacheService,
+            QueryPermissionService queryPermissionService,
+            @Nullable QueryExecutionFacade queryExecutionFacade,
+            @Value("${dts.analytics.screen-permission.platform-source-enabled:true}") boolean platformSourceEnabled) {
         this.objectMapper = objectMapper;
         this.datasetQueryService = datasetQueryService;
         this.queryCacheService = queryCacheService;
         this.queryPermissionService = queryPermissionService;
+        this.queryExecutionFacade = queryExecutionFacade;
+        this.platformSourceEnabled = platformSourceEnabled;
     }
 
     public WarmupSummary warmupForPublishedScreen(AnalyticsScreen screen, Long userId) {
@@ -148,12 +172,30 @@ public class ScreenWarmupService {
                 continue;
             }
 
+            if (platformSourceEnabled) {
+                skipped++;
+                item.put("status", "skipped");
+                item.put("reason", "raw warmup skipped under platform source policy enforcement");
+                items.add(item);
+                continue;
+            }
+
             try {
-                DatasetQueryService.DatasetResult result = datasetQueryService.runNative(
-                        databaseId,
-                        query,
-                        DatasetQueryService.DatasetConstraints.defaults(),
-                        List.of());
+                DatasetQueryService.DatasetResult result;
+                if (queryExecutionFacade != null) {
+                    QueryExecutionFacade.PreparedQuery prepared = queryExecutionFacade.prepare(
+                            queryRequest,
+                            null,
+                            null,
+                            DatasetQueryService.DatasetConstraints.defaults());
+                    result = queryExecutionFacade.executeWithCompliance(prepared);
+                } else {
+                    result = datasetQueryService.runNative(
+                            databaseId,
+                            query,
+                            DatasetQueryService.DatasetConstraints.defaults(),
+                            List.of());
+                }
                 queryCacheService.put(databaseId, queryRequest, userId, result);
                 warmed++;
                 item.put("status", "warmed");

@@ -22,6 +22,7 @@ import com.yuzhi.dts.platform.service.security.DatasetSecurityMetadataResolver;
 import com.yuzhi.dts.platform.service.security.DatasetSqlBuilder;
 import com.yuzhi.dts.platform.service.services.dto.ApiFieldDto;
 import com.yuzhi.dts.platform.service.sql.JdbcSqlExecutor;
+import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -36,6 +37,31 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import net.sf.jsqlparser.expression.BooleanValue;
+import net.sf.jsqlparser.expression.DoubleValue;
+import net.sf.jsqlparser.expression.Expression;
+import net.sf.jsqlparser.expression.Function;
+import net.sf.jsqlparser.expression.LongValue;
+import net.sf.jsqlparser.expression.NotExpression;
+import net.sf.jsqlparser.expression.NullValue;
+import net.sf.jsqlparser.expression.SignedExpression;
+import net.sf.jsqlparser.expression.StringValue;
+import net.sf.jsqlparser.expression.TrimFunction;
+import net.sf.jsqlparser.expression.operators.conditional.AndExpression;
+import net.sf.jsqlparser.expression.operators.conditional.OrExpression;
+import net.sf.jsqlparser.expression.operators.relational.EqualsTo;
+import net.sf.jsqlparser.expression.operators.relational.ExpressionList;
+import net.sf.jsqlparser.expression.operators.relational.GreaterThan;
+import net.sf.jsqlparser.expression.operators.relational.GreaterThanEquals;
+import net.sf.jsqlparser.expression.operators.relational.InExpression;
+import net.sf.jsqlparser.expression.operators.relational.IsBooleanExpression;
+import net.sf.jsqlparser.expression.operators.relational.IsNullExpression;
+import net.sf.jsqlparser.expression.operators.relational.MinorThan;
+import net.sf.jsqlparser.expression.operators.relational.MinorThanEquals;
+import net.sf.jsqlparser.expression.operators.relational.NotEqualsTo;
+import net.sf.jsqlparser.expression.operators.relational.ParenthesedExpressionList;
+import net.sf.jsqlparser.parser.CCJSqlParserUtil;
+import net.sf.jsqlparser.schema.Column;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
@@ -329,17 +355,16 @@ public class SvcApiQueryService {
             }
             dataLevelGuard = "(" + levelExpr + " IS NULL OR " + levelPredicate + ")";
         }
-        List<String> updateRowFilterPredicates = "UPDATE".equals(mode)
-            ? resolveEffectiveRowFilterPredicates(dataset, caller)
+        EffectiveRowFilters effectiveRowFilters = resolveEffectiveRowFilters(dataset, caller);
+        List<String> updateRowFilterClauses = "UPDATE".equals(mode)
+            ? effectiveRowFilters.toSqlClauses(true)
             : List.of();
         List<String> updateGuards = new ArrayList<>();
         if (dataLevelGuard != null) {
             updateGuards.add(dataLevelGuard);
         }
-        for (String rowFilterExpr : updateRowFilterPredicates) {
-            updateGuards.add("(" + rowFilterExpr + ")");
-        }
-        boolean guardedByLevelOnly = dataLevelGuard != null && updateRowFilterPredicates.isEmpty();
+        updateGuards.addAll(updateRowFilterClauses);
+        boolean guardedByLevelOnly = dataLevelGuard != null && updateRowFilterClauses.isEmpty();
 
         String tableRef = qualifyDatasetTable(dataset);
         List<PreparedWriteStatement> statements = new ArrayList<>(rows.size());
@@ -350,14 +375,23 @@ public class SvcApiQueryService {
             if (dataLevelCol != null && StringUtils.hasText(dataLevelCol.name())) {
                 for (Map.Entry<String, Object> e : row.entrySet()) {
                     if (e.getKey() != null && dataLevelCol.name().equalsIgnoreCase(e.getKey().trim()) && e.getValue() != null) {
-                        DataLevel targetLevel = DataLevel.normalize(String.valueOf(e.getValue()));
-                        if (targetLevel != null && targetLevel.rank() > caller.maxLevel().rank()) {
-                            throw DataApiQueryException.levelNotAllowed();
+                        String rawLevel = String.valueOf(e.getValue()).trim();
+                        if (!rawLevel.isEmpty()) {
+                            DataLevel targetLevel = DataLevel.normalize(rawLevel);
+                            if (targetLevel == null) {
+                                throw DataApiQueryException.badRequest("无法识别的数据密级值：" + rawLevel);
+                            }
+                            if (targetLevel.rank() > caller.maxLevel().rank()) {
+                                throw DataApiQueryException.levelNotAllowed();
+                            }
                         }
                     }
                 }
             }
             if ("INSERT".equals(mode)) {
+                if (!effectiveRowFilters.isEmpty() && !matchesEffectiveRowFilters(effectiveRowFilters, row)) {
+                    throw DataApiQueryException.writeNotAllowed("写入数据不符合行级过滤策略约束，禁止写入");
+                }
                 List<String> cols = new ArrayList<>();
                 List<Object> params = new ArrayList<>();
                 for (Map.Entry<String, Object> e : row.entrySet()) {
@@ -467,20 +501,18 @@ public class SvcApiQueryService {
                         affectedTotal += updated;
                     }
                 }
-                if (originalAutoCommit) {
-                    conn.commit();
-                }
+                conn.commit();
                 committed = true;
                 return affectedTotal;
             } catch (SQLException ex) {
-                if (originalAutoCommit && !committed) {
+                if (!committed) {
                     try {
                         conn.rollback();
                     } catch (SQLException ignored) {}
                 }
                 throw DataApiQueryException.notReady("目标数据源写入执行失败：" + ex.getMessage());
             } catch (RuntimeException ex) {
-                if (originalAutoCommit && !committed) {
+                if (!committed) {
                     try {
                         conn.rollback();
                     } catch (SQLException ignored) {}
@@ -721,9 +753,7 @@ public class SvcApiQueryService {
                 .resolveDeptPredicate(dataset, alias, effectiveDept, privilegedBypass)
                 .ifPresent(predicates::add);
         }
-        for (String rowFilterExpr : resolveEffectiveRowFilterPredicates(dataset, caller)) {
-            predicates.add("(" + rowFilterExpr + ")");
-        }
+        predicates.addAll(resolveEffectiveRowFilters(dataset, caller).toSqlClauses(false));
 
         // User filters
         for (Map.Entry<String, Object> entry : params.entrySet()) {
@@ -771,43 +801,452 @@ public class SvcApiQueryService {
         return sql.toString();
     }
 
-    private List<String> resolveEffectiveRowFilterPredicates(CatalogDataset dataset, @Nullable DataApiCaller caller) {
+    private EffectiveRowFilters resolveEffectiveRowFilters(CatalogDataset dataset, @Nullable DataApiCaller caller) {
         if (dataset == null) {
-            return List.of();
+            return EffectiveRowFilters.EMPTY;
         }
         Collection<String> userRoles = SecurityUtils.getCurrentUserAuthorities();
         boolean privilegedBypass = DatasetRowColumnPolicyEvaluator.isPrivilegedBypass(userRoles);
         if (privilegedBypass) {
-            return List.of();
+            return EffectiveRowFilters.EMPTY;
         }
         boolean internalServiceCall = isInternalServiceOrExternalCall(userRoles, caller);
-        Set<String> merged = new LinkedHashSet<>();
+        Set<String> globalPredicates = new LinkedHashSet<>();
+        Set<String> rolePredicates = new LinkedHashSet<>();
 
-        if (policyEvaluator != null) {
-            Collection<String> evalRoles = internalServiceCall ? expandInternalServiceRoles(userRoles) : userRoles;
-            for (String expr : policyEvaluator.resolveRowFilterPredicates(dataset, evalRoles, false)) {
-                if (StringUtils.hasText(expr)) {
-                    merged.add(expr);
-                }
-            }
-        }
-
-        if (internalServiceCall && rowFilterRuleRepository != null) {
+        if (rowFilterRuleRepository != null) {
             List<CatalogRowFilterRule> rules = rowFilterRuleRepository.findByDataset(dataset);
             if (rules != null) {
                 for (CatalogRowFilterRule rule : rules) {
-                    if (rule == null || !appliesToExternalConsumer(rule.getRoles())) {
+                    if (rule == null) {
                         continue;
                     }
                     String safe = DatasetRowColumnPolicyEvaluator.sanitizePredicate(rule.getExpression());
-                    if (safe != null) {
-                        merged.add(safe);
+                    if (safe == null) {
+                        continue;
+                    }
+                    if (!StringUtils.hasText(rule.getRoles())) {
+                        globalPredicates.add(safe);
+                    } else if (internalServiceCall) {
+                        if (appliesToExternalConsumer(rule.getRoles())) {
+                            rolePredicates.add(safe);
+                        }
+                    } else if (DatasetRowColumnPolicyEvaluator.rolesMatch(rule.getRoles(), userRoles)) {
+                        rolePredicates.add(safe);
                     }
                 }
             }
+        } else if (policyEvaluator != null) {
+            Collection<String> evalRoles = internalServiceCall ? expandInternalServiceRoles(userRoles) : userRoles;
+            for (String expr : policyEvaluator.resolveRowFilterPredicates(dataset, evalRoles, false)) {
+                if (StringUtils.hasText(expr)) {
+                    globalPredicates.add(expr);
+                }
+            }
         }
-        return List.copyOf(merged);
+        return new EffectiveRowFilters(List.copyOf(globalPredicates), List.copyOf(rolePredicates));
     }
+
+    private record EffectiveRowFilters(List<String> globalPredicates, List<String> rolePredicates) {
+        static final EffectiveRowFilters EMPTY = new EffectiveRowFilters(List.of(), List.of());
+
+        boolean isEmpty() {
+            return globalPredicates.isEmpty() && rolePredicates.isEmpty();
+        }
+
+        List<String> toSqlClauses(boolean stripAliasT) {
+            List<String> clauses = new ArrayList<>();
+            for (String expr : globalPredicates) {
+                String normalized = stripAliasT ? stripLeadingTableAlias(expr, "t") : expr;
+                if (StringUtils.hasText(normalized)) {
+                    clauses.add("(" + normalized + ")");
+                }
+            }
+            if (!rolePredicates.isEmpty()) {
+                List<String> normalizedRoles = new ArrayList<>(rolePredicates.size());
+                for (String expr : rolePredicates) {
+                    String normalized = stripAliasT ? stripLeadingTableAlias(expr, "t") : expr;
+                    if (StringUtils.hasText(normalized)) {
+                        normalizedRoles.add("(" + normalized + ")");
+                    }
+                }
+                if (normalizedRoles.size() == 1) {
+                    clauses.add(normalizedRoles.get(0));
+                } else if (normalizedRoles.size() > 1) {
+                    clauses.add("(" + String.join(" OR ", normalizedRoles) + ")");
+                }
+            }
+            return clauses;
+        }
+    }
+
+    static String stripLeadingTableAlias(String expr, String alias) {
+        if (!StringUtils.hasText(expr) || !StringUtils.hasText(alias)) {
+            return expr;
+        }
+        int aliasLen = alias.length();
+        int len = expr.length();
+        StringBuilder out = new StringBuilder(len);
+        boolean inSingleQuote = false;
+        int i = 0;
+        while (i < len) {
+            char c = expr.charAt(i);
+            if (inSingleQuote) {
+                out.append(c);
+                if (c == '\'') {
+                    if (i + 1 < len && expr.charAt(i + 1) == '\'') {
+                        out.append('\'');
+                        i += 2;
+                        continue;
+                    }
+                    inSingleQuote = false;
+                }
+                i++;
+                continue;
+            }
+            if (c == '\'') {
+                inSingleQuote = true;
+                out.append(c);
+                i++;
+                continue;
+            }
+            if (
+                i + aliasLen + 1 < len &&
+                expr.regionMatches(true, i, alias, 0, aliasLen) &&
+                expr.charAt(i + aliasLen) == '.'
+            ) {
+                boolean prevOk = i == 0 || isAliasBoundaryBefore(expr.charAt(i - 1));
+                char afterDot = expr.charAt(i + aliasLen + 1);
+                boolean nextOk = isIdentifierStartOrQuote(afterDot);
+                if (prevOk && nextOk) {
+                    i += aliasLen + 1;
+                    continue;
+                }
+            }
+            out.append(c);
+            i++;
+        }
+        return out.toString();
+    }
+
+    private static boolean isAliasBoundaryBefore(char c) {
+        return !Character.isLetterOrDigit(c) && c != '_' && c != '.' && c != '"' && c != '`' && c != ']';
+    }
+
+    private static boolean isIdentifierStartOrQuote(char c) {
+        return Character.isLetter(c) || c == '_' || c == '"' || c == '`' || c == '[';
+    }
+
+    private boolean matchesEffectiveRowFilters(EffectiveRowFilters filters, Map<String, Object> row) {
+        Map<String, Object> rowLookup = new LinkedHashMap<>();
+        for (Map.Entry<String, Object> entry : row.entrySet()) {
+            if (entry.getKey() != null) {
+                rowLookup.put(entry.getKey().trim().toLowerCase(Locale.ROOT), entry.getValue());
+            }
+        }
+        for (String globalExpr : filters.globalPredicates()) {
+            if (!evaluateRowFilterPredicate(globalExpr, rowLookup)) {
+                return false;
+            }
+        }
+        if (!filters.rolePredicates().isEmpty()) {
+            boolean anyRoleMatched = false;
+            for (String roleExpr : filters.rolePredicates()) {
+                if (evaluateRowFilterPredicate(roleExpr, rowLookup)) {
+                    anyRoleMatched = true;
+                    break;
+                }
+            }
+            if (!anyRoleMatched) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    private static boolean evaluateRowFilterPredicate(String expressionSql, Map<String, Object> rowLookup) {
+        if (!StringUtils.hasText(expressionSql)) {
+            return true;
+        }
+        try {
+            Expression parsed = CCJSqlParserUtil.parseCondExpression(expressionSql);
+            return evalCondition(parsed, rowLookup);
+        } catch (Exception ex) {
+            return false; // Fail closed when row filter cannot be proven satisfied for INSERT
+        }
+    }
+
+    private static boolean evalCondition(Expression expr, Map<String, Object> rowLookup) {
+        if (expr == null) {
+            throw new UnevaluablePredicateException();
+        }
+        if (expr instanceof ParenthesedExpressionList<?> pel && pel.size() == 1) {
+            return evalCondition(pel.get(0), rowLookup);
+        }
+        if (expr instanceof AndExpression and) {
+            return evalCondition(and.getLeftExpression(), rowLookup) && evalCondition(and.getRightExpression(), rowLookup);
+        }
+        if (expr instanceof OrExpression or) {
+            return evalCondition(or.getLeftExpression(), rowLookup) || evalCondition(or.getRightExpression(), rowLookup);
+        }
+        if (expr instanceof NotExpression not) {
+            return !evalCondition(not.getExpression(), rowLookup);
+        }
+        if (expr instanceof EqualsTo eq) {
+            return compareScalar(evalValue(eq.getLeftExpression(), rowLookup), evalValue(eq.getRightExpression(), rowLookup), CompOp.EQ);
+        }
+        if (expr instanceof NotEqualsTo neq) {
+            return compareScalar(evalValue(neq.getLeftExpression(), rowLookup), evalValue(neq.getRightExpression(), rowLookup), CompOp.NEQ);
+        }
+        if (expr instanceof GreaterThan gt) {
+            return compareScalar(evalValue(gt.getLeftExpression(), rowLookup), evalValue(gt.getRightExpression(), rowLookup), CompOp.GT);
+        }
+        if (expr instanceof GreaterThanEquals gte) {
+            return compareScalar(evalValue(gte.getLeftExpression(), rowLookup), evalValue(gte.getRightExpression(), rowLookup), CompOp.GTE);
+        }
+        if (expr instanceof MinorThan lt) {
+            return compareScalar(evalValue(lt.getLeftExpression(), rowLookup), evalValue(lt.getRightExpression(), rowLookup), CompOp.LT);
+        }
+        if (expr instanceof MinorThanEquals lte) {
+            return compareScalar(evalValue(lte.getLeftExpression(), rowLookup), evalValue(lte.getRightExpression(), rowLookup), CompOp.LTE);
+        }
+        if (expr instanceof InExpression in) {
+            Object left = evalValue(in.getLeftExpression(), rowLookup);
+            if (!(in.getRightExpression() instanceof ExpressionList<?> list)) {
+                throw new UnevaluablePredicateException();
+            }
+            if (left == null) {
+                return false;
+            }
+            boolean matched = false;
+            boolean sawNull = false;
+            for (Expression item : list) {
+                Object candidate = evalValue(item, rowLookup);
+                if (candidate == null) {
+                    sawNull = true;
+                } else if (compareScalar(left, candidate, CompOp.EQ)) {
+                    matched = true;
+                }
+            }
+            return in.isNot() ? (!matched && !sawNull) : matched;
+        }
+        if (expr instanceof IsNullExpression isNull) {
+            Object val = evalValue(isNull.getLeftExpression(), rowLookup);
+            return isNull.isNot() ? val != null : val == null;
+        }
+        if (expr instanceof IsBooleanExpression isBool) {
+            Object val = evalValue(isBool.getLeftExpression(), rowLookup);
+            Boolean boolVal = toBoolean(val);
+            if (boolVal == null) {
+                return false;
+            }
+            boolean expected = isBool.isNot() ? !isBool.isTrue() : isBool.isTrue();
+            return boolVal.booleanValue() == expected;
+        }
+        throw new UnevaluablePredicateException();
+    }
+
+    @Nullable
+    private static Object evalValue(Expression expr, Map<String, Object> rowLookup) {
+        if (expr == null) {
+            throw new UnevaluablePredicateException();
+        }
+        if (expr instanceof ParenthesedExpressionList<?> pel && pel.size() == 1) {
+            return evalValue(pel.get(0), rowLookup);
+        }
+        if (expr instanceof StringValue sv) {
+            return sv.getValue();
+        }
+        if (expr instanceof LongValue lv) {
+            return BigDecimal.valueOf(lv.getValue());
+        }
+        if (expr instanceof DoubleValue dv) {
+            return BigDecimal.valueOf(dv.getValue());
+        }
+        if (expr instanceof BooleanValue bv) {
+            return bv.getValue();
+        }
+        if (expr instanceof NullValue) {
+            return null;
+        }
+        if (expr instanceof SignedExpression se) {
+            Object inner = evalValue(se.getExpression(), rowLookup);
+            BigDecimal num = toBigDecimal(inner);
+            if (num == null) {
+                throw new UnevaluablePredicateException();
+            }
+            return se.getSign() == '-' ? num.negate() : num;
+        }
+        if (expr instanceof Column col) {
+            String rawName = col.getColumnName();
+            if (!StringUtils.hasText(rawName)) {
+                throw new UnevaluablePredicateException();
+            }
+            boolean quoted = isQuotedIdentifier(rawName);
+            String unquoted = stripIdentifierQuotes(rawName).toLowerCase(Locale.ROOT);
+            if (rowLookup.containsKey(unquoted)) {
+                return rowLookup.get(unquoted);
+            }
+            if (!quoted && col.getTable() == null) {
+                if ("true".equals(unquoted)) {
+                    return Boolean.TRUE;
+                }
+                if ("false".equals(unquoted)) {
+                    return Boolean.FALSE;
+                }
+            }
+            return null;
+        }
+        if (expr instanceof TrimFunction tf) {
+            if (tf.getFromExpression() != null) {
+                throw new UnevaluablePredicateException();
+            }
+            Object inner = evalValue(tf.getExpression(), rowLookup);
+            return inner == null ? null : String.valueOf(inner).trim();
+        }
+        if (expr instanceof Function fn) {
+            String name = fn.getName() != null ? fn.getName().trim().toUpperCase(Locale.ROOT) : "";
+            ExpressionList<?> params = fn.getParameters();
+            if (params == null || params.isEmpty()) {
+                throw new UnevaluablePredicateException();
+            }
+            return switch (name) {
+                case "UPPER" -> {
+                    if (params.size() != 1) throw new UnevaluablePredicateException();
+                    Object inner = evalValue(params.get(0), rowLookup);
+                    yield inner == null ? null : String.valueOf(inner).toUpperCase(Locale.ROOT);
+                }
+                case "LOWER" -> {
+                    if (params.size() != 1) throw new UnevaluablePredicateException();
+                    Object inner = evalValue(params.get(0), rowLookup);
+                    yield inner == null ? null : String.valueOf(inner).toLowerCase(Locale.ROOT);
+                }
+                case "TRIM" -> {
+                    if (params.size() != 1) throw new UnevaluablePredicateException();
+                    Object inner = evalValue(params.get(0), rowLookup);
+                    yield inner == null ? null : String.valueOf(inner).trim();
+                }
+                case "COALESCE" -> {
+                    Object found = null;
+                    for (Expression arg : params) {
+                        Object v = evalValue(arg, rowLookup);
+                        if (v != null) {
+                            found = v;
+                            break;
+                        }
+                    }
+                    yield found;
+                }
+                default -> throw new UnevaluablePredicateException();
+            };
+        }
+        throw new UnevaluablePredicateException();
+    }
+
+    private enum CompOp {
+        EQ,
+        NEQ,
+        GT,
+        GTE,
+        LT,
+        LTE
+    }
+
+    private static boolean compareScalar(@Nullable Object left, @Nullable Object right, CompOp op) {
+        if (left == null || right == null) {
+            return false;
+        }
+        int cmp;
+        if (left instanceof Number || right instanceof Number) {
+            BigDecimal leftNum = toBigDecimal(left);
+            BigDecimal rightNum = toBigDecimal(right);
+            if (leftNum != null && rightNum != null) {
+                cmp = leftNum.compareTo(rightNum);
+            } else {
+                cmp = String.valueOf(left).compareTo(String.valueOf(right));
+            }
+        } else if (left instanceof Boolean || right instanceof Boolean) {
+            Boolean lb = toBoolean(left);
+            Boolean rb = toBoolean(right);
+            if (lb == null || rb == null) {
+                cmp = String.valueOf(left).compareTo(String.valueOf(right));
+            } else {
+                cmp = Boolean.compare(lb, rb);
+            }
+        } else {
+            cmp = String.valueOf(left).compareTo(String.valueOf(right));
+        }
+        return switch (op) {
+            case EQ -> cmp == 0;
+            case NEQ -> cmp != 0;
+            case GT -> cmp > 0;
+            case GTE -> cmp >= 0;
+            case LT -> cmp < 0;
+            case LTE -> cmp <= 0;
+        };
+    }
+
+    @Nullable
+    private static BigDecimal toBigDecimal(@Nullable Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof BigDecimal bd) {
+            return bd;
+        }
+        if (value instanceof Number n) {
+            return new BigDecimal(n.toString());
+        }
+        if (value instanceof String s) {
+            String trimmed = s.trim();
+            if (trimmed.isEmpty()) {
+                return null;
+            }
+            try {
+                return new BigDecimal(trimmed);
+            } catch (NumberFormatException ignored) {
+                return null;
+            }
+        }
+        return null;
+    }
+
+    @Nullable
+    private static Boolean toBoolean(@Nullable Object value) {
+        if (value == null) {
+            return null;
+        }
+        if (value instanceof Boolean b) {
+            return b;
+        }
+        String s = String.valueOf(value).trim().toLowerCase(Locale.ROOT);
+        if ("true".equals(s) || "1".equals(s)) {
+            return Boolean.TRUE;
+        }
+        if ("false".equals(s) || "0".equals(s)) {
+            return Boolean.FALSE;
+        }
+        return null;
+    }
+
+    private static boolean isQuotedIdentifier(String raw) {
+        String s = raw.trim();
+        return s.length() >= 2 && (
+            (s.startsWith("\"") && s.endsWith("\"")) ||
+            (s.startsWith("`") && s.endsWith("`")) ||
+            (s.startsWith("[") && s.endsWith("]"))
+        );
+    }
+
+    private static String stripIdentifierQuotes(String raw) {
+        String s = raw.trim();
+        while (isQuotedIdentifier(s)) {
+            s = s.substring(1, s.length() - 1).trim();
+        }
+        return s;
+    }
+
+    private static final class UnevaluablePredicateException extends RuntimeException {}
 
     private static boolean isInternalServiceOrExternalCall(
         @Nullable Collection<String> userRoles,
@@ -949,9 +1388,22 @@ public class SvcApiQueryService {
         if (text.isEmpty() || text.length() > 128) {
             throw DataApiQueryException.badRequest("字段名不合法");
         }
+        if (text.contains("--") || text.contains("/*") || text.contains("*/")) {
+            throw DataApiQueryException.badRequest("字段名不合法");
+        }
         for (int i = 0; i < text.length(); i++) {
             char c = text.charAt(i);
-            if (c == ';' || c == '\'' || c == '"' || c == '`' || c == '\n' || c == '\r' || c == '\t') {
+            if (
+                Character.isWhitespace(c) ||
+                Character.isISOControl(c) ||
+                c == ';' ||
+                c == '\'' ||
+                c == '"' ||
+                c == '`' ||
+                c == '[' ||
+                c == ']' ||
+                c == '\0'
+            ) {
                 throw DataApiQueryException.badRequest("字段名不合法");
             }
         }

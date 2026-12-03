@@ -1,13 +1,20 @@
 package com.yuzhi.dts.analytics.web.rest;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yuzhi.dts.analytics.domain.AnalyticsDatabase;
 import com.yuzhi.dts.analytics.domain.AnalyticsField;
 import com.yuzhi.dts.analytics.domain.AnalyticsTable;
+import com.yuzhi.dts.analytics.domain.AnalyticsUser;
+import com.yuzhi.dts.analytics.repository.AnalyticsDatabaseRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsFieldRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsTableRepository;
 import com.yuzhi.dts.analytics.service.AnalyticsSessionService;
 import com.yuzhi.dts.analytics.service.ExternalDatabaseDataSourceRegistry;
+import com.yuzhi.dts.analytics.service.PlatformPermissionClient;
+import com.yuzhi.dts.analytics.service.ScreenComplianceService;
+import com.yuzhi.dts.analytics.service.SqlDialectHelper;
 import com.yuzhi.dts.analytics.web.support.MetabaseAuth;
+import com.yuzhi.dts.analytics.web.support.PlatformContext;
 import jakarta.servlet.http.HttpServletRequest;
 import java.io.IOException;
 import java.math.BigInteger;
@@ -23,11 +30,17 @@ import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.lang.Nullable;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -49,6 +62,10 @@ public class FieldResource {
     private final AnalyticsTableRepository tableRepository;
     private final ExternalDatabaseDataSourceRegistry dataSourceRegistry;
     private final ObjectMapper objectMapper;
+    private final PlatformPermissionClient platformPermissionClient;
+    private final AnalyticsDatabaseRepository databaseRepository;
+    private final ScreenComplianceService screenComplianceService;
+    private final boolean platformSourceEnabled;
 
     public FieldResource(
             AnalyticsSessionService sessionService,
@@ -56,11 +73,38 @@ public class FieldResource {
             AnalyticsTableRepository tableRepository,
             ExternalDatabaseDataSourceRegistry dataSourceRegistry,
             ObjectMapper objectMapper) {
+        this(
+                sessionService,
+                fieldRepository,
+                tableRepository,
+                dataSourceRegistry,
+                objectMapper,
+                null,
+                null,
+                null,
+                false);
+    }
+
+    @Autowired
+    public FieldResource(
+            AnalyticsSessionService sessionService,
+            AnalyticsFieldRepository fieldRepository,
+            AnalyticsTableRepository tableRepository,
+            ExternalDatabaseDataSourceRegistry dataSourceRegistry,
+            ObjectMapper objectMapper,
+            @Nullable PlatformPermissionClient platformPermissionClient,
+            @Nullable AnalyticsDatabaseRepository databaseRepository,
+            @Nullable ScreenComplianceService screenComplianceService,
+            @Value("${dts.analytics.screen-permission.platform-source-enabled:true}") boolean platformSourceEnabled) {
         this.sessionService = sessionService;
         this.fieldRepository = fieldRepository;
         this.tableRepository = tableRepository;
         this.dataSourceRegistry = dataSourceRegistry;
         this.objectMapper = objectMapper;
+        this.platformPermissionClient = platformPermissionClient;
+        this.databaseRepository = databaseRepository;
+        this.screenComplianceService = screenComplianceService;
+        this.platformSourceEnabled = platformSourceEnabled;
     }
 
     @GetMapping(path = "/{fieldId}", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -108,9 +152,9 @@ public class FieldResource {
 
     @GetMapping(path = "/{fieldId}/values", produces = MediaType.APPLICATION_JSON_VALUE)
     public ResponseEntity<?> values(@PathVariable("fieldId") long fieldId, HttpServletRequest request) {
-        Optional<ResponseEntity<String>> auth = MetabaseAuth.requireUser(sessionService, request);
-        if (auth.isPresent()) {
-            return auth.get();
+        Optional<AnalyticsUser> userOpt = MetabaseAuth.currentUser(sessionService, request);
+        if (userOpt.isEmpty()) {
+            return ResponseEntity.status(401).contentType(MediaType.TEXT_PLAIN).body("Unauthenticated");
         }
         AnalyticsField field = fieldRepository.findById(fieldId).orElse(null);
         if (field == null) {
@@ -121,30 +165,95 @@ public class FieldResource {
             return ResponseEntity.notFound().build();
         }
 
+        AnalyticsDatabase database = databaseRepository == null
+                ? null
+                : databaseRepository.findById(field.getDatabaseId()).orElse(null);
+        String engine = database == null ? null : database.getEngine();
+
+        List<String> rlsPredicates = List.of();
+        String maskingStrategy = null;
+        if (platformSourceEnabled) {
+            String username = resolveUsername(request, userOpt.get());
+            if (platformPermissionClient == null || username == null) {
+                return ResponseEntity.status(403)
+                        .body(Map.of("error", "Access denied by platform dataset policy"));
+            }
+            PlatformContext platformContext = PlatformContext.from(request);
+            UUID platformSourceId = database == null ? null : database.getPlatformDataSourceId();
+            PlatformPermissionClient.SourcePolicy policy = pullPolicyForTable(
+                    username,
+                    platformContext,
+                    platformSourceId,
+                    table.getSchemaName(),
+                    table.getName());
+            if (policy == null || !policy.authorized()) {
+                return ResponseEntity.status(403)
+                        .body(Map.of("error", "Access denied by platform dataset policy"));
+            }
+            if (!policy.bypassed() && policy.applyRls() && !policy.predicates().isEmpty()) {
+                List<String> safePredicates = new ArrayList<>();
+                for (String predicate : policy.predicates()) {
+                    if (predicate == null || predicate.isBlank()) {
+                        continue;
+                    }
+                    String safe = sanitizePredicate(predicate);
+                    if (safe == null) {
+                        return ResponseEntity.status(403)
+                                .body(Map.of("error", "Unsafe RLS predicate rejected"));
+                    }
+                    safePredicates.add(safe);
+                }
+                rlsPredicates = safePredicates;
+            }
+            maskingStrategy = ScreenComplianceService.resolvePlatformStrategy(
+                    policy, field.getName(), field.getDisplayName());
+            if ("NULL".equals(maskingStrategy)) {
+                return ResponseEntity.ok(Map.of("field_id", fieldId, "values", List.of(), "has_more_values", false));
+            }
+        }
+
         int limit = 1000;
-        List<Object> values = new ArrayList<>();
+        LinkedHashSet<Object> distinctValues = new LinkedHashSet<>();
         boolean hasMore = false;
 
         String column = quoteIdentifier(field.getName());
         String from = qualifyTable(table.getSchemaName(), table.getName());
-        String sql = "SELECT DISTINCT %s AS value FROM %s WHERE %s IS NOT NULL ORDER BY 1 LIMIT %d"
-                .formatted(column, from, column, limit + 1);
+        StringBuilder sqlBuilder = new StringBuilder();
+        sqlBuilder.append("SELECT DISTINCT ").append(column).append(" AS val FROM ").append(from)
+                .append(" WHERE ").append(column).append(" IS NOT NULL");
+        if (!rlsPredicates.isEmpty()) {
+            sqlBuilder.append(" AND (").append(String.join(") AND (", rlsPredicates)).append(")");
+        }
+        sqlBuilder.append(" ORDER BY 1");
+        String sql = SqlDialectHelper.applyLimit(sqlBuilder.toString(), engine, limit + 1, 0, true);
 
         try (Connection connection = dataSourceRegistry.get(field.getDatabaseId()).getConnection();
                 PreparedStatement statement = connection.prepareStatement(sql)) {
             try (ResultSet rs = statement.executeQuery()) {
                 while (rs.next()) {
-                    Object raw = rs.getObject(1);
-                    values.add(normalizeValue(raw));
-                    if (values.size() > limit) {
+                    Object normalized = normalizeValue(rs.getObject(1));
+                    Object effective = maskingStrategy == null
+                            ? normalized
+                            : (screenComplianceService != null
+                                    ? screenComplianceService.applyPlatformStrategy(normalized, maskingStrategy)
+                                    : ScreenComplianceService.maskPlatformValue(normalized, maskingStrategy));
+                    if (maskingStrategy != null && effective == null) {
+                        continue;
+                    }
+                    distinctValues.add(effective);
+                    if (distinctValues.size() > limit) {
                         hasMore = true;
-                        values = values.subList(0, limit);
                         break;
                     }
                 }
             }
         } catch (SQLException e) {
             return ResponseEntity.accepted().body(Map.of("error", "Error loading field values: " + e.getMessage()));
+        }
+
+        List<Object> values = new ArrayList<>(distinctValues);
+        if (values.size() > limit) {
+            values = new ArrayList<>(values.subList(0, limit));
         }
 
         return ResponseEntity.ok(Map.of("field_id", fieldId, "values", values, "has_more_values", hasMore));
@@ -256,6 +365,83 @@ public class FieldResource {
             return null;
         }
         return METABASE_TIMESTAMP.format(instant.atZone(ZoneId.systemDefault()).toLocalDateTime());
+    }
+
+    private PlatformPermissionClient.SourcePolicy pullPolicyForTable(
+            String username,
+            PlatformContext platformContext,
+            @Nullable UUID platformSourceId,
+            @Nullable String schema,
+            String tableName) {
+        if (platformSourceId != null && schema != null && !schema.isBlank()) {
+            String canonicalKey = "source:" + platformSourceId
+                    + "/schema:" + normalizeAssetSegment(schema)
+                    + "/table:" + normalizeAssetSegment(tableName);
+            PlatformPermissionClient.SourcePolicy policy = platformPermissionClient.sourceReadPolicy(
+                    username,
+                    platformContext.roles(),
+                    platformContext.dept(),
+                    platformContext.classification(),
+                    canonicalKey,
+                    null);
+            if (policy != null && !"NOT_RESOLVED".equals(policy.status())) {
+                return policy;
+            }
+        }
+        return platformPermissionClient.sourceReadPolicy(
+                username,
+                platformContext.roles(),
+                platformContext.dept(),
+                platformContext.classification(),
+                tableName,
+                null);
+    }
+
+    private static String resolveUsername(HttpServletRequest request, AnalyticsUser user) {
+        if (request != null) {
+            String headerUser = trimToNull(request.getHeader("X-DTS-User"));
+            if (headerUser != null) {
+                return headerUser;
+            }
+        }
+        if (user != null) {
+            String platformUsername = trimToNull(user.getPlatformUsername());
+            if (platformUsername != null) {
+                return platformUsername;
+            }
+            String email = trimToNull(user.getEmail());
+            if (email != null) {
+                return email;
+            }
+        }
+        return null;
+    }
+
+    private static String sanitizePredicate(@Nullable String expression) {
+        if (expression == null || expression.isBlank()) {
+            return null;
+        }
+        String trimmed = expression.trim();
+        if (trimmed.contains(";") || trimmed.contains("--") || trimmed.contains("/*") || trimmed.contains("*/")) {
+            return null;
+        }
+        return trimmed;
+    }
+
+    private static String normalizeAssetSegment(String value) {
+        return value.trim()
+                .toLowerCase(Locale.ROOT)
+                .replaceAll("[^a-z0-9_.:-]+", "_")
+                .replaceAll("_+", "_")
+                .replaceAll("^_+|_+$", "");
+    }
+
+    private static String trimToNull(@Nullable String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     private static String qualifyTable(String schema, String name) {

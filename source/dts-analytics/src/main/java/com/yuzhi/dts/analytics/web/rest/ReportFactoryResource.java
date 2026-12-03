@@ -108,7 +108,7 @@ public class ReportFactoryResource {
         if (user.isEmpty()) {
             return ResponseEntity.status(401).contentType(MediaType.TEXT_PLAIN).body("Unauthenticated");
         }
-        return ResponseEntity.ok(reportFactoryService.generate(body, user.get().getId()));
+        return ResponseEntity.ok(reportFactoryService.generate(body, user.get().getId(), user.get().isSuperuser()));
     }
 
     @GetMapping(path = "/runs/{id}/export")

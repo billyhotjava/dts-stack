@@ -22,7 +22,10 @@ public record ApiSnapshotConfig(String resourceId, boolean allowEmpty, Map<?, ?>
             if (!isSnapshotMode) {
                 if (rawWriteMode != null) {
                     String modeNorm = String.valueOf(rawWriteMode).trim().toLowerCase(java.util.Locale.ROOT);
-                    boolean isUpsertMode = "upsert".equals(modeNorm) || "incremental_update".equals(modeNorm);
+                    boolean isUpsertMode = "upsert".equals(modeNorm)
+                        || "incremental_update".equals(modeNorm)
+                        || "incremental_update_bounded_replay".equals(modeNorm)
+                        || "business_key_upsert".equals(modeNorm);
                     if (!"append_dedup".equals(modeNorm) && !isUpsertMode) {
                         throw new IllegalArgumentException("API 不支持指定的落库写入模式");
                     }

@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.yuzhi.dts.analytics.domain.AnalyticsUser;
 import com.yuzhi.dts.analytics.service.DatasetQueryService;
+import com.yuzhi.dts.analytics.service.PlatformPermissionClient;
 import com.yuzhi.dts.analytics.service.QueryCacheService;
 import com.yuzhi.dts.analytics.service.QueryExecutionFacade;
 import com.yuzhi.dts.analytics.service.audit.AnalyticsAuditForwarderService;
@@ -214,31 +215,49 @@ public class AnalysisQueryGateway {
         AnalysisRequestContext context = requestContext == null
             ? new AnalysisRequestContext(null, null, null, null, null, null)
             : requestContext;
-        ObjectNode cacheKey = cacheKey(prepared, contractChecksum, policyContextHash);
         ActiveQuery activeQuery = new ActiveQuery(actor.getId(), Thread.currentThread(), new AtomicBoolean(false));
         if (activeQueries.putIfAbsent(queryId, activeQuery) != null) {
             throw new AnalysisConflictException("ANALYSIS_QUERY_ID_CONFLICT", "query id is already active");
         }
         try (AnalysisQueryBudget.Lease ignored = queryBudget.acquire(String.valueOf(actor.getId()), context.department())) {
+            QueryExecutionFacade.PreparedQuery effectivePrepared = prepared.policyContext() != null
+                ? prepared
+                : prepared.withPolicyContext(new QueryExecutionFacade.PolicyContext(
+                    actorUsername(actor),
+                    context.roles(),
+                    context.department(),
+                    context.classification()
+                ));
+            String effectivePolicyHash = policyContextHash;
+            if (executionFacade.isPlatformSourceEnabled()) {
+                PlatformPermissionClient.SourcePolicy livePolicy = executionFacade.resolveLiveSourcePolicy(effectivePrepared);
+                effectivePolicyHash = sha256(text(policyContextHash) + "|" + QueryExecutionFacade.sourcePolicyDigest(livePolicy));
+                if (livePolicy != null) {
+                    QueryExecutionFacade.PolicyContext baseCtx = effectivePrepared.policyContext();
+                    effectivePrepared = effectivePrepared.withPolicyContext(new QueryExecutionFacade.PolicyContext(
+                        baseCtx == null ? actorUsername(actor) : baseCtx.username(),
+                        baseCtx == null ? context.roles() : baseCtx.roles(),
+                        baseCtx == null ? context.department() : baseCtx.deptCode(),
+                        baseCtx == null ? context.classification() : baseCtx.userClassification(),
+                        baseCtx == null ? null : baseCtx.explicitDatasetId(),
+                        baseCtx == null ? null : baseCtx.assetClassification(),
+                        livePolicy,
+                        baseCtx != null && baseCtx.predicatesAlreadyApplied()
+                    ));
+                }
+            }
+            ObjectNode cacheKey = cacheKey(effectivePrepared, contractChecksum, effectivePolicyHash);
             Optional<DatasetQueryService.DatasetResult> cached = skipCache
                 ? Optional.empty()
-                : cacheService.get(prepared.databaseId(), cacheKey, actor.getId());
+                : cacheService.get(effectivePrepared.databaseId(), cacheKey, actor.getId());
             DatasetQueryService.DatasetResult datasetResult;
             boolean cacheHit;
             if (cached.isPresent()) {
                 datasetResult = cached.get();
                 cacheHit = true;
             } else {
-                QueryExecutionFacade.PreparedQuery effectivePrepared = prepared.policyContext() != null
-                    ? prepared
-                    : prepared.withPolicyContext(new QueryExecutionFacade.PolicyContext(
-                        actorUsername(actor),
-                        context.roles(),
-                        context.department(),
-                        context.classification()
-                    ));
                 datasetResult = executionFacade.executeWithCompliance(effectivePrepared);
-                if (!skipCache) cacheService.put(prepared.databaseId(), cacheKey, actor.getId(), datasetResult);
+                if (!skipCache) cacheService.put(effectivePrepared.databaseId(), cacheKey, actor.getId(), datasetResult);
                 cacheHit = false;
             }
             List<List<Object>> sourceRows = datasetResult.rows() == null ? List.of() : datasetResult.rows();

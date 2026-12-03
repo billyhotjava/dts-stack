@@ -233,9 +233,63 @@ class SvcApiQueryServiceTest {
         String sql = sqlCaptor.getValue();
         assertThat(sql)
             .contains("(status = 'ACTIVE')")
-            .contains("(region = 'EAST')")
-            .contains("(amount <= 10000)")
+            .contains("((region = 'EAST') OR (amount <= 10000))")
             .doesNotContain("admin_only_flag = 1");
+    }
+
+    @Test
+    void mutuallyExclusiveRoleScopedRowFiltersCombineWithOrWhileGlobalRulesCombineWithAnd() {
+        SecurityContextHolder.getContext().setAuthentication(
+            new UsernamePasswordAuthenticationToken(
+                "service:dts-dataservice",
+                "n/a",
+                List.of(new SimpleGrantedAuthority(AuthoritiesConstants.SERVICE_INTERNAL))
+            )
+        );
+        CatalogRowFilterRuleRepository rowFilterRepo = mock(CatalogRowFilterRuleRepository.class);
+        DatasetSqlBuilder sqlBuilder = mock(DatasetSqlBuilder.class);
+        when(sqlBuilder.quoteColumn(any(), anyString())).thenAnswer(inv -> "\"" + inv.getArgument(1) + "\"");
+
+        CatalogRowFilterRule globalRule = new CatalogRowFilterRule();
+        globalRule.setRoles(null);
+        globalRule.setExpression("status = 'ACTIVE'");
+
+        CatalogRowFilterRule deptARule = new CatalogRowFilterRule();
+        deptARule.setRoles("ROLE_DEPT_A");
+        deptARule.setExpression("dept_code = 'D01'");
+
+        CatalogRowFilterRule deptBRule = new CatalogRowFilterRule();
+        deptBRule.setRoles("ROLE_DEPT_B");
+        deptBRule.setExpression("dept_code = 'D02'");
+
+        when(rowFilterRepo.findByDataset(any())).thenReturn(List.of(globalRule, deptARule, deptBRule));
+
+        DatasetRowColumnPolicyEvaluator evaluator = new DatasetRowColumnPolicyEvaluator(
+            rowFilterRepo, null, null, null, metadataResolver, sqlBuilder, null
+        );
+        SvcApiQueryService governedService = new SvcApiQueryService(
+            apiRepository,
+            datasetRepository,
+            metadataResolver,
+            sqlBuilder,
+            queryGateway,
+            mock(CatalogMaskingService.class),
+            metricService,
+            new ObjectMapper(),
+            null,
+            null,
+            evaluator,
+            rowFilterRepo
+        );
+
+        governedService.query("contract.subjects", Map.of(), new DataApiCaller("oa", DataLevel.DATA_INTERNAL));
+
+        ArgumentCaptor<String> sqlCaptor = ArgumentCaptor.forClass(String.class);
+        verify(queryGateway).executeDataset(sqlCaptor.capture(), any(), anyList(), anyInt());
+        String sql = sqlCaptor.getValue();
+        assertThat(sql)
+            .contains("(status = 'ACTIVE') AND ((dept_code = 'D01') OR (dept_code = 'D02'))")
+            .doesNotContain("(dept_code = 'D01') AND (dept_code = 'D02')");
     }
 
 }

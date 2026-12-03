@@ -104,6 +104,8 @@ public class SecurityConfiguration {
                         .hasAnyAuthority(triadWithLegacyAliases())
                     .requestMatchers(mvc.pattern("/api/keycloak/approvals/**"))
                         .hasAnyAuthority(AuthoritiesConstants.SYS_ADMIN, AuthoritiesConstants.AUTH_ADMIN)
+                    .requestMatchers(mvc.pattern("/api/keycloak/realm/security-policy"))
+                        .hasAnyAuthority(AuthoritiesConstants.SYS_ADMIN, AuthoritiesConstants.AUTH_ADMIN)
                     .requestMatchers(mvc.pattern("/api/keycloak/**"))
                         .hasAuthority(AuthoritiesConstants.SYS_ADMIN)
                     .requestMatchers(mvc.pattern("/admin/**"))

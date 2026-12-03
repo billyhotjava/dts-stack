@@ -321,6 +321,93 @@ class UnstructuredAssetServiceTest {
             );
     }
 
+    @Test
+    @DisplayName("GAP-34 Part B: 禁止上传或更新高于自身密级的资产、禁止非特权用户降级密级、调岗上传人不可跨部门改删")
+    void enforcesWriteClearanceNoDowngradeAndDepartmentBoundCanManage() throws Exception {
+        // 1) Upload above caller clearance -> AccessDeniedException (403) and zero disk/DB writes
+        authenticate("alice", AuthoritiesConstants.EMPLOYEE, "ROLE_INTERNAL");
+        MockMultipartFile secretFile = new MockMultipartFile(
+            "file",
+            "top-plan.pdf",
+            "application/pdf",
+            "classified".getBytes(StandardCharsets.UTF_8)
+        );
+        assertThatThrownBy(() ->
+            service.upload(
+                secretFile,
+                new UnstructuredAssetService.UploadMetadata("机密方案", "DOCUMENT", "DATA_SECRET", null, "D01", null, null),
+                "D01"
+            )
+        ).isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
+        assertThat(store).isEmpty();
+        try (var files = Files.list(tempDir)) {
+            assertThat(files.toList()).isEmpty();
+        }
+
+        // 2) Upload within clearance succeeds; updating above clearance -> AccessDeniedException (403)
+        UUID internalId = uploadAsSeed("部门方案", "plan.pdf", "DOCUMENT", "DATA_INTERNAL", "D01", "internal-body");
+        assertThatThrownBy(() ->
+            service.update(
+                internalId,
+                new UnstructuredAssetService.UpdateRequest(null, null, "DATA_SECRET", null, null),
+                "D01"
+            )
+        ).isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
+
+        // 3) Non-privileged user with ROLE_SECRET cannot downgrade DATA_SECRET -> DATA_INTERNAL (403),
+        //    but CAN upgrade DATA_INTERNAL -> DATA_SECRET within clearance
+        authenticate("alice", AuthoritiesConstants.EMPLOYEE, "ROLE_SECRET");
+        Map<String, Object> upgraded = service.update(
+            internalId,
+            new UnstructuredAssetService.UpdateRequest(null, null, "DATA_SECRET", null, null),
+            "D01"
+        );
+        assertThat(upgraded.get("dataLevel")).isEqualTo("DATA_SECRET");
+
+        assertThatThrownBy(() ->
+            service.update(
+                internalId,
+                new UnstructuredAssetService.UpdateRequest(null, null, "DATA_INTERNAL", null, null),
+                "D01"
+            )
+        ).isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
+
+        assertThatThrownBy(() ->
+            service.update(
+                internalId,
+                new UnstructuredAssetService.UpdateRequest(null, null, "DATA_PUBLIC", null, null),
+                "D01"
+            )
+        ).isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
+
+        // 4) Transferred uploader (alice moved from D01 -> D02) can NO LONGER manage (update/delete) D01 asset
+        CatalogUnstructuredAsset persisted = store.get(0);
+        assertThat(service.canManage(persisted, "D01")).isTrue();
+        assertThat(service.canManage(persisted, "D02")).isFalse();
+        assertThatThrownBy(() ->
+            service.update(
+                internalId,
+                new UnstructuredAssetService.UpdateRequest("跨部门修改", null, null, null, null),
+                "D02"
+            )
+        ).isInstanceOfSatisfying(ResponseStatusException.class, ex ->
+            assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN)
+        );
+        assertThatThrownBy(() -> service.delete(internalId, "D02"))
+            .isInstanceOfSatisfying(ResponseStatusException.class, ex ->
+                assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN)
+            );
+    }
+
+    @Test
+    @DisplayName("GAP-34 Part B: application.yml 配置持久化 unstructured-dir 默认目录而非 /tmp")
+    void applicationYmlConfiguresPersistentUnstructuredStorageDir() throws Exception {
+        Path appYml = Path.of("src/main/resources/config/application.yml");
+        assertThat(Files.exists(appYml)).isTrue();
+        String content = Files.readString(appYml, StandardCharsets.UTF_8);
+        assertThat(content).contains("unstructured-dir: ${DTS_STORAGE_UNSTRUCTURED_DIR:/opt/dts/data/unstructured-assets}");
+    }
+
     private UUID uploadAsSeed(
         String name,
         String filename,

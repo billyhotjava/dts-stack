@@ -15,8 +15,10 @@ import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Collections;
 import java.util.HashMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
@@ -67,11 +69,12 @@ public class DatasetQueryService {
                 List<ColumnSpec> columnSpecs = new ArrayList<>(columnCount);
                 for (int i = 1; i <= columnCount; i++) {
                     String label = meta.getColumnLabel(i);
+                    String sourceName = resolveSourceColumnName(meta, i);
                     if (label == null || label.isBlank()) {
-                        label = meta.getColumnName(i);
+                        label = sourceName;
                     }
                     String baseType = MetabaseTypes.toBaseType(meta.getColumnType(i));
-                    columnSpecs.add(new ColumnSpec(label, baseType));
+                    columnSpecs.add(new ColumnSpec(label, sourceName, baseType));
                 }
 
                 List<List<Object>> rows = new ArrayList<>();
@@ -100,6 +103,41 @@ public class DatasetQueryService {
                 return new DatasetResult(rows, cols, resultsMetadataColumns, constraints.resultsTimezone());
             }
         }
+    }
+
+    static String resolveSourceColumnName(ResultSetMetaData meta, int index) throws SQLException {
+        String baseName = tryInvokeBaseColumnName(meta, index);
+        if (baseName != null && !baseName.isBlank()) {
+            return baseName;
+        }
+        return meta.getColumnName(index);
+    }
+
+    private static String tryInvokeBaseColumnName(ResultSetMetaData meta, int index) {
+        if (meta == null) {
+            return null;
+        }
+        try {
+            Class<?> pgMetaClass = Class.forName("org.postgresql.PGResultSetMetaData");
+            if (meta.isWrapperFor(pgMetaClass)) {
+                Object unwrapped = meta.unwrap(pgMetaClass);
+                Object result = pgMetaClass.getMethod("getBaseColumnName", int.class).invoke(unwrapped, index);
+                if (result instanceof String s && !s.isBlank()) {
+                    return s;
+                }
+            }
+        } catch (Throwable ignored) {
+            // Non-PostgreSQL driver or driver without PGResultSetMetaData; try direct reflection below.
+        }
+        try {
+            Object result = meta.getClass().getMethod("getBaseColumnName", int.class).invoke(meta, index);
+            if (result instanceof String s && !s.isBlank()) {
+                return s;
+            }
+        } catch (Throwable ignored) {
+            // Standard JDBC metadata without getBaseColumnName; caller falls back to getColumnName.
+        }
+        return null;
     }
 
     private static Object normalizeValue(Object raw) {
@@ -159,22 +197,20 @@ public class DatasetQueryService {
             List<Map<String, Object>> resultsMetadataColumns,
             String resultsTimezone) {}
 
-    private record ColumnSpec(String name, String baseType) {
+    private record ColumnSpec(String name, String sourceName, String baseType) {
 
         Map<String, Object> toMetabaseCol() {
-            return Map.of(
-                    "display_name",
-                    name,
-                    "source",
-                    "native",
-                    "field_ref",
-                    List.of("field", name, Map.of("base-type", baseType)),
-                    "name",
-                    name,
-                    "base_type",
-                    baseType,
-                    "effective_type",
-                    baseType);
+            Map<String, Object> col = new LinkedHashMap<>();
+            col.put("display_name", name);
+            col.put("source", "native");
+            col.put("field_ref", List.of("field", name, Map.of("base-type", baseType)));
+            col.put("name", name);
+            if (sourceName != null && !sourceName.isBlank()) {
+                col.put("source_name", sourceName);
+            }
+            col.put("base_type", baseType);
+            col.put("effective_type", baseType);
+            return Collections.unmodifiableMap(col);
         }
 
         Map<String, Object> toMetabaseResultsMetadata(Map<String, Object> fingerprint) {
@@ -182,6 +218,9 @@ public class DatasetQueryService {
             column.put("display_name", name);
             column.put("field_ref", List.of("field", name, Map.of("base-type", baseType)));
             column.put("name", name);
+            if (sourceName != null && !sourceName.isBlank()) {
+                column.put("source_name", sourceName);
+            }
             column.put("base_type", baseType);
             column.put("effective_type", baseType);
             column.put("semantic_type", null);

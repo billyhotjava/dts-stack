@@ -156,7 +156,8 @@ public class PlatformPermissionFilter extends OncePerRequestFilter {
             (path.endsWith("/query/csv")
                 || path.endsWith("/query/xlsx")
                 || path.endsWith("/query/json")
-                || path.endsWith("/query/docx"))
+                || path.endsWith("/query/docx")
+                || path.endsWith("/query/pdf"))
         ) {
             return "EXPORT";
         }

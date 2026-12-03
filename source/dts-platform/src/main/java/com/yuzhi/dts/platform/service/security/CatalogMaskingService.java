@@ -101,13 +101,13 @@ public class CatalogMaskingService {
     }
 
     public Map<String, Object> preview(String strategy, Object value) {
-        String normalized = normalizeStrategy(strategy);
+        String normalized = normalizeFunction(strategy);
         Object output = MaskingFunctions.apply(value, normalized);
-        return Map.of(
-            "strategy", normalized,
-            "input", value != null ? String.valueOf(value) : null,
-            "output", output != null ? String.valueOf(output) : null
-        );
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("strategy", normalized);
+        result.put("input", value != null ? String.valueOf(value) : null);
+        result.put("output", output != null ? String.valueOf(output) : null);
+        return result;
     }
 
     private Map<String, String> resolveColumnStrategies(CatalogDataset dataset, List<String> headers) {
@@ -119,7 +119,7 @@ public class CatalogMaskingService {
                     continue;
                 }
                 String fn = rule.getFunction();
-                strategies.put(col.trim(), normalizeStrategy(fn));
+                strategies.put(col.trim(), normalizeFunction(fn));
             }
         }
         if (!strategies.isEmpty()) {
@@ -145,15 +145,23 @@ public class CatalogMaskingService {
         return strategies;
     }
 
-    private String normalizeStrategy(String raw) {
+    public static String normalizeFunction(String raw) {
         if (!StringUtils.hasText(raw)) {
             return "NONE";
         }
-        String trimmed = raw.trim();
-        String upper = trimmed.toUpperCase(Locale.ROOT);
+        String upper = raw.trim().toUpperCase(Locale.ROOT);
         return switch (upper) {
-            case "MASK_EMAIL", "MASK_PHONE", "MASK" -> "PARTIAL";
-            case "REDACT", "FIXED" -> "REDACT";
+            case "PHONE_MASK", "MASK_PHONE" -> "MASK_PHONE";
+            case "EMAIL_MASK", "MASK_EMAIL" -> "MASK_EMAIL";
+            case "ID_CARD_MASK", "MASK_ID_CARD" -> "MASK_ID_CARD";
+            case "NULLIFY", "NULL" -> "NULL";
+            case "MASK", "PARTIAL" -> "PARTIAL";
+            case "REDACT" -> "REDACT";
+            case "FIXED" -> "FIXED";
+            case "HASH" -> "HASH";
+            case "TOKENIZE" -> "TOKENIZE";
+            case "CUSTOM" -> "CUSTOM";
+            case "NONE", "RAW" -> "NONE";
             default -> upper;
         };
     }

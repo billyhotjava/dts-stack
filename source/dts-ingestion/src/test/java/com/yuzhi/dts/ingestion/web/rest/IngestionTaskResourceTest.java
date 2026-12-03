@@ -1309,4 +1309,157 @@ class IngestionTaskResourceTest {
             .andExpect(jsonPath("$.message").value("服务内部错误"))
             .andExpect(jsonPath("$.code").value("HTTP_503"));
     }
+
+    @Test
+    void createApiIncrementalTaskWithoutIncrementalColumnSucceeds() throws Exception {
+        UUID sourceId = UUID.fromString("11111111-2222-3333-4444-555555555555");
+        PlatformInfraClient.DataSourceDetail detail = new PlatformInfraClient.DataSourceDetail(
+            sourceId,
+            "crm-api",
+            "api",
+            null,
+            null,
+            null,
+            null,
+            Map.of("readerType", "httpreader", "connectorType", "api"),
+            Map.of(),
+            "ACTIVE"
+        );
+        when(connectorCapabilityService.normalizeSyncMode("incremental")).thenReturn("incremental");
+        when(ingestionSourceResolver.resolve(eq(sourceId), anyList()))
+            .thenReturn(new IngestionSourceResolver.ResolvedSource("httpreader", Map.of("readerType", "httpreader"), detail));
+        when(ingestionTaskService.create(any(IngestionTaskDTO.class), any(), eq(true))).thenAnswer(inv -> {
+            IngestionTaskDTO dto = inv.getArgument(0);
+            dto.setId(301L);
+            return dto;
+        });
+
+        mockMvc.perform(post("/api/ingestion/tasks")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {
+                      "name": "crm-orders-incremental",
+                      "source": {
+                        "dataSourceId": "11111111-2222-3333-4444-555555555555",
+                        "type": "httpreader",
+                        "config": {
+                          "sourceSystem": "CRM",
+                          "resource": {
+                            "path": "/v1/orders",
+                            "cursor": {"field": "updatedAt", "injectInto": "query", "parameterName": "since"}
+                          }
+                        }
+                      },
+                      "sync": {"mode": "incremental"},
+                      "destination": {
+                        "usePlatformDefault": true,
+                        "definitionId": "postgresqlwriter",
+                        "config": {"targetDataSourceId": "22222222-3333-4444-5555-666666666666"}
+                      }
+                    }
+                    """))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.task.id").value(301))
+            .andExpect(jsonPath("$.data.task.syncMode").value("incremental"));
+    }
+
+    @Test
+    void createAndUpdateKafkaIncrementalTaskWithoutIncrementalColumnSucceeds() throws Exception {
+        UUID sourceId = UUID.fromString("11111111-2222-3333-4444-555555555556");
+        PlatformInfraClient.DataSourceDetail detail = new PlatformInfraClient.DataSourceDetail(
+            sourceId,
+            "event-kafka",
+            "kafka",
+            null,
+            null,
+            null,
+            null,
+            Map.of("bootstrapServers", "kafka:9092", "connectorType", "kafka"),
+            Map.of(),
+            "ACTIVE"
+        );
+        when(connectorCapabilityService.normalizeSyncMode("incremental")).thenReturn("incremental");
+        when(ingestionSourceResolver.resolve(eq(sourceId), anyList()))
+            .thenReturn(new IngestionSourceResolver.ResolvedSource("kafka", Map.of("bootstrapServers", "kafka:9092"), detail));
+        when(ingestionTaskService.create(any(IngestionTaskDTO.class), any(), eq(true))).thenAnswer(inv -> {
+            IngestionTaskDTO dto = inv.getArgument(0);
+            dto.setId(302L);
+            return dto;
+        });
+        when(ingestionTaskService.update(eq(302L), any(IngestionTaskDTO.class))).thenAnswer(inv -> inv.getArgument(1));
+
+        mockMvc.perform(post("/api/ingestion/tasks")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {
+                      "name": "kafka-events-inc",
+                      "source": {
+                        "dataSourceId": "11111111-2222-3333-4444-555555555556",
+                        "type": "kafka",
+                        "config": {
+                          "topic": "ods-events",
+                          "targetTable": "ods.mq_events"
+                        }
+                      },
+                      "sync": {"mode": "incremental"},
+                      "streams": {"selection": "manual", "include": ["ods-events"]},
+                      "destination": {
+                        "usePlatformDefault": true,
+                        "type": "postgresqlwriter",
+                        "config": {"table": ["ods.mq_events"]}
+                      }
+                    }
+                    """))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.task.id").value(302))
+            .andExpect(jsonPath("$.data.task.sourceType").value("kafka"))
+            .andExpect(jsonPath("$.data.task.syncMode").value("incremental"));
+
+        mockMvc.perform(put("/api/ingestion/tasks/302")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {
+                      "id": 302,
+                      "name": "kafka-events-inc",
+                      "sourceType": "kafka",
+                      "sourceDataSourceId": "11111111-2222-3333-4444-555555555556",
+                      "sourceConfig": {"topic": "ods-events", "targetTable": "ods.mq_events"},
+                      "destinationType": "postgresqlwriter",
+                      "destinationConfig": {"table": ["ods.mq_events"]},
+                      "syncMode": "incremental"
+                    }
+                    """))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.id").value(302))
+            .andExpect(jsonPath("$.sourceType").value("kafka"))
+            .andExpect(jsonPath("$.syncMode").value("incremental"));
+    }
+
+    @Test
+    void createJdbcIncrementalTaskWithoutIncrementalColumnStillRejectsWith400() throws Exception {
+        UUID sourceId = UUID.fromString("11111111-2222-3333-4444-555555555557");
+        when(connectorCapabilityService.normalizeSyncMode("incremental")).thenReturn("incremental");
+        when(ingestionSourceResolver.resolve(eq(sourceId), anyList()))
+            .thenReturn(new IngestionSourceResolver.ResolvedSource("mysqlreader", Map.of("readerType", "mysqlreader"), null));
+
+        mockMvc.perform(post("/api/ingestion/tasks")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {
+                      "name": "mysql-inc-missing-col",
+                      "source": {
+                        "dataSourceId": "11111111-2222-3333-4444-555555555557",
+                        "type": "mysqlreader",
+                        "config": {}
+                      },
+                      "destination": {
+                        "type": "postgresqlwriter",
+                        "config": {"targetDataSourceId": "a0000000-0000-0000-0000-000000000001", "table": ["ods_orders"]}
+                      },
+                      "sync": {"mode": "incremental"},
+                      "streams": {"selection": "manual", "include": ["orders"]}
+                    }
+                    """))
+            .andExpect(status().isBadRequest());
+    }
 }

@@ -919,6 +919,104 @@ class InfraManagementServiceTest {
             .doesNotContain("old-pass", "rotated-pass", "svc-user");
     }
 
+    @Test
+    void createDataSource_preservesExactUnderscoreConnectorKeysForEnterpriseApiPresets() {
+        for (String presetKey : List.of("erp_yonbip_opm", "plm_http", "qmis_http")) {
+            UUID id = UUID.randomUUID();
+            InfraConnector preset = new InfraConnector();
+            preset.setConnectorKey(presetKey);
+            preset.setName("Preset " + presetKey);
+            preset.setCategory("API");
+            preset.setDefaultEngine("API_HTTP");
+            preset.setStatus("ACTIVE");
+            when(connectorRepository.findByConnectorKeyIgnoreCase(presetKey)).thenReturn(Optional.of(preset));
+            when(dataSourceRepository.save(org.mockito.ArgumentMatchers.any(InfraDataSource.class))).thenAnswer(inv -> {
+                InfraDataSource entity = inv.getArgument(0);
+                entity.setId(id);
+                return entity;
+            });
+
+            DataSourceRequest request = new DataSourceRequest(
+                "conn-" + presetKey,
+                "httpreader",
+                presetKey,
+                null,
+                null,
+                "Enterprise API preset",
+                null,
+                Map.of("baseUrl", "https://api.enterprise.test", "authProvider", "jwtLogin"),
+                Map.of("password", "secret-val")
+            );
+
+            InfraDataSourceDto dto = service.createDataSource(request, "operator", null);
+
+            assertThat(dto.connectorKey()).isEqualTo(presetKey);
+            assertThat(dto.connectorName()).isEqualTo("Preset " + presetKey);
+            assertThat(dto.props()).containsEntry("connectorKey", presetKey);
+        }
+    }
+
+    @Test
+    void createDataSource_fallsBackUnderscoreToHyphenWhenOnlyHyphenConnectorExists() {
+        UUID id = UUID.randomUUID();
+        when(connectorRepository.findByConnectorKeyIgnoreCase("http_api")).thenReturn(Optional.empty());
+        when(connectorRepository.findByConnectorKeyIgnoreCase("http-api")).thenReturn(Optional.of(httpApiConnector()));
+        when(dataSourceRepository.save(org.mockito.ArgumentMatchers.any(InfraDataSource.class))).thenAnswer(inv -> {
+            InfraDataSource entity = inv.getArgument(0);
+            entity.setId(id);
+            return entity;
+        });
+
+        DataSourceRequest request = new DataSourceRequest(
+            "legacy-http-api",
+            "httpreader",
+            "http_api",
+            null,
+            null,
+            null,
+            null,
+            Map.of("baseUrl", "https://legacy.example.test", "authProvider", "none"),
+            null
+        );
+
+        InfraDataSourceDto dto = service.createDataSource(request, "operator", null);
+
+        assertThat(dto.connectorKey()).isEqualTo("http-api");
+        assertThat(dto.connectorName()).isEqualTo("HTTP API");
+    }
+
+    @Test
+    void createDataSource_treatsOpenGaussAndKingbase8AsJdbcRequests() {
+        InfraConnector ogConnector = new InfraConnector();
+        ogConnector.setConnectorKey("opengauss");
+        ogConnector.setName("openGauss");
+        ogConnector.setCategory("DATABASE");
+        ogConnector.setStatus("ACTIVE");
+        when(connectorRepository.findByConnectorKeyIgnoreCase("opengauss")).thenReturn(Optional.of(ogConnector));
+
+        assertThatThrownBy(() ->
+            service.createDataSource(
+                new DataSourceRequest(
+                    "OG missing url",
+                    "opengauss",
+                    "opengauss",
+                    null,
+                    "og_user",
+                    null,
+                    null,
+                    Map.of(),
+                    Map.of("password", "secret")
+                ),
+                "operator",
+                null
+            )
+        )
+            .isInstanceOfSatisfying(
+                ResponseStatusException.class,
+                ex -> assertThat(ex.getReason()).contains("JDBC 地址不能为空")
+            );
+    }
+
     private InfraConnector httpApiConnector() {
         InfraConnector connector = new InfraConnector();
         connector.setConnectorKey("http-api");

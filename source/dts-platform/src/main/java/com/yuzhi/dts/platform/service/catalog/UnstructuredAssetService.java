@@ -35,6 +35,7 @@ import org.springframework.core.io.FileSystemResource;
 import org.springframework.core.io.Resource;
 import org.springframework.http.HttpStatus;
 import org.springframework.lang.Nullable;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
@@ -249,6 +250,7 @@ public class UnstructuredAssetService {
         validateExtension(ext);
 
         String resolvedDataLevel = normalizeWriteDataLevel(metadata != null ? metadata.dataLevel() : null);
+        assertWriteDataLevelAllowed(resolvedDataLevel, null);
         String resolvedCategory = normalizeAssetCategory(metadata != null ? metadata.category() : null);
         String resolvedName = resolveDisplayName(metadata != null ? metadata.name() : null, originalFilename);
         String effectiveDept = resolveEffectiveDept(activeDeptHeader);
@@ -360,7 +362,9 @@ public class UnstructuredAssetService {
                 asset.setCategory(normalizeAssetCategory(request.category()));
             }
             if (request.dataLevel() != null && !request.dataLevel().isBlank()) {
-                asset.setDataLevel(normalizeWriteDataLevel(request.dataLevel()));
+                String nextDataLevel = normalizeWriteDataLevel(request.dataLevel());
+                assertWriteDataLevelAllowed(nextDataLevel, asset.getDataLevel());
+                asset.setDataLevel(nextDataLevel);
             }
             if (request.tags() != null) {
                 asset.setTags(truncate(trimToNull(request.tags()), 512));
@@ -449,7 +453,7 @@ public class UnstructuredAssetService {
             return levelAllowed(asset);
         }
         if (isUploader(asset)) {
-            return levelAllowed(asset);
+            return levelAllowed(asset) && departmentAllowed(asset, effectiveDept);
         }
         if (SecurityUtils.hasCurrentUserAnyOfAuthorities(AuthoritiesConstants.CATALOG_MAINTAINERS)) {
             return levelAllowed(asset) && departmentAllowed(asset, effectiveDept);
@@ -478,6 +482,28 @@ public class UnstructuredAssetService {
     private void assertCanManage(CatalogUnstructuredAsset asset, String effectiveDept) {
         if (!canManage(asset, effectiveDept)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "仅文件上传人或授权目录维护人员可修改/删除该文件资产");
+        }
+    }
+
+    private void assertWriteDataLevelAllowed(String targetLevelName, @Nullable String existingLevelName) {
+        if (isSuperAdmin()) {
+            return;
+        }
+        DataLevel targetLevel = DataLevel.normalize(targetLevelName);
+        DataLevel callerMaxLevel = resolveUserMaxDataLevel();
+        if (targetLevel == null || callerMaxLevel == null || targetLevel.rank() > callerMaxLevel.rank()) {
+            throw new AccessDeniedException("当前账号密级权限不足，不能上传或设置高于自身密级的文件资产: " + targetLevelName);
+        }
+        if (
+            existingLevelName != null &&
+            !SecurityUtils.hasCurrentUserAnyOfAuthorities(AuthoritiesConstants.INSTITUTE_PRIVILEGED_ROLES)
+        ) {
+            DataLevel existingLevel = DataLevel.normalize(existingLevelName);
+            if (existingLevel != null && targetLevel.rank() < existingLevel.rank()) {
+                throw new AccessDeniedException(
+                    "非特权用户禁止降低非结构化文件资产密级（当前密级：" + existingLevel.name() + "，目标密级：" + targetLevel.name() + "）"
+                );
+            }
         }
     }
 

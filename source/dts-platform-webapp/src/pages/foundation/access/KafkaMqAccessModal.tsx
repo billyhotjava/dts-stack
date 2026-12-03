@@ -171,7 +171,13 @@ export function KafkaMqAccessModal({ open, onClose, onTaskSaved }: Props) {
 		]).then(([sourcesRes, tasksRes, destRes]) => {
 			if (sourcesRes.status === "fulfilled") {
 				const items = Array.isArray(sourcesRes.value?.items) ? sourcesRes.value.items : [];
-				setKafkaSources(items.filter((item) => String(item.type || "").trim().toLowerCase() === "kafka"));
+				setKafkaSources(
+					items.filter((item) => {
+						const type = String(item.type || "").trim().toLowerCase();
+						const connectorKey = String(item.connectorKey || "").trim().toLowerCase();
+						return KAFKA_TASK_TYPES.has(type) || KAFKA_TASK_TYPES.has(connectorKey);
+					}),
+				);
 			} else {
 				setKafkaSources([]);
 			}
@@ -219,21 +225,55 @@ export function KafkaMqAccessModal({ open, onClose, onTaskSaved }: Props) {
 		});
 	};
 
-	const handleSelectSource = (sourceId?: string) => {
+	const applySourceDefaults = (resolved?: InfraDataSource | null) => {
+		if (!resolved) return;
+		const props = resolved.props || {};
+		const bootstrapServers = props.bootstrapServers || props.bootstrap_servers || resolved.jdbcUrl;
+		const topic = props.topic || props.topicName;
+		const consumerGroup = props.consumerGroup || props.groupId;
+		const securityProtocol = props.securityProtocol || "PLAINTEXT";
+		const saslMechanism = props.saslMechanism || "PLAIN";
+		const saslUsername = props.saslUsername || resolved.username;
+		const sslTruststoreLocation = props.sslTruststoreLocation || props["ssl.truststore.location"];
+		const sslKeystoreLocation = props.sslKeystoreLocation || props["ssl.keystore.location"];
+		const primaryKeyColumns = parsePrimaryKeyColumns(props.primaryKeyColumns || props.primaryKey).join(", ");
+		form.setFieldsValue({
+			...(bootstrapServers ? { bootstrapServers } : {}),
+			...(topic ? { topic } : {}),
+			...(consumerGroup ? { consumerGroup } : {}),
+			securityProtocol,
+			saslMechanism,
+			...(saslUsername ? { saslUsername } : {}),
+			...(sslTruststoreLocation ? { sslTruststoreLocation } : {}),
+			...(sslKeystoreLocation ? { sslKeystoreLocation } : {}),
+			...(primaryKeyColumns ? { primaryKeyColumns } : {}),
+		});
+	};
+
+	const handleSelectSource = async (sourceId?: string) => {
 		if (!sourceId) return;
 		const matched = kafkaSources.find((item) => item.id === sourceId);
-		const props = matched?.props || {};
-		form.setFieldsValue({
-			bootstrapServers: props.bootstrapServers || props.bootstrap_servers || matched?.jdbcUrl || undefined,
-			topic: props.topic || props.topicName || undefined,
-			consumerGroup: props.consumerGroup || props.groupId || undefined,
-			securityProtocol: props.securityProtocol || "PLAINTEXT",
-			saslMechanism: props.saslMechanism || "PLAIN",
-			saslUsername: props.saslUsername || matched?.username || undefined,
-			sslTruststoreLocation: props.sslTruststoreLocation || props["ssl.truststore.location"] || undefined,
-			sslKeystoreLocation: props.sslKeystoreLocation || props["ssl.keystore.location"] || undefined,
-			primaryKeyColumns: parsePrimaryKeyColumns(props.primaryKeyColumns || props.primaryKey).join(", ") || undefined,
-		});
+		const hasConnectionProps =
+			Boolean(matched?.props && Object.keys(matched.props).length > 0) || Boolean(matched?.jdbcUrl);
+		if (hasConnectionProps) {
+			applySourceDefaults(matched);
+			return;
+		}
+		if (typeof dataSourcesService.detail !== "function") {
+			return;
+		}
+		try {
+			const detail = await dataSourcesService.detail(sourceId);
+			if (!detail || form.getFieldValue("sourceDataSourceId") !== sourceId) {
+				return;
+			}
+			setKafkaSources((prev) =>
+				prev.map((item) => (item.id === sourceId ? { ...item, ...detail } : item)),
+			);
+			applySourceDefaults(detail);
+		} catch {
+			// Gracefully keep existing form fields when detail endpoint is unavailable.
+		}
 	};
 
 	const readCommonParams = () => {
@@ -506,7 +546,7 @@ export function KafkaMqAccessModal({ open, onClose, onTaskSaved }: Props) {
 							<Select
 								allowClear
 								placeholder={kafkaSources.length ? "选择已保存的 Kafka 连接" : "暂无已保存 Kafka 连接，测试/预览可直接填地址"}
-								onChange={(value) => handleSelectSource(value)}
+								onChange={(value) => void handleSelectSource(value)}
 								options={kafkaSources.map((src) => ({
 									label: `${src.name}${src.props?.bootstrapServers ? ` · ${src.props.bootstrapServers}` : ""}`,
 									value: src.id,

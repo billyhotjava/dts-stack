@@ -443,6 +443,28 @@ class QualityRuleCleansingServiceTest {
     }
 
     @Test
+    void rejectsMissingOrBlankPreviewChecksumWithBadRequest() {
+        GovCleansingFunction trimFn = cleansingFn("TRIM", "去首尾空格", "TRIM({{column}})", 10);
+        CatalogDataset dataset = odsDataset("public", "ods_orders", SOURCE_ID);
+        GovQualityRun run = qualityRun(dataset, "TRIM_WHITESPACE", "{\"column\":\"vendor_name\"}", "vendor_name");
+        stubAuthorizedRun(run, dataset, "D01");
+        when(functionRepository.findByEnabledTrueOrderByDisplayOrderAsc()).thenReturn(List.of(trimFn));
+
+        assertThatThrownBy(() -> service.execute(RUN_ID, Map.of(), "alice", "D01"))
+            .isInstanceOf(InvalidCleansingRequestException.class)
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("执行数据清洗前必须先完成只读预览并提交有效的 previewChecksum");
+
+        assertThatThrownBy(() -> service.execute(RUN_ID, Map.of("previewChecksum", "   "), "alice", "D01"))
+            .isInstanceOf(InvalidCleansingRequestException.class)
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessage("执行数据清洗前必须先完成只读预览并提交有效的 previewChecksum");
+
+        verifyNoInteractions(jdbcSqlExecutor, editLogRepository);
+        assertThat(run.getCleansingApplied()).isNull();
+    }
+
+    @Test
     void sqlExecutionFailureRollsBackAndNeverMarksCleansingApplied() throws Exception {
         GovCleansingFunction trimFn = cleansingFn("TRIM", "去首尾空格", "TRIM({{column}})", 10);
         CatalogDataset dataset = odsDataset("public", "ods_orders", SOURCE_ID);
@@ -461,7 +483,13 @@ class QualityRuleCleansingServiceTest {
         when(conn.createStatement()).thenReturn(stmt);
         when(stmt.executeUpdate(anyString())).thenThrow(new SQLException("permission denied for table ods_orders"));
 
-        assertThatThrownBy(() -> service.execute(RUN_ID, Map.of(), "alice", "D01"))
+        String validChecksum = service.matchCleansingPlan(
+            RUN_ID,
+            QualityRuleCleansingService.CleansingRequest.empty(),
+            "D01"
+        ).previewChecksum();
+
+        assertThatThrownBy(() -> service.execute(RUN_ID, Map.of("previewChecksum", validChecksum), "alice", "D01"))
             .isInstanceOf(IllegalStateException.class)
             .hasMessageContaining("permission denied");
 

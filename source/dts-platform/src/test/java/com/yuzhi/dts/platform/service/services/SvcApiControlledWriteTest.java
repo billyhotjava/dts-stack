@@ -351,6 +351,248 @@ class SvcApiControlledWriteTest {
         verify(guardedConn).commit();
     }
 
+    @Test
+    @DisplayName("GAP-19(a): 写入无法识别的 data_level 密级值时拒绝 (400) 不跳过密级校验")
+    void rejectsUnrecognizedDataLevelValueInsteadOfSkippingClearanceCheck() throws Exception {
+        api.setWritableColumnsJson("[\"order_no\",\"status\",\"data_level\"]");
+        DatasetSecurityMetadataResolver resolver = mock(DatasetSecurityMetadataResolver.class);
+        when(resolver.findDataLevelColumnInfo(dataset))
+            .thenReturn(Optional.of(new DatasetSecurityMetadataResolver.ResolvedColumn("data_level", "varchar", false)));
+        DatasetSqlBuilder sqlBuilder = mock(DatasetSqlBuilder.class);
+        when(sqlBuilder.quoteColumn(any(), anyString())).thenAnswer(inv -> "\"" + inv.getArgument(1) + "\"");
+
+        SvcApiQueryService guardedService = new SvcApiQueryService(
+            apiRepository,
+            datasetRepository,
+            resolver,
+            sqlBuilder,
+            mock(QueryGateway.class),
+            mock(CatalogMaskingService.class),
+            metricService,
+            new ObjectMapper(),
+            infraDataSourceRepository,
+            jdbcSqlExecutor
+        );
+
+        assertThatThrownBy(() ->
+            guardedService.write(
+                "orders.sync",
+                Map.of("mode", "INSERT", "row", Map.of("order_no", "ORD-1", "status", "OPEN", "data_level", "UNKNOWN_TOP_SECRET")),
+                new DataApiCaller("erp", DataLevel.DATA_INTERNAL)
+            )
+        ).isInstanceOfSatisfying(DataApiQueryException.class, ex -> assertThat(ex.status()).isEqualTo(400));
+
+        assertThatThrownBy(() ->
+            guardedService.write(
+                "orders.sync",
+                Map.of("mode", "UPDATE", "row", Map.of("order_no", "ORD-1", "data_level", "BOGUS_LEVEL")),
+                new DataApiCaller("erp", DataLevel.DATA_INTERNAL)
+            )
+        ).isInstanceOfSatisfying(DataApiQueryException.class, ex -> assertThat(ex.status()).isEqualTo(400));
+
+        verify(jdbcSqlExecutor, never()).getConnection(any());
+    }
+
+    @Test
+    @DisplayName("GAP-19(b): INSERT 模式校验 CatalogRowFilterRule (= / IN / 全局+角色组合)，越界或缺失约束列 403 拒绝且零写入")
+    void insertModeEnforcesRowFilterPredicatesAndRejectsOutOfScopeRows() throws Exception {
+        SecurityContextHolder.getContext().setAuthentication(
+            new UsernamePasswordAuthenticationToken(
+                "service:dts-dataservice",
+                "n/a",
+                List.of(new SimpleGrantedAuthority(AuthoritiesConstants.SERVICE_INTERNAL))
+            )
+        );
+        api.setWritableColumnsJson("[\"order_no\",\"status\",\"dept_code\",\"region\"]");
+
+        CatalogRowFilterRuleRepository rowFilterRepo = mock(CatalogRowFilterRuleRepository.class);
+        CatalogRowFilterRule globalRule = new CatalogRowFilterRule();
+        globalRule.setRoles(null);
+        globalRule.setExpression("t.status = 'ACTIVE'");
+
+        CatalogRowFilterRule roleRuleA = new CatalogRowFilterRule();
+        roleRuleA.setRoles(AuthoritiesConstants.EMPLOYEE);
+        roleRuleA.setExpression("dept_code = 'D01'");
+
+        CatalogRowFilterRule roleRuleB = new CatalogRowFilterRule();
+        roleRuleB.setRoles("ROLE_REGIONAL_EDITOR");
+        roleRuleB.setExpression("dept_code IN ('D02', 'D03')");
+
+        when(rowFilterRepo.findByDataset(dataset)).thenReturn(List.of(globalRule, roleRuleA, roleRuleB));
+
+        DatasetSqlBuilder sqlBuilder = mock(DatasetSqlBuilder.class);
+        when(sqlBuilder.quoteColumn(any(), anyString())).thenAnswer(inv -> "\"" + inv.getArgument(1) + "\"");
+
+        SvcApiQueryService guardedService = new SvcApiQueryService(
+            apiRepository,
+            datasetRepository,
+            mock(DatasetSecurityMetadataResolver.class),
+            sqlBuilder,
+            mock(QueryGateway.class),
+            mock(CatalogMaskingService.class),
+            metricService,
+            new ObjectMapper(),
+            infraDataSourceRepository,
+            jdbcSqlExecutor,
+            null,
+            rowFilterRepo
+        );
+
+        // Out-of-scope dept_code 'D99' -> 403
+        assertThatThrownBy(() ->
+            guardedService.write(
+                "orders.sync",
+                Map.of("mode", "INSERT", "row", Map.of("order_no", "ORD-1", "status", "ACTIVE", "dept_code", "D99")),
+                new DataApiCaller("erp", DataLevel.DATA_INTERNAL)
+            )
+        ).isInstanceOfSatisfying(DataApiQueryException.class, ex -> assertThat(ex.status()).isEqualTo(403));
+
+        // Missing constrained dept_code column -> 403
+        assertThatThrownBy(() ->
+            guardedService.write(
+                "orders.sync",
+                Map.of("mode", "INSERT", "row", Map.of("order_no", "ORD-2", "status", "ACTIVE")),
+                new DataApiCaller("erp", DataLevel.DATA_INTERNAL)
+            )
+        ).isInstanceOfSatisfying(DataApiQueryException.class, ex -> assertThat(ex.status()).isEqualTo(403));
+
+        // Violates global rule status = 'ACTIVE' -> 403
+        assertThatThrownBy(() ->
+            guardedService.write(
+                "orders.sync",
+                Map.of("mode", "INSERT", "row", Map.of("order_no", "ORD-3", "status", "DRAFT", "dept_code", "D01")),
+                new DataApiCaller("erp", DataLevel.DATA_INTERNAL)
+            )
+        ).isInstanceOfSatisfying(DataApiQueryException.class, ex -> assertThat(ex.status()).isEqualTo(403));
+
+        verify(jdbcSqlExecutor, never()).getConnection(any());
+
+        // Matches global rule AND roleRuleB ('D02' in ('D02','D03')) -> allowed!
+        Map<String, Object> resp = guardedService.write(
+            "orders.sync",
+            Map.of("mode", "INSERT", "row", Map.of("order_no", "ORD-4", "status", "ACTIVE", "dept_code", "D02")),
+            new DataApiCaller("erp", DataLevel.DATA_INTERNAL)
+        );
+        assertThat(resp.get("affectedRows")).isEqualTo(1);
+        assertThat(dsAExecutedSqls).singleElement().asString().startsWith("INSERT INTO \"dws\".\"orders\"");
+    }
+
+    @Test
+    @DisplayName("GAP-19(c)(d): UPDATE 剥离谓词前导 t. 别名且将多角色行过滤以 OR 组合而非矛盾 AND")
+    void updateStripsLeadingTableAliasAndCombinesRoleRulesWithOr() throws Exception {
+        SecurityContextHolder.getContext().setAuthentication(
+            new UsernamePasswordAuthenticationToken(
+                "service:dts-dataservice",
+                "n/a",
+                List.of(new SimpleGrantedAuthority(AuthoritiesConstants.SERVICE_INTERNAL))
+            )
+        );
+        CatalogRowFilterRuleRepository rowFilterRepo = mock(CatalogRowFilterRuleRepository.class);
+        CatalogRowFilterRule globalRule = new CatalogRowFilterRule();
+        globalRule.setRoles(null);
+        globalRule.setExpression("t.status = 't.OPEN'");
+
+        CatalogRowFilterRule roleRuleA = new CatalogRowFilterRule();
+        roleRuleA.setRoles("ROLE_DEPT_A");
+        roleRuleA.setExpression("t.\"dept_code\" = 'D01'");
+
+        CatalogRowFilterRule roleRuleB = new CatalogRowFilterRule();
+        roleRuleB.setRoles("ROLE_DEPT_B");
+        roleRuleB.setExpression("UPPER(TRIM(t.dept_code)) = 'D02'");
+
+        when(rowFilterRepo.findByDataset(dataset)).thenReturn(List.of(globalRule, roleRuleA, roleRuleB));
+
+        DatasetSqlBuilder sqlBuilder = mock(DatasetSqlBuilder.class);
+        when(sqlBuilder.quoteColumn(any(), anyString())).thenAnswer(inv -> "\"" + inv.getArgument(1) + "\"");
+
+        SvcApiQueryService guardedService = new SvcApiQueryService(
+            apiRepository,
+            datasetRepository,
+            mock(DatasetSecurityMetadataResolver.class),
+            sqlBuilder,
+            mock(QueryGateway.class),
+            mock(CatalogMaskingService.class),
+            metricService,
+            new ObjectMapper(),
+            infraDataSourceRepository,
+            jdbcSqlExecutor,
+            null,
+            rowFilterRepo
+        );
+
+        Map<String, Object> resp = guardedService.write(
+            "orders.sync",
+            Map.of("mode", "UPDATE", "row", Map.of("order_no", "ORD-1", "status", "CLOSED")),
+            new DataApiCaller("erp", DataLevel.DATA_INTERNAL)
+        );
+
+        assertThat(resp.get("affectedRows")).isEqualTo(1);
+        assertThat(dsAExecutedSqls).singleElement().asString()
+            .contains("(status = 't.OPEN')")
+            .contains("((\"dept_code\" = 'D01') OR (UPPER(TRIM(dept_code)) = 'D02'))")
+            .doesNotContain("t.status")
+            .doesNotContain("t.\"dept_code\"")
+            .doesNotContain("t.dept_code");
+    }
+
+    @Test
+    @DisplayName("GAP-19(e): originalAutoCommit=false 时仍正确 commit / rollback，并拒绝含空白或方括号的字段标识符")
+    void commitsAndRollsBackWhenOriginalAutoCommitIsFalseAndRejectsUnsafeIdentifiers() throws Exception {
+        // 1) Success path with originalAutoCommit = false -> must still commit(), must not toggle setAutoCommit
+        Connection manualCommitConn = mock(Connection.class);
+        when(manualCommitConn.getAutoCommit()).thenReturn(false);
+        when(manualCommitConn.prepareStatement(anyString())).thenAnswer(inv -> {
+            PreparedStatement ps = mock(PreparedStatement.class);
+            when(ps.executeUpdate()).thenReturn(1);
+            return ps;
+        });
+        when(jdbcSqlExecutor.getConnection(dsA)).thenReturn(manualCommitConn);
+
+        Map<String, Object> okResp = service.write(
+            "orders.sync",
+            Map.of("mode", "INSERT", "row", Map.of("order_no", "ORD-10", "status", "OPEN")),
+            new DataApiCaller("erp", DataLevel.DATA_INTERNAL)
+        );
+        assertThat(okResp.get("affectedRows")).isEqualTo(1);
+        verify(manualCommitConn).commit();
+        verify(manualCommitConn, never()).setAutoCommit(anyBoolean());
+
+        // 2) Failure path with originalAutoCommit = false -> must still rollback()
+        Connection failingManualConn = mock(Connection.class);
+        when(failingManualConn.getAutoCommit()).thenReturn(false);
+        when(failingManualConn.prepareStatement(anyString())).thenThrow(new java.sql.SQLException("constraint violation"));
+        when(jdbcSqlExecutor.getConnection(dsA)).thenReturn(failingManualConn);
+
+        assertThatThrownBy(() ->
+            service.write(
+                "orders.sync",
+                Map.of("mode", "INSERT", "row", Map.of("order_no", "ORD-11", "status", "OPEN")),
+                new DataApiCaller("erp", DataLevel.DATA_INTERNAL)
+            )
+        ).isInstanceOfSatisfying(DataApiQueryException.class, ex -> assertThat(ex.status()).isEqualTo(409));
+        verify(failingManualConn).rollback();
+        verify(failingManualConn, never()).commit();
+        verify(failingManualConn, never()).setAutoCommit(anyBoolean());
+
+        // 3) Unsafe identifiers with whitespace or ']' rejected with 400
+        api.setWritableColumnsJson("[\"order no\",\"bad]col\",\"order_no\"]");
+        assertThatThrownBy(() ->
+            service.write(
+                "orders.sync",
+                Map.of("mode", "INSERT", "row", Map.of("order no", "1")),
+                new DataApiCaller("erp", DataLevel.DATA_INTERNAL)
+            )
+        ).isInstanceOfSatisfying(DataApiQueryException.class, ex -> assertThat(ex.status()).isEqualTo(400));
+
+        assertThatThrownBy(() ->
+            service.write(
+                "orders.sync",
+                Map.of("mode", "INSERT", "row", Map.of("bad]col", "1")),
+                new DataApiCaller("erp", DataLevel.DATA_INTERNAL)
+            )
+        ).isInstanceOfSatisfying(DataApiQueryException.class, ex -> assertThat(ex.status()).isEqualTo(400));
+    }
+
     private static InfraDataSource activePostgres(UUID id, String name, String jdbcUrl) {
         InfraDataSource ds = new InfraDataSource();
         ds.setId(id);

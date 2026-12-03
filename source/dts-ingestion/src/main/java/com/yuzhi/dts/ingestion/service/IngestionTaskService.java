@@ -157,6 +157,7 @@ public class IngestionTaskService {
     private JdbcMetadataService jdbcMetadataService;
     private com.yuzhi.dts.ingestion.service.etl.ManagedFileLandingGuard managedFileLandingGuard;
     private com.yuzhi.dts.ingestion.service.etl.ManagedOdsTableWriter odsTableWriter;
+    private com.yuzhi.dts.ingestion.service.etl.mq.KafkaIngestionService kafkaIngestionService;
 
     @Autowired
     void setLineageDeliveryStore(IngestionLineageDeliveryStore lineageDeliveryStore) {
@@ -257,6 +258,11 @@ public class IngestionTaskService {
     @Autowired(required = false)
     void setOdsTableWriter(com.yuzhi.dts.ingestion.service.etl.ManagedOdsTableWriter odsTableWriter) {
         this.odsTableWriter = odsTableWriter;
+    }
+
+    @Autowired(required = false)
+    void setKafkaIngestionService(com.yuzhi.dts.ingestion.service.etl.mq.KafkaIngestionService kafkaIngestionService) {
+        this.kafkaIngestionService = kafkaIngestionService;
     }
 
     /**
@@ -926,7 +932,7 @@ public class IngestionTaskService {
         if (apiOnly && !isApiSourceTask(task)) {
             throw new IllegalArgumentException("Internal API ingestion endpoint only supports API source tasks: " + taskId);
         }
-        if (!isApiSourceTask(task) && !isDirectStructuredFileTask(task) && !isAirflowEnabled(task))
+        if (!isApiSourceTask(task) && !isDirectStructuredFileTask(task) && !isKafkaTask(task) && !isAirflowEnabled(task))
             throw new IllegalStateException("INGESTION_EXECUTOR_REQUIRED：数据库和文件采集需要启用调度编排；仅手动执行时请选择手动触发策略");
         BackfillWindow resolvedBackfill = null;
         if (backfillWindow != null) {
@@ -1019,6 +1025,10 @@ public class IngestionTaskService {
         }
         if (isDirectStructuredFileTask(claimed.task())) {
             executeDirectFileTriggerPhase(taskId, executionId, claimed);
+            return;
+        }
+        if (isKafkaTask(claimed.task())) {
+            executeKafkaTriggerPhase(taskId, executionId, claimed);
             return;
         }
         JdbcIncrementalWork initial = txTemplate.execute(status -> loadJdbcIncrementalWork(taskId, executionId));
@@ -1141,6 +1151,27 @@ public class IngestionTaskService {
                 throw new IllegalArgumentException("文件未解析出有效字段，无法落地 ODS");
             }
 
+            JsonNode landingNode = sourceConfig == null ? null : sourceConfig.path("_fileLanding");
+            String loadMode = landingNode != null && landingNode.isObject()
+                ? landingNode.path("loadMode").asText("replace").trim()
+                : "replace";
+            String landingMode = landingNode != null && landingNode.isObject()
+                ? landingNode.path("landingMode").asText("create_new").trim()
+                : "create_new";
+            String scopeCode = landingNode != null && landingNode.isObject()
+                ? landingNode.path("scopeCode").asText("").trim()
+                : "";
+            String periodCode = landingNode != null && landingNode.isObject()
+                ? landingNode.path("periodCode").asText("").trim()
+                : "";
+            boolean replaceScopeMode = "replace_scope".equalsIgnoreCase(loadMode);
+            boolean appendMode = "append".equalsIgnoreCase(loadMode);
+            if (replaceScopeMode && !StringUtils.hasText(scopeCode)) {
+                throw new IllegalArgumentException("FILE_SCOPE_CODE_REQUIRED: replace_scope 模式缺少 scopeCode");
+            }
+            boolean includeScopeColumn = replaceScopeMode || StringUtils.hasText(scopeCode);
+            boolean includePeriodColumn = StringUtils.hasText(periodCode);
+
             JsonNode configuredColumns = sourceConfig == null ? null : sourceConfig.get("_fileColumns");
             boolean alignConfigured = configuredColumns != null
                 && configuredColumns.isArray()
@@ -1154,6 +1185,12 @@ public class IngestionTaskService {
                 "_dts_batch_id",
                 "_dts_task_id"
             ));
+            if (includeScopeColumn) {
+                used.add("_dts_scope_code");
+            }
+            if (includePeriodColumn) {
+                used.add("_dts_period_code");
+            }
             List<com.yuzhi.dts.ingestion.service.etl.ManagedOdsTableWriter.ColumnDef> cols = new ArrayList<>();
             for (int i = 0; i < parsed.columns().size(); i++) {
                 com.yuzhi.dts.ingestion.service.dto.ColumnInfo parsedCol = parsed.columns().get(i);
@@ -1183,6 +1220,12 @@ public class IngestionTaskService {
             cols.add(new com.yuzhi.dts.ingestion.service.etl.ManagedOdsTableWriter.ColumnDef("_dts_import_time", "TIMESTAMPTZ"));
             cols.add(new com.yuzhi.dts.ingestion.service.etl.ManagedOdsTableWriter.ColumnDef("_dts_batch_id", "VARCHAR(128)"));
             cols.add(new com.yuzhi.dts.ingestion.service.etl.ManagedOdsTableWriter.ColumnDef("_dts_task_id", "VARCHAR(64)"));
+            if (includeScopeColumn) {
+                cols.add(new com.yuzhi.dts.ingestion.service.etl.ManagedOdsTableWriter.ColumnDef("_dts_scope_code", "VARCHAR(128)"));
+            }
+            if (includePeriodColumn) {
+                cols.add(new com.yuzhi.dts.ingestion.service.etl.ManagedOdsTableWriter.ColumnDef("_dts_period_code", "VARCHAR(128)"));
+            }
 
             Instant importTime = Instant.now();
             int bizCount = parsed.columns().size();
@@ -1200,20 +1243,24 @@ public class IngestionTaskService {
                 row.add(importTime);
                 row.add(runningExecution.getBatchId());
                 row.add(String.valueOf(taskId));
+                if (includeScopeColumn) {
+                    row.add(scopeCode);
+                }
+                if (includePeriodColumn) {
+                    row.add(periodCode);
+                }
                 landRows.add(row);
             }
 
-            JsonNode landingNode = sourceConfig == null ? null : sourceConfig.path("_fileLanding");
-            String loadMode = landingNode != null && landingNode.isObject()
-                ? landingNode.path("loadMode").asText("replace")
-                : "replace";
-            String landingMode = landingNode != null && landingNode.isObject()
-                ? landingNode.path("landingMode").asText("create_new")
-                : "create_new";
-            boolean appendMode = "append".equalsIgnoreCase(loadMode);
-            boolean truncateAll = !appendMode && "recreate_existing".equalsIgnoreCase(landingMode);
+            boolean truncateAll = !appendMode && !replaceScopeMode && "recreate_existing".equalsIgnoreCase(landingMode);
             Map<String, Object> preDeleteFilter = new LinkedHashMap<>();
-            if (appendMode) {
+            if (replaceScopeMode) {
+                preDeleteFilter.put("_dts_task_id", String.valueOf(taskId));
+                preDeleteFilter.put("_dts_scope_code", scopeCode);
+                if (StringUtils.hasText(periodCode)) {
+                    preDeleteFilter.put("_dts_period_code", periodCode);
+                }
+            } else if (appendMode) {
                 if (StringUtils.hasText(parsed.fileHash())) {
                     preDeleteFilter.put("_dts_file_hash", parsed.fileHash());
                     preDeleteFilter.put("_dts_task_id", String.valueOf(taskId));
@@ -1394,6 +1441,230 @@ public class IngestionTaskService {
             }
         }
         return null;
+    }
+
+    private void executeKafkaTriggerPhase(Long taskId, Long executionId, TriggerPreparationWork work) {
+        IngestionTask runtimeTask = work.task();
+        UUID claimId = work.execution().getPreparationClaimId();
+        try {
+            IngestionExecution runningExecution = txTemplate.execute(status -> claimKafkaExecution(taskId, executionId, claimId));
+            if (runningExecution == null) {
+                return;
+            }
+            if (kafkaIngestionService == null) {
+                throw new IllegalStateException("Kafka 采集服务未就绪");
+            }
+            com.yuzhi.dts.ingestion.service.etl.mq.KafkaIngestionService.KafkaPullRequest pullRequest =
+                buildKafkaPullRequest(taskId, runtimeTask);
+            com.yuzhi.dts.ingestion.service.etl.mq.KafkaIngestionService.KafkaPullResult pullResult =
+                kafkaIngestionService.pullBatch(pullRequest);
+            if (pullResult == null) {
+                throw new IllegalStateException("Kafka 微批拉取未返回结果");
+            }
+            if (!pullResult.success()) {
+                String failureMessage = StringUtils.hasText(pullResult.errorSummary())
+                    ? pullResult.errorSummary().trim()
+                    : "Kafka 微批拉取失败" + (StringUtils.hasText(pullResult.errorCode()) ? " (" + pullResult.errorCode() + ")" : "");
+                txTemplate.executeWithoutResult(status -> executionRepository.findByIdForUpdate(executionId).ifPresent(current -> {
+                    if (statusEquals(current.getStatus(), "preparing") || statusEquals(current.getStatus(), "running")) {
+                        current.setRowsRead(pullResult.fetchedRows());
+                        current.setRowsWritten(pullResult.writtenRows());
+                        current.setRowsFailed((long) pullResult.errorRows());
+                        markExecutionFailed(current, runtimeTask, failureMessage);
+                    }
+                }));
+                Map<String, Object> failMeta = new LinkedHashMap<>();
+                failMeta.put("taskId", taskId);
+                failMeta.put("executionId", executionId);
+                failMeta.put("batchId", runningExecution.getBatchId());
+                failMeta.put("operator", resolveOperator(runtimeTask));
+                if (StringUtils.hasText(pullResult.topic())) {
+                    failMeta.put("topic", pullResult.topic());
+                }
+                if (StringUtils.hasText(pullResult.targetTable())) {
+                    failMeta.put("targetTable", pullResult.targetTable());
+                }
+                failMeta.put("error", failureMessage);
+                auditService.auditAction("INGESTION_TASK_EXECUTE", AuditStage.FAIL, runtimeTask.getName(), failMeta);
+                return;
+            }
+
+            long rowsRead = pullResult.fetchedRows();
+            long rowsWritten = pullResult.writtenRows();
+            long rowsFailed = pullResult.errorRows();
+            IngestionExecution completed = txTemplate.execute(status ->
+                finalizeDirectFileExecutionSuccess(taskId, executionId, rowsRead, rowsWritten, rowsFailed)
+            );
+            if (completed != null) {
+                if (rollbackRecoveryService != null) {
+                    rollbackRecoveryService.recordSuccessfulRevalidation(runtimeTask, completed);
+                }
+                Map<String, Object> meta = new LinkedHashMap<>();
+                meta.put("taskId", taskId);
+                meta.put("executionId", executionId);
+                meta.put("batchId", completed.getBatchId());
+                meta.put("operator", resolveOperator(runtimeTask));
+                if (StringUtils.hasText(pullResult.topic())) {
+                    meta.put("topic", pullResult.topic());
+                }
+                if (StringUtils.hasText(pullResult.targetTable())) {
+                    meta.put("targetTable", pullResult.targetTable());
+                }
+                meta.put("rowsRead", rowsRead);
+                meta.put("rowsWritten", rowsWritten);
+                meta.put("rowsFailed", rowsFailed);
+                auditService.auditAction("INGESTION_TASK_EXECUTE", AuditStage.SUCCESS, runtimeTask.getName(), meta);
+                log.info(
+                    "Completed Kafka micro-batch execution {} for task {}: topic={}, targetTable={}, rowsRead={}, rowsWritten={}, rowsFailed={}",
+                    completed.getExecutionId(),
+                    taskId,
+                    pullResult.topic(),
+                    pullResult.targetTable(),
+                    rowsRead,
+                    rowsWritten,
+                    rowsFailed
+                );
+            }
+        } catch (Exception ex) {
+            String failureMessage = extractFailureMessage(ex);
+            log.error("Kafka micro-batch execution failed task={} execution={}: {}", taskId, executionId, failureMessage, ex);
+            txTemplate.executeWithoutResult(status -> executionRepository.findByIdForUpdate(executionId).ifPresent(current -> {
+                if (statusEquals(current.getStatus(), "preparing") || statusEquals(current.getStatus(), "running")) {
+                    markExecutionFailed(current, runtimeTask, failureMessage);
+                }
+            }));
+        }
+    }
+
+    private IngestionExecution claimKafkaExecution(Long taskId, Long executionId, UUID claimId) {
+        IngestionExecution execution = executionRepository.findByIdForUpdate(executionId).orElse(null);
+        if (execution == null
+            || !statusEquals(execution.getStatus(), "preparing")
+            || !java.util.Objects.equals(claimId, execution.getPreparationClaimId())) {
+            return null;
+        }
+        IngestionTask canonicalTask = taskRepository.findById(taskId)
+            .orElseThrow(() -> new IllegalStateException("Kafka 接入任务不存在: " + taskId));
+        requireActiveProductionTask(canonicalTask);
+        boolean latestAttempt = !executionRepository.existsLaterAttempt(taskId, executionId);
+        execution.setExecutionId("kafka-" + UUID.randomUUID().toString().substring(0, 8));
+        execution.setStatus("running");
+        execution.setStartTime(Instant.now());
+        executionRepository.save(execution);
+        if (latestAttempt) {
+            canonicalTask.setLastExecutedAt(execution.getStartTime());
+            canonicalTask.setLastExecutionStatus("running");
+            taskRepository.save(canonicalTask);
+        }
+        return execution;
+    }
+
+    private com.yuzhi.dts.ingestion.service.etl.mq.KafkaIngestionService.KafkaPullRequest buildKafkaPullRequest(
+        Long taskId,
+        IngestionTask task
+    ) {
+        JsonNode sourceConfig = task.getSourceConfig();
+        String topic = sourceConfigText(sourceConfig, "topic", "topicName");
+        if (!StringUtils.hasText(topic)) {
+            JsonNode mappings = task.getTableMapping();
+            if (mappings != null && mappings.isArray() && !mappings.isEmpty()) {
+                String fromMapping = mappings.get(0).path("source").asText(null);
+                if (StringUtils.hasText(fromMapping)) {
+                    topic = fromMapping.trim();
+                }
+            }
+        }
+        String targetTable = sourceConfigText(sourceConfig, "targetTable", "odsTable");
+        if (!StringUtils.hasText(targetTable)) {
+            targetTable = resolveDirectFileTargetTable(task);
+        }
+        Integer maxBatchSize = resolveInteger(sourceConfigText(sourceConfig, "maxBatchSize"));
+        Integer pollTimeoutMs = resolveInteger(sourceConfigText(sourceConfig, "pollTimeoutMs", "timeoutMs"));
+        String dataFormat = sourceConfigText(sourceConfig, "dataFormat", "format");
+        List<String> primaryKeyColumns = extractKafkaPrimaryKeyColumns(sourceConfig);
+
+        com.yuzhi.dts.ingestion.service.etl.mq.KafkaIngestionService.KafkaConnectionConfig connection =
+            new com.yuzhi.dts.ingestion.service.etl.mq.KafkaIngestionService.KafkaConnectionConfig(
+                task.getSourceDataSourceId(),
+                sourceConfigText(sourceConfig, "bootstrapServers", "bootstrap_servers", "brokers"),
+                topic,
+                sourceConfigText(sourceConfig, "consumerGroup", "groupId"),
+                sourceConfigText(sourceConfig, "securityProtocol"),
+                sourceConfigText(sourceConfig, "saslMechanism"),
+                sourceConfigText(sourceConfig, "saslUsername"),
+                null,
+                sourceConfigText(sourceConfig, "autoOffsetReset"),
+                pollTimeoutMs,
+                sourceConfigText(sourceConfig, "sslTruststoreLocation", "ssl.truststore.location"),
+                null,
+                sourceConfigText(sourceConfig, "sslKeystoreLocation", "ssl.keystore.location"),
+                null,
+                null,
+                sourceConfigText(sourceConfig, "sslEndpointIdentificationAlgorithm", "ssl.endpoint.identification.algorithm")
+            );
+        return new com.yuzhi.dts.ingestion.service.etl.mq.KafkaIngestionService.KafkaPullRequest(
+            taskId,
+            connection,
+            targetTable,
+            resolveDirectFileTargetDataSourceId(task),
+            maxBatchSize,
+            pollTimeoutMs,
+            dataFormat,
+            primaryKeyColumns
+        );
+    }
+
+    private List<String> extractKafkaPrimaryKeyColumns(JsonNode sourceConfig) {
+        if (sourceConfig == null || !sourceConfig.isObject()) {
+            return List.of();
+        }
+        JsonNode node = sourceConfig.get("primaryKeyColumns");
+        if (node == null || node.isNull()) {
+            node = sourceConfig.get("primaryKey");
+        }
+        if (node == null || node.isNull()) {
+            return List.of();
+        }
+        List<String> keys = new ArrayList<>();
+        if (node.isArray()) {
+            for (JsonNode item : node) {
+                if (item != null && !item.isNull()) {
+                    String text = item.asText("").trim();
+                    if (StringUtils.hasText(text)) {
+                        keys.add(text);
+                    }
+                }
+            }
+        } else if (node.isTextual()) {
+            for (String part : node.asText("").split("[,;，\\n]+")) {
+                String trimmed = part.trim();
+                if (StringUtils.hasText(trimmed)) {
+                    keys.add(trimmed);
+                }
+            }
+        }
+        return keys;
+    }
+
+    boolean isKafkaTask(IngestionTask task) {
+        if (task == null) {
+            return false;
+        }
+        if (com.yuzhi.dts.ingestion.service.etl.mq.KafkaSourceConnector.isKafkaSourceType(task.getSourceType())) {
+            return true;
+        }
+        String syncMode = task.getSyncMode();
+        if (StringUtils.hasText(syncMode) && "kafka_stream".equalsIgnoreCase(syncMode.trim())) {
+            return true;
+        }
+        JsonNode srcCfg = task.getSourceConfig();
+        if (srcCfg != null && srcCfg.isObject()) {
+            String connectorType = sourceConfigText(srcCfg, "connectorType", "sourceCategory");
+            if (com.yuzhi.dts.ingestion.service.etl.mq.KafkaSourceConnector.isKafkaSourceType(connectorType)) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private ApiExecutionWork loadApiExecutionWork(Long taskId, Long executionId) {
@@ -3766,8 +4037,7 @@ public class IngestionTaskService {
         admittedPlan.setAddaxJobPath(null);
         admittedPlan.setAirflowDagId(null);
 
-        if (isDirectStructuredFileTask(admittedPlan)
-            || com.yuzhi.dts.ingestion.service.etl.mq.KafkaSourceConnector.isKafkaSourceType(admittedPlan.getSourceType())) {
+        if (isDirectStructuredFileTask(admittedPlan) || isKafkaTask(admittedPlan)) {
             return new AdmissionArtifacts(
                 admittedPlan,
                 List.of(),

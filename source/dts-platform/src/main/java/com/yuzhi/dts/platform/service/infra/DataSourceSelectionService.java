@@ -39,17 +39,31 @@ public class DataSourceSelectionService {
         "jdbc",
         "postgres",
         "postgresql",
+        "opengauss",
+        "gaussdb",
         "mysql",
         "mariadb",
         "oracle",
         "dm",
+        "dameng",
+        "dm8",
         "kingbase",
+        "kingbase8",
+        "kingbasees",
         "gbase",
         "sqlserver",
+        "mssql",
         "clickhouse",
         "hive",
         "inceptor",
         "db2"
+    );
+    private static final java.util.Set<String> KAFKA_TYPES = java.util.Set.of(
+        "kafka",
+        "kafka_stream",
+        "mq",
+        "mq_kafka",
+        "kafkareader"
     );
 
     private final InfraDataSourceRepository dataSourceRepository;
@@ -163,9 +177,16 @@ public class DataSourceSelectionService {
             connectorKey = normalizeLower(source.getType());
         }
         String normalizedConnectorKey = normalizeLower(connectorKey);
-        InfraConnector connector = StringUtils.hasText(normalizedConnectorKey)
-            ? connectors.get(normalizedConnectorKey)
-            : null;
+        InfraConnector connector = null;
+        if (StringUtils.hasText(normalizedConnectorKey)) {
+            connector = connectors.get(normalizedConnectorKey);
+            if (connector == null && normalizedConnectorKey.contains("_")) {
+                connector = connectors.get(normalizedConnectorKey.replace('_', '-'));
+            }
+            if (connector == null && normalizedConnectorKey.contains("-")) {
+                connector = connectors.get(normalizedConnectorKey.replace('-', '_'));
+            }
+        }
         return new DataSourceSelectionItem(
             source.getId(),
             source.getName(),
@@ -201,6 +222,8 @@ public class DataSourceSelectionService {
             capabilities.add(CAPABILITY_INGESTION_SOURCE);
         } else if (ApiDataSourceSupport.isApiType(source.getType())) {
             capabilities.add(CAPABILITY_INGESTION_SOURCE);
+        } else if (isKafkaSource(source)) {
+            capabilities.add(CAPABILITY_INGESTION_SOURCE);
         }
         return capabilities;
     }
@@ -231,6 +254,18 @@ public class DataSourceSelectionService {
         }
         String type = normalizeLower(source.getType());
         return !StringUtils.hasText(type) || JDBC_TYPES.contains(type);
+    }
+
+    private boolean isKafkaSource(InfraDataSource source) {
+        if (source == null) {
+            return false;
+        }
+        String type = normalizeLower(source.getType());
+        if (StringUtils.hasText(type) && KAFKA_TYPES.contains(type)) {
+            return true;
+        }
+        String connectorKey = normalizeLower(source.getConnectorKey());
+        return StringUtils.hasText(connectorKey) && KAFKA_TYPES.contains(connectorKey);
     }
 
     private String normalizeCapability(String capability) {

@@ -404,10 +404,10 @@ public class QualityRuleCleansingService {
             return buildUnmatchedResponse(plan, true);
         }
 
-        if (
-            StringUtils.hasText(request.previewChecksum()) &&
-            !request.previewChecksum().equalsIgnoreCase(plan.previewChecksum())
-        ) {
+        if (!StringUtils.hasText(request.previewChecksum())) {
+            throw new InvalidCleansingRequestException("执行数据清洗前必须先完成只读预览并提交有效的 previewChecksum");
+        }
+        if (!request.previewChecksum().equalsIgnoreCase(plan.previewChecksum())) {
             throw new ResponseStatusException(
                 HttpStatus.CONFLICT,
                 "清洗预览校验和不匹配，请重新预览确认后再执行"
