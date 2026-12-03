@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+ xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+ xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+ <changeSet id="20261203-03-operational-writer-gate" author="dts" dbms="postgresql">
+  <comment>Include verified operational observations in writer inventory and guard all operational-run target keys in writer triggers.</comment>
+  <sql>SET LOCAL lock_timeout='5s'</sql>
+  <sql>LOCK TABLE modeling_pipeline_run IN SHARE ROW EXCLUSIVE MODE</sql>
+  <createView viewName="modeling_writer_inventory" replaceIfExists="true" path="config/liquibase/sql/20261203_operational_writer_inventory_v2.sql"/>
+  <sqlFile path="config/liquibase/sql/20261203_operational_run_writer_triggers.sql" splitStatements="false"/>
+  <rollback>
+   <sql>SET LOCAL lock_timeout='5s'</sql>
+   <sql>LOCK TABLE modeling_pipeline_run IN SHARE ROW EXCLUSIVE MODE</sql>
+   <sqlFile path="config/liquibase/sql/20261203_operational_run_writer_triggers_rollback.sql" splitStatements="false"/>
+   <createView viewName="modeling_writer_inventory" replaceIfExists="true" path="config/liquibase/sql/20261203_operational_writer_inventory.sql"/>
+  </rollback>
+ </changeSet>
+</databaseChangeLog>

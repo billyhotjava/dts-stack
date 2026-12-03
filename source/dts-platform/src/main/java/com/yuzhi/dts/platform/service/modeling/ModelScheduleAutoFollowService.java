@@ -251,6 +251,22 @@ public class ModelScheduleAutoFollowService {
         }
 
         archiveCurrentScope(binding, currentRows, now);
+        // Advance desired_scope_checksum before mutating entries so archive rows stay visible to writer triggers.
+        jdbc.update("""
+            update modeling_plan_execution_binding
+               set dependency_bundle_checksum = ?,
+                   desired_scope_checksum = ?,
+                   last_modified_by = ?,
+                   last_modified_date = ?
+             where tenant_id = ? and id = ?
+            """,
+            project.bundleChecksum(),
+            newScopeChecksum,
+            actor,
+            Timestamp.from(now),
+            binding.tenantId(),
+            binding.id()
+        );
 
         for (SwitchDelta delta : deltas) {
             StructureBuildBinding next = delta.next();
@@ -311,21 +327,6 @@ public class ModelScheduleAutoFollowService {
         }
 
         if (viewsChanged) deployments.replaceBindingViews(binding.tenantId(), binding.id(), nextViews);
-        jdbc.update("""
-            update modeling_plan_execution_binding
-               set dependency_bundle_checksum = ?,
-                   desired_scope_checksum = ?,
-                   last_modified_by = ?,
-                   last_modified_date = ?
-             where tenant_id = ? and id = ?
-            """,
-            project.bundleChecksum(),
-            newScopeChecksum,
-            actor,
-            Timestamp.from(now),
-            binding.tenantId(),
-            binding.id()
-        );
         clearFollowError(binding);
         advanceCompatiblePolicy(binding, currentRows, newScopeChecksum, project.bundleChecksum());
         return true;
@@ -384,8 +385,11 @@ public class ModelScheduleAutoFollowService {
                 "该任务正在准备运行，请稍后刷新并同步", PlanExecutionException.Kind.CONFLICT);
         }
 
+        List<SnapshotRow> previous = List.of();
+        Set<UUID> keepModelSpecIds = Set.of();
+        boolean removedOrRenamed = false;
         if (changed) {
-            List<SnapshotRow> previous = loadBindingSnapshotRows(binding.tenantId(), binding.planId(), binding.id());
+            previous = loadBindingSnapshotRows(binding.tenantId(), binding.planId(), binding.id());
             var selected = entries.stream().collect(java.util.stream.Collectors.toMap(DeploymentEntry::modelSpecId, entry -> entry));
             var previousIds = Stream.concat(previous.stream().map(SnapshotRow::modelSpecId),
                 deployments.storedBindingViews(target.tenantId(), binding.id()).stream().map(PlanningViewMember::modelSpecId)).collect(Collectors.toSet());
@@ -395,12 +399,22 @@ public class ModelScheduleAutoFollowService {
                 return row.modelRevision() > next.modelRevision()
                     || row.implementationRevision() > ((StructureBuildPublication) next.origin()).implementationRevision();
             })) throw planningScopeChanged();
-            boolean removedOrRenamed = previous.stream().anyMatch(row -> {
+            removedOrRenamed = previous.stream().anyMatch(row -> {
                 var next = selected.get(row.modelSpecId());
                 return next == null || !row.targetIdentifier().equals(next.targetIdentifier());
             });
+            keepModelSpecIds = selected.keySet();
             archiveCurrentScope(binding, previous, now);
-            deployments.removeScopeEntriesNotIn(target.tenantId(), binding.id(), selected.keySet());
+        }
+        // Advance desired_scope_checksum before mutating entries so archive rows stay visible to writer triggers.
+        jdbc.update("""
+            update modeling_plan_execution_binding
+               set planning_default=true, version=version+1, dependency_bundle_checksum=?, desired_scope_checksum=?,
+                   last_modified_by=?, last_modified_date=?
+             where tenant_id=? and id=?
+            """, bundle, scope, actor, Timestamp.from(now), binding.tenantId(), binding.id());
+        if (changed) {
+            deployments.removeScopeEntriesNotIn(target.tenantId(), binding.id(), keepModelSpecIds);
             deployments.writeScopeEntries(target.tenantId(), binding.id(), entries, now, true);
             if (!locked.activationRequired() && deployments.outputActivationBlocked(target.tenantId(), target.planId(), binding.id())) {
                 throw new PlanExecutionException("MODEL_TASK_OUTPUT_VERSION_ACTIVE",
@@ -410,12 +424,6 @@ public class ModelScheduleAutoFollowService {
                 advanceCompatiblePolicy(binding, previous, scope, bundle);
             }
         }
-        jdbc.update("""
-            update modeling_plan_execution_binding
-               set planning_default=true, version=version+1, dependency_bundle_checksum=?, desired_scope_checksum=?,
-                   last_modified_by=?, last_modified_date=?
-             where tenant_id=? and id=?
-            """, bundle, scope, actor, Timestamp.from(now), binding.tenantId(), binding.id());
         clearFollowError(binding);
         return new Deployment(binding.id(), expected.jobRevision(), scope, false);
     }

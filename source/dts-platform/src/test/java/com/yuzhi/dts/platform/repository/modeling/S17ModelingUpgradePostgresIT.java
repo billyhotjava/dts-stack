@@ -92,9 +92,14 @@ class S17ModelingUpgradePostgresIT {
             """, queuedRun)).containsExactlyInAnyOrderEntriesOf(java.util.Map.of(
                 "target", "dev", "identifier", "old_output", "writer_source", source,
                 "writer_database", "warehouse", "writer_schema", "warehouse_reporting"));
+        assertThatThrownBy(() -> jdbc.update("update modeling_pipeline_run set scope_checksum=repeat('f',64) where id=?", queuedRun))
+            .hasStackTraceContaining("MODEL_PHYSICAL_TARGET_UNRESOLVED");
         jdbc.update("update modeling_pipeline_run set status='SUCCEEDED' where id=?", queuedRun);
         // A database upgraded with the released SQL must validate without executing the cutover again.
-        for (String checksum : java.util.List.of("9:c535906498a498c7e59ba4add90d8d0e", "9:cb7fda6a70581244c93d365e91e85c21")) {
+        for (String checksum : java.util.List.of(
+            "9:c535906498a498c7e59ba4add90d8d0e",
+            "9:cb7fda6a70581244c93d365e91e85c21",
+            "9:44d81622e3f0ee17d48a6c948a4bd438")) {
             jdbc.update("update databasechangelog set md5sum=? where id='20261202-s17-03-cutover'", checksum);
             migrate(S17,false,false);
         }
@@ -187,6 +192,167 @@ class S17ModelingUpgradePostgresIT {
             .hasStackTraceContaining("fk_s17_operational_lease");
     }
 
+    @Test
+    @org.junit.jupiter.api.Timeout(180)
+    void syncPlanningScopeKeepsInFlightOperationalRunVisibleToWriterGate() throws Exception {
+        pg("createdb", "-U", PG.getUsername(), "s17_autofollow");
+        String url = PG.getJdbcUrl().replace("/" + PG.getDatabaseName(), "/s17_autofollow");
+        var ds = new DriverManagerDataSource(url, PG.getUsername(), PG.getPassword());
+        var jdbc = new JdbcTemplate(ds);
+        var tx = new org.springframework.transaction.support.TransactionTemplate(
+            new org.springframework.jdbc.datasource.DataSourceTransactionManager(ds));
+        liquibase.Scope.getCurrentScope().getSingleton(liquibase.changelog.FastCheckService.class).clearCache();
+        try (Connection connection = ds.getConnection(); var resources = new ClassLoaderResourceAccessor()) {
+            var database = DatabaseFactory.getInstance().findCorrectDatabaseImplementation(new JdbcConnection(connection));
+            try (var liquibase = new Liquibase(MASTER, resources, database)) {
+                liquibase.update(new Contexts("prod"), new LabelExpression());
+            }
+        }
+        UUID flowPlan = UUID.randomUUID();
+        UUID warehouseSource = UUID.randomUUID();
+        jdbc.update("""
+            insert into modeling_warehouse_plan(id,tenant_id,code,name,onboarding_mode,lifecycle_status,status)
+            values(?,'s17','flow-plan','flow-plan','BUSINESS_FIRST','DRAFT','DRAFT')
+            """, flowPlan);
+        UUID alpha = UUID.randomUUID(), bravo = UUID.randomUUID();
+        UUID alphaImpl = UUID.randomUUID(), bravoImpl = UUID.randomUUID();
+        UUID alphaCandidate = UUID.randomUUID(), bravoCandidate = UUID.randomUUID();
+        UUID bravoCandidateEntry = UUID.randomUUID();
+        for (var spec : java.util.List.of(
+            new Object[] {alpha, alphaImpl, "alpha", "shared_output", "1"},
+            new Object[] {bravo, bravoImpl, "bravo", "bravo_output", "2"})) {
+            UUID modelId = (UUID) spec[0];
+            UUID implId = (UUID) spec[1];
+            String name = (String) spec[2];
+            String output = (String) spec[3];
+            String hex = (String) spec[4];
+            String checksum = hex.repeat(64);
+            jdbc.update("""
+                insert into modeling_model_spec(id,tenant_id,plan_id,layer,warehouse_layer_code,model_type,implementation_mode,
+                    name,status,current_checksum,idempotency_key,idempotency_request_hash,idempotency_response_snapshot)
+                values(?,'s17',?,'DWD','DWD','FACT','DESIGNER_GENERATED',?,'DRAFT',?,?,?, '{}')
+                """, modelId, flowPlan, name, checksum, modelId.toString(), checksum);
+            jdbc.update("""
+                insert into modeling_model_spec_revision(id,tenant_id,model_spec_id,revision,snapshot_json,
+                    status,content_checksum,contract_version,created_by,created_date,last_modified_date)
+                values(gen_random_uuid(),'s17',?,1,'{"fields":[]}'::jsonb,'DRAFT',?,2,'tester',now(),now())
+                """, modelId, checksum);
+            jdbc.update("""
+                with head as (insert into modeling_model_implementation(id,tenant_id,model_spec_id,plan_id,model_revision,model_checksum,
+                    ownership,project_key,dbt_unique_id,status,idempotency_key,created_date,last_modified_date,implementation_revision,
+                    current_implementation_checksum,input_mode,inputs_json,field_mappings_json,settings_json,materialization,
+                    writer_source,writer_database,writer_schema)
+                  values(?,'s17',?,?,1,?,'DESIGNER_GENERATED','project',?,'ACTIVE',?,now(),now(),1,?,
+                    'GENERATED','[{"generatorType":"RELEASE_IT","config":{}}]','[]',jsonb_build_object('targetPhysicalName',?::text),
+                    'table',?,'warehouse','public')
+                  returning *)
+                insert into modeling_model_implementation_revision(id,tenant_id,implementation_id,revision,content_checksum,
+                    input_mode,inputs_json,field_mappings_json,settings_json,ownership,materialization,created_by,created_date)
+                select gen_random_uuid(),tenant_id,id,implementation_revision,current_implementation_checksum,input_mode,inputs_json,
+                    field_mappings_json,settings_json,ownership,materialization,'tester',now()
+                  from head
+                """, implId, modelId, flowPlan, checksum, "model.project." + name, modelId.toString(), checksum, output, warehouseSource);
+            jdbc.update("""
+                insert into modeling_dbt_artifact(id,plan_id,model_spec_id,project_key,dbt_unique_id,artifact_type,path,
+                    content_checksum,content,status,revision,model_checksum,implementation_revision,ownership,node_kind,
+                    materialization,artifact_key,idempotency_key,created_date,last_modified_date)
+                values(gen_random_uuid(),?,?,'project',?,'SQL',?,?, 'select 1','COMPILED',1,?,1,'DESIGNER_GENERATED',
+                    'MODEL','table',?,?,now(),now())
+                """, flowPlan, modelId, "model.project." + name, "models/" + name + ".sql", checksum, checksum,
+                "SQL:models/" + name + ".sql", "artifact-" + modelId);
+        }
+        jdbc.update("""
+            insert into modeling_model_release_candidate(id,tenant_id,plan_id,environment,execution_target_key,status,version,
+                origin,adapter,created_by,created_date,last_modified_by,last_modified_date)
+            values(?,'s17',?,'dev','pg-flow','STRUCTURE_READY',1,'STRUCTURE_BUILD','postgres','tester',now(),'tester',now()),
+                  (?,'s17',?,'dev','pg-flow','STRUCTURE_READY',1,'STRUCTURE_BUILD','postgres','tester',now(),'tester',now())
+            """, alphaCandidate, flowPlan, bravoCandidate, flowPlan);
+        jdbc.update("""
+            insert into modeling_model_release_candidate_entry(id,tenant_id,candidate_id,plan_id,model_spec_id,revision,checksum,
+                implementation_id,implementation_mode,status,sort_order,selected_reason,implementation_revision,implementation_checksum,
+                dbt_unique_id,target_identifier,artifact_bundle_checksum,dependency_snapshot_checksum)
+            values(gen_random_uuid(),'s17',?,?,?,1,repeat('1',64),?,'DESIGNER_GENERATED','STRUCTURE_READY',1,'USER_SELECTED',
+                   1,repeat('1',64),'model.project.alpha','shared_output',repeat('1',64),repeat('1',64)),
+                  (?,'s17',?,?,?,1,repeat('2',64),?,'DESIGNER_GENERATED','STRUCTURE_READY',1,'USER_SELECTED',
+                   1,repeat('2',64),'model.project.bravo','shared_output',repeat('2',64),repeat('2',64))
+            """, alphaCandidate, flowPlan, alpha, alphaImpl, bravoCandidateEntry, bravoCandidate, flowPlan, bravo, bravoImpl);
+        // Record a verified RELEASE_BUILD observation for bravo -> shared_output on the same warehouse coordinates.
+        UUID bravoBuildRun = UUID.randomUUID();
+        UUID bravoBuildGroup = UUID.randomUUID();
+        UUID bravoInvocation = UUID.randomUUID();
+        jdbc.update("""
+            insert into modeling_pipeline_run(id,tenant_id,model_spec_id,idempotency_key,status,airflow_dag_id,airflow_run_id,
+                dbt_selector,target,plan_id,model_revision,model_checksum,release_candidate_id,release_candidate_entry_id,
+                release_candidate_version,pipeline_run_group_id,implementation_revision,implementation_checksum,environment,
+                run_purpose,attempt,artifact_bundle_checksum,scoped_bundle_checksum,dbt_invocation_id,repair_path)
+            values(?,'s17',?,'bravo-build','SUCCEEDED','build_dag','build-1','bravo','shared_output',?,1,repeat('2',64),
+                   ?,?,1,?,1,repeat('2',64),'dev','RELEASE_BUILD',1,repeat('2',64),repeat('2',64),?,'/repair')
+            """, bravoBuildRun, bravo, flowPlan, bravoCandidate, bravoCandidateEntry, bravoBuildGroup, bravoInvocation);
+        jdbc.update("""
+            insert into modeling_physical_relation_observation(id,tenant_id,release_candidate_id,release_candidate_version,
+                run_purpose,execution_binding_id,binding_version,pipeline_run_group_id,pipeline_run_id,model_spec_id,
+                model_revision,model_checksum,implementation_revision,implementation_checksum,dbt_invocation_id,
+                scoped_bundle_checksum,observation_attempt,adapter,credential_version_ref,database_name,schema_name,
+                identifier,expected_type,actual_type,relation_exists,verified,column_count,expected_columns_checksum,
+                columns_checksum,actual_columns,metadata_checksum,error_code,observed_at,created_date,data_source_id)
+            values(gen_random_uuid(),'s17',?,1,'RELEASE_BUILD',null,null,?,?,?,1,repeat('2',64),1,repeat('2',64),?,
+                   repeat('2',64),1,'postgres','sha256:'||repeat('0',64),'warehouse','public','shared_output','TABLE','TABLE',
+                   true,true,1,repeat('2',64),repeat('2',64),'[{"name":"id"}]'::jsonb,repeat('2',64),null,now(),now(),?)
+            """, bravoCandidate, bravoBuildGroup, bravoBuildRun, bravo, bravoInvocation, warehouseSource);
+
+        var deployments = new PlanExecutionDeploymentRepository(jdbc);
+        var autoFollow = new com.yuzhi.dts.platform.service.modeling.ModelScheduleAutoFollowService(
+            jdbc, null, deployments, null, null);
+        var target = new PlanExecutionDeploymentRepository.DeploymentTarget("s17", flowPlan, "dev", "pg-flow");
+        var alphaEntry = new PlanExecutionDeploymentRepository.DeploymentEntry(
+            alpha, 1, "model.project.alpha", "shared_output", "1".repeat(64), "1".repeat(64),
+            new PlanExecutionDeploymentRepository.StructureBuildPublication(
+                alphaCandidate, "1".repeat(64), alphaImpl, 1, "1".repeat(64)));
+        UUID bindingId = UUID.randomUUID();
+        var deployed = tx.execute(s -> deployments.createSnapshot(
+            target, java.util.List.of(alphaEntry), bindingId, "tester", java.time.Instant.now(), "1".repeat(64), null));
+        jdbc.update("""
+            update modeling_plan_execution_binding
+               set deployment_status='ACTIVE', deployed_checksum=desired_deployment_checksum, planning_default=true
+             where id=?
+            """, bindingId);
+
+        // Fresh post-cutover operational run submission (target='dev', writer_source=NULL) succeeds and pins writer_* via trigger.
+        UUID runGroup = UUID.randomUUID();
+        UUID runId = UUID.randomUUID();
+        jdbc.update("""
+            insert into modeling_pipeline_run(id,tenant_id,model_spec_id,idempotency_key,status,airflow_dag_id,airflow_run_id,
+                dbt_selector,target,plan_id,model_revision,model_checksum,pipeline_run_group_id,implementation_revision,
+                implementation_checksum,environment,run_purpose,attempt,artifact_bundle_checksum,dbt_invocation_id,
+                execution_binding_id,binding_version,trigger_type,scope_checksum,operational_active_claim_key,repair_path)
+            values(?,'s17',?,'r1-flow','RUNNING','dts_plan_flow','run-r1','alpha','dev',?,1,repeat('1',64),?,1,
+                   repeat('1',64),'dev','OPERATIONAL_RUN',1,?,gen_random_uuid(),?,1,'MANUAL',?,repeat('1',64),'/repair')
+            """, runId, alpha, flowPlan, runGroup, deployed.scopeChecksum(), bindingId, deployed.scopeChecksum());
+        assertThat(jdbc.queryForMap(
+            "select writer_source, writer_database, writer_schema from modeling_pipeline_run where id=?", runId))
+            .containsExactlyInAnyOrderEntriesOf(java.util.Map.of(
+                "writer_source", warehouseSource, "writer_database", "warehouse", "writer_schema", "public"));
+        // Consumed run plan allows syncPlanningScope to proceed while the operational run is in flight.
+        jdbc.update("""
+            insert into modeling_run_plan(id,tenant_id,plan_id,binding_id,binding_version,checksum,document,
+                created_by,created_at,expires_at,consumed_run_group_id)
+            values(gen_random_uuid(),'s17',?,?,1,repeat('3',64),'{}'::jsonb,'tester',now(),now() + interval '5 minutes',?)
+            """, flowPlan, bindingId, runGroup);
+        // Move alpha's draft away from shared_output so ONLY the deployment entry and the in-flight operational run hold shared_output.
+        rename(jdbc, alpha, "alpha_v2");
+
+        var expectedBinding = deployments.planningBindings(target).getFirst();
+        var bravoEntry = new PlanExecutionDeploymentRepository.DeploymentEntry(
+            bravo, 1, "model.project.bravo", "shared_output", "2".repeat(64), "2".repeat(64),
+            new PlanExecutionDeploymentRepository.StructureBuildPublication(
+                bravoCandidate, "2".repeat(64), bravoImpl, 1, "2".repeat(64)));
+        assertThatThrownBy(() -> tx.executeWithoutResult(s -> autoFollow.syncPlanningScope(
+            target, expectedBinding, java.util.List.of(bravoEntry), "2".repeat(64), "tester", java.time.Instant.now())))
+            .hasStackTraceContaining("MODEL_PHYSICAL_TARGET_CONFLICT");
+        assertThat(jdbc.queryForObject("select desired_scope_checksum from modeling_plan_execution_binding where id=?",
+            String.class, bindingId)).isEqualTo(deployed.scopeChecksum());
+    }
+
     private UUID queueRunFromArchivedScope(JdbcTemplate jdbc, UUID model) {
         UUID binding = UUID.randomUUID();
         jdbc.update("""
@@ -194,17 +360,46 @@ class S17ModelingUpgradePostgresIT {
                 desired_scope_checksum,desired_deployment_checksum,dag_id,created_by,created_date,last_modified_by,last_modified_date)
             values(?,'s17',?,'dev','pg-archive',repeat('b',64),repeat('b',64),'archived_dag','tester',now(),'tester',now())
             """, binding, plan);
+        // Use a superseded implementation_checksum so the archived run cannot match modeling_model_implementation (heads)
+        // and must resolve warehouse coordinates from its verified OPERATIONAL_RUN observation.
         jdbc.update("""
             insert into modeling_execution_binding_entry_archive(id,tenant_id,binding_id,scope_checksum,plan_id,environment,
                 execution_target_key,model_spec_id,model_revision,model_checksum,implementation_id,implementation_revision,
                 implementation_checksum,ownership,materialization,input_mode,inputs_json,field_mappings_json,settings_json,
                 project_key,dbt_unique_id,target_identifier,artifact_checksum,dependency_snapshot_checksum,publication_id,publication_kind)
             select gen_random_uuid(),tenant_id,?,repeat('a',64),plan_id,'dev','pg-archive',model_spec_id,model_revision,
-                model_checksum,id,implementation_revision,current_implementation_checksum,ownership,materialization,input_mode,
+                model_checksum,id,implementation_revision,repeat('9',64),ownership,materialization,input_mode,
                 inputs_json,field_mappings_json,settings_json,project_key,dbt_unique_id,settings_json->>'targetPhysicalName',
                 repeat('a',64),repeat('a',64),gen_random_uuid(),'STRUCTURE_BUILD'
               from modeling_model_implementation where model_spec_id=?
             """, binding, model);
+        UUID priorRun = UUID.randomUUID();
+        UUID priorGroup = UUID.randomUUID();
+        UUID priorInvocation = UUID.randomUUID();
+        jdbc.update("""
+            insert into modeling_pipeline_run(id,tenant_id,model_spec_id,idempotency_key,status,airflow_dag_id,airflow_run_id,
+                dbt_selector,target,plan_id,model_revision,model_checksum,pipeline_run_group_id,implementation_revision,
+                implementation_checksum,environment,run_purpose,attempt,artifact_bundle_checksum,scoped_bundle_checksum,
+                dbt_invocation_id,execution_binding_id,binding_version,trigger_type,scope_checksum,repair_path)
+            select ?,tenant_id,model_spec_id,'archive-prior','SUCCEEDED','archived_dag','run-0',dbt_unique_id,'dev',plan_id,
+                model_revision,model_checksum,?,implementation_revision,implementation_checksum,environment,
+                'OPERATIONAL_RUN',1,artifact_checksum,repeat('a',64),?,binding_id,1,'MANUAL',scope_checksum,
+                '/modeling/plans/'||plan_id||'/delivery?bindingId='||binding_id
+              from modeling_execution_binding_entry_archive where binding_id=?
+            """, priorRun, priorGroup, priorInvocation, binding);
+        jdbc.update("""
+            insert into modeling_physical_relation_observation(id,tenant_id,release_candidate_id,release_candidate_version,
+                run_purpose,execution_binding_id,binding_version,pipeline_run_group_id,pipeline_run_id,model_spec_id,
+                model_revision,model_checksum,implementation_revision,implementation_checksum,dbt_invocation_id,
+                scoped_bundle_checksum,observation_attempt,adapter,credential_version_ref,database_name,schema_name,
+                identifier,expected_type,actual_type,relation_exists,verified,column_count,expected_columns_checksum,
+                columns_checksum,actual_columns,metadata_checksum,error_code,observed_at,created_date,data_source_id)
+            select gen_random_uuid(),tenant_id,null,null,'OPERATIONAL_RUN',binding_id,1,?,?,model_spec_id,model_revision,
+                model_checksum,implementation_revision,implementation_checksum,?,repeat('a',64),1,'postgres',
+                'sha256:'||repeat('0',64),'warehouse','warehouse_reporting',target_identifier,'TABLE','TABLE',true,true,1,
+                repeat('a',64),repeat('a',64),'[{"name":"id"}]'::jsonb,repeat('a',64),null,now(),now(),?
+              from modeling_execution_binding_entry_archive where binding_id=?
+            """, priorGroup, priorRun, priorInvocation, source, binding);
         UUID run = UUID.randomUUID();
         jdbc.update("""
             insert into modeling_pipeline_run(id,tenant_id,model_spec_id,idempotency_key,status,airflow_dag_id,airflow_run_id,
