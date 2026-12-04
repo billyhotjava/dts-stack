@@ -383,6 +383,30 @@
                 "SUCCESS"
               ],
               "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_METADATA_STAGE",
+              "display": "提交元数据变更待审",
+              "phases": [
+                "SUCCESS"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_METADATA_APPROVE",
+              "display": "审批通过元数据变更",
+              "phases": [
+                "SUCCESS"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_METADATA_REJECT",
+              "display": "驳回元数据变更",
+              "phases": [
+                "SUCCESS"
+              ],
+              "supportsFlow": false
             }
           ]
         },
@@ -894,6 +918,147 @@
               "display": "拒绝降低资产密级",
               "phases": [
                 "FAIL"
+              ],
+              "supportsFlow": false
+            }
+          ]
+        },
+        {
+          "key": "catalog.metamodel",
+          "title": "元模型管理",
+          "actions": [
+            {
+              "code": "CATALOG_METAMODEL_TYPE_CREATE",
+              "display": "新增元模型类型",
+              "phases": [
+                "SUCCESS"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_METAMODEL_TYPE_UPDATE",
+              "display": "更新元模型类型",
+              "phases": [
+                "SUCCESS"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_METAMODEL_TYPE_DELETE",
+              "display": "删除元模型类型",
+              "phases": [
+                "SUCCESS"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_METAMODEL_ATTR_CREATE",
+              "display": "新增元模型属性",
+              "phases": [
+                "SUCCESS"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_METAMODEL_ATTR_UPDATE",
+              "display": "更新元模型属性",
+              "phases": [
+                "SUCCESS"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_METAMODEL_ATTR_DELETE",
+              "display": "删除元模型属性",
+              "phases": [
+                "SUCCESS"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_METAMODEL_ATTR_VALUE_UPDATE",
+              "display": "更新元数据属性值",
+              "phases": [
+                "SUCCESS"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_METAMODEL_RELATION_CREATE",
+              "display": "新增元模型关系",
+              "phases": [
+                "SUCCESS"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_METAMODEL_RELATION_UPDATE",
+              "display": "更新元模型关系",
+              "phases": [
+                "SUCCESS"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_METAMODEL_RELATION_DELETE",
+              "display": "删除元模型关系",
+              "phases": [
+                "SUCCESS"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_METAMODEL_RELATION_INSTANCE_CREATE",
+              "display": "新增元数据关系实例",
+              "phases": [
+                "SUCCESS"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_METAMODEL_RELATION_INSTANCE_DELETE",
+              "display": "删除元数据关系实例",
+              "phases": [
+                "SUCCESS"
+              ],
+              "supportsFlow": false
+            }
+          ]
+        },
+        {
+          "key": "catalog.unstructured",
+          "title": "非结构化资产",
+          "actions": [
+            {
+              "code": "CATALOG_UNSTRUCTURED_ASSET_UPLOAD",
+              "display": "上传非结构化资产",
+              "phases": [
+                "SUCCESS"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_UNSTRUCTURED_ASSET_UPDATE",
+              "display": "更新非结构化资产",
+              "phases": [
+                "SUCCESS"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_UNSTRUCTURED_ASSET_DOWNLOAD",
+              "display": "下载非结构化资产",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "CATALOG_UNSTRUCTURED_ASSET_DELETE",
+              "display": "删除非结构化资产",
+              "phases": [
+                "SUCCESS"
               ],
               "supportsFlow": false
             }
@@ -3751,6 +3916,74 @@
                 "SUCCESS"
               ],
               "supportsFlow": false
+            },
+            {
+              "code": "SECURITY_BACKUP_PLAN_TRIGGER",
+              "display": "手动触发备份",
+              "phases": [
+                "SUCCESS"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "SECURITY_BACKUP_RUN_VERIFY",
+              "display": "校验备份结果",
+              "phases": [
+                "SUCCESS"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "SECURITY_BACKUP_RUN_RESTORE",
+              "display": "执行备份恢复",
+              "phases": [
+                "SUCCESS"
+              ],
+              "supportsFlow": false
+            }
+          ]
+        },
+        {
+          "key": "security.masking",
+          "title": "批量脱敏任务",
+          "actions": [
+            {
+              "code": "SECURITY_MASKING_JOB_CREATE",
+              "display": "新建批量脱敏任务",
+              "phases": [
+                "SUCCESS"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "SECURITY_MASKING_JOB_RUN",
+              "display": "执行批量脱敏任务",
+              "phases": [
+                "SUCCESS"
+              ],
+              "supportsFlow": false
+            }
+          ]
+        },
+        {
+          "key": "security.sensitive",
+          "title": "敏感数据识别",
+          "actions": [
+            {
+              "code": "SECURITY_SENSITIVE_RULE_CREATE",
+              "display": "新增敏感识别规则",
+              "phases": [
+                "SUCCESS"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "SECURITY_SENSITIVE_SCAN",
+              "display": "执行敏感数据扫描",
+              "phases": [
+                "SUCCESS"
+              ],
+              "supportsFlow": false
             }
           ]
         }
@@ -5348,6 +5581,36 @@
               "supportsFlow": false
             }
           ]
+        },
+        {
+          "key": "foundation.dataFilling",
+          "title": "数据填报",
+          "actions": [
+            {
+              "code": "FILLING_FORM_CREATE",
+              "display": "新建填报表单",
+              "phases": [
+                "SUCCESS"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "FILLING_FORM_PUBLISH",
+              "display": "发布填报表单",
+              "phases": [
+                "SUCCESS"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "FILLING_TASK_CREATE",
+              "display": "下发填报任务",
+              "phases": [
+                "SUCCESS"
+              ],
+              "supportsFlow": false
+            }
+          ]
         }
       ]
     },
@@ -6604,6 +6867,36 @@
               "phases": [
                 "SUCCESS",
                 "FAIL"
+              ],
+              "supportsFlow": false
+            }
+          ]
+        },
+        {
+          "key": "workbench.requirements",
+          "title": "需求管理",
+          "actions": [
+            {
+              "code": "WORKBENCH_REQUIREMENT_CREATE",
+              "display": "提交需求",
+              "phases": [
+                "SUCCESS"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "WORKBENCH_REQUIREMENT_HANDLE",
+              "display": "处理需求",
+              "phases": [
+                "SUCCESS"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "WORKBENCH_REQUIREMENT_DELETE",
+              "display": "删除需求",
+              "phases": [
+                "SUCCESS"
               ],
               "supportsFlow": false
             }

@@ -995,16 +995,16 @@ SETTINGS_EOF
 
 init_images_normal() {
   load_image_versions
-  IMAGE_DTS_ADMIN="${IMAGE_DTS_ADMIN:-dts-admin:local}"
-  IMAGE_DTS_PLATFORM="${IMAGE_DTS_PLATFORM:-dts-platform:local}"
-  IMAGE_DTS_INGESTION="${IMAGE_DTS_INGESTION:-dts-ingestion:local}"
-  IMAGE_DTS_DATASERVICE="${IMAGE_DTS_DATASERVICE:-dts-dataservice:local}"
+  IMAGE_DTS_ADMIN="${IMAGE_DTS_ADMIN:-dts-admin:1.0.0}"
+  IMAGE_DTS_PLATFORM="${IMAGE_DTS_PLATFORM:-dts-platform:1.0.0}"
+  IMAGE_DTS_INGESTION="${IMAGE_DTS_INGESTION:-dts-ingestion:1.0.0}"
+  IMAGE_DTS_DATASERVICE="${IMAGE_DTS_DATASERVICE:-dts-dataservice:1.0.0}"
   IMAGE_DTS_MDM="${IMAGE_DTS_MDM:-dts-mdm:1.0.0}"
-  IMAGE_DTS_ANALYTICS="${IMAGE_DTS_ANALYTICS:-dts-analytics:local}"
-  IMAGE_DTS_ADMIN_WEBAPP="${IMAGE_DTS_ADMIN_WEBAPP:-dts-admin-webapp:local}"
-  IMAGE_DTS_PLATFORM_WEBAPP="${IMAGE_DTS_PLATFORM_WEBAPP:-dts-platform-webapp:local}"
+  IMAGE_DTS_ANALYTICS="${IMAGE_DTS_ANALYTICS:-dts-analytics:1.0.0}"
+  IMAGE_DTS_ADMIN_WEBAPP="${IMAGE_DTS_ADMIN_WEBAPP:-dts-admin-webapp:1.0.0}"
+  IMAGE_DTS_PLATFORM_WEBAPP="${IMAGE_DTS_PLATFORM_WEBAPP:-dts-platform-webapp:1.0.0}"
 
-  IMAGE_DTS_AIRFLOW_OM="${IMAGE_DTS_AIRFLOW_OM:-${IMAGE_AIRFLOW:-dts-airflow-om:local}}"
+  IMAGE_DTS_AIRFLOW_OM="${IMAGE_DTS_AIRFLOW_OM:-${IMAGE_AIRFLOW:-dts-airflow-om:2.9.3-om}}"
   IMAGE_DTS_DBT="${IMAGE_DTS_DBT:-${IMAGE_DBT:-dts-dbt:1.10.0}}"
   IMAGE_DTS_ADDAX="${IMAGE_DTS_ADDAX:-${IMAGE_ADDAX:-dts-addax:6.3.0}}"
   assert_distinct_backend_images
@@ -1012,16 +1012,16 @@ init_images_normal() {
 
 init_images_legacy() {
   load_image_versions
-  IMAGE_DTS_ADMIN="${IMAGE_DTS_ADMIN:-dts-admin:local}"
-  IMAGE_DTS_PLATFORM="${IMAGE_DTS_PLATFORM:-dts-platform:local}"
-  IMAGE_DTS_INGESTION="${IMAGE_DTS_INGESTION:-dts-ingestion:local}"
-  IMAGE_DTS_DATASERVICE="${IMAGE_DTS_DATASERVICE:-dts-dataservice:local}"
+  IMAGE_DTS_ADMIN="${IMAGE_DTS_ADMIN:-dts-admin:1.0.0}"
+  IMAGE_DTS_PLATFORM="${IMAGE_DTS_PLATFORM:-dts-platform:1.0.0}"
+  IMAGE_DTS_INGESTION="${IMAGE_DTS_INGESTION:-dts-ingestion:1.0.0}"
+  IMAGE_DTS_DATASERVICE="${IMAGE_DTS_DATASERVICE:-dts-dataservice:1.0.0}"
   IMAGE_DTS_MDM="${IMAGE_DTS_MDM:-dts-mdm:1.0.0}"
-  IMAGE_DTS_ANALYTICS="${IMAGE_DTS_ANALYTICS:-dts-analytics:local}"
-  IMAGE_DTS_ADMIN_WEBAPP="${IMAGE_DTS_ADMIN_WEBAPP:-dts-admin-webapp:local}"
-  IMAGE_DTS_PLATFORM_WEBAPP="${IMAGE_DTS_PLATFORM_WEBAPP:-dts-platform-webapp:local}"
+  IMAGE_DTS_ANALYTICS="${IMAGE_DTS_ANALYTICS:-dts-analytics:1.0.0}"
+  IMAGE_DTS_ADMIN_WEBAPP="${IMAGE_DTS_ADMIN_WEBAPP:-dts-admin-webapp:1.0.0}"
+  IMAGE_DTS_PLATFORM_WEBAPP="${IMAGE_DTS_PLATFORM_WEBAPP:-dts-platform-webapp:1.0.0}"
 
-  IMAGE_DTS_AIRFLOW_OM="${IMAGE_DTS_AIRFLOW_OM:-${IMAGE_AIRFLOW:-dts-airflow-om:local}}"
+  IMAGE_DTS_AIRFLOW_OM="${IMAGE_DTS_AIRFLOW_OM:-${IMAGE_AIRFLOW:-dts-airflow-om:2.9.3-om}}"
   IMAGE_DTS_DBT="${IMAGE_DTS_DBT:-${IMAGE_DBT:-dts-dbt:1.10.0}}"
   IMAGE_DTS_ADDAX="${IMAGE_DTS_ADDAX:-${IMAGE_ADDAX:-dts-addax:6.3.0}}"
   assert_distinct_backend_images
