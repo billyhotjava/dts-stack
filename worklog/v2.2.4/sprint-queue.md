@@ -3,8 +3,8 @@
 | Sprint | Feature | 本期目标 | Story / Task | 状态 |
 |---|---|---|---|---|
 | [Sprint109](sprint-109-202611-protocol-ui-review/README.md) | [F1 协议差距界面补齐与评审](sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/README.md) | 保留完整界面并补齐静态原型，待共同评审 | 13 Story / 147 Task | IN_PROGRESS，待共同评审 |
-| [Sprint109](sprint-109-202611-protocol-ui-review/README.md) | [F2 数据集成完善与稳定性治理](sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/README.md) | 数据集成可靠性、模块独立和来源联调；已有三应用部署与真实复验，MQ/JSON/日志延后 | 14 Story / 57 Task | IN_PROGRESS |
-| [Sprint109](sprint-109-202611-protocol-ui-review/README.md) | [F3 数据建模完善与模块解耦](sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md) | 独立生命周期、dbt 可视化和纯构建四态；前序批次已部署，1120 正式镜像已归档 | 15 Story / 57 Task | IN_PROGRESS |
+| [Sprint109](sprint-109-202611-protocol-ui-review/README.md) | [F2 数据集成完善与稳定性治理](sprint-109-202611-protocol-ui-review/features/F2-数据集成完善与稳定性治理/README.md) | 数据集成可靠性、模块独立和来源联调；已有三应用部署与真实复验，MQ/JSON/日志延后 | 15 Story / 61 Task | IN_PROGRESS |
+| [Sprint109](sprint-109-202611-protocol-ui-review/README.md) | [F3 数据建模完善与模块解耦](sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/README.md) | 独立生命周期、dbt 可视化和纯构建四态；S18 规划模型变更联动与独立试算 | 18 Story / 69 Task | IN_PROGRESS |
 | [Sprint109](sprint-109-202611-protocol-ui-review/README.md) | [F4 模型工作台界面优化与重构](sprint-109-202611-protocol-ui-review/features/F4-模型工作台界面优化与重构/README.md) | 维度建模列表与模型详情页布局、操作收敛和批量操作，产品与F1原型统一；真删除已实施，后续批量删除、受控重建和按层构建结构待整体验收 | 5 Story / 18 Task | IN_PROGRESS |
 | [Sprint109](sprint-109-202611-protocol-ui-review/README.md) | [F5 大屏数据权限与跨部门快速授权](sprint-109-202611-protocol-ui-review/features/F5-大屏数据权限与跨部门快速授权/README.md) | 全量大屏统一切换至服务端部门范围（精确匹配 `deptCode`）、可选密级不筛数、非 Owner 领导/管理员对用户/角色快速跨部门授数及多屏批量共享（已合并原 Sprint110/F8） | 5 Story / 16 Task | IN_PROGRESS（84.99 已部署 402～408 批次并复验单屏授权与撤权，待多角色同屏验收） |
 | [Sprint110](sprint-110-202611-open-mdm-api/README.md) | [F1 dts-admin 组织人员内部接口](sprint-110-202611-open-mdm-api/features/F1-admin主数据内部接口/README.md) | admin 按接入指南字段输出内部导出接口，换算规则只在 admin 实现 | 3 Task | IN_PROGRESS |
@@ -21,7 +21,7 @@
 
 需求依据：[协议复核及144项Jira](req/protocol-gap-review-20261110.md)。本期95项有界面落点、49项非界面承接，另有3项原型工程/评审Task。未给出后端排期或正式发布承诺。
 
-Sprint109累计：5 Feature、52 Story、295 Task（含2026-11-17新增F4的5 Story/18 Task与2026-11-18新增F5的5 Story/16 Task；原Sprint110/F8已整体并入Sprint109/F5，全仓只保留一份）。F2 当前 4 DONE / 23 IN_PROGRESS / 30 DRAFT，F3 57 IN_PROGRESS。完整联合验收与外部系统联调仍按切片执行，见 [Sprint109 交付批次及待复验项](sprint-109-202611-protocol-ui-review/it/reports/README.md)。
+Sprint109累计：5 Feature、56 Story、311 Task。F2 当前 4 DONE / 23 IN_PROGRESS / 34 DRAFT，F3 当前 61 IN_PROGRESS / 8 DRAFT。新增 [F3/S18](sprint-109-202611-protocol-ui-review/features/F3-数据建模完善与模块解耦/stories/S18-模型变更联动与独立试算/README.md) 已复核方案，实施与验收待执行。完整联合验收与外部系统联调仍按切片执行，见 [Sprint109 交付批次及待复验项](sprint-109-202611-protocol-ui-review/it/reports/README.md)。
 
 2026-11-14：F2新增S12三项承接状态事实、物理目标绑定与隔离验证；接入提交与质量/资产/模型发布分开，交付按实际切片判断前置。用户安排另一session实施F2，本session后续聚焦模型；详见F2实施交接。
 
