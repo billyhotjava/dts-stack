@@ -5,7 +5,7 @@
 - **编制与刷新日期**：2026-12-03
 
 > **四阶段诚实交付边界声明**
-> - **阶段 1（源码、静态检查、本机单元/集成/契约测试）**：截至 `v2.2.5 @ b226dfb35`，本文所述全部微服务、架构边界、数据库 Liquibase 变更脚本（623 份）、可选 F6 `dts-mdm` 打包配置与 `docker-compose.ha.yml` 无状态高可用配置均已在仓库落地并完成阶段 1 验证（含 `./bin/dts-ha-check.sh --config-only` 全项通过）。
+> - **阶段 1（源码、静态检查、本机单元/集成/契约测试）**：截至 `v2.2.5 @ b226dfb35`，本文所述全部微服务、架构边界、数据库 Liquibase 变更脚本（623 份）、F6 `dts-mdm` 服务与 `docker-compose.ha.yml` 无状态高可用配置均已在仓库落地并完成阶段 1 验证（含 `./bin/dts-ha-check.sh --config-only` 全项通过）。
 > - **阶段 2（远程鲲鹏 `116.204.25.38` ARM64 正式构建与出包）**：**未执行 / PENDING**（待构建机恢复连通后按 `imgversion.conf` 正式构建并刷新最终镜像 ID、源码 SHA 与包校验和）。
 > - **阶段 3（纯部署目录 `116.204.25.38:/data/dts-stack` 容器部署）**：**未执行 / PENDING**（须待阶段 2 正式出包并经用户确认后执行升级部署）。
 > - **阶段 4（真实页面验收、多节点实机演练、外部系统联调、文档评审与甲方签字）**：**未执行 / PENDING**。
@@ -16,7 +16,7 @@
 
 DTS 数据管理平台采用 **B/S 浏览器/服务器架构**，后端全部核心与可选服务基于 **Java 21 + Spring Boot 3 + Liquibase** 开发（满足 `2.3.3.2-4` / `PG-133`），前端基于 **React 18 + TypeScript + Vite（含 Chrome 95/ES2019 legacy 构建兼容，无外网 CDN 依赖）** 开发，目标运行架构为 `linux/arm64`（鲲鹏），容器镜像名称与标签严格受仓库根目录 `imgversion.conf` 单一权威清单约束。
 
-### 1.1 微服务与组件拓扑（核验自 `docker-compose-app.yml`、`docker-compose.ha.yml`、`docker-compose.mdm.yml` 与 `imgversion.conf`）
+### 1.1 微服务与组件拓扑（核验自 `docker-compose-app.yml`、`docker-compose.ha.yml` 与 `imgversion.conf`）
 
 ```mermaid
 flowchart TB
@@ -81,7 +81,7 @@ flowchart TB
 | `source/dts-dataservice` | `IMAGE_DTS_DATASERVICE=dts-dataservice:1.0.0` | **无状态 `replicas >= 2`**（`/management/health`） | 独立对外开放网关 `/openapi/**`：Token + IP 白名单 + Grant + 限流 + `maxLevel` 校验；支持 MDM 本地快照、数据查询/批量/双开关行级受控写入、元数据（UUID/上限 200）、数据字典（`includeDisabled`）及 JSON/XML/CSV 三格式输出 |
 | `source/dts-platform-webapp` | `IMAGE_DTS_PLATFORM_WEBAPP=dts-platform-webapp:1.0.0` | **无状态 `replicas >= 2`**（`/index.html`） | 门户、治理、建模、填报、BI 驾驶舱统一前端（内置 36 套离线 GeoJSON 地图 3.4 MB、`ScaleAdapter` 多端缩放、24 项在线帮助主题、兼容 Chrome 95） |
 | `source/dts-admin-webapp` | `IMAGE_DTS_ADMIN_WEBAPP=dts-admin-webapp:1.0.0` | **无状态 `replicas >= 2`**（`/index.html`） | 三员分立管理端前端（用户/角色/Keycloak 安全基线核验/六要素审计中心/运维配置） |
-| `source/dts-mdm`（**可选 F6 独立模块**） | `IMAGE_DTS_MDM`（可选覆盖文件 `docker-compose.mdm.yml` fail-closed 要求在正式 `imgversion.conf` 显式声明后启用） | 独立单实例（端口 `8089`，独占 `dts_mdm` 库） | 独立权威组织/人员主数据服务（`builds/dts-mdm/Dockerfile` 与 `Dockerfile.offline`），提供 `mdm_change_log` + `xid8` 并发安全增量变更流与 `bin/dts-mdm-migrate.sh` 影子迁移对账切换 |
+| `source/dts-mdm`（F6 独立模块） | `IMAGE_DTS_MDM=dts-mdm:1.0.0`（与其他应用镜像同样声明在 `imgversion.conf`，由 `builds/dts-build.sh` 构建，服务段在 `docker-compose-app.yml`） | 独立单实例（端口 `8089`，独占 `dts_mdm` 库） | 独立权威组织/人员主数据服务（`builds/dts-mdm/Dockerfile` 与 `Dockerfile.offline`），提供 `mdm_change_log` + `xid8` 并发安全增量变更流与 `bin/dts-mdm-migrate.sh` 影子迁移对账切换 |
 
 ---
 
@@ -154,8 +154,8 @@ flowchart TB
 - **API/Kafka 业务主键 Upsert 与 SSL/TLS（`GAP-10/31`）**：`ApiRawLandingService`（支持 `_dts_raw_record JSONB` 原生存储、分页全量快照及基于 `_dts_business_key` 的 `ON CONFLICT` Upsert）与 `KafkaIngestionService`（新增业务主键 Upsert、完整 SSL/TLS 双向认证 `ssl.truststore.location`/`ssl.keystore.location`/`ssl.endpoint.identification.algorithm` 配置与分区消费断点 `ingestion_mq_checkpoint`）；`RealtimeIngestionRunner` 实现 PK 模式有界回看 + Upsert 防同水位迟到漏采，以及无主键超 10,000 行 PG 分页排空。
 - **多库方言与企业级连接器（`GAP-24/04`）**：`ConnectorRegistryService` 内置 PostgreSQL、MySQL、Oracle、SQL Server、DM8 达梦、人大金仓 Kingbase、openGauss、ClickHouse、GBase、Hive/Inceptor 及 `erp_yonbip_opm`、`plm_http`、`qmis_http` 等 21 类连接器；`IncrementalWatermarkSql`、`AirflowDagService`（自动将驱动 JAR 只读挂载至对应 Addax reader/writer 插件目录）与 `dts-analytics` `SqlDialectHelper` 完成全链路多库方言适配。
 
-### 3.8 可选 F6 独立主数据模块、HA 高可用叠加层、运维告警与安全基线（`GAP-07/22/23/26/27`）
-- **可选 F6 `dts-mdm` 模块**：独立微服务 `source/dts-mdm/` + 容器构建文件 `builds/dts-mdm/Dockerfile`（在线）与 `Dockerfile.offline`（离线）+ 叠加编排 `docker-compose.mdm.yml` + 迁移对账工具 `bin/dts-mdm-migrate.sh`（`import --dry-run` / `import` / `reconcile` / `rollback`）。采用非 root 用户（uid/gid `10001`）、独占 `dts_mdm` 库、基于 `xid8` 事务提交序保证并发增量拉取不漏数。
+### 3.8 F6 独立主数据模块、HA 高可用叠加层、运维告警与安全基线（`GAP-07/22/23/26/27`）
+- **F6 `dts-mdm` 模块**：独立微服务 `source/dts-mdm/`，与其他后端服务同样纳入父 pom、`builds/dts-build.sh`（`builds/dts-mdm/Dockerfile` 在线、`Dockerfile.offline` 离线）与 `docker-compose-app.yml` / `docker-compose.legacy.yml`，迁移对账工具 `bin/dts-mdm-migrate.sh`（`import --dry-run` / `import` / `reconcile` / `rollback`）。独占 `dts_mdm` 库、基于 `xid8` 事务提交序保证并发增量拉取不漏数。
 - **无状态多实例 HA 与负载均衡叠加层（`GAP-26/27`）**：`docker-compose.ha.yml` 面向 5 个无状态核心服务（`dts-platform`、`dts-dataservice`、`dts-analytics`、`dts-platform-webapp`、`dts-admin-webapp`）声明 `replicas: ${DTS_HA_REPLICAS:-2}` 与 Traefik 主动健康检查（10s/3s），配 `./bin/dts-ha-check.sh --config-only`（阶段 1 已通过）与 `--live`（待多机硬件验证）。
 - **运维告警、六要素审计与 Keycloak 安全基线（`GAP-22/23`）**：`OpsAlertRuleService` 按规则 ID 与窗口精确评估恢复，修正内部健康探测与认证；三处审计过滤器堵住未知路由/405/异常绕过缺口，`audit_entry` 完整保留协议六要素；`KeycloakAdminRestClient` 对口令长度、历史次数、字符集与防爆破锁定阈值执行数值正则全项校验（读回为空一律 fail-closed 判不合规）。
 
@@ -172,8 +172,8 @@ flowchart TB
 | `dts-analytics` | `source/dts-analytics/src/main/resources/config/liquibase/master.xml` | **59** | `0058_screen_dept_binding_migration.xml`（`analytics_screen_dept_migration_record` 大屏部门权限迁移回滚台账）<br>`0059_screen_template_multipage_spec.xml`（`analytics_screen_template` 多页模板列 `pages_json`、`carousel_json`、`v2_spec_json`） |
 | `dts-dataservice` | `source/dts-dataservice/src/main/resources/config/liquibase/master.xml` | **4** | `20261202_01_app_write_grant.sql`（`ds_app_api_grant.allow_write` 外部应用受控写入显式授权开关） |
 | `dts-admin` | `source/dts-admin/src/main/resources/config/liquibase/master.xml` | **172** | `20261202_01_audit_entry_protocol_elements.xml`（`audit_entry` 补齐 `target_ip`、`affected_feature`、`error_message`、`http_status`、`duration_ms` 六要素列）<br>`20261202_02_dept_code_unification_state.xml`（`admin_dept_unification_state`、`admin_dept_migration_row_log`）<br>`20261202_03_portal_menu_data_filling_upgrade.xml`（`portal_menu`/`portal_menu_visibility` 存量幂等升级）<br>`20261202_04_portal_menu_data_filling_compat.xml`（`portal_menu` 序列与兼容修补） |
-| `dts-mdm`（可选 F6） | `source/dts-mdm/src/main/resources/config/liquibase/master.xml` | **2** | `0001_mdm_initial_schema.sql`（`mdm_organization`、`mdm_person`、`mdm_change_log`、`mdm_migration_row_log`、`mdm_person_import_detail`）<br>`0002_mdm_change_log_xid.sql`（`mdm_change_log` `xid8` 事务提交序并发防护） |
-| **合计** | 5 核心服务 + 1 可选独立服务 | **621（含 F6 共 623）** | **29 份 v2.2.5 增量脚本**（注：`dts-admin` 目录下另保留 3 份历史未纳入 `master.xml` 的旧规则文件） |
+| `dts-mdm`（F6） | `source/dts-mdm/src/main/resources/config/liquibase/master.xml` | **2** | `0001_mdm_initial_schema.sql`（`mdm_organization`、`mdm_person`、`mdm_change_log`、`mdm_migration_row_log`、`mdm_person_import_detail`）<br>`0002_mdm_change_log_xid.sql`（`mdm_change_log` `xid8` 事务提交序并发防护） |
+| **合计** | 6 个后端服务（含 F6 `dts-mdm`） | **621（含 F6 共 623）** | **29 份 v2.2.5 增量脚本**（注：`dts-admin` 目录下另保留 3 份历史未纳入 `master.xml` 的旧规则文件） |
 
 ### 4.1 业务数仓分层规范（ODS → STG → DWD → DWS → ADS）
 
@@ -216,7 +216,7 @@ flowchart TB
 - **管理目标与权威源原则**：围绕组织机构（`MDM_ORGANIZATION`）、人员（`MDM_PERSONNEL`）、供应商（`MDM_SUPPLIER`）等核心主数据，确立“单一权威源、统一 ASCII 稳定编码、全平台按需拉取对账”的管理机制，消除跨系统编码漂移与部门口径不一致问题。
 - **编码与映射规范**：全平台业务表与权限表统一使用规范组织部门编码 `resp_dept_code` / `dept_code`，严禁以易变中文名称作为主关联键；历史旧 ID 到规范编码的迁移须先执行零写入预演（`dryRun`）、冲突清零与台账留痕，完成后在登录、目录、采集、大屏与共享边界统一执行严格编码校验。
 - **全生命周期审批与同步流程**：
-  1. **注册与变更**：权威主数据通过一体化平台接口或可选独立主数据服务（F6 `dts-mdm` / `MdmGatewayResource`）维护，调部门、新增、停用等变更须经归口部门审批后生效。
+  1. **注册与变更**：权威主数据通过一体化平台接口或独立主数据服务（F6 `dts-mdm` / `MdmGatewayResource`）维护，调部门、新增、停用等变更须经归口部门审批后生效。
   2. **分发与消费对账**：管理端与数据服务通过 State-Pull 游标同步机制（`MdmChangePullSyncService`、`xid8` 事务提交序）消费主数据变更，仅在同步成功并完成 Keycloak 用户属性/部门组及本地只读快照更新后推进游标。
   3. **停用与回退保护**：已停用部门或离职人员自动同步禁用且不可在回退操作中误恢复授权；主数据实例文档（≥3 个正式主数据实例，见 [04-user-and-training-manual.md](04-user-and-training-manual.md) §5）随交付版本同步归档并接受甲方评审。
 

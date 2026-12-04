@@ -69,12 +69,12 @@
 | 10 | 离线构建辅助（Java） | `IMAGE_MAVEN` | `maven:3.9.9-eclipse-temurin-21` | 源码离线编译构建用 JDK 21 + Maven 3.9.9 基础镜像（非生产运行容器） | 随源码构建介质交付 |
 | 11 | 离线构建辅助（前端） | `IMAGE_DEV_NODE` | `node:22-bookworm` | 前端离线构建专用 Node 22 基础镜像（非生产运行容器） | 随源码构建介质交付 |
 
-### 2.3 可选独立模块 `V225-F6`（独立主数据服务 `dts-mdm`）待确认状态说明
+### 2.3 独立模块 `V225-F6`（独立主数据服务 `dts-mdm`）状态说明
 
 | 核验维度 | 当前真实状态（截至 `b226dfb35`） |
 |---|---|
 | 所属功能范围 | `V225-F6` 独立主数据模块（关联 `GAP-07` / 协议 `2.3.1.2-4`），独立管理组织机构（`mdm_organization`）、人员（`mdm_person`）与单调变更游标（`mdm_change_log`），拥有独立 PostgreSQL 数据库 `dts_mdm`，零反向耦合 |
-| 阶段 1 已落盘工程资产 | ① 独立后端源码 `source/dts-mdm`（含单元与集成测试）；② 多阶段与纯离线构建模板 `builds/dts-mdm/Dockerfile`、`builds/dts-mdm/Dockerfile.offline`；③ fail-closed 可选叠加编排 [docker-compose.mdm.yml](../../docker-compose.mdm.yml)；④ 数据迁移、对账与按批次行级回滚脚本 `bin/dts-mdm-migrate.sh`；⑤ 正式发布合入草案 [formal-release-config-draft.md](../../worklog/v2.2.5/sprint-113-202612-protocol-gap-delivery/features/F6-独立主数据模块/assets/formal-release-config-draft.md) |
+| 阶段 1 已落盘工程资产 | ① 独立后端源码 `source/dts-mdm`（含单元与集成测试）；② 多阶段与纯离线构建模板 `builds/dts-mdm/Dockerfile`、`builds/dts-mdm/Dockerfile.offline`；③ 已纳入 `imgversion.conf`（`dts-mdm:1.0.0`）、父 pom、`builds/dts-build.sh` 与 `docker-compose-app.yml` / `docker-compose.legacy.yml`；④ 数据迁移、对账与按批次行级回滚脚本 `bin/dts-mdm-migrate.sh`；⑤ 正式发布合入草案 [formal-release-config-draft.md](../../worklog/v2.2.5/sprint-113-202612-protocol-gap-delivery/features/F6-独立主数据模块/assets/formal-release-config-draft.md) |
 | **正式清单与部署待确认边界** | **严格遵守镜像与部署红线：`IMAGE_DTS_MDM=dts-mdm:1.0.0` 当前尚未合入仓库根 `imgversion.conf`、`source/pom.xml` 及基础 `docker-compose-app.yml`**。默认生产部署仍沿用 `dts-admin` 主数据网关 + `dts-dataservice` 本地快照稳定链路；是否启用独立 `dts-mdm` 容器并纳入本次正式交付镜像集，须经用户/甲方书面确认后按草案补丁合入正式配置，再在 `116.204.25.38` 重新执行阶段 2 正式构建、迁移对账与灰度切换 |
 
 ### 2.4 编排配置、自动化运维与验证脚本交付件
@@ -83,7 +83,7 @@
 |---|---|---|
 | 核心应用编排 | `docker-compose-app.yml` | 标准整栈生产编排配置，全部镜像标签严格引用 `imgversion.conf` / `.env`（阶段 1 就绪） |
 | 多节点 HA/LB 可选叠加编排 | [docker-compose.ha.yml](../../docker-compose.ha.yml) + `bin/dts-ha-check.sh` | 对应 `GAP-26/27`（`PG-079/080`），支持无状态服务多副本扩展与 Traefik 负载均衡健康核验（配置静态校验就绪；多主机集群依赖外部共享库与 Redis 须走 `PG-142` 口径确认） |
-| 独立主数据可选叠加编排 | [docker-compose.mdm.yml](../../docker-compose.mdm.yml) + `bin/dts-mdm-migrate.sh` | 对应 `V225-F6`，fail-closed 校验 `IMAGE_DTS_MDM`，支持影子部署、dry-run 迁移、一致性对账与回滚（待用户确认合入） |
+| 独立主数据服务 | `docker-compose-app.yml` 中 `dts-mdm` 服务段 + `bin/dts-mdm-migrate.sh` | 对应 `V225-F6`，随正式交付包部署；`DTS_MDM_BASE_URL` 默认留空，支持影子导入、dry-run 迁移、一致性对账与回滚 |
 | 备份与隔离恢复脚本 | `bin/dts-backup` | 支持全量 + PG 17 增量备份、应用数据归档 `app-data.tar.gz`、SHA-256 校验及 `--restore` / `--restore-check` 隔离恢复验证（阶段 1 就绪，实机演练待阶段 3） |
 | Keycloak 安全基线脚本 | `bin/dts-keycloak-apply-security-policy.sh` | 幂等加固存量 `S10` Realm 强口令策略（`length(10)` 等 7 项规则）与登录防爆破策略（阶段 1 就绪，待阶段 3 在现场存量库执行） |
 | 全平台部门编码统一脚本 | `bin/dts-dept-code-unify.sh` | 对应 `V225-F5`，支持 `audit-all`、`migrate --dry-run`、`migrate`、`rollback`、`complete` 全链路审计与迁移（阶段 1 就绪，待阶段 3 备份副本演练） |
@@ -207,7 +207,7 @@ grep -E '^(IMAGE_DTS_|IMAGE_DBT|IMAGE_AIRFLOW|IMAGE_ADDAX|IMAGE_POSTGRES|IMAGE_K
 一、软件产品与安装介质核验（协议 2.4.2-1 / PG-106）
 [ ] 10 个 DTS 自有镜像（含 7 应用镜像 + dts-dbt + dts-airflow-om + dts-addax）与 imgversion.conf 逐字一致
 [ ] 9 个运行期基础组件镜像 + 2 个离线构建辅助镜像校验无误
-[ ] 可选独立模块 F6（dts-mdm）是否纳入本期正式交付：[ ] 纳入（已合入 imgversion.conf） / [ ] 不纳入（沿用 dts-admin 链路）
+[x] 独立模块 F6（dts-mdm）纳入本期正式交付（2026-12-04 用户确认，已合入 imgversion.conf）；[ ] 主数据拉取源切换到 dts-mdm（待对账后确认）
 [ ] 7 个业务域离线 dbt 模型交付包（166 模型 / 30 现行大屏 / 采购 16 条质量规则）SHA-256 核验通过
 [ ] 正式软件安装光盘介质 2 套（含镜像、二开源码、补丁、部署脚本、SHA-256 校验表）可读无损坏
 

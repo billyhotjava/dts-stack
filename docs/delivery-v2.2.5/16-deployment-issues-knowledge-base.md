@@ -33,11 +33,11 @@
   - 旧版 Docker 18.09 默认 `seccomp` 配置不包含较新 glibc/JDK 21 使用的 `clone3` 系统调用，直接返回 `EPERM` 而非 `ENOSYS`，导致线程无法优雅回退 `clone`；同时容器默认 `nproc` 偏低在高并发编译或 JVM 启动时耗尽线程数。
   - `docker exec -e` 在旧版引擎兼容与凭据安全审计中均存在风险。
 - **永久修复方案（Permanent Fix）**：
-  - 在 `docker-compose-app.yml`、`docker-compose.legacy.yml`、`docker-compose.mdm.yml` 及 `builds/dts-build.sh`、`builds/lib/dts-model-checker.sh` 中统一显式注入 `--security-opt seccomp=unconfined` 与 `--ulimit nproc=65535`（Compose 中配置 `security_opt: [seccomp=unconfined]`）。
+  - 在 `docker-compose-app.yml`、`docker-compose.legacy.yml` 及 `builds/dts-build.sh`、`builds/lib/dts-model-checker.sh` 中统一显式注入 `--security-opt seccomp=unconfined` 与 `--ulimit nproc=65535`（Compose 中配置 `security_opt: [seccomp=unconfined]`）。
   - 在 `bin/dts-keycloak-apply-security-policy.sh` 与 `bin/lib/dts-keycloak-realm.sh` 中彻底移除 `docker exec -e`，所有管理凭据与 JSON 载荷统一经 `stdin` 管道传入容器执行。
 - **验证命令（Verification Command）**：
   ```bash
-  grep -n "seccomp=unconfined" docker-compose-app.yml docker-compose.mdm.yml builds/dts-build.sh
+  grep -n "seccomp=unconfined" docker-compose-app.yml docker-compose.legacy.yml builds/dts-build.sh
   ! grep -n "docker exec.* -e " bin/dts-keycloak-apply-security-policy.sh bin/lib/dts-keycloak-realm.sh
   ```
 

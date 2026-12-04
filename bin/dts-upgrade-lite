@@ -608,6 +608,16 @@ check_database_upgrade_blockers() {
     fi
   fi
 
+  local mdm_db="${TARGET_VALUES[PG_DB_MDM]:-dts_mdm}" mdm_exists
+  if [[ -n "${SOURCE_VALUES[IMAGE_DTS_MDM]:-}" && -f "${manifest}" ]] \
+    && grep -Fq "\"${SOURCE_VALUES[IMAGE_DTS_MDM]}\"" "${manifest}"; then
+    mdm_exists="$(docker exec -i "${pg_cid}" psql -U "${pg_user}" -d postgres -tAc \
+      "SELECT count(*) FROM pg_database WHERE datname='${mdm_db}';" 2>/dev/null | tr -d '[:space:]' || true)"
+    if [[ "${mdm_exists}" == "0" ]]; then
+      append_line "${RISK_FILE}" "交付包包含 dts-mdm，但 dts-pg 尚未创建数据库 ${mdm_db}；首次引入 dts-mdm 前须先建库并合入 Compose 服务段。"
+    fi
+  fi
+
   if [[ "${ODS_MIGRATION_UPGRADE}" == 1 ]]; then
     local ingestion_db active_ods_rebuilds active_model_ingestions
     ingestion_db="${TARGET_VALUES[PG_DB_INGESTION]:-dts_ingestion}"

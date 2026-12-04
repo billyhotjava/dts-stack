@@ -13,7 +13,7 @@
 
 ## 1. 对外开放数据服务接口规范（`dts-dataservice`，`PG-046`～`PG-049`, `PG-095`, `PG-112`）
 
-`dts-dataservice` 作为平台唯一受控对外开放数据网关（独立进程、独立数据源、支持 `docker-compose.ha.yml` 无状态多副本扩展），对外统一暴露 `/openapi/**` 路径，并通过内部 HTTP State-Pull 协议调用 `dts-platform` / `dts-admin`（或可选 F6 `dts-mdm`）。
+`dts-dataservice` 作为平台唯一受控对外开放数据网关（独立进程、独立数据源、支持 `docker-compose.ha.yml` 无状态多副本扩展），对外统一暴露 `/openapi/**` 路径，并通过内部 HTTP State-Pull 协议调用 `dts-platform` / `dts-admin`（或 F6 `dts-mdm`）。
 
 ### 1.1 统一鉴权与安全管道（`OpenApiAccessFilter.java`）
 
@@ -95,16 +95,16 @@
 
 > **Kafka 与离线文件增强（`GAP-09/10/31/34`）**：`KafkaIngestionService`（`/api/ingestion/mq/{test|preview|pull|checkpoints/{taskId}}`）支持基于 `_dts_business_key` 的 Upsert 与完整 SSL/TLS 双向证书认证（`ssl.truststore.location`/`ssl.keystore.location`/`ssl.endpoint.identification.algorithm`）；`FileUploadResource`（`/api/ingestion/files/{upload|upload-and-parse|parse|land|log-templates}`）支持 `.xlsx`/`.xls`/`.csv`/`.json`/`.jsonl`/`.log`/`.txt` 直接解析与原生 `JSONB` 入湖。
 
-### 2.2 一体化平台主数据同步与可选 F6 独立主数据模块（`PG-111` / `GAP-07`）
+### 2.2 一体化平台主数据同步与 F6 独立主数据模块（`PG-111` / `GAP-07`）
 
-平台提供“默认内嵌 `dts-admin` 网关”与“可选独立 `dts-mdm` 权威服务（F6）”双模式平滑演进：
+平台提供“默认内嵌 `dts-admin` 网关”与“独立 `dts-mdm` 权威服务（F6）”双模式平滑演进：
 
 1. **`dts-admin` 既有主数据接收与导出链路（默认启用）**：
    - 上游推送/握手网关（`MdmGatewayResource.java`）：`POST /api/mdm/receive`（支持 JSON/Multipart/Text）、`POST /api/mdm/pull-requests`、`POST /api/mdm/handshake`；
    - 内部导出端点（`OpenMdmExportResource.java`）：`GET /api/internal/open-mdm/v1/depts`、`GET /api/internal/open-mdm/v1/users`（供 `dts-dataservice` 拉取刷新本地快照）；
    - 权威拉取/写回组件：`MdmChangePullSyncService`（同步更新本地组织树与 Keycloak `dept_code` 属性）、`MdmAuthorityWriteClient`（默认关闭，开启后受控回写主数据权威源）；
    - 参考手册：[DTS主数据接口接入指南.md](../intergration/mdm/DTS主数据接口接入指南.md)、[现场同步失败排障指南.md](../intergration/mdm/现场同步失败排障指南.md)。
-2. **可选 F6 独立 `dts-mdm` 模块（`docker-compose.mdm.yml`，端口 `8089`，独占 `dts_mdm` 库）**：
+2. **F6 独立 `dts-mdm` 模块（`docker-compose-app.yml` 服务段，端口 `8089`，独占 `dts_mdm` 库）**：
    - **内部主数据维护接口（`MdmMaintenanceResource` `/api/internal/mdm/v1`）**：`GET/POST/PUT /orgs[/{deptCode}]`、`GET/POST/PUT /persons[/{personCode}|/department]`、`POST /mdm-sync`；
    - **内部导出与增量变更流（`OpenMdmExportResource` `/api/internal/open-mdm/v1`）**：`GET /depts`、`GET /users`、`GET /changes`（基于 `mdm_change_log` 与 PostgreSQL `xid8` 事务提交序，避免并发事务乱序漏拉）；
    - **影子迁移与对账接口（`MdmMigrationResource` `/api/internal/mdm/v1/migration`）**：`POST /import`、`POST /reconcile`、`POST /rollback`，配套运维脚本 `./bin/dts-mdm-migrate.sh import --dry-run | import | reconcile | rollback`；
@@ -195,7 +195,7 @@
 | `INT-02` | `PG-108` | PLM 系统 | `plm_http` 标准连接器 + 通用 JDBC（达梦/Oracle/MySQL/SQL Server）多驱动挂载已就绪 | PLM 只读库账号或 REST 接口文档、网络策略放通、字段字典 | 连接测试截图、采集入 ODS 行数及核心项目/型号字段对账单 | **待甲方提供 PLM 环境联调** |
 | `INT-03` | `PG-109` | QMIS 质量系统 | `qmis_http` 标准连接器 + 质量 dbt 模型 + Excel/JDBC 双通道已就绪 | QMIS 直连接口/只读视图权限，或书面确认阶段性采用受控模板导入（走 `PG-142`） | QMIS 直连采集记录与对账单，或双方签署的阶段口径确认单 | **待甲方明确接口或签署口径** |
 | `INT-04` | `PG-110` | 线下业务数据（Excel/CSV/JSON/Log/填报） | JSON/Log 直落 ODS、原生 `JSONB` 推断与自定义填报（快照隔离 + Excel/CSV 导入）已就绪 | 现场脱敏/真实业务样本文件（覆盖财务、质量、采购、设备、专利） | 四类格式上传解析截图、错误行定位演示、入 ODS 对账单 | **阶段 1 就绪，待现场样本验收** |
-| `INT-05` | `PG-111` | 一体化平台（人员/组织） | `dts-admin` MDM 网关 + 可选 F6 `dts-mdm`（`builds/dts-mdm` + `docker-compose.mdm.yml` + `bin/dts-mdm-migrate.sh`）已就绪 | 一体化平台推送测试环境或拉取接口凭证、组织树编码映射表及 F6 启用确认 | 增量/全量同步日志、部门树与人员 `dept_code` 一致性对账单 | **待甲方提供一体化平台联调** |
+| `INT-05` | `PG-111` | 一体化平台（人员/组织） | `dts-admin` MDM 网关 + F6 `dts-mdm`（随正式交付包部署 + `bin/dts-mdm-migrate.sh`）已就绪 | 一体化平台推送测试环境或拉取接口凭证、组织树编码映射表及 F6 启用确认 | 增量/全量同步日志、部门树与人员 `dept_code` 一致性对账单 | **待甲方提供一体化平台联调** |
 | `INT-06` | `PG-112` | 第三方应用数据交换 | `dts-dataservice` 四类开放接口（MDM/数据/元数据/字典）、三格式与行级受控写入已就绪 | 选定至少 1 家真实第三方消费系统、分配 IP 白名单与 `maxLevel` 上限 | 真实调用成功/越权拒绝/行级防篡改/超频限流审计截图与消费方签字 | **待甲方指定第三方应用联调** |
 | `INT-07` | `PG-136`, `PG-137` | 多系统 SSO 与外部待办 | Keycloak `S10` OIDC/SAML、`InfraExternalLinkResource` 与 `WorkbenchExternalTodoResource` 已就绪 | 甲方参与集成的目标业务系统清单、回调地址、账号映射与待办推送契约 | 跨系统免重复登录、外部待办可见跳转及统一登出录屏与测试报告 | **待甲方提供对接系统联调** |
 | `INT-08` | `PG-066` | PKI/CA 与 USBKey | `/api/security/pki/*`（`/pki-session`）普密/商密挑战-验签-会话链路已实现 | 甲方真机 USBKey、CA 根/中间证书、厂商验签网关或 SDK JAR | 正常插 Key 登录、拔 Key、过期/吊销证书拒绝及退出审计留证 | **待甲方提供真机 USBKey 联调** |

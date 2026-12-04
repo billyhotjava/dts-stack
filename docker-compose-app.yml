@@ -28,6 +28,8 @@ services:
       DTS_KEYCLOAK_GROUP_PROVISIONING_ENABLED: ${DTS_KEYCLOAK_GROUP_PROVISIONING_ENABLED:-true}
       DTS_KEYCLOAK_TARGET_CLIENT_ID: ${OAUTH2_PLATFORM_CLIENT_ID:-dts-platform}
       DTS_KEYCLOAK_USE_CLIENT_ROLES: ${DTS_KEYCLOAK_USE_CLIENT_ROLES:-false}
+      # V225-F6: dts-admin reads/writes dts-mdm only when DTS_MDM_BASE_URL is set and the switches are on.
+      DTS_MDM_BASE_URL: ${DTS_MDM_BASE_URL:-}
       DTS_MDM_GATEWAY_AUTO_PROVISION_ENABLE_LOGIN: ${DTS_MDM_GATEWAY_AUTO_PROVISION_ENABLE_LOGIN:-true}
       DTS_MDM_GATEWAY_AUTO_PROVISION_ROLES: ${DTS_MDM_GATEWAY_AUTO_PROVISION_ROLES:-EMPLOYEE}
       DTS_MDM_GATEWAY_AUTO_PROVISION_USERS: ${DTS_MDM_GATEWAY_AUTO_PROVISION_USERS:-true}
@@ -56,6 +58,9 @@ services:
       DTS_MDM_GATEWAY_UPSTREAM_PULL_PATH: ${DTS_MDM_GATEWAY_UPSTREAM_PULL_PATH:-/api/mdm/pull}
       DTS_MDM_GATEWAY_UPSTREAM_READ_TIMEOUT: ${DTS_MDM_GATEWAY_UPSTREAM_READ_TIMEOUT:-30s}
       DTS_MDM_GATEWAY_UPSTREAM_USE_MULTIPART: ${DTS_MDM_GATEWAY_UPSTREAM_USE_MULTIPART:-true}
+      DTS_MDM_SERVICE_TOKEN: ${DTS_MDM_TOKEN_ADMIN:-}
+      DTS_MDM_SYNC_ENABLED: ${DTS_MDM_SYNC_ENABLED:-false}
+      DTS_MDM_WRITE_ROUTING_ENABLED: ${DTS_MDM_WRITE_ROUTING_ENABLED:-false}
       DTS_ORG_UNASSIGNED_DATA_LEVEL: ${DTS_ORG_UNASSIGNED_DATA_LEVEL:-INTERNAL}
       DTS_PERSONNEL_LOG_PATH: ${DTS_PERSONNEL_LOG_PATH:-/logs/dts-admin/personnel-operations.log}
       DTS_PKI_ACCEPT_FORWARDED_CERT: ${DTS_PKI_ACCEPT_FORWARDED_CERT:-false}
@@ -740,6 +745,10 @@ services:
       # Sprint110 F6: data APIs are queried in dts-platform; without it only data APIs answer 503, master data is unaffected.
       DTS_PLATFORM_BASE_URL: ${DTS_DATASERVICE_PLATFORM_BASE_URL:-http://dts-platform:8081}
       DTS_DATASERVICE_TO_PLATFORM_TOKEN: ${DTS_DATASERVICE_TO_PLATFORM_TOKEN:-}
+      # V225-F6: blank keeps the open-MDM export pulling from dts-admin; set http://dts-mdm:8089 after reconciliation.
+      DTS_MDM_BASE_URL: ${DTS_MDM_BASE_URL:-}
+      DTS_MDM_SERVICE_NAME: ${DTS_MDM_SERVICE_NAME:-dts-dataservice}
+      DTS_MDM_SERVICE_TOKEN: ${DTS_MDM_TOKEN_DATASERVICE:-}
       LOG_ROOT: /logs
       SPRING_DATASOURCE_PASSWORD: ${PG_PWD_DATASERVICE:?Set PG_PWD_DATASERVICE for dts-dataservice}
       SPRING_DATASOURCE_URL: jdbc:postgresql://dts-pg:5432/${PG_DB_DATASERVICE:-dts_dataservice}
@@ -792,6 +801,50 @@ services:
           selinux: z
         source: ./logs/dts-dataservice
         target: /logs/dts-dataservice
+        type: bind
+  dts-mdm:
+    # V225-F6: independent master-data service. Own database only, depends solely on dts-pg; no service
+    # depends on it, so its downtime never blocks dts-admin or dts-dataservice.
+    depends_on:
+      dts-pg:
+        condition: service_healthy
+        required: true
+    environment:
+      DTS_MDM_DB_POOL_SIZE: ${DTS_MDM_DB_POOL_SIZE:-10}
+      DTS_MDM_DEFAULT_CHANGE_LIMIT: ${DTS_MDM_DEFAULT_CHANGE_LIMIT:-500}
+      DTS_MDM_LOCAL_DEPT_PREFIX: ${DTS_MDM_LOCAL_DEPT_PREFIX:-DTS-}
+      DTS_MDM_MAX_CHANGE_LIMIT: ${DTS_MDM_MAX_CHANGE_LIMIT:-2000}
+      DTS_MDM_TOKEN_ADMIN: ${DTS_MDM_TOKEN_ADMIN:-}
+      DTS_MDM_TOKEN_ANALYTICS: ${DTS_MDM_TOKEN_ANALYTICS:-}
+      DTS_MDM_TOKEN_CLI: ${DTS_MDM_TOKEN_CLI:-}
+      DTS_MDM_TOKEN_DATASERVICE: ${DTS_MDM_TOKEN_DATASERVICE:-}
+      DTS_MDM_TOKEN_INGESTION: ${DTS_MDM_TOKEN_INGESTION:-}
+      DTS_MDM_TOKEN_PLATFORM: ${DTS_MDM_TOKEN_PLATFORM:-}
+      LOG_ROOT: /logs
+      SPRING_DATASOURCE_PASSWORD: ${PG_PWD_MDM:?Set PG_PWD_MDM for dts-mdm}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://dts-pg:5432/${PG_DB_MDM:-dts_mdm}
+      SPRING_DATASOURCE_USERNAME: ${PG_USER_MDM:-dts_mdm}
+      TZ: ${TZ:-Asia/Shanghai}
+    healthcheck:
+      interval: 10s
+      retries: 60
+      start_period: 60s
+      test:
+        - CMD-SHELL
+        - curl -fsS http://127.0.0.1:8089/management/health >/dev/null 2>&1 || grep -qE ':[0]*1F99 .* 0A ' /proc/net/tcp || grep -qE ':[0]*1F99 .* 0A ' /proc/net/tcp6
+      timeout: 10s
+    image: ${IMAGE_DTS_MDM:?Set IMAGE_DTS_MDM in imgversion.conf or .env}
+    mem_limit: 512m
+    networks:
+      dts-core: null
+    ports: []
+    restart: unless-stopped
+    volumes:
+      - bind:
+          create_host_path: true
+          selinux: z
+        source: ./logs/dts-mdm
+        target: /logs/dts-mdm
         type: bind
   dts-elasticsearch:
     container_name: dts-elasticsearch
@@ -1233,6 +1286,7 @@ services:
       PG_DB_AIRFLOW: ${PG_DB_AIRFLOW:-airflow}
       PG_DB_ANALYTICS: ${PG_DB_ANALYTICS:-dts_analytics}
       PG_DB_DATASERVICE: ${PG_DB_DATASERVICE:-dts_dataservice}
+      PG_DB_MDM: ${PG_DB_MDM:-dts_mdm}
       PG_DB_DTADMIN: ${PG_DB_DTADMIN}
       PG_DB_DTCOMMON: ${PG_DB_DTCOMMON}
       PG_DB_DTPS: ${PG_DB_DTPS}
@@ -1242,6 +1296,7 @@ services:
       PG_PWD_AIRFLOW: ${PG_PWD_AIRFLOW:-airflow}
       PG_PWD_ANALYTICS: ${PG_PWD_ANALYTICS:-dts_analytics}
       PG_PWD_DATASERVICE: ${PG_PWD_DATASERVICE:-}
+      PG_PWD_MDM: ${PG_PWD_MDM:-}
       PG_PWD_DTADMIN: ${PG_PWD_DTADMIN}
       PG_PWD_DTCOMMON: ${PG_PWD_DTCOMMON}
       PG_PWD_DTPS: ${PG_PWD_DTPS}
@@ -1255,6 +1310,7 @@ services:
       PG_USER_DTCOMMON: ${PG_USER_DTCOMMON}
       PG_USER_DTPS: ${PG_USER_DTPS}
       PG_USER_KEYCLOAK: ${PG_USER_KEYCLOAK}
+      PG_USER_MDM: ${PG_USER_MDM:-dts_mdm}
       PG_USER_OPENMETADATA: ${PG_USER_OPENMETADATA:-openmetadata}
       PG_USER_RANGER: ${PG_USER_RANGER}
       PGDATA: /var/lib/postgresql/data/pgdata

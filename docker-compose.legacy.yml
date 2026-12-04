@@ -179,6 +179,10 @@ services:
       PG_DB_DATASERVICE: ${PG_DB_DATASERVICE:-dts_dataservice}
       PG_USER_DATASERVICE: ${PG_USER_DATASERVICE:-dts_dataservice}
       PG_PWD_DATASERVICE: ${PG_PWD_DATASERVICE:-}
+      # V225-F6 dts-mdm (independent master data)
+      PG_DB_MDM: ${PG_DB_MDM:-dts_mdm}
+      PG_USER_MDM: ${PG_USER_MDM:-dts_mdm}
+      PG_PWD_MDM: ${PG_PWD_MDM:-}
       # Airflow
       PG_DB_AIRFLOW: ${PG_DB_AIRFLOW}
       PG_USER_AIRFLOW: ${PG_USER_AIRFLOW}
@@ -381,6 +385,11 @@ services:
       DTS_MDM_GATEWAY_AUTO_PROVISION_USERS: "${DTS_MDM_GATEWAY_AUTO_PROVISION_USERS:-true}"
       DTS_MDM_GATEWAY_AUTO_PROVISION_ROLES: "${DTS_MDM_GATEWAY_AUTO_PROVISION_ROLES:-EMPLOYEE}"
       DTS_MDM_GATEWAY_AUTO_PROVISION_ENABLE_LOGIN: "${DTS_MDM_GATEWAY_AUTO_PROVISION_ENABLE_LOGIN:-true}"
+      # V225-F6: dts-admin reads/writes dts-mdm only when DTS_MDM_BASE_URL is set and the switches are on.
+      DTS_MDM_BASE_URL: "${DTS_MDM_BASE_URL:-}"
+      DTS_MDM_SERVICE_TOKEN: "${DTS_MDM_TOKEN_ADMIN:-}"
+      DTS_MDM_SYNC_ENABLED: "${DTS_MDM_SYNC_ENABLED:-false}"
+      DTS_MDM_WRITE_ROUTING_ENABLED: "${DTS_MDM_WRITE_ROUTING_ENABLED:-false}"
     security_opt:
       - seccomp=unconfined
     volumes:
@@ -719,6 +728,10 @@ services:
       # Sprint110 F6: data APIs are queried in dts-platform; without it only data APIs answer 503, master data is unaffected.
       DTS_PLATFORM_BASE_URL: ${DTS_DATASERVICE_PLATFORM_BASE_URL:-http://dts-platform:8081}
       DTS_DATASERVICE_TO_PLATFORM_TOKEN: ${DTS_DATASERVICE_TO_PLATFORM_TOKEN:-}
+      # V225-F6: blank keeps the open-MDM export pulling from dts-admin; set http://dts-mdm:8089 after reconciliation.
+      DTS_MDM_BASE_URL: ${DTS_MDM_BASE_URL:-}
+      DTS_MDM_SERVICE_NAME: ${DTS_MDM_SERVICE_NAME:-dts-dataservice}
+      DTS_MDM_SERVICE_TOKEN: ${DTS_MDM_TOKEN_DATASERVICE:-}
       LOG_ROOT: /logs
     volumes:
       - ./logs/dts-dataservice:/logs/dts-dataservice:z
@@ -752,6 +765,42 @@ services:
       - "traefik.http.routers.dts-dataservice-manage.middlewares=dts-dataservice-clear-forwarded@docker,dts-dataservice-clear-identity@docker,platform-forward-auth@file,dts-strip-dataservice@docker,cors-allow@file,security-headers@file"
     healthcheck:
       test: [ "CMD-SHELL", "curl -fsS http://127.0.0.1:8084/management/health >/dev/null 2>&1 || grep -qE ':[0]*1F94 .* 0A ' /proc/net/tcp || grep -qE ':[0]*1F94 .* 0A ' /proc/net/tcp6" ]
+      <<: *hc
+    restart: unless-stopped
+
+  dts-mdm:
+    # V225-F6: independent master-data service. Own database only, depends solely on dts-pg; no service
+    # depends on it, so its downtime never blocks dts-admin or dts-dataservice.
+    image: ${IMAGE_DTS_MDM:?Set IMAGE_DTS_MDM in imgversion.conf or .env}
+    ports: []
+    depends_on:
+      dts-pg:
+        condition: service_healthy
+    mem_limit: ${MDM_MEM_LIMIT:-512m}
+    environment:
+      TZ: ${TZ:-Asia/Shanghai}
+      SPRING_DATASOURCE_URL: jdbc:postgresql://dts-pg:5432/${PG_DB_MDM:-dts_mdm}
+      SPRING_DATASOURCE_USERNAME: ${PG_USER_MDM:-dts_mdm}
+      SPRING_DATASOURCE_PASSWORD: ${PG_PWD_MDM:?Set PG_PWD_MDM for dts-mdm}
+      DTS_MDM_DB_POOL_SIZE: ${DTS_MDM_DB_POOL_SIZE:-10}
+      DTS_MDM_LOCAL_DEPT_PREFIX: ${DTS_MDM_LOCAL_DEPT_PREFIX:-DTS-}
+      DTS_MDM_DEFAULT_CHANGE_LIMIT: ${DTS_MDM_DEFAULT_CHANGE_LIMIT:-500}
+      DTS_MDM_MAX_CHANGE_LIMIT: ${DTS_MDM_MAX_CHANGE_LIMIT:-2000}
+      DTS_MDM_TOKEN_DATASERVICE: ${DTS_MDM_TOKEN_DATASERVICE:-}
+      DTS_MDM_TOKEN_ADMIN: ${DTS_MDM_TOKEN_ADMIN:-}
+      DTS_MDM_TOKEN_PLATFORM: ${DTS_MDM_TOKEN_PLATFORM:-}
+      DTS_MDM_TOKEN_ANALYTICS: ${DTS_MDM_TOKEN_ANALYTICS:-}
+      DTS_MDM_TOKEN_INGESTION: ${DTS_MDM_TOKEN_INGESTION:-}
+      DTS_MDM_TOKEN_CLI: ${DTS_MDM_TOKEN_CLI:-}
+      LOG_ROOT: /logs
+    volumes:
+      - ./logs/dts-mdm:/logs/dts-mdm:z
+    security_opt:
+      - seccomp=unconfined
+    networks:
+      - dts-core
+    healthcheck:
+      test: [ "CMD-SHELL", "curl -fsS http://127.0.0.1:8089/management/health >/dev/null 2>&1 || grep -qE ':[0]*1F99 .* 0A ' /proc/net/tcp || grep -qE ':[0]*1F99 .* 0A ' /proc/net/tcp6" ]
       <<: *hc
     restart: unless-stopped
 

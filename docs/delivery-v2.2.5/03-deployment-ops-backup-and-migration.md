@@ -160,7 +160,7 @@ bin/dts-backup --restore latest --target-dir /var/tmp/dts-restore-start --dir /d
 
 ---
 
-## 5. 无状态高可用部署（`docker-compose.ha.yml`）与可选独立主数据模块（`docker-compose.mdm.yml`）
+## 5. 无状态高可用部署（`docker-compose.ha.yml`）与独立主数据模块（`dts-mdm`）
 
 ### 5.1 无状态多副本 HA 与 Traefik 负载均衡叠加部署（`GAP-26/27`）
 `v2.2.5` 提供官方 HA 叠加配置 `docker-compose.ha.yml` 与合规检查脚本 `bin/dts-ha-check.sh`，严格继承 `imgversion.conf`（叠加文件严禁重写 `image:`）：
@@ -185,27 +185,27 @@ bin/dts-backup --restore latest --target-dir /var/tmp/dts-restore-start --dir /d
   ./bin/dts-ha-check.sh --live --min-replicas 2
   ```
 
-### 5.2 可选独立主数据模块部署与 State-Pull 平滑切换（`docker-compose.mdm.yml` / `V225-F6`）
-当现场需要独立部署 `dts-mdm` 服务（对应 `GAP-07`）时，使用 `docker-compose.mdm.yml` 与迁移对账脚本 `bin/dts-mdm-migrate.sh` 执行**零停机影子迁移 + 对账核验 + 平滑切换**：
-- **隔离不变量（ADR-9）**：`dts-mdm` 独占 `dts_mdm` 库并仅依赖 `dts-pg`；`dts-dataservice` 刻意不声明 `depends_on: dts-mdm`，确保 `dts-mdm` 宕机绝不阻断 `dts-dataservice` 启动与本地快照对外服务；镜像变量 `${IMAGE_DTS_MDM:?...}` 采用 fail-closed 强校验，必须来自正式 `imgversion.conf`。
-- **数据库凭据与首次建库前置**：`docker-compose-app.yml` 默认不向 `dts-pg` 注入 `dts_mdm` 库凭据，且 `docker-compose.mdm.yml` 刻意不改动 `dts-pg` 以避免重建运行中数据库。首次启用前须先在 `.env` 声明 `PG_DB_MDM=dts_mdm`、`PG_USER_MDM=dts_mdm`、`PG_PWD_MDM=<强口令>`（同步被 `bin/dts-backup` `PG_DB_*` 自动发现），并在运行中的 `dts-pg` 上按 `docker-compose.mdm.yml` 头部 Pre-Flight 指引预先创建 `dts_mdm` 角色与数据库（支持运行期幂等脚本或直接 `psql` 执行，无需重启 `dts-pg`）。
-- **非 root 目录权限前置**：`dts-mdm` 以非 root 用户 `dts`（`uid/gid 10001`）运行，启动前须确保存放日志的宿主机目录可写：
+### 5.2 独立主数据模块部署与 State-Pull 平滑切换（`dts-mdm` / `V225-F6`）
+`dts-mdm` 与 `dts-admin`、`dts-dataservice` 一样随正式交付包发布：镜像 `IMAGE_DTS_MDM=dts-mdm:1.0.0` 声明在 `imgversion.conf`，由 `builds/dts-build.sh`（`-all` 或 `--image dts-mdm`）构建，服务段写在 `docker-compose-app.yml` 与 `docker-compose.legacy.yml`，不再使用单独的叠加编排文件。
+- **隔离不变量（ADR-9）**：`dts-mdm` 独占 `dts_mdm` 库并仅依赖 `dts-pg`；没有服务声明 `depends_on: dts-mdm`，`dts-mdm` 停机不影响 `dts-admin`、`dts-dataservice` 启动与本地快照对外服务。
+- **数据库凭据**：`init.sh` 生成 `PG_DB_MDM`、`PG_USER_MDM`、`PG_PWD_MDM` 写入 `.env`，`dts-pg` 初始化脚本按 `PG_DB_*` 自动建库建用户（`bin/dts-backup` 同样按 `PG_DB_*` 自动发现）。存量环境首次引入时，`dts-pg` 不会重跑初始化，须在运行中的 `dts-pg` 执行一次运行期幂等脚本（不重启数据库）；`bin/dts-upgrade-lite` 会在交付包含 `dts-mdm` 而库不存在时登记风险：
   ```bash
-  mkdir -p ./logs/dts-mdm && chown -R 10001:10001 ./logs/dts-mdm
+  docker exec -e PG_DB_MDM="${PG_DB_MDM:-dts_mdm}" -e PG_USER_MDM="${PG_USER_MDM:-dts_mdm}" \
+    -e PG_PWD_MDM="${PG_PWD_MDM:?Set PG_PWD_MDM}" dts-pg /docker-entrypoint-initdb.d/99-ensure-users-runtime.sh
   ```
-- **三步平滑切换流程**：
+- **切换开关**：`DTS_MDM_BASE_URL` 默认留空，`dts-dataservice` 与 `dts-admin` 继续从 `dts-admin` 取主数据；`dts-mdm` 启动后只运行自身 Liquibase，不改变现有数据流。
+- **三步平滑切换流程**（切换须经用户确认）：
   ```bash
-  # Step 1: 合并配置校验（验证 IMAGE_DTS_MDM 与 PG_PWD_MDM）
-  docker compose -f docker-compose-app.yml -f docker-compose.mdm.yml config >/dev/null
+  # Step 1: 随正式部署启动 dts-mdm（DTS_MDM_BASE_URL 保持留空）
+  docker compose -f docker-compose-app.yml up -d dts-mdm
 
-  # Step 2: 影子启动 dts-mdm（此时 .env 中 DTS_MDM_BASE_URL 保持留空，dts-dataservice 仍从 dts-admin 拉取）
-  docker compose -f docker-compose-app.yml -f docker-compose.mdm.yml up -d dts-mdm
+  # Step 2: 影子导入与对账
   ./bin/dts-mdm-migrate.sh import --dry-run
   ./bin/dts-mdm-migrate.sh import
   ./bin/dts-mdm-migrate.sh reconcile
 
-  # Step 3: 对账 100% 一致后，在 .env 中设置 DTS_MDM_BASE_URL=http://dts-mdm:8089 与 DTS_MDM_TOKEN_DATASERVICE，切换拉取源
-  docker compose -f docker-compose-app.yml -f docker-compose.mdm.yml up -d dts-mdm dts-dataservice
+  # Step 3: 对账一致后，在 .env 设置 DTS_MDM_BASE_URL=http://dts-mdm:8089 与 DTS_MDM_TOKEN_DATASERVICE，重建 dts-dataservice
+  docker compose -f docker-compose-app.yml up -d dts-dataservice
   ```
 
 ---

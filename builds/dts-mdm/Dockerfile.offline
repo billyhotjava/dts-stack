@@ -1,8 +1,7 @@
-# Offline runtime-only image for dts-mdm (V225-F6 standalone master data service)
-# - No apt usage (100% air-gapped / offline compatible)
+# Offline runtime-only image for dts-mdm
+# - No apt usage
 # - Expects a prebuilt JAR at build context path: builds/dts-mdm/dts-mdm.jar
 # - Base image pinned by version (choose digest pinning in your pipeline if needed)
-# - Runs as non-root user dts (uid/gid 10001) with zero hardcoded credentials
 
 ARG RUNTIME_BASE_IMAGE=eclipse-temurin:21.0.9_10-jre-noble
 FROM ${RUNTIME_BASE_IMAGE}
@@ -12,19 +11,10 @@ ENV TZ=Asia/Shanghai \
     LC_ALL=C.UTF-8 \
     JAVA_OPTS="-Djava.security.egd=file:/dev/./urandom -XX:MaxRAMPercentage=75.0 -Duser.timezone=Asia/Shanghai"
 
-RUN set -eux; \
-    groupadd --system --gid 10001 dts; \
-    useradd --system --uid 10001 --gid dts --no-create-home --shell /sbin/nologin dts; \
-    mkdir -p /app /logs/dts-mdm; \
-    chown -R dts:dts /app /logs/dts-mdm
-
 WORKDIR /app
 # Copy prebuilt jar from repository path: builds/dts-mdm/dts-mdm.jar
-COPY --chown=dts:dts builds/dts-mdm/dts-mdm.jar /app/app.jar
+COPY builds/dts-mdm/dts-mdm.jar /app/app.jar
 RUN chmod 0644 /app/app.jar
 
-USER dts:dts
 EXPOSE 8089
-HEALTHCHECK --interval=10s --timeout=5s --start-period=60s --retries=6 \
-    CMD bash -ec 'if command -v curl >/dev/null 2>&1; then curl -fsS http://127.0.0.1:8089/management/health >/dev/null; else exec 3<>/dev/tcp/127.0.0.1/8089 && printf "GET /management/health HTTP/1.1\r\nHost: 127.0.0.1\r\nConnection: close\r\n\r\n" >&3 && head -n 1 <&3 | grep -q " 200 "; fi'
 ENTRYPOINT ["sh", "-c", "exec java $JAVA_OPTS -jar /app/app.jar"]

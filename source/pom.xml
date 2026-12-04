@@ -23,5 +23,6 @@
         <module>dts-admin</module>
         <module>dts-analytics</module>
         <module>dts-dataservice</module>
+        <module>dts-mdm</module>
     </modules>
 </project>

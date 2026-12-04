@@ -115,8 +115,8 @@ Examples:
   ${0##*/} --pack
   ${0##*/} --pack --output /tmp/dts-deploy.tar.gz
   ${0##*/} --pack --no-images
-  ${0##*/} --image dts-admin dts-admin-webapp dts-ingestion dts-dataservice dts-platform dts-platform-webapp dts-analytics --legacy --opmanager-package
-  ${0##*/} --image dts-admin dts-admin-webapp dts-ingestion dts-dataservice dts-platform dts-platform-webapp dts-analytics --legacy --opmanager-output /tmp/release
+  ${0##*/} --image dts-admin dts-admin-webapp dts-ingestion dts-dataservice dts-mdm dts-platform dts-platform-webapp dts-analytics --legacy --opmanager-package
+  ${0##*/} --image dts-admin dts-admin-webapp dts-ingestion dts-dataservice dts-mdm dts-platform dts-platform-webapp dts-analytics --legacy --opmanager-output /tmp/release
 USAGE
 }
 
@@ -600,6 +600,7 @@ assert_distinct_backend_images() {
     "dts-platform|${IMAGE_DTS_PLATFORM}"
     "dts-ingestion|${IMAGE_DTS_INGESTION}"
     "dts-dataservice|${IMAGE_DTS_DATASERVICE}"
+    "dts-mdm|${IMAGE_DTS_MDM}"
     "dts-analytics|${IMAGE_DTS_ANALYTICS}"
   )
   declare -A seen=()
@@ -642,6 +643,9 @@ validate_module_jar_identity() {
       ;;
     dts-dataservice)
       expected="com/yuzhi/dts/dataservice/DtsDataserviceApp.class"
+      ;;
+    dts-mdm)
+      expected="com/yuzhi/dts/mdm/DtsMdmApp.class"
       ;;
     *)
       return 0
@@ -995,6 +999,7 @@ init_images_normal() {
   IMAGE_DTS_PLATFORM="${IMAGE_DTS_PLATFORM:-dts-platform:local}"
   IMAGE_DTS_INGESTION="${IMAGE_DTS_INGESTION:-dts-ingestion:local}"
   IMAGE_DTS_DATASERVICE="${IMAGE_DTS_DATASERVICE:-dts-dataservice:local}"
+  IMAGE_DTS_MDM="${IMAGE_DTS_MDM:-dts-mdm:1.0.0}"
   IMAGE_DTS_ANALYTICS="${IMAGE_DTS_ANALYTICS:-dts-analytics:local}"
   IMAGE_DTS_ADMIN_WEBAPP="${IMAGE_DTS_ADMIN_WEBAPP:-dts-admin-webapp:local}"
   IMAGE_DTS_PLATFORM_WEBAPP="${IMAGE_DTS_PLATFORM_WEBAPP:-dts-platform-webapp:local}"
@@ -1011,6 +1016,7 @@ init_images_legacy() {
   IMAGE_DTS_PLATFORM="${IMAGE_DTS_PLATFORM:-dts-platform:local}"
   IMAGE_DTS_INGESTION="${IMAGE_DTS_INGESTION:-dts-ingestion:local}"
   IMAGE_DTS_DATASERVICE="${IMAGE_DTS_DATASERVICE:-dts-dataservice:local}"
+  IMAGE_DTS_MDM="${IMAGE_DTS_MDM:-dts-mdm:1.0.0}"
   IMAGE_DTS_ANALYTICS="${IMAGE_DTS_ANALYTICS:-dts-analytics:local}"
   IMAGE_DTS_ADMIN_WEBAPP="${IMAGE_DTS_ADMIN_WEBAPP:-dts-admin-webapp:local}"
   IMAGE_DTS_PLATFORM_WEBAPP="${IMAGE_DTS_PLATFORM_WEBAPP:-dts-platform-webapp:local}"
@@ -1042,6 +1048,10 @@ resolve_image() {
     dts-dataservice)
       tag="$IMAGE_DTS_DATASERVICE"
       dockerfile="${REPO_ROOT}/builds/dts-dataservice/${mode}"
+      ;;
+    dts-mdm)
+      tag="$IMAGE_DTS_MDM"
+      dockerfile="${REPO_ROOT}/builds/dts-mdm/${mode}"
       ;;
     dts-analytics)
       tag="$IMAGE_DTS_ANALYTICS"
@@ -1083,6 +1093,7 @@ build_all_normal() {
     build_maven_module "dts-platform" "dts-platform-*.jar" "${REPO_ROOT}/builds/dts-platform/dts-platform.jar"
     build_maven_module "dts-ingestion" "dts-ingestion-*.jar" "${REPO_ROOT}/builds/dts-ingestion/dts-ingestion.jar"
     build_maven_module "dts-dataservice" "dts-dataservice-*.jar" "${REPO_ROOT}/builds/dts-dataservice/dts-dataservice.jar"
+    build_maven_module "dts-mdm" "dts-mdm-*.jar" "${REPO_ROOT}/builds/dts-mdm/dts-mdm.jar"
     build_maven_module "dts-analytics" "dts-analytics-*.jar" "${REPO_ROOT}/builds/dts-analytics/dts-analytics.jar"
     enable_maven_build_arg="false"
   fi
@@ -1092,6 +1103,7 @@ build_all_normal() {
     verify_prebuilt_module_jar "dts-platform" "${REPO_ROOT}/builds/dts-platform/dts-platform.jar"
     verify_prebuilt_module_jar "dts-ingestion" "${REPO_ROOT}/builds/dts-ingestion/dts-ingestion.jar"
     verify_prebuilt_module_jar "dts-dataservice" "${REPO_ROOT}/builds/dts-dataservice/dts-dataservice.jar"
+    verify_prebuilt_module_jar "dts-mdm" "${REPO_ROOT}/builds/dts-mdm/dts-mdm.jar"
     verify_prebuilt_module_jar "dts-analytics" "${REPO_ROOT}/builds/dts-analytics/dts-analytics.jar"
   fi
 
@@ -1102,6 +1114,8 @@ build_all_normal() {
   build_image "dts-ingestion" "$IMAGE_DTS_INGESTION" "${REPO_ROOT}/builds/dts-ingestion/Dockerfile" "$NORMAL_DIST" \
     --build-arg ENABLE_MAVEN_BUILD="${enable_maven_build_arg}"
   build_image "dts-dataservice" "$IMAGE_DTS_DATASERVICE" "${REPO_ROOT}/builds/dts-dataservice/Dockerfile" "$NORMAL_DIST" \
+    --build-arg ENABLE_MAVEN_BUILD="${enable_maven_build_arg}"
+  build_image "dts-mdm" "$IMAGE_DTS_MDM" "${REPO_ROOT}/builds/dts-mdm/Dockerfile" "$NORMAL_DIST" \
     --build-arg ENABLE_MAVEN_BUILD="${enable_maven_build_arg}"
   build_image "dts-analytics" "$IMAGE_DTS_ANALYTICS" "${REPO_ROOT}/builds/dts-analytics/Dockerfile" "$NORMAL_DIST" \
     --build-arg ENABLE_MAVEN_BUILD="${enable_maven_build_arg}"
@@ -1144,6 +1158,7 @@ build_all_legacy() {
     build_maven_module "dts-platform" "dts-platform-*.jar" "${REPO_ROOT}/builds/dts-platform/dts-platform.jar"
     build_maven_module "dts-ingestion" "dts-ingestion-*.jar" "${REPO_ROOT}/builds/dts-ingestion/dts-ingestion.jar"
     build_maven_module "dts-dataservice" "dts-dataservice-*.jar" "${REPO_ROOT}/builds/dts-dataservice/dts-dataservice.jar"
+    build_maven_module "dts-mdm" "dts-mdm-*.jar" "${REPO_ROOT}/builds/dts-mdm/dts-mdm.jar"
     build_maven_module "dts-analytics" "dts-analytics-*.jar" "${REPO_ROOT}/builds/dts-analytics/dts-analytics.jar"
   else
     # Validate identities before image build to avoid cross-module artifact mix-ups.
@@ -1151,12 +1166,14 @@ build_all_legacy() {
     verify_prebuilt_module_jar "dts-platform" "${REPO_ROOT}/builds/dts-platform/dts-platform.jar"
     verify_prebuilt_module_jar "dts-ingestion" "${REPO_ROOT}/builds/dts-ingestion/dts-ingestion.jar"
     verify_prebuilt_module_jar "dts-dataservice" "${REPO_ROOT}/builds/dts-dataservice/dts-dataservice.jar"
+    verify_prebuilt_module_jar "dts-mdm" "${REPO_ROOT}/builds/dts-mdm/dts-mdm.jar"
     verify_prebuilt_module_jar "dts-analytics" "${REPO_ROOT}/builds/dts-analytics/dts-analytics.jar"
   fi
   build_image "dts-admin" "$IMAGE_DTS_ADMIN" "${REPO_ROOT}/builds/dts-admin/Dockerfile.offline" "$LEGACY_DIST"
   build_image "dts-platform" "$IMAGE_DTS_PLATFORM" "${REPO_ROOT}/builds/dts-platform/Dockerfile.offline" "$LEGACY_DIST"
   build_image "dts-ingestion" "$IMAGE_DTS_INGESTION" "${REPO_ROOT}/builds/dts-ingestion/Dockerfile.offline" "$LEGACY_DIST"
   build_image "dts-dataservice" "$IMAGE_DTS_DATASERVICE" "${REPO_ROOT}/builds/dts-dataservice/Dockerfile.offline" "$LEGACY_DIST"
+  build_image "dts-mdm" "$IMAGE_DTS_MDM" "${REPO_ROOT}/builds/dts-mdm/Dockerfile.offline" "$LEGACY_DIST"
   build_image "dts-analytics" "$IMAGE_DTS_ANALYTICS" "${REPO_ROOT}/builds/dts-analytics/Dockerfile.offline" "$LEGACY_DIST"
   build_image "dts-admin-webapp" "$IMAGE_DTS_ADMIN_WEBAPP" "${REPO_ROOT}/builds/dts-admin-webapp/Dockerfile" "$LEGACY_DIST" \
     --build-arg PNPM_VERSION="${PNPM_VERSION}" \
@@ -1212,6 +1229,10 @@ build_single_image() {
         build_maven_module "dts-dataservice" "dts-dataservice-*.jar" "${REPO_ROOT}/builds/dts-dataservice/dts-dataservice.jar"
         enable_maven_build_arg="false"
         ;;
+      dts-mdm)
+        build_maven_module "dts-mdm" "dts-mdm-*.jar" "${REPO_ROOT}/builds/dts-mdm/dts-mdm.jar"
+        enable_maven_build_arg="false"
+        ;;
       dts-analytics)
         build_maven_module "dts-analytics" "dts-analytics-*.jar" "${REPO_ROOT}/builds/dts-analytics/dts-analytics.jar"
         enable_maven_build_arg="false"
@@ -1231,6 +1252,9 @@ build_single_image() {
         ;;
       dts-dataservice)
         verify_prebuilt_module_jar "dts-dataservice" "${REPO_ROOT}/builds/dts-dataservice/dts-dataservice.jar"
+        ;;
+      dts-mdm)
+        verify_prebuilt_module_jar "dts-mdm" "${REPO_ROOT}/builds/dts-mdm/dts-mdm.jar"
         ;;
       dts-analytics)
         verify_prebuilt_module_jar "dts-analytics" "${REPO_ROOT}/builds/dts-analytics/dts-analytics.jar"
@@ -1260,6 +1284,9 @@ build_single_image() {
     dts-dataservice)
       legacy_df="${REPO_ROOT}/builds/dts-dataservice/Dockerfile.offline"
       ;;
+    dts-mdm)
+      legacy_df="${REPO_ROOT}/builds/dts-mdm/Dockerfile.offline"
+      ;;
     dts-analytics)
       legacy_df="${REPO_ROOT}/builds/dts-analytics/Dockerfile.offline"
       ;;
@@ -1270,7 +1297,7 @@ build_single_image() {
 
   local build_args=()
   case "$name" in
-    dts-admin|dts-platform|dts-ingestion|dts-dataservice|dts-analytics)
+    dts-admin|dts-platform|dts-ingestion|dts-dataservice|dts-mdm|dts-analytics)
       build_args+=(--build-arg ENABLE_MAVEN_BUILD="${enable_maven_build_arg}")
       ;;
     dts-admin-webapp|dts-platform-webapp)

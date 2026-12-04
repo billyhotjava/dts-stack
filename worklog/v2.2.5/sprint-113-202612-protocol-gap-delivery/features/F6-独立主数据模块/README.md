@@ -1,6 +1,6 @@
 # F6 独立主数据模块（V225-F6）
 
-> 当前状态：**阶段 1 源码、本机测试与离线构建容器化（`builds/dts-mdm/`、`docker-compose.mdm.yml`）已完成；`dts-mdm` 未进入 `imgversion.conf`，不能通过正式交付发布（三轮复核 R3-07）**。合入正式配置、阶段 2–4 联调与生产切换须经用户确认。基线 `origin/v2.2.5 @ 9bb2c8bf4`。
+> 当前状态：**阶段 1 源码与本机测试已完成；2026-12-04 经用户确认，`dts-mdm` 与 `dts-admin`、`dts-dataservice` 同样纳入正式交付（R3-07）**：`imgversion.conf` 声明 `IMAGE_DTS_MDM=dts-mdm:1.0.0`，并纳入父 pom、`builds/dts-build.sh`、`docker-compose-app.yml` / `docker-compose.legacy.yml`、`init.sh` 与 `bin/dts-upgrade-lite`，叠加编排 `docker-compose.mdm.yml` 已删除。`DTS_MDM_BASE_URL` 默认留空，主数据仍从 `dts-admin` 拉取。阶段 2–4 构建部署、影子迁移对账与拉取源切换须经用户确认。
 
 - **稳定标识**：`V225-F6`（承接 `v2.2.4/sprint-112/F1` `DTS-MASTER-DATA-MODULE` S1–S5）
 - **归属**：[Sprint 113](../../README.md)

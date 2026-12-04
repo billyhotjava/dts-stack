@@ -48,7 +48,7 @@
 | `2.4.1-6` | 数据管理平台设计方案（概要/详细/数据库） | `PG-094` | [01-system-architecture-and-design.md](01-system-architecture-and-design.md) | `source/dts-platform/src/main/resources/config/liquibase/master.xml`（含 `20261202_01`～`20261202_19`） |
 | `2.4.1-7` / `2.3.3.5-1` | 数据管理平台内部测试计划与测试报告 | `PG-084` | [14-internal-test-plan-and-report.md](14-internal-test-plan-and-report.md) | [07-performance-benchmark-plan-and-scripts.md](07-performance-benchmark-plan-and-scripts.md) + [08-acceptance-test-and-external-signoff-ledger.md](08-acceptance-test-and-external-signoff-ledger.md) |
 | `2.4.1-8` | 集成接口说明 | `PG-095` | [02-interface-and-integration-spec.md](02-interface-and-integration-spec.md) | `docs/intergration/mdm/DTS主数据接口接入指南.md` + `docs/intergration/pki/pki-auth.md` |
-| `2.4.1-9` | 数据管理平台安装部署手册 | `PG-068` | [03-deployment-ops-backup-and-migration.md](03-deployment-ops-backup-and-migration.md) | `docker-compose-app.yml` + `docker-compose.ha.yml` + `docker-compose.mdm.yml` + `docs/release/v2.2.3/offline-upgrade-guide-kylin-kunpeng.md` |
+| `2.4.1-9` | 数据管理平台安装部署手册 | `PG-068` | [03-deployment-ops-backup-and-migration.md](03-deployment-ops-backup-and-migration.md) | `docker-compose-app.yml` + `docker-compose.ha.yml` + `docs/release/v2.2.3/offline-upgrade-guide-kylin-kunpeng.md` |
 | `2.4.1-10` | 数据管理平台用户使用手册 | `PG-076` | [04-user-and-training-manual.md](04-user-and-training-manual.md) | `source/dts-platform-webapp/src/features/help-center/helpTopics.ts` + `docs/user-guide/` |
 | `2.4.1-11` | 数据管理平台三员操作及系统维护手册 | `PG-096` | [15-three-admins-ops-and-security-manual.md](15-three-admins-ops-and-security-manual.md) | [05-security-and-compliance-matrix.md](05-security-and-compliance-matrix.md) + `bin/dts-keycloak-apply-security-policy.sh` |
 | `2.4.1-12` | 培训计划和培训材料 | `PG-097` | [04-user-and-training-manual.md](04-user-and-training-manual.md) §4 | [15-three-admins-ops-and-security-manual.md](15-three-admins-ops-and-security-manual.md)（三员实操培训章节） |
@@ -67,7 +67,7 @@
 | [bin/dts-backup](../../bin/dts-backup) | `2.3.2.5-3` / `GAP-16` / `PG-041～043` | PostgreSQL 17 全量/增量备份、应用数据文件归档（`app-data.tar.gz`）、非空制品校验及 `--restore` 隔离恢复演练；阶段 1 语法与演练路径验证通过 | 待阶段 3–4 在目标鲲鹏环境实操全量+增量备份及隔离恢复取证 |
 | [bin/verify-delivery-manifest.sh](../../bin/verify-delivery-manifest.sh) | `2.4.1-1` / `PG-089` / `GAP-01/05/06/29` | 校验 `worklog/v2.2.4/s10/datagovernance/06-delivery/delivery-manifest.json` 全部注册交付件及 7 套离线 dbt 模型包 SHA-256；当前本机校验 **`checked=383 missing=0 mismatches=0`** | 待阶段 2 出包与介质刻录前再次复验并附入双套光盘校验清单 |
 
-> 配套交付编排与专项工具：`docker-compose.ha.yml`（多节点无状态 HA 叠加配置）、`docker-compose.mdm.yml` + `builds/dts-mdm/Dockerfile{,.offline}`（独立 `dts-mdm` 容器化与离线构建配置，正式纳入 `imgversion.conf` 前须经用户确认）、`bin/dts-dept-code-unify.sh`（F5 跨服务部门编码统一迁移/回滚工具）、`bin/dts-mdm-migrate.sh`（F6 主数据迁移与对账工具）、`bin/dts-opm-credential.sh`（用友 ERP OPM 凭据工具）、`bin/dts-upgrade` / `bin/dts-upgrade-rollback`（离线一键升级与回滚脚本）。
+> 配套交付编排与专项工具：`docker-compose.ha.yml`（多节点无状态 HA 叠加配置）、`builds/dts-mdm/Dockerfile{,.offline}`（独立 `dts-mdm` 镜像，已纳入 `imgversion.conf` 与正式构建入口）、`bin/dts-dept-code-unify.sh`（F5 跨服务部门编码统一迁移/回滚工具）、`bin/dts-mdm-migrate.sh`（F6 主数据迁移与对账工具）、`bin/dts-opm-credential.sh`（用友 ERP OPM 凭据工具）、`bin/dts-upgrade` / `bin/dts-upgrade-rollback`（离线一键升级与回滚脚本）。
 
 ---
 
