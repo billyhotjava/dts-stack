@@ -165,7 +165,7 @@
           "status": "科研采购合同执行情况 (2026-11-09, no Jira issue); site acceptance pending"
         }
       ],
-      "modelPackage": "06-delivery/packages/finance/finance-dbt-model-20261113-r4-integrated.zip",
+      "modelPackage": "06-delivery/packages/finance/finance-dbt-model-20261204-r5-integrated.zip",
       "excelColumnMappings": {
         "ods_finance_budget": {
           "excel": [
@@ -288,8 +288,8 @@
           ]
         }
       },
-      "sourceCommit": "9bf448bccc89ca3e15d9439091ce5d232e9dc7e4",
-      "currentModelPackage": "06-delivery/packages/finance/finance-dbt-model-20261113-r4-integrated.zip"
+      "sourceCommit": "2eb10aeca314abfc0c49bb9f306f8c4d5c47537e",
+      "currentModelPackage": "06-delivery/packages/finance/finance-dbt-model-20261204-r5-integrated.zip"
     },
     "patent": {
       "modelPackage": "06-delivery/packages/patent/patent-dbt-model-20261113-r5-integrated.zip",
@@ -469,7 +469,7 @@
     {
       "path": "01-planning/finance/index.html",
       "kind": "support",
-      "sha256": "1a0a7bbd9bd0e6b01f75dada9f4cade38ce798ccc697eb11640a913149d3216b"
+      "sha256": "cc9fdc88ac866bc6ea7d3878f9f92c0e8006068a5c000f8c26ad874ab831e83c"
     },
     {
       "path": "01-planning/finance/model-map.csv",
@@ -494,7 +494,7 @@
     {
       "path": "01-planning/index.html",
       "kind": "support",
-      "sha256": "ca0c737ec98c518dc781f83df9db3526676ada2cd8aadbebc49163331c7c3d3f"
+      "sha256": "2df972c5bbd1f9d72164ad259db77ed1f453171004cbf2909df5979606817486"
     },
     {
       "path": "01-planning/overview.html",
@@ -559,7 +559,7 @@
     {
       "path": "01-planning/references/content-index.html",
       "kind": "support",
-      "sha256": "78c287132e28d180f0d47e711eacc9bc67ae0981cc232dadb882d495bd185cb9"
+      "sha256": "b12c9cf2b68c90c03852772662eb358f9244ade29cc6386ef3a602f9f3aa35c5"
     },
     {
       "path": "01-planning/references/data-marts.html",
@@ -569,7 +569,7 @@
     {
       "path": "01-planning/references/delivery-manifest.html",
       "kind": "support",
-      "sha256": "a93bf35bd14fb9541f581697afd471d825c598a5f578cac5493d27ef79cd2949"
+      "sha256": "d56b55b7c37c5ac7dcecc1a16ac3b7417ee76d3db7eb3f6e328c4e2e0e148596"
     },
     {
       "path": "01-planning/references/subject-domains.html",
@@ -1274,7 +1274,7 @@
     {
       "path": "03-modeling/finance/dbt/models/dwd/biz_dwd_aux_balance_personal.sql",
       "kind": "source",
-      "sha256": "53f90ee456c5b1481d1b183653db359179c613b2c95bf926a16f215c1e292047"
+      "sha256": "d663de1e05e9d1d9a9ef806367f0f4de64e7c6f1aebbf74c5987dacb1b2d46e5"
     },
     {
       "path": "03-modeling/finance/dbt/models/dwd/biz_dwd_budget.sql",
@@ -1284,7 +1284,7 @@
     {
       "path": "03-modeling/finance/dbt/models/dwd/biz_dwd_contract_balance.sql",
       "kind": "source",
-      "sha256": "ec88cd191fb1c0a33850a1afe5a6f35fafaf87f7e51e8897ce9e19f8a354d86f"
+      "sha256": "df0d08cee07f4589bc8081f3fdabf7463fce5bcf8321a61620f7f7b078ce709a"
     },
     {
       "path": "03-modeling/finance/dbt/models/dwd/biz_dwd_research_contract.sql",
@@ -1319,7 +1319,7 @@
     {
       "path": "03-modeling/finance/dbt/models/dwd/dim_personal_subject_code_prefix.sql",
       "kind": "source",
-      "sha256": "6952a42204096c109b39394556e8a6a6aee7118f755fb0975b3ae9ae6ec11df4"
+      "sha256": "3e4989dbe6e283191852748bb9977b283c9b09896e10f261b8fe60628ea42e8d"
     },
     {
       "path": "03-modeling/finance/dbt/models/dwd/dim_research_project_phase.sql",
@@ -1364,12 +1364,12 @@
     {
       "path": "03-modeling/finance/dbt/models/fin_dimensions.yml",
       "kind": "source",
-      "sha256": "c3965013bae919e0a0dfd193ca33e07a9fc831bf8f1035b91b8b9d13afb00e15"
+      "sha256": "c0b97f5feb5669c7520d2869fa5043d44471edee2dab7263e1cccfa27b0e8423"
     },
     {
       "path": "03-modeling/finance/dbt/models/fin_dwd.yml",
       "kind": "source",
-      "sha256": "c784761382b76e722eccc30f5da0c0ecc03876cea43ed7da1260d347658016fc"
+      "sha256": "1c526a90d7f0b6a44b146d944d50d96db45265bd85fbd7e1f850baffed894f11"
     },
     {
       "path": "03-modeling/finance/dbt/models/fin_dws.yml",
@@ -1504,12 +1504,12 @@
     {
       "path": "03-modeling/finance/index.html",
       "kind": "source",
-      "sha256": "1bd3d149f14bbb02ea3c9abe0bdc9f3f948a6e98de069bc6ed98de1013899a47"
+      "sha256": "03bbf95455f30450dc05e86fbd281617221790ffbd79850250a9e94224a835e7"
     },
     {
       "path": "03-modeling/finance/integrated-model-semantics.json",
       "kind": "source",
-      "sha256": "59c14a5a18e646686516f07052a10c167617a732c7165c68233c41913ac61561"
+      "sha256": "af76c9494d0bec8d8ecaf75717912c64c6ec424d9889e43dfb9ef16d9fbf3c63"
     },
     {
       "path": "03-modeling/finance/source-patches/macros/fin_parse_numeric_safe.sql",
@@ -2744,12 +2744,12 @@
     {
       "path": "06-delivery/delivery-manifest.json",
       "kind": "support",
-      "sha256": "a975fc2ef61beed8cd410667f20d963834d0efb37b8bb2e8671fc404ff239254"
+      "sha256": "6ec9b84d436821c4b0df83b362a4d24bbfcc963e6e185fe53f92c3697a90b84c"
     },
     {
       "path": "06-delivery/index.html",
       "kind": "support",
-      "sha256": "47a41ed545046198bcbf56a0ff0fa39b95c70af5ec7572e33a80a36a6b5feebf"
+      "sha256": "83463210d8d2a97c77d38a84a4f8db883e73bee6794bd9a9205de8bf139d12c4"
     },
     {
       "path": "06-delivery/packages/eqp/eqp-dbt-model-20261113-r2-integrated.zip",
@@ -2817,14 +2817,24 @@
       "sha256": "af30aac070a1b8a2c6b703e39e743a856012e9cc9d5f7b1e7c1bda5ddab1f462"
     },
     {
-      "path": "06-delivery/packages/finance/finance-dbt-model-20261113-r4-integrated.zip",
+      "path": "06-delivery/packages/finance/finance-dbt-model-20261204-r5-integrated.zip",
       "kind": "model",
-      "sha256": "b9a8badff93e18dc0d038901386fd1b721a5eccd78243232a1555204465b3382"
+      "sha256": "d7f30727cd47f437a19e6b9e11ef174e9054205c6cc77248e241ad5ddd85d272"
     },
     {
-      "path": "06-delivery/packages/finance/finance-dbt-model-20261113-r4-integrated.zip.sha256",
+      "path": "06-delivery/packages/finance/finance-dbt-model-20261204-r5-integrated.zip.sha256",
       "kind": "support",
-      "sha256": "52b080cfd25474436b1bdd12fa5f4ecd11a91d0d9e6bb77e9e0553dc134012ea"
+      "sha256": "554ddf13c64f1e80433689e21cae8e8c8d21e09cf97702e5331f6b1de4385958"
+    },
+    {
+      "path": "06-delivery/packages/finance/finance-integrated-build-evidence-20261204-r5.json",
+      "kind": "support",
+      "sha256": "622570f1765b41bba5acddc5a80fea4267c0e39f584dd80bb510da4e7ba3c41c"
+    },
+    {
+      "path": "06-delivery/packages/finance/finance-platform-offline-check-20261204-r5.json",
+      "kind": "support",
+      "sha256": "20a5fde79bd663cc996180fa0db1402c4d06e210ae25dfbf89e3fd4ba78b9345"
     },
     {
       "path": "06-delivery/packages/finance/finance-integrated-build-evidence-20261109-r2.json",
@@ -2835,16 +2845,6 @@
       "path": "06-delivery/packages/finance/finance-integrated-build-evidence-20261113-r3.json",
       "kind": "support",
       "sha256": "5265679945cf384aa488f4e1847b85ff7f57e7001a68cf43d986405f6d95822c"
-    },
-    {
-      "path": "06-delivery/packages/finance/finance-integrated-build-evidence-20261113-r4.json",
-      "kind": "support",
-      "sha256": "9a7d52bbe837b4d6e7f6c1c87a3d604f59abdca2b2d00d377b132aa4a994e7d3"
-    },
-    {
-      "path": "06-delivery/packages/finance/finance-platform-offline-check-20261113-r4.json",
-      "kind": "support",
-      "sha256": "3b3a5d275ce118f8f713187943b48eb404b1b19ed79b06396053f5d04413bd24"
     },
     {
       "path": "06-delivery/packages/patent/patent-dbt-model-20261113-r4-integrated.zip",
@@ -3169,7 +3169,7 @@
     {
       "path": "departments/finance/index.html",
       "kind": "support",
-      "sha256": "06a6d1cd2bd26bc69c2ad6a89d0eed383d1f54766eb2c3453aae82582aa5b186"
+      "sha256": "1729ae1ac4fa4c0d779073fe3c4d9c1b15102c796879de95153b6454b1d393f0"
     },
     {
       "path": "departments/patent/index.html",
@@ -3189,7 +3189,7 @@
     {
       "path": "guide.html",
       "kind": "support",
-      "sha256": "76584830baef1455edaab58ff4809889bd71eb1b28546a96757ec833ef9c992b"
+      "sha256": "7a75e76b1972ece12939ff6c39a89f240689ac8d067486392547c2e9cc01d424"
     },
     {
       "path": "index.html",
