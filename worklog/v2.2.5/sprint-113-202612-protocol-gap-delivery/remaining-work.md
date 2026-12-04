@@ -2,7 +2,7 @@
 
 依据 [技术协议原件](../../../docs/req/dts.pdf)（125 条）和 [GAP 对照表](../req/protocol-gap-review-20261202.xlsx)（45 条 GAP 与 144 项 PG/Jira 编号）。二轮起始审计见 [代码与协议复核](review/20261202-v2-gap-review-4f6238c41.md)。
 
-## 未闭合项（三轮复核 `9bb2c8bf4`，补充对照 `066c2e8b9`）
+## 未闭合项（三轮复核 `9bb2c8bf4`，2026-12-04 按 `3d38e596a` 更新）
 
 本节是当前未闭合项的权威清单，依据见 [三轮架构与 GAP 复核](review/20261204-v3-architecture-gap-review-9bb2c8bf4.md)。
 
@@ -12,14 +12,16 @@
 | R3-02 | GAP-21 | 大屏导出重试已打开新窗口，仍提示“请允许弹窗后重试导出” | 去掉 `noopener` 特性参数后判断窗口句柄，再置 `popup.opener = null` | 已随 `066c2e8b9` 部署，现场前端产物已核对，待 Chrome 95 复测 |
 | R3-03 | GAP-21 | 现有账号打开报表工厂返回 403。根因：`/bi/report-factory` 不是门户菜单，也未挂到任何菜单宿主，前端守卫对所有账号拒绝 | 在 `menuRouteAccess.ts` 的 `INTERNAL_ROUTE_HOSTS` 中挂到 BI 菜单与数据大屏菜单下，不新增菜单 | 已随 `066c2e8b9` 部署，现场前端产物已核对，待持 BI 或大屏菜单的账号复测 |
 | R3-04 | GAP-12 | Python/Shell 在正式部署下返回 `ENGINE_UNAVAILABLE`，交付件无沙箱镜像与容器运行时 | 改由 Airflow 执行：`AirflowScriptExecutionRunner` 触发 `dts_script_sandbox` DAG，调度器以 `dts-dbt` 镜像起一次性隔离容器（无网络、只读根、无 capability、资源限制、`65534` 用户），结果经 XCom 回传；平台不挂 Docker 套接字，不新增镜像或 Compose 变更 | `3691c5f58` 已提交，本机真实 Docker 隔离验证通过，待 25.38 构建部署与实机验证 |
-| R3-05 | GAP-10 | 带主键实时微批默认回看 5 秒，晚到超过窗口的记录仍漏采 | 验收口径写明窗口，按现场延迟配置 | 待确认口径 |
+| R3-05 | GAP-10 | 带主键实时微批默认回看 5 秒，晚到超过窗口的记录仍漏采 | 回看窗口已可按计划配置 `lookbackSeconds`；验收口径写明窗口，按现场延迟配置 | 无代码缺口，待确认口径 |
 | R3-06 | GAP-02 | 外部待办只有入站接口，缺外推与状态回写 | 随目标系统联调确定接口 | 待联调 |
-| R3-07 | GAP-07 / F6 | `dts-mdm` 未进 `imgversion.conf` | 用户确认后合入 | 待确认 |
+| R3-07 | GAP-07 / F6 | `dts-mdm` 未进 `imgversion.conf` | 用户 2026-12-04 确认合入：`imgversion.conf` 声明 `IMAGE_DTS_MDM=dts-mdm:1.0.0`；镜像由用户按 `builds/dts-mdm/Dockerfile` 手工构建，`builds/dts-build.sh` 与 `source/pom.xml` 未纳入 `dts-mdm` | 配置已合入，待构建与影子迁移演练 |
 | R3-08 | GAP-26/27 | `dts-platform` 多副本时约 28 个定时任务类无分布式锁，会重复执行 | 用户决策：本期单实例，或先补分布式锁 | 待决策 |
 | R3-09 | GAP-33 | 清洗原地改写 `ods_*`，可能被下次全量采集覆盖 | 同事务内由 `ods_*` 重建加工层表 `dwd_<名>_cleansed` 并在副本上清洗，贴源表不改写；副本不带默认值，不阻塞采集重建 ODS | `65a35c533` 已提交，本机 PostgreSQL 16 验证 SQL 语义，待 25.38 构建部署与实机验证 |
-| R3-10 | GAP-21 | 2.3.2.8-6 要求 EXCEL、PDF、WORD：报表工厂无 Excel 输出，分析与卡片无 Word | 报表工厂补 Excel（`.xlsx`：报告页按章节逐行、Markdown 表格展开为单元格，摘要页列运行元数据）；分析与卡片 Word 仍按报表类型分别满足，待甲方确认 | `c8bd2ce77` 已提交，待 25.38 构建部署与页面验证 |
-| R3-11 | — | 2.3.2.1-2 文件分组：制度标准文件仅挂在单条标准下，无独立分组 | 先确认按标准归组能否验收 | 待确认口径 |
-| R3-12 | GAP-11 | 2.3.2.2-4 填报导入不支持旧版 `.xls` | 协议未指定格式，按需补 | 待确认口径 |
+| R3-10 | GAP-21 | 2.3.2.8-6 要求 EXCEL、PDF、WORD：报表工厂无 Excel 输出，卡片无 Word（分析报表已有 Word） | 报表工厂补 Excel（`.xlsx`：报告页按章节逐行、Markdown 表格展开为单元格，摘要页列运行元数据）；卡片详情、卡片编辑、语义卡片编辑页补“导出 Word”。分析、卡片、语义卡片、报表工厂现均可导出 Excel/CSV、Word、PDF | `c8bd2ce77`、`3d38e596a` 已提交，待 25.38 构建部署与页面验证 |
+| R3-11 | GAP-08 | 2.3.2.1-2 文件分组：三轮复核误判为无独立分组 | 更正：数据标准页“标准文件”页签（`StandardDocumentsPanel`）已支持新建标准文件分组、按分类筛选和搜索，无代码缺口 | 待现场确认口径与页面验收 |
+| R3-12 | GAP-11 | 2.3.2.2-4 填报导入不支持旧版 `.xls` | `DataFillingService` 按 OLE2 魔数、`.xls` 扩展名或 `application/vnd.ms-excel` 识别并经 `WorkbookFactory` 解析；上传控件接受 `.xlsx,.xls,.csv` | `3d38e596a` 已提交，待 25.38 构建部署 |
+
+> **2026-12-04 复核小结（`3d38e596a`）**：R3-04/09/10/12 已提交，待 25.38 构建部署；R3-01/02/03 已随 `066c2e8b9` 部署，待复测；R3-05、R3-11 无代码缺口，待确认验收口径；R3-06 待目标系统接口规范；R3-07 已确认并合入 `imgversion.conf`；R3-08 待专项讨论。各 Story 已补齐协议原文、GAP 问题、验收口径与代码状态，条款覆盖总表见 [F1 README](features/F1-协议差距快速补齐与交付/README.md) 第 0 节。
 
 ## 最新复核
 

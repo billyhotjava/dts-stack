@@ -1,5 +1,8 @@
 # V225-F6 正式发布配置草案（待用户确认后方可合入正式 `imgversion.conf` 与基础部署配置）
 
+> [!NOTE]
+> **2026-12-04 更新**：经用户确认，第 1 节 `IMAGE_DTS_MDM=dts-mdm:1.0.0` 已合入仓库根 `imgversion.conf`（R3-07）。第 2 节 `source/pom.xml`、`builds/dts-build.sh` 与第 5 节初始化/升级脚本仍未合入；`dts-mdm` 镜像由用户按 `builds/dts-mdm/Dockerfile` 手工构建，标签须与 `imgversion.conf` 一致。
+
 > [!IMPORTANT]
 > 遵循仓库 `AGENTS.md` 镜像与部署红线：**本轮未修改仓库根 `imgversion.conf`、`docker-compose-app.yml`、`source/pom.xml`、`builds/dts-build.sh` 或任何初始化/升级脚本**。
 > 独立的构建脚本与可选叠加编排已就绪于 `builds/dts-mdm/`（`Dockerfile`、`Dockerfile.offline`）及仓库根目录 `docker-compose.mdm.yml`（fail-closed，未声明 `IMAGE_DTS_MDM` 时拒绝解析）。以下正式发布合入补丁须经用户确认后再合入基础文件，并在旧鲲鹏服务器 `116.204.25.38`（ARM64，编译同步目录 `/opt/s10-stack/v2.2.5`，纯部署目录 `/data/dts-stack`）执行正式构建、打包与升级演练。

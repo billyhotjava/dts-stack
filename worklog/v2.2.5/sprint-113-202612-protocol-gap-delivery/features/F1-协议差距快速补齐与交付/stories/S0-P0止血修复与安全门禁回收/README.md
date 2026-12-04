@@ -2,8 +2,34 @@
 
 - **归属**：[F1 协议差距快速补齐与交付](../../README.md)（消化原 `v2.2.4/sprint-109/F1` 的 `S0` + `S5/T02–T04` + `S6/T06–T07`）
 - **编码波次**：**Wave 0（P0 立即止血）**
-- **状态**：`STAGE1_DONE（基线 origin/v2.2.5 @ 83ef41ca3，阶段 1 源码/本机测试/文档已完成；阶段 2–4 远程构建、部署与现场验收 PENDING）`
+- **状态**：`STAGE1_DONE`（复核基线 `3d38e596a`，2026-12-04）：代码已落地；`066c2e8b9` 已在 25.38 构建部署；现场验收待执行。阶段 4 现场验收未完成。
 - **涉及协议条款**：`2.3.2.4-5`（PDF p.7，GAP-14）、`2.3.2.10-1`（PDF p.10，GAP-23）、`2.4.1-1`（`PG-089` 清单校验）
+
+## 协议原文、GAP 与验收口径（2026-12-04 复核 `3d38e596a`）
+
+代码状态按 `3d38e596a` 逐项核对源码。`066c2e8b9` 已在 25.38 构建部署 7 个 ARM64 镜像；其后 `c8bd2ce77`、`65a35c533`、`3691c5f58`、`3d38e596a` 尚未构建部署。“待现场验收”指阶段 4 页面或联调未执行，不代表已验收。R3 编号见 [remaining-work.md](../../../../remaining-work.md)。
+
+### GAP-14 · `2.3.2.4-5`（★实质性，PDF p.7，平台功能）
+
+- **协议原文**：数据全生命周期管理：支持数据在创建、存储、使用、共享、归档、销毁等各阶段的审批管理流程，经审批通过后方可执行相应操作。提供监控界面查看、统计在用、共享、销毁、归档的数据量。
+- **GAP 问题（2026-12-02，有执行缺口）**：手工登记 API 不消费创建审批。数据维护者可免逐人审批使用。归档只改状态，常规事件未写入真实数据量。见 CatalogDatasetResource.java:574。
+- **验收口径**：P0 逐阶段核对先审批后执行，补真实数据量，书面确认归档处理并按角色验收。（PG-033 / PG-034 / PG-035 / PG-036；Jira S10DC-279 / S10DC-280 / S10DC-281 / S10DC-282）
+- **代码状态**：手工登记消费创建审批、维护者分级放行、归档收回访问、State-Pull 真实 `data_volume` 已落地（`5f8ee964d`），已随 `066c2e8b9` 在 25.38 构建部署。
+- **未闭合 / 待现场**：归档处理方式需书面确认；按角色逐阶段现场验收待执行。
+
+### GAP-23 · `2.3.2.10-1`（★实质性，PDF p.10，安全保密）
+
+- **协议原文**：参照《涉密信息系统分级保护》（BMB17.1-2024、BMB17.2-2024）中关于机密级应用系统的安全保密要求进行安全保密功能设计及开发。且乙方所提供的应用系统能通过甲方指定机构开展的离线在线测评及安全检测，对于指定机构提出的整改项乙方须进行整改直到通过测评和检测。
+- **GAP 问题（2026-12-02，有执行缺口）**：管理端未核实实际口令长度、历史次数和锁定时长，读回为空时可能误报合规。指定机构在线、离线测评仍待。见 KeycloakAdminRestClient.java:1485。
+- **验收口径**：P0 完整校验真实读回值，验证存量 Realm。归档指定机构测评及复测。（PG-061 / PG-062 / PG-063 / PG-064 / PG-065；Jira S10DC-307 / S10DC-308 / S10DC-309 / S10DC-310 / S10DC-311）
+- **代码状态**：管理端读回口令长度、历史次数、锁定时长等全项并 fail-closed，`bin/dts-keycloak-apply-security-policy.sh` 可加固存量 Realm，已随 `066c2e8b9` 在 25.38 构建部署。
+- **未闭合 / 待现场**：存量 `S10` realm `--apply` 加固需用户确认；指定机构在线/离线测评待外部。
+
+### 交付清单 · `2.4.1-1`（★实质性）
+
+- **协议原文**：1）本项目交付清单（含文档清单和软件产品清单）
+- **代码状态**：`bin/verify-delivery-manifest.sh` 校验 `checked=383 missing=0 mismatches=0`。
+- **未闭合 / 待现场**：最终交付 SHA 定版后重算清单并随正式介质交付。
 
 ## 场景与极简原则
 
@@ -13,12 +39,11 @@
 
 | Task | 原事项 / Jira | 协议条款 | 内容 | 状态 |
 |---|---|---|---|---|
-| [T01](T01-修复成功销毁生命周期统计缺陷.md) | `PG-035` / [S10DC-281](https://jira.yuzhicloud.com/browse/S10DC-281) | `2.3.2.4-5` (p.7) | 修复成功销毁状态 `SUCCEEDED` vs `SUCCESS` 不匹配导致统计恒为 0 | STAGE1_DONE（待阶段2-4正式验证） |
-| [T02](T02-修复共享数据量与部门统计缺陷.md) | `PG-034` / [S10DC-280](https://jira.yuzhicloud.com/browse/S10DC-280) | `2.3.2.4-5` (p.7) | 修复共享数据量硬编码 `null` 及按部门筛选归零缺陷 | STAGE1_DONE（联动 S5/T02 补数据量） |
-| [T03](T03-回收默认审批与质量放行门禁.md) | `PG-033` / [S10DC-279](https://jira.yuzhicloud.com/browse/S10DC-279) | `2.3.2.4-5` (p.7) | 生产默认收回 `governance.relaxed=false` 与 `publication.quality-bypass=false`，补齐创建/使用/归档门禁闭环 | IN_PROGRESS（P0 二轮复核复开 · GAP-14） |
-| [T04](T04-配置Keycloak口令策略与防爆破保护.md) | `PG-061` / [S10DC-307](https://jira.yuzhicloud.com/browse/S10DC-307)；`PG-062` / [S10DC-308](https://jira.yuzhicloud.com/browse/S10DC-308) | `2.3.2.10-1` (p.10) | 补齐 Keycloak 口令复杂度、防爆破脚本配置及管理端严格阈值校验与 fail-closed 回读 | IN_PROGRESS（P0 二轮复核复开 · GAP-23） |
-| [T05](T05-刷新交付清单哈希与v225验证基线.md) | `PG-089` / [S10DC-335](https://jira.yuzhicloud.com/browse/S10DC-335) | `2.4.1-1` (p.13) | 刷新 `delivery-manifest.json` 2 处哈希偏差与清单校验脚本 | STAGE1_DONE（待阶段2-4正式验证） |
-
+| [T01](T01-修复成功销毁生命周期统计缺陷.md) | `PG-035` / [S10DC-281](https://jira.yuzhicloud.com/browse/S10DC-281) | `2.3.2.4-5` (p.7) | 修复成功销毁状态 `SUCCEEDED` vs `SUCCESS` 不匹配导致统计恒为 0 | 已部署 `066c2e8b9`，待现场验收 |
+| [T02](T02-修复共享数据量与部门统计缺陷.md) | `PG-034` / [S10DC-280](https://jira.yuzhicloud.com/browse/S10DC-280) | `2.3.2.4-5` (p.7) | 修复共享数据量硬编码 `null` 及按部门筛选归零缺陷 | 已部署 `066c2e8b9`，待现场验收 |
+| [T03](T03-回收默认审批与质量放行门禁.md) | `PG-033` / [S10DC-279](https://jira.yuzhicloud.com/browse/S10DC-279) | `2.3.2.4-5` (p.7) | 生产默认收回 `governance.relaxed=false` 与 `publication.quality-bypass=false`，补齐创建/使用/归档门禁闭环 | 已部署 `066c2e8b9`，待现场验收 |
+| [T04](T04-配置Keycloak口令策略与防爆破保护.md) | `PG-061` / [S10DC-307](https://jira.yuzhicloud.com/browse/S10DC-307)；`PG-062` / [S10DC-308](https://jira.yuzhicloud.com/browse/S10DC-308) | `2.3.2.10-1` (p.10) | 补齐 Keycloak 口令复杂度、防爆破脚本配置及管理端严格阈值校验与 fail-closed 回读 | 已部署 `066c2e8b9`；存量 `S10` realm 加固待用户确认，指定机构测评待外部 |
+| [T05](T05-刷新交付清单哈希与v225验证基线.md) | `PG-089` / [S10DC-335](https://jira.yuzhicloud.com/browse/S10DC-335) | `2.4.1-1` (p.13) | 刷新 `delivery-manifest.json` 2 处哈希偏差与清单校验脚本 | 清单校验通过（`checked=383 missing=0`），定版 SHA 时重算 |
 ## 2026-12-02 二轮复核差距与整改方案（基线 4f6238c41）
 
 - **P0 复开项**：
