@@ -1,7 +1,9 @@
 #!/usr/bin/env bash
 # services: dts-pg dts-mdm
 # 首次引入 dts-mdm：为现场建立 dts_mdm 库和用户。
-# PG_DB_MDM、PG_USER_MDM、IMAGE_DTS_MDM 由同一补丁的 env.add 写入 .env；PG_PWD_MDM 现场没有时在这里生成，值不打印。
+# PG_DB_MDM、PG_USER_MDM、IMAGE_DTS_MDM、PG_PWD_MDM 由同一补丁的 env.add 写入 .env。compose 中 PG_PWD_MDM 为必填，
+# upgrade.sh 在执行本步骤之前就用 .env + env.add 校验新 compose，所以出包时必须把为该现场单独生成的 PG_PWD_MDM
+# 放进 env.add（包文件 chmod 600，不跨现场复用）。.env 已有该键时这里保持不变；仍缺失时才在这里生成，值不打印。
 # 新 compose（make-patch --include docker-compose.legacy.yml）把 PG_*_MDM 传给 dts-pg。这里先用新配置重建 dts-pg，
 # 再执行 dts-pg 自带的 99-ensure-users-runtime.sh 按 PG_DB_* 补齐库和用户；已有的库和用户保持不变，只刷新口令。
 # .env 由 upgrade.sh 在 apply 前整体备份、rollback 时整体恢复；回滚不删除 dts_mdm 库，库里只有 dts-mdm 自己的数据。

@@ -24,7 +24,7 @@ compose 文件要随包更新时用 `--include docker-compose.legacy.yml` 显式
 校验新文件能否解析，并重建配置有变化的服务。`.env`、`imgversion.conf` 不会进入 `dts-stack/`。
 
 `steps/` 下有可直接复用的步骤，例如 `steps/10-admin-ingestion-token.sh`：为现场生成管理端到接入服务的凭据。
-`steps/20-mdm-database.sh`：首次引入 `dts-mdm` 时生成 `PG_PWD_MDM`（不打印），用新 compose 重建 `dts-pg` 并执行其 `99-ensure-users-runtime.sh` 建立 `dts_mdm` 库和用户；同包需 `--include docker-compose.legacy.yml`，`env.add` 带 `PG_DB_MDM`、`PG_USER_MDM`、`IMAGE_DTS_MDM`。
+`steps/20-mdm-database.sh`：首次引入 `dts-mdm` 时用新 compose 重建 `dts-pg` 并执行其 `99-ensure-users-runtime.sh` 建立 `dts_mdm` 库和用户；同包需 `--include docker-compose.legacy.yml`，`env.add` 带 `PG_DB_MDM`、`PG_USER_MDM`、`IMAGE_DTS_MDM` 和为该现场单独生成的 `PG_PWD_MDM`（compose 中为必填，`plan`/`apply` 在执行 steps 之前就校验 compose；包文件 `chmod 600`，不跨现场复用）。
 
 ## 出包
 
