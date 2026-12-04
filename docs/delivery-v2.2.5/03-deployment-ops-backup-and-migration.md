@@ -164,18 +164,17 @@ bin/dts-backup --restore latest --target-dir /var/tmp/dts-restore-start --dir /d
 
 ### 5.1 无状态多副本 HA 与 Traefik 负载均衡叠加部署（`GAP-26/27`）
 `v2.2.5` 提供官方 HA 叠加配置 `docker-compose.ha.yml` 与合规检查脚本 `bin/dts-ha-check.sh`，严格继承 `imgversion.conf`（叠加文件严禁重写 `image:`）：
-- **支持多副本水平扩展的 5 个无状态服务**（默认 `DTS_HA_REPLICAS=2`，全部清除固定 `container_name` 与固定宿主机端口，并配置 Traefik 主动健康检查 `interval=10s` / `timeout=3s`）：
-  1. `dts-platform`（健康检查 `/management/health`）
-  2. `dts-dataservice`（健康检查 `/management/health`）
-  3. `dts-analytics`（Traefik 服务名 `dts-analytics-api`，健康检查 `/api/health`）
-  4. `dts-platform-webapp`（Traefik 服务名 `dts-platform-ui`，健康检查 `/index.html`）
-  5. `dts-admin-webapp`（Traefik 服务名 `dts-admin-ui`，健康检查 `/index.html`）
+- **支持多副本水平扩展的 4 个无状态服务**（默认 `DTS_HA_REPLICAS=2`，全部清除固定 `container_name` 与固定宿主机端口，并配置 Traefik 主动健康检查 `interval=10s` / `timeout=3s`）：
+  1. `dts-dataservice`（健康检查 `/management/health`）
+  2. `dts-analytics`（Traefik 服务名 `dts-analytics-api`，健康检查 `/api/health`）
+  3. `dts-platform-webapp`（Traefik 服务名 `dts-platform-ui`，健康检查 `/index.html`）
+  4. `dts-admin-webapp`（Traefik 服务名 `dts-admin-ui`，健康检查 `/index.html`）
 - **保持单实例的服务与多宿主机扩展前置说明**：
-  - `dts-admin`（发布固定回调端口 `38012` 与 MDM 网关端点）、`dts-ingestion`（后台调度工作器）及有状态基础设施（`dts-pg`、`dts-keycloak`、`dts-elasticsearch`、`dts-kafka`、`dts-airflow-*`、`dts-openmetadata`、`dts-proxy`）在本叠加配置中保持单实例。
+  - `dts-platform`（R3-08 决策 A：约 28 个定时任务类无跨实例锁，多副本会重复执行；`dts-ha-check.sh --config-only` 发现其 `replicas` 不为 1 时判失败。单实例按连接池 `PLATFORM_DB_POOL_SIZE`（默认 50）、调度线程 `PLATFORM_SCHEDULING_POOL_SIZE`（默认 4）与内存上限 `PLATFORM_MEM_LIMIT`（默认 12g，堆约 9g）纵向调优）、`dts-admin`（发布固定回调端口 `38012` 与 MDM 网关端点）、`dts-ingestion`（后台调度工作器）及有状态基础设施（`dts-pg`、`dts-keycloak`、`dts-elasticsearch`、`dts-kafka`、`dts-airflow-*`、`dts-openmetadata`、`dts-proxy`）在本叠加配置中保持单实例。
   - 若升级为**跨物理主机多节点集群**，须先落地外部高可用 PostgreSQL（如 Patroni + etcd）、共享存储（NFS/GlusterFS 挂载 `upload`、`dts-dbt`、`drivers`、`dags`）及外部 Redis Sentinel（共享限流桶与分布式锁），具体决策见 [06-xinchuang-db-and-cluster-decision.md](06-xinchuang-db-and-cluster-decision.md) §4。
 - **部署与合规校验命令**：
   ```bash
-  # 1. 部署前静态配置合规校验（阶段 1 已验证 5/5 PASS）
+  # 1. 部署前静态配置合规校验（4 个无状态服务全部 PASS，且 `dts-platform` 保持单实例）
   ./bin/dts-ha-check.sh --config-only
 
   # 2. 按需拉起多副本无状态 HA 叠加配置（须经用户确认）

@@ -87,23 +87,22 @@
 
 ### 4.1 已交付的无状态多副本 HA 与 Traefik 负载均衡叠加层（`docker-compose.ha.yml`）
 
-仓库根目录新增正式叠加配置文件 [docker-compose.ha.yml](../../docker-compose.ha.yml)，**严守镜像纪律（绝不覆写 `image:`，100% 继承 `docker-compose-app.yml` 与根目录 `imgversion.conf`）**，对全部 **5 个无状态面向请求的核心服务**启用 `replicas: ${DTS_HA_REPLICAS:-2}`（默认 ≥ 2 副本）、防御性清除固定 `container_name: !reset null` 避免扩容冲突，并为每个服务注入 Traefik v3.5.2 主动健康检查与故障自动摘除策略：
+仓库根目录新增正式叠加配置文件 [docker-compose.ha.yml](../../docker-compose.ha.yml)，**严守镜像纪律（绝不覆写 `image:`，100% 继承 `docker-compose-app.yml` 与根目录 `imgversion.conf`）**，对 **4 个无状态面向请求的核心服务**启用 `replicas: ${DTS_HA_REPLICAS:-2}`（默认 ≥ 2 副本）、防御性清除固定 `container_name: !reset null` 避免扩容冲突，并为每个服务注入 Traefik v3.5.2 主动健康检查与故障自动摘除策略：
 
 | HA 扩容服务 | 对应 Traefik Service | 副本配置 | Traefik 主动健康检查端点 | 探活周期 / 超时 | 负载均衡与会话策略 |
 |---|---|---|---|---|---|
-| `dts-platform` | `dts-platform` | `replicas: ${DTS_HA_REPLICAS:-2}` | `/management/health` | `10s` / `3s` | 无状态 JWT + `platform-forward-auth` 轮询分发（`passhostheader=true`） |
 | `dts-dataservice` | `dts-dataservice` | `replicas: ${DTS_HA_REPLICAS:-2}` | `/management/health` | `10s` / `3s` | 无状态 Bearer Token 轮询分发（多机高并发场景建议叠加外置 Redis 共享限流桶） |
 | `dts-analytics` | `dts-analytics-api` | `replicas: ${DTS_HA_REPLICAS:-2}` | `/api/health` | `10s` / `3s` | 无状态 JWT 轮询分发（如需临时会话亲和可按配置注释开启 Traefik `sticky.cookie`） |
 | `dts-platform-webapp` | `dts-platform-ui` | `replicas: ${DTS_HA_REPLICAS:-2}` | `/index.html`（含容器内置 `wget` 探活） | `10s` / `3s` | 静态前端资产多副本无状态轮询 |
 | `dts-admin-webapp` | `dts-admin-ui` | `replicas: ${DTS_HA_REPLICAS:-2}` | `/index.html`（含容器内置 `wget` 探活） | `10s` / `3s` | 三员管理端静态资产多副本无状态轮询 |
 
-> **刻意保持单实例的服务边界**：`dts-admin`（发布固定主机端口 `38012` 与 MDM 网关回调）、`dts-ingestion`（后台定时/微批调度无对外 Traefik 路由）及有状态基础设施（`dts-pg`、`dts-keycloak`、`dts-elasticsearch`、`dts-kafka`、`dts-airflow-*`、`dts-openmetadata`、`dts-proxy`）在无状态叠加层中保持单实例，避免多实例抢占调度任务或端口冲突。
+> **刻意保持单实例的服务边界**：`dts-platform`（R3-08 决策 A，2026-12-04：约 28 个定时任务类无跨实例锁，多副本会重复执行；备份调度另以条件更新认领计划，防止同一计划重复执行）、`dts-admin`（发布固定主机端口 `38012` 与 MDM 网关回调）、`dts-ingestion`（后台定时/微批调度无对外 Traefik 路由）及有状态基础设施（`dts-pg`、`dts-keycloak`、`dts-elasticsearch`、`dts-kafka`、`dts-airflow-*`、`dts-openmetadata`、`dts-proxy`）在无状态叠加层中保持单实例，避免多实例抢占调度任务或端口冲突。
 
 ### 4.2 自动化 HA 合规校验工具（`bin/dts-ha-check.sh`）与当前验证状态
 
 | 校验模式 | 执行命令 | 检查内容 | `v2.2.5 @ b226dfb35` 真实状态 |
 |---|---|---|---|
-| **阶段 1 配置合规校验（`--config-only`）** | `./bin/dts-ha-check.sh --config-only` | 合并校验 `docker-compose-app.yml` + `docker-compose.ha.yml` + 正式 `imgversion.conf`；验证 5 个无状态服务 `replicas >= 2`、无固定 `container_name`/宿主机端口冲突、Traefik 主动健康检查路径齐备 | **PASS（阶段 1 已实测通过：5/5 无状态服务全部 PASS）** |
+| **阶段 1 配置合规校验（`--config-only`）** | `./bin/dts-ha-check.sh --config-only` | 合并校验 `docker-compose-app.yml` + `docker-compose.ha.yml` + 正式 `imgversion.conf`；验证 4 个无状态服务 `replicas >= 2`、`dts-platform` 保持单实例、无固定 `container_name`/宿主机端口冲突、Traefik 主动健康检查路径齐备 | **PASS（阶段 1 已实测通过；2026-12-04 起按 R3-08 决策 A 为 4 个无状态服务，本机 `--config-only` 4/4 PASS）** |
 | **阶段 3/4 运行态活体与故障切换核验（`--live`）** | `./bin/dts-ha-check.sh --live --traefik-url http://127.0.0.1:8080 --min-replicas 2` | 检查运行中容器健康副本数、调用 Traefik API (`/api/http/services`) 验证多实例健康上游注册及单副本摘除/恢复能力 | **PENDING（未执行；待现场具备多节点/扩容硬件并经甲方书面确认后部署实测）** |
 
 ### 4.3 现场落地双决策路径

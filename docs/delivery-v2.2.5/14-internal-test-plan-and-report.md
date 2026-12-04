@@ -82,7 +82,7 @@
 
 | 可靠性维度 | 验证入口与配置 | 测试要点 | 当前状态 |
 |---|---|---|---|
-| **无状态多副本 HA 与 Traefik LB** | `docker-compose.ha.yml` + `bin/dts-ha-check.sh` | 校验 5 个无状态服务（`dts-platform`、`dts-dataservice`、`dts-analytics`、`dts-platform-webapp`、`dts-admin-webapp`）无 `container_name`/固定宿主机端口冲突、副本数 `>=2`、Traefik 主动健康检查路径与超时配置正确 | **阶段 1**：`./bin/dts-ha-check.sh --config-only` **5/5 PASS**；**阶段 3**：`--live` 实机故障摘除演练 `PENDING` |
+| **无状态多副本 HA 与 Traefik LB** | `docker-compose.ha.yml` + `bin/dts-ha-check.sh` | 校验 4 个无状态服务（`dts-dataservice`、`dts-analytics`、`dts-platform-webapp`、`dts-admin-webapp`）无 `container_name`/固定宿主机端口冲突、副本数 `>=2`、Traefik 主动健康检查路径与超时配置正确，`dts-platform` 保持单实例（R3-08 决策 A） | **阶段 1**：`./bin/dts-ha-check.sh --config-only` **4/4 PASS**；**阶段 3**：`--live` 实机故障摘除演练 `PENDING` |
 | **PG 17 全量/增量备份与隔离恢复** | `bin/dts-backup`、`services/dts-pg/conf/pg17-incremental-backup.conf` | 全量（逻辑 dump + 物理 basebackup + `app-config.tar.gz` + `app-data.tar.gz` + `SHA256SUMS`）、增量链、`--restore-check latest` 隔离校验及 `--restore <TS> --target-dir <DIR>` 独立目录演练 | **阶段 1**：`SecurityBackupRealExecutionTest` 与脚本契约 PASS；**阶段 3**：鲲鹏实机完整演练 `PENDING` |
 | **异常注入与幂等恢复（`PG-085`）** | 对应 `07-performance-benchmark-plan-and-scripts.md` §4 `ABN-01`～`ABN-06` | 畸形文件拦截、越权/限流 403/429、上游宕机 MDM 快照降级 200、采集/脚本中断取消后幂等重跑、增量链断裂安全回退全量 | **阶段 1**：核心逻辑单测覆盖；**阶段 3**：整栈故障注入取证 `PENDING` |
 
@@ -113,7 +113,7 @@
 | 7 | **`dts-admin-webapp`**（三员管理端前端） | TypeScript 类型检查 + Vitest 单元测试 + Biome 静态检查 + Chrome 95 legacy 生产构建 | `tsc` **0 错误**；Vitest **88 / 88 PASS**；Biome **0 错误**；Chrome 95 legacy 构建 **PASS** | **PASS** |
 | 8 | **`dts-platform-webapp`**（统一门户端前端） | TypeScript 类型检查 + Vitest 与源码契约测试套件（含 23 项在线帮助主题、采购域、建模工作台、离线地图缓存等）+ Chrome 95 legacy 生产构建 | `tsc` **0 错误**；Vitest 与契约套件 **PASS**；Chrome 95 legacy 构建 **PASS**（**36 套离线 GeoJSON 地图** 随包打包） | **PASS** |
 | 9 | **交付清单完整性校验** | `./bin/verify-delivery-manifest.sh` 逐文件 SHA256 核验 | **`checked=383 missing=0 mismatches=0`** | **PASS** |
-| 10 | **高可用与 LB 叠加配置校验** | `./bin/dts-ha-check.sh --config-only`（合并校验 `docker-compose-app.yml` + `docker-compose.ha.yml` + `imgversion.conf`） | **5 / 5 无状态 HA 服务 PASS**（`dts-platform`、`dts-dataservice`、`dts-analytics`、`dts-platform-webapp`、`dts-admin-webapp`） | **PASS** |
+| 10 | **高可用与 LB 叠加配置校验** | `./bin/dts-ha-check.sh --config-only`（合并校验 `docker-compose-app.yml` + `docker-compose.ha.yml` + `imgversion.conf`） | **4 / 4 无状态 HA 服务 PASS**（`dts-platform` 按 R3-08 决策 A 保持单实例；`dts-dataservice`、`dts-analytics`、`dts-platform-webapp`、`dts-admin-webapp`） | **PASS** |
 | 11 | **Round 6 对抗审计加固（Batch R6-1，`ab2ab9163`）** | 覆盖 86 个文件的 P0/P1 对抗加固及新增回归套件：`AdminKeycloakSecurityPolicyAccessTest`、`FieldValuesComplianceTest`、`ScreenComplianceServiceTest`、`ScreenWarmupServiceTest`、`CardResourceExportTest`、`DirectStructuredFileExecutionTest`、`ApiSnapshotConfigTest`、`IngestionTaskResourceTest`、`SvcApiControlledWriteTest`、`MaskingFunctionsAndCatalogMaskingServiceTest`、`DatasetSqlBuilderDialectTest`、`QualityAlertAndIssueHardeningTest`、`ModelPipelineSourcePolicyTest`、`ModelTransformPipelineOrchestrationTest` 及前端 `ModelTransformPipelineEditor` / `ConnectionProfileFormModal` / `KafkaMqAccessModal` 单元测试 | **Batch R6-1 针对性加固与回归测试套件已于提交 `ab2ab9163` 前本机验证通过** | **PASS** |
 | 12 | **Round 6 文档、脚本规范与台账校准（Batch R6-2）** | 16 份交付文档与 Sprint 113 工作日志相对链接全量巡检、`protocol-gap-task-matrix.csv` 结构与 45 GAP 覆盖校验、`07` 压测四场景对齐与 `03`/`13` 事实纠偏 | **0 断链；CSV 144 数据行 × 16 列完整覆盖 45 GAP** | **PASS** |
 

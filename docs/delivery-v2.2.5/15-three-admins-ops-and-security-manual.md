@@ -175,7 +175,7 @@ printf '%s\n' "${DTS_ADMIN_TOKEN}" | ./bin/dts-dept-code-unify.sh complete --tok
 
 ### 5.4 Runbook 4：无状态 HA 与 Traefik 负载均衡巡检（`GAP-26/27`）
 ```bash
-# 离线/变更前静态合规检查（核对 5 个无状态服务副本数 >=2、无端口/容器名冲突、Traefik 健康检查标签完整）
+# 离线/变更前静态合规检查（核对 4 个无状态服务副本数 >=2、`dts-platform` 保持单实例、无端口/容器名冲突、Traefik 健康检查标签完整）
 ./bin/dts-ha-check.sh --config-only
 
 # 运行态在线巡检（核查容器副本健康状态与 Traefik /api/http/services 多上游注册情况）

@@ -156,7 +156,7 @@ flowchart TB
 
 ### 3.8 F6 独立主数据模块、HA 高可用叠加层、运维告警与安全基线（`GAP-07/22/23/26/27`）
 - **F6 `dts-mdm` 模块**：独立微服务 `source/dts-mdm/`，与其他后端服务同样纳入父 pom、`builds/dts-build.sh`（`builds/dts-mdm/Dockerfile` 在线、`Dockerfile.offline` 离线）与 `docker-compose-app.yml` / `docker-compose.legacy.yml`，迁移对账工具 `bin/dts-mdm-migrate.sh`（`import --dry-run` / `import` / `reconcile` / `rollback`）。独占 `dts_mdm` 库、基于 `xid8` 事务提交序保证并发增量拉取不漏数。
-- **无状态多实例 HA 与负载均衡叠加层（`GAP-26/27`）**：`docker-compose.ha.yml` 面向 5 个无状态核心服务（`dts-platform`、`dts-dataservice`、`dts-analytics`、`dts-platform-webapp`、`dts-admin-webapp`）声明 `replicas: ${DTS_HA_REPLICAS:-2}` 与 Traefik 主动健康检查（10s/3s），配 `./bin/dts-ha-check.sh --config-only`（阶段 1 已通过）与 `--live`（待多机硬件验证）。
+- **无状态多实例 HA 与负载均衡叠加层（`GAP-26/27`）**：`docker-compose.ha.yml` 面向 4 个无状态核心服务（`dts-dataservice`、`dts-analytics`、`dts-platform-webapp`、`dts-admin-webapp`）声明 `replicas: ${DTS_HA_REPLICAS:-2}` 与 Traefik 主动健康检查（10s/3s），配 `./bin/dts-ha-check.sh --config-only`（阶段 1 已通过）与 `--live`（待多机硬件验证）（`dts-platform` 按 R3-08 决策 A 保持单实例：约 28 个定时任务类无跨实例锁，多副本会重复执行备份、质检、告警评估与目录同步）。
 - **运维告警、六要素审计与 Keycloak 安全基线（`GAP-22/23`）**：`OpsAlertRuleService` 按规则 ID 与窗口精确评估恢复，修正内部健康探测与认证；三处审计过滤器堵住未知路由/405/异常绕过缺口，`audit_entry` 完整保留协议六要素；`KeycloakAdminRestClient` 对口令长度、历史次数、字符集与防爆破锁定阈值执行数值正则全项校验（读回为空一律 fail-closed 判不合规）。
 
 ---

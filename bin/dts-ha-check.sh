@@ -424,7 +424,6 @@ if os.path.isfile(imgversion_path):
             img_conf[k.strip()] = v.strip()
 
 expected = [
-    ("dts-platform",        "dts-platform",      "IMAGE_DTS_PLATFORM",        "/management/health"),
     ("dts-dataservice",     "dts-dataservice",   "IMAGE_DTS_DATASERVICE",     "/management/health"),
     ("dts-analytics",       "dts-analytics-api", "IMAGE_DTS_ANALYTICS",       "/api/health"),
     ("dts-platform-webapp", "dts-platform-ui",   "IMAGE_DTS_PLATFORM_WEBAPP", "/index.html"),
@@ -507,6 +506,11 @@ for svc_name, traefik_svc, img_var, expected_hc_path in expected:
     rows.append((svc_name, traefik_svc, str(replicas_int), hc_path or "-", image or "-", status))
     for issue in issues:
         failures.append(f"{svc_name}: {issue}")
+
+# R3-08 decision A: dts-platform schedulers have no cross-instance lock, so it must stay single-instance.
+platform_replicas = ((services.get("dts-platform") or {}).get("deploy") or {}).get("replicas")
+if platform_replicas is not None and str(platform_replicas) != "1":
+    failures.append(f"dts-platform: deploy.replicas={platform_replicas!r} (must stay single-instance, R3-08)")
 
 header = f"{'SERVICE':<22} {'TRAEFIK_SVC':<20} {'REPLICAS':<10} {'HEALTHCHECK_PATH':<22} {'IMAGE':<28} {'STATUS'}"
 print(header)
@@ -601,7 +605,6 @@ with open(docker_ps_path, "r", encoding="utf-8") as fh:
         })
 
 expected = [
-    ("dts-platform",        "dts-platform@docker"),
     ("dts-dataservice",     "dts-dataservice@docker"),
     ("dts-analytics",       "dts-analytics-api@docker"),
     ("dts-platform-webapp", "dts-platform-ui@docker"),

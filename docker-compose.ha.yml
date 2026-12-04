@@ -19,7 +19,7 @@
 #
 # Session, Shared State & Cluster Readiness Notes:
 #   1. Stateless / Sticky Session Strategy:
-#      - `dts-platform`, `dts-dataservice`, and `dts-analytics` authenticate via
+#      - `dts-dataservice` and `dts-analytics` authenticate via
 #        Keycloak OIDC/JWT and Traefik `platform-forward-auth` (`X-DTS-*` headers),
 #        enabling default stateless round-robin load balancing across healthy replicas.
 #      - If a specific deployment temporarily needs cookie-based session affinity
@@ -40,12 +40,15 @@
 #        `dts-dataservice` rate-limit buckets / session cache) and distributed locks
 #        before scaling background schedulers (`dts-ingestion`, `dts-admin`).
 #   4. Services Intentionally Kept Single-Instance in This Overlay:
+#      - `dts-platform` (R3-08 decision A, 2026-12-04: its ~28 `@Scheduled` job classes
+#        such as backup, quality checks, alert evaluation and catalog sync have no
+#        cross-instance lock, so a second replica would run them twice),
 #      - `dts-admin` (publishes fixed host port 38012 & MDM gateway callback endpoint),
 #        `dts-ingestion` (internal-only background workers without Traefik router),
 #        and stateful/infrastructure services (`dts-pg`, `dts-keycloak`, `dts-elasticsearch`,
 #        `dts-kafka`, `dts-airflow-*`, `dts-openmetadata`, `dts-proxy`).
 #   5. Compose v2 Scale Compatibility:
-#      - All five stateless services below omit fixed `container_name` and fixed host
+#      - All four stateless services below omit fixed `container_name` and fixed host
 #        `ports` in `docker-compose-app.yml`; `container_name: !reset null` is also
 #        declared defensively so any external override cannot block replica scaling.
 # ==============================================================================
@@ -54,16 +57,6 @@ x-ha-deploy: &ha-deploy
   replicas: ${DTS_HA_REPLICAS:-2}
 
 services:
-  dts-platform:
-    container_name: !reset null
-    deploy:
-      <<: *ha-deploy
-    labels:
-      - traefik.http.services.dts-platform.loadbalancer.healthcheck.path=/management/health
-      - traefik.http.services.dts-platform.loadbalancer.healthcheck.interval=10s
-      - traefik.http.services.dts-platform.loadbalancer.healthcheck.timeout=3s
-      - traefik.http.services.dts-platform.loadbalancer.passhostheader=true
-
   dts-dataservice:
     container_name: !reset null
     deploy:

@@ -488,6 +488,10 @@ services:
       SPRING_DATASOURCE_URL: jdbc:postgresql://dts-pg:5432/${PG_DB_DTPS:-dts_platform}
       SPRING_DATASOURCE_USERNAME: ${PG_USER_DTPS:-dts_platform}
       SPRING_DATASOURCE_PASSWORD: ${PG_PWD_DTPS:-dts_platform}
+      # Single instance (R3-08 decision A): size the pool for >=200 concurrent users; keep the sum of all pools under dts-pg max_connections.
+      SPRING_DATASOURCE_HIKARI_MAXIMUM_POOL_SIZE: ${PLATFORM_DB_POOL_SIZE:-50}
+      # About 28 scheduled job classes share this pool; 2 threads let a long backup or scan delay the rest.
+      SPRING_TASK_SCHEDULING_POOL_SIZE: ${PLATFORM_SCHEDULING_POOL_SIZE:-4}
       SPRING_LIQUIBASE_ENABLED: ${SPRING_LIQUIBASE_ENABLED_PLATFORM:-true}
       SPRING_SECURITY_OAUTH2_CLIENT_PROVIDER_OIDC_ISSUER_URI: ${OIDC_ISSUER_URI}
       SPRING_SECURITY_OAUTH2_RESOURCESERVER_JWT_ISSUER_URI: ${OIDC_ISSUER_URI}
@@ -571,6 +575,8 @@ services:
       PG_DB_BIADMIN: ${PG_DB_BIADMIN:-biadmin}
       PG_USER_BIADMIN: ${PG_USER_BIADMIN:-biadmin}
       PG_PWD_BIADMIN: ${PG_PWD_BIADMIN:-}
+    # The image runs with MaxRAMPercentage=75, so this limit also caps the heap (about 9g at 12g).
+    mem_limit: ${PLATFORM_MEM_LIMIT:-12g}
     security_opt:
       - seccomp=unconfined
     tmpfs:
@@ -717,7 +723,7 @@ services:
     depends_on:
       dts-pg:
         condition: service_healthy
-    mem_limit: ${DATASERVICE_MEM_LIMIT:-768m}
+    mem_limit: ${DATASERVICE_MEM_LIMIT:-2g}
     environment:
       TZ: ${TZ:-Asia/Shanghai}
       SPRING_DATASOURCE_URL: jdbc:postgresql://dts-pg:5432/${PG_DB_DATASERVICE:-dts_dataservice}

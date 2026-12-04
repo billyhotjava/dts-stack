@@ -5,6 +5,7 @@ import com.yuzhi.dts.platform.repository.security.SecurityBackupPlanRepository;
 import java.time.Instant;
 import java.time.ZoneId;
 import java.time.ZonedDateTime;
+import java.time.temporal.ChronoUnit;
 import java.util.List;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -54,6 +55,10 @@ public class SecurityBackupScheduler {
                 }
                 ZonedDateTime next = expr.next(baseline.atZone(ZONE));
                 if (next != null && !next.isAfter(now)) {
+                    if (!claim(plan)) {
+                        log.info("Backup plan {} already dispatched by another poller, skipped", plan.getId());
+                        continue;
+                    }
                     var run = backupService.triggerPlan(plan.getId(), "scheduler");
                     if (run != null && !"SUCCESS".equalsIgnoreCase(run.getResult())) {
                         log.warn("Scheduled backup plan {} ({}) failed: {}", plan.getId(), plan.getTargetKey(), run.getSummary());
@@ -63,6 +68,14 @@ public class SecurityBackupScheduler {
                 log.warn("Backup plan {} scheduled trigger error: {}", plan.getId(), ex.getMessage());
             }
         }
+    }
+
+    private boolean claim(SecurityBackupPlan plan) {
+        Instant claimedAt = Instant.now().truncatedTo(ChronoUnit.MICROS);
+        int updated = plan.getLastTriggeredAt() == null
+            ? planRepo.claimFirstScheduledRun(plan.getId(), claimedAt)
+            : planRepo.claimScheduledRun(plan.getId(), plan.getLastTriggeredAt(), claimedAt);
+        return updated == 1;
     }
 
     private CronExpression parseCron(String raw) {
