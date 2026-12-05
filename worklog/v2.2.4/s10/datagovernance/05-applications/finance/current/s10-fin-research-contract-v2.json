@@ -1,0 +1,1211 @@
+{
+  "schemaVersion": 2,
+  "id": "s10-fin-research-contract",
+  "name": "科研采购合同执行情况",
+  "description": "科研采购合同执行情况：合同数、合同经费、人工成本、预付账款、应付款；各责任单位汇总；研究方合同经费前 10；合同执行明细。金额万元；年份为统计年度，不选时取最新年度。",
+  "classification": "INTERNAL",
+  "width": 1920,
+  "height": 1080,
+  "backgroundColor": "#EEF3F9",
+  "theme": "glacier",
+  "globalVariables": [
+    {
+      "key": "filterYear",
+      "label": "年份",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "filterUnit",
+      "label": "责任单位",
+      "type": "string",
+      "defaultValue": "",
+      "dependsOn": "filterYear"
+    },
+    {
+      "key": "filterParty",
+      "label": "研究方",
+      "type": "string",
+      "defaultValue": "",
+      "dependsOn": "filterYear"
+    }
+  ],
+  "components": [
+    {
+      "id": "fk-header-bg",
+      "type": "shape",
+      "name": "标题栏背景",
+      "x": 20,
+      "y": 16,
+      "width": 1880,
+      "height": 92,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(90deg, #2F6FD6 0%, #4A90F0 60%, #5AA0F7 100%)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 18
+      }
+    },
+    {
+      "id": "fk-header-title",
+      "type": "title",
+      "name": "大屏标题",
+      "x": 48,
+      "y": 26,
+      "width": 620,
+      "height": 44,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "科研采购合同执行情况",
+        "fontSize": 30,
+        "fontWeight": "700",
+        "color": "#FFFFFF",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "fk-header-subtitle",
+      "type": "title",
+      "name": "英文副标题",
+      "x": 48,
+      "y": 70,
+      "width": 620,
+      "height": 26,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "Research procurement contract execution",
+        "fontSize": 15,
+        "fontWeight": "400",
+        "color": "#E3EEFF",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "fk-header-date",
+      "type": "datetime",
+      "name": "当前日期",
+      "x": 1700,
+      "y": 62,
+      "width": 180,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "color": "#E3EEFF",
+        "fontSize": 15,
+        "format": "YYYY-MM-DD HH:mm:ss",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "fk-filter-filterYear",
+      "type": "filter-select",
+      "name": "年份筛选",
+      "x": 932,
+      "y": 24,
+      "width": 240,
+      "height": 64,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "年份",
+        "variableKey": "filterYear",
+        "placeholder": "最新年度",
+        "labelColor": "#FFFFFF",
+        "labelFontSize": 15,
+        "inputBackground": "#EAF2FD",
+        "inputBorderColor": "#C9DCF5",
+        "inputTextColor": "#1E2833",
+        "optionSourceMode": "data",
+        "dataOptionLabelField": "label",
+        "dataOptionValueField": "value",
+        "dataOptionMax": 200,
+        "optionBackground": "#FFFFFF",
+        "optionTextColor": "#1E2833"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT DISTINCT d.contract_year::text AS label, d.contract_year::text AS value FROM public.biz_dwd_research_contract d WHERE d.contract_year IS NOT NULL [[ AND d.resp_unit = {{dept_name}} ]] ORDER BY 1 DESC",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200,
+          "parameterBindings": [
+            {
+              "name": "dept_name",
+              "value": ""
+            }
+          ]
+        },
+        "sourceType": "sql"
+      }
+    },
+    {
+      "id": "fk-filter-filterUnit",
+      "type": "filter-select",
+      "name": "责任单位筛选",
+      "x": 1188,
+      "y": 24,
+      "width": 240,
+      "height": 64,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "责任单位",
+        "variableKey": "filterUnit",
+        "placeholder": "全部",
+        "labelColor": "#FFFFFF",
+        "labelFontSize": 15,
+        "inputBackground": "#EAF2FD",
+        "inputBorderColor": "#C9DCF5",
+        "inputTextColor": "#1E2833",
+        "optionSourceMode": "data",
+        "dataOptionLabelField": "label",
+        "dataOptionValueField": "value",
+        "dataOptionMax": 200,
+        "optionBackground": "#FFFFFF",
+        "optionTextColor": "#1E2833"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT DISTINCT COALESCE(d.resp_unit, '未分配') AS label, COALESCE(d.resp_unit, '未分配') AS value FROM public.biz_dwd_research_contract d WHERE d.contract_year = (SELECT MAX(y.contract_year) FROM public.biz_dwd_research_contract y WHERE 1=1 [[ AND y.contract_year = CAST({{filterYear}} AS INTEGER) ]] [[ AND y.resp_unit = {{dept_name}} ]]) [[ AND d.resp_unit = {{dept_name}} ]] ORDER BY 1",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200,
+          "parameterBindings": [
+            {
+              "name": "filterYear",
+              "variableKey": "filterYear"
+            },
+            {
+              "name": "dept_name",
+              "value": ""
+            }
+          ]
+        },
+        "sourceType": "sql"
+      }
+    },
+    {
+      "id": "fk-filter-filterParty",
+      "type": "filter-select",
+      "name": "研究方筛选",
+      "x": 1444,
+      "y": 24,
+      "width": 240,
+      "height": 64,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "研究方",
+        "variableKey": "filterParty",
+        "placeholder": "全部",
+        "labelColor": "#FFFFFF",
+        "labelFontSize": 15,
+        "inputBackground": "#EAF2FD",
+        "inputBorderColor": "#C9DCF5",
+        "inputTextColor": "#1E2833",
+        "optionSourceMode": "data",
+        "dataOptionLabelField": "label",
+        "dataOptionValueField": "value",
+        "dataOptionMax": 200,
+        "optionBackground": "#FFFFFF",
+        "optionTextColor": "#1E2833"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT DISTINCT d.research_party AS label, d.research_party AS value FROM public.biz_dwd_research_contract d WHERE d.contract_year = (SELECT MAX(y.contract_year) FROM public.biz_dwd_research_contract y WHERE 1=1 [[ AND y.contract_year = CAST({{filterYear}} AS INTEGER) ]] [[ AND y.resp_unit = {{dept_name}} ]]) [[ AND d.resp_unit = {{dept_name}} ]] AND d.research_party IS NOT NULL ORDER BY 1",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200,
+          "parameterBindings": [
+            {
+              "name": "filterYear",
+              "variableKey": "filterYear"
+            },
+            {
+              "name": "dept_name",
+              "value": ""
+            }
+          ]
+        },
+        "sourceType": "sql"
+      }
+    },
+    {
+      "id": "fk-kpi-count-bg",
+      "type": "shape",
+      "name": "合同数卡片",
+      "x": 20,
+      "y": 120,
+      "width": 363,
+      "height": 132,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "fk-kpi-count-dot",
+      "type": "title",
+      "name": "合同数标记",
+      "x": 243,
+      "y": 130,
+      "width": 120,
+      "height": 32,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 18,
+        "fontWeight": "400",
+        "color": "#3A7BDB",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "fk-kpi-count",
+      "type": "number-card",
+      "name": "合同数",
+      "x": 28,
+      "y": 128,
+      "width": 347,
+      "height": 88,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "合同数",
+        "value": 0,
+        "suffix": "个",
+        "precision": 0,
+        "titleFontSize": 16,
+        "valueFontSize": 30,
+        "titleColor": "#1E2833",
+        "valueColor": "#1E2833",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "合同数",
+          "definition": "统计年度内不同合同编号的个数",
+          "unit": "个",
+          "sourceTable": "public.biz_dwd_research_contract",
+          "frequency": "随财务数据批次刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT COUNT(DISTINCT d.contract_no) AS value FROM public.biz_dwd_research_contract d WHERE d.contract_year = (SELECT MAX(y.contract_year) FROM public.biz_dwd_research_contract y WHERE 1=1 [[ AND y.contract_year = CAST({{filterYear}} AS INTEGER) ]] [[ AND y.resp_unit = {{dept_name}} ]]) [[ AND d.resp_unit = {{dept_name}} ]] [[ AND COALESCE(d.resp_unit, '未分配') = {{filterUnit}} ]] [[ AND d.research_party = {{filterParty}} ]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "filterYear",
+              "variableKey": "filterYear"
+            },
+            {
+              "name": "filterUnit",
+              "variableKey": "filterUnit"
+            },
+            {
+              "name": "filterParty",
+              "variableKey": "filterParty"
+            },
+            {
+              "name": "dept_name",
+              "value": ""
+            }
+          ]
+        },
+        "sourceType": "sql"
+      }
+    },
+    {
+      "id": "fk-kpi-count-caption",
+      "type": "title",
+      "name": "合同数说明",
+      "x": 40,
+      "y": 218,
+      "width": 323,
+      "height": 24,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "所选年度的合同（不选为最新年度）",
+        "fontSize": 13,
+        "fontWeight": "600",
+        "color": "#3A7BDB",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "fk-kpi-amount-bg",
+      "type": "shape",
+      "name": "合同经费卡片",
+      "x": 399,
+      "y": 120,
+      "width": 363,
+      "height": 132,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "fk-kpi-amount-dot",
+      "type": "title",
+      "name": "合同经费标记",
+      "x": 622,
+      "y": 130,
+      "width": 120,
+      "height": 32,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 18,
+        "fontWeight": "400",
+        "color": "#9AAAC0",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "fk-kpi-amount",
+      "type": "number-card",
+      "name": "合同经费",
+      "x": 407,
+      "y": 128,
+      "width": 347,
+      "height": 88,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "合同经费",
+        "value": 0,
+        "suffix": "万元",
+        "precision": 2,
+        "titleFontSize": 16,
+        "valueFontSize": 30,
+        "titleColor": "#1E2833",
+        "valueColor": "#1E2833",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "合同经费",
+          "definition": "Σ 合同经费（万元）",
+          "unit": "万元",
+          "sourceTable": "public.biz_dwd_research_contract",
+          "frequency": "随财务数据批次刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT COALESCE(SUM(d.contract_amount), 0) AS value FROM public.biz_dwd_research_contract d WHERE d.contract_year = (SELECT MAX(y.contract_year) FROM public.biz_dwd_research_contract y WHERE 1=1 [[ AND y.contract_year = CAST({{filterYear}} AS INTEGER) ]] [[ AND y.resp_unit = {{dept_name}} ]]) [[ AND d.resp_unit = {{dept_name}} ]] [[ AND COALESCE(d.resp_unit, '未分配') = {{filterUnit}} ]] [[ AND d.research_party = {{filterParty}} ]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "filterYear",
+              "variableKey": "filterYear"
+            },
+            {
+              "name": "filterUnit",
+              "variableKey": "filterUnit"
+            },
+            {
+              "name": "filterParty",
+              "variableKey": "filterParty"
+            },
+            {
+              "name": "dept_name",
+              "value": ""
+            }
+          ]
+        },
+        "sourceType": "sql"
+      }
+    },
+    {
+      "id": "fk-kpi-amount-caption",
+      "type": "title",
+      "name": "合同经费说明",
+      "x": 419,
+      "y": 218,
+      "width": 323,
+      "height": 24,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "合同经费合计",
+        "fontSize": 13,
+        "fontWeight": "600",
+        "color": "#9AAAC0",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "fk-kpi-labor-bg",
+      "type": "shape",
+      "name": "人工成本卡片",
+      "x": 778,
+      "y": 120,
+      "width": 363,
+      "height": 132,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "fk-kpi-labor-dot",
+      "type": "title",
+      "name": "人工成本标记",
+      "x": 1001,
+      "y": 130,
+      "width": 120,
+      "height": 32,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 18,
+        "fontWeight": "400",
+        "color": "#2A9D8F",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "fk-kpi-labor",
+      "type": "number-card",
+      "name": "人工成本",
+      "x": 786,
+      "y": 128,
+      "width": 347,
+      "height": 88,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "人工成本",
+        "value": 0,
+        "suffix": "万元",
+        "precision": 2,
+        "titleFontSize": 16,
+        "valueFontSize": 30,
+        "titleColor": "#1E2833",
+        "valueColor": "#1E2833",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "人工成本",
+          "definition": "Σ 人工成本（万元）",
+          "unit": "万元",
+          "sourceTable": "public.biz_dwd_research_contract",
+          "frequency": "随财务数据批次刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT COALESCE(SUM(d.labor_cost), 0) AS value FROM public.biz_dwd_research_contract d WHERE d.contract_year = (SELECT MAX(y.contract_year) FROM public.biz_dwd_research_contract y WHERE 1=1 [[ AND y.contract_year = CAST({{filterYear}} AS INTEGER) ]] [[ AND y.resp_unit = {{dept_name}} ]]) [[ AND d.resp_unit = {{dept_name}} ]] [[ AND COALESCE(d.resp_unit, '未分配') = {{filterUnit}} ]] [[ AND d.research_party = {{filterParty}} ]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "filterYear",
+              "variableKey": "filterYear"
+            },
+            {
+              "name": "filterUnit",
+              "variableKey": "filterUnit"
+            },
+            {
+              "name": "filterParty",
+              "variableKey": "filterParty"
+            },
+            {
+              "name": "dept_name",
+              "value": ""
+            }
+          ]
+        },
+        "sourceType": "sql"
+      }
+    },
+    {
+      "id": "fk-kpi-labor-caption",
+      "type": "title",
+      "name": "人工成本说明",
+      "x": 798,
+      "y": 218,
+      "width": 323,
+      "height": 24,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "人工成本合计，空值不计",
+        "fontSize": 13,
+        "fontWeight": "600",
+        "color": "#2A9D8F",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "fk-kpi-prepaid-bg",
+      "type": "shape",
+      "name": "预付账款卡片",
+      "x": 1157,
+      "y": 120,
+      "width": 363,
+      "height": 132,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "fk-kpi-prepaid-dot",
+      "type": "title",
+      "name": "预付账款标记",
+      "x": 1380,
+      "y": 130,
+      "width": 120,
+      "height": 32,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 18,
+        "fontWeight": "400",
+        "color": "#E39A2D",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "fk-kpi-prepaid",
+      "type": "number-card",
+      "name": "预付账款",
+      "x": 1165,
+      "y": 128,
+      "width": 347,
+      "height": 88,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "预付账款",
+        "value": 0,
+        "suffix": "万元",
+        "precision": 2,
+        "titleFontSize": 16,
+        "valueFontSize": 30,
+        "titleColor": "#1E2833",
+        "valueColor": "#1E2833",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "预付账款",
+          "definition": "Σ 预付账款（万元）",
+          "unit": "万元",
+          "sourceTable": "public.biz_dwd_research_contract",
+          "frequency": "随财务数据批次刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT COALESCE(SUM(d.prepaid_amount), 0) AS value FROM public.biz_dwd_research_contract d WHERE d.contract_year = (SELECT MAX(y.contract_year) FROM public.biz_dwd_research_contract y WHERE 1=1 [[ AND y.contract_year = CAST({{filterYear}} AS INTEGER) ]] [[ AND y.resp_unit = {{dept_name}} ]]) [[ AND d.resp_unit = {{dept_name}} ]] [[ AND COALESCE(d.resp_unit, '未分配') = {{filterUnit}} ]] [[ AND d.research_party = {{filterParty}} ]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "filterYear",
+              "variableKey": "filterYear"
+            },
+            {
+              "name": "filterUnit",
+              "variableKey": "filterUnit"
+            },
+            {
+              "name": "filterParty",
+              "variableKey": "filterParty"
+            },
+            {
+              "name": "dept_name",
+              "value": ""
+            }
+          ]
+        },
+        "sourceType": "sql"
+      }
+    },
+    {
+      "id": "fk-kpi-prepaid-caption",
+      "type": "title",
+      "name": "预付账款说明",
+      "x": 1177,
+      "y": 218,
+      "width": 323,
+      "height": 24,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "预付账款合计",
+        "fontSize": 13,
+        "fontWeight": "600",
+        "color": "#E39A2D",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "fk-kpi-payable-bg",
+      "type": "shape",
+      "name": "应付款卡片",
+      "x": 1536,
+      "y": 120,
+      "width": 363,
+      "height": 132,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "fk-kpi-payable-dot",
+      "type": "title",
+      "name": "应付款标记",
+      "x": 1759,
+      "y": 130,
+      "width": 120,
+      "height": 32,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 18,
+        "fontWeight": "400",
+        "color": "#2FAE5E",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "fk-kpi-payable",
+      "type": "number-card",
+      "name": "应付款",
+      "x": 1544,
+      "y": 128,
+      "width": 347,
+      "height": 88,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "应付款",
+        "value": 0,
+        "suffix": "万元",
+        "precision": 2,
+        "titleFontSize": 16,
+        "valueFontSize": 30,
+        "titleColor": "#1E2833",
+        "valueColor": "#1E2833",
+        "backgroundColor": "transparent",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "应付款",
+          "definition": "Σ 应付款（万元）",
+          "unit": "万元",
+          "sourceTable": "public.biz_dwd_research_contract",
+          "frequency": "随财务数据批次刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT COALESCE(SUM(d.payable_amount), 0) AS value FROM public.biz_dwd_research_contract d WHERE d.contract_year = (SELECT MAX(y.contract_year) FROM public.biz_dwd_research_contract y WHERE 1=1 [[ AND y.contract_year = CAST({{filterYear}} AS INTEGER) ]] [[ AND y.resp_unit = {{dept_name}} ]]) [[ AND d.resp_unit = {{dept_name}} ]] [[ AND COALESCE(d.resp_unit, '未分配') = {{filterUnit}} ]] [[ AND d.research_party = {{filterParty}} ]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "filterYear",
+              "variableKey": "filterYear"
+            },
+            {
+              "name": "filterUnit",
+              "variableKey": "filterUnit"
+            },
+            {
+              "name": "filterParty",
+              "variableKey": "filterParty"
+            },
+            {
+              "name": "dept_name",
+              "value": ""
+            }
+          ]
+        },
+        "sourceType": "sql"
+      }
+    },
+    {
+      "id": "fk-kpi-payable-caption",
+      "type": "title",
+      "name": "应付款说明",
+      "x": 1556,
+      "y": 218,
+      "width": 323,
+      "height": 24,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "应付款合计",
+        "fontSize": 13,
+        "fontWeight": "600",
+        "color": "#2FAE5E",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "fk-unit-panel",
+      "type": "shape",
+      "name": "各责任单位合同执行情况（万元）背景",
+      "x": 20,
+      "y": 268,
+      "width": 1180,
+      "height": 376,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "fk-unit-title",
+      "type": "title",
+      "name": "各责任单位合同执行情况（万元）标题",
+      "x": 40,
+      "y": 282,
+      "width": 1140,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "各责任单位合同执行情况（万元）",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "fk-chart-unit",
+      "type": "bar-chart",
+      "name": "各责任单位合同执行情况",
+      "x": 36,
+      "y": 320,
+      "width": 1148,
+      "height": 312,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "xAxisField": "resp_unit",
+        "series": [
+          {
+            "name": "合同经费",
+            "field": "contract_amount"
+          },
+          {
+            "name": "人工成本",
+            "field": "labor_cost"
+          },
+          {
+            "name": "预付账款",
+            "field": "prepaid_amount"
+          },
+          {
+            "name": "应付款",
+            "field": "payable_amount"
+          }
+        ],
+        "seriesColors": [
+          "#9AAAC0",
+          "#2A9D8F",
+          "#E39A2D",
+          "#2FAE5E"
+        ],
+        "legend": {
+          "show": true,
+          "color": "#5A6878"
+        },
+        "legendFontSize": 13,
+        "axisFontSize": 17,
+        "axisLabelColor": "#5A6878",
+        "seriesLabelPosition": "none",
+        "chartPaddingTop": 40,
+        "chartPaddingBottom": 28,
+        "chartPaddingLeft": 12,
+        "chartPaddingRight": 20,
+        "stackMode": "off",
+        "horizontal": false,
+        "xAxisLabelRotate": 0
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT COALESCE(d.resp_unit, '未分配') AS resp_unit, COALESCE(SUM(d.contract_amount), 0) AS contract_amount, COALESCE(SUM(d.labor_cost), 0) AS labor_cost, COALESCE(SUM(d.prepaid_amount), 0) AS prepaid_amount, COALESCE(SUM(d.payable_amount), 0) AS payable_amount FROM public.biz_dwd_research_contract d WHERE d.contract_year = (SELECT MAX(y.contract_year) FROM public.biz_dwd_research_contract y WHERE 1=1 [[ AND y.contract_year = CAST({{filterYear}} AS INTEGER) ]] [[ AND y.resp_unit = {{dept_name}} ]]) [[ AND d.resp_unit = {{dept_name}} ]] [[ AND COALESCE(d.resp_unit, '未分配') = {{filterUnit}} ]] [[ AND d.research_party = {{filterParty}} ]] GROUP BY COALESCE(d.resp_unit, '未分配') ORDER BY contract_amount DESC, resp_unit",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "filterYear",
+              "variableKey": "filterYear"
+            },
+            {
+              "name": "filterUnit",
+              "variableKey": "filterUnit"
+            },
+            {
+              "name": "filterParty",
+              "variableKey": "filterParty"
+            },
+            {
+              "name": "dept_name",
+              "value": ""
+            }
+          ]
+        },
+        "sourceType": "sql"
+      }
+    },
+    {
+      "id": "fk-party-panel",
+      "type": "shape",
+      "name": "研究方合同经费（前 10，万元）背景",
+      "x": 1216,
+      "y": 268,
+      "width": 684,
+      "height": 376,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "fk-party-title",
+      "type": "title",
+      "name": "研究方合同经费（前 10，万元）标题",
+      "x": 1236,
+      "y": 282,
+      "width": 644,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "研究方合同经费（前 10，万元）",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "fk-chart-party",
+      "type": "bar-chart",
+      "name": "研究方合同经费前10",
+      "x": 1232,
+      "y": 320,
+      "width": 652,
+      "height": 312,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "xAxisField": "research_party",
+        "series": [
+          {
+            "name": "合同经费",
+            "field": "contract_amount"
+          }
+        ],
+        "seriesColors": [
+          "#3A7BDB"
+        ],
+        "legend": {
+          "show": false,
+          "color": "#5A6878"
+        },
+        "legendFontSize": 13,
+        "axisFontSize": 17,
+        "axisLabelColor": "#5A6878",
+        "seriesLabelPosition": "right",
+        "chartPaddingTop": 40,
+        "chartPaddingBottom": 28,
+        "chartPaddingLeft": 12,
+        "chartPaddingRight": 20,
+        "stackMode": "off",
+        "horizontal": true,
+        "xAxisLabelRotate": 0
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT t.research_party, t.contract_amount FROM (SELECT COALESCE(d.research_party, '未填写') AS research_party, COALESCE(SUM(d.contract_amount), 0) AS contract_amount FROM public.biz_dwd_research_contract d WHERE d.contract_year = (SELECT MAX(y.contract_year) FROM public.biz_dwd_research_contract y WHERE 1=1 [[ AND y.contract_year = CAST({{filterYear}} AS INTEGER) ]] [[ AND y.resp_unit = {{dept_name}} ]]) [[ AND d.resp_unit = {{dept_name}} ]] [[ AND COALESCE(d.resp_unit, '未分配') = {{filterUnit}} ]] [[ AND d.research_party = {{filterParty}} ]] GROUP BY COALESCE(d.research_party, '未填写') ORDER BY contract_amount DESC, research_party LIMIT 10) t ORDER BY t.contract_amount, t.research_party DESC",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "filterYear",
+              "variableKey": "filterYear"
+            },
+            {
+              "name": "filterUnit",
+              "variableKey": "filterUnit"
+            },
+            {
+              "name": "filterParty",
+              "variableKey": "filterParty"
+            },
+            {
+              "name": "dept_name",
+              "value": ""
+            }
+          ]
+        },
+        "sourceType": "sql"
+      }
+    },
+    {
+      "id": "fk-detail-panel",
+      "type": "shape",
+      "name": "合同执行明细（万元）背景",
+      "x": 20,
+      "y": 660,
+      "width": 1880,
+      "height": 404,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "fk-detail-title",
+      "type": "title",
+      "name": "合同执行明细（万元）标题",
+      "x": 40,
+      "y": 674,
+      "width": 1840,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "合同执行明细（万元）",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "fk-detail-table",
+      "type": "table",
+      "name": "合同执行明细",
+      "x": 36,
+      "y": 712,
+      "width": 1848,
+      "height": 340,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "showHeader": true,
+        "freezeHeader": true,
+        "enableSort": false,
+        "autoPageSize": true,
+        "fontSize": 16,
+        "headerFontSize": 16,
+        "minColumnWidth": 48,
+        "headerBackground": "#DCE6F2",
+        "headerColor": "#1E2833",
+        "bodyColor": "#2B3746",
+        "backgroundColor": "#FFFFFF",
+        "bodyBackground": "#FFFFFF",
+        "oddRowBackground": "#FFFFFF",
+        "evenRowBackground": "#F5F8FC",
+        "stripeColor": "#F5F8FC",
+        "rowHoverBackground": "#EAF1FC",
+        "borderColor": "#E2E7EE",
+        "columns": [
+          {
+            "source": "年份",
+            "alias": "年份",
+            "align": "center"
+          },
+          {
+            "source": "合同编号",
+            "alias": "合同编号",
+            "align": "center"
+          },
+          {
+            "source": "合同名称",
+            "alias": "合同名称",
+            "align": "left"
+          },
+          {
+            "source": "研究方",
+            "alias": "研究方",
+            "align": "center"
+          },
+          {
+            "source": "合同经费(万元)",
+            "alias": "合同经费(万元)",
+            "align": "right"
+          },
+          {
+            "source": "人工成本",
+            "alias": "人工成本",
+            "align": "right"
+          },
+          {
+            "source": "预付账款",
+            "alias": "预付账款",
+            "align": "right"
+          },
+          {
+            "source": "应付款",
+            "alias": "应付款",
+            "align": "right"
+          },
+          {
+            "source": "责任人",
+            "alias": "责任人",
+            "align": "center"
+          },
+          {
+            "source": "责任单位",
+            "alias": "责任单位",
+            "align": "center"
+          }
+        ]
+      },
+      "dataSource": {
+        "type": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT d.contract_year::text AS \"年份\", d.contract_no AS \"合同编号\", d.contract_name AS \"合同名称\", d.research_party AS \"研究方\", COALESCE(TO_CHAR(d.contract_amount, 'FM999,999,999,990.00'), '—') AS \"合同经费(万元)\", COALESCE(TO_CHAR(d.labor_cost, 'FM999,999,999,990.00'), '—') AS \"人工成本\", COALESCE(TO_CHAR(d.prepaid_amount, 'FM999,999,999,990.00'), '—') AS \"预付账款\", COALESCE(TO_CHAR(d.payable_amount, 'FM999,999,999,990.00'), '—') AS \"应付款\", d.resp_person AS \"责任人\", COALESCE(d.resp_unit, '未分配') AS \"责任单位\" FROM public.biz_dwd_research_contract d WHERE d.contract_year = (SELECT MAX(y.contract_year) FROM public.biz_dwd_research_contract y WHERE 1=1 [[ AND y.contract_year = CAST({{filterYear}} AS INTEGER) ]] [[ AND y.resp_unit = {{dept_name}} ]]) [[ AND d.resp_unit = {{dept_name}} ]] [[ AND COALESCE(d.resp_unit, '未分配') = {{filterUnit}} ]] [[ AND d.research_party = {{filterParty}} ]] ORDER BY COALESCE(d.resp_unit, '未分配'), d.contract_no",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "filterYear",
+              "variableKey": "filterYear"
+            },
+            {
+              "name": "filterUnit",
+              "variableKey": "filterUnit"
+            },
+            {
+              "name": "filterParty",
+              "variableKey": "filterParty"
+            },
+            {
+              "name": "dept_name",
+              "value": ""
+            }
+          ]
+        },
+        "sourceType": "sql"
+      }
+    }
+  ],
+  "pages": []
+}

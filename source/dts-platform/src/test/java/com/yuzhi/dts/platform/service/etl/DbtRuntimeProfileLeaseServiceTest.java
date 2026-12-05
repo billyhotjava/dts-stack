@@ -298,6 +298,7 @@ class DbtRuntimeProfileLeaseServiceTest {
             new DbtRuntimeProfileLeaseService.LeaseRequest(
                 "tenant-a",
                 PIPELINE_RUN_ID,
+                null,
                 DAG_RUN_ID,
                 "DEV",
                 "postgres-primary"
@@ -338,6 +339,7 @@ class DbtRuntimeProfileLeaseServiceTest {
             new DbtRuntimeProfileLeaseService.LeaseRequest(
                 "tenant-a",
                 PIPELINE_RUN_ID,
+                null,
                 DAG_RUN_ID,
                 "DEV",
                 "postgres-primary"
@@ -362,6 +364,7 @@ class DbtRuntimeProfileLeaseServiceTest {
             new DbtRuntimeProfileLeaseService.LeaseRequest(
                 "tenant-a",
                 PIPELINE_RUN_ID,
+                null,
                 DAG_RUN_ID,
                 "DEV",
                 "postgres-primary"
@@ -388,6 +391,7 @@ class DbtRuntimeProfileLeaseServiceTest {
             new DbtRuntimeProfileLeaseService.LeaseRequest(
                 "tenant-a",
                 PIPELINE_RUN_ID,
+                null,
                 DAG_RUN_ID,
                 "DEV",
                 "postgres-primary"
@@ -433,6 +437,7 @@ class DbtRuntimeProfileLeaseServiceTest {
         return new DbtRuntimeProfileLeaseService.LeaseRequest(
             "tenant-a",
             PIPELINE_RUN_ID,
+            null,
             DAG_RUN_ID,
             "DEV",
             "postgres-primary"
@@ -445,6 +450,7 @@ class DbtRuntimeProfileLeaseServiceTest {
             new DbtRuntimeProfileLeaseService.LeaseRequest(
                 "tenant-a",
                 PIPELINE_RUN_ID,
+                null,
                 DAG_RUN_ID,
                 "DEV",
                 "postgres-primary"
@@ -468,6 +474,7 @@ class DbtRuntimeProfileLeaseServiceTest {
             new DbtRuntimeProfileLeaseService.LeaseRequest(
                 "tenant-a",
                 PIPELINE_RUN_ID,
+                null,
                 DAG_RUN_ID,
                 "DEV",
                 "postgres-primary"
@@ -507,6 +514,7 @@ class DbtRuntimeProfileLeaseServiceTest {
             new DbtRuntimeProfileLeaseService.LeaseRequest(
                 "tenant-a",
                 PIPELINE_RUN_ID,
+                null,
                 DAG_RUN_ID,
                 "DEV",
                 "postgres-primary"
@@ -554,6 +562,7 @@ class DbtRuntimeProfileLeaseServiceTest {
             new DbtRuntimeProfileLeaseService.LeaseRequest(
                 "tenant-a",
                 PIPELINE_RUN_ID,
+                null,
                 DAG_RUN_ID,
                 "DEV",
                 "postgres-primary"
@@ -581,6 +590,7 @@ class DbtRuntimeProfileLeaseServiceTest {
             new DbtRuntimeProfileLeaseService.LeaseRequest(
                 "tenant-a",
                 PIPELINE_RUN_ID,
+                null,
                 DAG_RUN_ID,
                 "DEV",
                 "postgres-primary"
@@ -615,6 +625,7 @@ class DbtRuntimeProfileLeaseServiceTest {
             new DbtRuntimeProfileLeaseService.LeaseRequest(
                 "tenant-a",
                 PIPELINE_RUN_ID,
+                null,
                 DAG_RUN_ID,
                 "DEV",
                 "postgres-primary"
@@ -646,6 +657,7 @@ class DbtRuntimeProfileLeaseServiceTest {
             new DbtRuntimeProfileLeaseService.LeaseRequest(
                 "tenant-a",
                 PIPELINE_RUN_ID,
+                null,
                 DAG_RUN_ID,
                 "DEV",
                 "postgres-primary"
@@ -700,6 +712,7 @@ class DbtRuntimeProfileLeaseServiceTest {
             new DbtRuntimeProfileLeaseService.LeaseRequest(
                 "tenant-a",
                 PIPELINE_RUN_ID,
+                null,
                 DAG_RUN_ID,
                 "DEV",
                 "postgres-primary"
@@ -746,6 +759,7 @@ class DbtRuntimeProfileLeaseServiceTest {
             new DbtRuntimeProfileLeaseService.LeaseRequest(
                 "tenant-a",
                 PIPELINE_RUN_ID,
+                null,
                 DAG_RUN_ID,
                 "DEV",
                 "postgres-primary"
@@ -790,6 +804,7 @@ class DbtRuntimeProfileLeaseServiceTest {
             new DbtRuntimeProfileLeaseService.LeaseRequest(
                 "tenant-a",
                 PIPELINE_RUN_ID,
+                null,
                 DAG_RUN_ID,
                 "DEV",
                 "postgres-primary"
@@ -888,6 +903,7 @@ class DbtRuntimeProfileLeaseServiceTest {
                 new DbtRuntimeProfileLeaseService.LeaseRequest(
                     "tenant-a",
                     PIPELINE_RUN_ID,
+                    null,
                     DAG_RUN_ID,
                     "DEV",
                     "attacker-target"
@@ -917,6 +933,7 @@ class DbtRuntimeProfileLeaseServiceTest {
                 new DbtRuntimeProfileLeaseService.LeaseRequest(
                     "tenant-a",
                     PIPELINE_RUN_ID,
+                    null,
                     DAG_RUN_ID,
                     "DEV",
                     "postgres-primary"
@@ -935,6 +952,7 @@ class DbtRuntimeProfileLeaseServiceTest {
             new DbtRuntimeProfileLeaseService.LeaseRequest(
                 "tenant-a",
                 PIPELINE_RUN_ID,
+                null,
                 DAG_RUN_ID,
                 "DEV",
                 "postgres-primary"
@@ -962,6 +980,7 @@ class DbtRuntimeProfileLeaseServiceTest {
             new DbtRuntimeProfileLeaseService.LeaseRequest(
                 "tenant-a",
                 PIPELINE_RUN_ID,
+                null,
                 DAG_RUN_ID,
                 "DEV",
                 "postgres-primary"
@@ -1013,6 +1032,7 @@ class DbtRuntimeProfileLeaseServiceTest {
                 new DbtRuntimeProfileLeaseService.LeaseRequest(
                     "tenant-a",
                     PIPELINE_RUN_ID,
+                    null,
                     DAG_RUN_ID,
                     "DEV",
                     "postgres-primary"
@@ -1068,7 +1088,8 @@ class DbtRuntimeProfileLeaseServiceTest {
         return new LeaseRecord(
             current.id(),
             current.tenantId(),
-            current.pipelineRunId(),
+            current.materializationDispatchId(),
+            current.operationalDispatchId(),
             current.dagRunId(),
             current.environment(),
             current.executionTargetKey(),
@@ -1094,7 +1115,8 @@ class DbtRuntimeProfileLeaseServiceTest {
         return new LeaseRecord(
             current.id(),
             current.tenantId(),
-            current.pipelineRunId(),
+            current.materializationDispatchId(),
+            current.operationalDispatchId(),
             current.dagRunId(),
             current.environment(),
             current.executionTargetKey(),

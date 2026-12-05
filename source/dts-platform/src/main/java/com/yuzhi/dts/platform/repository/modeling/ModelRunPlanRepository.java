@@ -242,6 +242,19 @@ public class ModelRunPlanRepository {
             },tenant,plan,id).stream().findFirst();
     }
 
+    public void narrowSchedulePolicy(String tenant, UUID binding, String oldScope, String oldBundle,
+        String nextScope, String nextBundle, java.util.Set<UUID> sources) {
+        jdbc.update("""
+            update modeling_plan_execution_binding b set run_policy=run_policy || jsonb_build_object(
+                'scopeChecksum',?::text,'bundleChecksum',?::text,'sources',coalesce((
+                    select jsonb_agg(item order by n) from jsonb_array_elements(b.run_policy->'sources')
+                    with ordinality as s(item,n) where (item->>'sourceBindingId')::uuid=any(?::uuid[])
+                ),'[]'::jsonb))
+             where tenant_id=? and id=? and run_policy->>'scopeChecksum'=? and run_policy->>'bundleChecksum'=?
+            """,nextScope,nextBundle,new org.springframework.jdbc.support.SqlArrayValue("uuid",sources.toArray()),
+            tenant,binding,oldScope,oldBundle);
+    }
+
     public record SourceTask(UUID sourceBindingId, long taskId, ModelRunPlanContract.DateRange range) {}
     public record Policy(String scopeChecksum,String bundleChecksum,String environment,String targetKey,
         ModelRunPlanContract.Mode mode,List<SourceTask> sources,ModelRunPlanContract.DateRange outputRange,

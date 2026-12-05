@@ -639,6 +639,35 @@ class Sprint109FourStateAutoFollowPostgresIT {
         tx.executeWithoutResult(s -> macroRefresher.refreshAfterStartup());
         assertThat(jdbc.queryForObject("select desired_scope_checksum from modeling_plan_execution_binding where id=?",
             String.class, bindingId)).isEqualTo(upgradedScope);
+
+        // Retire one member, then the last member of the same DAG.
+        jdbc.execute("create table modeling_deleted_plan_dag(dag_id text primary key, tenant_id text, binding_id uuid)");
+        var policies = mock(ModelRunPlanService.class);
+        when(dependencies.prepareDeployment(eq("t"), eq(planId), eq("dev"), eq("postgres-primary"), anyList(),
+            org.mockito.ArgumentMatchers.anyMap(), eq(deployments), eq(scopedProjects), anyList())).thenReturn(prepared);
+        UUID keptView = UUID.randomUUID(), writerSource = UUID.randomUUID();
+        jdbc.update("insert into modeling_model_spec(id, tenant_id, plan_id, name) values (?, 't', ?, 'retained_view')", keptView, planId);
+        deployments.replaceBindingViews("t", bindingId, List.of(new PlanningViewMember(keptView,
+            "retained_view", "retained_view", 1, addedChecksum, 1, addedImplChecksum, addedSqlChecksum)));
+        jdbc.execute("alter table modeling_plan_execution_binding_view add column writer_source uuid");
+        jdbc.update("update modeling_plan_execution_binding_view set writer_source=? where binding_id=? and model_spec_id=?",
+            writerSource, bindingId, keptView);
+        int previousVersion = jdbc.queryForObject("select version from modeling_plan_execution_binding where id=?", Integer.class, bindingId);
+        tx.executeWithoutResult(s -> autoFollow.retireMembers("t", List.of(addedModel), "bob", policies));
+        assertThat(jdbc.queryForObject(
+            "select writer_source from modeling_plan_execution_binding_view where binding_id=? and model_spec_id=?",
+            UUID.class, bindingId, keptView)).isEqualTo(writerSource);
+        assertThat(deployments.bindingModelDescriptors("t", planId, bindingId)).containsOnlyKeys(modelId);
+        assertThat(jdbc.queryForObject("select version from modeling_plan_execution_binding where id=?", Integer.class, bindingId))
+            .isEqualTo(previousVersion + 1);
+        assertThat(operationalRuns.loadScope(opGroupR2).entries()).containsExactly(r2Scope);
+        assertThat(jdbc.queryForObject("select count(*) from modeling_deleted_plan_dag where binding_id=?", Integer.class,bindingId)).isZero();
+        tx.executeWithoutResult(s -> autoFollow.retireMembers("t", List.of(modelId, keptView), "bob", policies));
+        tx.executeWithoutResult(s -> autoFollow.retireMembers("t", List.of(modelId, keptView), "bob", policies));
+        assertThat(jdbc.queryForObject("select deployment_status from modeling_plan_execution_binding where id=?", String.class, bindingId))
+            .isEqualTo("DISABLED");
+        assertThat(jdbc.queryForObject("select count(*) from modeling_deleted_plan_dag where binding_id=?", Integer.class, bindingId))
+            .isEqualTo(1);
     }
 
     private static void assertQualityTaskScope(JdbcTemplate jdbc, PlanExecutionDeploymentRepository deployments,

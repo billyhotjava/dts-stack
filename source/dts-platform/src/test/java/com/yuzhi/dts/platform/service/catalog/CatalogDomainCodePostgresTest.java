@@ -10,6 +10,9 @@ import java.util.UUID;
 import java.util.concurrent.CyclicBarrier;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
+import liquibase.exception.LiquibaseException;
+import liquibase.exception.UnexpectedLiquibaseException;
+import liquibase.integration.spring.SpringLiquibase;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -19,12 +22,14 @@ import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabas
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.boot.test.mock.mockito.MockBean;
 import org.springframework.context.annotation.Import;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.ErrorResponseException;
+import org.springframework.web.server.ResponseStatusException;
 import org.testcontainers.containers.PostgreSQLContainer;
 import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
@@ -104,6 +109,39 @@ class CatalogDomainCodePostgresTest {
         }
         assertThat(jdbc.queryForObject("select count(*) from catalog_domain where id in (?, ?) and code is not null", Integer.class, first, second))
             .isEqualTo(1);
+    }
+
+    @Test
+    void domainDeletionRequiresAllDatasetsToBeReassigned() throws LiquibaseException {
+        jdbc.execute("create table catalog_dataset (id uuid primary key, domain_id uuid, enabled boolean)");
+        UUID domainId = UUID.randomUUID();
+        UUID assetId = UUID.randomUUID();
+        jdbc.update("insert into catalog_dataset values (?, ?, false)", assetId, domainId);
+
+        var migration = new SpringLiquibase();
+        migration.setDataSource(jdbc.getDataSource());
+        migration.setChangeLog("classpath:config/liquibase/changelog/20261203_01_catalog_dataset_domain_fk.xml");
+        assertThatThrownBy(migration::afterPropertiesSet)
+            .isInstanceOf(UnexpectedLiquibaseException.class)
+            .hasMessageContaining("存在引用已删除数据域的数据集");
+
+        insertUncoded(domainId);
+        migration.afterPropertiesSet();
+        assertThatThrownBy(() -> service.delete(domainId))
+            .isInstanceOfSatisfying(ResponseStatusException.class, error -> {
+                assertThat(error.getStatusCode().value()).isEqualTo(409);
+                assertThat(error.getReason()).contains("1 个数据集");
+            });
+        assertThatThrownBy(() -> jdbc.update("delete from catalog_domain where id = ?", domainId))
+            .isInstanceOf(DataIntegrityViolationException.class)
+            .hasStackTraceContaining("fk_catalog_dataset_domain");
+
+        jdbc.update("update catalog_dataset set domain_id = null where id = ?", assetId);
+        service.delete(domainId);
+        assertThat(jdbc.queryForObject("select count(*) from catalog_domain where id = ?", Integer.class, domainId)).isZero();
+        assertThatThrownBy(() -> jdbc.update("update catalog_dataset set domain_id = ? where id = ?", domainId, assetId))
+            .isInstanceOf(DataIntegrityViolationException.class)
+            .hasStackTraceContaining("fk_catalog_dataset_domain");
     }
 
     private void insertUncoded(UUID id) {

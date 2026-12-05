@@ -63,6 +63,11 @@ public class OpmCredential {
             clientId, bizCenter, loginSignature
         );
         System.out.printf("登录密码（托管密钥）%n%s%n", encryptedSecret);
+        // Same fingerprint as dts-ingestion log field req_body_sha8: the signature above only matches this exact body.
+        String bodySha8 = HexFormat.of()
+            .formatHex(MessageDigest.getInstance("SHA-256").digest(requestBody.getBytes(StandardCharsets.UTF_8)))
+            .substring(0, 8);
+        System.out.printf("业务请求体指纹（对照 dts-ingestion 日志 req_body_sha8）%n%s%n", bodySha8);
         System.out.printf("""
             默认请求头
             {

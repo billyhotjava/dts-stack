@@ -404,7 +404,7 @@ models:
     description: 科目编号
     data_type: text
   - name: subject_code_prefix
-    description: 科目编号前 4 位
+    description: 科目编号首位
     data_type: text
   - name: subject_name
     description: 科目名称

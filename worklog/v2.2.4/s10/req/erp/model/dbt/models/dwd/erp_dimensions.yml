@@ -1,0 +1,769 @@
+version: 2
+models:
+- name: dim_erp_expense_type
+  description: ERP 经费类型维度表：将源系统中文及别名归一化为稳定 ASCII standard_code（EXP-TOPIC / EXP-PROJECT / EXP-UNKNOWN）。
+  config:
+    meta:
+      dts:
+        modelType: DIMENSION
+        layer: DWD
+        domainCode: FINANCE
+        technicalOnly: false
+        grain:
+          statement: 每行一个源值别名到标准经费类型码的映射
+          keys:
+          - code
+        fieldRoles:
+          code: KEY
+          standard_code: ATTRIBUTE
+          label: ATTRIBUTE
+          sort_order: ATTRIBUTE
+        dimensionStrategy: STATIC_VALUES
+        dimensionDefinitionCode: dim_af317656ed5cd926e82bdebee6e0fb20
+        dimensionDefinition:
+          name: ERP经费类型
+          abbreviation: 经费类型
+          definition: 用友 ERP 项目预算执行明细的经费类型标准维度（课题、项目与未知兜底）。
+          attributes:
+          - code: CODE
+            name: 源值映射键
+            definition: 源系统经费类型原始文本或标准码别名
+            primaryKey: true
+            standardRef: null
+            standardVersion: null
+            order: 1
+          - code: STANDARD_CODE
+            name: 标准经费类型码
+            definition: 稳定 ASCII 经费类型编码（EXP-TOPIC / EXP-PROJECT / EXP-UNKNOWN）
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 2
+          - code: LABEL
+            name: 经费类型名称
+            definition: 展示用经费类型中文名称
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 3
+          - code: SORT_ORDER
+            name: 展示排序号
+            definition: 看板与报表的经费类型展示顺序
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 4
+  columns:
+  - name: code
+    description: 源系统经费类型原始值或别名
+    data_type: text
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: CODE
+    tests:
+    - not_null:
+        config:
+          severity: error
+    - unique:
+        config:
+          severity: error
+  - name: standard_code
+    description: 归一化后的稳定 ASCII 经费类型编码
+    data_type: text
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: STANDARD_CODE
+    tests:
+    - not_null:
+        config:
+          severity: error
+    - accepted_values:
+        arguments:
+          values: ['EXP-TOPIC', 'EXP-PROJECT', 'EXP-UNKNOWN']
+        config:
+          severity: error
+  - name: label
+    description: 展示用经费类型中文名称
+    data_type: text
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: LABEL
+  - name: sort_order
+    description: 展示排序号
+    data_type: integer
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: SORT_ORDER
+
+- name: dim_erp_tree_scope
+  description: 预算归集节点所属树域维度表（仅项目树 / 仅 PBS 树 / 两树同时匹配 / 未匹配）。
+  config:
+    meta:
+      dts:
+        modelType: DIMENSION
+        layer: DWD
+        domainCode: FINANCE
+        technicalOnly: false
+        grain:
+          statement: 每行一个归集树域映射码
+          keys:
+          - code
+        fieldRoles:
+          code: KEY
+          standard_code: ATTRIBUTE
+          label: ATTRIBUTE
+          sort_order: ATTRIBUTE
+        dimensionStrategy: STATIC_VALUES
+        dimensionDefinitionCode: dim_21c90d6dfc993d5078b317b60cab2bc6
+        dimensionDefinition:
+          name: ERP预算归集树域
+          abbreviation: 归集树域
+          definition: 标识 queryData.budget_code 命中项目树、PBS 树、双树或未命中的归属维度。
+          attributes:
+          - code: CODE
+            name: 树域映射键
+            definition: 树域归属源键或标准码
+            primaryKey: true
+            standardRef: null
+            standardVersion: null
+            order: 1
+          - code: STANDARD_CODE
+            name: 标准树域编码
+            definition: 稳定 ASCII 树域编码（TS-PROJECT / TS-PBS / TS-BOTH / TS-UNMAPPED）
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 2
+          - code: LABEL
+            name: 树域名称
+            definition: 展示用中文名称
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 3
+          - code: SORT_ORDER
+            name: 排序号
+            definition: 展示排序顺序
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 4
+  columns:
+  - name: code
+    description: 源映射码
+    data_type: text
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: CODE
+    tests:
+    - not_null:
+        config:
+          severity: error
+    - unique:
+        config:
+          severity: error
+  - name: standard_code
+    description: 稳定 ASCII 树域编码
+    data_type: text
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: STANDARD_CODE
+    tests:
+    - not_null:
+        config:
+          severity: error
+    - accepted_values:
+        arguments:
+          values: ['TS-PROJECT', 'TS-PBS', 'TS-BOTH', 'TS-UNMAPPED']
+        config:
+          severity: error
+  - name: label
+    description: 展示用中文名称
+    data_type: text
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: LABEL
+  - name: sort_order
+    description: 排序号
+    data_type: integer
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: SORT_ORDER
+
+- name: dim_erp_project_tree
+  description: 用友 ERP 项目预算维度树：按 code/fcode 递归展开层级、根项目、完整路径、末级标记及业务分类（busicode/businame）。
+  config:
+    meta:
+      dts:
+        modelType: DIMENSION
+        layer: DWD
+        domainCode: FINANCE
+        technicalOnly: false
+        grain:
+          statement: 每行代表一个唯一的项目预算树节点（project_code）
+          keys:
+          - project_code
+        fieldRoles:
+          project_code: KEY
+          project_name: ATTRIBUTE
+          parent_project_code: ATTRIBUTE
+          parent_project_name: ATTRIBUTE
+          busi_code: ATTRIBUTE
+          busi_name: ATTRIBUTE
+          root_project_code: ATTRIBUTE
+          root_project_name: ATTRIBUTE
+          tree_level: ATTRIBUTE
+          tree_path: ATTRIBUTE
+          tree_name_path: ATTRIBUTE
+          child_cnt: ATTRIBUTE
+          is_leaf: ATTRIBUTE
+          has_missing_parent: ATTRIBUTE
+          source_dup_cnt: ATTRIBUTE
+          source_row_id: ATTRIBUTE
+          imported_at: ATTRIBUTE
+          etl_time: ATTRIBUTE
+        dimensionStrategy: STATIC_DBT_SQL_TYPE_1
+        dimensionDefinitionCode: dim_436c32e5bd02ed1a69504c894149df12
+        dimensionDefinition:
+          name: ERP项目预算树
+          abbreviation: 项目预算树
+          definition: 用友 ERP /nccloud/api/pim/bi/queryProject 项目预算层级结构维度树。
+          attributes:
+          - code: PROJECT_CODE
+            name: 项目预算编码
+            definition: 项目预算唯一编码（关联 queryData.budget_code）
+            primaryKey: true
+            standardRef: null
+            standardVersion: null
+            order: 1
+          - code: PROJECT_NAME
+            name: 项目预算名称
+            definition: 项目预算中文名称（关联 queryData.budget_name）
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 2
+          - code: PARENT_PROJECT_CODE
+            name: 父项目编码
+            definition: 上级项目预算编码（顶层为 NULL）
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 3
+          - code: PARENT_PROJECT_NAME
+            name: 父项目名称
+            definition: 上级项目预算名称
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 4
+          - code: BUSI_CODE
+            name: 业务分类编码
+            definition: 项目业务分类编码（缺失收敛为 UNCLASSIFIED）
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 5
+          - code: BUSI_NAME
+            name: 业务分类名称
+            definition: 项目业务分类名称（如 2025H、基2025）
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 6
+          - code: ROOT_PROJECT_CODE
+            name: 根项目编码
+            definition: 所属顶级项目预算编码
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 7
+          - code: ROOT_PROJECT_NAME
+            name: 根项目名称
+            definition: 所属顶级项目预算名称
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 8
+          - code: TREE_LEVEL
+            name: 树层级
+            definition: 项目预算树深度（顶层为 1）
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 9
+          - code: TREE_PATH
+            name: 节点编码路径
+            definition: 从根节点至当前节点的编码路径（用于前缀上卷）
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 10
+          - code: TREE_NAME_PATH
+            name: 节点名称路径
+            definition: 从根节点至当前节点的中文名称路径
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 11
+          - code: CHILD_CNT
+            name: 直接子节点数
+            definition: 直接下级项目预算节点数量
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 12
+          - code: IS_LEAF
+            name: 是否末级节点
+            definition: 是否未被任何子节点引用的末级项目预算节点
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 13
+          - code: HAS_MISSING_PARENT
+            name: 是否悬空父节点
+            definition: 父编码非空但在档案中缺失父记录的异常标记
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 14
+          - code: SOURCE_DUP_CNT
+            name: 源端重复记录数
+            definition: 同一 project_code 在原始档案中的重复次数
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 15
+          - code: SOURCE_ROW_ID
+            name: 来源ODS行ID
+            definition: 保留的来源 ODS 行主键
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 16
+          - code: IMPORTED_AT
+            name: 采集入库时间
+            definition: 来源记录接入时间戳
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 17
+          - code: ETL_TIME
+            name: ETL加工时间
+            definition: 模型构建时间戳
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 18
+  columns:
+  - name: project_code
+    description: 项目预算编码（关联 queryData.budget_code）
+    data_type: text
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: PROJECT_CODE
+    tests:
+    - not_null:
+        config:
+          severity: error
+    - unique:
+        config:
+          severity: error
+  - name: project_name
+    description: 项目预算名称（关联 queryData.budget_name）
+    data_type: text
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: PROJECT_NAME
+  - name: parent_project_code
+    description: 父项目预算编码（顶级为 NULL）
+    data_type: text
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: PARENT_PROJECT_CODE
+  - name: parent_project_name
+    description: 父项目预算名称
+    data_type: text
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: PARENT_PROJECT_NAME
+  - name: busi_code
+    description: 业务分类编码（缺失收敛为 UNCLASSIFIED）
+    data_type: text
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: BUSI_CODE
+  - name: busi_name
+    description: 业务分类名称（如 2025H、基2025）
+    data_type: text
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: BUSI_NAME
+  - name: root_project_code
+    description: 所属顶级项目预算编码
+    data_type: text
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: ROOT_PROJECT_CODE
+  - name: root_project_name
+    description: 所属顶级项目预算名称
+    data_type: text
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: ROOT_PROJECT_NAME
+  - name: tree_level
+    description: 树层级（顶层为 1）
+    data_type: integer
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: TREE_LEVEL
+  - name: tree_path
+    description: 节点编码路径（如 /浪潮2/XZX01/，用于前缀上卷汇总）
+    data_type: text
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: TREE_PATH
+  - name: tree_name_path
+    description: 节点名称路径
+    data_type: text
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: TREE_NAME_PATH
+  - name: child_cnt
+    description: 直接子节点数量
+    data_type: integer
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: CHILD_CNT
+  - name: is_leaf
+    description: 是否末级节点（未被任何 fcode 引用）
+    data_type: boolean
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: IS_LEAF
+  - name: has_missing_parent
+    description: 父编码是否存在悬空缺失
+    data_type: boolean
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: HAS_MISSING_PARENT
+  - name: source_dup_cnt
+    description: 原始档案中同编码重复行数
+    data_type: bigint
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: SOURCE_DUP_CNT
+  - name: source_row_id
+    description: 来源 ODS 行主键
+    data_type: bigint
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: SOURCE_ROW_ID
+  - name: imported_at
+    description: 采集入库时间
+    data_type: timestamp
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: IMPORTED_AT
+  - name: etl_time
+    description: ETL 加工时间
+    data_type: timestamp
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: ETL_TIME
+
+- name: dim_erp_pbs_tree
+  description: 用友 ERP PBS 维度树：按 code/fcode 递归展开层级、根节点、完整路径与末级标记，支撑 L1-12、L4-03、L4-05。
+  config:
+    meta:
+      dts:
+        modelType: DIMENSION
+        layer: DWD
+        domainCode: FINANCE
+        technicalOnly: false
+        grain:
+          statement: 每行代表一个唯一的 PBS 节点（pbs_code）
+          keys:
+          - pbs_code
+        fieldRoles:
+          pbs_code: KEY
+          pbs_name: ATTRIBUTE
+          parent_pbs_code: ATTRIBUTE
+          parent_pbs_name: ATTRIBUTE
+          root_pbs_code: ATTRIBUTE
+          root_pbs_name: ATTRIBUTE
+          tree_level: ATTRIBUTE
+          tree_path: ATTRIBUTE
+          tree_name_path: ATTRIBUTE
+          child_cnt: ATTRIBUTE
+          is_leaf: ATTRIBUTE
+          has_missing_parent: ATTRIBUTE
+          source_dup_cnt: ATTRIBUTE
+          source_row_id: ATTRIBUTE
+          imported_at: ATTRIBUTE
+          etl_time: ATTRIBUTE
+        dimensionStrategy: STATIC_DBT_SQL_TYPE_1
+        dimensionDefinitionCode: dim_8f34166c6693c14c392029e216a50aea
+        dimensionDefinition:
+          name: ERP产品分解结构PBS树
+          abbreviation: PBS树
+          definition: 用友 ERP /nccloud/api/pim/bi/queryPBS 产品分解结构层级维度树。
+          attributes:
+          - code: PBS_CODE
+            name: PBS节点编码
+            definition: PBS 节点唯一编码（关联 queryData.budget_code）
+            primaryKey: true
+            standardRef: null
+            standardVersion: null
+            order: 1
+          - code: PBS_NAME
+            name: PBS节点名称
+            definition: PBS 节点名称（关联 queryData.budget_name）
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 2
+          - code: PARENT_PBS_CODE
+            name: 父PBS编码
+            definition: 上级 PBS 节点编码
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 3
+          - code: PARENT_PBS_NAME
+            name: 父PBS名称
+            definition: 上级 PBS 节点名称
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 4
+          - code: ROOT_PBS_CODE
+            name: 根PBS编码
+            definition: 所属顶级 PBS 编码
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 5
+          - code: ROOT_PBS_NAME
+            name: 根PBS名称
+            definition: 所属顶级 PBS 名称
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 6
+          - code: TREE_LEVEL
+            name: PBS树层级
+            definition: PBS 树深度（顶层为 1）
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 7
+          - code: TREE_PATH
+            name: PBS编码路径
+            definition: 从根节点至当前节点的编码路径（如 /001/00101/）
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 8
+          - code: TREE_NAME_PATH
+            name: PBS名称路径
+            definition: 从根节点至当前节点的名称路径
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 9
+          - code: CHILD_CNT
+            name: 直接子节点数
+            definition: 直接下级 PBS 节点数量
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 10
+          - code: IS_LEAF
+            name: 是否末级节点
+            definition: 是否未被任何子 PBS 引用的末级节点
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 11
+          - code: HAS_MISSING_PARENT
+            name: 是否悬空父节点
+            definition: 父编码非空但档案缺失父记录的异常标记
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 12
+          - code: SOURCE_DUP_CNT
+            name: 源端重复记录数
+            definition: 同一 pbs_code 在原始档案中的重复行数
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 13
+          - code: SOURCE_ROW_ID
+            name: 来源ODS行ID
+            definition: 保留的来源 ODS 行主键
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 14
+          - code: IMPORTED_AT
+            name: 采集入库时间
+            definition: 来源记录接入时间戳
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 15
+          - code: ETL_TIME
+            name: ETL加工时间
+            definition: 模型构建时间戳
+            primaryKey: false
+            standardRef: null
+            standardVersion: null
+            order: 16
+  columns:
+  - name: pbs_code
+    description: PBS 节点编码（关联 queryData.budget_code）
+    data_type: text
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: PBS_CODE
+    tests:
+    - not_null:
+        config:
+          severity: error
+    - unique:
+        config:
+          severity: error
+  - name: pbs_name
+    description: PBS 节点名称（关联 queryData.budget_name）
+    data_type: text
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: PBS_NAME
+  - name: parent_pbs_code
+    description: 父 PBS 编码
+    data_type: text
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: PARENT_PBS_CODE
+  - name: parent_pbs_name
+    description: 父 PBS 名称
+    data_type: text
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: PARENT_PBS_NAME
+  - name: root_pbs_code
+    description: 所属顶级 PBS 编码
+    data_type: text
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: ROOT_PBS_CODE
+  - name: root_pbs_name
+    description: 所属顶级 PBS 名称
+    data_type: text
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: ROOT_PBS_NAME
+  - name: tree_level
+    description: PBS 树层级（顶层为 1）
+    data_type: integer
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: TREE_LEVEL
+  - name: tree_path
+    description: PBS 编码路径（如 /001/00101/0010101/）
+    data_type: text
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: TREE_PATH
+  - name: tree_name_path
+    description: PBS 名称路径
+    data_type: text
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: TREE_NAME_PATH
+  - name: child_cnt
+    description: 直接子节点数量
+    data_type: integer
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: CHILD_CNT
+  - name: is_leaf
+    description: 是否末级节点
+    data_type: boolean
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: IS_LEAF
+  - name: has_missing_parent
+    description: 父编码是否存在悬空缺失
+    data_type: boolean
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: HAS_MISSING_PARENT
+  - name: source_dup_cnt
+    description: 原始档案中同编码重复行数
+    data_type: bigint
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: SOURCE_DUP_CNT
+  - name: source_row_id
+    description: 来源 ODS 行主键
+    data_type: bigint
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: SOURCE_ROW_ID
+  - name: imported_at
+    description: 采集入库时间
+    data_type: timestamp
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: IMPORTED_AT
+  - name: etl_time
+    description: ETL 加工时间
+    data_type: timestamp
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: ETL_TIME

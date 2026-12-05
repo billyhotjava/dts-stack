@@ -1,5 +1,7 @@
 package com.yuzhi.dts.platform.service.modeling;
 
+import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService;
+import com.yuzhi.dts.platform.service.etl.PlatformDbtMacros;
 import com.yuzhi.dts.platform.service.modeling.ModelImplementationDependencyService.PlanResolution;
 import com.yuzhi.dts.platform.service.modeling.ModelImplementationDependencyService.ResolvedModel;
 import com.yuzhi.dts.platform.service.modeling.ModelMaterializationPlanContract.Blocker;
@@ -108,10 +110,16 @@ public class ModelCheckService {
     private final ModelStructureBuildService structures;
     private final Clock clock;
     private ModelDownstreamImpactInspector downstreamImpacts;
+    private DbtScopedProjectService scopedProjects;
 
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     void useDownstreamImpacts(ModelDownstreamImpactInspector downstreamImpacts) {
         this.downstreamImpacts = downstreamImpacts;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    void useScopedProjects(DbtScopedProjectService scopedProjects) {
+        this.scopedProjects = scopedProjects;
     }
 
     @org.springframework.beans.factory.annotation.Autowired
@@ -218,6 +226,9 @@ public class ModelCheckService {
             Issue issue = target.reuseTarget() != null
                 ? new Issue(IssueCategory.TARGET, "TARGET_REUSE_CONFIRMATION_REQUIRED",
                         "表 " + target.targetTable() + " 与模型字段匹配，确认后可复用现有表并保留数据", true)
+                : target.recreateTarget() != null && target.recreateTarget().archiveForView()
+                ? new Issue(IssueCategory.TARGET, "TARGET_ARCHIVE_FOR_VIEW_CONFIRMATION_REQUIRED",
+                        target.targetTable() + " 已有同名普通表，确认后将保留旧表及数据并创建视图", true)
                 : target.recreateTarget() != null
                 ? new Issue(IssueCategory.TARGET, "TARGET_RECREATE_CONFIRMATION_REQUIRED",
                         "表 " + target.targetTable() + " 的结构与模型不一致或未记录构建，确认后将按新模型重建为空表", true)
@@ -244,6 +255,7 @@ public class ModelCheckService {
                     planId, unavailable.getClass().getSimpleName());
             }
         }
+        checkPlatformMacros(planId, general);
 
         List<ModelCheck> checks = new ArrayList<>();
         for (UUID id : issues.keySet()) {
@@ -277,6 +289,24 @@ public class ModelCheckService {
         String checksum = checksum(plan, checks, general);
         LOG.info("event=model_check plan={} models={} canBuild={} waiting={} issues={}", planId, requested.size(), canBuild, waiting, all.size());
         return new CheckResult(checksum, clock.instant(), canBuild, waiting, counts, List.copyOf(checks), List.copyOf(general), plan);
+    }
+
+    private void checkPlatformMacros(UUID planId, List<Issue> general) {
+        if (scopedProjects == null) return;
+        try {
+            List<String> problems = scopedProjects.workspacePlatformMacroProblems();
+            if (problems != null && !problems.isEmpty()) {
+                addOnce(general, new Issue(IssueCategory.TARGET, PlatformDbtMacros.STALE_WORKSPACE_CODE,
+                    PlatformDbtMacros.staleWorkspaceMessage(problems), true));
+            }
+        } catch (DbtScopedProjectService.ScopedProjectException failure) {
+            addOnce(general, new Issue(IssueCategory.TARGET, failure.code(), failure.getMessage(), true));
+        } catch (RuntimeException unavailable) {
+            LOG.warn("event=model_check_platform_macros_unavailable plan={} reason={}",
+                planId, unavailable.getClass().getSimpleName());
+            addOnce(general, new Issue(IssueCategory.TARGET, "MATERIALIZATION_WORKSPACE_READ_FAILED",
+                "无法核对 dbt 运行目录的平台宏，请检查运行目录配置后重试", true));
+        }
     }
 
     /** One compile per implementation revision: the key repeats, so checking again replays the earlier compile. */

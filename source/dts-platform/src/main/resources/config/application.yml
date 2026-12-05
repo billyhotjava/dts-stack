@@ -124,6 +124,9 @@ management:
       application: ${spring.application.name}
 
 spring:
+  liquibase:
+    parameters:
+      s17-dbt-config-path: ${dts.dbt.config-path}
   application:
     name: dtsPlatform
   docker:

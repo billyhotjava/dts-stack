@@ -202,7 +202,8 @@ public class ModelMaterializationRuntimeSpecService {
                 ? leases.issue(
                     new LeaseRequest(
                         runtime.tenantId(),
-                        runtime.pipelineRunId(),
+                        runtime.dispatchId(),
+                        null,
                         runtime.airflowRunId(),
                         runtime.environment(),
                         runtime.executionTargetKey()
@@ -315,7 +316,6 @@ public class ModelMaterializationRuntimeSpecService {
 
     private static void requireRuntime(RuntimeSpecRecord runtime) {
         if (
-            runtime.pipelineRunId() == null ||
             runtime.scopedBundleChecksum() == null ||
             !runtime
                 .scopedBundleChecksum()

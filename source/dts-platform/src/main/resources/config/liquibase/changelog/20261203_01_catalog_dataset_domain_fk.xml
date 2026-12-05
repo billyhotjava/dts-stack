@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+    <changeSet id="20261203_01_catalog_dataset_domain_fk" author="platform">
+        <preConditions onFail="HALT" onFailMessage="存在引用已删除数据域的数据集，请先核实并修复 catalog_dataset.domain_id 后重新升级。">
+            <sqlCheck expectedResult="0">
+                SELECT count(*) FROM catalog_dataset d
+                WHERE d.domain_id IS NOT NULL
+                  AND NOT EXISTS (SELECT 1 FROM catalog_domain dom WHERE dom.id = d.domain_id)
+            </sqlCheck>
+        </preConditions>
+        <addForeignKeyConstraint constraintName="fk_catalog_dataset_domain"
+            baseTableName="catalog_dataset" baseColumnNames="domain_id"
+            referencedTableName="catalog_domain" referencedColumnNames="id" onDelete="RESTRICT"/>
+        <rollback>
+            <dropForeignKeyConstraint baseTableName="catalog_dataset" constraintName="fk_catalog_dataset_domain"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

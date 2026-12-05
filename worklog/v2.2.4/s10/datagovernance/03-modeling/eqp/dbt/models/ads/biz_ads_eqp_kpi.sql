@@ -1,6 +1,6 @@
-{{ config(materialized='table', tags=['equipment-v1', 'biz', 'ads', 'eqp']) }}
+{{ config(materialized='view', tags=['equipment-v1', 'biz', 'ads', 'eqp']) }}
 
--- 设备采购 KPI（应用表）：全部（ALL）与每个一级任务各一行。
+-- 设备采购 KPI（应用视图，按查询当天实时计算）：全部（ALL）与每个一级任务各一行。
 -- 金额与节点计数取一级任务的逐级汇总值（全部 = 各一级任务之和），与跟踪台账上级行口径一致；
 -- 任务数只计叶子任务；金额单位万元；节点完成率 = 已完成节点 ÷ 需要的节点。
 

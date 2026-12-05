@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import dayjs from "dayjs";
 import type { EChartsOption } from "echarts";
 import {
@@ -25,6 +25,7 @@ import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { useLogPreview } from "@/components/log-preview/LogPreviewContext";
 import { useNavigate } from "react-router";
+import { getModelingAuthorization } from "@/api/modelingAccessApi";
 import opsService, {
 	type ExternalRun,
 	type OpsAlert,
@@ -38,6 +39,7 @@ import {
 	type IngestionGovernanceOverviewDTO,
 	type IngestionExecutionObservabilityDTO,
 } from "@/api/ingestion";
+import { formatDepartmentLabel, formatWarehousePlanOptionLabels } from "@/utils/warehousePlanLabel";
 
 type OpsJvmMetrics = {
 	heapUsedMb?: number;
@@ -263,21 +265,6 @@ const alertColumns: ColumnsType<OpsAlert> = [
 	{ title: "描述", dataIndex: "message", render: (value) => value || "-" },
 ];
 
-const topFailureColumns: ColumnsType<OpsDevCenterTopFailure> = [
-	{ title: "入口", dataIndex: "entryKey", width: 160, render: (value) => value || "-" },
-	{ title: "项目空间", dataIndex: "planName", width: 180, render: (value) => value || "-" },
-	{ title: "作业", dataIndex: "artifactName", render: (value) => value || "-" },
-	{ title: "总运行", dataIndex: "totalRuns", width: 110, align: "right" },
-	{ title: "失败数", dataIndex: "failedRuns", width: 110, align: "right" },
-	{
-		title: "失败率",
-		dataIndex: "failureRate",
-		width: 120,
-		align: "right",
-		render: (value) => (value == null ? "-" : `${value}%`),
-	},
-];
-
 // ─── Ingestion observability table columns ───────────────────────────
 const ingestionTrendColumns = [
 	{ title: "日期", dataIndex: "day", key: "day", width: 120 },
@@ -323,7 +310,9 @@ export default function OpsOverviewPage() {
 	const [entryKey, setEntryKey] = useState<string | undefined>(undefined);
 	const [ownerDept, setOwnerDept] = useState<string | undefined>(undefined);
 	const [planId, setPlanId] = useState<string | undefined>(undefined);
+	const [departmentNames, setDepartmentNames] = useState<Map<string, string> | null>(null);
 	const [loading, setLoading] = useState(false);
+	const loadEpoch = useRef(0);
 
 	// ── Ingestion observability state ──
 	const [governanceOverview, setGovernanceOverview] = useState<IngestionGovernanceOverviewDTO | null>(null);
@@ -369,25 +358,34 @@ export default function OpsOverviewPage() {
 
 	// ── Dev-center data loading ──
 	const loadData = async () => {
+		const epoch = ++loadEpoch.current;
 		setLoading(true);
 		try {
-			const [summary, alertList, metricPayload] = await Promise.all([
+			const [summary, alertList, metricPayload, authorization] = await Promise.all([
 				opsService.overview(),
 				opsService.alerts({ limit: 20 }),
 				opsService.devCenterMetrics({ days, entryKey, ownerDept, planId }),
+				getModelingAuthorization().catch(() => null),
 			]);
+			if (loadEpoch.current !== epoch) return;
 			setOverview(summary as OpsOverview);
 			setMetrics(metricPayload as OpsDevCenterMetrics);
 			setAlerts(Array.isArray(alertList) ? (alertList as OpsAlert[]) : []);
+			setDepartmentNames(
+				authorization ? new Map((authorization.departments ?? []).map(({ code, name }) => [code, name])) : null,
+			);
 		} catch {
 			// handled by global interceptor
 		} finally {
-			setLoading(false);
+			if (loadEpoch.current === epoch) setLoading(false);
 		}
 	};
 
 	useEffect(() => {
 		void loadData();
+		return () => {
+			loadEpoch.current += 1;
+		};
 	}, [days, entryKey, ownerDept, planId]);
 
 	const loadDagCards = async () => {
@@ -465,11 +463,40 @@ export default function OpsOverviewPage() {
 	// ── Derived data ──
 	const trend = metrics?.trend ?? [];
 	const topFailures = metrics?.topFailures ?? [];
-	const ownerDeptOptions = (metrics?.availableOwnerDepts ?? []).map((dept) => ({ label: dept, value: dept }));
+	const ownerDeptOptions = (metrics?.availableOwnerDepts ?? []).map((dept) => ({
+		label: formatDepartmentLabel(dept, departmentNames) || dept,
+		value: dept,
+	}));
+	const planLabels = useMemo(
+		() => formatWarehousePlanOptionLabels(metrics?.availablePlans ?? [], departmentNames),
+		[metrics?.availablePlans, departmentNames],
+	);
 	const planOptions = (metrics?.availablePlans ?? []).map((plan) => ({
-		label: plan.name ? `${plan.name} (${plan.id.slice(0, 8)})` : plan.id,
+		label: planLabels.get(plan.id) || plan.name || plan.id,
 		value: plan.id,
 	}));
+	const topFailureColumns = useMemo<ColumnsType<OpsDevCenterTopFailure>>(
+		() => [
+			{ title: "入口", dataIndex: "entryKey", width: 160, render: (value) => value || "-" },
+			{
+				title: "项目空间",
+				dataIndex: "planName",
+				width: 220,
+				render: (value, row) => (row.planId && planLabels.get(row.planId)) || value || "-",
+			},
+			{ title: "作业", dataIndex: "artifactName", render: (value) => value || "-" },
+			{ title: "总运行", dataIndex: "totalRuns", width: 110, align: "right" },
+			{ title: "失败数", dataIndex: "failedRuns", width: 110, align: "right" },
+			{
+				title: "失败率",
+				dataIndex: "failureRate",
+				width: 120,
+				align: "right",
+				render: (value) => (value == null ? "-" : `${value}%`),
+			},
+		],
+		[planLabels],
+	);
 
 	const taskOptions = ingestionTasks
 		.filter((item) => typeof item.id === "number")

@@ -1,0 +1,259 @@
+version: 2
+models:
+- name: biz_ads_erp_procurement_kpi
+  description: ERP 项目预算与采购执行看板主宽表（按组织×预算节点粒度），直接服务大屏总览卡片、分类图表与节点明细。
+  config:
+    meta:
+      dts:
+        modelType: APPLICATION
+        layer: ADS
+        domainCode: FINANCE
+        technicalOnly: false
+        consumptionScenarios:
+        - ERP项目预算与采购执行总览大屏KPI指标卡、经费与业务分类汇总图及预算节点明细查询
+        grain:
+          statement: 每行代表一个组织下的一个预算/PBS 节点全环节采购执行汇总
+          keys:
+          - budget_node_id
+        fieldRoles:
+          budget_node_id: KEY
+          pk_group: ATTRIBUTE
+          pk_org: ATTRIBUTE
+          budget_code: ATTRIBUTE
+          budget_name: ATTRIBUTE
+          tree_scope_code: ATTRIBUTE
+          tree_scope_label: ATTRIBUTE
+          project_busi_code: ATTRIBUTE
+          project_busi_name: ATTRIBUTE
+          display_root_code: ATTRIBUTE
+          display_root_name: ATTRIBUTE
+          root_project_code: ATTRIBUTE
+          root_project_name: ATTRIBUTE
+          root_pbs_code: ATTRIBUTE
+          root_pbs_name: ATTRIBUTE
+          expense_type_code: ATTRIBUTE
+          expense_type_label: ATTRIBUTE
+          budget_mny: MEASURE
+          budget_mny_wan: MEASURE
+          pray_mny: MEASURE
+          pray_mny_wan: MEASURE
+          po_mny: MEASURE
+          po_mny_wan: MEASURE
+          in_mny: MEASURE
+          in_mny_wan: MEASURE
+          linked_in_mny: MEASURE
+          linked_in_mny_wan: MEASURE
+          out_mny: MEASURE
+          out_mny_wan: MEASURE
+          net_in_out_mny_ref: MEASURE
+          net_in_out_mny_ref_wan: MEASURE
+          pray_bill_cnt: MEASURE
+          po_bill_cnt: MEASURE
+          in_bill_cnt: MEASURE
+          out_bill_cnt: MEASURE
+          material_cnt: MEASURE
+          supplier_cnt: MEASURE
+          cross_project_out_cnt: MEASURE
+          order_receipt_amount_rate: MEASURE
+          budget_po_exec_rate_ref: MEASURE
+          budget_in_exec_rate_ref: MEASURE
+          is_pray_over_budget_ref: ATTRIBUTE
+          is_po_over_budget_ref: ATTRIBUTE
+          etl_time: ATTRIBUTE
+  columns:
+  - name: budget_node_id
+    description: 节点主键
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: error
+    - unique:
+        config:
+          severity: error
+  - name: pk_group
+    description: 集团主键
+    data_type: text
+  - name: pk_org
+    description: 组织主键
+    data_type: text
+  - name: budget_code
+    description: 预算/PBS 归集编码
+    data_type: text
+  - name: budget_name
+    description: 预算/PBS 归集名称
+    data_type: text
+  - name: tree_scope_code
+    description: 树域归属标准 ASCII 码
+    data_type: text
+    tests:
+    - accepted_values:
+        arguments:
+          values: ['TS-PROJECT', 'TS-PBS', 'TS-BOTH', 'TS-UNMAPPED']
+        config:
+          severity: error
+  - name: tree_scope_label
+    description: 树域归属中文名称
+    data_type: text
+  - name: project_busi_code
+    description: 项目业务分类编码
+    data_type: text
+  - name: project_busi_name
+    description: 项目业务分类名称
+    data_type: text
+  - name: display_root_code
+    description: 看板展示归属根编码（优先根项目，其次根 PBS）
+    data_type: text
+  - name: display_root_name
+    description: 看板展示归属根名称
+    data_type: text
+  - name: root_project_code
+    description: 所属根项目编码
+    data_type: text
+  - name: root_project_name
+    description: 所属根项目名称
+    data_type: text
+  - name: root_pbs_code
+    description: 所属根 PBS 编码
+    data_type: text
+  - name: root_pbs_name
+    description: 所属根 PBS 名称
+    data_type: text
+  - name: expense_type_code
+    description: 经费类型标准 ASCII 码
+    data_type: text
+    tests:
+    - accepted_values:
+        arguments:
+          values: ['EXP-TOPIC', 'EXP-PROJECT', 'EXP-UNKNOWN']
+        config:
+          severity: error
+  - name: expense_type_label
+    description: 经费类型中文名称
+    data_type: text
+  - name: budget_mny
+    description: 预算金额（元）
+    data_type: numeric
+  - name: budget_mny_wan
+    description: 预算金额（万元）
+    data_type: numeric
+  - name: pray_mny
+    description: 请购金额（元）
+    data_type: numeric
+  - name: pray_mny_wan
+    description: 请购金额（万元）
+    data_type: numeric
+  - name: po_mny
+    description: 订单金额（元）
+    data_type: numeric
+  - name: po_mny_wan
+    description: 订单金额（万元）
+    data_type: numeric
+  - name: in_mny
+    description: 总入库金额（元）
+    data_type: numeric
+  - name: in_mny_wan
+    description: 总入库金额（万元）
+    data_type: numeric
+  - name: linked_in_mny
+    description: 关联订单入库金额（元）
+    data_type: numeric
+  - name: linked_in_mny_wan
+    description: 关联订单入库金额（万元）
+    data_type: numeric
+  - name: out_mny
+    description: 出库金额（元）
+    data_type: numeric
+  - name: out_mny_wan
+    description: 出库金额（万元）
+    data_type: numeric
+  - name: net_in_out_mny_ref
+    description: 入库减出库参考结存金额（元）
+    data_type: numeric
+  - name: net_in_out_mny_ref_wan
+    description: 入库减出库参考结存金额（万元）
+    data_type: numeric
+  - name: pray_bill_cnt
+    description: 请购单据数
+    data_type: bigint
+  - name: po_bill_cnt
+    description: 订单单据数
+    data_type: bigint
+  - name: in_bill_cnt
+    description: 入库单据数
+    data_type: bigint
+  - name: out_bill_cnt
+    description: 出库单据数
+    data_type: bigint
+  - name: material_cnt
+    description: 涉及物料种类数
+    data_type: bigint
+  - name: supplier_cnt
+    description: 涉及供应商家数
+    data_type: bigint
+  - name: cross_project_out_cnt
+    description: 跨项目领料行数
+    data_type: bigint
+  - name: order_receipt_amount_rate
+    description: 订单金额入库率（%）
+    data_type: numeric
+  - name: budget_po_exec_rate_ref
+    description: 预算订单执行率参考值（%）
+    data_type: numeric
+  - name: budget_in_exec_rate_ref
+    description: 预算入库执行率参考值（%）
+    data_type: numeric
+  - name: is_pray_over_budget_ref
+    description: 请购是否超预算参考标记
+    data_type: boolean
+  - name: is_po_over_budget_ref
+    description: 订单是否超预算参考标记
+    data_type: boolean
+  - name: etl_time
+    description: ETL 加工时间
+    data_type: timestamp
+
+- name: biz_ads_erp_data_quality
+  description: 用友 ERP 源数据质量与联调缺口监控表（DQ-01 至 DQ-08）。
+  config:
+    meta:
+      dts:
+        modelType: APPLICATION
+        layer: ADS
+        domainCode: FINANCE
+        technicalOnly: false
+        consumptionScenarios:
+        - 用友ERP接口联调数据质量监控面板与数据稽核告警展示
+        grain:
+          statement: 每行代表一项数据质量核查规则的当前异常计数
+          keys:
+          - check_code
+        fieldRoles:
+          check_code: KEY
+          check_name: ATTRIBUTE
+          issue_cnt: MEASURE
+          handling_note: ATTRIBUTE
+          etl_time: ATTRIBUTE
+  columns:
+  - name: check_code
+    description: 质量检查规则编码（DQ-01..DQ-08）
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: error
+    - unique:
+        config:
+          severity: error
+  - name: check_name
+    description: 质量检查规则名称
+    data_type: text
+  - name: issue_cnt
+    description: 当前命中异常记录数
+    data_type: bigint
+  - name: handling_note
+    description: 处置口径与联调说明
+    data_type: text
+  - name: etl_time
+    description: ETL 加工时间
+    data_type: timestamp

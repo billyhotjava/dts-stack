@@ -62,11 +62,12 @@ class ModelStructureBuildServiceTest {
     private final ModelImplementationDependencyService dependencies = mock(ModelImplementationDependencyService.class);
     private final OdsPreparationService ods = mock(OdsPreparationService.class);
     private final OdsTargetSchemaInspector schemas = mock(OdsTargetSchemaInspector.class);
+    private final ModelPhysicalWriterService writers = mock(ModelPhysicalWriterService.class);
     private ModelStructureBuildService service;
 
     @BeforeEach
     void setUp() {
-        service = new ModelStructureBuildService(access, repository, commands, starts, dependencies, ods, schemas);
+        service = new ModelStructureBuildService(access, repository, commands, starts, dependencies, ods, schemas, writers);
         when(repository.findByIdempotencyKey(eq(TENANT), anyString())).thenReturn(Optional.empty());
     }
 
@@ -210,7 +211,7 @@ class ModelStructureBuildServiceTest {
         assertThatThrownBy(() -> service.start(TENANT, ACTOR, PLAN, "legacy-trial-request",
             new StructureBuildCommand("dev", List.of(DWD), null, null, List.of(DWS))))
             .isInstanceOf(ModelReleaseCandidateException.class).hasMessageContaining("单独规划");
-        verifyNoInteractions(access, repository, commands, starts, dependencies, ods, schemas);
+        verifyNoInteractions(access, repository, commands, starts, dependencies, ods, schemas, writers);
     }
 
     @Test
@@ -719,6 +720,29 @@ class ModelStructureBuildServiceTest {
             .singleElement().extracting(ModelStructureBuildService.TargetView::action).isEqualTo(TargetAction.CREATE);
         assertThat(service.inspectTargets(TENANT, "dev", List.of(view), Map.of(), evidence))
             .singleElement().extracting(ModelStructureBuildService.TargetView::action).isEqualTo(TargetAction.KEEP);
+    }
+
+    @Test
+    void ordinaryTableAtViewTargetRequiresArchiveApprovalAndAnAvailableWriter() {
+        var model = model(DWS, "示例", "custom_output", List.of("id"));
+        when(model.implementation().materialization()).thenReturn("view");
+        when(model.model().layer()).thenReturn(ModelSpecContract.Layer.ADS);
+        var existing = table("custom_output", true, "id");
+        var observed = new OdsTargetSchemaInspector.Observation("db", "sales", "custom_output", "fingerprint",
+            Instant.EPOCH, existing.structure(), DATA_SOURCE, "fingerprint", 0L, 0L, "signature");
+        when(schemas.inspect(List.of("custom_output"))).thenReturn(Map.of("custom_output", observed));
+        var target = service.inspectTargets(TENANT, "dev", List.of(model), Map.of(), List.of()).getFirst();
+        assertThat(target.reuseTarget()).isNull();
+        assertThat(target.recreateTarget().mode()).isEqualTo(ReviewedDownstreamTable.MODE_ARCHIVE_FOR_VIEW);
+        assertThat(target.recreateTarget().objectId()).isEqualTo(42L);
+        when(existing.structure().dependencies()).thenReturn(List.of("VIEW:sales.existing_reader"));
+        var blocked = service.inspectTargets(TENANT, "dev", List.of(model), Map.of(), List.of()).getFirst();
+        assertThat(blocked.recreateTarget()).isNull();
+        assertThat(blocked.reason()).contains("existing_reader");
+        when(existing.structure().dependencies()).thenReturn(List.of());
+        when(writers.preview(List.of("custom_output"))).thenReturn(Map.of("custom_output",
+            new ModelPhysicalWriterService.Owners(java.util.Set.of(UUID.randomUUID()), false)));
+        assertThat(service.inspectTargets(TENANT, "dev", List.of(model), Map.of(), List.of()).getFirst().recreateTarget()).isNull();
     }
 
     @Test

@@ -17,6 +17,7 @@ import dataSourcesService, { type ConnectionTestResult, type InfraDataSource } f
 import { statusLabel } from "@/utils/customerDisplayLabels";
 import { formatTime } from "@/utils/textUtils";
 import ConnectionProfileFormModal from "./ConnectionProfileFormModal";
+import styles from "./ConnectionProfileDetailPage.module.css";
 import { isAdminManagedSource } from "../dataSources/helpers";
 
 const { Text } = Typography;
@@ -191,10 +192,17 @@ function BasicInfoPanel({ source }: { source: InfraDataSource }) {
 	const connectionStatus = String(source.status || "").trim();
 
 	return (
-		<Descriptions column={2} bordered size="middle">
+		<Descriptions
+			className={styles.detailDescriptions}
+			column={2}
+			bordered
+			size="middle"
+		>
 			<Descriptions.Item label="名称">{source.name || "—"}</Descriptions.Item>
 			<Descriptions.Item label="ID">
-				<Text copyable>{source.id}</Text>
+				<Text copyable className="break-all">
+					{source.id}
+				</Text>
 			</Descriptions.Item>
 			<Descriptions.Item label="连接器">
 				{source.connectorName || source.connectorKey || "—"}
@@ -204,7 +212,13 @@ function BasicInfoPanel({ source }: { source: InfraDataSource }) {
 			<Descriptions.Item label="默认引擎">{source.defaultEngine || "—"}</Descriptions.Item>
 			<Descriptions.Item label="归属部门">{source.ownerDept || "—"}</Descriptions.Item>
 			<Descriptions.Item label="JDBC URL" span={2}>
-				{source.jdbcUrl ? <Text copyable code>{source.jdbcUrl}</Text> : "—"}
+				{source.jdbcUrl ? (
+					<Text copyable code className="break-all">
+						{source.jdbcUrl}
+					</Text>
+				) : (
+					"—"
+				)}
 			</Descriptions.Item>
 			<Descriptions.Item label="用户名">{source.username || "—"}</Descriptions.Item>
 			<Descriptions.Item label="是否含密钥">{source.hasSecrets ? <Tag color="blue">是</Tag> : <Tag>否</Tag>}</Descriptions.Item>
@@ -238,7 +252,7 @@ function BasicInfoPanel({ source }: { source: InfraDataSource }) {
 			) : null}
 			{source.props && Object.keys(source.props).length > 0 ? (
 				<Descriptions.Item label="扩展配置 (props)" span={2}>
-					<pre className="m-0 max-h-64 overflow-auto rounded bg-slate-50 p-2 text-xs">
+					<pre className="m-0 max-h-64 w-full overflow-auto whitespace-pre-wrap break-all rounded bg-slate-50 p-2 font-mono text-xs">
 						{JSON.stringify(source.props, null, 2)}
 					</pre>
 				</Descriptions.Item>

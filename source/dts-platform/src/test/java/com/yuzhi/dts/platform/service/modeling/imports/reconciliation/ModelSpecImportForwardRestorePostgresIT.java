@@ -1,5 +1,6 @@
 package com.yuzhi.dts.platform.service.modeling.imports.reconciliation;
 
+import com.yuzhi.dts.platform.service.modeling.ModelPhysicalWriterService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -440,7 +441,7 @@ class ModelSpecImportForwardRestorePostgresIT {
         ModelSpecApplicationService modelSpecs = mock(ModelSpecApplicationService.class);
         ModelSpecSnapshotCodec snapshots = mock(ModelSpecSnapshotCodec.class);
         ModelSpecRepository modelSpecRepository = new ModelSpecRepository(jdbc, objectMapper);
-        ModelLifecycleRepository lifecycle = new ModelLifecycleRepository(jdbc, objectMapper);
+        ModelLifecycleRepository lifecycle = new ModelLifecycleRepository(jdbc, objectMapper, org.mockito.Mockito.mock(ModelPhysicalWriterService.class));
         ModelSpecImportReconciliationRepository reconciliation = new ModelSpecImportReconciliationRepository(
             jdbc,
             objectMapper
@@ -727,7 +728,7 @@ class ModelSpecImportForwardRestorePostgresIT {
                 created_date timestamp, last_modified_date timestamp, tenant_id varchar(128) not null,
                 contract_version int not null, snapshot_json jsonb not null, created_by varchar(128),
                 dimension_definition_id uuid, dimension_definition_revision int,
-                data_mart_id uuid, variant_code varchar(128),
+                data_mart_id uuid, variant_code varchar(128), business_process_id uuid, subject_domain_id uuid,
                 unique (tenant_id, model_spec_id, revision)
             )
             """

@@ -192,6 +192,68 @@ dts_prepare_runtime_permissions() {
   fi
 }
 
+# Sync managed runtime files under services/ from the repo into a local dev runtime
+# directory (e.g. .local/runtime) and retire legacy flat platform dbt macros so the
+# dev stack never runs new backend code against stale dbt macros or helper scripts.
+dts_sync_local_runtime_services() {
+  local source_root="${1%/}" target_root="${2%/}"
+  local source_real target_real file rel dest
+  local updated=0 removed=0
+  [[ -d "${source_root}/services" && -d "${target_root}/services" ]] || return 0
+  [[ ! -L "${source_root}/services" && ! -L "${target_root}/services" ]] || {
+    echo "[dts-runtime] Unsafe symlinked services directory" >&2
+    return 1
+  }
+  source_real="$(cd "${source_root}" && pwd -P)" || return 1
+  target_real="$(cd "${target_root}" && pwd -P)" || return 1
+  if [[ "${source_real}" == "${target_real}" ]]; then
+    echo "[dts-runtime] Refusing to sync runtime services onto source root" >&2
+    return 1
+  fi
+  case "${target_real}/" in
+    "${source_real}/services/"*)
+      echo "[dts-runtime] Refusing to sync runtime services inside source services tree" >&2
+      return 1
+      ;;
+  esac
+  while IFS= read -r -d '' file; do
+    rel="${file#${source_root}/}"
+    dts_managed_runtime_file "${rel}" || continue
+    dts_no_symlink_path "${target_root}" "${rel}" || {
+      echo "[dts-runtime] Unsafe runtime target: ${rel}" >&2
+      return 1
+    }
+    dest="${target_root}/${rel}"
+    [[ ! -d "${dest}" ]] || {
+      echo "[dts-runtime] Unexpected directory at runtime target: ${rel}" >&2
+      return 1
+    }
+    if [[ ! -f "${dest}" ]] || ! cmp -s -- "${file}" "${dest}"; then
+      mkdir -p -- "$(dirname -- "${dest}")"
+      cp --preserve=mode -- "${file}" "${dest}"
+      updated=$((updated + 1))
+    fi
+    case "${rel}" in
+      *.sh) chmod 0755 -- "${dest}" || return 1 ;;
+      *) chmod 0644 -- "${dest}" || return 1 ;;
+    esac
+  done < <(find "${source_root}/services" -type f -print0)
+  while IFS= read -r -d '' rel; do
+    dts_no_symlink_path "${target_root}" "${rel}" || {
+      echo "[dts-runtime] Unsafe retired macro target: ${rel}" >&2
+      return 1
+    }
+    rm -f -- "${target_root}/${rel}"
+    removed=$((removed + 1))
+  done < <(dts_retired_platform_macros "${source_root}" "${target_root}")
+  dts_prepare_airflow_runtime_permissions "${target_root}" || return 1
+  dts_prepare_public_runtime_tree "${target_root}" services/dts-airflow/plugins || return 1
+  dts_prepare_public_runtime_tree "${target_root}" services/dts-dbt/macros/dts_platform || return 1
+  if (( updated > 0 || removed > 0 )); then
+    echo "[dts-runtime] Synced local runtime services (${updated} updated, ${removed} retired macros removed)."
+  fi
+}
+
 # The command prefix may be Compose v1/v2 or an upgrader's existing wrapper.
 # Perform the actual import instead of test -r, which can misreport on old seccomp.
 dts_check_airflow_runtime_import() {

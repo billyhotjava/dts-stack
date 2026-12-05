@@ -22,8 +22,8 @@ REPO = Path(__file__).resolve().parents[5]
 ASSETS = REPO / "worklog/v2.2.4/s10/datagovernance"
 DOMAINS = {
     "pjm": "20261113-r8",
-    "finance": "20261113-r4",
-    "eqp": "20261113-r3",
+    "finance": "20261204-r5",
+    "eqp": "20261202-r4",
     "patent": "20261113-r5",
     "research-contract": "20261113-r3",
     "quality": "20261130-r5",

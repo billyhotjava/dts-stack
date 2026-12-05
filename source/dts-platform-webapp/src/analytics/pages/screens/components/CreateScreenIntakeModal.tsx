@@ -132,6 +132,8 @@ export function CreateScreenIntakeModal({
 			open={open}
 			title={title}
 			width={460}
+			maskClosable={false}
+			keyboard={false}
 			onCancel={onCancel}
 			onOk={handleOk}
 			okText={okText}

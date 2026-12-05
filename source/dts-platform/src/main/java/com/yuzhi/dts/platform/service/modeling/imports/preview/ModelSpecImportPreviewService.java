@@ -1,5 +1,6 @@
 package com.yuzhi.dts.platform.service.modeling.imports.preview;
 
+import com.yuzhi.dts.platform.service.modeling.ModelPhysicalWriterService;
 import static com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewContract.Action.BLOCKED;
 import static com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewContract.Action.CONFLICT;
 import static com.yuzhi.dts.platform.service.modeling.imports.preview.ModelSpecImportPreviewContract.Kind.BAD_REQUEST;
@@ -782,6 +783,11 @@ public class ModelSpecImportPreviewService {
         }
         List<String> order = stableTopologicalOrder(input.selectedUniqueIds(), canonicalDependencies);
 
+        Map<String, Long> outputCounts = order.stream().filter(id -> !odsTemplateIds.contains(id))
+            .map(input.models()::get).filter(model -> !"ephemeral".equalsIgnoreCase(model.materialization()))
+            .collect(java.util.stream.Collectors.groupingBy(ModelPackageCanonicalProjector::targetPhysicalName,
+                java.util.stream.Collectors.counting()));
+        var writers = repository.physicalWriters(List.copyOf(outputCounts.keySet()));
         List<PendingItem> pending = new ArrayList<>();
         Map<String, PendingItem> projectedDependencies = new HashMap<>();
         ModelSpecImportPreviewProgress.report(0, order.size());
@@ -800,6 +806,7 @@ public class ModelSpecImportPreviewService {
                     reachableSources.getOrDefault(uniqueId, new TreeSet<>()),
                     projectedDependencies,
                     assetLookup,
+                    outputCounts,writers,
                     odsTemplateIds
                 );
             pending.add(item);
@@ -994,6 +1001,7 @@ public class ModelSpecImportPreviewService {
         TreeSet<String> sourceNodeIds,
         Map<String, PendingItem> projectedDependencies,
         ModelImportDownstreamAssets.Lookup assetLookup,
+        Map<String,Long> outputCounts, Map<String,ModelPhysicalWriterService.Owners> writers,
         Set<String> odsTemplateIds
     ) {
         List<PreviewIssue> issues = new ArrayList<>();
@@ -1099,6 +1107,14 @@ public class ModelSpecImportPreviewService {
         ModelOwnershipSnapshot current = repository
             .findOwnership(serverTenantId, projectKey, ownedUniqueId)
             .orElse(null);
+        String output = ModelPackageCanonicalProjector.targetPhysicalName(model);
+        var owner = writers.get(output);
+        boolean physicalConflict = !"ephemeral".equalsIgnoreCase(model.materialization()) &&
+            (outputCounts.getOrDefault(output,0L)>1 || (owner!=null && owner.occupiedByOther(current==null ? null : current.modelSpecId())));
+        if (physicalConflict) {
+            issues.add(issue(ModelPhysicalWriterService.CONFLICT, "config.alias", model.dbtUniqueId(),
+                "输出名 " + output + " 与其他写入方冲突", ModelPhysicalWriterService.RECOVERY));
+        }
         // Preserve an existing model's immutable historical pin without resolving the definition head.
         DimensionDefinitionRef dimensionDefinitionRef = current != null && current.currentDimensionDefinitionId() != null
             ? new DimensionDefinitionRef(current.currentDimensionDefinitionId(), current.currentDimensionDefinitionRevision())
@@ -1227,7 +1243,13 @@ public class ModelSpecImportPreviewService {
         conversionMode == ConversionMode.DBT_BACKED &&
         !Objects.equals(current.effectiveSqlChecksum(), canonical.effectiveSqlChecksum());
         // PUBLISHED models take the import as a new DRAFT revision (see ModelSpecApplicationService.reviseImportedPublished).
+        boolean archived = current != null && "ARCHIVED".equals(current.currentModelStatus());
+        if (archived) {
+            issues.add(issue("MODEL_IMPORT_MODEL_ARCHIVED", "$.package.models[" + model.dbtUniqueId() + "]",
+                model.dbtUniqueId(), "该模型已归档，无法导入", "请从本次导入范围移除该模型"));
+        }
         boolean modelStatusConflict = current != null &&
+        !archived &&
         !"DRAFT".equals(current.currentModelStatus()) &&
         !("PUBLISHED".equals(current.currentModelStatus()) && "DBT_MANAGED".equals(current.ownership())) &&
         (modelChanged || implementationChanged || effectiveSqlChanged || implementationMappingChanged);
@@ -1263,7 +1285,7 @@ public class ModelSpecImportPreviewService {
         }
         List<PreviewIssue> orderedIssues = issues.stream().distinct().sorted(ISSUE_ORDER).toList();
         Action action;
-        if (ownedByOtherPlan || (renamed && current == null)) {
+        if (archived || physicalConflict || ownedByOtherPlan || (renamed && current == null)) {
             action = BLOCKED;
         } else if (
             platformMaintainedConflict ||

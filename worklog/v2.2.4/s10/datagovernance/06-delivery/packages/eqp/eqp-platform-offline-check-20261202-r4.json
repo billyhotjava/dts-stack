@@ -1,0 +1,26 @@
+{
+  "rules" : "dts-model-import-rules/v1",
+  "archive" : "/delivery/eqp-dbt-model-20261202-r4-integrated.zip",
+  "packageChecksum" : "bda00e6ca46d7743f4de10cb5cc43ab40ef1ba1f3727fc6d1fff83c106e9ca72",
+  "models" : 19,
+  "technicalNodes" : 81,
+  "errors" : 0,
+  "warnings" : 0,
+  "findings" : [ {
+    "severity" : "INFO",
+    "code" : "DBT_RUNTIME_NOT_CERTIFIED",
+    "model" : null,
+    "message" : "[INSPECT] The exact dbt PostgreSQL runtime profile has not been certified"
+  } ],
+  "toolVersion" : "development",
+  "toolCommit" : "unknown",
+  "rootCauses" : [ {
+    "severity" : "INFO",
+    "code" : "DBT_RUNTIME_NOT_CERTIFIED",
+    "message" : "[INSPECT] The exact dbt PostgreSQL runtime profile has not been certified",
+    "recoveryAction" : null,
+    "occurrences" : 1,
+    "models" : [ ],
+    "files" : [ ]
+  } ]
+}

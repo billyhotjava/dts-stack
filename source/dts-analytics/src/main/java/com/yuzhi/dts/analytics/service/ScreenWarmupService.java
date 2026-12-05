@@ -121,6 +121,13 @@ public class ScreenWarmupService {
                 items.add(item);
                 continue;
             }
+            if (dbConfig != null && dbConfig.path("skipCache").asBoolean(false)) {
+                skipped++;
+                item.put("status", "skipped");
+                item.put("reason", "skipCache enabled");
+                items.add(item);
+                continue;
+            }
             if (query.contains("{{")) {
                 skipped++;
                 item.put("status", "skipped");

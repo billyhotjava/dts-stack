@@ -24,6 +24,15 @@ import org.springframework.transaction.annotation.Transactional;
 @Repository
 public class CandidatePublicationEvidenceRepository {
 
+    static String successfulStructureRun(String candidateStatus, String entryStatus, String origin, String dispatch) {
+        return """
+            (%1$s = %2$s and %1$s not in ('DRAFT','BUILDING','BUILD_FAILED','STALE','CANCELLED','REJECTED','ROLLED_BACK')
+             and ((pr.status in ('BUILT','PUBLISHED') and %4$s.status='COMPLETED')
+               or (%3$s='STRUCTURE_BUILD' and %1$s='STRUCTURE_FAILED'
+                   and pr.status='DBT_SUCCEEDED' and %4$s.status='FAILED')))
+            """.formatted(candidateStatus, entryStatus, origin, dispatch);
+    }
+
     /** Ingestion may use one verified table from a failed structure batch, never uncalculated data from an ordinary batch.
      * Select the latest pipeline/observation first; an unverified later attempt must not reveal an older success.
      * Shared with ingestion candidate discovery so discovery and execution apply the same evidence contract.
@@ -39,35 +48,44 @@ public class CandidatePublicationEvidenceRepository {
           join modeling_materialization_dispatch d on d.tenant_id=pr.tenant_id and d.id=pr.pipeline_run_group_id
            and d.candidate_id=c.id and d.candidate_version=pr.release_candidate_version
            and d.scoped_bundle_checksum=pr.scoped_bundle_checksum
-         where ((pr.status='BUILT' and d.status='COMPLETED')
-            or (c.origin='STRUCTURE_BUILD' and c.status='STRUCTURE_FAILED' and pr.status='DBT_SUCCEEDED' and d.status='FAILED'))
+         where %s
            and pr.model_spec_id=e.model_spec_id and pr.model_revision=e.revision and pr.model_checksum=e.checksum
            and pr.implementation_revision=e.implementation_revision and pr.implementation_checksum=e.implementation_checksum
            and pr.target=e.target_identifier
+        """.formatted(successfulStructureRun("c.status", "e.status", "c.origin", "d"));
+
+    // Rank observations before validating them so a failed recheck cannot reveal an older success.
+    static final String LATEST_RUN_OBSERVATION_SQL = """
+        select o.* from modeling_physical_relation_observation o
+         where o.tenant_id=pr.tenant_id and o.pipeline_run_id=pr.id
+         order by o.observation_attempt desc, o.created_date desc, o.id desc limit 1
         """;
 
-    static final String SCOPED_OBSERVATION_SQL = """
-        select observation.* from (
-          select o.* from modeling_physical_relation_observation o
-           where o.tenant_id=c.tenant_id and o.pipeline_run_id=pr.id
-           order by o.observation_attempt desc, o.created_date desc, o.id desc limit 1
-        ) observation
-        where observation.release_candidate_id=c.id and observation.pipeline_run_group_id=latest.pipeline_run_group_id
-          and observation.release_candidate_version=pr.release_candidate_version
-          and observation.dbt_invocation_id=pr.dbt_invocation_id
-          and observation.scoped_bundle_checksum=pr.scoped_bundle_checksum
-          and observation.run_purpose=pr.run_purpose
-          and observation.model_spec_id=e.model_spec_id and observation.model_revision=e.revision
-          and observation.model_checksum=e.checksum and observation.implementation_revision=e.implementation_revision
-          and observation.implementation_checksum=e.implementation_checksum
-          and observation.identifier=pr.target and observation.adapter=c.adapter
-          %s and observation.verified=true and observation.relation_exists=true
-          and observation.metadata_checksum is not null
-          and not exists(select 1 from modeling_ods_generation_fence f
+    // pr is the run chosen by the consumer's revision policy; c supplies its target and adapter.
+    static final String GENERATION_CURRENT_SQL = """
+        not exists(select 1 from modeling_ods_generation_fence f
             where f.tenant_id=observation.tenant_id and f.model_spec_id=observation.model_spec_id
               and f.execution_target_key=c.execution_target_key
               and (f.suspended or observation.created_date<=f.invalidated_before))
         """;
+
+    static final String VERIFIED_RUN_OBSERVATION_SQL = """
+        observation.verified and observation.relation_exists and observation.metadata_checksum is not null
+        and observation.release_candidate_id=pr.release_candidate_id
+        and observation.release_candidate_version=pr.release_candidate_version
+        and observation.pipeline_run_group_id=pr.pipeline_run_group_id
+        and observation.dbt_invocation_id=pr.dbt_invocation_id
+        and observation.scoped_bundle_checksum=pr.scoped_bundle_checksum and observation.run_purpose=pr.run_purpose
+        and observation.model_spec_id=pr.model_spec_id and observation.model_revision=pr.model_revision
+        and observation.model_checksum=pr.model_checksum and observation.implementation_revision=pr.implementation_revision
+        and observation.implementation_checksum=pr.implementation_checksum
+        and observation.identifier=pr.target and observation.adapter=c.adapter
+        and %s
+        """.formatted(GENERATION_CURRENT_SQL);
+
+    static final String SCOPED_OBSERVATION_SQL = """
+        select observation.* from (%s) observation where %s %%s
+        """.formatted(LATEST_RUN_OBSERVATION_SQL, VERIFIED_RUN_OBSERVATION_SQL);
 
     static final String INGESTION_OBSERVATION_SQL = SCOPED_OBSERVATION_SQL.formatted("and observation.actual_type='TABLE'");
 

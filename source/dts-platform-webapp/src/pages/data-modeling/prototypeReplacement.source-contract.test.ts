@@ -245,8 +245,8 @@ describe("prototype-owned data modeling frontend", () => {
 		expect(publishSectionRule).toContain("min-width: 0");
 		expect(modeling).toMatch(/saveModelDraft|ModelWorkbenchDialog/);
 		expect(catalogActions).not.toMatch(/archiveModelSpec/);
-		expect(catalogActions).toContain("确认永久删除模型");
-		expect(catalogActions).toContain("数仓物理表和数据保留");
+		expect(catalogActions).toContain("共享任务继续加工其余模型");
+		expect(catalogActions).toContain("数仓物理表及数据");
 		expect(catalogList).toContain("全部状态");
 		expect(catalogList).toContain("全部数据域");
 		expect(catalogList).toMatch(/title: "版本与更新",\s*dataIndex: "revision"/);

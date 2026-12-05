@@ -422,7 +422,7 @@ export function useCardDataSource(
 
     const paramsKey = useMemo(() => JSON.stringify(queryParameters ?? null), [queryParameters]);
     const contextKey = useMemo(() => JSON.stringify(queryContext ?? null), [queryContext]);
-    const skipSqlCache = sourceType === 'sql' && dataSource?.sqlConfig?.skipCache === true;
+    const skipSqlCache = sourceType === 'sql' && resolveSqlConfig(dataSource)?.skipCache === true;
     const cacheKey = useMemo(
         () => skipSqlCache ? null : getCacheKey(sourceType, dataSource, cardId, databaseId, paramsKey, contextKey, queryContext),
         [skipSqlCache, sourceType, dataSource, cardId, databaseId, paramsKey, contextKey, queryContext],

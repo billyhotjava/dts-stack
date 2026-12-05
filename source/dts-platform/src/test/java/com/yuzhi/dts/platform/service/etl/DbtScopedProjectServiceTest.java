@@ -613,6 +613,18 @@ class DbtScopedProjectServiceTest {
     }
 
     @Test
+    void archiveApprovalIsPassedToTheStructureViewOnly() throws Exception {
+        structureMacroFixture();
+        var artifact = structureArtifact("models/old.sql", "select 1 as id", "MODEL", "view");
+        var pin = new com.yuzhi.dts.platform.service.modeling.ReviewedDownstreamTable(UUID.randomUUID(),
+            "warehouse", "sales", "old", 123L, "signature", "baseline", "ARCHIVE_FOR_VIEW", List.of());
+        var entry = structureEntry("old", List.of(artifact)).withReviewedTable(pin);
+        var project = service.prepareCandidate(List.of(entry), CandidateOrigin.STRUCTURE_BUILD);
+        assertThat(Files.readString(Path.of(project.projectDir()).resolve("models/old.sql")))
+            .contains("materialized='dts_structure_view'", "dts_reviewed_table", "ARCHIVE_FOR_VIEW");
+    }
+
+    @Test
     void confirmedRecreateOverridesTheImportedMaterializationOnlyInTheStructureProject() throws Exception {
         structureMacroFixture();
         var artifact = structureArtifact("models/old.sql", "{{ config(materialized='table') }}\nselect 1 as id", "MODEL", "table");

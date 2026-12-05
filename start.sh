@@ -54,6 +54,11 @@ esac
 
 compose_files=(-f "$compose_file")
 if [[ "$mode" != "legacy" && -d .local/runtime/services ]]; then
+  if [[ -f "$SCRIPT_DIR/bin/lib/dts-runtime-files.sh" ]]; then
+    # shellcheck source=bin/lib/dts-runtime-files.sh
+    source "$SCRIPT_DIR/bin/lib/dts-runtime-files.sh"
+    dts_sync_local_runtime_services "$SCRIPT_DIR" "$SCRIPT_DIR/.local/runtime"
+  fi
   compose_file="docker-compose.dev.yml"
   compose_files=(--env-file "$SCRIPT_DIR/.env" --project-directory "$SCRIPT_DIR/.local/runtime"
     -f "$SCRIPT_DIR/docker-compose-app.yml" -f "$SCRIPT_DIR/$compose_file")

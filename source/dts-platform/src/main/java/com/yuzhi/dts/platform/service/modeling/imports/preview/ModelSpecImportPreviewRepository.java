@@ -1,5 +1,6 @@
 package com.yuzhi.dts.platform.service.modeling.imports.preview;
 
+import com.yuzhi.dts.platform.service.modeling.ModelPhysicalWriterService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -65,6 +66,13 @@ public class ModelSpecImportPreviewRepository {
         this.objectMapper = objectMapper;
         this.applyPayloadCodec = new ModelSpecImportApplyPayloadCodec(objectMapper);
         this.limits = limits;
+    }
+
+    @Autowired
+    private ModelPhysicalWriterService physicalWriters;
+
+    public Map<String, ModelPhysicalWriterService.Owners> physicalWriters(List<String> names) {
+        return physicalWriters.preview(names);
     }
 
     public Optional<PlanSnapshot> findPlan(String tenantId, UUID planId) {

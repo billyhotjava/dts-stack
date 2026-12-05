@@ -8,7 +8,7 @@
   "files": {
     "05-applications/eqp/current/gpmc-eqp-tracking-20261026-r3.json": {
       "source": "worklog/06patch/it/eqp/screens/eqp-tracking-06patch-20261026-r3.json",
-      "sha256": "874add30fa6a980326aa942bb8a07baeaecfb5a52dbe06b3049d7dd6b65f3948",
+      "sha256": "89ad96cd2b92d5a7c6e718e4286da5ff63ccdb14e92f39e0fdbc32c536eead91",
       "schemaVersion": 1,
       "base": {
         "branch": "06patch",
@@ -17,17 +17,19 @@
         "sha256": "d4312321ccb5c6f4e9aaa86a3dcf9330613e7cfa6c3fcc62967fb5e6423ad3e9"
       },
       "patch": {
-        "branch": "v2.2.3",
-        "sourceBaseCommit": "22b5b72d71f654076b8dc33f9a28ae7f5a1c0a90",
+        "branch": "v2.2.4",
+        "sourceBaseCommit": "f379dff58",
         "issues": [
-          "S10DC-216"
+          "S10DC-216",
+          "S10DC-427"
         ],
-        "sha256": "874add30fa6a980326aa942bb8a07baeaecfb5a52dbe06b3049d7dd6b65f3948"
+        "reason": "Option B: live ADS view biz_ads_eqp_tracking_board + live CURRENT_DATE on DWD milestone queries + skipCache on date-sensitive components",
+        "sha256": "89ad96cd2b92d5a7c6e718e4286da5ff63ccdb14e92f39e0fdbc32c536eead91"
       }
     },
     "05-applications/eqp/current/gpmc-eqp-risk-20261026.json": {
       "source": "worklog/06patch/it/eqp/screens/eqp-risk-06patch-20261026.json",
-      "sha256": "4712455091ac714c17720714b61e6dd0b5a77e255c4d14b54388432f952dffb7",
+      "sha256": "eac306d4227aa5acc1b8c72f84ea4c76239689a330c234a659a25304aead2120",
       "schemaVersion": 1,
       "base": {
         "branch": "06patch",
@@ -43,7 +45,8 @@
           "S10DC-216",
           "S10DC-427"
         ],
-        "sha256": "4712455091ac714c17720714b61e6dd0b5a77e255c4d14b54388432f952dffb7"
+        "sha256": "eac306d4227aa5acc1b8c72f84ea4c76239689a330c234a659a25304aead2120",
+        "reason": "S10DC-427 Option B: live ADS view biz_ads_eqp_risk_board + skipCache on date-sensitive components"
       }
     },
     "05-applications/finance/current/s10-fin-budget-execution.json": {

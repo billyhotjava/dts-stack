@@ -46,7 +46,7 @@ class ModelingBuildReviewRegressionTest {
         var deps = mock(ModelImplementationDependencyService.class);
         var ods = mock(OdsPreparationService.class);
         var schemas = mock(OdsTargetSchemaInspector.class);
-        var service = new ModelStructureBuildService(access, repository, commands, starts, deps, ods, schemas);
+        var service = new ModelStructureBuildService(access, repository, commands, starts, deps, ods, schemas, mock(ModelPhysicalWriterService.class));
         var root = node(GOOD, "dwd_review", "text", "table");
         var upstream = node(BAD, "dim_review", "text", "table");
         when(repository.findByIdempotencyKey(anyString(), anyString())).thenReturn(Optional.empty());
@@ -99,7 +99,7 @@ class ModelingBuildReviewRegressionTest {
 
     private static TargetAction inspect(String expected, String actual, String materialization, String kind) {
         var schemas = mock(OdsTargetSchemaInspector.class);
-        var service = new ModelStructureBuildService(null, null, null, null, null, null, schemas);
+        var service = new ModelStructureBuildService(null, null, null, null, null, null, schemas, mock(ModelPhysicalWriterService.class));
         UUID source=UUID.randomUUID();
         var table = new OdsSchemaDiff.Table(true, kind, 1L,
             List.of(OdsSchemaDiff.Column.observed("value", actual, true, false, "NONE", null)), List.of());

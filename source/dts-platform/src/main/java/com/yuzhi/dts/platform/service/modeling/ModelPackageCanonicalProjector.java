@@ -539,7 +539,7 @@ public class ModelPackageCanonicalProjector {
         return normalized != null && Set.of("table", "view", "incremental").contains(normalized) ? normalized : "table";
     }
 
-    private static String targetPhysicalName(PackageModel model) {
+    public static String targetPhysicalName(PackageModel model) {
         Object configuredAlias = model.config() == null ? null : model.config().get("alias");
         String alias = configuredAlias instanceof String value ? value.trim() : "";
         return alias.isEmpty() ? java.util.Objects.toString(model.name(), "").trim() : alias;

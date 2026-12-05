@@ -1,5 +1,6 @@
 package com.yuzhi.dts.platform.repository.modeling;
 
+import com.yuzhi.dts.platform.service.modeling.ModelPhysicalWriterService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -43,7 +44,10 @@ public class ModelLifecycleRepository {
     private final ObjectMapper objectMapper;
     private final ModelImplementationChecksumCodec implementationChecksumCodec;
 
-    public ModelLifecycleRepository(JdbcTemplate jdbcTemplate, ObjectMapper objectMapper) {
+    private final ModelPhysicalWriterService writers;
+
+    public ModelLifecycleRepository(JdbcTemplate jdbcTemplate, ObjectMapper objectMapper, ModelPhysicalWriterService writers) {
+        this.writers = writers;
         this.jdbcTemplate = jdbcTemplate;
         this.objectMapper = objectMapper;
         this.implementationChecksumCodec = new ModelImplementationChecksumCodec(objectMapper);
@@ -306,6 +310,7 @@ public class ModelLifecycleRepository {
         String expectedImplementationChecksum,
         Instant now
     ) {
+        writers.prepare(model.id(),command,dbtUniqueId);
         String inputs = implementationJson(command.inputs());
         String mappings = implementationJson(command.fieldMappings());
         String settings = implementationJson(command.settings());
@@ -538,6 +543,7 @@ public class ModelLifecycleRepository {
             throw new IllegalArgumentException("Invalid imported DBT forward-undo pins");
         }
 
+        writers.prepare(restoredModel.id(),restoredCommand,dbtUniqueId);
         String inputs = implementationJson(restoredCommand.inputs());
         String mappings = implementationJson(restoredCommand.fieldMappings());
         String settings = implementationJson(restoredCommand.settings());
@@ -655,6 +661,7 @@ public class ModelLifecycleRepository {
         if (command.ownership() != ImplementationMode.DESIGNER_GENERATED) {
             throw new IllegalArgumentException("Only designer-generated implementations may replace DBT ownership");
         }
+        writers.prepare(model.id(),command,dbtUniqueId);
         String inputs = implementationJson(command.inputs());
         String mappings = implementationJson(command.fieldMappings());
         String settings = implementationJson(command.settings());
@@ -730,6 +737,7 @@ public class ModelLifecycleRepository {
         int expectedImplementationRevision, String expectedImplementationChecksum, Instant now
     ) {
         if (command.ownership() != ImplementationMode.DBT_MANAGED) throw new IllegalArgumentException("Only DBT-managed ownership is allowed");
+        writers.prepare(model.id(),command,dbtUniqueId);
         String inputs = implementationJson(command.inputs()); String mappings = implementationJson(command.fieldMappings());
         String settings = implementationJson(command.settings()); String checksum = implementationChecksum(command);
         Integer changed = jdbcTemplate.queryForObject("""

@@ -105,6 +105,25 @@ describe("useCardDataSource SQL source (S10DC-179)", () => {
 		expect(latest?.data?.rows).toEqual([["2026-11-26"]]);
 	});
 
+	it("also skips cached results for legacy databaseConfig with skipCache", async () => {
+		runDatasetQuery
+			.mockResolvedValueOnce({ data: { cols: [{ name: "today" }], rows: [["2026-11-25"]] } })
+			.mockResolvedValueOnce({ data: { cols: [{ name: "today" }], rows: [["2026-11-26"]] } });
+		const dataSource: DataSourceConfig = {
+			type: "database",
+			databaseConfig: { databaseId: 3, query: "SELECT CURRENT_DATE AS today", skipCache: true },
+		};
+		await act(async () => root.render(<Probe dataSource={dataSource} />));
+		expect(latest?.data?.rows).toEqual([["2026-11-25"]]);
+
+		await act(async () => root.render(null));
+		await act(async () => root.render(<Probe dataSource={dataSource} />));
+
+		expect(runDatasetQuery).toHaveBeenCalledTimes(2);
+		expect(runDatasetQuery).toHaveBeenLastCalledWith(expect.objectContaining({ type: "native", cache: { skip: true } }));
+		expect(latest?.data?.rows).toEqual([["2026-11-26"]]);
+	});
+
 	it("treats a missing database or blank SQL as not ready", () => {
 		expect(isSqlSourceReady(sqlSource("select 1"))).toBe(false);
 		expect(isSqlSourceReady(sqlSource("   ", 3))).toBe(false);

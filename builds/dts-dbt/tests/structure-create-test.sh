@@ -148,6 +148,55 @@ for image in "${PG_IMAGES[@]}"; do
   printf '== server=%s image=%s baseline=%s dbt=%s\n' "$server_version" "$image" "$BASELINE" "$DBT_IMAGE"
   query "create table qa_source_data(id integer,value text); insert into qa_source_data values(1,'source-A'),(2,'source-B');"
 
+  if [ "$BASELINE" = false ]; then
+    query "create table qa_prior_output(id integer); insert into qa_prior_output values (17)"
+    oid="$(query "select 'qa_prior_output'::regclass::oid")"
+    pin="$(query "select jsonb_build_object('mode','ARCHIVE_FOR_VIEW','databaseName',current_database(),
+        'schemaName',current_schema(),'tableName',c.relname,'objectId',c.oid::bigint,'columnSignature',
+        md5(jsonb_build_array((select jsonb_agg(jsonb_build_array(a.attname,a.atttypid,a.atttypmod,a.attnotnull,
+        a.attidentity,a.attgenerated,a.attcollation,null) order by a.attnum) from pg_attribute a
+        where a.attrelid=c.oid and a.attnum>0 and not a.attisdropped),null)::text))
+        from pg_class c where c.oid=$oid")"
+    dir="$WORK/pg$index-archive-view"
+    project "$dir" view qa_prior_output "select id from {{ source('qa','qa_source_data') }}" structure
+    printf "{{ config(dts_reviewed_table=fromjson('%s')) }}\n" "$pin" >> "$dir/models/main.sql"
+    cp "$dir/models/main.sql" "$dir/approval.sql"
+    printf "{{ config(dts_reviewed_table=none) }}\n" >> "$dir/models/main.sql"
+    run_dbt "$dir" "pg$index-archive-no-approval" run
+    check_refused 'unapproved view conversion'
+    check_eq 'unapproved table retained' 17 "$(query 'select id from qa_prior_output')"
+    mv "$dir/approval.sql" "$dir/models/main.sql"
+    query "alter table qa_prior_output rename to qa_manual_original; create table qa_prior_output(id integer); insert into qa_prior_output values(31)"
+    run_dbt "$dir" "pg$index-archive-replaced" run
+    check_eq 'manual same-name replacement invalidates oid approval' 1 "$(grep -c -m1 MODEL_TABLE_REUSE_STALE "$LAST_LOG")"
+    check_eq 'replacement table untouched' 31 "$(query 'select id from qa_prior_output')"
+    query "drop table qa_prior_output; alter table qa_manual_original rename to qa_prior_output; grant select on qa_prior_output to public"
+    run_dbt "$dir" "pg$index-archive-grants" run
+    check_eq 'changed read access rolls back conversion' 1 "$(grep -c -m1 MODEL_TABLE_VIEW_ACCESS_CHANGED "$LAST_LOG")"
+    check_eq 'access conflict preserves original table' "$oid|17" "$(query "select 'qa_prior_output'::regclass::oid,id from qa_prior_output")"
+    query "revoke select on qa_prior_output from public"
+    query "alter table qa_prior_output add column manual_edit text"
+    run_dbt "$dir" "pg$index-archive-column-drift" run
+    check_eq 'manual edit invalidates column approval' 1 "$(grep -c -m1 MODEL_TABLE_REUSE_STALE "$LAST_LOG")"
+    query "alter table qa_prior_output drop column manual_edit; create view qa_external_reader as select id from qa_prior_output"
+    run_dbt "$dir" "pg$index-archive-reader" run
+    check_eq 'late reader blocks migration' 1 "$(grep -c -m1 MODEL_TABLE_VIEW_MIGRATION_BLOCKED "$LAST_LOG")"
+    query "drop view qa_external_reader; create table __dts_archive_$oid(unrelated text)"
+    cp "$dir/models/main.sql" "$dir/approved.sql"
+    sed -i 's/select id from/select missing_column from/' "$dir/models/main.sql"
+    run_dbt "$dir" "pg$index-archive-rollback" run
+    check_eq 'invalid view fails' 1 "$([ "$LAST_STATUS" != 0 ] && echo 1 || echo 0)"
+    check_eq 'failed conversion restores original oid and data' "$oid|17" "$(query "select 'qa_prior_output'::regclass::oid,id from qa_prior_output")"
+    mv "$dir/approved.sql" "$dir/models/main.sql"
+    run_dbt "$dir" "pg$index-archive-success" run
+    check_eq 'reviewed conversion succeeds' 0 "$LAST_STATUS"
+    check_eq 'archived relation retains oid and data' "$oid|17" "$(query "select '__dts_archive_${oid}_1'::regclass::oid,id from __dts_archive_${oid}_1")"
+    check_eq 'view at original name reads live source' 'v|1,2' "$(query "select relkind,(select string_agg(id::text,',' order by id) from qa_prior_output) from pg_class where oid='qa_prior_output'::regclass")"
+    run_dbt "$dir" "pg$index-archive-repeat" run
+    check_eq 'stale request cannot archive twice' 1 "$([ "$LAST_STATUS" != 0 ] && echo 1 || echo 0)"
+    check_eq 'retained table unchanged on replay' 17 "$(query "select id from __dts_archive_${oid}_1")"
+  fi
+
   # Existing business table: rejection must preserve physical identity and every row.
   query "create table qa_existing_table(id integer,value text); insert into qa_existing_table values(7,'keep-table');"
   before="$(snapshot qa_existing_table)"

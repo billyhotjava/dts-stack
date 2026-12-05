@@ -351,4 +351,9 @@
     <include file="config/liquibase/changelog/20261202_18_subject_domain_hierarchy.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261202_19_unstructured_file_asset.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261203_02_model_pipeline_run.sql"/>
+    <include file="config/liquibase/changelog/20261202_01_model_delete_shared_dispatch.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261202_02_s17_modeling.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261203_01_catalog_dataset_domain_fk.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261203_02_operational_writer_target.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261203_03_operational_writer_gate.xml" relativeToChangelogFile="false"/>
 </databaseChangeLog>

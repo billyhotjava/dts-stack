@@ -1,0 +1,155 @@
+version: 2
+models:
+- name: ods_api_erp_budget_exec
+  description: 用友 ERP 项目预算执行明细原始表（API JSONB 落库，/nccloud/api/pim/bi/queryData）
+  columns:
+  - name: id
+    description: 落库自增主键
+    data_type: bigint
+    tests:
+    - not_null
+    - unique
+  - name: _dts_raw_record
+    description: 原始 JSONB 业务记录（39 个业务字段）
+    data_type: jsonb
+    tests:
+    - not_null
+  - name: _dts_source_system
+    description: 来源系统标识
+    data_type: text
+  - name: _dts_source_resource
+    description: 来源 API 资源标识
+    data_type: text
+  - name: _dts_endpoint
+    description: 采集端点路径
+    data_type: text
+  - name: _dts_import_time
+    description: 采集入库时间（带时区）
+    data_type: timestamptz
+    tests:
+    - not_null
+  - name: _dts_batch_id
+    description: 批次 ID
+    data_type: text
+  - name: _dts_execution_id
+    description: 执行 ID
+    data_type: text
+  - name: _dts_task_id
+    description: 任务 ID
+    data_type: text
+  - name: _dts_page_no
+    description: 采集页码
+    data_type: integer
+  - name: _dts_record_no
+    description: 页内行号
+    data_type: integer
+  - name: _dts_cursor_value
+    description: 游标值
+    data_type: text
+  - name: _dts_record_hash
+    description: 原始内容哈希
+    data_type: text
+    tests:
+    - not_null
+- name: ods_api_erp_project
+  description: 用友 ERP 项目预算档案原始表（API JSONB 落库，/nccloud/api/pim/bi/queryProject）
+  columns:
+  - name: id
+    description: 落库自增主键
+    data_type: bigint
+    tests:
+    - not_null
+    - unique
+  - name: _dts_raw_record
+    description: 原始 JSONB 业务记录（code/name/fcode/fname/busicode/businame）
+    data_type: jsonb
+    tests:
+    - not_null
+  - name: _dts_source_system
+    description: 来源系统标识
+    data_type: text
+  - name: _dts_source_resource
+    description: 来源 API 资源标识
+    data_type: text
+  - name: _dts_endpoint
+    description: 采集端点路径
+    data_type: text
+  - name: _dts_import_time
+    description: 采集入库时间（带时区）
+    data_type: timestamptz
+    tests:
+    - not_null
+  - name: _dts_batch_id
+    description: 批次 ID
+    data_type: text
+  - name: _dts_execution_id
+    description: 执行 ID
+    data_type: text
+  - name: _dts_task_id
+    description: 任务 ID
+    data_type: text
+  - name: _dts_page_no
+    description: 采集页码
+    data_type: integer
+  - name: _dts_record_no
+    description: 页内行号
+    data_type: integer
+  - name: _dts_cursor_value
+    description: 游标值
+    data_type: text
+  - name: _dts_record_hash
+    description: 原始内容哈希
+    data_type: text
+    tests:
+    - not_null
+- name: ods_api_erp_pbs
+  description: 用友 ERP PBS 档案原始表（API JSONB 落库，/nccloud/api/pim/bi/queryPBS）
+  columns:
+  - name: id
+    description: 落库自增主键
+    data_type: bigint
+    tests:
+    - not_null
+    - unique
+  - name: _dts_raw_record
+    description: 原始 JSONB 业务记录（code/name/fcode/fname）
+    data_type: jsonb
+    tests:
+    - not_null
+  - name: _dts_source_system
+    description: 来源系统标识
+    data_type: text
+  - name: _dts_source_resource
+    description: 来源 API 资源标识
+    data_type: text
+  - name: _dts_endpoint
+    description: 采集端点路径
+    data_type: text
+  - name: _dts_import_time
+    description: 采集入库时间（带时区）
+    data_type: timestamptz
+    tests:
+    - not_null
+  - name: _dts_batch_id
+    description: 批次 ID
+    data_type: text
+  - name: _dts_execution_id
+    description: 执行 ID
+    data_type: text
+  - name: _dts_task_id
+    description: 任务 ID
+    data_type: text
+  - name: _dts_page_no
+    description: 采集页码
+    data_type: integer
+  - name: _dts_record_no
+    description: 页内行号
+    data_type: integer
+  - name: _dts_cursor_value
+    description: 游标值
+    data_type: text
+  - name: _dts_record_hash
+    description: 原始内容哈希
+    data_type: text
+    tests:
+    - not_null

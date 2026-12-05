@@ -129,6 +129,7 @@ export function renderDataSourceConfig(
                     query: base?.query ?? 'select 1',
                     queryTimeoutSeconds: base?.queryTimeoutSeconds,
                     maxRows: base?.maxRows,
+                    skipCache: base?.skipCache,
                     parameterBindings: base?.parameterBindings ?? [],
                 },
             });
@@ -573,6 +574,29 @@ export function renderDataSourceConfig(
                             }}
                             placeholder="默认60"
                         />
+                    </div>
+                    <div className="property-row flex items-center mb-3">
+                        <label className="property-label w-20 text-xs text-text-secondary">跳过缓存</label>
+                        <label className="flex items-center gap-2 text-xs text-text-primary cursor-pointer">
+                            <input
+                                type="checkbox"
+                                checked={sqlConfig?.skipCache === true}
+                                onChange={(e) => {
+                                    const base = resolveSqlConfig(ds);
+                                    setDataSource({
+                                        type: 'sql',
+                                        sourceType: 'sql',
+                                        refreshInterval: dsType === 'sql' ? ds?.refreshInterval : undefined,
+                                        sqlConfig: {
+                                            ...(base ?? { query: '' }),
+                                            query: base?.query ?? '',
+                                            skipCache: e.target.checked ? true : undefined,
+                                        },
+                                    });
+                                }}
+                            />
+                            <span>实时查询（不走缓存）</span>
+                        </label>
                     </div>
                     <CardParamBindingsEditor
                         bindings={sqlBindings}

@@ -63,6 +63,8 @@ class OpmCredentialToolTest {
                 assertThat(run.rawOutput()).doesNotContain(longUtf8Secret);
                 assertThat(run.loginUrl()).contains("client_secret={{secrets.password}}");
                 assertThat(run.loginUrl()).contains("signature=" + expectedTokenSig);
+                // sha256("{}") prefix, identical to dts-ingestion req_body_sha8 for the default body.
+                assertThat(run.rawOutput()).contains("业务请求体指纹（对照 dts-ingestion 日志 req_body_sha8）\n44136fa3\n");
                 assertThat(run.defaultHeaders())
                     .containsEntry("client_id", clientId)
                     .containsEntry("signature", expectedBizSig)

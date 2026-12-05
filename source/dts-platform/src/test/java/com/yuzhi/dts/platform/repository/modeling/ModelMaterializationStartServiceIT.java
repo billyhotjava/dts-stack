@@ -28,6 +28,7 @@ import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.Sco
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.TransitionCommand;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateException;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ImplementationMode;
+import com.yuzhi.dts.platform.service.etl.DbtConfigService;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.sql.Connection;
@@ -59,9 +60,24 @@ import org.springframework.transaction.PlatformTransactionManager;
 import org.springframework.transaction.support.TransactionTemplate;
 
 @IntegrationTest
+@org.springframework.security.test.context.support.WithMockUser(username = "builder-a")
 class ModelMaterializationStartServiceIT {
 
     private static final Instant NOW = Instant.parse("2026-07-27T12:00:00Z");
+
+    // Admission and version fencing run against PostgreSQL. The caller has edit access to each seeded model.
+    @org.springframework.boot.test.mock.mockito.MockBean
+    private com.yuzhi.dts.platform.service.modeling.ModelSpecAccessService modelAccess;
+
+    @org.springframework.boot.test.mock.mockito.MockBean
+    private DbtConfigService dbtConfig;
+
+    @org.junit.jupiter.api.BeforeEach
+    void configureWarehouse() {
+        org.mockito.Mockito.when(dbtConfig.loadRuntimeConfig()).thenReturn(new DbtConfigService.DbtWorkspaceConfig(
+            true, "project", "profiles", "dts", "dev", UUID.fromString("9c89cc08-b77f-4725-9344-24aa1d7109b6"),
+            "warehouse", "public", java.util.Map.of()));
+    }
 
     private final Queue<Scope> trackedScopes = new ConcurrentLinkedQueue<>();
 
@@ -262,15 +278,14 @@ class ModelMaterializationStartServiceIT {
                 .isEqualTo(claimed.id());
             assertThat(runtime.selector())
                 .isEqualTo(scope.selector());
-            assertThat(runtime.pipelineRunId())
-                .isEqualTo(pipelineRunId);
             UUID leaseId = UUID.randomUUID();
             Instant leaseIssuedAt = Instant.now();
             profileLeases.issue(
                 new LeaseRecord(
                     leaseId,
                     scope.tenant(),
-                    pipelineRunId,
+                    claimed.id(),
+                    null,
                     "dts_rc_" +
                     scope
                         .candidateId()
@@ -489,6 +504,7 @@ class ModelMaterializationStartServiceIT {
                 .get()
                 .extracting(LeaseRecord::status)
                 .isEqualTo(LeaseStatus.RELEASED);
+            historicalDataBuild(scope);
             CandidateView built = candidateCommands
                 .transition(
                     scope.tenant(),
@@ -638,6 +654,7 @@ class ModelMaterializationStartServiceIT {
                     "lock materialization snapshot"
                 )
                 .candidate();
+            historicalDataBuild(scope);
             CandidateView built = candidateCommands
                 .transition(
                     scope.tenant(),
@@ -674,13 +691,8 @@ class ModelMaterializationStartServiceIT {
                 )
             );
 
-            assertThat(result.candidate().status())
-                .isEqualTo(DeliveryStatus.STALE);
-            assertThat(result.driftReasons())
-                .extracting(DriftReasonView::code)
-                .containsExactly(
-                    "MODEL_MATERIALIZATION_RETRY_SNAPSHOT_STALE"
-                );
+            assertThat(result.candidate().status()).isEqualTo(DeliveryStatus.QUALITY_RUNNING);
+            assertThat(result.driftReasons()).isEmpty();
             status.setRollbackOnly();
         });
     }
@@ -763,7 +775,7 @@ class ModelMaterializationStartServiceIT {
                 .isTrue();
 
             CandidateView replacement = candidateCommands
-                .createSingleModelIntent(
+                .createStructureBuild(
                     scope.tenant(),
                     "builder-a",
                     new CreateCandidateCommand(
@@ -890,7 +902,7 @@ class ModelMaterializationStartServiceIT {
     }
 
     @Test
-    void retryRequiresReconciledFailureAndCreatesAttemptTwo() {
+    void failedStructureCandidateRemainsTerminalWhenRebuilt() {
         Scope scope = scope("retry-attempt-two");
         TransactionTemplate transaction = new TransactionTemplate(transactionManager);
         Instant attemptAt = Instant.now().plusSeconds(60);
@@ -934,90 +946,29 @@ class ModelMaterializationStartServiceIT {
                 return claimed.id();
             });
 
-            assertThat(firstGroupId).isNotNull();
-            assertThatThrownBy(() ->
-                starts.retry(
-                    scope.tenant(),
-                    "builder-a",
-                    scope.candidateId(),
-                    3,
-                    "retry-before-reconcile-key",
-                    "retry before unknown is reconciled"
-                )
-            )
-                .isInstanceOf(ModelReleaseCandidateException.class)
-                .satisfies(error ->
-                    assertThat(((ModelReleaseCandidateException) error).code())
-                        .isEqualTo("MODEL_MATERIALIZATION_RETRY_RECONCILIATION_REQUIRED")
-                );
-            assertThat(candidates.find(scope.tenant(), scope.candidateId()))
-                .get()
-                .extracting(CandidateView::status, CandidateView::version)
-                .containsExactly(DeliveryStatus.BUILD_FAILED, 3);
+        assertThat(firstGroupId).isNotNull();
+        assertThatThrownBy(() -> starts.retry(scope.tenant(), "builder-a", scope.candidateId(), 3, "retry-old", "retry"))
+            .isInstanceOfSatisfying(ModelReleaseCandidateException.class,
+                failure -> assertThat(failure.code()).isEqualTo("MODEL_RELEASE_CANDIDATE_INVALID_TRANSITION"));
+        assertThat(candidates.find(scope.tenant(), scope.candidateId())).get()
+            .extracting(CandidateView::status, CandidateView::version).containsExactly(DeliveryStatus.STRUCTURE_FAILED, 3);
+        assertThat(dispatches.findLatestForCandidate(scope.tenant(),scope.candidateId())).get()
+            .extracting(record -> record.status()).isEqualTo("UNKNOWN");
+        materializationRuns.markFailed(firstGroupId, "MODEL_DBT_AIRFLOW_UPSTREAM_FAILED", attemptAt.plusSeconds(1));
+        assertNewStructureBuild(scope, "FAILED");
+    }
 
-            materializationRuns.markFailed(
-                firstGroupId,
-                "MODEL_DBT_AIRFLOW_UPSTREAM_FAILED",
-                attemptAt.plusSeconds(1)
-            );
-            CandidateView retrying = starts
-                .retry(
-                    scope.tenant(),
-                    "builder-a",
-                    scope.candidateId(),
-                    3,
-                    "retry-after-reconcile-key",
-                    "retry reconciled failure"
-                )
-                .candidate();
-
-            assertThat(retrying)
-                .extracting(CandidateView::status, CandidateView::version)
-                .containsExactly(DeliveryStatus.BUILDING, 4);
-            assertThat(
-                jdbcTemplate.queryForList(
-                    """
-                    select attempt, status
-                      from modeling_pipeline_run
-                     where tenant_id = ? and release_candidate_id = ?
-                     order by attempt
-                    """,
-                    scope.tenant(),
-                    scope.candidateId()
-                )
-            )
-                .extracting(row -> row.get("attempt"), row -> row.get("status"))
-                .containsExactly(
-                    org.assertj.core.groups.Tuple.tuple(1, "FAILED"),
-                    org.assertj.core.groups.Tuple.tuple(2, "QUEUED")
-                );
-            assertThat(
-                jdbcTemplate.queryForList(
-                    """
-                    select attempt, status, airflow_run_id
-                      from modeling_materialization_dispatch
-                     where tenant_id = ? and candidate_id = ?
-                     order by attempt
-                    """,
-                    scope.tenant(),
-                    scope.candidateId()
-                )
-            )
-                .satisfies(rows -> {
-                    assertThat(rows).hasSize(2);
-                    assertThat(rows.get(0))
-                        .containsEntry("attempt", 1)
-                        .containsEntry("status", "FAILED");
-                    assertThat(rows.get(1))
-                        .containsEntry("attempt", 2)
-                        .containsEntry("status", "PENDING")
-                        .containsEntry(
-                            "airflow_run_id",
-                            "dts_rc_" +
-                            scope.candidateId().toString().replace("-", "") +
-                            "_a2"
-                        );
-                });
+    private void assertNewStructureBuild(Scope scope, String previousDispatchStatus) {
+        var fresh = candidateCommands.createStructureBuild(scope.tenant(), "builder-a", new CreateCandidateCommand(
+            scope.planId(), "PROD", List.of(new ScopeEntryCommand(scope.modelId(), 0, "current revision")),
+            "rebuild-" + scope.candidateId(), "重新核验结构")).candidate();
+        var started = starts.start(scope.tenant(), "builder-a", fresh.id(), fresh.version(), "start-" + fresh.id(), "rebuild").candidate();
+        assertThat(started.status()).isEqualTo(DeliveryStatus.BUILDING);
+        assertThat(started.id()).isNotEqualTo(scope.candidateId());
+        assertThat(dispatches.findLatestForCandidate(scope.tenant(), started.id())).get()
+            .extracting(record -> record.attempt(), record -> record.status()).containsExactly(1,"PENDING");
+        assertThat(dispatches.findLatestForCandidate(scope.tenant(), scope.candidateId())).get()
+            .extracting(record -> record.attempt(), record -> record.status()).containsExactly(1,previousDispatchStatus);
     }
 
     @Test
@@ -1075,27 +1026,15 @@ class ModelMaterializationStartServiceIT {
             )
         ).containsExactly("BLOCKED");
 
-        CandidateView retrying = starts
-            .retry(scope.tenant(), "builder-a", scope.candidateId(), 3, "abandon-retry-key", "retry abandoned build")
-            .candidate();
-
-        assertThat(retrying)
-            .extracting(CandidateView::status, CandidateView::version)
-            .containsExactly(DeliveryStatus.BUILDING, 4);
-        assertThat(dispatches.findLatestForCandidate(scope.tenant(), scope.candidateId()))
-            .get()
-            .extracting(record -> record.attempt(), record -> record.status())
-            .containsExactly(2, "PENDING");
+        assertNewStructureBuild(scope, "BLOCKED");
     }
 
     @Test
     void retrySnapshotDriftTransitionsCandidateStaleWithoutAttemptTwo()
         throws Exception {
         Scope model = scope("retry-model-drift");
-        assertRetryDriftTransitionsStale(
-            model,
-            "model",
-            "MODEL_RELEASE_CANDIDATE_STALE",
+        assertHistoricalRetryRequiresPlan(
+            model, "model",
             () -> {
                 String currentChecksum = "6".repeat(64);
                 jdbcTemplate.update(
@@ -1132,10 +1071,8 @@ class ModelMaterializationStartServiceIT {
         );
 
         Scope implementation = scope("retry-implementation-drift");
-        assertRetryDriftTransitionsStale(
-            implementation,
-            "implementation",
-            "MODEL_MATERIALIZATION_RETRY_SNAPSHOT_STALE",
+        assertHistoricalRetryRequiresPlan(
+            implementation, "implementation",
             () ->
                 assertThat(
                     jdbcTemplate.update(
@@ -1256,24 +1193,15 @@ class ModelMaterializationStartServiceIT {
                     .asString()
                     .matches("^[0-9a-f]{64}$");
             });
-        CandidateView replacementBuilding = starts
-            .start(
-                artifact.tenant(),
-                "builder-a",
-                replacement.candidate().id(),
-                1,
-                "artifact-replacement-start-key",
-                "build replacement snapshot"
-            )
-            .candidate();
-        assertThat(replacementBuilding.status())
-            .isEqualTo(DeliveryStatus.BUILDING);
+        assertThatThrownBy(() -> starts.start(
+            artifact.tenant(), "builder-a", replacement.candidate().id(), replacement.candidate().version(),
+            "artifact-replacement-start-key", "build replacement snapshot"
+        )).isInstanceOfSatisfying(ModelReleaseCandidateException.class,
+            failure -> assertThat(failure.code()).isEqualTo("MODEL_RUN_PLAN_REQUIRED"));
 
         Scope dependency = scope("retry-dependency-drift");
-        assertRetryDriftTransitionsStale(
-            dependency,
-            "dependency",
-            "MODEL_MATERIALIZATION_RETRY_SNAPSHOT_STALE",
+        assertHistoricalRetryRequiresPlan(
+            dependency, "dependency",
             () ->
                 assertThat(
                     jdbcTemplate.update(
@@ -1294,10 +1222,8 @@ class ModelMaterializationStartServiceIT {
         );
 
         Scope target = scope("retry-target-drift");
-        assertRetryDriftTransitionsStale(
-            target,
-            "target",
-            "MODEL_MATERIALIZATION_RETRY_SNAPSHOT_STALE",
+        assertHistoricalRetryRequiresPlan(
+            target, "target",
             () ->
                 assertThat(
                     jdbcTemplate.update(
@@ -1325,32 +1251,17 @@ class ModelMaterializationStartServiceIT {
             concurrent,
             "replacement-concurrency",
             "MODEL_MATERIALIZATION_RETRY_SNAPSHOT_STALE",
-            () ->
-                assertThat(
-                    jdbcTemplate.update(
-                        """
-                        update modeling_model_implementation
-                           set dbt_unique_id = ?,
-                               last_modified_date = current_timestamp
-                         where tenant_id = ? and id = ? and status = 'ACTIVE'
-                        """,
-                        "model.dts." + concurrent.selector() + "_changed",
-                        concurrent.tenant(),
-                        concurrent.implementationId()
-                    )
-                )
-                    .isEqualTo(1)
+            () -> assertThat(jdbcTemplate.update(
+                "delete from modeling_dbt_artifact where model_spec_id = ? and artifact_type = 'SQL'",
+                concurrent.modelId()
+            )).isEqualTo(1)
         );
         assertConcurrentReplacementHasOneClaimOwner(
             concurrent,
             concurrentStale
         );
-        assertConcurrentRetryReplaysExactlyOnce(
-            scope("concurrent-retry-same-key")
-        );
-        assertConcurrentRetryWithDifferentKeysKeepsOneAttemptTwo(
-            scope("concurrent-retry-different-keys")
-        );
+        assertConcurrentTerminalRetriesRejected(scope("concurrent-retry-same-key"), true);
+        assertConcurrentTerminalRetriesRejected(scope("concurrent-retry-different-keys"), false);
         assertConcurrentStartReplaysExactlyOnce(
             scope("concurrent-start-same-key")
         );
@@ -1395,7 +1306,7 @@ class ModelMaterializationStartServiceIT {
                 assertThat(
                     ((ModelReleaseCandidateException) failure).code()
                 )
-                    .isEqualTo("MODEL_RELEASE_CANDIDATE_WRITE_CONFLICT")
+                    .isEqualTo("MODEL_RELEASE_CANDIDATE_ACTIVE_EXISTS")
             );
 
         CommandResult winner = outcomes
@@ -1461,75 +1372,27 @@ class ModelMaterializationStartServiceIT {
             .isEqualTo(1);
     }
 
-    private void assertConcurrentRetryReplaysExactlyOnce(Scope scope)
-        throws Exception {
-        prepareFailedAttemptForRetry(scope, "same-key");
-        List<Object> outcomes = executeConcurrently(key ->
-            starts.retry(
-                scope.tenant(),
-                "builder-a",
-                scope.candidateId(),
-                3,
-                "concurrent-retry-same-key",
-                "retry exactly once"
-            )
-        );
-
-        assertThat(outcomes)
-            .allSatisfy(outcome ->
-                assertThat(outcome).isInstanceOf(CommandResult.class)
-            );
-        assertThat(outcomes)
-            .map(CommandResult.class::cast)
-            .extracting(CommandResult::replayed)
-            .containsExactlyInAnyOrder(false, true);
-        assertSingleAttemptTwo(scope, "concurrent-retry-same-key");
+    private void assertConcurrentTerminalRetriesRejected(Scope scope, boolean sameKey) throws Exception {
+        String key = scope.candidateId().toString();
+        prepareFailedAttemptForRetry(scope, key);
+        List<Object> outcomes = executeConcurrently(suffix -> starts.retry(
+            scope.tenant(), "builder-a", scope.candidateId(), 3,
+            sameKey ? key : key + suffix, "retry failed structure build"
+        ));
+        assertThat(outcomes).allSatisfy(outcome -> assertThat(outcome)
+            .isInstanceOfSatisfying(ModelReleaseCandidateException.class,
+                failure -> assertThat(failure.code()).isEqualTo("MODEL_RELEASE_CANDIDATE_INVALID_TRANSITION")));
+        assertThat(candidates.find(scope.tenant(), scope.candidateId())).get()
+            .extracting(CandidateView::status, CandidateView::version).containsExactly(DeliveryStatus.STRUCTURE_FAILED, 3);
+        assertThat(dispatches.findLatestForCandidate(scope.tenant(), scope.candidateId())).get()
+            .extracting(record -> record.attempt(), record -> record.status()).containsExactly(1, "FAILED");
+        assertThat(jdbcTemplate.queryForList(
+            "select status from modeling_pipeline_run where tenant_id = ? and release_candidate_id = ?",
+            String.class, scope.tenant(), scope.candidateId()
+        )).containsExactly("FAILED");
     }
 
-    private void assertConcurrentRetryWithDifferentKeysKeepsOneAttemptTwo(
-        Scope scope
-    ) throws Exception {
-        prepareFailedAttemptForRetry(scope, "different-keys");
-        List<Object> outcomes = executeConcurrently(key ->
-            starts.retry(
-                scope.tenant(),
-                "builder-" + key,
-                scope.candidateId(),
-                3,
-                "concurrent-retry-" + key,
-                "retry with a competing key"
-            )
-        );
-
-        assertThat(outcomes)
-            .filteredOn(CommandResult.class::isInstance)
-            .singleElement();
-        assertThat(outcomes)
-            .filteredOn(ModelReleaseCandidateException.class::isInstance)
-            .singleElement()
-            .satisfies(failure ->
-                assertThat(
-                    ((ModelReleaseCandidateException) failure).code()
-                )
-                    .isEqualTo(
-                        "MODEL_RELEASE_CANDIDATE_VERSION_CONFLICT"
-                    )
-            );
-        assertSingleAttemptTwo(scope, null);
-    }
-
-    private void prepareFailedAttemptForRetry(
-        Scope scope,
-        String key
-    ) {
-        jdbcTemplate.update(
-            """
-            update modeling_materialization_dispatch
-               set status = 'FAILED',
-                   last_error_code = 'TEST_RETIRED_PENDING_DISPATCH'
-             where status = 'PENDING'
-            """
-        );
+    private void prepareFailedAttemptForRetry(Scope scope, String key) {
         new TransactionTemplate(transactionManager).executeWithoutResult(
             status -> {
                 seed(scope, true);
@@ -1582,70 +1445,9 @@ class ModelMaterializationStartServiceIT {
                         CandidateView::status,
                         CandidateView::version
                     )
-                    .containsExactly(DeliveryStatus.BUILD_FAILED, 3);
+                    .containsExactly(DeliveryStatus.STRUCTURE_FAILED, 3);
             }
         );
-    }
-
-    private void assertSingleAttemptTwo(
-        Scope scope,
-        String idempotencyKey
-    ) {
-        assertThat(candidates.find(scope.tenant(), scope.candidateId()))
-            .get()
-            .extracting(CandidateView::status, CandidateView::version)
-            .containsExactly(DeliveryStatus.BUILDING, 4);
-        assertThat(
-            jdbcTemplate.queryForList(
-                """
-                select attempt, status
-                  from modeling_pipeline_run
-                 where tenant_id = ? and release_candidate_id = ?
-                 order by attempt
-                """,
-                scope.tenant(),
-                scope.candidateId()
-            )
-        )
-            .extracting(row -> row.get("attempt"), row -> row.get("status"))
-            .containsExactly(
-                org.assertj.core.groups.Tuple.tuple(1, "FAILED"),
-                org.assertj.core.groups.Tuple.tuple(2, "QUEUED")
-            );
-        assertThat(
-            jdbcTemplate.queryForList(
-                """
-                select attempt, status
-                  from modeling_materialization_dispatch
-                 where tenant_id = ? and candidate_id = ?
-                 order by attempt
-                """,
-                scope.tenant(),
-                scope.candidateId()
-            )
-        )
-            .extracting(row -> row.get("attempt"), row -> row.get("status"))
-            .containsExactly(
-                org.assertj.core.groups.Tuple.tuple(1, "FAILED"),
-                org.assertj.core.groups.Tuple.tuple(2, "PENDING")
-            );
-        if (idempotencyKey != null) {
-            assertThat(
-                jdbcTemplate.queryForObject(
-                    """
-                    select count(*)
-                      from modeling_model_release_candidate_command
-                     where tenant_id = ? and candidate_id = ?
-                       and idempotency_key = ?
-                    """,
-                    Integer.class,
-                    scope.tenant(),
-                    scope.candidateId(),
-                    idempotencyKey
-                )
-            )
-                .isEqualTo(1);
-        }
     }
 
     private void assertConcurrentStartReplaysExactlyOnce(Scope scope)
@@ -1822,12 +1624,7 @@ class ModelMaterializationStartServiceIT {
         }
     }
 
-    private CommandResult assertRetryDriftTransitionsStale(
-        Scope scope,
-        String key,
-        String expectedDriftCode,
-        Runnable mutateCurrentSnapshot
-    ) {
+    private void prepareHistoricalFailedAttempt(Scope scope, String key) {
         TransactionTemplate transaction = new TransactionTemplate(
             transactionManager
         );
@@ -1850,6 +1647,7 @@ class ModelMaterializationStartServiceIT {
                 "MODEL_DBT_AIRFLOW_UPSTREAM_FAILED",
                 attemptAt.plusSeconds(1)
             );
+            historicalDataBuild(scope);
             CandidateView failed = candidateCommands
                 .transition(
                     scope.tenant(),
@@ -1870,8 +1668,29 @@ class ModelMaterializationStartServiceIT {
         });
 
         assertThat(firstGroupId).isNotNull();
-        mutateCurrentSnapshot.run();
+    }
 
+    private void assertHistoricalRetryRequiresPlan(Scope scope, String key, Runnable changeHead) {
+        prepareHistoricalFailedAttempt(scope, key);
+        changeHead.run();
+        assertThatThrownBy(() -> starts.retry(scope.tenant(), "builder-a", scope.candidateId(), 3,
+            key + "-retry-drift-key", "retry historical batch after head change"))
+            .isInstanceOfSatisfying(ModelReleaseCandidateException.class,
+                failure -> assertThat(failure.code()).isEqualTo("MODEL_RUN_PLAN_REQUIRED"));
+        assertThat(candidates.find(scope.tenant(), scope.candidateId())).get()
+            .extracting(CandidateView::status, CandidateView::version).containsExactly(DeliveryStatus.BUILD_FAILED, 3);
+        assertThat(dispatches.findLatestForCandidate(scope.tenant(), scope.candidateId())).get()
+            .extracting(record -> record.attempt(), record -> record.status()).containsExactly(1, "FAILED");
+    }
+
+    private CommandResult assertRetryDriftTransitionsStale(
+        Scope scope,
+        String key,
+        String expectedDriftCode,
+        Runnable mutateCurrentSnapshot
+    ) {
+        prepareHistoricalFailedAttempt(scope, key);
+        mutateCurrentSnapshot.run();
         CommandResult stale = starts.retry(
             scope.tenant(),
             "builder-a",
@@ -2029,6 +1848,7 @@ class ModelMaterializationStartServiceIT {
                     evidenceAt.plusSeconds(3)
                 );
 
+                historicalDataBuild(scope);
                 CandidateView failed = candidateCommands
                     .transition(
                         scope.tenant(),
@@ -2118,11 +1938,9 @@ class ModelMaterializationStartServiceIT {
                 )
                     .isTrue();
 
-                var replacement = candidateCommands.createReplacement(
+                var replacement = candidateCommands.createStructureBuild(
                     scope.tenant(),
                     "builder-a",
-                    scope.candidateId(),
-                    4,
                     new CreateCandidateCommand(
                         scope.planId(),
                         "PROD",
@@ -2176,6 +1994,11 @@ class ModelMaterializationStartServiceIT {
         }
     }
 
+    private void historicalDataBuild(Scope scope) {
+        jdbcTemplate.update("update modeling_model_release_candidate set origin='BATCH_WORKBENCH' where tenant_id=? and id=? and status='BUILDING'",
+            scope.tenant(), scope.candidateId());
+    }
+
     private void seed(Scope scope, boolean withArtifact) {
         jdbcTemplate.update(
             """
@@ -2224,7 +2047,7 @@ class ModelMaterializationStartServiceIT {
                 id, model_spec_id, revision, status, content_checksum, created_date,
                 last_modified_date, tenant_id, contract_version, snapshot_json, created_by
             ) values (?, ?, 1, 'DRAFT', ?, current_timestamp, current_timestamp, ?, 2,
-                      cast('{}' as jsonb), 'builder-a')
+                      cast('{"implementationMode":"DESIGNER_GENERATED"}' as jsonb), 'builder-a')
             """,
             UUID.randomUUID(),
             scope.modelId(),
@@ -2239,14 +2062,14 @@ class ModelMaterializationStartServiceIT {
                     ownership, project_key, dbt_unique_id, status, idempotency_key, created_by,
                     created_date, last_modified_date, implementation_revision,
                     current_implementation_checksum, input_mode, inputs_json,
-                    field_mappings_json, settings_json, materialization
+                    field_mappings_json, settings_json, materialization, writer_source, writer_database, writer_schema
                 ) values (
                     ?, ?, ?, ?, 1, ?, 'DESIGNER_GENERATED', 'dts', ?, 'ACTIVE', ?,
                     'builder-a', current_timestamp, current_timestamp, 1, ?, 'GENERATED',
                     cast('[{"generatorType":"RELEASE_IT","config":{}}]' as jsonb),
                     cast('[]' as jsonb),
                     cast(? as jsonb),
-                    'table'
+                    'table', '9c89cc08-b77f-4725-9344-24aa1d7109b6', current_database(), 'public'
                 )
                 returning tenant_id, id, implementation_revision,
                           current_implementation_checksum, input_mode, inputs_json,
@@ -2342,13 +2165,14 @@ class ModelMaterializationStartServiceIT {
                     scope.modelId(),
                     1,
                     scope.modelChecksum(),
-                    null,
+                    scope.implementationId(),
                     ImplementationMode.DESIGNER_GENERATED,
                     DeliveryStatus.DRAFT,
                     0,
                     "primary"
                 )
-            )
+            ), com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.CandidateOrigin.STRUCTURE_BUILD,
+            null, null, null, null
         );
         assertThat(candidates.insert(candidate)).isEqualTo(1);
     }

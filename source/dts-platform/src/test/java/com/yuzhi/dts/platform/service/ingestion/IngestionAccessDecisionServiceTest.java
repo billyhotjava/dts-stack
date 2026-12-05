@@ -475,6 +475,44 @@ class IngestionAccessDecisionServiceTest {
     }
 
     @Test
+    void apiConnectionDiagnosisReusesConnectionTestChecksAndDefaultsToFreshLogin() {
+        UUID sourceId = UUID.randomUUID();
+        when(dataSourceRepository.findById(sourceId)).thenReturn(Optional.of(dataSource(sourceId, "API", "dept-a", "INTERNAL")));
+        when(classificationUtils.getCurrentUserExplicitMaxLevel()).thenReturn(Optional.of("SECRET"));
+        Map<String, Object> resource = Map.of("path", "/nccloud/api/pim/bi/queryPBS", "method", "POST", "bodyTemplate", "{}");
+
+        assertThat(service.normalizeApiConnectionDiagnose(Map.of("dataSourceId", sourceId.toString(), "resource", resource)))
+            .containsEntry("freshLogin", true)
+            .containsEntry("dataSourceId", sourceId.toString());
+        assertThat(service.normalizeApiConnectionDiagnose(Map.of("dataSourceId", sourceId.toString(), "resource", resource, "freshLogin", false)))
+            .containsEntry("freshLogin", false);
+        assertBadRequest(() -> service.normalizeApiConnectionDiagnose(Map.of("dataSourceId", sourceId.toString(), "freshLogin", "yes")));
+        assertBadRequest(() -> service.normalizeApiConnectionDiagnose(Map.of("dataSourceId", sourceId.toString(), "baseUrl", "http://169.254.169.254")));
+        // Reject UTF-8 byte length overflow even when Java char count <= 65536
+        assertBadRequest(() -> service.normalizeApiConnectionDiagnose(Map.of(
+            "dataSourceId", sourceId.toString(),
+            "resource", Map.of("path", "/nccloud/api/pim/bi/queryPBS", "method", "POST", "bodyTemplate", "中".repeat(25_000))
+        )));
+        // Reject invalid opmBodySignature and non-map landing/pagination early on platform side
+        assertBadRequest(() -> service.normalizeApiConnectionDiagnose(Map.of(
+            "dataSourceId", sourceId.toString(),
+            "resource", Map.of("path", "/nccloud/api/pim/bi/queryPBS", "method", "POST", "bodyTemplate", "{}", "opmBodySignature", "not-hex")
+        )));
+        assertBadRequest(() -> service.normalizeApiConnectionDiagnose(Map.of(
+            "dataSourceId", sourceId.toString(),
+            "resource", Map.of("path", "/nccloud/api/pim/bi/queryPBS", "method", "POST", "bodyTemplate", "{}", "landing", "replace_snapshot")
+        )));
+        // Explicit null optional fields must not trigger Map.copyOf NPE
+        Map<String, Object> nullableResource = new java.util.LinkedHashMap<>();
+        nullableResource.put("path", "/nccloud/api/pim/bi/queryPBS");
+        nullableResource.put("method", "GET");
+        nullableResource.put("bodyTemplate", null);
+        nullableResource.put("responsePolicy", null);
+        assertThat(service.normalizeApiConnectionDiagnose(Map.of("dataSourceId", sourceId.toString(), "resource", nullableResource)))
+            .containsEntry("dataSourceId", sourceId.toString());
+    }
+
+    @Test
     void dataSourceScopedRollbackAuditRequiresExplicitClearanceEvenWhenTaskScopeIsAlsoPresent() {
         UUID dataSourceId = UUID.randomUUID();
         when(dataSourceRepository.findById(dataSourceId))
@@ -745,6 +783,33 @@ class IngestionAccessDecisionServiceTest {
 
         // Cross-department orphan task remains denied even for delete
         assertForbidden(() -> service.requireTaskDeleteAccess(4L));
+    }
+
+    @Test
+    void normalizeApiTaskDiagnoseValidatesWhitelistAndOverrides() {
+        assertThat(service.normalizeApiTaskDiagnose(null)).containsEntry("freshLogin", true).hasSize(1);
+        assertThat(service.normalizeApiTaskDiagnose(Map.of())).containsEntry("freshLogin", true).hasSize(1);
+
+        String sig = "a".repeat(64);
+        Map<String, Object> normalized = service.normalizeApiTaskDiagnose(Map.of(
+            "freshLogin", false,
+            "bodyTemplateOverride", "{\"year\":2026}",
+            "opmBodySignatureOverride", "  " + sig + "  "
+        ));
+        assertThat(normalized)
+            .containsEntry("freshLogin", false)
+            .containsEntry("bodyTemplateOverride", "{\"year\":2026}")
+            .containsEntry("opmBodySignatureOverride", sig);
+
+        Map<String, Object> blankSig = service.normalizeApiTaskDiagnose(Map.of("opmBodySignatureOverride", "   "));
+        assertThat(blankSig).containsEntry("freshLogin", true).doesNotContainKey("opmBodySignatureOverride");
+
+        assertBadRequest(() -> service.normalizeApiTaskDiagnose(Map.of("path", "/evil")));
+        assertBadRequest(() -> service.normalizeApiTaskDiagnose(Map.of("baseUrl", "http://169.254.169.254")));
+        assertBadRequest(() -> service.normalizeApiTaskDiagnose(Map.of("freshLogin", "true")));
+        assertBadRequest(() -> service.normalizeApiTaskDiagnose(Map.of("bodyTemplateOverride", "{\"a\":\"{{secrets.x}}\"}")));
+        assertBadRequest(() -> service.normalizeApiTaskDiagnose(Map.of("bodyTemplateOverride", "中".repeat(25_000))));
+        assertBadRequest(() -> service.normalizeApiTaskDiagnose(Map.of("opmBodySignatureOverride", "not-hex")));
     }
 
     private Map<String, Object> databaseTask(long id, UUID sourceId, UUID targetId) {

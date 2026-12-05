@@ -1,0 +1,41 @@
+{
+  "success": true,
+  "data": {
+    "total": 137,
+    "datas": [
+      {
+        "fname": "0010203",
+        "code": "001020304",
+        "name": "001020304",
+        "fcode": "0010203"
+      },
+      {
+        "fname": "AA",
+        "code": "AA-01",
+        "name": "AA-01",
+        "fcode": "AA"
+      },
+      {
+        "fname": "001",
+        "code": "00102",
+        "name": "00102",
+        "fcode": "001"
+      },
+      {
+        "fname": "001",
+        "code": "00101",
+        "name": "00101",
+        "fcode": "001"
+      },
+      {
+        "fname": "00101",
+        "code": "0010101",
+        "name": "0010101",
+        "fcode": "00101"
+      }
+    ]
+  },
+  "code": "1000000000",
+  "message": null,
+  "errorStack": null
+}

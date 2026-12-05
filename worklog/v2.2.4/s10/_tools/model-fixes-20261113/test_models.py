@@ -241,13 +241,38 @@ class AmountAndStateTest(unittest.TestCase):
                 self.assertEqual(result[code], expected)
                 self.assertEqual(registry[code]["dbtField"], "biz_ads_progress_derived_v2." + code)
 
-    def test_contract_balances_classify_confirmed_account_prefixes_only(self):
+    def test_contract_balances_classify_by_subject_first_digit(self):
         rows = [dict(subject_code=code, dept_name="D", contract_name="C"+code, balance="100")
-                for code in ["112301", "220201", "112201", "220301"]]
+                for code in ["112301", "1214.01", "220201", "2302.01", "5001.01"]]
         result = Project("finance", {"ods_finance_contract_balance":
             batch(rows, "one", "2026-11-13")}).run("biz_dwd_contract_balance")
-        self.assertEqual({r["subject_code"]: r["balance_type_code"] for r in result},
-                         {"112301": "PREPAID", "220201": "PAYABLE", "112201": "OTHER", "220301": "OTHER"})
+        self.assertEqual({r["subject_code"]: (r["balance_type_code"], r["balance_type_label"]) for r in result},
+                         {"112301": ("PREPAID", "预付"),
+                          "1214.01": ("PREPAID", "预付"),
+                          "220201": ("PAYABLE", "应付"),
+                          "2302.01": ("PAYABLE", "应付"),
+                          "5001.01": ("OTHER", "其他")})
+
+    def test_personal_balances_classify_by_subject_first_digit(self):
+        rows = [
+            dict(subject_code="1122.01", subject_name="其他应收-备用金", employee_dept="D", employee_name="A", balance="12500"),
+            dict(subject_code="1218.01", subject_name="其他应收款-借款", employee_dept="D", employee_name="B", balance="25000"),
+            dict(subject_code="2211.01", subject_name="应付职工薪酬-工资", employee_dept="D", employee_name="C", balance="-12800"),
+            dict(subject_code="2201.01", subject_name="应付职工薪酬-多付", employee_dept="D", employee_name="E", balance="1500"),
+            dict(subject_code="5001.01", subject_name="研发支出-其他", employee_dept="D", employee_name="F", balance="500"),
+        ]
+        result = Project("finance", {"ods_finance_aux_balance_personal":
+            batch(rows, "one", "2026-11-13")}).run("biz_dwd_aux_balance_personal")
+        self.assertEqual(
+            {r["subject_code"]: (r["subject_code_prefix"], r["subject_category_code"], r["attention_code"]) for r in result},
+            {
+                "1122.01": ("1", "RECEIVABLE_LOAN", "OUTSTANDING"),
+                "1218.01": ("1", "RECEIVABLE_LOAN", "LARGE_LOAN"),
+                "2211.01": ("2", "PAYROLL_PAYABLE", "CREDIT"),
+                "2201.01": ("2", "PAYROLL_PAYABLE", "DEBIT_REVIEW"),
+                "5001.01": ("5", "OTHER", "DEBIT_REVIEW"),
+            },
+        )
 
     def test_research_fund_screen_keeps_model_wanyuan_unit(self):
         screen = ROOT.parent / "05-applications/finance/current/s10-fin-research-fund.json"

@@ -13,6 +13,7 @@ import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService;
 import com.yuzhi.dts.platform.service.modeling.ModelCheckService.CheckCommand;
 import com.yuzhi.dts.platform.service.modeling.ModelCheckService.Issue;
 import com.yuzhi.dts.platform.service.modeling.ModelCheckService.IssueCategory;
@@ -259,6 +260,54 @@ class ModelCheckServiceTest {
             assertThat(modelCheck.issues()).extracting(Issue::code)
                 .containsExactly("DOWNSTREAM_COLUMN_REFERENCED", "INGESTION_MAPPING_COLUMN_DROPPED");
         });
+    }
+
+    @Test
+    void stopsBuildWhenWorkspacePlatformMacrosAreStale() {
+        resolve(node(DWD, "dwd_patent", ModelStatus.DRAFT));
+        plan();
+        when(structures.inspectTargets(eq(TENANT), eq("dev"), anyList(), anyMap(), anyList())).thenReturn(List.of(
+            new TargetView(DWD, "dwd_patent", "dwd_patent", TargetAction.CREATE)
+        ));
+        DbtScopedProjectService scopedProjects = mock(DbtScopedProjectService.class);
+        when(scopedProjects.workspacePlatformMacroProblems()).thenReturn(List.of(
+            "缺少平台宏目录 macros/dts_platform",
+            "旧位置的平台宏仍存在 macros/dts_data_run.sql"
+        ));
+        service.useScopedProjects(scopedProjects);
+
+        var result = service.check(TENANT, ACTOR, PLAN, new CheckCommand("dev", List.of(DWD), null));
+
+        assertThat(result.canBuild()).isFalse();
+        assertThat(result.general()).singleElement().satisfies(issue -> {
+            assertThat(issue.category()).isEqualTo(IssueCategory.TARGET);
+            assertThat(issue.code()).isEqualTo("MATERIALIZATION_PLATFORM_MACROS_STALE");
+            assertThat(issue.blocking()).isTrue();
+            assertThat(issue.message()).contains("macros/dts_platform", "macros/dts_data_run.sql");
+        });
+    }
+
+    @Test
+    void stopsBuildWhenDbtWorkspaceIsMissingAndAllowsReadyWorkspace() {
+        resolve(node(DWD, "dwd_patent", ModelStatus.DRAFT));
+        plan();
+        when(structures.inspectTargets(eq(TENANT), eq("dev"), anyList(), anyMap(), anyList())).thenReturn(List.of(
+            new TargetView(DWD, "dwd_patent", "dwd_patent", TargetAction.CREATE)
+        ));
+        DbtScopedProjectService scopedProjects = mock(DbtScopedProjectService.class);
+        when(scopedProjects.workspacePlatformMacroProblems())
+            .thenThrow(new DbtScopedProjectService.ScopedProjectException("MATERIALIZATION_WORKSPACE_MISSING", "dbt 工作目录不存在"))
+            .thenReturn(List.of());
+        service.useScopedProjects(scopedProjects);
+
+        var missing = service.check(TENANT, ACTOR, PLAN, new CheckCommand("dev", List.of(DWD), null));
+        assertThat(missing.canBuild()).isFalse();
+        assertThat(missing.general()).extracting(Issue::code, Issue::blocking)
+            .containsExactly(tuple("MATERIALIZATION_WORKSPACE_MISSING", true));
+
+        var ready = service.check(TENANT, ACTOR, PLAN, new CheckCommand("dev", List.of(DWD), null));
+        assertThat(ready.canBuild()).isTrue();
+        assertThat(ready.general()).isEmpty();
     }
 
     private static List<Issue> issues(ModelCheckService.CheckResult result, UUID id) {

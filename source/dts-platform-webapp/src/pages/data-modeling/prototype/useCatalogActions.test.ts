@@ -85,9 +85,9 @@ describe("removing a model with delivery history", () => {
 			expect(previewModelDeletion).toHaveBeenCalledWith([model.id]);
 			expect(deleteModelSpec).toHaveBeenCalledWith(pins);
 			expect(confirm).toHaveBeenCalledOnce();
-			expect(confirm.mock.calls[0][0]).toContain("2 个加工任务和 7 条加工运行记录");
-			expect(confirm.mock.calls[0][0]).toContain("数仓物理表和数据保留");
-			expect(confirm.mock.calls[0][0]).toContain("接入任务会在结束后清理");
+			expect(confirm.mock.calls[0][0]).toContain("保留 7 条加工运行记录");
+			expect(confirm.mock.calls[0][0]).toContain("数仓物理表及数据");
+			expect(confirm.mock.calls[0][0]).toContain("共享任务继续加工其余模型");
 			expect(options.show).toHaveBeenCalledWith("模型已删除：失败模型");
 		},
 	);
@@ -141,10 +141,10 @@ describe("removing a model with delivery history", () => {
 			expect(previewModelDeletion).toHaveBeenCalledWith([upstream.id, downstream.id]);
 			expect(confirm).toHaveBeenCalledOnce();
 			expect(confirm.mock.calls[0][0]).toContain("所选 2 个模型");
-			expect(confirm.mock.calls[0][0]).toContain("合计 3 个");
+			expect(confirm.mock.calls[0][0]).toContain("涉及 3 个加工任务");
 			expect(confirm.mock.calls[0][0]).toContain("9 条加工运行记录");
 			expect(confirm.mock.calls[0][0]).not.toContain("重复计算");
-			expect(confirm.mock.calls[0][0]).toContain("数仓物理表和数据保留");
+			expect(confirm.mock.calls[0][0]).toContain("数仓物理表及数据");
 			expect(batchDeleteModelSpecs).toHaveBeenCalledOnce();
 			expect(batchDeleteModelSpecs).toHaveBeenCalledWith([
 				{ id: upstream.id, revision: upstream.revision, checksum: upstream.checksum },

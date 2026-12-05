@@ -62,6 +62,10 @@ class ModelDeletionPostgresTest {
         jdbc.execute("alter table modeling_dbt_artifact add column plan_id uuid, add column project_key text, add column dbt_unique_id text,"
             + " add column artifact_type text, add column node_kind text, add column status text, add column revision int, add column content text");
         jdbc.execute("""
+            alter table modeling_materialization_dispatch add column runtime_consumed_at timestamptz;
+            alter table modeling_materialization_dispatch add constraint ck_modeling_materialization_dispatch_lease_pair
+                check ((profile_lease_id is null and runtime_consumed_at is null)
+                    or (profile_lease_id is not null and runtime_consumed_at is not null));
             alter table modeling_plan_execution_binding add column dependency_bundle_checksum varchar(64), add column plan_id uuid;
             alter table modeling_plan_execution_binding add column environment text default 'dev', add column execution_target_key text default 'pg';
             alter table modeling_model_release_candidate add column plan_id uuid, add column environment text, add column execution_target_key text;
@@ -72,7 +76,8 @@ class ModelDeletionPostgresTest {
             """);
         // Every released version of the deletion function, in master changelog order.
         for (String changelog : java.util.List.of("20261117_03_model_delete.xml", "20261121_01_model_delete_cleanup_product_members.xml",
-                "20261130_02_model_delete_shared_staging.xml", "20261201_01_execution_binding_views.xml", "20261201_02_pending_binding_view_scope.xml")) {
+                "20261130_02_model_delete_shared_staging.xml", "20261201_01_execution_binding_views.xml", "20261201_02_pending_binding_view_scope.xml",
+                "20261202_01_model_delete_shared_dispatch.xml")) {
             try (var connection = DriverManager.getConnection(POSTGRES.getJdbcUrl(), POSTGRES.getUsername(), POSTGRES.getPassword());
                  var migration = new Liquibase("config/liquibase/changelog/" + changelog, new ClassLoaderResourceAccessor(),
                      DatabaseFactory.getInstance().findCorrectDatabaseImplementation(new JdbcConnection(connection)))) {
@@ -254,7 +259,7 @@ class ModelDeletionPostgresTest {
         jdbc.update("insert into modeling_plan_execution_binding_entry values ('tenant',?,?,null,null,null)",binding,kept);
         jdbc.update("insert into modeling_pipeline_run values (?,'tenant',?,?,?,?,'SUCCEEDED',null)",run,model,binding,entry,dispatch);
         jdbc.update("insert into modeling_dbt_runtime_profile_lease values (?,?)",lease,run);
-        jdbc.update("insert into modeling_materialization_dispatch values (?,'tenant',?,?,'COMPLETED')",dispatch,candidate,lease);
+        jdbc.update("insert into modeling_materialization_dispatch values (?,'tenant',?,?,'COMPLETED',now())",dispatch,candidate,lease);
         jdbc.update("insert into modeling_materialization_source_pin values (?)",dispatch);
         jdbc.update("insert into modeling_operational_run_dispatch values ('tenant',?,?,'COMPLETED')",binding,lease);
         jdbc.update("insert into modeling_physical_relation_observation values ('tenant',?,?,?)",model,binding,run);
@@ -270,6 +275,31 @@ class ModelDeletionPostgresTest {
             "modeling_materialization_dispatch","modeling_model_release_candidate")) assertThat(count(table)).as(table).isZero();
         assertThat(count("modeling_deleted_plan_dag")).isEqualTo(1);
         assertThat(count("warehouse_business_data")).isEqualTo(1);
+    }
+
+    @ParameterizedTest
+    @ValueSource(booleans = { true, false })
+    void partialDeletionKeepsTheSurvivingRunAndItsSharedDispatch(boolean deleteLeaseOwner) {
+        UUID siblingRun = UUID.randomUUID(), siblingEntry = UUID.randomUUID();
+        jdbc.update("insert into modeling_model_release_candidate values (?,'tenant')", candidate);
+        jdbc.update("insert into modeling_model_release_candidate_entry values (?,'tenant',?,?,null)", entry, candidate, model);
+        jdbc.update("insert into modeling_model_release_candidate_entry values (?,'tenant',?,?,null)", siblingEntry, candidate, kept);
+        jdbc.update("insert into modeling_pipeline_run values (?,'tenant',?,null,?,?,'FAILED',null)", run, model, entry, dispatch);
+        jdbc.update("insert into modeling_pipeline_run values (?,'tenant',?,null,?,?,'DBT_SUCCEEDED',null)", siblingRun, kept, siblingEntry, dispatch);
+        jdbc.update("insert into modeling_dbt_runtime_profile_lease values (?,?)", lease, deleteLeaseOwner ? run : siblingRun);
+        jdbc.update("insert into modeling_materialization_dispatch values (?,'tenant',?,?,'FAILED',now())", dispatch, candidate, lease);
+        jdbc.update("insert into modeling_materialization_source_pin values (?)", dispatch);
+
+        delete(model);
+        assertThat(jdbc.queryForObject("select id from modeling_materialization_dispatch", UUID.class)).isEqualTo(dispatch);
+        assertThat(jdbc.queryForObject("select id from modeling_pipeline_run", UUID.class)).isEqualTo(siblingRun);
+        assertThat(count("modeling_materialization_source_pin")).isOne();
+        assertThat(count("modeling_dbt_runtime_profile_lease")).isEqualTo(deleteLeaseOwner ? 0 : 1);
+        assertThat(jdbc.queryForObject("select profile_lease_id is null and runtime_consumed_at is null from modeling_materialization_dispatch", Boolean.class))
+            .isEqualTo(deleteLeaseOwner);
+        delete(kept);
+        assertThat(count("modeling_materialization_dispatch")).isZero();
+        assertThat(count("modeling_materialization_source_pin")).isZero();
     }
 
     @Test

@@ -452,6 +452,32 @@ it("runs a binding now and repairs another only through the actions the server a
 		)?.click(),
 	);
 	expect(api.repairPlanExecutionBinding).toHaveBeenCalledWith("plan-b", "binding-b", 4);
+	expect(container.textContent).toContain("「项目规划」已提交部署修复。");
+});
+
+it("includes the department name in the repair confirmation notice for department public layer plans", async () => {
+	api.listWarehousePlans.mockResolvedValue([{ ...plan("finance", "部门公共层"), ownerDepartmentId: "1202" }]);
+	api.getModelingAuthorization.mockResolvedValue({ departments: [{ code: "1202", name: "财务部" }] });
+	api.getPlanExecutionWorkspace.mockResolvedValue({
+		planId: "finance",
+		state: "READY",
+		bindings: [
+			binding("binding-finance", ["REPAIR_DEPLOYMENT"], {
+				state: "DEGRADED",
+				primaryBlocker: { code: "DAG_MISSING", message: "DAG 未注册" } as never,
+			}),
+		],
+	});
+
+	await mount();
+	const row = Array.from(container.querySelectorAll("tbody tr")).find((item) =>
+		item.textContent?.includes("财务部 · 部门公共层"),
+	);
+	expect(row).toBeDefined();
+	await act(async () => buttonIn(row, "修复部署")?.click());
+
+	expect(api.repairPlanExecutionBinding).toHaveBeenCalledWith("finance", "binding-finance", 4);
+	expect(container.textContent).toContain("「财务部 · 部门公共层」已提交部署修复。");
 });
 
 it("keeps readable plans when one plan's execution state cannot be read", async () => {

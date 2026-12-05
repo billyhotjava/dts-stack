@@ -219,6 +219,12 @@ class F4StrictAuditRollbackPostgresIT {
     private DimensionModelApplicationService dimensionModels;
 
     @MockBean
+    private ModelDeletionService modelDeletion;
+
+    @MockBean
+    private OperationalModelDependencies operationalDependencies;
+
+    @MockBean
     private ModelExecutionTargetCatalogResolver targetResolver;
 
     @MockBean
@@ -446,7 +452,7 @@ class F4StrictAuditRollbackPostgresIT {
 
         @Bean
         ModelLifecycleRepository modelLifecycleRepository(JdbcTemplate jdbc, ObjectMapper objectMapper) {
-            return new ModelLifecycleRepository(jdbc, objectMapper);
+            return new ModelLifecycleRepository(jdbc, objectMapper, org.mockito.Mockito.mock(ModelPhysicalWriterService.class));
         }
 
         @Bean
@@ -982,7 +988,7 @@ class F4StrictAuditRollbackPostgresIT {
         doAnswer(invocation -> {
             assertThat(pipelineStatus(build.pipelineRunGroupId()))
                 .isEqualTo("FAILED");
-            assertThat(candidateStatus(scope)).isEqualTo("BUILD_FAILED");
+            assertThat(candidateStatus(scope)).isEqualTo("STRUCTURE_FAILED");
             enqueueAuditThenVerifyVisible(scope.auditEventId());
             strictAuditReached.set(true);
             throw new IllegalStateException("strict machine audit unavailable");
@@ -1415,12 +1421,12 @@ class F4StrictAuditRollbackPostgresIT {
                     status, idempotency_key, created_by, created_date,
                     last_modified_date, implementation_revision,
                     current_implementation_checksum, input_mode, inputs_json,
-                    field_mappings_json, settings_json, materialization
+                    field_mappings_json, settings_json, materialization, writer_source, writer_database, writer_schema
                 ) values (?, ?, ?, ?, 1, ?, 'DESIGNER_GENERATED', 'dts_test', ?,
                           'ACTIVE', ?, ?, current_timestamp, current_timestamp,
                           1, ?, 'GENERATED',
                           cast('[{"generatorType":"RELEASE_IT","config":{}}]' as jsonb),
-                          cast('[]' as jsonb), cast(? as jsonb), 'table')
+                          cast('[]' as jsonb), cast(? as jsonb), 'table', ?, 'warehouse', 'finance')
                 returning tenant_id, id, implementation_revision,
                           current_implementation_checksum, input_mode,
                           inputs_json, field_mappings_json, settings_json,
@@ -1454,6 +1460,7 @@ class F4StrictAuditRollbackPostgresIT {
             "{\"targetPhysicalName\":\"" +
             current.targetIdentifier() +
             "\",\"loadStrategy\":\"FULL\",\"partitionFields\":[]}",
+            current.sourceId(),
             UUID.randomUUID(),
             ACTOR
         );
@@ -1530,7 +1537,8 @@ class F4StrictAuditRollbackPostgresIT {
                 new LeaseRecord(
                     leaseId,
                     TENANT,
-                    build.runs().getFirst().id(),
+                    claimed.id(),
+                    null,
                     build.airflowRunId(),
                     "PROD",
                     build.executionTargetKey(),
@@ -1580,6 +1588,8 @@ class F4StrictAuditRollbackPostgresIT {
     private CandidateView seedPublishingCandidate(Scope current)
         throws Exception {
         QueuedBuildGroup build = seedSubmittedMaterialization(current);
+        // Publication can still consume an already-submitted pre-structure-only build.
+        jdbc.update("update modeling_model_release_candidate set origin='BATCH_WORKBENCH' where id=?",current.candidateId());
         writeArtifacts(current, build);
         configureExternalArtifactReads(current, build);
         runArtifacts.syncAndProbe(
@@ -1669,6 +1679,7 @@ class F4StrictAuditRollbackPostgresIT {
                 build.artifactBundleChecksum()
             )
         ).thenReturn(project);
+        when(scopedProjects.resolveRunArtifactDirectory(build.pipelineRunGroupId())).thenReturn(project);
         PhysicalRelationInspector inspector =
             org.mockito.Mockito.mock(PhysicalRelationInspector.class);
         when(inspectorRegistry.require("postgres")).thenReturn(inspector);
@@ -1754,11 +1765,12 @@ class F4StrictAuditRollbackPostgresIT {
         Scope current,
         int publishedVersion
     ) {
-        assertThat(modelStatus(current)).isEqualTo("PUBLISHED");
+        // A candidate publishes a pinned revision. Catalog registration and operations deployment run separately.
+        assertThat(modelStatus(current)).isEqualTo("DRAFT");
         assertThat(lifecycleReleaseCount(current)).isEqualTo(1);
-        assertThat(catalogDatasetCount(current)).isEqualTo(1);
-        assertThat(servingProjectionCount(current)).isEqualTo(1);
-        assertThat(planBindingCount(current)).isEqualTo(1);
+        assertThat(catalogDatasetCount(current)).isZero();
+        assertThat(servingProjectionCount(current)).isZero();
+        assertThat(planBindingCount(current)).isZero();
         assertThat(candidateStatus(current)).isEqualTo("PUBLISHED");
         assertThat(candidateVersion(current)).isEqualTo(publishedVersion);
         assertThat(businessOutboxCount(current)).isGreaterThanOrEqualTo(1);
@@ -1947,7 +1959,7 @@ class F4StrictAuditRollbackPostgresIT {
                     "strict audit proof"
                 )
             ),
-            CandidateOrigin.BATCH_WORKBENCH,
+            status == DeliveryStatus.PUBLISHING ? CandidateOrigin.BATCH_WORKBENCH : CandidateOrigin.STRUCTURE_BUILD,
             status == DeliveryStatus.PUBLISHING
                 ? "postgres:warehouse/prod"
                 : null,

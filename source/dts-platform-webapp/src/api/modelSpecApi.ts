@@ -1408,6 +1408,7 @@ export type ModelCheckResult = {
 			baseline: string;
 		} | null;
 		recreateTarget?: {
+			mode?: "RECREATE" | "ARCHIVE_FOR_VIEW";
 			dependentViews?: string[];
 			databaseName: string;
 			schemaName: string;
@@ -1471,7 +1472,7 @@ export type ReviewedStructureBuild = {
 	strategy?: MaterializationPlanStrategy;
 	odsSelections?: import("./odsPreparationApi").OdsSelection[];
 	reuseTargets?: {modelSpecId: string; baseline: string}[];
-	recreateTargets?: {modelSpecId: string; baseline: string; confirmEmptyRebuild: true}[];
+	recreateTargets?: ({modelSpecId: string; baseline: string} & ({confirmEmptyRebuild: true} | {confirmArchiveForView: true}))[];
 };
 
 /** Creates the selected tables without upstream data (dbt run --empty); it is not a release. */

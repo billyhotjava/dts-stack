@@ -15,6 +15,9 @@ const fixture = vi.hoisted(() => ({
 	template: vi.fn(),
 	columns: vi.fn(),
 	align: vi.fn(),
+	diagInfo: vi.fn(),
+	diagnoseTask: vi.fn(),
+	diagEvents: vi.fn(),
 	router: { push: vi.fn(), replace: vi.fn() },
 }));
 
@@ -24,6 +27,9 @@ vi.mock("@/api/ingestion", () => ({
 		getLatestExecution: fixture.latest,
 		getTaskRevisions: fixture.getRevisions,
 		alignTaskTemplate: fixture.align,
+		getApiDiagnosticInfo: fixture.diagInfo,
+		diagnoseTask: fixture.diagnoseTask,
+		getApiDiagnosticEvents: fixture.diagEvents,
 	},
 }));
 vi.mock("@/api/ingestionFacts", () => ({ getIngestionFacts: fixture.facts }));
@@ -80,6 +86,9 @@ beforeEach(() => {
 	fixture.template.mockReset();
 	fixture.columns.mockReset();
 	fixture.align.mockReset();
+	fixture.diagInfo.mockReset();
+	fixture.diagnoseTask.mockReset();
+	fixture.diagEvents.mockReset();
 	fixture.facts.mockReset().mockImplementation(async (taskId: number) => ({
 		taskId,
 		configuredTarget: { ownership: "SOURCE_MANAGED" },
@@ -97,10 +106,10 @@ afterEach(async () => {
 	vi.useRealTimers();
 });
 
-const renderDetail = () =>
+const renderDetail = (initialEntries?: string[]) =>
 	act(async () =>
 		root.render(
-			<MemoryRouter>
+			<MemoryRouter initialEntries={initialEntries}>
 				<AccessPlanDetailPage />
 			</MemoryRouter>,
 		),
@@ -354,4 +363,109 @@ it("keeps the action available when the alignment response omits the change resu
 	await act(async () => findButton("按模板补齐")?.click());
 	expect(host.textContent).toContain("结果未返回具体的结构变更");
 	expect(findButton("按模板补齐")).toBeDefined();
+});
+
+it("hides the 接口诊断 tab for non-API tasks and falls back from ?tab=diagnosis to overview", async () => {
+	fixture.getTask.mockResolvedValue({
+		id: 66,
+		name: "数据库接入任务",
+		status: "active",
+		sourceType: "mysqlreader",
+	});
+	await renderDetail(["/foundation/data-sources/access/66?tab=diagnosis"]);
+	const tabs = [...host.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent);
+	expect(tabs).not.toContain("接口诊断");
+	expect(host.textContent).toContain("接入配置摘要");
+	expect(fixture.diagInfo).not.toHaveBeenCalled();
+});
+
+it("exposes per-task 接口诊断 for API tasks, supports ?tab=diagnosis deep-link, loading/retry, and task diagnosis run", async () => {
+	fixture.taskId = 88;
+	fixture.getTask.mockResolvedValue({
+		id: 88,
+		name: "自定义合同接口接入",
+		status: "active",
+		sourceType: "httpreader",
+		sourceDataSourceId: "ds-erp-88",
+		sourceConfig: {
+			resource: {
+				path: "/nccloud/api/pim/bi/queryCustomContract",
+				method: "POST",
+				bodyTemplate: "{\"year\":2026}",
+				recordPath: "data.datas",
+				responsePolicy: { successPath: "success", successValue: true },
+				landing: { writeMode: "replace_snapshot" },
+			},
+		},
+	});
+	let rejectFirstInfo!: (reason?: unknown) => void;
+	fixture.diagInfo
+		.mockImplementationOnce(
+			() =>
+				new Promise((_, reject) => {
+					rejectFirstInfo = reject;
+				}),
+		)
+		.mockResolvedValueOnce({
+			sourceRevision: "c58264b15aaaaaaa",
+			buildTimestamp: "20261204100000",
+			instanceStartedAt: "2026-12-04T02:00:00Z",
+			eventBufferCapacity: 500,
+			capabilities: ["connection_diagnosis", "task_diagnosis"],
+		});
+	fixture.diagnoseTask.mockResolvedValue({
+		runId: "run-task-88",
+		startedAt: "2026-12-04T02:01:00Z",
+		freshLogin: true,
+		target: {
+			taskId: 88,
+			taskName: "自定义合同接口接入",
+			dataSourceId: "ds-erp-88",
+			authProvider: "jwtLogin",
+			isYonbipOpm: true,
+			method: "POST",
+			resourcePath: "/nccloud/api/pim/bi/queryCustomContract",
+		},
+		test: { connected: true, httpStatus: 200, sampleCount: 3, elapsedMs: 120 },
+		verdict: {
+			code: "PASS_ALL_CHECKS",
+			level: "success",
+			title: "取令牌、业务调用和响应校验均通过",
+			owner: "无需处理",
+			advice: "已验证可读取数据",
+		},
+		checks: [{ item: "接口路径", status: "OK", detail: "POST /nccloud/api/pim/bi/queryCustomContract" }],
+		steps: [{ name: "业务调用", status: "OK", event: "api_http_call_ok", fields: { req_body_sha8: "44136fa3" } }],
+		events: [],
+	});
+	fixture.diagEvents.mockResolvedValue({
+		capacity: 500,
+		instanceStartedAt: "2026-12-04T02:00:00Z",
+		dataSourceId: "ds-erp-88",
+		events: [],
+	});
+
+	await renderDetail(["/foundation/data-sources/access/88?tab=diagnosis"]);
+	const tabs = [...host.querySelectorAll('[role="tab"]')].map((tab) => tab.textContent);
+	expect(tabs).toContain("接口诊断");
+	expect(host.textContent).toContain("/nccloud/api/pim/bi/queryCustomContract");
+	expect(host.textContent).toContain("正在读取 dts-ingestion 运行版本");
+	expect(host.textContent).not.toContain("暂时无法读取 dts-ingestion 诊断版本");
+
+	await act(async () => {
+		rejectFirstInfo(new Error("503 service unavailable"));
+		await Promise.resolve();
+	});
+	expect(host.textContent).toContain("暂时无法读取 dts-ingestion 诊断版本");
+
+	await act(async () => findButton("重试")?.click());
+	expect(host.textContent).toContain("c58264b15aaa");
+
+	const runButton = host.querySelector('[data-testid="platform-access-task-diagnose-run"]') as HTMLButtonElement;
+	expect(runButton).toBeTruthy();
+	await act(async () => runButton.click());
+	expect(fixture.diagnoseTask).toHaveBeenCalledWith(88, { freshLogin: true });
+	expect(fixture.diagEvents).toHaveBeenCalledWith(200, "ds-erp-88");
+	expect(host.textContent).toContain("PASS_ALL_CHECKS");
+	expect(host.textContent).toContain("44136fa3");
 });

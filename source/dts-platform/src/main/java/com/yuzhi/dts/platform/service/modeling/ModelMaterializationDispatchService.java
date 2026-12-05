@@ -84,6 +84,7 @@ public class ModelMaterializationDispatchService {
     private OdsPreparationExecutor odsPreparationExecutor;
     @Autowired private ReviewedDownstreamTableRepository downstreamTables;
     @Autowired private OdsTargetSchemaInspector targetSchemas;
+    @Autowired private ModelPhysicalWriterService physicalWriters;
     @Autowired
     private com.yuzhi.dts.platform.repository.modeling.OdsDispatchClaimRenewal odsClaimRenewal;
     private final ModelMaterializationDispatchRepository dispatches;
@@ -450,9 +451,17 @@ public class ModelMaterializationDispatchService {
                 var confirmed = downstreamTables.confirmed(scope.tenantId(), scope.candidateId());
                 if (!confirmed.isEmpty()) {
                     var current = targetSchemas.inspect(confirmed.values().stream().map(ReviewedDownstreamTable::tableName).toList());
-                    for (var table : confirmed.values()) {
+                    var archives = confirmed.values().stream().filter(ReviewedDownstreamTable::archiveForView)
+                        .map(ReviewedDownstreamTable::tableName).toList();
+                    var owners = archives.isEmpty() ? java.util.Map.<String, ModelPhysicalWriterService.Owners>of() : physicalWriters.preview(archives);
+                    for (var selection : confirmed.entrySet()) {
+                        var table = selection.getValue();
                         var observed = current.get(table.tableName());
-                        if (!table.matches(observed)) throw new ModelReleaseCandidateException("MODEL_TABLE_REUSE_STALE",
+                        var owner = owners.get(table.tableName());
+                        if (table.archiveForView() && owner != null && owner.occupiedByOther(selection.getKey()))
+                            throw new ModelReleaseCandidateException(ModelPhysicalWriterService.CONFLICT, ModelPhysicalWriterService.RECOVERY,
+                                ModelReleaseCandidateException.Kind.CONFLICT);
+                        if (!table.matches(observed) || (table.archiveForView() && !observed.structure().dependencies().isEmpty())) throw new ModelReleaseCandidateException("MODEL_TABLE_REUSE_STALE",
                                 table.tableName() + " 的物理对象或结构已变化，请重新预检并确认",ModelReleaseCandidateException.Kind.CONFLICT);
                     }
                     artifacts = artifacts.stream().map(entry -> entry.withReviewedTable(confirmed.get(entry.modelSpecId()))).toList();

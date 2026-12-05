@@ -205,6 +205,10 @@ export default function AccessWorkspace() {
 		if (row.taskId != null) navigate(`/foundation/data-sources/access/${row.taskId}`);
 	};
 
+	const openDiagnosis = (row: AccessWorkspaceRow) => {
+		if (row.taskId != null) navigate(`/foundation/data-sources/access/${row.taskId}?tab=diagnosis`);
+	};
+
 	const deleteRow = async (row: AccessWorkspaceRow) => {
 		if (row.taskId == null) return;
 		setDeletingKey(row.key);
@@ -343,6 +347,17 @@ export default function AccessWorkspace() {
 				const blocked = deleteBlockedReason(row);
 				return [
 					{ key: "detail", label: "详情", disabled: row.taskId == null, onClick: () => openDetail(row) },
+					...(row.kind === "api" && row.lifecycle !== "deleted"
+						? [
+								{
+									key: "diagnose",
+									label: "诊断",
+									disabled: row.taskId == null,
+									onClick: () => openDiagnosis(row),
+									testId: "platform-access-row-diagnose",
+								},
+							]
+						: []),
 					{
 						key: "delete",
 						label: "删除",
@@ -357,7 +372,7 @@ export default function AccessWorkspace() {
 					},
 				];
 			},
-			{ maxActions: 2 },
+			{ maxActions: 3 },
 		),
 	];
 

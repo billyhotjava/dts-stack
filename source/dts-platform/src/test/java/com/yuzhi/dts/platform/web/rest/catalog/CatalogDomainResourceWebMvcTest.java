@@ -1,11 +1,13 @@
 package com.yuzhi.dts.platform.web.rest.catalog;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -86,6 +88,22 @@ class CatalogDomainResourceWebMvcTest {
             }
             return domain;
         });
+    }
+
+    @Test
+    void cannotDeleteADomainReferencedByDatasets() throws Exception {
+        UUID id = UUID.randomUUID();
+        CatalogDomain domain = new CatalogDomain();
+        domain.setId(id);
+        when(domainRepository.findByIdForDeletion(id)).thenReturn(Optional.of(domain));
+        when(datasetRepository.countByDomain(domain)).thenReturn(19L);
+
+        mockMvc.perform(delete("/api/catalog/domains/{id}", id).with(csrf()))
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.detail", containsString("19 个数据集，请先调整资产归属后再删除")));
+
+        verify(domainRepository, never()).deleteById(id);
+        verify(auditService, never()).auditActionStrict(any(), any(), any(), any());
     }
 
     @Test

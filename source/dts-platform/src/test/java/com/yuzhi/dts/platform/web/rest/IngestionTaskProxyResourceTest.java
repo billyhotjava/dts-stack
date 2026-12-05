@@ -1341,6 +1341,123 @@ class IngestionTaskProxyResourceTest {
     }
 
     @Test
+    void apiConnectionDiagnosisIsExposedViaPlatformProxyWithFriendlyRateLimitMessages() throws Exception {
+        String id = "11111111-2222-3333-4444-555555555555";
+        Map<String, Object> normalized = Map.of("dataSourceId", id, "resource", Map.of("path", "/nccloud/api/pim/bi/queryData"), "freshLogin", true);
+        when(accessDecisionService.normalizeApiConnectionDiagnose(anyMap())).thenReturn(normalized);
+        when(ingestionClient.diagnoseApiConnection(normalized)).thenReturn(new ApiResponse<>(200, "ok", Map.of(
+            "runId", "run-1",
+            "verdict", Map.of("code", "DIAG_MISSING_TOP_LEVEL_SUCCESS"),
+            "steps", java.util.List.of(Map.of("name", "业务调用", "fields", Map.of("auth_source", "LOGIN", "token_source", "LOGIN", "status", "200"))),
+            "events", java.util.List.of(Map.of("message", "event=api_jwt_login_ok status=200 token_len=36"))
+        )));
+
+        mockMvc.perform(post("/api/ingestion/api/diagnose-connection")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"dataSourceId\":\"" + id + "\",\"resource\":{\"path\":\"/nccloud/api/pim/bi/queryData\"},\"freshLogin\":true}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value(200))
+            .andExpect(jsonPath("$.data.verdict.code").value("DIAG_MISSING_TOP_LEVEL_SUCCESS"))
+            .andExpect(jsonPath("$.data.steps[0].fields.status").value("200"))
+            .andExpect(jsonPath("$.data.steps[0].fields.auth_source").value("LOGIN"))
+            .andExpect(jsonPath("$.data.steps[0].fields.token_source").doesNotExist())
+            .andExpect(jsonPath("$.data.events[0].message").value("event=api_jwt_login_ok status=200 token_len=[REDACTED]"));
+        verify(auditService).auditActionStrict(eq("FOUNDATION_DATASOURCE_TEST"), eq(AuditStage.BEGIN), eq(id), any());
+
+        when(ingestionClient.diagnoseApiConnection(normalized)).thenReturn(new ApiResponse<>(429, "ingestion service error", null));
+        mockMvc.perform(post("/api/ingestion/api/diagnose-connection").contentType(MediaType.APPLICATION_JSON).content("{}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value(429))
+            .andExpect(jsonPath("$.message").value("同一连接两次诊断至少间隔 5 秒，请稍后再试"));
+
+        when(ingestionClient.diagnoseApiConnection(normalized)).thenReturn(new ApiResponse<>(400, "ingestion service error", null));
+        mockMvc.perform(post("/api/ingestion/api/diagnose-connection").contentType(MediaType.APPLICATION_JSON).content("{}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value(400))
+            .andExpect(jsonPath("$.message").value("诊断请求参数不符合要求，请核对接口路径、请求体和业务签名"));
+
+        // Global diagnostic events require institute scope
+        when(ingestionClient.getApiDiagnosticEvents(50, null)).thenReturn(new ApiResponse<>(200, "ok", Map.of("capacity", 500, "events", java.util.List.of())));
+        mockMvc.perform(get("/api/ingestion/api/diagnostic-events").param("limit", "50"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.capacity").value(500));
+        verify(accessDecisionService).requireInstituteScope("查看全局 API 诊断日志");
+
+        // Scoped diagnostic events enforce dataSource department + clearance access
+        UUID sourceUuid = UUID.fromString(id);
+        when(ingestionClient.getApiDiagnosticEvents(50, sourceUuid)).thenReturn(new ApiResponse<>(200, "ok", Map.of("capacity", 500, "dataSourceId", id, "events", java.util.List.of())));
+        mockMvc.perform(get("/api/ingestion/api/diagnostic-events").param("limit", "50").param("dataSourceId", id))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.dataSourceId").value(id));
+        verify(accessDecisionService).requireDataSourceAccess(sourceUuid, true);
+
+        // Unauthorized global read fails closed before reaching ingestion
+        org.mockito.Mockito.doThrow(new org.springframework.web.server.ResponseStatusException(
+            org.springframework.http.HttpStatus.FORBIDDEN, "查看全局 API 诊断日志仅允许院级管理员执行"))
+            .when(accessDecisionService).requireInstituteScope("查看全局 API 诊断日志");
+        mockMvc.perform(get("/api/ingestion/api/diagnostic-events").param("limit", "20"))
+            .andExpect(status().isForbidden());
+        verify(ingestionClient, never()).getApiDiagnosticEvents(20, null);
+
+        when(ingestionClient.getApiDiagnosticInfo()).thenReturn(new ApiResponse<>(200, "ok", Map.of("sourceRevision", "0acdde493")));
+        mockMvc.perform(get("/api/ingestion/api/diagnostic-info"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.sourceRevision").value("0acdde493"));
+    }
+
+    @Test
+    void apiTaskDiagnosisIsExposedViaPlatformProxyWithAuthAuditSanitizationAndFriendlyErrors() throws Exception {
+        Map<String, Object> normalized = Map.of("freshLogin", true);
+        when(accessDecisionService.normalizeApiTaskDiagnose(any())).thenReturn(normalized);
+        when(ingestionClient.diagnoseTask(42L, normalized)).thenReturn(new ApiResponse<>(200, "ok", Map.of(
+            "runId", "run-task-42",
+            "target", Map.of("taskId", 42, "resourcePath", "/nccloud/api/pim/bi/queryCustomContract", "method", "POST"),
+            "verdict", Map.of("code", "PASS_ALL_CHECKS"),
+            "steps", java.util.List.of(Map.of("name", "业务调用", "fields", Map.of("auth_source", "LOGIN", "token_source", "LOGIN", "status", "200"))),
+            "events", java.util.List.of(Map.of("message", "event=api_jwt_login_ok status=200 token_len=36"))
+        )));
+
+        mockMvc.perform(post("/api/ingestion/tasks/42/diagnose")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"freshLogin\":true}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value(200))
+            .andExpect(jsonPath("$.data.target.resourcePath").value("/nccloud/api/pim/bi/queryCustomContract"))
+            .andExpect(jsonPath("$.data.verdict.code").value("PASS_ALL_CHECKS"))
+            .andExpect(jsonPath("$.data.steps[0].fields.auth_source").value("LOGIN"))
+            .andExpect(jsonPath("$.data.steps[0].fields.token_source").doesNotExist())
+            .andExpect(jsonPath("$.data.events[0].message").value("event=api_jwt_login_ok status=200 token_len=[REDACTED]"));
+
+        verify(accessDecisionService).requireTaskAccess(42L, true);
+        verify(auditService).auditActionStrict(eq("FOUNDATION_DATASOURCE_TEST"), eq(AuditStage.BEGIN), eq("42"), any());
+
+        when(ingestionClient.diagnoseTask(42L, normalized)).thenReturn(new ApiResponse<>(429, "ingestion service error", null));
+        mockMvc.perform(post("/api/ingestion/tasks/42/diagnose").contentType(MediaType.APPLICATION_JSON).content("{}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value(429))
+            .andExpect(jsonPath("$.message").value("同一任务两次诊断至少间隔 5 秒，请稍后再试"));
+
+        when(ingestionClient.diagnoseTask(42L, normalized)).thenReturn(new ApiResponse<>(409, "ingestion service error", null));
+        mockMvc.perform(post("/api/ingestion/tasks/42/diagnose").contentType(MediaType.APPLICATION_JSON).content("{}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value(409))
+            .andExpect(jsonPath("$.message").value("该任务正在诊断，请等上一次诊断结束后再试"));
+
+        when(ingestionClient.diagnoseTask(42L, normalized)).thenReturn(new ApiResponse<>(400, "ingestion service error", null));
+        mockMvc.perform(post("/api/ingestion/tasks/42/diagnose").contentType(MediaType.APPLICATION_JSON).content("{}"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.status").value(400))
+            .andExpect(jsonPath("$.message").value("诊断请求无法执行，请确认该任务为未删除的 API 接入任务且参数正确"));
+
+        org.mockito.Mockito.doThrow(new org.springframework.web.server.ResponseStatusException(
+            org.springframework.http.HttpStatus.FORBIDDEN, "forbidden"))
+            .when(accessDecisionService).requireTaskAccess(43L, true);
+        mockMvc.perform(post("/api/ingestion/tasks/43/diagnose").contentType(MediaType.APPLICATION_JSON).content("{}"))
+            .andExpect(status().isForbidden());
+        verify(ingestionClient, never()).diagnoseTask(eq(43L), any());
+    }
+
+    @Test
     void executeTaskAsyncIsExposedViaPlatformProxy() throws Exception {
         when(ingestionClient.executeTaskAsync(5L))
             .thenReturn(new ApiResponse<>(202, "accepted", Map.of("taskId", 5, "status", "submitted", "async", true)));

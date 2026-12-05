@@ -93,13 +93,18 @@ public final class PlatformDbtMacros {
         return List.copyOf(problems);
     }
 
+    public static final String STALE_WORKSPACE_CODE = "MATERIALIZATION_PLATFORM_MACROS_STALE";
+
+    public static String staleWorkspaceMessage(List<String> problems) {
+        return "dbt 运行目录的平台宏与平台版本不一致（" + String.join("；", problems)
+            + "），请用升级包同步 services/dts-dbt/macros/dts_platform 后重试";
+    }
+
     /** The live dbt workspace must hold exactly this build's platform macros before anything is prepared from it. */
     public static void requireWorkspace(Path workspace) {
         List<String> problems = problems(workspace);
         if (!problems.isEmpty()) {
-            throw new ScopedProjectException("MATERIALIZATION_PLATFORM_MACROS_STALE",
-                "dbt 运行目录的平台宏与平台版本不一致（" + String.join("；", problems)
-                    + "），请用升级包同步 services/dts-dbt/macros/dts_platform 后重试");
+            throw new ScopedProjectException(STALE_WORKSPACE_CODE, staleWorkspaceMessage(problems));
         }
     }
 

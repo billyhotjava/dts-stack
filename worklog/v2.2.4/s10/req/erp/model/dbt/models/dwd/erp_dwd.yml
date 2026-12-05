@@ -1,0 +1,761 @@
+version: 2
+models:
+- name: biz_dwd_erp_budget
+  description: 项目预算节点事实表：按组织×预算编码（budget_code）去重归集预算额，关联项目树与 PBS 树归属域，消除宽表扇出。
+  config:
+    meta:
+      dts:
+        modelType: FACT
+        layer: DWD
+        domainCode: FINANCE
+        technicalOnly: false
+        grain:
+          statement: 每行代表一个组织（pk_org）下的一个预算/PBS 归集节点（budget_code）
+          keys:
+          - budget_node_id
+        fieldRoles:
+          budget_node_id: KEY
+          pk_group: ATTRIBUTE
+          pk_org: ATTRIBUTE
+          budget_code: ATTRIBUTE
+          budget_name: ATTRIBUTE
+          budget_mny: MEASURE
+          budget_mny_wan: MEASURE
+          has_budget_mny_conflict: ATTRIBUTE
+          tree_scope_code: ATTRIBUTE
+          tree_scope_label: ATTRIBUTE
+          is_project_name_mismatch: ATTRIBUTE
+          is_pbs_name_mismatch: ATTRIBUTE
+          project_busi_code: ATTRIBUTE
+          project_busi_name: ATTRIBUTE
+          root_project_code: ATTRIBUTE
+          root_project_name: ATTRIBUTE
+          project_tree_level: ATTRIBUTE
+          is_project_leaf: ATTRIBUTE
+          root_pbs_code: ATTRIBUTE
+          root_pbs_name: ATTRIBUTE
+          pbs_tree_level: ATTRIBUTE
+          is_pbs_leaf: ATTRIBUTE
+          source_exec_row_cnt: MEASURE
+          first_source_row_id: ATTRIBUTE
+          imported_at: ATTRIBUTE
+          etl_time: ATTRIBUTE
+  columns:
+  - name: budget_node_id
+    description: 预算节点代理主键（md5(pk_org|budget_code)）
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: error
+    - unique:
+        config:
+          severity: error
+  - name: pk_group
+    description: 集团主键
+    data_type: text
+  - name: pk_org
+    description: 组织主键
+    data_type: text
+  - name: budget_code
+    description: 预算/PBS 归集编码（关联 dim_erp_project_tree.project_code 与 dim_erp_pbs_tree.pbs_code）
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: error
+  - name: budget_name
+    description: 预算/PBS 归集名称
+    data_type: text
+  - name: budget_mny
+    description: 预算金额（元，注：当前仅含已发起请购的节点）
+    data_type: numeric
+  - name: budget_mny_wan
+    description: 预算金额（万元）
+    data_type: numeric
+  - name: has_budget_mny_conflict
+    description: 同节点多行预算金额是否冲突
+    data_type: boolean
+  - name: tree_scope_code
+    description: 归属树域标准编码
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: error
+    - accepted_values:
+        arguments:
+          values: ['TS-PROJECT', 'TS-PBS', 'TS-BOTH', 'TS-UNMAPPED']
+        config:
+          severity: error
+  - name: tree_scope_label
+    description: 归属树域中文名称
+    data_type: text
+  - name: is_project_name_mismatch
+    description: budget_name 与项目树名称是否不一致
+    data_type: boolean
+  - name: is_pbs_name_mismatch
+    description: budget_name 与 PBS 树名称是否不一致
+    data_type: boolean
+  - name: project_busi_code
+    description: 所属项目业务分类编码
+    data_type: text
+  - name: project_busi_name
+    description: 所属项目业务分类名称
+    data_type: text
+  - name: root_project_code
+    description: 所属根项目编码
+    data_type: text
+  - name: root_project_name
+    description: 所属根项目名称
+    data_type: text
+  - name: project_tree_level
+    description: 项目树层级
+    data_type: integer
+  - name: is_project_leaf
+    description: 是否项目树末级节点
+    data_type: boolean
+  - name: root_pbs_code
+    description: 所属根 PBS 编码
+    data_type: text
+  - name: root_pbs_name
+    description: 所属根 PBS 名称
+    data_type: text
+  - name: pbs_tree_level
+    description: PBS 树层级
+    data_type: integer
+  - name: is_pbs_leaf
+    description: 是否 PBS 树末级节点
+    data_type: boolean
+  - name: source_exec_row_cnt
+    description: 该节点对应原始执行宽表行数
+    data_type: bigint
+  - name: first_source_row_id
+    description: 首个来源 ODS 行主键
+    data_type: bigint
+  - name: imported_at
+    description: 采集入库时间
+    data_type: timestamp
+  - name: etl_time
+    description: ETL 加工时间
+    data_type: timestamp
+
+- name: biz_dwd_erp_pray_line
+  description: 采购请购明细事实表：按请购行去重拆解，消除合同/订单/出入库展开引起的金额重复。
+  config:
+    meta:
+      dts:
+        modelType: FACT
+        layer: DWD
+        domainCode: FINANCE
+        technicalOnly: false
+        grain:
+          statement: 每行代表一条去重后的采购请购明细行
+          keys:
+          - pray_line_id
+        fieldRoles:
+          pray_line_id: KEY
+          pk_group: ATTRIBUTE
+          pk_org: ATTRIBUTE
+          budget_code: ATTRIBUTE
+          budget_name: ATTRIBUTE
+          praybill_code: ATTRIBUTE
+          expense_type_code: ATTRIBUTE
+          expense_type_label: ATTRIBUTE
+          expense_type_raw: ATTRIBUTE
+          req_dept: ATTRIBUTE
+          req_person: ATTRIBUTE
+          material_code: ATTRIBUTE
+          material_name: ATTRIBUTE
+          material_spec: ATTRIBUTE
+          material_type: ATTRIBUTE
+          meas_name: ATTRIBUTE
+          pray_qty: MEASURE
+          pray_price: MEASURE
+          pray_mny: MEASURE
+          pray_mny_wan: MEASURE
+          has_amount_formula_diff: ATTRIBUTE
+          fanout_row_cnt: MEASURE
+          source_row_id: ATTRIBUTE
+          imported_at: ATTRIBUTE
+          etl_time: ATTRIBUTE
+  columns:
+  - name: pray_line_id
+    description: 请购明细行主键（过渡组合键，待用友补 pk_praybill_b 后升级）
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: error
+    - unique:
+        config:
+          severity: error
+  - name: pk_group
+    description: 集团主键
+    data_type: text
+  - name: pk_org
+    description: 组织主键
+    data_type: text
+  - name: budget_code
+    description: 项目预算/PBS 归集编码
+    data_type: text
+  - name: budget_name
+    description: 项目预算/PBS 归集名称
+    data_type: text
+  - name: praybill_code
+    description: 请购单号
+    data_type: text
+  - name: expense_type_code
+    description: 标准化经费类型 ASCII 编码
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: error
+    - accepted_values:
+        arguments:
+          values: ['EXP-TOPIC', 'EXP-PROJECT', 'EXP-UNKNOWN']
+        config:
+          severity: error
+  - name: expense_type_label
+    description: 经费类型中文名称
+    data_type: text
+  - name: expense_type_raw
+    description: 经费类型原始值
+    data_type: text
+  - name: req_dept
+    description: 需求部门
+    data_type: text
+  - name: req_person
+    description: 需求人
+    data_type: text
+  - name: material_code
+    description: 物料编码
+    data_type: text
+  - name: material_name
+    description: 物料名称
+    data_type: text
+  - name: material_spec
+    description: 物料规格
+    data_type: text
+  - name: material_type
+    description: 物料型号
+    data_type: text
+  - name: meas_name
+    description: 计量单位
+    data_type: text
+  - name: pray_qty
+    description: 请购数量
+    data_type: numeric(20,4)
+  - name: pray_price
+    description: 请购单价（元）
+    data_type: numeric(20,4)
+  - name: pray_mny
+    description: 请购金额（元）
+    data_type: numeric(20,4)
+  - name: pray_mny_wan
+    description: 请购金额（万元）
+    data_type: numeric
+  - name: has_amount_formula_diff
+    description: 请购金额与数量×单价是否存在尾差
+    data_type: boolean
+  - name: fanout_row_cnt
+    description: 该请购行在原始宽表中的扇出展开行数
+    data_type: bigint
+  - name: source_row_id
+    description: 来源 ODS 行主键
+    data_type: bigint
+  - name: imported_at
+    description: 采集入库时间
+    data_type: timestamp
+  - name: etl_time
+    description: ETL 加工时间
+    data_type: timestamp
+
+- name: biz_dwd_erp_po_line
+  description: 采购订单明细事实表：按订单行去重拆解，消除分批出入库扇出，并计算行级采购价差（L2-15）。
+  config:
+    meta:
+      dts:
+        modelType: FACT
+        layer: DWD
+        domainCode: FINANCE
+        technicalOnly: false
+        grain:
+          statement: 每行代表一条去重后的采购订单明细行（仅订单路径）
+          keys:
+          - po_line_id
+        fieldRoles:
+          po_line_id: KEY
+          pk_group: ATTRIBUTE
+          pk_org: ATTRIBUTE
+          budget_code: ATTRIBUTE
+          budget_name: ATTRIBUTE
+          praybill_code: ATTRIBUTE
+          po_code: ATTRIBUTE
+          ct_code: ATTRIBUTE
+          has_contract_amount: ATTRIBUTE
+          ct_mny_ref: MEASURE
+          supplier_name: ATTRIBUTE
+          expense_type_code: ATTRIBUTE
+          expense_type_label: ATTRIBUTE
+          material_code: ATTRIBUTE
+          material_name: ATTRIBUTE
+          material_spec: ATTRIBUTE
+          material_type: ATTRIBUTE
+          meas_name: ATTRIBUTE
+          po_qty: MEASURE
+          po_price: MEASURE
+          po_mny: MEASURE
+          po_mny_wan: MEASURE
+          pray_qty: MEASURE
+          pray_price: MEASURE
+          pray_mny: MEASURE
+          price_diff_unit: MEASURE
+          price_diff_amount: MEASURE
+          price_diff_rate: MEASURE
+          fanout_row_cnt: MEASURE
+          source_row_id: ATTRIBUTE
+          imported_at: ATTRIBUTE
+          etl_time: ATTRIBUTE
+  columns:
+  - name: po_line_id
+    description: 订单明细行主键（过渡组合键，待用友补 pk_order_b 后升级）
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: error
+    - unique:
+        config:
+          severity: error
+  - name: pk_group
+    description: 集团主键
+    data_type: text
+  - name: pk_org
+    description: 组织主键
+    data_type: text
+  - name: budget_code
+    description: 项目预算/PBS 归集编码
+    data_type: text
+  - name: budget_name
+    description: 项目预算/PBS 归集名称
+    data_type: text
+  - name: praybill_code
+    description: 关联请购单号
+    data_type: text
+  - name: po_code
+    description: 采购订单号
+    data_type: text
+  - name: ct_code
+    description: 关联采购合同号
+    data_type: text
+  - name: has_contract_amount
+    description: 是否存在合同金额
+    data_type: boolean
+  - name: ct_mny_ref
+    description: 参考合同金额（元）
+    data_type: numeric
+  - name: supplier_name
+    description: 供应商名称
+    data_type: text
+  - name: expense_type_code
+    description: 标准化经费类型 ASCII 编码
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: error
+    - accepted_values:
+        arguments:
+          values: ['EXP-TOPIC', 'EXP-PROJECT', 'EXP-UNKNOWN']
+        config:
+          severity: error
+  - name: expense_type_label
+    description: 经费类型中文名称
+    data_type: text
+  - name: material_code
+    description: 物料编码
+    data_type: text
+  - name: material_name
+    description: 物料名称
+    data_type: text
+  - name: material_spec
+    description: 物料规格
+    data_type: text
+  - name: material_type
+    description: 物料型号
+    data_type: text
+  - name: meas_name
+    description: 计量单位
+    data_type: text
+  - name: po_qty
+    description: 订单数量
+    data_type: numeric(20,4)
+  - name: po_price
+    description: 订单单价（元）
+    data_type: numeric(20,4)
+  - name: po_mny
+    description: 订单金额（元）
+    data_type: numeric(20,4)
+  - name: po_mny_wan
+    description: 订单金额（万元）
+    data_type: numeric
+  - name: pray_qty
+    description: 对应请购数量
+    data_type: numeric(20,4)
+  - name: pray_price
+    description: 对应请购单价（元）
+    data_type: numeric(20,4)
+  - name: pray_mny
+    description: 对应请购金额（元）
+    data_type: numeric(20,4)
+  - name: price_diff_unit
+    description: 订单与请购单位价差（元）
+    data_type: numeric
+  - name: price_diff_amount
+    description: 采购价差金额（元）
+    data_type: numeric
+  - name: price_diff_rate
+    description: 采购价差率（%）
+    data_type: numeric
+  - name: fanout_row_cnt
+    description: 该订单行在原始宽表中的扇出展开行数
+    data_type: bigint
+  - name: source_row_id
+    description: 来源 ODS 行主键
+    data_type: bigint
+  - name: imported_at
+    description: 采集入库时间
+    data_type: timestamp
+  - name: etl_time
+    description: ETL 加工时间
+    data_type: timestamp
+
+- name: biz_dwd_erp_in_line
+  description: 采购入库批次事实表：按入库行去重拆解，消除多次出库扇出，并计算批次入库价差（L2-16）。
+  config:
+    meta:
+      dts:
+        modelType: FACT
+        layer: DWD
+        domainCode: FINANCE
+        technicalOnly: false
+        grain:
+          statement: 每行代表一条去重后的采购入库批次明细行
+          keys:
+          - in_line_id
+        fieldRoles:
+          in_line_id: KEY
+          pk_group: ATTRIBUTE
+          pk_org: ATTRIBUTE
+          budget_code: ATTRIBUTE
+          budget_name: ATTRIBUTE
+          praybill_code: ATTRIBUTE
+          po_code: ATTRIBUTE
+          is_order_linked: ATTRIBUTE
+          in_code: ATTRIBUTE
+          in_date: TIME
+          in_month: ATTRIBUTE
+          in_date_text: ATTRIBUTE
+          warehouse_name: ATTRIBUTE
+          supplier_name: ATTRIBUTE
+          expense_type_code: ATTRIBUTE
+          expense_type_label: ATTRIBUTE
+          material_code: ATTRIBUTE
+          material_name: ATTRIBUTE
+          material_spec: ATTRIBUTE
+          material_type: ATTRIBUTE
+          meas_name: ATTRIBUTE
+          in_qty: MEASURE
+          in_price: MEASURE
+          in_mny: MEASURE
+          in_mny_wan: MEASURE
+          po_price: MEASURE
+          in_price_diff_unit: MEASURE
+          in_price_diff_amount: MEASURE
+          in_price_diff_rate: MEASURE
+          fanout_row_cnt: MEASURE
+          source_row_id: ATTRIBUTE
+          imported_at: ATTRIBUTE
+          etl_time: ATTRIBUTE
+  columns:
+  - name: in_line_id
+    description: 入库批次行主键（过渡组合键，待用友补 pk_in_b 后升级）
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: error
+    - unique:
+        config:
+          severity: error
+  - name: pk_group
+    description: 集团主键
+    data_type: text
+  - name: pk_org
+    description: 组织主键
+    data_type: text
+  - name: budget_code
+    description: 项目预算/PBS 归集编码
+    data_type: text
+  - name: budget_name
+    description: 项目预算/PBS 归集名称
+    data_type: text
+  - name: praybill_code
+    description: 关联请购单号
+    data_type: text
+  - name: po_code
+    description: 关联采购订单号
+    data_type: text
+  - name: is_order_linked
+    description: 是否关联采购订单（有 po_code）
+    data_type: boolean
+  - name: in_code
+    description: 采购入库单号
+    data_type: text
+  - name: in_date
+    description: 入库日期
+    data_type: date
+  - name: in_month
+    description: 入库月份（YYYY-MM）
+    data_type: text
+  - name: in_date_text
+    description: 入库日期原始文本
+    data_type: text
+  - name: warehouse_name
+    description: 仓库名称
+    data_type: text
+  - name: supplier_name
+    description: 供应商名称
+    data_type: text
+  - name: expense_type_code
+    description: 标准化经费类型 ASCII 编码
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: error
+    - accepted_values:
+        arguments:
+          values: ['EXP-TOPIC', 'EXP-PROJECT', 'EXP-UNKNOWN']
+        config:
+          severity: error
+  - name: expense_type_label
+    description: 经费类型中文名称
+    data_type: text
+  - name: material_code
+    description: 物料编码
+    data_type: text
+  - name: material_name
+    description: 物料名称
+    data_type: text
+  - name: material_spec
+    description: 物料规格
+    data_type: text
+  - name: material_type
+    description: 物料型号
+    data_type: text
+  - name: meas_name
+    description: 计量单位
+    data_type: text
+  - name: in_qty
+    description: 入库数量
+    data_type: numeric(20,4)
+  - name: in_price
+    description: 入库单价（元）
+    data_type: numeric(20,4)
+  - name: in_mny
+    description: 入库金额（元）
+    data_type: numeric(20,4)
+  - name: in_mny_wan
+    description: 入库金额（万元）
+    data_type: numeric
+  - name: po_price
+    description: 关联订单单价（元）
+    data_type: numeric(20,4)
+  - name: in_price_diff_unit
+    description: 入库与订单单位价差（元）
+    data_type: numeric
+  - name: in_price_diff_amount
+    description: 入库价差金额（元）
+    data_type: numeric
+  - name: in_price_diff_rate
+    description: 入库价差率（%）
+    data_type: numeric
+  - name: fanout_row_cnt
+    description: 该入库行在原始宽表中的扇出展开行数
+    data_type: bigint
+  - name: source_row_id
+    description: 来源 ODS 行主键
+    data_type: bigint
+  - name: imported_at
+    description: 采集入库时间
+    data_type: timestamp
+  - name: etl_time
+    description: ETL 加工时间
+    data_type: timestamp
+
+- name: biz_dwd_erp_out_line
+  description: 材料出库明细事实表：仅含真实出库行（out_code 非空），隔离未出库幽灵单价，标记跨项目领料。
+  config:
+    meta:
+      dts:
+        modelType: FACT
+        layer: DWD
+        domainCode: FINANCE
+        technicalOnly: false
+        grain:
+          statement: 每行代表一条真实材料出库明细行
+          keys:
+          - out_line_id
+        fieldRoles:
+          out_line_id: KEY
+          pk_group: ATTRIBUTE
+          pk_org: ATTRIBUTE
+          budget_code: ATTRIBUTE
+          budget_name: ATTRIBUTE
+          out_project_code: ATTRIBUTE
+          out_project_name: ATTRIBUTE
+          is_cross_project_out: ATTRIBUTE
+          in_code: ATTRIBUTE
+          in_date: TIME
+          out_code: ATTRIBUTE
+          out_date: TIME
+          out_month: ATTRIBUTE
+          out_date_text: ATTRIBUTE
+          out_dept: ATTRIBUTE
+          out_person: ATTRIBUTE
+          warehouse_name: ATTRIBUTE
+          expense_type_code: ATTRIBUTE
+          expense_type_label: ATTRIBUTE
+          material_code: ATTRIBUTE
+          material_name: ATTRIBUTE
+          material_spec: ATTRIBUTE
+          material_type: ATTRIBUTE
+          meas_name: ATTRIBUTE
+          out_qty: MEASURE
+          out_price: MEASURE
+          out_mny: MEASURE
+          out_mny_wan: MEASURE
+          in_to_out_days_ref: MEASURE
+          source_row_id: ATTRIBUTE
+          imported_at: ATTRIBUTE
+          etl_time: ATTRIBUTE
+  columns:
+  - name: out_line_id
+    description: 出库明细行主键（过渡组合键，待用友补 pk_out_b 后升级）
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: error
+    - unique:
+        config:
+          severity: error
+  - name: pk_group
+    description: 集团主键
+    data_type: text
+  - name: pk_org
+    description: 组织主键
+    data_type: text
+  - name: budget_code
+    description: 采购预算/PBS 归集编码
+    data_type: text
+  - name: budget_name
+    description: 采购预算/PBS 归集名称
+    data_type: text
+  - name: out_project_code
+    description: 领料去向项目编码
+    data_type: text
+  - name: out_project_name
+    description: 领料去向项目名称
+    data_type: text
+  - name: is_cross_project_out
+    description: 是否跨项目领料（out_project_code != budget_code）
+    data_type: boolean
+  - name: in_code
+    description: 关联入库单号
+    data_type: text
+  - name: in_date
+    description: 关联入库日期
+    data_type: date
+  - name: out_code
+    description: 出库单号（非空）
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: error
+  - name: out_date
+    description: 出库日期
+    data_type: date
+  - name: out_month
+    description: 出库月份（YYYY-MM）
+    data_type: text
+  - name: out_date_text
+    description: 出库日期原始文本
+    data_type: text
+  - name: out_dept
+    description: 领用部门
+    data_type: text
+  - name: out_person
+    description: 领用人
+    data_type: text
+  - name: warehouse_name
+    description: 仓库名称
+    data_type: text
+  - name: expense_type_code
+    description: 标准化经费类型 ASCII 编码
+    data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: error
+    - accepted_values:
+        arguments:
+          values: ['EXP-TOPIC', 'EXP-PROJECT', 'EXP-UNKNOWN']
+        config:
+          severity: error
+  - name: expense_type_label
+    description: 经费类型中文名称
+    data_type: text
+  - name: material_code
+    description: 物料编码
+    data_type: text
+  - name: material_name
+    description: 物料名称
+    data_type: text
+  - name: material_spec
+    description: 物料规格
+    data_type: text
+  - name: material_type
+    description: 物料型号
+    data_type: text
+  - name: meas_name
+    description: 计量单位
+    data_type: text
+  - name: out_qty
+    description: 出库数量
+    data_type: numeric(20,4)
+  - name: out_price
+    description: 有效出库单价（元）
+    data_type: numeric
+  - name: out_mny
+    description: 出库金额（元）
+    data_type: numeric(20,4)
+  - name: out_mny_wan
+    description: 出库金额（万元）
+    data_type: numeric
+  - name: in_to_out_days_ref
+    description: 入库至出库间隔天数参考值
+    data_type: integer
+  - name: source_row_id
+    description: 来源 ODS 行主键
+    data_type: bigint
+  - name: imported_at
+    description: 采集入库时间
+    data_type: timestamp
+  - name: etl_time
+    description: ETL 加工时间
+    data_type: timestamp

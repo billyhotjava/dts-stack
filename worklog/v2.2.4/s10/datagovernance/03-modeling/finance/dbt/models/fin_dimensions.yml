@@ -95,7 +95,7 @@ models:
         dts:
           dimensionAttributeCode: SORT_ORDER
 - name: dim_personal_subject_code_prefix
-  description: 个人往来科目前缀到科目类别的映射。
+  description: 个人往来科目首位到科目类别的映射：科目首位 1 借款、2 应付薪酬。
   config:
     contract:
       enforced: true
@@ -108,24 +108,24 @@ models:
         domainCode: FINANCE
         technicalOnly: false
         grain:
-          statement: 个人往来科目前缀到科目类别的映射。
+          statement: 个人往来科目首位到科目类别的映射：科目首位 1 借款、2 应付薪酬。
           keys:
           - prefix
         fieldRoles:
           prefix: KEY
           subject_category_code: ATTRIBUTE
         consumptionScenarios:
-        - 个人往来科目前缀到科目类别的映射。
+        - 个人往来科目首位到科目类别的映射：科目首位 1 借款、2 应付薪酬。
         dimensionStrategy: STATIC_DBT_SQL_TYPE_1
         dimensionDefinitionCode: dim_5960893ea823644c96d7a2de515afb24
         dimensionDefinition:
-          name: 个人往来科目前缀到科目类别的映射。
+          name: 个人往来科目首位到科目类别的映射：科目首位 1 借款、2 应付薪酬。
           abbreviation: dim_personal_subject_code_prefix
-          definition: 个人往来科目前缀到科目类别的映射。
+          definition: 个人往来科目首位到科目类别的映射：科目首位 1 借款、2 应付薪酬。
           attributes:
           - code: PREFIX
-            name: 科目编号前 4 位
-            definition: 科目编号前 4 位
+            name: 科目编号首位
+            definition: 科目编号首位
             primaryKey: true
             order: 1
           - code: SUBJECT_CATEGORY_CODE
@@ -135,7 +135,7 @@ models:
             order: 2
   columns:
   - name: prefix
-    description: 科目编号前 4 位
+    description: 科目编号首位
     data_type: text
     tests:
     - unique:

@@ -289,6 +289,7 @@ public class ScreenPublishedQueryService {
         }
 
         QueryExecutionFacade.PreparedQuery prepared = preparedComponent.preparedQuery();
+        boolean effectiveSkipCache = skipCache || shouldSkipCache(dataSource);
         String contractChecksum = "screen-published:" + screen.getId() + ":v" + publishedVersion.getVersionNo() + ":" + componentId;
         AnalysisQueryGateway.GatewayExecution gatewayExecution = analysisQueryGateway.executePreparedWithPolicy(
             actor,
@@ -297,7 +298,7 @@ public class ScreenPublishedQueryService {
             contractChecksum,
             constraints.maxResults(),
             scope.policyVersion(),
-            skipCache
+            effectiveSkipCache
         );
         DatasetQueryService.DatasetResult result = gatewayExecution.datasetResult();
         long runningTimeMs = System.currentTimeMillis() - startedMillis;
@@ -1317,6 +1318,16 @@ public class ScreenPublishedQueryService {
             return forwarded.split(",")[0].trim();
         }
         return firstText(request.getRemoteAddr());
+    }
+
+    private static boolean shouldSkipCache(JsonNode dataSource) {
+        if (dataSource == null || !dataSource.isObject()) {
+            return false;
+        }
+        JsonNode sqlConfig = dataSource.has("sqlConfig") && dataSource.get("sqlConfig").isObject()
+            ? dataSource.get("sqlConfig")
+            : dataSource.get("databaseConfig");
+        return sqlConfig != null && sqlConfig.isObject() && sqlConfig.path("skipCache").asBoolean(false);
     }
 
     private static String firstText(String... values) {

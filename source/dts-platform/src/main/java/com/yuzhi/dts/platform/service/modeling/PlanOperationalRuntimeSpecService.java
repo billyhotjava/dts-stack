@@ -117,7 +117,8 @@ public class PlanOperationalRuntimeSpecService {
                 ? leases.issue(
                     new LeaseRequest(
                         runtime.tenantId(),
-                        runtime.pipelineRunId(),
+                        null,
+                        runtime.groupId(),
                         runtime.airflowRunId(),
                         runtime.environment(),
                         runtime.executionTargetKey()
@@ -172,7 +173,6 @@ public class PlanOperationalRuntimeSpecService {
 
     private static void requireRuntime(RuntimeRecord runtime) {
         if (
-            runtime.pipelineRunId() == null ||
             runtime.projectBundleChecksum() == null ||
             !runtime
                 .projectBundleChecksum()

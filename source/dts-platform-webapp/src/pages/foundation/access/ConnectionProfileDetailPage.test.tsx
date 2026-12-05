@@ -87,4 +87,30 @@ describe("connection profile detail (S10DC-173)", () => {
 		expect(container.textContent).toContain("42.7.5");
 		expect(container.textContent).toContain("4 ms");
 	});
+
+	it("keeps API and YonBIP OPM connections on the single detail view without hardcoded endpoint diagnosis tabs", async () => {
+		mocks.detail.mockResolvedValue({
+			...base,
+			id: "erp-1",
+			name: "erp连接器",
+			type: "httpreader",
+			jdbcUrl: undefined,
+			props: { auth: { provider: "jwtLogin", loginUrl: "/nccloud/opm/accesstoken?client_id=BI" } },
+		});
+		await act(async () =>
+			root.render(
+				<MemoryRouter initialEntries={["/foundation/connections/erp-1"]}>
+					<Routes>
+						<Route path="/foundation/connections/:id" element={<ConnectionProfileDetailPage />} />
+					</Routes>
+				</MemoryRouter>,
+			),
+		);
+		expect(container.querySelector('[role="tab"]')).toBeNull();
+		expect(container.textContent).toContain("erp连接器");
+		expect(container.textContent).not.toContain("接口诊断");
+		const propsPre = container.querySelector("pre");
+		expect(propsPre?.className).toContain("whitespace-pre-wrap");
+		expect(propsPre?.className).toContain("break-all");
+	});
 });

@@ -20,6 +20,15 @@ public class ModelDeletionService {
         this.mapper=mapper;
     }
 
+    @org.springframework.beans.factory.annotation.Autowired
+    private ModelScheduleAutoFollowService schedules;
+    @org.springframework.beans.factory.annotation.Autowired
+    private ModelRunPlanService plans;
+
+    public void retireMembers(String tenant, List<UUID> ids, String actor) {
+        schedules.retireMembers(tenant,ids,actor,plans);
+    }
+
     public Preview preview(String tenant, UUID id) {
         return preview("select modeling_delete_models(?,array[?]::uuid[],false)::text",tenant,id,Map.of("modelSpecId",id));
     }

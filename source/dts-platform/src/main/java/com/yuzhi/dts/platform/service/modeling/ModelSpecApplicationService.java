@@ -1347,6 +1347,7 @@ public class ModelSpecApplicationService {
             StoredModelSpec latest = repository.findCurrent(serverTenantId, modelSpecId).orElseThrow(() -> notFound(modelSpecId));
             throw revisionConflict(compatibilityReader.read(latest));
         }
+        if (preview.taskCount() > 0) deletion.retireMembers(serverTenantId,List.of(modelSpecId),actorId);
         auditService.auditActionStrict("MODELING_MODEL_SPEC_DELETE",AuditStage.SUCCESS,current.id().toString(),Map.of(
             "actor",actorId,"tenantId",serverTenantId,"planId",current.planId(),"name",current.name(),
             "taskCount",preview.taskCount(),"runCount",preview.runCount(),"revision",current.revision(),"physicalTablesRetained",true));
@@ -1398,6 +1399,7 @@ public class ModelSpecApplicationService {
         }
         ModelDeletionService.Preview preview = deletion.previewAll(serverTenantId, ids);
         repository.deleteAll(serverTenantId, ids);
+        if (preview.taskCount() > 0) deletion.retireMembers(serverTenantId,ids,actorId);
         for (ModelSpecView current : currentViews) {
             auditService.auditActionStrict("MODELING_MODEL_SPEC_DELETE", AuditStage.SUCCESS, current.id().toString(), Map.of(
                 "actor", actorId, "tenantId", serverTenantId, "planId", current.planId(), "name", current.name(),
@@ -1412,6 +1414,7 @@ public class ModelSpecApplicationService {
     public ModelSpecView retireForImportReset(String tenant, String actor, UUID id, ExpectedVersion expected, UUID resetId) {
         ModelSpecView current=compatibilityReader.read(repository.findCurrent(tenant,id).orElseThrow(() -> notFound(id)));
         deleteDraft(tenant,actor,id,expected);
+        repository.recordImportRetirement(tenant,id,resetId);
         return current;
     }
 

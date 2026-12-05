@@ -302,6 +302,16 @@ public class ModelRunPlanService {
         }
     }
     public record ModelOption(UUID modelSpecId, String name) {}
+    void narrowRetiredSchedulePolicy(String tenant, UUID plan, UUID binding, String oldScope, String oldBundle,
+        String nextScope, String nextBundle) {
+        var policy = plans.policy(tenant, binding).orElse(null);
+        if (policy == null || !oldScope.equals(policy.scopeChecksum()) || !Objects.equals(oldBundle,policy.bundleChecksum())) return;
+        var deployment = verifiedDeployment(nextBundle);
+        var scope = withInputViews(tenant,plans.scope(tenant,plan,binding),FrozenDbtView.read(deployment));
+        var needed = requiredSources(scope,deployedOdsInputs(tenant,plan,deployment)).keySet();
+        plans.narrowSchedulePolicy(tenant,binding,oldScope,oldBundle,nextScope,nextBundle,needed);
+    }
+
     public record Options(
         int bindingVersion,
         List<SourceOption> sources,

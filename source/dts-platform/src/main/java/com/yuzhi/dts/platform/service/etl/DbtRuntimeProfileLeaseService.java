@@ -184,7 +184,8 @@ public class DbtRuntimeProfileLeaseService {
                 new LeaseRecord(
                     leaseId,
                     request.tenantId(),
-                    request.pipelineRunId(),
+                    request.materializationDispatchId(),
+                    request.operationalDispatchId(),
                     request.dagRunId(),
                     request.environment(),
                     request.executionTargetKey(),
@@ -607,17 +608,17 @@ public class DbtRuntimeProfileLeaseService {
 
     public record LeaseRequest(
         String tenantId,
-        UUID pipelineRunId,
+        UUID materializationDispatchId,
+        UUID operationalDispatchId,
         String dagRunId,
         String environment,
         String executionTargetKey
     ) {
         public LeaseRequest {
             tenantId = bounded(tenantId, "tenantId", 128);
-            Objects.requireNonNull(
-                pipelineRunId,
-                "pipelineRunId is required"
-            );
+            if ((materializationDispatchId == null) == (operationalDispatchId == null)) {
+                throw new IllegalArgumentException("Exactly one runtime dispatch is required");
+            }
             dagRunId = bounded(dagRunId, "dagRunId", 256);
             environment = bounded(
                 environment,

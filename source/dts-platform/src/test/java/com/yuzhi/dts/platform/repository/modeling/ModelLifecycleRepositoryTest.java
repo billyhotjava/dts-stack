@@ -1,5 +1,6 @@
 package com.yuzhi.dts.platform.repository.modeling;
 
+import com.yuzhi.dts.platform.service.modeling.ModelPhysicalWriterService;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -33,7 +34,7 @@ class ModelLifecycleRepositoryTest {
     void designerToDbtTransitionLocksTheSourcePinsAndWritesTheTargetPins() {
         JdbcTemplate jdbcTemplate = mock(JdbcTemplate.class);
         when(jdbcTemplate.queryForObject(anyString(), eq(Integer.class), any(Object[].class))).thenReturn(1);
-        ModelLifecycleRepository repository = new ModelLifecycleRepository(jdbcTemplate, new ObjectMapper());
+        ModelLifecycleRepository repository = new ModelLifecycleRepository(jdbcTemplate, new ObjectMapper(), org.mockito.Mockito.mock(ModelPhysicalWriterService.class));
         UUID modelId = UUID.fromString("30000000-0000-0000-0000-000000000091");
         UUID planId = UUID.fromString("10000000-0000-0000-0000-000000000091");
         ModelSpecView target = mock(ModelSpecView.class);
@@ -82,7 +83,7 @@ class ModelLifecycleRepositoryTest {
         when(jdbcTemplate.queryForList(anyString(), eq(UUID.class), any(Object[].class)))
             .thenReturn(List.of(modelId), List.of(implementationId));
         when(jdbcTemplate.queryForObject(anyString(), eq(Integer.class), any(Object[].class))).thenReturn(0);
-        ModelLifecycleRepository repository = new ModelLifecycleRepository(jdbcTemplate, new ObjectMapper());
+        ModelLifecycleRepository repository = new ModelLifecycleRepository(jdbcTemplate, new ObjectMapper(), org.mockito.Mockito.mock(ModelPhysicalWriterService.class));
         ModelSpecView model = mock(ModelSpecView.class);
         when(model.id()).thenReturn(modelId);
         when(model.planId()).thenReturn(planId);
@@ -128,7 +129,7 @@ class ModelLifecycleRepositoryTest {
         JdbcTemplate jdbcTemplate = mock(JdbcTemplate.class);
         when(jdbcTemplate.queryForList(anyString(), eq(String.class), any(Object[].class)))
             .thenReturn(List.of("SQL", "SCHEMA", "CONFIG"));
-        ModelLifecycleRepository repository = new ModelLifecycleRepository(jdbcTemplate, new ObjectMapper());
+        ModelLifecycleRepository repository = new ModelLifecycleRepository(jdbcTemplate, new ObjectMapper(), org.mockito.Mockito.mock(ModelPhysicalWriterService.class));
         UUID modelId = UUID.fromString("30000000-0000-0000-0000-000000000083");
         UUID planId = UUID.fromString("10000000-0000-0000-0000-000000000083");
         ImplementationView implementation = new ImplementationView(
@@ -162,7 +163,7 @@ class ModelLifecycleRepositoryTest {
     void promotesOnlyImportedArtifactsPinnedToTheCurrentDbtImplementation() {
         JdbcTemplate jdbcTemplate = mock(JdbcTemplate.class);
         when(jdbcTemplate.update(anyString(), any(Object[].class))).thenReturn(3);
-        ModelLifecycleRepository repository = new ModelLifecycleRepository(jdbcTemplate, new ObjectMapper());
+        ModelLifecycleRepository repository = new ModelLifecycleRepository(jdbcTemplate, new ObjectMapper(), org.mockito.Mockito.mock(ModelPhysicalWriterService.class));
         UUID modelId = UUID.fromString("30000000-0000-0000-0000-000000000083");
         UUID planId = UUID.fromString("10000000-0000-0000-0000-000000000083");
         ImplementationView implementation = new ImplementationView(
@@ -203,7 +204,7 @@ class ModelLifecycleRepositoryTest {
     void restoresImportedDbtHeadAgainstOldPinsAndAppendsANewRevision() {
         JdbcTemplate jdbcTemplate = mock(JdbcTemplate.class);
         when(jdbcTemplate.queryForObject(anyString(), eq(Integer.class), any(Object[].class))).thenReturn(1);
-        ModelLifecycleRepository repository = new ModelLifecycleRepository(jdbcTemplate, new ObjectMapper());
+        ModelLifecycleRepository repository = new ModelLifecycleRepository(jdbcTemplate, new ObjectMapper(), org.mockito.Mockito.mock(ModelPhysicalWriterService.class));
         UUID modelId = UUID.fromString("30000000-0000-0000-0000-000000000083");
         UUID planId = UUID.fromString("10000000-0000-0000-0000-000000000083");
         ModelSpecView restored = mock(ModelSpecView.class);
@@ -267,7 +268,7 @@ class ModelLifecycleRepositoryTest {
     void persistsImplementationBoundEphemeralStgWithoutPhysicalAssetAndNeverUpdatesDbtManagedRows() {
         JdbcTemplate jdbcTemplate = mock(JdbcTemplate.class);
         when(jdbcTemplate.update(anyString(), any(Object[].class))).thenReturn(1);
-        ModelLifecycleRepository repository = new ModelLifecycleRepository(jdbcTemplate, new ObjectMapper());
+        ModelLifecycleRepository repository = new ModelLifecycleRepository(jdbcTemplate, new ObjectMapper(), org.mockito.Mockito.mock(ModelPhysicalWriterService.class));
         UUID modelId = UUID.fromString("30000000-0000-0000-0000-000000000001");
         UUID planId = UUID.fromString("10000000-0000-0000-0000-000000000001");
         ModelSpecView model = mock(ModelSpecView.class);
@@ -319,7 +320,7 @@ class ModelLifecycleRepositoryTest {
     void usesTheStableDbtArtifactSlotAndImplementationRevisionAsImmutableIdentity() {
         JdbcTemplate jdbcTemplate = mock(JdbcTemplate.class);
         when(jdbcTemplate.update(anyString(), any(Object[].class))).thenReturn(1);
-        ModelLifecycleRepository repository = new ModelLifecycleRepository(jdbcTemplate, new ObjectMapper());
+        ModelLifecycleRepository repository = new ModelLifecycleRepository(jdbcTemplate, new ObjectMapper(), org.mockito.Mockito.mock(ModelPhysicalWriterService.class));
         UUID modelId = UUID.fromString("30000000-0000-0000-0000-000000000001");
         UUID planId = UUID.fromString("10000000-0000-0000-0000-000000000001");
         ModelSpecView model = mock(ModelSpecView.class);

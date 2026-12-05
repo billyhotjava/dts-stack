@@ -42,8 +42,6 @@ class ModelMaterializationRuntimeSpecServiceTest {
         UUID.fromString("10000000-0000-0000-0000-000000000001");
     private static final UUID LEASE_ID =
         UUID.fromString("20000000-0000-0000-0000-000000000002");
-    private static final UUID PIPELINE_RUN_ID =
-        UUID.fromString("30000000-0000-0000-0000-000000000003");
     private static final UUID PLAN_ID =
         UUID.fromString("50000000-0000-0000-0000-000000000005");
 
@@ -83,7 +81,8 @@ class ModelMaterializationRuntimeSpecServiceTest {
         verify(fixture.leases).issue(
             new DbtRuntimeProfileLeaseService.LeaseRequest(
                 "tenant-a",
-                PIPELINE_RUN_ID,
+                DISPATCH_ID,
+                null,
                 "dts_rc_test",
                 "DEV",
                 "postgres-primary"
@@ -144,7 +143,7 @@ class ModelMaterializationRuntimeSpecServiceTest {
             base.attempt(), base.executionTargetKey(), base.airflowDagId(), base.airflowRunId(),
             base.scopedBundleChecksum(), base.runtimeTokenDigest(), base.runtimeTokenExpiresAt(),
             base.profileLeaseId(), base.runtimeConsumedAt(), base.environment(), base.targetName(),
-            "dim_customer fct_invoice", base.pipelineRunId(), "STRUCTURE_BUILD"
+            "dim_customer fct_invoice", "STRUCTURE_BUILD"
         );
         when(fixture.dispatches.lockRuntimeSpec(token.digest())).thenReturn(Optional.of(structure));
         when(fixture.scopedProjects.isCreateOnlyStructureProject(base.scopedBundleChecksum())).thenReturn(true);
@@ -287,7 +286,7 @@ class ModelMaterializationRuntimeSpecServiceTest {
             runtime(token, null).environment(),
             runtime(token, null).targetName(),
             runtime(token, null).selector(),
-            runtime(token, null).pipelineRunId(), "STRUCTURE_BUILD"
+            "STRUCTURE_BUILD"
         );
         when(
             fixture.dispatches.lockRuntimeSpec(token.digest())
@@ -433,7 +432,7 @@ class ModelMaterializationRuntimeSpecServiceTest {
             runtime(token, null).environment(),
             runtime(token, null).targetName(),
             runtime(token, null).selector(),
-            runtime(token, null).pipelineRunId(), "STRUCTURE_BUILD"
+            "STRUCTURE_BUILD"
         );
         when(
             fixture.dispatches.lockRuntimeSpec(token.digest())
@@ -507,7 +506,7 @@ class ModelMaterializationRuntimeSpecServiceTest {
             base.attempt(), base.executionTargetKey(), base.airflowDagId(), base.airflowRunId(),
             base.scopedBundleChecksum(), base.runtimeTokenDigest(), base.runtimeTokenExpiresAt(),
             base.profileLeaseId(), base.runtimeConsumedAt(), base.environment(), base.targetName(),
-            base.selector(), base.pipelineRunId(), "STRUCTURE_BUILD");
+            base.selector(), "STRUCTURE_BUILD");
         when(fixture.dispatches.lockRuntimeSpec(token.digest())).thenReturn(Optional.of(structure));
         when(fixture.scopedProjects.isCreateOnlyStructureProject(base.scopedBundleChecksum())).thenReturn(false);
         when(fixture.leases.issue(any())).thenReturn(lease());
@@ -600,7 +599,7 @@ class ModelMaterializationRuntimeSpecServiceTest {
             "DEV",
             "dev",
             "dim_customer fct_invoice",
-            PIPELINE_RUN_ID, "STRUCTURE_BUILD"
+            "STRUCTURE_BUILD"
         );
     }
 
