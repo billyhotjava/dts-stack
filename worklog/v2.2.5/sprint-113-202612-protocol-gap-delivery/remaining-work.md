@@ -52,6 +52,10 @@ Chrome 95 已完成本轮告警、日志预览、大屏导出和第二页重试�
 
 由 `v2.2.4` Sprint 109 `F3/S18` 迁入并评审完善的 Feature `V225-F8` 已登记为 `DRAFT`，共 3 个 Story、9 个 Task。以“大模块（`modeling_warehouse_plan`）为唯一构建单位、版本号仅作记录、三态快照隔离、临时 Schema 隔离编译与 `EXPLAIN`、构建失败自动阻断日常调度、Airflow 动态拉包与互斥排队、正式离线包与轻量 `.sql` 双通道导入”收口 `S10DC-441` 根因，并通过只读 State-Pull 状态契约与 `V225-F7` 解耦。先在 `S1/T01` 确认 6 项决策并完成只读存量盘点，再进入开发与四阶段验证。 [F8 计划和任务](features/F8-模型变更联动与独立试算/README.md)
 
+## F9 OpenMetadata 与 DTS 分工落地
+
+新增产品 Feature `V225-F9` 已登记为 `DRAFT`，共 5 个 Story、19 个 Task，其中 2 个 `READY`、17 个 `DRAFT`。按 [分工界面](features/F9-OpenMetadata与DTS分工落地/assets/dts-openmetadata-boundary.md) 把 OpenMetadata 固定为后台采集和解析引擎，DTS 仍是唯一用户界面和治理决策方。先确认 8 项待确认事项并只读核对 25.38 的 OpenMetadata 运行情况，再交付元数据定时同步、字段级数据探查展示；字段血缘先做对比评估，结论为接入才开发导入。尚未开始编码，四个阶段均未执行。 [F9 计划和任务](features/F9-OpenMetadata与DTS分工落地/README.md)
+
 ## 历史批次 `8e2337879`
 
 此批次在 `116.204.25.38` 构建并部署过 7 个 ARM64 镜像。详见 [构建与运行态记录](review/20261203-2538-arm64-build-deploy-8e2337879.md)。

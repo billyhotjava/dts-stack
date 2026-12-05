@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+
+    <include
+        file="config/liquibase/changelog/20260501_01_openmetadata_asset_portal.xml"
+        relativeToChangelogFile="false"/>
+    <include
+        file="config/liquibase/changelog/20261202_02_metadata_staging_approval.xml"
+        relativeToChangelogFile="false"/>
+</databaseChangeLog>

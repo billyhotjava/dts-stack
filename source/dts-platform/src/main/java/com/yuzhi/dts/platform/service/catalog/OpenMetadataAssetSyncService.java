@@ -25,22 +25,28 @@ import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class OpenMetadataAssetSyncService implements CatalogMetadataSnapshotPublisher {
 
-    private static final int DEFAULT_SYNC_LIMIT = 200;
+    public static final String STATUS_SYNCED = "SYNCED";
+    public static final String STATUS_SOURCE_MISSING = "SOURCE_MISSING";
+    private static final String SYNC_LOCK_KEY = "dts:openmetadata-asset-sync";
     private static final List<String> TABLE_METADATA_FIELDS = List.of(
         "id", "fullyQualifiedName", "fqn", "serviceType", "entityType", "type", "name", "displayName", "description"
     );
@@ -113,29 +119,125 @@ public class OpenMetadataAssetSyncService implements CatalogMetadataSnapshotPubl
     }
 
     @Transactional
-    public SyncResult syncTables(Integer requestedLimit) {
-        int limit = requestedLimit == null ? DEFAULT_SYNC_LIMIT : Math.max(1, Math.min(requestedLimit, 500));
+    public SyncResult syncTables(Integer requestedPageSize) {
+        return syncTables(requestedPageSize, false)
+            .orElseGet(() -> new SyncResult(true, "已有同步正在执行，请稍后查看结果", 0, 0, 0, 0, 0, 0));
+    }
+
+    /**
+     * Pulls every table page from OpenMetadata. With approval required the changed tables are staged as one batch;
+     * {@code keepSinglePendingBatch} makes unattended runs wait for the open batch instead of adding another.
+     *
+     * @return empty when another platform instance is synchronizing; the lock is held until this transaction ends
+     */
+    @Transactional
+    public Optional<SyncResult> syncTables(Integer requestedPageSize, boolean keepSinglePendingBatch) {
         if (!props.isEnabled()) {
-            return new SyncResult(false, "OpenMetadata 未启用", 0, 0, 0, 0, 0, 0);
+            return Optional.of(new SyncResult(false, "OpenMetadata 未启用", 0, 0, 0, 0, 0, 0));
         }
-        Optional<Map<String, Object>> response = client.listTables(limit, props.getTableFields());
-        if (response.isEmpty()) {
-            return new SyncResult(
-                true,
-                "OpenMetadata 连接失败或未返回有效响应，请稍后重试",
-                0,
-                0,
-                0,
-                0,
-                1,
-                0
-            );
+        if (!assetRepository.tryLockSync(SYNC_LOCK_KEY)) {
+            return Optional.empty();
         }
-        List<Map<String, Object>> tables = parseTableList(response.orElseThrow());
-        if (approvalService == null || !approvalService.isApprovalRequired()) {
-            return publishTables(tables, null);
-        }
+        int pageSize = Math.max(1, Math.min(requestedPageSize == null ? props.getSyncPageSize() : requestedPageSize, 500));
+        boolean approvalRequired = approvalService != null && approvalService.isApprovalRequired();
+        Set<String> seenFqns = new HashSet<>();
         List<Map<String, Object>> eligible = new ArrayList<>();
+        int discovered = 0;
+        int created = 0;
+        int upserted = 0;
+        int mapped = 0;
+        int columns = 0;
+        int skipped = 0;
+        int failed = 0;
+        boolean identitiesComplete = true;
+        String error = null;
+        try {
+            String after = null;
+            int pages = 0;
+            do {
+                Map<String, Object> page = client.listTablesPage(pageSize, props.getTableFields(), after);
+                pages++;
+                List<Map<String, Object>> tables = parseTableList(page);
+                discovered += tables.size();
+                for (Map<String, Object> table : tables) {
+                    try {
+                        seenFqns.add(resolveTableFqn(table).toLowerCase(Locale.ROOT));
+                    } catch (IllegalArgumentException ex) {
+                        identitiesComplete = false;
+                    }
+                }
+                SyncResult pageResult = approvalRequired ? collectEligible(tables, eligible) : publishTables(tables, null);
+                created += pageResult.createdCount();
+                upserted += pageResult.assetCount();
+                mapped += pageResult.mappedCount();
+                columns += pageResult.columnCount();
+                skipped += pageResult.skippedCount();
+                failed += pageResult.failedCount();
+                after = nextPageCursor(page);
+                if (after != null && pages >= Math.max(1, props.getSyncMaxPages())) {
+                    error = "OpenMetadata 表清单超过 " + pages + " 页的同步上限，本次未取完";
+                    after = null;
+                }
+            } while (after != null);
+        } catch (RestClientException ex) {
+            error = "OpenMetadata 连接失败或未返回有效响应，请稍后重试：" + ex.getMessage();
+            failed++;
+        }
+
+        boolean listingComplete = error == null && identitiesComplete && discovered > 0;
+        int sourceMissing = reconcileSourcePresence(seenFqns, listingComplete);
+
+        String pendingBatchNo = null;
+        String message = error;
+        if (error == null && approvalRequired) {
+            if (!eligible.isEmpty()) {
+                Optional<CatalogMetadataStaging> openBatch = keepSinglePendingBatch
+                    ? approvalService.findPendingSnapshot(snapshotSourceType())
+                    : Optional.empty();
+                if (openBatch.isPresent()) {
+                    pendingBatchNo = openBatch.orElseThrow().getBatchNo();
+                    message = "已有待审批批次 " + pendingBatchNo + "，本次未新建";
+                } else {
+                    CatalogMetadataStaging batch = approvalService.stageSnapshot(
+                        snapshotSourceType(),
+                        "openmetadata",
+                        "OpenMetadata",
+                        Map.of("assetCount", eligible.size(), "assets", eligible.stream().map(this::resolveTableFqn).toList()),
+                        eligible,
+                        SecurityUtils.getCurrentUserLogin().orElse("system")
+                    );
+                    pendingBatchNo = batch.getBatchNo();
+                    message = "已提交待审批批次 " + pendingBatchNo;
+                }
+            } else if (failed > 0) {
+                message = "没有可提交审批的有效资产";
+            }
+        } else if (error == null && (failed > 0 || skipped > 0)) {
+            message = "同步完成，跳过 " + skipped + " 个，失败 " + failed + " 个";
+        }
+        if (message == null && discovered == 0) {
+            message = "OpenMetadata 未返回任何表，未做源端删除判定";
+        }
+        return Optional.of(
+            new SyncResult(
+                true,
+                message,
+                upserted,
+                mapped,
+                columns,
+                skipped,
+                failed,
+                0,
+                discovered,
+                created,
+                sourceMissing,
+                pendingBatchNo,
+                error
+            )
+        );
+    }
+
+    private SyncResult collectEligible(List<Map<String, Object>> tables, List<Map<String, Object>> eligible) {
         int skipped = 0;
         int failed = 0;
         for (Map<String, Object> table : tables) {
@@ -160,18 +262,45 @@ public class OpenMetadataAssetSyncService implements CatalogMetadataSnapshotPubl
                 eligible.add(projected);
             }
         }
-        if (eligible.isEmpty()) {
-            return new SyncResult(true, failed == 0 ? null : "没有可提交审批的有效资产", 0, 0, 0, skipped, failed, 0);
+        return new SyncResult(true, null, 0, 0, 0, skipped, failed, 0);
+    }
+
+    private String nextPageCursor(Map<String, Object> page) {
+        return page.get("paging") instanceof Map<?, ?> paging ? firstText(paging.get("after")) : null;
+    }
+
+    /**
+     * A table seen again is restored at once. A table is marked as gone from the source only after a complete,
+     * non-empty listing; a partial or empty listing proves nothing about the tables it did not return.
+     */
+    private int reconcileSourcePresence(Set<String> seenFqns, boolean listingComplete) {
+        List<UUID> restored = new ArrayList<>();
+        List<UUID> missing = new ArrayList<>();
+        for (OpenMetadataAssetCacheRepository.AssetSyncIdentity identity : assetRepository.findAllSyncIdentities()) {
+            boolean seen = identity.getFqn() != null && seenFqns.contains(identity.getFqn().toLowerCase(Locale.ROOT));
+            boolean markedMissing = STATUS_SOURCE_MISSING.equalsIgnoreCase(identity.getSyncStatus());
+            if (seen && markedMissing) {
+                restored.add(identity.getId());
+            } else if (!seen && !markedMissing && listingComplete) {
+                missing.add(identity.getId());
+            }
         }
-        CatalogMetadataStaging batch = approvalService.stageSnapshot(
-            snapshotSourceType(),
-            "openmetadata",
-            "OpenMetadata",
-            Map.of("assetCount", eligible.size(), "assets", eligible.stream().map(this::resolveTableFqn).toList()),
-            eligible,
-            SecurityUtils.getCurrentUserLogin().orElse("system")
-        );
-        return new SyncResult(true, "已提交待审批批次 " + batch.getBatchNo(), 0, 0, 0, skipped, failed, 0);
+        if (!restored.isEmpty()) {
+            for (OpenMetadataAssetCache asset : assetRepository.findAllById(restored)) {
+                asset.setSyncStatus(STATUS_SYNCED);
+                asset.setSyncMessage(null);
+                assetRepository.save(asset);
+            }
+        }
+        if (!missing.isEmpty()) {
+            Instant firstObserved = Instant.now();
+            for (OpenMetadataAssetCache asset : assetRepository.findAllById(missing)) {
+                asset.setSyncStatus(STATUS_SOURCE_MISSING);
+                asset.setSyncMessage("源端已不存在该表，首次发现于 " + firstObserved);
+                assetRepository.save(asset);
+            }
+        }
+        return missing.size();
     }
 
     private Map<String, Object> projectTableMetadata(Map<String, Object> table) {
@@ -218,6 +347,7 @@ public class OpenMetadataAssetSyncService implements CatalogMetadataSnapshotPubl
     }
 
     private SyncResult publishTables(List<Map<String, Object>> tables, Instant approvedObservationTime) {
+        int created = 0;
         int upserted = 0;
         int mapped = 0;
         int columns = 0;
@@ -233,7 +363,11 @@ public class OpenMetadataAssetSyncService implements CatalogMetadataSnapshotPubl
             }
             try {
                 List<OpenMetadataColumnCache> observedColumns = parseColumns(table.get("columns"));
-                OpenMetadataAssetCache asset = upsertAsset(table, approvedObservationTime);
+                UpsertedAsset upsertedAsset = upsertAsset(table, approvedObservationTime);
+                OpenMetadataAssetCache asset = upsertedAsset.asset();
+                if (upsertedAsset.created()) {
+                    created++;
+                }
                 if (observedColumns != null) {
                     upsertColumns(asset, observedColumns);
                     columns += observedColumns.size();
@@ -252,7 +386,7 @@ public class OpenMetadataAssetSyncService implements CatalogMetadataSnapshotPubl
             }
         }
         String message = failed > 0 || skipped > 0 ? "同步完成，跳过 " + skipped + " 个，失败 " + failed + " 个" : null;
-        return new SyncResult(true, message, upserted, mapped, columns, skipped, failed, 0);
+        return new SyncResult(true, message, upserted, mapped, columns, skipped, failed, 0, tables.size(), created, 0, null, null);
     }
 
     @Transactional
@@ -326,9 +460,10 @@ public class OpenMetadataAssetSyncService implements CatalogMetadataSnapshotPubl
         return fqn;
     }
 
-    private OpenMetadataAssetCache upsertAsset(Map<String, Object> table, Instant approvedObservationTime) {
+    private UpsertedAsset upsertAsset(Map<String, Object> table, Instant approvedObservationTime) {
         String fqn = resolveTableFqn(table);
-        OpenMetadataAssetCache asset = assetRepository.findFirstByFqnIgnoreCase(fqn).orElseGet(OpenMetadataAssetCache::new);
+        Optional<OpenMetadataAssetCache> cached = assetRepository.findFirstByFqnIgnoreCase(fqn);
+        OpenMetadataAssetCache asset = cached.orElseGet(OpenMetadataAssetCache::new);
         if (
             approvedObservationTime != null &&
             asset.getLastSyncedAt() != null &&
@@ -351,10 +486,10 @@ public class OpenMetadataAssetSyncService implements CatalogMetadataSnapshotPubl
         asset.setTagsJson(toJson(table.get("tags")));
         asset.setProfileJson(toJson(firstNonNull(table.get("profile"), table.get("tableProfile"))));
         asset.setRawJson(toJson(table));
-        asset.setSyncStatus("SYNCED");
+        asset.setSyncStatus(STATUS_SYNCED);
         asset.setSyncMessage(null);
         asset.setLastSyncedAt(approvedObservationTime != null ? approvedObservationTime : Instant.now());
-        return assetRepository.save(asset);
+        return new UpsertedAsset(assetRepository.save(asset), cached.isEmpty());
     }
 
     private Optional<OpenMetadataAssetCache> resolveAsset(String ref) {
@@ -888,6 +1023,11 @@ public class OpenMetadataAssetSyncService implements CatalogMetadataSnapshotPubl
 
     private record FqnParts(String service, String database, String schema, String table) {}
 
+    private record UpsertedAsset(OpenMetadataAssetCache asset, boolean created) {}
+
+    /**
+     * {@code error} is set only when the run could not finish; {@code message} may also carry an informational note.
+     */
     public record SyncResult(
         boolean enabled,
         String message,
@@ -896,6 +1036,24 @@ public class OpenMetadataAssetSyncService implements CatalogMetadataSnapshotPubl
         int columnCount,
         int skippedCount,
         int failedCount,
-        int lineageEdgeCount
-    ) {}
+        int lineageEdgeCount,
+        int discoveredCount,
+        int createdCount,
+        int sourceMissingCount,
+        String pendingBatchNo,
+        String error
+    ) {
+        public SyncResult(
+            boolean enabled,
+            String message,
+            int assetCount,
+            int mappedCount,
+            int columnCount,
+            int skippedCount,
+            int failedCount,
+            int lineageEdgeCount
+        ) {
+            this(enabled, message, assetCount, mappedCount, columnCount, skippedCount, failedCount, lineageEdgeCount, 0, 0, 0, null, null);
+        }
+    }
 }

@@ -30,6 +30,8 @@ public interface CatalogMetadataStagingRepository extends JpaRepository<CatalogM
         String sourceType, String sourceId, String status, String payloadJson
     );
 
+    Optional<CatalogMetadataStaging> findFirstBySourceTypeAndStatusOrderBySubmittedAtDesc(String sourceType, String status);
+
     @Query(value = "select pg_advisory_xact_lock(hashtextextended(:sourceKey, 0))", nativeQuery = true)
     Object lockSnapshotSource(@Param("sourceKey") String sourceKey);
 

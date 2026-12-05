@@ -23,6 +23,7 @@ public class CatalogAutoSyncJob {
     private final CatalogFeatureProperties catalogFeatures;
     private final InceptorIntegrationCoordinator inceptorCoordinator;
     private final JdbcIntegrationCoordinator jdbcCoordinator;
+    private final OpenMetadataSyncCoordinator openMetadataCoordinator;
     private volatile String compiledCronText;
     private volatile CronExpression compiledCron;
     private volatile Instant lastTriggeredAt;
@@ -30,11 +31,13 @@ public class CatalogAutoSyncJob {
     public CatalogAutoSyncJob(
         CatalogFeatureProperties catalogFeatures,
         InceptorIntegrationCoordinator inceptorCoordinator,
-        JdbcIntegrationCoordinator jdbcCoordinator
+        JdbcIntegrationCoordinator jdbcCoordinator,
+        OpenMetadataSyncCoordinator openMetadataCoordinator
     ) {
         this.catalogFeatures = catalogFeatures;
         this.inceptorCoordinator = inceptorCoordinator;
         this.jdbcCoordinator = jdbcCoordinator;
+        this.openMetadataCoordinator = openMetadataCoordinator;
     }
 
     @Scheduled(fixedDelayString = "${dts.platform.catalog.auto-sync-check-delay-ms:10000}")
@@ -60,6 +63,9 @@ public class CatalogAutoSyncJob {
         }
         if (!jdbcCoordinator.isSyncInProgress()) {
             jdbcCoordinator.synchronizeAsync("scheduled");
+        }
+        if (openMetadataCoordinator.isAutoSyncEnabled() && !openMetadataCoordinator.isSyncInProgress()) {
+            openMetadataCoordinator.synchronizeAsync("scheduled", true);
         }
     }
 

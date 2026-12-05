@@ -5,7 +5,7 @@ import {
 	SafetyCertificateOutlined,
 	TeamOutlined,
 } from "@ant-design/icons";
-import { Alert, App, Badge, Button, Card, Dropdown, Input, Modal, Select, Space, Spin, Tabs, Tag } from "antd";
+import { Alert, App, Badge, Button, Card, Dropdown, Input, Modal, Select, Space, Spin, Tabs, Tag, Tooltip } from "antd";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import {
@@ -59,6 +59,8 @@ type MetadataAssetRow = {
 	legacyDatasetId?: string;
 	columnCount?: number;
 	updatedAt?: string;
+	syncStatus?: string;
+	syncMessage?: string;
 };
 
 const isBlank = (value?: string) => !String(value || "").trim();
@@ -91,6 +93,8 @@ const normalizeAsset = (item: Record<string, unknown>): MetadataAssetRow => {
 		metadataSource: optionalText(item.metadataSource),
 		legacyDatasetId: optionalText(item.legacyDatasetId),
 		columnCount: Number.isFinite(columnCount) ? columnCount : undefined,
+		syncStatus: optionalText(item.syncStatus),
+		syncMessage: optionalText(item.syncMessage),
 		updatedAt:
 			optionalText(item.lastSyncedAt) ||
 			optionalText(item.lastModifiedDate) ||
@@ -111,6 +115,8 @@ const isOpenMetadataUnmapped = (row: MetadataAssetRow) =>
 		.toLowerCase()
 		.includes("openmetadata") &&
 	(isBlank(row.legacyDatasetId) || String(row.matchStatus || "").toUpperCase() !== "MATCHED");
+
+const isSourceMissing = (row: MetadataAssetRow) => String(row.syncStatus || "").toUpperCase() === "SOURCE_MISSING";
 
 export default function MetadataManagementPage() {
 	const router = useRouter();
@@ -341,6 +347,11 @@ export default function MetadataManagementPage() {
 					<Space size={4} wrap>
 						<Tag>{row.type || "TABLE"}</Tag>
 						{row.metadataSource ? <Tag color="blue">{row.metadataSource}</Tag> : null}
+						{isSourceMissing(row) ? (
+							<Tooltip title={row.syncMessage || "最近一次完整同步时，源端已没有这张表；治理属性仍保留。"}>
+								<Tag color="volcano">源端已不存在</Tag>
+							</Tooltip>
+						) : null}
 					</Space>
 				</Space>
 			),

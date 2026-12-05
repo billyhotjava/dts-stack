@@ -15,6 +15,7 @@ import com.yuzhi.dts.platform.service.infra.InceptorIntegrationCoordinator;
 import com.yuzhi.dts.platform.service.infra.JdbcCatalogSyncService;
 import com.yuzhi.dts.platform.service.infra.JdbcCatalogSyncService.JdbcSyncResult;
 import com.yuzhi.dts.platform.service.infra.JdbcIntegrationCoordinator;
+import com.yuzhi.dts.platform.service.infra.OpenMetadataSyncCoordinator;
 import com.yuzhi.dts.platform.service.infra.AdminInfraClient;
 import com.yuzhi.dts.platform.service.infra.InceptorIntegrationCoordinator.IntegrationStatus;
 import jakarta.validation.Valid;
@@ -64,6 +65,9 @@ public class CatalogSyncResource {
     @org.springframework.beans.factory.annotation.Autowired(required = false)
     private com.yuzhi.dts.platform.service.catalog.MetadataStagingApprovalService metadataStagingApprovalService;
 
+    @org.springframework.beans.factory.annotation.Autowired(required = false)
+    private OpenMetadataSyncCoordinator openMetadataCoordinator;
+
     public CatalogSyncResource(
         InceptorIntegrationCoordinator inceptorCoordinator,
         JdbcIntegrationCoordinator jdbcCoordinator,
@@ -90,7 +94,7 @@ public class CatalogSyncResource {
         this.adminInfraClient = adminInfraClient;
     }
 
-    public record SyncRequest(Boolean includePrimary, Boolean includeJdbc, String reason) {}
+    public record SyncRequest(Boolean includePrimary, Boolean includeJdbc, String reason, Boolean includeOpenMetadata) {}
     public record SyncConfigRequest(Boolean autoSyncEnabled, String autoSyncCron) {}
 
     @PostMapping
@@ -106,11 +110,21 @@ public class CatalogSyncResource {
         if (includeJdbc && !jdbcCoordinator.isSyncInProgress()) {
             jdbcCoordinator.synchronizeAsync("api:" + reason);
         }
+        boolean includeOpenMetadata = body != null && Boolean.TRUE.equals(body.includeOpenMetadata);
+        if (includeOpenMetadata) {
+            if (openMetadataCoordinator == null || !openMetadataCoordinator.isEnabled()) {
+                throw new ResponseStatusException(HttpStatus.CONFLICT, "OpenMetadata 未启用，无法同步");
+            }
+            if (!openMetadataCoordinator.isSyncInProgress()) {
+                openMetadataCoordinator.synchronizeAsync("api:" + reason, false);
+            }
+        }
 
         Map<String, Object> auditPayload = new LinkedHashMap<>();
         auditPayload.put("summary", "触发元数据采集");
         auditPayload.put("includePrimary", includePrimary);
         auditPayload.put("includeJdbc", includeJdbc);
+        auditPayload.put("includeOpenMetadata", includeOpenMetadata);
         auditPayload.put("reason", reason);
         auditService.auditAction("CATALOG_SYNC_TRIGGER", AuditStage.SUCCESS, reason, auditPayload);
         return ApiResponses.ok(statusPayload());
@@ -253,6 +267,9 @@ public class CatalogSyncResource {
             pipelines.add(buildPrimaryPipeline());
         }
         pipelines.addAll(buildJdbcPipelines());
+        if (openMetadataCoordinator != null && openMetadataCoordinator.isEnabled()) {
+            pipelines.add(buildOpenMetadataPipeline());
+        }
         auditService.auditAction("CATALOG_SYNC_PIPELINE_LIST", AuditStage.SUCCESS, "pipelines", Map.of("summary", "查看采集任务列表"));
         return ApiResponses.ok(pipelines);
     }
@@ -348,7 +365,75 @@ public class CatalogSyncResource {
             "inProgress", jdbcCoordinator.isSyncInProgress(),
             "last", jdbcCoordinator.currentStatus()
         ));
+        if (openMetadataCoordinator != null && openMetadataCoordinator.isEnabled()) {
+            InfraCatalogSyncRun lastRun = latestRun(OpenMetadataSyncCoordinator.INTEGRATION);
+            Map<String, Object> last = new LinkedHashMap<>();
+            last.put("timestamp", lastRun == null ? null : lastRun.getFinishedAt());
+            last.put("error", lastRun == null ? null : lastRun.getError());
+            Map<String, Object> openMetadata = new LinkedHashMap<>();
+            openMetadata.put("inProgress", openMetadataCoordinator.isSyncInProgress());
+            openMetadata.put("last", last);
+            payload.put("openmetadata", openMetadata);
+        }
         return payload;
+    }
+
+    private Map<String, Object> buildOpenMetadataPipeline() {
+        InfraCatalogSyncRun lastRun = latestRun(OpenMetadataSyncCoordinator.INTEGRATION);
+        boolean autoEnabled =
+            catalogFeatures != null && catalogFeatures.isAutoSyncEnabled() && openMetadataCoordinator.isAutoSyncEnabled();
+        Map<String, Object> pipeline = new LinkedHashMap<>();
+        pipeline.put("id", "openmetadata");
+        pipeline.put("integration", OpenMetadataSyncCoordinator.INTEGRATION);
+        pipeline.put("name", "技术元数据同步");
+        pipeline.put("source", "OpenMetadata");
+        pipeline.put("schedule", autoEnabled ? "Cron: " + catalogFeatures.getAutoSyncCron() : "手动触发");
+        pipeline.put("lastRun", lastRun == null ? null : lastRun.getStartedAt());
+        pipeline.put("status", resolveStatus(openMetadataCoordinator.isSyncInProgress(), lastRun, null));
+        pipeline.put("tablesFound", lastRun == null ? null : lastRun.getTablesDiscovered());
+        pipeline.put("autoEnabled", autoEnabled);
+        pipeline.put("logLines", buildOpenMetadataLogs(lastRun));
+        pipeline.put("error", lastRun == null ? null : lastRun.getError());
+        return pipeline;
+    }
+
+    private List<String> buildOpenMetadataLogs(InfraCatalogSyncRun run) {
+        if (run == null) {
+            return List.of("暂无运行记录");
+        }
+        List<String> lines = new ArrayList<>();
+        if (StringUtils.hasText(run.getDetailsJson())) {
+            com.fasterxml.jackson.databind.JsonNode result;
+            try {
+                result = objectMapper.readTree(run.getDetailsJson());
+            } catch (com.fasterxml.jackson.core.JsonProcessingException ex) {
+                throw new IllegalStateException("Unreadable OpenMetadata sync run details " + run.getId(), ex);
+            }
+            int created = result.path("createdCount").asInt();
+            lines.add(
+                String.format(
+                    "发现表 %d，新增 %d，更新 %d，跳过 %d，失败 %d，源端已不存在 %d",
+                    result.path("discoveredCount").asInt(),
+                    created,
+                    result.path("assetCount").asInt() - created,
+                    result.path("skippedCount").asInt(),
+                    result.path("failedCount").asInt(),
+                    result.path("sourceMissingCount").asInt()
+                )
+            );
+            String pendingBatchNo = result.path("pendingBatchNo").asText(null);
+            if (StringUtils.hasText(pendingBatchNo)) {
+                lines.add("待审批批次：" + pendingBatchNo);
+            }
+            String message = result.path("message").asText(null);
+            if (StringUtils.hasText(message) && !message.equals(result.path("error").asText(null))) {
+                lines.add(message);
+            }
+        }
+        if (StringUtils.hasText(run.getError())) {
+            lines.add("ERROR: " + run.getError());
+        }
+        return lines.isEmpty() ? List.of("暂无运行记录") : lines;
     }
 
     private Map<String, Object> toDto(InfraCatalogSyncRun run, boolean includeDetails) {
@@ -820,6 +905,9 @@ public class CatalogSyncResource {
                 }
             } catch (Exception ignored) {}
             return StringUtils.hasText(run.getError()) ? List.of("ERROR: " + run.getError()) : List.of("暂无运行记录");
+        }
+        if (OpenMetadataSyncCoordinator.INTEGRATION.equals(integration)) {
+            return buildOpenMetadataLogs(run);
         }
         return StringUtils.hasText(run.getError()) ? List.of("ERROR: " + run.getError()) : List.of("暂无运行记录");
     }

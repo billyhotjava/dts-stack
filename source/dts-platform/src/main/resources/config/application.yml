@@ -398,6 +398,9 @@ dts:
       default-schema: ${DTS_PLATFORM_OPENMETADATA_DEFAULT_SCHEMA:}
       table-fqn-pattern: ${DTS_PLATFORM_OPENMETADATA_TABLE_FQN_PATTERN:{service}.{database}.{table}}
       table-fields: ${DTS_PLATFORM_OPENMETADATA_TABLE_FIELDS:columns,owner,tags,domain,usageSummary,profile}
+      auto-sync-enabled: ${DTS_PLATFORM_OPENMETADATA_AUTO_SYNC_ENABLED:false}
+      sync-page-size: ${DTS_PLATFORM_OPENMETADATA_SYNC_PAGE_SIZE:200}
+      sync-max-pages: ${DTS_PLATFORM_OPENMETADATA_SYNC_MAX_PAGES:500}
     session:
       timeout-minutes: ${DTS_PLATFORM_SESSION_TIMEOUT_MINUTES:30}
     hive:

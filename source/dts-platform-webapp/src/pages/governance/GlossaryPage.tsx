@@ -382,9 +382,6 @@ export default function GlossaryPage() {
 						<Button className="rounded-2xl" data-testid="governance-glossary-export" onClick={exportGlossaryCsv}>
 							导出CSV
 						</Button>
-						<Button className="rounded-2xl" disabled>
-							同步至 OpenMetadata
-						</Button>
 						<Button className="rounded-2xl" type="primary" onClick={() => openModal()} disabled={!canManage}>
 							+ 新增术语
 						</Button>

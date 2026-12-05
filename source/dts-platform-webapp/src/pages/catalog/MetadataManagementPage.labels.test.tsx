@@ -22,7 +22,7 @@ const api = vi.hoisted(() => ({
 				domain: "22222222-2222-2222-2222-222222222222",
 				matchStatus: "DTS_NATIVE",
 			},
-			{ id: "a3", name: "unassigned" },
+			{ id: "a3", name: "unassigned", syncStatus: "SOURCE_MISSING" },
 		],
 		total: 3,
 	}),
@@ -96,4 +96,6 @@ it("resolves known domain identities and distinguishes unresolved references fro
 	expect(container.textContent).toContain("平台原生资产");
 	expect(container.textContent).not.toMatch(/[12]{8}-[12]{4}-[12]{4}-[12]{4}-[12]{12}/);
 	expect(container.textContent).not.toContain("DTS_NATIVE");
+	expect(container.textContent?.match(/源端已不存在/g)).toHaveLength(1);
+	expect(container.textContent).not.toContain("SOURCE_MISSING");
 });

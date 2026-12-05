@@ -2,7 +2,10 @@ package com.yuzhi.dts.platform.service.openmetadata;
 
 import com.yuzhi.dts.platform.config.OpenMetadataProperties;
 import java.net.URI;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
 import java.time.Duration;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -17,6 +20,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.HttpStatusCodeException;
+import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.util.UriComponentsBuilder;
 
@@ -153,6 +157,26 @@ public class OpenMetadataClient {
             LOG.trace("OpenMetadata table list stack", ex);
         }
         return Optional.empty();
+    }
+
+    /**
+     * Fetches one page of the table list. Unlike {@link #listTables}, transport and HTTP failures propagate so the
+     * caller can tell an incomplete listing from an empty one.
+     */
+    public Map<String, Object> listTablesPage(int limit, String fields, String after) {
+        Map<String, Object> params = new LinkedHashMap<>();
+        params.put("limit", Math.max(limit, 1));
+        params.put("fields", fields);
+        if (StringUtils.hasText(after)) {
+            params.put("after", URLEncoder.encode(after, StandardCharsets.UTF_8));
+        }
+        URI uri = buildUri("/tables", params);
+        ResponseEntity<Map> response = restTemplate.exchange(uri, HttpMethod.GET, new HttpEntity<>(defaultHeaders()), Map.class);
+        Map<String, Object> body = response.getBody();
+        if (body == null) {
+            throw new RestClientException("OpenMetadata table list returned an empty body");
+        }
+        return body;
     }
 
     public Optional<Map<String, Object>> searchTables(String keyword, int size) {

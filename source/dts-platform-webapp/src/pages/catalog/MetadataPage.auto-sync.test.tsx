@@ -11,6 +11,7 @@ const api = vi.hoisted(() => ({
 	listCatalogSyncPipelines: vi.fn(),
 	listCatalogSyncRuns: vi.fn(),
 	listSchemaDriftEvents: vi.fn(),
+	triggerCatalogSync: vi.fn(),
 }));
 vi.mock("@/api/platformApi", () => api);
 vi.mock("@/hooks/useModuleManageAccess", () => ({ useCatalogManageAccess: () => true }));
@@ -92,4 +93,32 @@ it("refresh task also refreshes the selected source table list", async () => {
 	expect(refresh).toBeDefined();
 	await act(async () => refresh?.click());
 	expect(api.getTechMetadataTables).toHaveBeenCalledWith(expect.objectContaining({ sourceId: "lake-1" }));
+});
+
+it("starts only the OpenMetadata sync for the OpenMetadata task and refreshes when it completes", async () => {
+	api.listCatalogSyncPipelines.mockResolvedValue([
+		{ id: "openmetadata", integration: "OPENMETADATA", name: "技术元数据同步", source: "OpenMetadata" },
+	]);
+	api.getCatalogSyncStatus.mockResolvedValue({
+		openmetadata: { inProgress: false, last: { timestamp: "2026-12-05T03:00:00Z" } },
+	});
+	api.triggerCatalogSync.mockResolvedValue({});
+	await act(async () => root.render(<MetadataPage />));
+	expect(api.listCatalogSyncRuns).toHaveBeenCalledWith(expect.objectContaining({ integration: "OPENMETADATA" }));
+
+	const trigger = Array.from(container.querySelectorAll("button")).find((button) =>
+		button.textContent?.includes("立即采集"),
+	);
+	expect(trigger).toBeDefined();
+	await act(async () => trigger?.click());
+	expect(api.triggerCatalogSync).toHaveBeenCalledWith(
+		expect.objectContaining({ includePrimary: false, includeJdbc: false, includeOpenMetadata: true }),
+	);
+
+	api.listCatalogSyncRuns.mockClear();
+	api.getCatalogSyncStatus.mockResolvedValue({
+		openmetadata: { inProgress: false, last: { timestamp: "2026-12-05T03:05:00Z" } },
+	});
+	await act(async () => vi.advanceTimersByTimeAsync(5000));
+	expect(api.listCatalogSyncRuns).toHaveBeenCalledWith(expect.objectContaining({ integration: "OPENMETADATA" }));
 });

@@ -20,6 +20,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.springframework.beans.factory.ObjectProvider;
@@ -103,6 +104,14 @@ public class MetadataStagingApprovalService {
         return stagingRepo.findFirstBySourceTypeAndSourceIdAndStatusAndPayloadJson(
             normalizedSource, normalizedSourceId, STATUS_PENDING, payload
         ).orElseGet(() -> stage(normalizedSource, normalizedSourceId, null, assetName, "SYNC", diffSummary, payload, submittedBy));
+    }
+
+    @Transactional(readOnly = true)
+    public Optional<CatalogMetadataStaging> findPendingSnapshot(String sourceType) {
+        return stagingRepo.findFirstBySourceTypeAndStatusOrderBySubmittedAtDesc(
+            sourceType.trim().toUpperCase(Locale.ROOT),
+            STATUS_PENDING
+        );
     }
 
     public boolean isApprovalRequired() {

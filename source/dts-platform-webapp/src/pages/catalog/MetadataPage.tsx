@@ -84,7 +84,10 @@ type SyncRun = {
 type SyncStatusPayload = {
 	primary?: { inProgress?: boolean; last?: { timestamp?: string } };
 	jdbc?: { inProgress?: boolean; last?: { timestamp?: string } };
+	openmetadata?: { inProgress?: boolean; last?: { timestamp?: string } };
 };
+
+const OPENMETADATA_INTEGRATION = "OPENMETADATA";
 
 type TableSummary = {
 	fqn?: string;
@@ -302,7 +305,7 @@ export default function MetadataPage() {
 		void loadTableDetail(selectedFqn);
 	}, [selectedFqn]);
 
-	const syncRevision = `${syncStatus?.primary?.last?.timestamp || ""}|${syncStatus?.jdbc?.last?.timestamp || ""}`;
+	const syncRevision = `${syncStatus?.primary?.last?.timestamp || ""}|${syncStatus?.jdbc?.last?.timestamp || ""}|${syncStatus?.openmetadata?.last?.timestamp || ""}`;
 	useEffect(() => {
 		if (!syncStatus) return;
 		const previous = observedSyncRevision.current;
@@ -483,6 +486,8 @@ export default function MetadataPage() {
 					return;
 				}
 				await triggerJdbcCatalogSync(sourceId, { reason });
+			} else if (selectedPipeline.integration === OPENMETADATA_INTEGRATION) {
+				await triggerCatalogSync({ includePrimary: false, includeJdbc: false, includeOpenMetadata: true, reason });
 			} else {
 				await triggerCatalogSync({ includePrimary: true, includeJdbc: false, reason });
 			}
@@ -700,6 +705,7 @@ export default function MetadataPage() {
 	const syncInProgress = useMemo(() => {
 		if (!syncStatus) return false;
 		if (selectedPipeline?.integration === "JDBC") return Boolean(syncStatus.jdbc?.inProgress);
+		if (selectedPipeline?.integration === OPENMETADATA_INTEGRATION) return Boolean(syncStatus.openmetadata?.inProgress);
 		return Boolean(syncStatus.primary?.inProgress);
 	}, [syncStatus, selectedPipeline?.integration]);
 	const syncProgressPercent = useMemo(() => {

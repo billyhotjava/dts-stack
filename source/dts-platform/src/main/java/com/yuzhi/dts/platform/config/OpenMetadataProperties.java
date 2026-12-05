@@ -18,6 +18,33 @@ public class OpenMetadataProperties {
     private String tableFqnPattern = "{service}.{database}.{table}";
     private String tableFields = "columns,owner,tags,domain,usageSummary,profile";
     private List<String> forbiddenDatabases = new ArrayList<>();
+    private boolean autoSyncEnabled = false;
+    private int syncPageSize = 200;
+    private int syncMaxPages = 500;
+
+    public boolean isAutoSyncEnabled() {
+        return autoSyncEnabled;
+    }
+
+    public void setAutoSyncEnabled(boolean autoSyncEnabled) {
+        this.autoSyncEnabled = autoSyncEnabled;
+    }
+
+    public int getSyncPageSize() {
+        return syncPageSize;
+    }
+
+    public void setSyncPageSize(int syncPageSize) {
+        this.syncPageSize = syncPageSize;
+    }
+
+    public int getSyncMaxPages() {
+        return syncMaxPages;
+    }
+
+    public void setSyncMaxPages(int syncMaxPages) {
+        this.syncMaxPages = syncMaxPages;
+    }
 
     public boolean isEnabled() {
         return enabled;

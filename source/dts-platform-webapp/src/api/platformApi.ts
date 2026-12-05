@@ -1507,7 +1507,12 @@ export const importDbtManifest = (file: File): Promise<{ created: number; skippe
 };
 
 // Catalog sync (full scan)
-export type CatalogSyncRequest = { includePrimary?: boolean; includeJdbc?: boolean; reason?: string };
+export type CatalogSyncRequest = {
+	includePrimary?: boolean;
+	includeJdbc?: boolean;
+	includeOpenMetadata?: boolean;
+	reason?: string;
+};
 export type CatalogSyncConfig = {
 	autoSyncEnabled?: boolean;
 	autoSyncCron?: string;

@@ -51,6 +51,13 @@ test("metadata management is asset semantic governance, not collection console",
 	assert.doesNotMatch(PAGE_SOURCE, /采集任务与触发|采集历史|Schema 漂移工单/);
 });
 
+test("metadata management marks assets whose source table is gone without becoming a collection console", () => {
+	assert.match(PAGE_SOURCE, /SOURCE_MISSING/);
+	assert.match(PAGE_SOURCE, /源端已不存在/);
+	assert.match(PAGE_SOURCE, /row\.syncMessage/);
+	assert.doesNotMatch(PAGE_SOURCE, /triggerCatalogSync|listCatalogSyncRuns|includeOpenMetadata/);
+});
+
 test("metadata management no longer hosts the data-asset tag dictionary", () => {
 	assert.doesNotMatch(PAGE_SOURCE, /TagManagementTab/);
 	assert.doesNotMatch(PAGE_SOURCE, /catalog-tags|label:\s*"数据标签"/);
