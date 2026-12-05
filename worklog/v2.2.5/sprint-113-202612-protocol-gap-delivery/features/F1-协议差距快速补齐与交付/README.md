@@ -6,7 +6,7 @@
 - **状态**：**STAGE1_DONE（复核基线 `3d38e596a`，2026-12-04）**。13 个 Story、52 个 Task 的代码与交付资产均已落地。`066c2e8b9` 已在 25.38 构建并部署 7 个 ARM64 镜像（阶段 2、3 对该 SHA 已执行，整套安装介质未制作）；其后 4 个修复提交（R3-04/09/10/12）尚未构建部署。阶段 4 仅 GAP-09/21/22 做过部分现场与 Chrome 95 验收，其余未执行。未闭合项以 [remaining-work.md](../../remaining-work.md) 的 R3 清单为准。
 - **核心依据**：
   - 技术协议原件：[docs/req/dts.pdf](../../../../../docs/req/dts.pdf)（18 页扫描件，125 条原文条款）
-  - 真实 GAP 对账：[worklog/v2.2.5/req/protocol-gap-review-20261202.xlsx](../../../req/protocol-gap-review-20261202.xlsx)（2026-12-02 复核版，45 条真实 GAP `GAP-01`～`GAP-45` 与 144 项 `PG-001`～`PG-144`）
+  - 真实 GAP 对账：[worklog/v2.2.5/req/protocol-gap-review-2026120.xlsx](../../../req/protocol-gap-review-2026120.xlsx)（2026-12-02 复核版，45 条真实 GAP `GAP-01`～`GAP-45` 与 144 项 `PG-001`～`PG-144`）
   - 全套 16 份正式交付文档索引：[docs/delivery-v2.2.5/README.md](../../../../../docs/delivery-v2.2.5/README.md)
   - 历史审计基线：[二轮复核报告（`4f6238c41`）](../../review/20261202-v2-gap-review-4f6238c41.md)｜[历史原型参考（v2.2.4/sprint-109/F1）](../../../../v2.2.4/sprint-109-202611-protocol-ui-review/features/F1-协议差距界面补齐与评审/README.md)
   - 配套工程资产：

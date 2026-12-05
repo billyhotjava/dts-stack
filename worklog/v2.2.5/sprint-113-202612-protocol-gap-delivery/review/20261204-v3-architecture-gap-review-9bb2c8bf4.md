@@ -1,6 +1,6 @@
 # Sprint 113 三轮架构与 GAP 复核（`v2.2.5 @ 9bb2c8bf4`）
 
-复核日期为 2026-12-04。依据 [真实 GAP 清单](../../req/protocol-gap-review-20261202.xlsx) 的 45 条 GAP、Sprint 113 台账和 `9bb2c8bf4` 源码，从架构设计、模块功能与耦合三个方面判断代码与 GAP 的差距。本轮只读代码与文档，未执行测试，也未登录远程环境；现场结论引用 [25.38 现场复测](20261204-2538-site-retest-190af3ddd.md) 和 [Chrome 95 页面验收](20261204-2538-chrome95-ui-retest.md)。
+复核日期为 2026-12-04。依据 [真实 GAP 清单](../../req/protocol-gap-review-2026120.xlsx) 的 45 条 GAP、Sprint 113 台账和 `9bb2c8bf4` 源码，从架构设计、模块功能与耦合三个方面判断代码与 GAP 的差距。本轮只读代码与文档，未执行测试，也未登录远程环境；现场结论引用 [25.38 现场复测](20261204-2538-site-retest-190af3ddd.md) 和 [Chrome 95 页面验收](20261204-2538-chrome95-ui-retest.md)。
 
 ## 1. 结论
 

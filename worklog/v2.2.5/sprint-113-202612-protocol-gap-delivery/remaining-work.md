@@ -1,6 +1,6 @@
 # Sprint 113 剩余工作与验收条件
 
-依据 [技术协议原件](../../../docs/req/dts.pdf)（125 条）和 [GAP 对照表](../req/protocol-gap-review-20261202.xlsx)（45 条 GAP 与 144 项 PG/Jira 编号）。二轮起始审计见 [代码与协议复核](review/20261202-v2-gap-review-4f6238c41.md)。
+依据 [技术协议原件](../../../docs/req/dts.pdf)（125 条）和 [GAP 对照表](../req/protocol-gap-review-2026120.xlsx)（45 条 GAP 与 144 项 PG/Jira 编号）。二轮起始审计见 [代码与协议复核](review/20261202-v2-gap-review-4f6238c41.md)。
 
 ## 未闭合项（三轮复核 `9bb2c8bf4`，2026-12-04 按 `3d38e596a` 更新）
 

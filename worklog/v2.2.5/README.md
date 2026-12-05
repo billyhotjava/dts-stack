@@ -7,7 +7,7 @@
 - **源基线**：从 `origin/v2.2.4` @ `fbd17d9950f5cfc1040d101bf2b037a3fe40a2aa` 原样拉出（`main` 已同步对齐同一基线）。
 - **当前远端基线**：`origin/v2.2.5` @ **`066c2e8b9`**（25.38 已按该提交部署全部 7 个应用镜像）。自二轮复核基线 `4f6238c41` 以来，已完成 45 条 GAP 的主体源码、7 套离线 dbt 模型包（`checked=383 missing=0 mismatches=0`）与 16 份正式交付文档底稿，并在 25.38 部署多批开发环境补丁。未闭合项见 [三轮架构与 GAP 复核](sprint-113-202612-protocol-gap-delivery/review/20261204-v3-architecture-gap-review-9bb2c8bf4.md)。
 - **协议原件**：[docs/req/dts.pdf](../../docs/req/dts.pdf)（18 页扫描件，共 125 条原文条款，SHA-256 `4146fa231e6b272a77bbd2760c20cce18d799d6effaeea5f5894d53f286f7176`）。
-- **真实 GAP 清单**：[worklog/v2.2.5/req/protocol-gap-review-20261202.xlsx](req/protocol-gap-review-20261202.xlsx)（2026-12-02 复核版，含 125 条原文、45 条真实 GAP 与 144 项 Jira/PG 跟踪）。
+- **真实 GAP 清单**：[worklog/v2.2.5/req/protocol-gap-review-2026120.xlsx](req/protocol-gap-review-2026120.xlsx)（2026-12-02 复核版，含 125 条原文、45 条真实 GAP 与 144 项 Jira/PG 跟踪）。
 - **历史溯源**：消化迁移自 `worklog/v2.2.4/` 下的 `sprint-109`（`F1/F2/F3/F4/F5`）、`sprint-110`（`F9/F10`）与 `sprint-112`（`F1`）。
 
 ## v2.2.5 三大核心开发原则（用户确认，全局硬约束）
@@ -24,7 +24,7 @@
 - [Sprint 113 三轮架构与 GAP 复核（`9bb2c8bf4`）](sprint-113-202612-protocol-gap-delivery/review/20261204-v3-architecture-gap-review-9bb2c8bf4.md)
 - [Sprint 113 二轮代码与协议复核历史存档（`4f6238c41` / 45 条 GAP）](sprint-113-202612-protocol-gap-delivery/review/20261202-v2-gap-review-4f6238c41.md)
 - [Sprint 113 一轮复核历史快照（`a3f9ebb94`）](sprint-113-202612-protocol-gap-delivery/review/20261202-feature-and-protocol-review.md)
-- [协议真实 GAP 清单（Excel）](req/protocol-gap-review-20261202.xlsx)
+- [协议真实 GAP 清单（Excel）](req/protocol-gap-review-2026120.xlsx)
 - [v2.2.5 全套 16 份正式交付文档与验收资产总索引](../../docs/delivery-v2.2.5/README.md)
 
 ## 工程与发布边界（四阶段真实状态）
