@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react';
 import type { ScreenThemeTokens } from '../../screenThemes';
 import type { CardData } from '../../types';
-import type { AxisOverrides } from '../shared/chartStyleConfig';
+import type { AxisLabelPolicy, AxisOverrides } from '../shared/chartStyleConfig';
 import type { ReactEChartsComponent } from '../types';
 
 export interface ScreenRuntimeLike {
@@ -44,8 +44,9 @@ export interface EChartsRendererProps {
     seriesLabelFontSize: number;
     xAxisLabelRotate: number;
     yAxisLabelRotate: number;
-    xAxisLabelInterval: number;
-    formatXAxisLabel: (value: unknown) => string;
+    xAxisLabelPolicy?: AxisLabelPolicy;
+    yAxisLabelPolicy?: AxisLabelPolicy;
+    longestXAxisLabelLength?: number;
     axisOverrides?: {
         x: AxisOverrides;
         y: AxisOverrides;

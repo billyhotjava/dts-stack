@@ -72,11 +72,26 @@ type AxisOption = {
 	show?: boolean;
 	name?: string;
 	max?: number | string;
-	axisLabel?: { fontSize?: number; color?: string; rotate?: number };
+	axisLabel?: {
+		fontSize?: number;
+		color?: string;
+		rotate?: number;
+		interval?: number;
+		hideOverlap?: boolean;
+		overflow?: string;
+		width?: number;
+		lineHeight?: number;
+		ellipsis?: string;
+		formatter?: (value: unknown) => string;
+	};
 	splitLine?: { show?: boolean; lineStyle?: { color?: string } };
 };
 
-async function renderChartOption(type: ComponentType, config: Record<string, unknown>) {
+async function renderChartOption(
+	type: ComponentType,
+	config: Record<string, unknown>,
+	dims?: { width?: number; height?: number },
+) {
 	const host = document.createElement("div");
 	document.body.append(host);
 	const root = createRoot(host);
@@ -86,8 +101,8 @@ async function renderChartOption(type: ComponentType, config: Record<string, unk
 		name: type,
 		x: 0,
 		y: 0,
-		width: 640,
-		height: 360,
+		width: dims?.width ?? 640,
+		height: dims?.height ?? 360,
 		zIndex: 1,
 		visible: true,
 		locked: false,
@@ -97,7 +112,12 @@ async function renderChartOption(type: ComponentType, config: Record<string, unk
 	const option = captured.option;
 	await act(async () => root.unmount());
 	if (!option) throw new Error(`Expected ECharts option for ${type}`);
-	return option as { xAxis: AxisOption; yAxis: AxisOption | AxisOption[] };
+	return option as {
+		xAxis: AxisOption;
+		yAxis: AxisOption | AxisOption[];
+		grid?: { left?: number; right?: number; top?: number; bottom?: number; containLabel?: boolean };
+		dataZoom?: Array<Record<string, unknown>>;
+	};
 }
 
 it("bar-chart (vertical) controls X and Y fontSize, color, and rotate independently", async () => {
@@ -291,8 +311,6 @@ it("axisCharts and specialCharts apply independent X/Y styles to candlestick, bo
 			seriesLabelFontSize: 12,
 			xAxisLabelRotate: -30,
 			yAxisLabelRotate: 25,
-			xAxisLabelInterval: 0,
-			formatXAxisLabel: (v) => String(v ?? ""),
 			axisOverrides: { x: { show: false }, y: { splitLineShow: false } },
 			axisSeriesLabelShow: false,
 			resolvedAxisSeriesLabelStrategy: "none",
@@ -371,4 +389,176 @@ it("axisCharts and specialCharts apply independent X/Y styles to candlestick, bo
 	expect(heatmap.xAxis.axisLabel).toMatchObject({ fontSize: 13, color: "#aa0000", rotate: -30 });
 	expect(heatmap.yAxis.axisLabel).toMatchObject({ fontSize: 21, color: "#00aa00", rotate: 25 });
 	expect(heatmap.yAxis.splitLine?.show).toBe(false);
+});
+
+it("S10DC-443: horizontal bar-chart with 14 long project names shows all categories without horizontal-width skipping and supports breakAll wrap", async () => {
+	const projects = Array.from({ length: 14 }, (_, i) => `新一代高精度惯导系统研发专项工程${String(i + 1).padStart(2, "0")}`);
+	const defaultOption = await renderChartOption(
+		"bar-chart",
+		{
+			horizontal: true,
+			axisFontSize: 17,
+			chartPaddingTop: 40,
+			chartPaddingBottom: 28,
+			chartPaddingLeft: 12,
+			chartPaddingRight: 20,
+			xAxisData: projects,
+			series: [
+				{ name: "序时进度", data: projects.map((_, i) => 50 + i) },
+				{ name: "预算执行率", data: projects.map((_, i) => 40 + i * 3) },
+			],
+		},
+		{ width: 568, height: 732 },
+	);
+	const yDefault = defaultOption.yAxis as AxisOption;
+	expect(yDefault.axisLabel?.interval).toBe(0);
+	expect(yDefault.axisLabel?.formatter).toBeUndefined();
+
+	const wrappedOption = await renderChartOption(
+		"bar-chart",
+		{
+			horizontal: true,
+			xAxisData: projects,
+			series: [{ name: "预算执行率", data: projects.map((_, i) => 40 + i * 3) }],
+			yAxis: {
+				labelFontSize: 14,
+				labelIntervalMode: "all",
+				labelOverflow: "break",
+				labelWidth: 150,
+			},
+		},
+		{ width: 568, height: 732 },
+	);
+	const yWrapped = wrappedOption.yAxis as AxisOption;
+	expect(yWrapped.axisLabel).toMatchObject({
+		fontSize: 14,
+		interval: 0,
+		hideOverlap: false,
+		overflow: "breakAll",
+		width: 150,
+		lineHeight: 18,
+	});
+	expect(yWrapped.axisLabel?.formatter).toBeUndefined();
+});
+
+it("S10DC-443: horizontal bar-chart enableDataZoom binds yAxisIndex with vertical slider and visibleCount", async () => {
+	const projects = Array.from({ length: 14 }, (_, i) => `重大科研项目名称示例${i + 1}`);
+	const option = await renderChartOption(
+		"bar-chart",
+		{
+			horizontal: true,
+			enableDataZoom: true,
+			dataZoomVisibleCount: 8,
+			chartPaddingRight: 16,
+			xAxisData: projects,
+			series: [{ name: "执行率", data: projects.map((_, i) => 50 + i) }],
+		},
+		{ width: 568, height: 732 },
+	);
+	expect(option.dataZoom).toEqual([
+		{ type: "inside", yAxisIndex: 0, startValue: 6, endValue: 13 },
+		{
+			type: "slider",
+			yAxisIndex: 0,
+			orient: "vertical",
+			width: 14,
+			right: 4,
+			showDetail: false,
+			showDataShadow: false,
+			startValue: 6,
+			endValue: 13,
+		},
+	]);
+	expect(option.grid?.right).toBeGreaterThanOrEqual(28);
+
+	// Dense dataset (30 items on 450px height) with visibleCount=8 computes auto interval from 8 visible rows, not 30.
+	const denseProjects = Array.from({ length: 30 }, (_, i) => `超长项目名称示例编号${i + 1}`);
+	const denseOption = await renderChartOption(
+		"bar-chart",
+		{
+			horizontal: true,
+			enableDataZoom: true,
+			dataZoomVisibleCount: 8,
+			xAxisData: denseProjects,
+			series: [{ name: "执行率", data: denseProjects.map((_, i) => 20 + i) }],
+		},
+		{ width: 568, height: 450 },
+	);
+	expect((denseOption.yAxis as AxisOption).axisLabel?.interval).toBe(0);
+	expect(denseOption.dataZoom).toEqual([
+		{ type: "inside", yAxisIndex: 0, startValue: 22, endValue: 29 },
+		{
+			type: "slider",
+			yAxisIndex: 0,
+			orient: "vertical",
+			width: 14,
+			right: 4,
+			showDetail: false,
+			showDataShadow: false,
+			startValue: 22,
+			endValue: 29,
+		},
+	]);
+});
+
+it("S10DC-443: compact horizontal bar does not auto-rotate value X axis or apply legacy xAxisLabelMaxLength to Y axis", async () => {
+	const projects = Array.from({ length: 14 }, (_, i) => `国家重大专项预算执行治理子工程名称${i + 1}`);
+	const option = await renderChartOption(
+		"bar-chart",
+		{
+			horizontal: true,
+			xAxisLabelMaxLength: 10,
+			xAxisData: projects,
+			series: [{ name: "执行率", data: projects.map((_, i) => 40 + i * 3) }],
+		},
+		{ width: 500, height: 732 },
+	);
+	expect(option.xAxis.axisLabel?.rotate).toBe(0);
+	const yAxis = option.yAxis as AxisOption;
+	expect(yAxis.axisLabel?.interval).toBe(0);
+	expect(yAxis.axisLabel?.formatter).toBeUndefined();
+
+	const scatterZoom = await renderChartOption(
+		"scatter-chart",
+		{
+			enableDataZoom: true,
+			data: [[10, 2, 3], [20, 3, 4]],
+		},
+		{ width: 560, height: 320 },
+	);
+	expect(scatterZoom.dataZoom).toEqual([
+		{ type: "inside", xAxisIndex: 0, start: 0, end: 100 },
+		{ type: "slider", xAxisIndex: 0, height: 18, bottom: 4, start: 0, end: 100 },
+	]);
+	expect(scatterZoom.grid?.bottom).toBeGreaterThanOrEqual(36);
+});
+
+it("S10DC-443: vertical bar-chart and line-chart honor labelIntervalMode, labelOverflow, hideOverlap, and vertical dataZoom", async () => {
+	const cats = Array.from({ length: 14 }, (_, i) => `长分类指标名称${i + 1}`);
+	const option = await renderChartOption(
+		"bar-chart",
+		{
+			horizontal: false,
+			enableDataZoom: true,
+			dataZoomVisibleCount: 6,
+			xAxisData: cats,
+			series: [{ name: "数值", data: cats.map((_, i) => i * 10) }],
+			xAxis: {
+				labelIntervalMode: "all",
+				labelOverflow: "break",
+				labelWidth: 70,
+			},
+		},
+		{ width: 568, height: 320 },
+	);
+	expect(option.xAxis.axisLabel).toMatchObject({
+		interval: 0,
+		hideOverlap: false,
+		overflow: "breakAll",
+		width: 70,
+	});
+	expect(option.dataZoom).toEqual([
+		{ type: "inside", xAxisIndex: 0, startValue: 0, endValue: 5 },
+		{ type: "slider", xAxisIndex: 0, height: 18, bottom: 4, startValue: 0, endValue: 5 },
+	]);
 });

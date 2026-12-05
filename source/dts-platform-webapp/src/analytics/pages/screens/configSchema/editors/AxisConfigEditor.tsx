@@ -1,11 +1,19 @@
 import React from 'react';
-import { Collapse, ColorPicker, InputNumber, Slider, Switch } from 'antd';
+import { Collapse, ColorPicker, InputNumber, Select, Slider, Switch } from 'antd';
+
+export type AxisLabelIntervalMode = 'auto' | 'all' | 'custom';
+export type AxisLabelOverflowMode = 'auto' | 'break' | 'truncate' | 'none';
 
 export interface AxisConfig {
   show?: boolean;
   labelFontSize?: number;
   labelColor?: string;
   labelRotate?: number;
+  labelIntervalMode?: AxisLabelIntervalMode;
+  labelInterval?: number;
+  hideOverlap?: boolean;
+  labelOverflow?: AxisLabelOverflowMode;
+  labelWidth?: number;
   splitLineShow?: boolean;
   splitLineColor?: string;
   [key: string]: unknown;
@@ -18,6 +26,19 @@ export interface AxisConfigEditorProps {
   onChange: (v: AxisConfigValue) => void;
   label?: string;
 }
+
+const INTERVAL_MODE_OPTIONS: Array<{ label: string; value: AxisLabelIntervalMode }> = [
+  { label: '自动', value: 'auto' },
+  { label: '全部显示', value: 'all' },
+  { label: '自定义间隔', value: 'custom' },
+];
+
+const OVERFLOW_MODE_OPTIONS: Array<{ label: string; value: AxisLabelOverflowMode }> = [
+  { label: '自动', value: 'auto' },
+  { label: '自动换行', value: 'break' },
+  { label: '省略截断', value: 'truncate' },
+  { label: '不截断', value: 'none' },
+];
 
 export function readAxisConfig(value: AxisConfigValue | undefined): AxisConfig {
   if (Array.isArray(value)) {
@@ -43,6 +64,17 @@ export function patchAxisConfig(
   return { ...base, ...patch };
 }
 
+export function resolveAxisHideOverlapChecked(
+  axisValue: AxisConfig,
+  intervalMode: AxisLabelIntervalMode,
+  overflowMode: AxisLabelOverflowMode,
+): boolean {
+  if (typeof axisValue.hideOverlap === 'boolean') {
+    return axisValue.hideOverlap;
+  }
+  return intervalMode !== 'all' && overflowMode !== 'break';
+}
+
 const ROTATE_MIN = -90;
 const ROTATE_MAX = 90;
 
@@ -58,6 +90,15 @@ const AxisConfigEditor: React.FC<AxisConfigEditorProps> = ({ value, onChange, la
   const update = (patch: Partial<AxisConfig>) => onChange(patchAxisConfig(value, patch));
   const labelRotate = typeof axisValue.labelRotate === 'number' ? axisValue.labelRotate : 0;
   const updateLabelRotate = (v: number | null) => update({ labelRotate: typeof v === 'number' ? v : 0 });
+  const intervalMode: AxisLabelIntervalMode = axisValue.labelIntervalMode === 'all' || axisValue.labelIntervalMode === 'custom'
+    ? axisValue.labelIntervalMode
+    : 'auto';
+  const overflowMode: AxisLabelOverflowMode = axisValue.labelOverflow === 'break'
+    || axisValue.labelOverflow === 'truncate'
+    || axisValue.labelOverflow === 'none'
+    ? axisValue.labelOverflow
+    : 'auto';
+  const hideOverlapChecked = resolveAxisHideOverlapChecked(axisValue, intervalMode, overflowMode);
 
   const items = [
     {
@@ -66,7 +107,7 @@ const AxisConfigEditor: React.FC<AxisConfigEditorProps> = ({ value, onChange, la
       children: (
         <div>
           <LabelRow label="显示">
-            <Switch size="small" checked={!!axisValue.show} onChange={(v) => update({ show: v })} />
+            <Switch size="small" checked={axisValue.show !== false} onChange={(v) => update({ show: v })} />
           </LabelRow>
           <LabelRow label="字号">
             <InputNumber
@@ -107,6 +148,60 @@ const AxisConfigEditor: React.FC<AxisConfigEditorProps> = ({ value, onChange, la
                 style={{ width: 64 }}
               />
             </div>
+          </LabelRow>
+          <LabelRow label="标签显示">
+            <Select
+              size="small"
+              value={intervalMode}
+              options={INTERVAL_MODE_OPTIONS}
+              onChange={(v: AxisLabelIntervalMode) => update(
+                v === 'custom'
+                  ? { labelIntervalMode: v, labelInterval: typeof axisValue.labelInterval === 'number' ? axisValue.labelInterval : 0 }
+                  : { labelIntervalMode: v },
+              )}
+              style={{ width: '100%' }}
+            />
+          </LabelRow>
+          {intervalMode === 'custom' && (
+            <LabelRow label="间隔步长">
+              <InputNumber
+                size="small"
+                value={typeof axisValue.labelInterval === 'number' ? axisValue.labelInterval : 0}
+                onChange={(v) => update({ labelInterval: typeof v === 'number' ? Math.max(0, Math.round(v)) : 0 })}
+                min={0}
+                max={50}
+                step={1}
+                placeholder="0 为全部显示"
+                style={{ width: '100%' }}
+              />
+            </LabelRow>
+          )}
+          <LabelRow label="超长处理">
+            <Select
+              size="small"
+              value={overflowMode}
+              options={OVERFLOW_MODE_OPTIONS}
+              onChange={(v: AxisLabelOverflowMode) => update({ labelOverflow: v })}
+              style={{ width: '100%' }}
+            />
+          </LabelRow>
+          {(overflowMode === 'break' || overflowMode === 'truncate') && (
+            <LabelRow label="标签宽度">
+              <InputNumber
+                size="small"
+                value={axisValue.labelWidth}
+                onChange={(v) => update({ labelWidth: v ?? undefined })}
+                min={40}
+                max={400}
+                step={10}
+                placeholder="自动"
+                addonAfter="px"
+                style={{ width: '100%' }}
+              />
+            </LabelRow>
+          )}
+          <LabelRow label="隐藏重叠">
+            <Switch size="small" checked={hideOverlapChecked} onChange={(v) => update({ hideOverlap: v })} />
           </LabelRow>
           <LabelRow label="分割线">
             <Switch size="small" checked={!!axisValue.splitLineShow} onChange={(v) => update({ splitLineShow: v })} />

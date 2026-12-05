@@ -8,12 +8,16 @@ import { GanttDatabaseDay } from '../../../project-cockpit/components/GanttDatab
 import { PlainGanttChart } from './PlainGanttChart';
 import { type GanttLegendKey, resolveGanttStyleOptions, resolveGanttViewOptions } from '../../../project-cockpit/components/projectGanttBoard.helpers';
 import { isLightColor, SCREEN_UI_FONT_FAMILY } from './optionBuilders';
-import { applyAxisOverridesToOption } from '../shared/chartStyleConfig';
+import {
+    applyAxisOverridesToOption,
+    pickFiniteNumber,
+    resolveCategoryAxisLabelOptions,
+} from '../shared/chartStyleConfig';
 import type { EChartsRendererProps } from './types';
 
 export function renderSpecialChart(type: string, props: EChartsRendererProps): ReactNode | null {
     const {
-        c, t, height, mode, componentId, runtime,
+        c, t, width, height, mode, componentId, runtime,
         EChart, renderEChartWithHandles,
         themeOptions, chartMotionOption, chartTitleLayout, legendConfig, axisGrid, seriesColors,
         axisFontSize, xAxisFontSize: xAxisFontSizeProp, yAxisFontSize: yAxisFontSizeProp,
@@ -21,7 +25,8 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
         xAxisLabelColor: xAxisLabelColorOverride,
         yAxisLabelColor: yAxisLabelColorOverride,
         seriesLabelFontSize,
-        xAxisLabelRotate, yAxisLabelRotate, axisOverrides,
+        xAxisLabelRotate, yAxisLabelRotate, xAxisLabelPolicy, yAxisLabelPolicy, axisOverrides,
+        isCompactCanvas, isTinyCanvas,
         axisSeriesLabelShow,
         echartsClickHandler, componentActions, executeComponentActions,
         plotCenterX, plotCenterY, radarRadius,
@@ -469,6 +474,10 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
             const xCategories = Array.from(xCatSet);
             const yCategories = Array.from(yCatSet);
             const heatmapData = heatmapParsed.map(([x, y, v]) => [xCategories.indexOf(x), yCategories.indexOf(y), v]);
+            const heatmapPlotWidth = Math.max(120, width - (Number(axisGrid?.left) || 0) - (Number(axisGrid?.right) || 0));
+            const heatmapPlotHeight = Math.max(80, height - (Number(axisGrid?.top) || 0) - (Number(axisGrid?.bottom) || 0));
+            const longestHeatmapX = xCategories.reduce((m, s) => Math.max(m, s.length), 0);
+            const longestHeatmapY = yCategories.reduce((m, s) => Math.max(m, s.length), 0);
             return renderEChartWithHandles(applyAxisOverridesToOption({
                 ...themeOptions,
                 ...chartMotionOption,
@@ -478,13 +487,39 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
                     type: 'category',
                     data: xCategories,
                     axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
-                    axisLabel: { color: xAxisLabelColor, fontSize: xAxisFontSize, rotate: xAxisLabelRotate, hideOverlap: true },
+                    axisLabel: resolveCategoryAxisLabelOptions({
+                        color: xAxisLabelColor,
+                        fontSize: xAxisFontSize,
+                        rotate: xAxisLabelRotate,
+                        policy: xAxisLabelPolicy,
+                        orientation: 'horizontal',
+                        axisSpanPx: heatmapPlotWidth,
+                        canvasWidth: width,
+                        categoryCount: xCategories.length,
+                        longestLabelLength: longestHeatmapX,
+                        isCompactCanvas,
+                        isTinyCanvas,
+                        legacyInterval: pickFiniteNumber(c.xAxisLabelInterval),
+                        legacyMaxLength: pickFiniteNumber(c.xAxisLabelMaxLength),
+                    }),
                 },
                 yAxis: {
                     type: 'category',
                     data: yCategories,
                     axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
-                    axisLabel: { color: yAxisLabelColor, fontSize: yAxisFontSize, rotate: yAxisLabelRotate },
+                    axisLabel: resolveCategoryAxisLabelOptions({
+                        color: yAxisLabelColor,
+                        fontSize: yAxisFontSize,
+                        rotate: yAxisLabelRotate,
+                        policy: yAxisLabelPolicy,
+                        orientation: 'vertical',
+                        axisSpanPx: heatmapPlotHeight,
+                        canvasWidth: width,
+                        categoryCount: yCategories.length,
+                        longestLabelLength: longestHeatmapY,
+                        isCompactCanvas,
+                        isTinyCanvas,
+                    }),
                 },
                 visualMap: {
                     min: (c.visualMapMin as number) ?? 0,

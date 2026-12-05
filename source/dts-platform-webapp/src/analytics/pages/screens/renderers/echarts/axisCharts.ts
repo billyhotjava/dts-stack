@@ -2,10 +2,14 @@
 import type { ReactNode } from 'react';
 import {
     applyAxisOverridesToOption,
+    buildAxisDataZoomOption,
     clampNumber,
+    parseAxisLabelPolicy,
     pickFiniteNumber,
     pickPositiveFiniteNumber,
     pickTrimmedString,
+    resolveCategoryAxisLabelOptions,
+    resolveValueAxisLabelOptions,
 } from '../shared/chartStyleConfig';
 import type { EChartsRendererProps } from './types';
 
@@ -58,13 +62,14 @@ function escapeTooltipText(value: unknown): string {
 
 export function renderAxisChart(type: string, props: EChartsRendererProps): ReactNode | null {
     const {
-        c, t,
+        c, t, width, height,
         renderEChartWithHandles: renderEChartRaw,
         themeOptions, chartMotionOption, chartTitleLayout, legendConfig, axisGrid, seriesColors,
         axisFontSize, xAxisFontSize: xAxisFontSizeProp, yAxisFontSize: yAxisFontSizeProp,
         xAxisLabelColor: xAxisLabelColorOverride, yAxisLabelColor: yAxisLabelColorOverride,
         seriesLabelFontSize,
-        xAxisLabelRotate, yAxisLabelRotate, xAxisLabelInterval, formatXAxisLabel,
+        xAxisLabelRotate, yAxisLabelRotate,
+        xAxisLabelPolicy, yAxisLabelPolicy, longestXAxisLabelLength,
         axisSeriesLabelShow, resolvedAxisSeriesLabelStrategy, axisSeriesLabelFormatter,
         axisLineLabelPosition, axisBarLabelPosition, axisBarLabelColor, axisTooltipFormatter,
         isCompactCanvas, isTinyCanvas, xAxisCategoryCount,
@@ -76,6 +81,51 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
     const yAxisFontSize = yAxisFontSizeProp ?? axisFontSize;
     const xAxisLabelColor = xAxisLabelColorOverride || t.echarts.axisLabelColor;
     const yAxisLabelColor = yAxisLabelColorOverride || t.echarts.axisLabelColor;
+    const gridLeft = Number(axisGrid?.left) || 0;
+    const gridRight = Number(axisGrid?.right) || 0;
+    const gridTop = Number(axisGrid?.top) || 0;
+    const gridBottom = Number(axisGrid?.bottom) || 0;
+    const plotWidthPx = Math.max(120, width - gridLeft - gridRight);
+    const plotHeightPx = Math.max(80, height - gridTop - gridBottom);
+    const legacyInterval = pickFiniteNumber(c.xAxisLabelInterval);
+    const legacyMaxLength = pickFiniteNumber(c.xAxisLabelMaxLength);
+    const dataZoomVisibleCount = pickPositiveFiniteNumber(c.dataZoomVisibleCount);
+    const computeLongestLabel = (labels: unknown[]) => labels.reduce<number>(
+        (max, item) => Math.max(max, String(item ?? '').trim().length),
+        0,
+    );
+    const buildCategoryLabel = (
+        axis: 'x' | 'y',
+        orientation: 'horizontal' | 'vertical',
+        labels: unknown[],
+        visibleCategoryCount?: number,
+    ) => resolveCategoryAxisLabelOptions({
+        color: axis === 'x' ? xAxisLabelColor : yAxisLabelColor,
+        fontSize: axis === 'x' ? xAxisFontSize : yAxisFontSize,
+        rotate: axis === 'x' ? xAxisLabelRotate : yAxisLabelRotate,
+        policy: axis === 'x' ? xAxisLabelPolicy : yAxisLabelPolicy,
+        orientation,
+        axisSpanPx: orientation === 'vertical' ? plotHeightPx : plotWidthPx,
+        canvasWidth: width,
+        categoryCount: visibleCategoryCount !== undefined && visibleCategoryCount >= 2
+            ? Math.min(labels.length, Math.round(visibleCategoryCount))
+            : labels.length,
+        longestLabelLength: labels.length > 0 ? computeLongestLabel(labels) : (longestXAxisLabelLength ?? 0),
+        isCompactCanvas,
+        isTinyCanvas,
+        legacyInterval: orientation === 'horizontal' ? legacyInterval : undefined,
+        legacyMaxLength: orientation === 'horizontal' ? legacyMaxLength : undefined,
+    });
+    const buildValueLabel = (
+        axis: 'x' | 'y',
+        customFormatter?: (value: unknown) => string,
+    ) => resolveValueAxisLabelOptions({
+        color: axis === 'x' ? xAxisLabelColor : yAxisLabelColor,
+        fontSize: axis === 'x' ? xAxisFontSize : yAxisFontSize,
+        rotate: axis === 'x' ? xAxisLabelRotate : yAxisLabelRotate,
+        policy: axis === 'x' ? xAxisLabelPolicy : yAxisLabelPolicy,
+        customFormatter,
+    });
     const categoryAxisLabelTooltip = {
         show: true,
         formatter: (params: { value?: unknown; name?: unknown }) => {
@@ -107,7 +157,15 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
     const enableDataZoom = c.enableDataZoom === true;      // 是否启用缩放滑块（大数据场景）
 
     switch (type) {
-        case 'line-chart':
+        case 'line-chart': {
+            const lineCategories = Array.isArray(c.xAxisData) ? (c.xAxisData as string[]) : [];
+            const lineDataZoom = buildAxisDataZoomOption({
+                enabled: enableDataZoom,
+                horizontal: false,
+                categoryCount: lineCategories.length,
+                visibleCount: dataZoomVisibleCount,
+            });
+            const lineVisibleCount = lineDataZoom ? dataZoomVisibleCount : undefined;
             return renderEChartWithHandles({
                 ...themeOptions,
                 ...chartMotionOption,
@@ -122,22 +180,15 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
                 },
                 xAxis: {
                     type: 'category',
-                    data: c.xAxisData as string[],
+                    data: lineCategories,
                     tooltip: categoryAxisLabelTooltip,
                     axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
-                    axisLabel: {
-                        color: xAxisLabelColor,
-                        fontSize: xAxisFontSize,
-                        rotate: xAxisLabelRotate,
-                        hideOverlap: true,
-                        formatter: formatXAxisLabel,
-                        interval: xAxisLabelInterval,
-                    },
+                    axisLabel: buildCategoryLabel('x', 'horizontal', lineCategories, lineVisibleCount),
                 },
                 yAxis: {
                     type: 'value',
                     axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
-                    axisLabel: { color: yAxisLabelColor, fontSize: yAxisFontSize, rotate: yAxisLabelRotate },
+                    axisLabel: buildValueLabel('y'),
                     splitLine: { lineStyle: { color: t.echarts.splitLineColor } },
                 },
                 series: (Array.isArray(c.series) ? c.series as Array<{ name: string; data: number[] }> : []).map((s, idx) => {
@@ -178,45 +229,52 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
                         emphasis: { focus: 'series', lineStyle: { width: lineWidth + 1 } },
                     };
                 }),
-                grid: axisGrid,
-                ...(enableDataZoom ? {
-                    dataZoom: [
-                        { type: 'inside', start: 0, end: 100 },
-                        { type: 'slider', height: 18, bottom: 4 },
-                    ],
-                } : {}),
+                grid: lineDataZoom ? { ...axisGrid, bottom: Math.max(gridBottom, 36) } : axisGrid,
+                ...(lineDataZoom ? { dataZoom: lineDataZoom } : {}),
             }, echartsClickHandler);
+        }
 
         case 'bar-chart': {
             const barHorizontal = Boolean(c.horizontal);
             const barStackMode = String(c.stackMode ?? 'off');
             const barStackGroup = barStackMode !== 'off' ? 'stack' : undefined;
+            const barCategories = Array.isArray(c.xAxisData) ? (c.xAxisData as string[]) : [];
+            const barYInverse = barHorizontal
+                && !Array.isArray(c.yAxis)
+                && Boolean((c.yAxis as Record<string, unknown> | undefined)?.inverse);
+            const barDataZoom = buildAxisDataZoomOption({
+                enabled: enableDataZoom,
+                horizontal: barHorizontal,
+                categoryCount: barCategories.length,
+                visibleCount: dataZoomVisibleCount,
+                inverse: barYInverse,
+            });
+            const barVisibleCount = barDataZoom ? dataZoomVisibleCount : undefined;
             const categoryAxisConfig = {
                 type: 'category' as const,
-                data: c.xAxisData as string[],
+                data: barCategories,
                 tooltip: categoryAxisLabelTooltip,
                 axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
-                // Vertical bar: categoryAxis = xAxis; horizontal bar: categoryAxis = yAxis.
-                axisLabel: {
-                    color: barHorizontal ? yAxisLabelColor : xAxisLabelColor,
-                    fontSize: barHorizontal ? yAxisFontSize : xAxisFontSize,
-                    rotate: barHorizontal ? yAxisLabelRotate : xAxisLabelRotate,
-                    hideOverlap: true,
-                    formatter: formatXAxisLabel,
-                    interval: xAxisLabelInterval,
-                },
+                // Vertical bar: categoryAxis = xAxis (horizontal); horizontal bar: categoryAxis = yAxis (vertical).
+                axisLabel: buildCategoryLabel(
+                    barHorizontal ? 'y' : 'x',
+                    barHorizontal ? 'vertical' : 'horizontal',
+                    barCategories,
+                    barVisibleCount,
+                ),
             };
             const valueAxisConfig = {
                 type: 'value' as const,
                 axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
                 // Vertical bar: valueAxis = yAxis; horizontal bar: valueAxis = xAxis.
-                axisLabel: {
-                    color: barHorizontal ? xAxisLabelColor : yAxisLabelColor,
-                    fontSize: barHorizontal ? xAxisFontSize : yAxisFontSize,
-                    rotate: barHorizontal ? xAxisLabelRotate : yAxisLabelRotate,
-                },
+                axisLabel: buildValueLabel(barHorizontal ? 'x' : 'y'),
                 splitLine: { lineStyle: { color: t.echarts.splitLineColor } },
             };
+            const barGrid = barDataZoom
+                ? (barHorizontal
+                    ? { ...axisGrid, right: Math.max(gridRight, 28) }
+                    : { ...axisGrid, bottom: Math.max(gridBottom, 36) })
+                : axisGrid;
             return renderEChartWithHandles({
                 ...themeOptions,
                 ...chartMotionOption,
@@ -280,13 +338,8 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
                         },
                     };
                 }),
-                grid: axisGrid,
-                ...(enableDataZoom ? {
-                    dataZoom: [
-                        { type: 'inside', start: 0, end: 100 },
-                        { type: 'slider', height: 18, bottom: 4 },
-                    ],
-                } : {}),
+                grid: barGrid,
+                ...(barDataZoom ? { dataZoom: barDataZoom } : {}),
             }, echartsClickHandler);
         }
 
@@ -309,6 +362,11 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
                     symbolSize: 10,
                     itemStyle: { color: seriesColors[0] || t.scatterColor },
                 }];
+            const scatterDataZoom = buildAxisDataZoomOption({
+                enabled: enableDataZoom,
+                horizontal: false,
+                categoryCount: 0,
+            });
             return renderEChartWithHandles({
                 ...themeOptions,
                 ...chartMotionOption,
@@ -324,26 +382,21 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
                 xAxis: {
                     name: (c as any).xAxisName || '',
                     axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
-                    axisLabel: { color: xAxisLabelColor, fontSize: xAxisFontSize, rotate: xAxisLabelRotate },
+                    axisLabel: buildValueLabel('x'),
                     splitLine: { lineStyle: { color: t.echarts.splitLineColor } },
                 },
                 yAxis: {
                     name: (c as any).yAxisName || '',
                     type: 'value' as const,
                     axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
-                    axisLabel: {
-                        color: yAxisLabelColor,
-                        fontSize: yAxisFontSize,
-                        rotate: yAxisLabelRotate,
-                        formatter: (v: number) => ['', '低', '中', '高'][v] || String(v),
-                    },
+                    axisLabel: buildValueLabel('y', (v: unknown) => ['', '低', '中', '高'][Number(v)] || String(v)),
                     splitLine: { lineStyle: { color: t.echarts.splitLineColor } },
                     min: 0,
                     max: 4,
                     interval: 1,
                 },
                 series: builtSeries,
-                grid: axisGrid,
+                grid: scatterDataZoom ? { ...axisGrid, bottom: Math.max(gridBottom, 36) } : axisGrid,
                 // 启用 visualMap 时依据 value[2] 将数据按范围映射到调色板
                 ...(c.enableVisualMap === true ? {
                     visualMap: {
@@ -353,23 +406,19 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
                         calculable: true,
                         orient: 'horizontal',
                         left: 'center',
-                        bottom: 8,
+                        bottom: scatterDataZoom ? 32 : 8,
                         inRange: { color: t.echarts.colorPalette },
                         textStyle: { color: t.textSecondary },
                     },
                 } : {}),
-                ...(enableDataZoom ? {
-                    dataZoom: [
-                        { type: 'inside', xAxisIndex: 0, start: 0, end: 100 },
-                        { type: 'slider', xAxisIndex: 0, height: 18, bottom: 4 },
-                    ],
-                } : {}),
+                ...(scatterDataZoom ? { dataZoom: scatterDataZoom } : {}),
             }, echartsClickHandler);
             /* eslint-enable @typescript-eslint/no-explicit-any */
         }
 
         case 'combo-chart': {
             const comboSeries = Array.isArray(c.series) ? (c.series as Array<{ name: string; type: 'bar' | 'line'; yAxisIndex?: number; data: number[] }>) : [];
+            const comboCategories = Array.isArray(c.xAxisData) ? (c.xAxisData as string[]) : [];
             const comboYAxis = Array.isArray(c.yAxis)
                 ? (c.yAxis as Array<Record<string, unknown>>)
                 : [{}];
@@ -387,17 +436,10 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
                 },
                 xAxis: {
                     type: 'category',
-                    data: c.xAxisData as string[],
+                    data: comboCategories,
                     tooltip: categoryAxisLabelTooltip,
                     axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
-                    axisLabel: {
-                        color: xAxisLabelColor,
-                        fontSize: xAxisFontSize,
-                        rotate: xAxisLabelRotate,
-                        hideOverlap: true,
-                        formatter: formatXAxisLabel,
-                        interval: xAxisLabelInterval,
-                    },
+                    axisLabel: buildCategoryLabel('x', 'horizontal', comboCategories),
                 },
                 yAxis: comboYAxis.map((rawY, i) => {
                     const y = (rawY && typeof rawY === 'object' ? rawY : {}) as Record<string, unknown>;
@@ -407,6 +449,14 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
                     const itemRotate = itemRotateRaw !== undefined
                         ? clampNumber(itemRotateRaw, 0, -90, 90)
                         : yAxisLabelRotate;
+                    const parsedItemPolicy = parseAxisLabelPolicy(y);
+                    const itemPolicy = {
+                        intervalMode: y.labelIntervalMode !== undefined ? parsedItemPolicy.intervalMode : (yAxisLabelPolicy?.intervalMode ?? 'auto'),
+                        interval: y.labelInterval !== undefined ? parsedItemPolicy.interval : yAxisLabelPolicy?.interval,
+                        hideOverlap: typeof y.hideOverlap === 'boolean' ? y.hideOverlap : yAxisLabelPolicy?.hideOverlap,
+                        overflow: y.labelOverflow !== undefined ? parsedItemPolicy.overflow : (yAxisLabelPolicy?.overflow ?? 'auto'),
+                        width: y.labelWidth !== undefined ? parsedItemPolicy.width : yAxisLabelPolicy?.width,
+                    };
                     const itemSplitLineShow = typeof y.splitLineShow === 'boolean' ? y.splitLineShow : (i === 0);
                     const itemSplitLineColor = pickTrimmedString(y.splitLineColor) ?? t.echarts.splitLineColor;
                     return {
@@ -418,7 +468,12 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
                         max: y.max,
                         position: i === 0 ? 'left' : 'right',
                         axisLine: { show: true, lineStyle: { color: t.echarts.axisLineColor } },
-                        axisLabel: { color: itemColor, fontSize: itemFontSize, rotate: itemRotate },
+                        axisLabel: resolveValueAxisLabelOptions({
+                            color: itemColor,
+                            fontSize: itemFontSize,
+                            rotate: itemRotate,
+                            policy: itemPolicy,
+                        }),
                         splitLine: { show: itemSplitLineShow, lineStyle: { color: itemSplitLineColor } },
                     };
                 }),
@@ -501,12 +556,12 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
                     data: wfCategories,
                     tooltip: categoryAxisLabelTooltip,
                     axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
-                    axisLabel: { color: xAxisLabelColor, fontSize: xAxisFontSize, rotate: xAxisLabelRotate },
+                    axisLabel: buildCategoryLabel('x', 'horizontal', wfCategories),
                 },
                 yAxis: {
                     type: 'value',
                     axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
-                    axisLabel: { color: yAxisLabelColor, fontSize: yAxisFontSize, rotate: yAxisLabelRotate },
+                    axisLabel: buildValueLabel('y'),
                     splitLine: { lineStyle: { color: t.echarts.splitLineColor } },
                 },
                 series: [
@@ -618,12 +673,12 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
                     data: candleDates,
                     tooltip: categoryAxisLabelTooltip,
                     axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
-                    axisLabel: { color: xAxisLabelColor, fontSize: xAxisFontSize, rotate: xAxisLabelRotate, hideOverlap: true },
+                    axisLabel: buildCategoryLabel('x', 'horizontal', candleDates),
                 },
                 yAxis: {
                     type: 'value',
                     axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
-                    axisLabel: { color: yAxisLabelColor, fontSize: yAxisFontSize, rotate: yAxisLabelRotate },
+                    axisLabel: buildValueLabel('y'),
                     splitLine: { lineStyle: { color: t.echarts.splitLineColor } },
                 },
                 series: candleSeries,
@@ -660,20 +715,16 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
                 data: boxCategories,
                 tooltip: categoryAxisLabelTooltip,
                 axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
-                axisLabel: {
-                    color: boxHorizontal ? yAxisLabelColor : xAxisLabelColor,
-                    fontSize: boxHorizontal ? yAxisFontSize : xAxisFontSize,
-                    rotate: boxHorizontal ? yAxisLabelRotate : xAxisLabelRotate,
-                },
+                axisLabel: buildCategoryLabel(
+                    boxHorizontal ? 'y' : 'x',
+                    boxHorizontal ? 'vertical' : 'horizontal',
+                    boxCategories,
+                ),
             };
             const boxValueAxis = {
                 type: 'value' as const,
                 axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
-                axisLabel: {
-                    color: boxHorizontal ? xAxisLabelColor : yAxisLabelColor,
-                    fontSize: boxHorizontal ? xAxisFontSize : yAxisFontSize,
-                    rotate: boxHorizontal ? xAxisLabelRotate : yAxisLabelRotate,
-                },
+                axisLabel: buildValueLabel(boxHorizontal ? 'x' : 'y'),
                 splitLine: { lineStyle: { color: t.echarts.splitLineColor } },
             };
             const boxSeries: Array<Record<string, any>> = [
@@ -721,12 +772,12 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
                     data: picCategories,
                     tooltip: categoryAxisLabelTooltip,
                     axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
-                    axisLabel: { color: xAxisLabelColor, fontSize: xAxisFontSize, rotate: xAxisLabelRotate, hideOverlap: true },
+                    axisLabel: buildCategoryLabel('x', 'horizontal', picCategories),
                 },
                 yAxis: {
                     type: 'value',
                     axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
-                    axisLabel: { color: yAxisLabelColor, fontSize: yAxisFontSize, rotate: yAxisLabelRotate },
+                    axisLabel: buildValueLabel('y'),
                     splitLine: { lineStyle: { color: t.echarts.splitLineColor } },
                 },
                 series: [{

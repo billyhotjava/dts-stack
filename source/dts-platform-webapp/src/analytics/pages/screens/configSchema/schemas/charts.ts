@@ -20,6 +20,18 @@ const lineChartSchema: ComponentConfigSchema = {
         { key: 'showArea', label: '面积填充', type: 'boolean', group: 'chart', defaultValue: true },
         { key: 'lineWidth', label: '线宽', type: 'number', group: 'chart', min: 1, max: 6, step: 0.5, defaultValue: 2.5 },
         { key: 'enableDataZoom', label: '启用缩放滑块', type: 'boolean', group: 'behavior', defaultValue: false },
+        {
+            key: 'dataZoomVisibleCount',
+            label: '单屏显示条数',
+            type: 'number',
+            group: 'behavior',
+            min: 2,
+            max: 100,
+            step: 1,
+            unit: '条',
+            placeholder: '全部',
+            showIf: (config) => config.enableDataZoom === true,
+        },
     ],
 };
 
@@ -39,6 +51,18 @@ const barChartSchema: ComponentConfigSchema = {
         ], defaultValue: 'off' },
         { key: 'barBorderRadius', label: '柱子圆角', type: 'number', group: 'chart', min: 0, max: 16, step: 1, defaultValue: 6 },
         { key: 'enableDataZoom', label: '启用缩放滑块', type: 'boolean', group: 'behavior', defaultValue: false },
+        {
+            key: 'dataZoomVisibleCount',
+            label: '单屏显示条数',
+            type: 'number',
+            group: 'behavior',
+            min: 2,
+            max: 100,
+            step: 1,
+            unit: '条',
+            placeholder: '全部',
+            showIf: (config) => config.enableDataZoom === true,
+        },
     ],
 };
 

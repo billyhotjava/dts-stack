@@ -15,6 +15,7 @@ import {
 } from "echarts/charts";
 import {
 	DatasetComponent,
+	DataZoomComponent,
 	GeoComponent,
 	GridComponent,
 	LegendComponent,
@@ -34,6 +35,7 @@ echarts.use([
 	LegendComponent,
 	GridComponent,
 	DatasetComponent,
+	DataZoomComponent,
 	GeoComponent,
 	VisualMapComponent,
 	TransformComponent,

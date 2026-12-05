@@ -2,7 +2,11 @@
 // 承载：effectScatter / lines / bar-racing / polar-line / polar-bar /
 // liquidFill / bar3D / scatter3D / line3D / surface / map3D
 import type { ReactNode } from 'react';
-import { applyAxisOverridesToOption } from '../shared/chartStyleConfig';
+import {
+    applyAxisOverridesToOption,
+    resolveCategoryAxisLabelOptions,
+    resolveValueAxisLabelOptions,
+} from '../shared/chartStyleConfig';
 import type { EChartsRendererProps } from './types';
 
 const pickNum = (v: unknown): number | undefined => {
@@ -15,14 +19,15 @@ const asArray = <T,>(v: unknown, fallback: T[] = []): T[] =>
 
 export function renderExtendedChart(type: string, props: EChartsRendererProps): ReactNode | null {
     const {
-        c, t,
+        c, t, width, height,
         renderEChartWithHandles: renderEChartRaw,
         themeOptions, chartMotionOption, chartTitleLayout, legendConfig, axisGrid, seriesColors,
         axisFontSize, xAxisFontSize: xAxisFontSizeProp, yAxisFontSize: yAxisFontSizeProp,
         axisLabelColor: axisLabelColorOverride,
         xAxisLabelColor: xAxisLabelColorOverride,
         yAxisLabelColor: yAxisLabelColorOverride,
-        xAxisLabelRotate, yAxisLabelRotate, axisOverrides,
+        xAxisLabelRotate, yAxisLabelRotate, xAxisLabelPolicy, yAxisLabelPolicy, axisOverrides,
+        isCompactCanvas, isTinyCanvas,
         plotCenterX, plotCenterY,
         echartsClickHandler,
         fontFamily,
@@ -56,13 +61,23 @@ export function renderExtendedChart(type: string, props: EChartsRendererProps): 
                 xAxis: {
                     type: 'value',
                     axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
-                    axisLabel: { color: xAxisLabelColor, fontSize: xAxisFontSize, rotate: xAxisLabelRotate },
+                    axisLabel: resolveValueAxisLabelOptions({
+                        color: xAxisLabelColor,
+                        fontSize: xAxisFontSize,
+                        rotate: xAxisLabelRotate,
+                        policy: xAxisLabelPolicy,
+                    }),
                     splitLine: { lineStyle: { color: t.echarts.splitLineColor } },
                 },
                 yAxis: {
                     type: 'value',
                     axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
-                    axisLabel: { color: yAxisLabelColor, fontSize: yAxisFontSize, rotate: yAxisLabelRotate },
+                    axisLabel: resolveValueAxisLabelOptions({
+                        color: yAxisLabelColor,
+                        fontSize: yAxisFontSize,
+                        rotate: yAxisLabelRotate,
+                        policy: yAxisLabelPolicy,
+                    }),
                     splitLine: { lineStyle: { color: t.echarts.splitLineColor } },
                 },
                 series: [{
@@ -94,12 +109,22 @@ export function renderExtendedChart(type: string, props: EChartsRendererProps): 
                 xAxis: {
                     type: 'value',
                     axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
-                    axisLabel: { color: xAxisLabelColor, fontSize: xAxisFontSize, rotate: xAxisLabelRotate },
+                    axisLabel: resolveValueAxisLabelOptions({
+                        color: xAxisLabelColor,
+                        fontSize: xAxisFontSize,
+                        rotate: xAxisLabelRotate,
+                        policy: xAxisLabelPolicy,
+                    }),
                 },
                 yAxis: {
                     type: 'value',
                     axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
-                    axisLabel: { color: yAxisLabelColor, fontSize: yAxisFontSize, rotate: yAxisLabelRotate },
+                    axisLabel: resolveValueAxisLabelOptions({
+                        color: yAxisLabelColor,
+                        fontSize: yAxisFontSize,
+                        rotate: yAxisLabelRotate,
+                        policy: yAxisLabelPolicy,
+                    }),
                 },
                 series: [{
                     type: 'lines',
@@ -135,6 +160,9 @@ export function renderExtendedChart(type: string, props: EChartsRendererProps): 
                 rows[0]?.data?.map((_, i) => `T${i + 1}`) ?? []);
             const seriesColor = seriesColors[0] ?? t.echarts.colorPalette[0];
             const topN = pickNum(c.topN) ?? Math.min(10, rows.length);
+            const racingNames = rows.map((r) => r.name);
+            const racingLongestY = racingNames.reduce((m, s) => Math.max(m, String(s ?? '').length), 0);
+            const racingPlotHeight = Math.max(80, height - 48 - (Number(axisGrid?.bottom) || 0));
             return renderEChartWithHandles({
                 ...themeOptions,
                 ...chartMotionOption,
@@ -142,17 +170,34 @@ export function renderExtendedChart(type: string, props: EChartsRendererProps): 
                 grid: { ...axisGrid, top: 48, left: 120 },
                 xAxis: {
                     max: 'dataMax',
-                    axisLabel: { color: xAxisLabelColor, fontSize: xAxisFontSize, rotate: xAxisLabelRotate },
+                    axisLabel: resolveValueAxisLabelOptions({
+                        color: xAxisLabelColor,
+                        fontSize: xAxisFontSize,
+                        rotate: xAxisLabelRotate,
+                        policy: xAxisLabelPolicy,
+                    }),
                     splitLine: { lineStyle: { color: t.echarts.splitLineColor } },
                 },
                 yAxis: {
                     type: 'category',
-                    data: rows.map((r) => r.name),
+                    data: racingNames,
                     inverse: true,
                     animationDuration: 300,
                     animationDurationUpdate: 300,
                     max: topN,
-                    axisLabel: { color: yAxisLabelColor, fontSize: yAxisFontSize, rotate: yAxisLabelRotate },
+                    axisLabel: resolveCategoryAxisLabelOptions({
+                        color: yAxisLabelColor,
+                        fontSize: yAxisFontSize,
+                        rotate: yAxisLabelRotate,
+                        policy: yAxisLabelPolicy,
+                        orientation: 'vertical',
+                        axisSpanPx: racingPlotHeight,
+                        canvasWidth: width,
+                        categoryCount: racingNames.length,
+                        longestLabelLength: racingLongestY,
+                        isCompactCanvas,
+                        isTinyCanvas,
+                    }),
                 },
                 series: [{
                     type: 'bar',

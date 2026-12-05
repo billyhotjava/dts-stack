@@ -2,9 +2,12 @@ import assert from "node:assert/strict";
 import test from "node:test";
 import {
 	applyAxisOverridesToOption,
+	buildAxisDataZoomOption,
 	resolveAxisStyleConfig,
+	resolveCategoryAxisLabelOptions,
 	resolveLegendStyleConfig,
 	resolveSeriesColors,
+	resolveValueAxisLabelOptions,
 	readPositivePaddingOverride,
 } from "./chartStyleConfig";
 
@@ -151,4 +154,188 @@ test("S10DC-216: axis labels default to 17px and an explicit size still wins", (
 	assert.equal(resolveAxisStyleConfig({}).yAxisFontSize, 17);
 	assert.equal(resolveAxisStyleConfig({ axisFontSize: 13 }).xAxisFontSize, 13);
 	assert.equal(resolveAxisStyleConfig({ axisFontSize: 13 }).yAxisFontSize, 13);
+});
+
+test("S10DC-443: vertical category axis (14 items x 20 chars) does not skip labels and supports breakAll wrapping", () => {
+	const autoOpt = resolveCategoryAxisLabelOptions({
+		color: "#5A6878",
+		fontSize: 17,
+		rotate: 0,
+		policy: { intervalMode: "auto", overflow: "auto" },
+		orientation: "vertical",
+		axisSpanPx: 640,
+		canvasWidth: 568,
+		categoryCount: 14,
+		longestLabelLength: 20,
+		isCompactCanvas: false,
+		isTinyCanvas: false,
+	});
+	assert.equal(autoOpt.interval, 0);
+	assert.equal(autoOpt.formatter, undefined);
+
+	const wrapOpt = resolveCategoryAxisLabelOptions({
+		color: "#5A6878",
+		fontSize: 14,
+		rotate: 0,
+		policy: { intervalMode: "all", overflow: "break", width: 150 },
+		orientation: "vertical",
+		axisSpanPx: 640,
+		canvasWidth: 568,
+		categoryCount: 14,
+		longestLabelLength: 20,
+		isCompactCanvas: true,
+		isTinyCanvas: false,
+	});
+	assert.equal(wrapOpt.interval, 0);
+	assert.equal(wrapOpt.hideOverlap, false);
+	assert.equal(wrapOpt.overflow, "breakAll");
+	assert.equal(wrapOpt.width, 150);
+	assert.equal(wrapOpt.lineHeight, 18);
+	assert.equal(wrapOpt.formatter, undefined);
+
+	const autoWidthWrap = resolveCategoryAxisLabelOptions({
+		color: "#5A6878",
+		fontSize: 17,
+		rotate: 0,
+		policy: { intervalMode: "auto", overflow: "break" },
+		orientation: "vertical",
+		axisSpanPx: 640,
+		canvasWidth: 568,
+		categoryCount: 14,
+		longestLabelLength: 20,
+		isCompactCanvas: false,
+		isTinyCanvas: false,
+	});
+	assert.equal(autoWidthWrap.width, 193);
+	assert.equal(autoWidthWrap.overflow, "breakAll");
+	assert.equal(autoWidthWrap.hideOverlap, false);
+});
+
+test("S10DC-443: horizontal category axis respects explicit interval=0, all, custom, truncate, and none", () => {
+	const explicitZero = resolveCategoryAxisLabelOptions({
+		color: "#5A6878",
+		fontSize: 17,
+		rotate: 0,
+		policy: { intervalMode: "auto", overflow: "auto" },
+		orientation: "horizontal",
+		axisSpanPx: 536,
+		canvasWidth: 568,
+		categoryCount: 14,
+		longestLabelLength: 16,
+		isCompactCanvas: false,
+		isTinyCanvas: false,
+		legacyInterval: 0,
+	});
+	assert.equal(explicitZero.interval, 0);
+
+	const custom = resolveCategoryAxisLabelOptions({
+		color: "#5A6878",
+		fontSize: 14,
+		rotate: -30,
+		policy: { intervalMode: "custom", interval: 2, hideOverlap: true, overflow: "truncate", width: 80 },
+		orientation: "horizontal",
+		axisSpanPx: 536,
+		canvasWidth: 568,
+		categoryCount: 14,
+		longestLabelLength: 16,
+		isCompactCanvas: true,
+		isTinyCanvas: false,
+	});
+	assert.equal(custom.interval, 2);
+	assert.equal(custom.hideOverlap, true);
+	assert.equal(custom.overflow, "truncate");
+	assert.equal(custom.width, 80);
+	assert.equal(custom.ellipsis, "...");
+
+	const noneOnCompact = resolveCategoryAxisLabelOptions({
+		color: "#5A6878",
+		fontSize: 14,
+		rotate: 0,
+		policy: { intervalMode: "all", overflow: "none" },
+		orientation: "horizontal",
+		axisSpanPx: 400,
+		canvasWidth: 460,
+		categoryCount: 10,
+		longestLabelLength: 18,
+		isCompactCanvas: true,
+		isTinyCanvas: false,
+	});
+	assert.equal(noneOnCompact.interval, 0);
+	assert.equal(noneOnCompact.hideOverlap, false);
+	assert.equal(noneOnCompact.formatter, undefined);
+	assert.equal(noneOnCompact.overflow, undefined);
+
+	const breakHorizontal = resolveCategoryAxisLabelOptions({
+		color: "#5A6878",
+		fontSize: 14,
+		rotate: 0,
+		policy: { intervalMode: "auto", overflow: "break", width: 90 },
+		orientation: "horizontal",
+		axisSpanPx: 480,
+		canvasWidth: 540,
+		categoryCount: 6,
+		longestLabelLength: 14,
+		isCompactCanvas: true,
+		isTinyCanvas: false,
+	});
+	assert.equal(breakHorizontal.overflow, "breakAll");
+	assert.equal(breakHorizontal.hideOverlap, false);
+});
+
+test("S10DC-443: resolveValueAxisLabelOptions applies label policy while keeping custom formatter", () => {
+	const fmt = (v: unknown) => `${v}%`;
+	const opt = resolveValueAxisLabelOptions({
+		color: "#333",
+		fontSize: 15,
+		rotate: 15,
+		policy: { intervalMode: "all", overflow: "truncate", width: 90 },
+		customFormatter: fmt,
+	});
+	assert.equal(opt.interval, 0);
+	assert.equal(opt.hideOverlap, false);
+	assert.equal(opt.overflow, "truncate");
+	assert.equal(opt.width, 90);
+	assert.equal(opt.formatter, fmt);
+});
+
+test("S10DC-443: buildAxisDataZoomOption binds yAxisIndex for horizontal bars and xAxisIndex for vertical charts", () => {
+	assert.equal(buildAxisDataZoomOption({ enabled: false, horizontal: true, categoryCount: 14 }), undefined);
+
+	const horiz = buildAxisDataZoomOption({
+		enabled: true,
+		horizontal: true,
+		categoryCount: 14,
+		visibleCount: 8,
+	});
+	assert.ok(horiz);
+	assert.equal(horiz.length, 2);
+	assert.deepEqual(horiz[0], { type: "inside", yAxisIndex: 0, startValue: 6, endValue: 13 });
+	assert.deepEqual(horiz[1], {
+		type: "slider",
+		yAxisIndex: 0,
+		orient: "vertical",
+		width: 14,
+		right: 4,
+		showDetail: false,
+		showDataShadow: false,
+		startValue: 6,
+		endValue: 13,
+	});
+
+	const vert = buildAxisDataZoomOption({
+		enabled: true,
+		horizontal: false,
+		categoryCount: 14,
+		visibleCount: 6,
+	});
+	assert.ok(vert);
+	assert.deepEqual(vert[0], { type: "inside", xAxisIndex: 0, startValue: 0, endValue: 5 });
+	assert.deepEqual(vert[1], {
+		type: "slider",
+		xAxisIndex: 0,
+		height: 18,
+		bottom: 4,
+		startValue: 0,
+		endValue: 5,
+	});
 });

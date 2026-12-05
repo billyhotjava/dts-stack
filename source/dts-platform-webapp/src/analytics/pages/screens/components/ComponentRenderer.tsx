@@ -425,7 +425,7 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
             xAxisCfg,
             axisFontSize, xAxisFontSize, yAxisFontSize,
             axisLabelColor, xAxisLabelColor, yAxisLabelColor,
-            yAxisLabelRotate, axisOverrides,
+            yAxisLabelRotate, xAxisLabelPolicy, yAxisLabelPolicy, axisOverrides,
         } = resolveAxisStyleConfig(c);
         const {
             legendDisplayOverride,
@@ -449,30 +449,34 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
             (max, item) => Math.max(max, String(item ?? '').trim().length),
             0,
         );
+        const isHorizontalCategoryXAxis = !Boolean(c.horizontal)
+            && type !== 'scatter-chart'
+            && type !== 'effectScatter-chart'
+            && type !== 'lines-chart'
+            && type !== 'bar-racing-chart';
         // Nested xAxis.labelRotate (AxisConfigEditor) wins over flat xAxisLabelRotate.
+        // Auto-rotation only applies when xAxis is actually a horizontal category axis.
         const xAxisNestedRotate = pickNum(xAxisCfg.labelRotate);
-        const xAxisLabelRotateRaw = Number(c.xAxisLabelRotate);
-        const autoXAxisLabelRotate = isCompactCanvas && (xAxisCategoryCount >= 7 || longestXAxisLabelLength >= 8)
+        const xAxisLabelRotateRaw = pickNum(c.xAxisLabelRotate);
+        const autoXAxisLabelRotate = isHorizontalCategoryXAxis
+            && isCompactCanvas
+            && (xAxisCategoryCount >= 7 || longestXAxisLabelLength >= 8)
             ? (isTinyCanvas ? -45 : -30)
             : 0;
         const xAxisLabelRotate = xAxisNestedRotate !== undefined
             ? toNumber(xAxisNestedRotate, 0, -90, 90)
-            : (Number.isFinite(xAxisLabelRotateRaw)
-                ? toNumber(c.xAxisLabelRotate, 0, -90, 90)
+            : (xAxisLabelRotateRaw !== undefined
+                ? toNumber(xAxisLabelRotateRaw, 0, -90, 90)
                 : autoXAxisLabelRotate);
-        const xAxisLabelMaxLengthRaw = Number(c.xAxisLabelMaxLength);
-        const autoXAxisLabelMaxLength = isCompactCanvas ? (isTinyCanvas ? 8 : 12) : 0;
-        const xAxisLabelMaxLength = Number.isFinite(xAxisLabelMaxLengthRaw)
-            ? Math.round(Math.min(40, Math.max(0, xAxisLabelMaxLengthRaw)))
-            : (longestXAxisLabelLength > autoXAxisLabelMaxLength ? autoXAxisLabelMaxLength : 0);
-        const formatXAxisLabel = (value: unknown) => {
-            const text = String(value ?? '');
-            if (xAxisLabelMaxLength <= 0 || text.length <= xAxisLabelMaxLength) {
-                return text;
-            }
-            const keep = Math.max(1, xAxisLabelMaxLength);
-            return `${text.slice(0, keep)}...`;
-        };
+        const xAxisLabelMaxLengthRaw = pickNum(c.xAxisLabelMaxLength);
+        const autoXAxisLabelMaxLength = isHorizontalCategoryXAxis && isCompactCanvas
+            ? (isTinyCanvas ? 8 : 12)
+            : 0;
+        const xAxisLabelMaxLength = isHorizontalCategoryXAxis
+            ? (xAxisLabelMaxLengthRaw !== undefined
+                ? Math.round(Math.min(40, Math.max(0, xAxisLabelMaxLengthRaw)))
+                : (longestXAxisLabelLength > autoXAxisLabelMaxLength ? autoXAxisLabelMaxLength : 0))
+            : 0;
         const legendNames = (() => {
             const out: string[] = [];
             const seen = new Set<string>();
@@ -804,23 +808,6 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
             bottom: Math.max(0, axisBaseBottom + Math.max(0, -chartOffsetY)),
             containLabel: true,
         };
-        const xAxisLabelIntervalRaw = Number(c.xAxisLabelInterval);
-        const autoXAxisLabelInterval = (() => {
-            if (!xAxisCategoryCount || xAxisCategoryCount <= 1) return 0;
-            if (!isCompactCanvas && xAxisCategoryCount <= 12) return 0;
-            const projectedWidth = Math.max(
-                xAxisFontSize + 6,
-                estimateVisualTextWidth('W'.repeat(Math.max(1, Math.min(16, xAxisLabelMaxLength || longestXAxisLabelLength))), xAxisFontSize),
-            );
-            const plotSpan = Math.max(120, width - axisGrid.left - axisGrid.right);
-            const perCategorySpan = Math.max(8, plotSpan / xAxisCategoryCount);
-            const rotationFactor = Math.max(0.3, Math.cos(Math.abs(xAxisLabelRotate) * Math.PI / 180));
-            const neededStep = Math.ceil((projectedWidth * rotationFactor) / perCategorySpan);
-            return Math.max(0, Math.min(xAxisCategoryCount - 1, neededStep - 1));
-        })();
-        const xAxisLabelInterval = Number.isFinite(xAxisLabelIntervalRaw) && xAxisLabelIntervalRaw > 0
-            ? Math.max(0, Math.round(xAxisLabelIntervalRaw))
-            : autoXAxisLabelInterval;
         const visualAutoPadding = {
             left: 12 + (legendPosition === 'left' ? visualLegendReserve : 0),
             right: 12 + (legendPosition === 'right' ? visualLegendReserve : 0),
@@ -1301,7 +1288,8 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
                     axisFontSize, xAxisFontSize, yAxisFontSize,
                     axisLabelColor, xAxisLabelColor, yAxisLabelColor,
                     seriesLabelFontSize,
-                    xAxisLabelRotate, yAxisLabelRotate, xAxisLabelInterval, formatXAxisLabel,
+                    xAxisLabelRotate, yAxisLabelRotate,
+                    xAxisLabelPolicy, yAxisLabelPolicy, longestXAxisLabelLength,
                     axisSeriesLabelShow, resolvedAxisSeriesLabelStrategy, axisSeriesLabelFormatter,
                     axisLineLabelPosition, axisBarLabelPosition, axisBarLabelColor, axisTooltipFormatter,
                     isCompactCanvas, isTinyCanvas, xAxisCategoryCount,
