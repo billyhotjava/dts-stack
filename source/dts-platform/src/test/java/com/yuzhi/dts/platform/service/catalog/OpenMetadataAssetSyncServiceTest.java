@@ -7,6 +7,7 @@ import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -18,6 +19,7 @@ import com.yuzhi.dts.platform.domain.catalog.CatalogAssetMapping;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDataset;
 import com.yuzhi.dts.platform.domain.catalog.CatalogMetadataStaging;
 import com.yuzhi.dts.platform.domain.catalog.OpenMetadataAssetCache;
+import com.yuzhi.dts.platform.domain.catalog.OpenMetadataColumnCache;
 import com.yuzhi.dts.platform.domain.service.InfraDataSource;
 import com.yuzhi.dts.platform.repository.catalog.CatalogAssetExtensionRepository;
 import com.yuzhi.dts.platform.repository.catalog.CatalogAssetMappingRepository;
@@ -41,6 +43,8 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.web.client.HttpServerErrorException;
+import org.springframework.web.server.ResponseStatusException;
 
 @ExtendWith(MockitoExtension.class)
 class OpenMetadataAssetSyncServiceTest {
@@ -73,10 +77,11 @@ class OpenMetadataAssetSyncServiceTest {
     private EntityManager entityManager;
 
     private OpenMetadataAssetSyncService service;
+    private OpenMetadataProperties properties;
 
     @BeforeEach
     void setUp() {
-        OpenMetadataProperties properties = new OpenMetadataProperties();
+        properties = new OpenMetadataProperties();
         properties.setEnabled(true);
         service =
             new OpenMetadataAssetSyncService(
@@ -111,7 +116,11 @@ class OpenMetadataAssetSyncServiceTest {
         when(approvals.isApprovalRequired()).thenReturn(true);
         Map<String, Object> external = new LinkedHashMap<>(tablePayload());
         external.put("connectionConfig", Map.of("configurationMarker", "unlistedDetail"));
-        external.put("columns", List.of(Map.of("name", "id", "dataType", "INT", "unknownColumnProperties", "unlistedDetail")));
+        external.put("columns", List.of(Map.of(
+            "name", "id", "dataType", "INT", "unknownColumnProperties", "unlistedDetail",
+            "columnProfile", Map.of("valuesCount", 9, "nullCount", 0, "min", "raw-value"),
+            "sampleData", List.of("raw-value")
+        )));
         when(client.listTablesPage(anyInt(), anyString(), any())).thenReturn(Map.of("data", List.of(external)));
         CatalogMetadataStaging pending = new CatalogMetadataStaging();
         pending.setBatchNo("META-SNAPSHOT");
@@ -130,7 +139,8 @@ class OpenMetadataAssetSyncServiceTest {
 
         ObjectMapper json = new ObjectMapper();
         String savedSnapshot = json.writeValueAsString(captured.getValue());
-        assertThat(savedSnapshot).doesNotContain("connectionConfig", "unlistedDetail", "unknownColumnProperties");
+        assertThat(savedSnapshot).contains("\"valuesCount\":9", "\"nullCount\":0")
+            .doesNotContain("connectionConfig", "unlistedDetail", "unknownColumnProperties", "min", "raw-value", "sampleData");
         service.publishMetadataSnapshot(pending, json.readValue(savedSnapshot, Object.class));
 
         ArgumentCaptor<OpenMetadataAssetCache> published = ArgumentCaptor.forClass(OpenMetadataAssetCache.class);
@@ -138,6 +148,97 @@ class OpenMetadataAssetSyncServiceTest {
         assertThat(published.getValue().getFqn()).isEqualTo("svc.db.public.orders");
         assertThat(published.getValue().getLastSyncedAt()).isEqualTo(pending.getSubmittedAt());
         verify(client).listTablesPage(eq(50), anyString(), isNull());
+        verify(client, never()).getLatestTableProfile(anyString());
+    }
+
+    @Test
+    void latestProfileEnrichesOnlyAllowedTablesAndMatchesTheirExistingColumns() {
+        properties.setProfileFqns(List.of("svc.db.public.orders", "svc.dts_platform.public.internal"));
+        properties.setForbiddenDatabases(List.of("dts_platform"));
+        Map<String, Object> orders = new LinkedHashMap<>(tablePayload());
+        orders.put("columns", List.of(Map.of("name", "id", "dataType", "INT")));
+        Map<String, Object> internal = tablePayload("internal");
+        internal.put("database", Map.of("name", "dts_platform"));
+        internal.put("fullyQualifiedName", "svc.dts_platform.public.internal");
+        when(client.listTablesPage(anyInt(), anyString(), any()))
+            .thenReturn(Map.of("data", List.of(orders, tablePayload("customers"), internal)));
+        when(client.getLatestTableProfile("svc.db.public.orders")).thenReturn(Optional.of(Map.of(
+            "profile", Map.of("rowCount", 0, "profileSample", 10, "profileSampleType", "PERCENTAGE", "sampleData", "raw-value"),
+            "columns", List.of(
+                Map.of("name", "id", "profile", Map.of("valuesCount", 9, "nullCount", 0, "max", "raw-value")),
+                Map.of("name", "stale_column", "profile", Map.of("valuesCount", 1000))
+            )
+        )));
+
+        assertThat(service.syncTables(50).assetCount()).isEqualTo(2);
+
+        verify(client).getLatestTableProfile("svc.db.public.orders");
+        verify(client, never()).getLatestTableProfile("svc.db.public.customers");
+        verify(client, never()).getLatestTableProfile("svc.dts_platform.public.internal");
+        var assets = ArgumentCaptor.forClass(OpenMetadataAssetCache.class);
+        verify(assetRepository, org.mockito.Mockito.times(2)).save(assets.capture());
+        var profiled = assets.getAllValues().getFirst();
+        assertThat(profiled.getProfileJson()).contains("\"rowCount\":0", "\"profileSample\":10");
+        assertThat(profiled.getRawJson()).contains("\"valuesCount\":9", "\"nullCount\":0")
+            .doesNotContain("sampleData", "raw-value", "stale_column");
+        var columns = ArgumentCaptor.<List<OpenMetadataColumnCache>>captor();
+        verify(columnRepository).saveAll(columns.capture());
+        assertThat(columns.getValue()).singleElement().satisfies(column -> {
+            assertThat(column.getName()).isEqualTo("id");
+            assertThat(column.getProfileJson()).contains("\"valuesCount\":9", "\"nullCount\":0").doesNotContain("raw-value");
+        });
+    }
+
+    @Test
+    void anApprovedSnapshotCannotRestoreAnAssetThatDisappearedAfterStaging() {
+        var missing = new OpenMetadataAssetCache();
+        missing.setFqn("svc.db.public.orders");
+        missing.setSyncStatus(OpenMetadataAssetSyncService.STATUS_SOURCE_MISSING);
+        org.mockito.Mockito.reset(client, assetRepository, mappingRepository, extensionRepository);
+        when(assetRepository.tryLockSync(anyString())).thenReturn(true);
+        when(assetRepository.findFirstByFqnIgnoreCase(missing.getFqn())).thenReturn(Optional.of(missing));
+        var pending = new CatalogMetadataStaging();
+        pending.setSubmittedAt(Instant.now().minusSeconds(10));
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.publishMetadataSnapshot(pending, List.of(tablePayload())))
+            .isInstanceOf(ResponseStatusException.class).hasMessageContaining("请重新采集");
+
+        assertThat(missing.getSyncStatus()).isEqualTo(OpenMetadataAssetSyncService.STATUS_SOURCE_MISSING);
+        verify(assetRepository, never()).save(any());
+    }
+
+    @Test
+    void approvalCannotWriteWhileAConcurrentSyncHasTheLock() {
+        org.mockito.Mockito.reset(client, assetRepository, mappingRepository, extensionRepository);
+        when(assetRepository.tryLockSync(anyString())).thenReturn(false);
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.publishMetadataSnapshot(new CatalogMetadataStaging(), List.of(tablePayload())))
+            .isInstanceOf(ResponseStatusException.class).hasMessageContaining("请在同步结束后审批");
+
+        verify(assetRepository, never()).save(any());
+        verifyNoInteractions(client, columnRepository, mappingRepository, extensionRepository);
+    }
+
+    @Test
+    void aProfileFailureKeepsThatTablesCacheAndDoesNotStopStructureSyncForOtherTables() {
+        properties.setProfileFqns(List.of("svc.db.public.orders"));
+        org.mockito.Mockito.reset(assetRepository);
+        when(assetRepository.tryLockSync(anyString())).thenReturn(true);
+        when(assetRepository.save(any(OpenMetadataAssetCache.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(client.listTablesPage(anyInt(), anyString(), any()))
+            .thenReturn(Map.of("data", List.of(tablePayload(), tablePayload("customers"))));
+        when(client.getLatestTableProfile("svc.db.public.orders"))
+            .thenThrow(new org.springframework.web.client.ResourceAccessException("private-response"));
+
+        var result = service.syncTables(50);
+
+        assertThat(result.discoveredCount()).isEqualTo(2);
+        assertThat(result.assetCount()).isOne();
+        assertThat(result.failedCount()).isOne();
+        assertThat(result.error()).contains("探查结果读取失败").doesNotContain("private-response");
+        var asset = ArgumentCaptor.forClass(OpenMetadataAssetCache.class);
+        verify(assetRepository).save(asset.capture());
+        assertThat(asset.getValue().getFqn()).isEqualTo("svc.db.public.customers");
     }
 
     @Test
@@ -180,7 +281,7 @@ class OpenMetadataAssetSyncServiceTest {
         assertThat(result.enabled()).isTrue();
         assertThat(result.assetCount()).isZero();
         assertThat(result.failedCount()).isEqualTo(1);
-        assertThat(result.message()).contains("OpenMetadata").contains("重试");
+        assertThat(result.message()).contains("OpenMetadata", "服务与网络状态").doesNotContain("connection refused");
         org.mockito.Mockito.verify(assetRepository, org.mockito.Mockito.never()).save(any());
         org.mockito.Mockito.verify(columnRepository, org.mockito.Mockito.never()).deleteByAsset(any());
         org.mockito.Mockito.verify(mappingRepository, org.mockito.Mockito.never()).save(any());
@@ -467,13 +568,16 @@ class OpenMetadataAssetSyncServiceTest {
     void aFailedPageKeepsEarlierPagesAndMarksNothingMissing() {
         when(client.listTablesPage(anyInt(), anyString(), any()))
             .thenReturn(Map.of("data", List.of(tablePayload()), "paging", Map.of("after", "cursor-1")))
-            .thenThrow(new org.springframework.web.client.ResourceAccessException("connection reset"));
+            .thenThrow(HttpServerErrorException.create(
+                org.springframework.http.HttpStatus.BAD_GATEWAY, "Bad Gateway", null,
+                "remote response may contain values".getBytes(java.nio.charset.StandardCharsets.UTF_8), java.nio.charset.StandardCharsets.UTF_8
+            ));
         when(assetRepository.findAllSyncIdentities())
             .thenReturn(List.of(identity("svc.db.public.legacy", OpenMetadataAssetSyncService.STATUS_SYNCED)));
 
         var result = service.syncTables(50);
 
-        assertThat(result.error()).contains("connection reset");
+        assertThat(result.error()).contains("HTTP 502").doesNotContain("remote response may contain values");
         assertThat(result.assetCount()).isOne();
         assertThat(result.sourceMissingCount()).isZero();
         verify(assetRepository, org.mockito.Mockito.never()).findAllById(any());

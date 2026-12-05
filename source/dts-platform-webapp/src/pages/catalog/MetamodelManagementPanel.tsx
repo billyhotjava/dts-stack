@@ -4,7 +4,6 @@ import {
 	Badge,
 	Button,
 	Card,
-	Drawer,
 	Form,
 	Input,
 	InputNumber,
@@ -1181,13 +1180,13 @@ export function AssetCustomAttributesDrawer({
 		return cols;
 	}, [assetId, canManage]);
 
+	if (!open) return null;
+
 	return (
-		<Drawer
+		<Card
+			data-testid="metamodel-custom-attributes-panel"
 			title={assetName ? `元模型扩展属性与关系：${assetName}` : "元模型扩展属性与关系"}
-			open={open}
-			width={680}
-			destroyOnClose
-			onClose={onClose}
+			extra={<Button onClick={onClose}>返回资产列表</Button>}
 		>
 			<Spin spinning={loading}>
 				<Tabs
@@ -1331,7 +1330,7 @@ export function AssetCustomAttributesDrawer({
 					]}
 				/>
 			</Spin>
-		</Drawer>
+		</Card>
 	);
 }
 

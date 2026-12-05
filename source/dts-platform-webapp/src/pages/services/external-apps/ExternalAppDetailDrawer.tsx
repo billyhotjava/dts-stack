@@ -5,7 +5,6 @@ import {
 	Col,
 	DatePicker,
 	Descriptions,
-	Drawer,
 	Form,
 	Input,
 	InputNumber,
@@ -83,15 +82,22 @@ export function ExternalAppDetailDrawer({ appId, onClose, onChanged }: Props) {
 		onChanged();
 	};
 
+	if (appId == null) return null;
+
 	return (
-		<Drawer
-			open={appId != null}
-			onClose={onClose}
-			width={820}
-			destroyOnClose
-			title={detail ? `${detail.appName}（${detail.appCode}）` : "外部应用详情"}
-			extra={detail ? statusTag(detail.status) : null}
+		<section
+			className="mt-4 rounded-xl border border-border bg-card p-5 shadow-xs"
+			data-testid="external-app-detail-panel"
 		>
+			<div className="mb-4 flex flex-wrap items-center justify-between gap-2 border-b border-border pb-3">
+				<h3 className="m-0 text-base font-semibold">
+					{detail ? `${detail.appName}（${detail.appCode}）` : "外部应用详情"}
+				</h3>
+				<Space>
+					{detail ? statusTag(detail.status) : null}
+					<Button onClick={onClose}>返回应用列表</Button>
+				</Space>
+			</div>
 			{error ? (
 				<Alert
 					type="error"
@@ -119,7 +125,7 @@ export function ExternalAppDetailDrawer({ appId, onClose, onChanged }: Props) {
 					]}
 				/>
 			)}
-		</Drawer>
+		</section>
 	);
 }
 

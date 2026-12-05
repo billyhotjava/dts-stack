@@ -123,12 +123,18 @@ export default function NotificationBell() {
 		}
 	}, [fetchNotifications, fetchUnreadCount, open, sourceTypeFilter, unreadOnly]);
 
-	const handleNavigateWorkflow = (tab: "todos" | "requirements") => {
+	const handleNavigateWorkflow = (tab: "todos" | "notifications" | "requirements") => {
 		setOpen(false);
 		if (typeof window !== "undefined") {
 			window.dispatchEvent(new CustomEvent("dts:workflow-tab", { detail: tab }));
 		}
-		navigate(tab === "requirements" ? "/workbench/todo?tab=requirements" : "/workbench/todo");
+		if (tab === "requirements") {
+			navigate("/workbench/todo?tab=requirements");
+		} else if (tab === "notifications") {
+			navigate("/workbench/todo?tab=notifications");
+		} else {
+			navigate("/workbench/todo");
+		}
 	};
 
 	const handleMarkAllRead = async () => {
@@ -277,11 +283,17 @@ export default function NotificationBell() {
 				)}
 			</div>
 
-			<div className="mt-3 flex items-center justify-between border-t border-border/60 pt-2">
+			<div className="mt-3 flex items-center justify-between gap-2 border-t border-border/60 pt-2">
 				<Button type="link" size="small" style={{ padding: 0 }} onClick={() => handleNavigateWorkflow("todos")}>
 					<span className="inline-flex items-center gap-1">
 						<ListTodo size={14} aria-hidden="true" />
 						待办中心
+					</span>
+				</Button>
+				<Button type="link" size="small" style={{ padding: 0 }} onClick={() => handleNavigateWorkflow("notifications")}>
+					<span className="inline-flex items-center gap-1">
+						<Bell size={14} aria-hidden="true" />
+						全部通知
 					</span>
 				</Button>
 				<Button

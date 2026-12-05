@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
-import { Button, Card, Descriptions, Divider, Drawer, Form, Input, List, Modal, Space, Spin, Typography } from "antd";
+import { Button, Card, Descriptions, Divider, Form, Input, List, Modal, Space, Spin, Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useNavigate, useSearchParams } from "react-router";
 import { EmptyState } from "@/components/empty-state";
@@ -465,24 +465,25 @@ export default function GlossaryPage() {
 				</Form>
 			</Modal>
 
-			<Drawer
-				open={detailOpen}
-				title="术语详情"
-				width={680}
-				onClose={() => setDetailOpen(false)}
-				extra={
-					canManage ? (
-						<Button
-							onClick={() => {
-								if (!detailTerm) return;
-								openModal(detailTerm);
-							}}
-						>
-							编辑
-						</Button>
-					) : undefined
-				}
-			>
+			{detailOpen && detailTerm ? (
+				<Card
+					data-testid="governance-glossary-detail-panel"
+					title={`术语详情：${detailTerm.name || detailTerm.code || ""}`}
+					extra={
+						<Space>
+							{canManage ? (
+								<Button
+									onClick={() => {
+										openModal(detailTerm);
+									}}
+								>
+									编辑
+								</Button>
+							) : null}
+							<Button onClick={() => setDetailOpen(false)}>返回术语列表</Button>
+						</Space>
+					}
+				>
 				<Descriptions column={1} bordered size="small">
 					<Descriptions.Item label="术语名称">{detailTerm?.name || "-"}</Descriptions.Item>
 					<Descriptions.Item label="标准编码">{detailTerm?.code || "-"}</Descriptions.Item>
@@ -596,7 +597,8 @@ export default function GlossaryPage() {
 						/>
 					)}
 				</div>
-			</Drawer>
+				</Card>
+			) : null}
 		</div>
 	);
 }

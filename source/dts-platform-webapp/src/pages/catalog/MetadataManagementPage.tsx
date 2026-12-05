@@ -139,12 +139,12 @@ export default function MetadataManagementPage() {
 	const [classificationAsset, setClassificationAsset] = useState<MetadataAssetRow | null>(null);
 	const [classificationValue, setClassificationValue] = useState<string>();
 	const [classificationSaving, setClassificationSaving] = useState(false);
-	const [approvalDrawerOpen, setApprovalDrawerOpen] = useState(false);
 	const [pendingApprovalCount, setPendingApprovalCount] = useState(0);
 	const [activeTab, setActiveTab] = useState<string>(() => {
 		const view = searchParams.get("view");
 		if (view === "metamodel") return "metamodel";
 		if (view === "unstructured") return "unstructured";
+		if (view === "approvals") return "approvals";
 		return "assets";
 	});
 	const [customAttrAsset, setCustomAttrAsset] = useState<MetadataAssetRow | null>(null);
@@ -477,7 +477,14 @@ export default function MetadataManagementPage() {
 					canManage ? (
 						<Space wrap>
 							<Badge count={pendingApprovalCount} size="small" overflowCount={99}>
-								<Button onClick={() => setApprovalDrawerOpen(true)}>
+								<Button
+									onClick={() => {
+										setActiveTab("approvals");
+										const params = new URLSearchParams(searchParams);
+										params.set("view", "approvals");
+										setSearchParams(params, { replace: true });
+									}}
+								>
 									待审批变更{pendingApprovalCount > 0 ? ` (${pendingApprovalCount})` : ""}
 								</Button>
 							</Badge>
@@ -491,7 +498,7 @@ export default function MetadataManagementPage() {
 				onChange={(key) => {
 					setActiveTab(key);
 					const params = new URLSearchParams(searchParams);
-					if (key === "metamodel" || key === "unstructured") params.set("view", key);
+					if (key === "metamodel" || key === "unstructured" || key === "approvals") params.set("view", key);
 					else params.delete("view");
 					setSearchParams(params, { replace: true });
 				}}
@@ -499,12 +506,38 @@ export default function MetadataManagementPage() {
 					{ key: "assets", label: "元数据资产台账" },
 					{ key: "metamodel", label: "元模型管理" },
 					{ key: "unstructured", label: "非结构化文件资产" },
+					...(canManage
+						? [{ key: "approvals", label: `变更审批${pendingApprovalCount > 0 ? ` (${pendingApprovalCount})` : ""}` }]
+						: []),
 				]}
 			/>
 			{activeTab === "metamodel" ? (
 				<MetamodelManagementPanel canManage={canManage} />
 			) : activeTab === "unstructured" ? (
 				<UnstructuredAssetPanel canManage={canManage} />
+			) : activeTab === "approvals" ? (
+				<MetadataChangeApprovalDrawer
+					open
+					onClose={() => {
+						setActiveTab("assets");
+						const params = new URLSearchParams(searchParams);
+						params.delete("view");
+						setSearchParams(params, { replace: true });
+					}}
+					onChanged={() => {
+						void loadPendingApprovals();
+						void loadAssetsImmediately(pageState.page, pageState.size);
+					}}
+				/>
+			) : customAttrAsset ? (
+				<AssetCustomAttributesDrawer
+					open
+					assetId={customAttrAsset.id}
+					assetName={customAttrAsset.name}
+					defaultTypeCode={customAttrAsset.type}
+					canManage={canManage}
+					onClose={() => setCustomAttrAsset(null)}
+				/>
 			) : (
 				<>
 					<div className="flex items-center gap-2 text-xs text-slate-500">
@@ -649,22 +682,6 @@ export default function MetadataManagementPage() {
 					/>
 				</Space>
 			</Modal>
-			<MetadataChangeApprovalDrawer
-				open={approvalDrawerOpen}
-				onClose={() => setApprovalDrawerOpen(false)}
-				onChanged={() => {
-					void loadPendingApprovals();
-					void loadAssetsImmediately(pageState.page, pageState.size);
-				}}
-			/>
-			<AssetCustomAttributesDrawer
-				open={Boolean(customAttrAsset)}
-				assetId={customAttrAsset?.id}
-				assetName={customAttrAsset?.name}
-				defaultTypeCode={customAttrAsset?.type}
-				canManage={canManage}
-				onClose={() => setCustomAttrAsset(null)}
-			/>
 		</div>
 	);
 }

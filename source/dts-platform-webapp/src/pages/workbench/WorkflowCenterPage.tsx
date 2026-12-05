@@ -1,6 +1,6 @@
-import { Button, Card, Input, Modal, Select, Space, Tag, Typography } from "antd";
+import { Button, Card, Input, Select, Space, Tag, Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
-import { CheckCircle2, ExternalLink, Link2, MessageSquarePlus, Plus, RefreshCw, Shield, Workflow } from "lucide-react";
+import { Bell, CheckCheck, CheckCircle2, ExternalLink, Link2, MessageSquarePlus, Plus, RefreshCw, Shield, Workflow } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import apiClient from "@/api/apiClient";
@@ -148,11 +148,44 @@ function internalActionLabel(type: string): string {
 	return "前往处理";
 }
 
-function resolveInitialTab(): "todos" | "requirements" {
+type PortalNotificationItem = {
+	sourceType: string;
+	sourceId: string;
+	title: string;
+	summary?: string;
+	severity?: string;
+	route?: string;
+	occurredAt?: string;
+	read?: boolean;
+};
+
+const NOTIFICATION_TYPE_OPTIONS = [
+	{ label: "全部通知", value: "ALL" },
+	{ label: "新增报表通知", value: "NEW_REPORT" },
+	{ label: "待审批提醒", value: "APPROVAL_PENDING" },
+	{ label: "需求反馈回复", value: "REQUIREMENT_REPLY" },
+	{ label: "待填报任务", value: "FILL_TASK" },
+	{ label: "质量告警", value: "QUALITY_ALERT" },
+	{ label: "运维告警", value: "OPS_ALERT" },
+];
+
+const NOTIFICATION_TYPE_META: Record<string, { label: string; color: string }> = {
+	NEW_REPORT: { label: "新增报表", color: "blue" },
+	APPROVAL_PENDING: { label: "待审批", color: "gold" },
+	REQUIREMENT_REPLY: { label: "需求反馈", color: "purple" },
+	FILL_TASK: { label: "待填报", color: "cyan" },
+	QUALITY_ALERT: { label: "质量告警", color: "orange" },
+	OPS_ALERT: { label: "运维告警", color: "red" },
+};
+
+function resolveInitialTab(): "todos" | "notifications" | "requirements" {
 	if (typeof window === "undefined") return "todos";
 	try {
 		const params = new URLSearchParams(window.location.search || "");
-		return params.get("tab") === "requirements" ? "requirements" : "todos";
+		const tab = params.get("tab");
+		if (tab === "requirements") return "requirements";
+		if (tab === "notifications") return "notifications";
+		return "todos";
 	} catch {
 		return "todos";
 	}
@@ -188,8 +221,13 @@ export default function Page() {
 		return list.some((role) => EXTERNAL_TODO_ADMIN_ROLES.has(String(role || "").trim().toUpperCase()));
 	}, [currentLogin, rawRoles]);
 
-	const [activeView, setActiveView] = useState<"todos" | "requirements">(resolveInitialTab);
+	const [activeView, setActiveView] = useState<"todos" | "notifications" | "requirements">(resolveInitialTab);
 	const [todos, setTodos] = useState<UnifiedTodoItem[]>([]);
+	const [notifications, setNotifications] = useState<PortalNotificationItem[]>([]);
+	const [notificationsLoading, setNotificationsLoading] = useState(false);
+	const [notificationTypeFilter, setNotificationTypeFilter] = useState<string>("ALL");
+	const [notificationUnreadOnly, setNotificationUnreadOnly] = useState(false);
+	const [markingAllRead, setMarkingAllRead] = useState(false);
 	const [externalTodoMeta, setExternalTodoMeta] = useState<Record<string, ExternalTodoRecord>>({});
 	const [externalLinks, setExternalLinks] = useState<ExternalSystemLink[]>([]);
 	const [linksLoading, setLinksLoading] = useState(false);
@@ -197,7 +235,7 @@ export default function Page() {
 	const [mutatingTodoKey, setMutatingTodoKey] = useState<string | null>(null);
 	const [typeFilter, setTypeFilter] = useState<string>("ALL");
 
-	const [registerModalOpen, setRegisterModalOpen] = useState(false);
+	const [registerPanelOpen, setRegisterPanelOpen] = useState(false);
 	const [registerSaving, setRegisterSaving] = useState(false);
 	const [registerError, setRegisterError] = useState("");
 	const [draft, setDraft] = useState<ExternalTodoDraft>({
@@ -208,6 +246,26 @@ export default function Page() {
 		assigneeDept: "",
 		externalUrl: "",
 	});
+
+	const loadNotifications = useCallback(async (onlyUnread = notificationUnreadOnly, sourceType = notificationTypeFilter) => {
+		setNotificationsLoading(true);
+		try {
+			const list = await apiClient.get<PortalNotificationItem[]>({
+				url: "/notifications",
+				params: {
+					unreadOnly: onlyUnread,
+					sourceType: sourceType !== "ALL" ? sourceType : undefined,
+					limit: 100,
+				},
+				_skipErrorToast: true,
+			} as any);
+			setNotifications(Array.isArray(list) ? list : []);
+		} catch {
+			setNotifications([]);
+		} finally {
+			setNotificationsLoading(false);
+		}
+	}, [notificationTypeFilter, notificationUnreadOnly]);
 
 	const loadExternalLinks = useCallback(async () => {
 		setLinksLoading(true);
@@ -264,10 +322,16 @@ export default function Page() {
 	}, [loadExternalLinks]);
 
 	useEffect(() => {
+		if (activeView === "notifications") {
+			void loadNotifications();
+		}
+	}, [activeView, loadNotifications]);
+
+	useEffect(() => {
 		if (typeof window === "undefined") return;
 		const onSwitchTab = (event: Event) => {
 			const detail = (event as CustomEvent<string>).detail;
-			if (detail === "requirements" || detail === "todos") {
+			if (detail === "requirements" || detail === "todos" || detail === "notifications") {
 				setActiveView(detail);
 			}
 		};
@@ -276,6 +340,45 @@ export default function Page() {
 			window.removeEventListener("dts:workflow-tab", onSwitchTab);
 		};
 	}, []);
+
+	const handleMarkAllNotificationsRead = async () => {
+		setMarkingAllRead(true);
+		try {
+			await apiClient.post({ url: "/notifications/read", data: { all: true } });
+			toast.success("全部通知已标为已读");
+			setNotifications((prev) => (notificationUnreadOnly ? [] : prev.map((item) => ({ ...item, read: true }))));
+		} catch {
+			// handled by interceptor
+		} finally {
+			setMarkingAllRead(false);
+		}
+	};
+
+	const handleOpenNotification = async (item: PortalNotificationItem) => {
+		if (!item.read) {
+			setNotifications((prev) =>
+				prev
+					.map((entry) =>
+						entry.sourceType === item.sourceType && entry.sourceId === item.sourceId
+							? { ...entry, read: true }
+							: entry,
+					)
+					.filter((entry) => !(notificationUnreadOnly && entry.read)),
+			);
+			try {
+				await apiClient.post({
+					url: "/notifications/read",
+					data: { sourceType: item.sourceType, sourceId: item.sourceId },
+					_skipErrorToast: true,
+				} as any);
+			} catch {
+				// ignore optimistic sync failure
+			}
+		}
+		if (isSafeInternalRoute(item.route)) {
+			push(item.route.trim());
+		}
+	};
 
 	const visibleExternalLinks = useMemo(
 		() => externalLinks.filter((item) => item.enabled !== false && isSafeHttpUrl(item.url)),
@@ -324,7 +427,7 @@ export default function Page() {
 		}
 	};
 
-	const openRegisterExternalTodoModal = () => {
+	const openRegisterExternalTodoPanel = () => {
 		setRegisterError("");
 		setDraft({
 			sourceSystem: "OA",
@@ -334,7 +437,7 @@ export default function Page() {
 			assigneeDept: "",
 			externalUrl: "",
 		});
-		setRegisterModalOpen(true);
+		setRegisterPanelOpen(true);
 	};
 
 	const handleRegisterExternalTodo = async () => {
@@ -367,7 +470,7 @@ export default function Page() {
 				},
 			});
 			toast.success("外部待办样例已登记");
-			setRegisterModalOpen(false);
+			setRegisterPanelOpen(false);
 			await loadTodos();
 		} catch (cause) {
 			setRegisterError(cause instanceof Error ? cause.message : "外部待办登记失败");
@@ -534,6 +637,53 @@ export default function Page() {
 		),
 	];
 
+	const notificationColumns: ColumnsType<PortalNotificationItem> = [
+		{
+			title: "通知类型",
+			dataIndex: "sourceType",
+			width: 130,
+			render: (value: string) => {
+				const meta = NOTIFICATION_TYPE_META[String(value || "").toUpperCase()] ?? {
+					label: value || "系统通知",
+					color: "default",
+				};
+				return <Tag color={meta.color}>{meta.label}</Tag>;
+			},
+		},
+		{
+			title: "通知标题与说明",
+			dataIndex: "title",
+			render: (value: string, record) => (
+				<div className="space-y-1">
+					<div className="flex flex-wrap items-center gap-2 font-medium text-foreground">
+						<span>{value || "-"}</span>
+						{!record.read ? <Tag color="error">未读</Tag> : <Tag>已读</Tag>}
+					</div>
+					{record.summary ? <div className="text-sm text-muted-foreground">{record.summary}</div> : null}
+				</div>
+			),
+		},
+		{
+			title: "发布/发生时间",
+			dataIndex: "occurredAt",
+			width: 200,
+			render: (value) => formatTime(value),
+		},
+		actionColumn<PortalNotificationItem>(
+			(record) => [
+				{
+					key: "open",
+					label: isSafeInternalRoute(record.route) ? "查看详情" : "标为已读",
+					hidden: Boolean(record.read && !isSafeInternalRoute(record.route)),
+					onClick: () => void handleOpenNotification(record),
+				},
+			],
+			{ width: 130, fixed: false },
+		),
+	];
+
+	const unreadNotificationCount = notifications.filter((item) => !item.read).length;
+
 	return (
 		<div className="space-y-6">
 			<Card
@@ -542,6 +692,22 @@ export default function Page() {
 					<Space>
 						<Button disabled={!canAccess("/workbench")} onClick={() => push("/workbench")}>
 							返回工作台
+						</Button>
+						<Button
+							type={activeView === "todos" ? "primary" : "default"}
+							onClick={() => setActiveView("todos")}
+						>
+							待办清单
+						</Button>
+						<Button
+							type={activeView === "notifications" ? "primary" : "default"}
+							data-testid="workflow-center-notifications-btn"
+							onClick={() => setActiveView("notifications")}
+						>
+							<span className="inline-flex items-center gap-1">
+								<Bell className="h-3.5 w-3.5" aria-hidden="true" />
+								新增报表与消息通知
+							</span>
 						</Button>
 						<Button
 							type={activeView === "requirements" ? "primary" : "default"}
@@ -553,10 +719,10 @@ export default function Page() {
 							</span>
 						</Button>
 						<Button
-							type="primary"
 							onClick={() => {
 								void loadTodos();
 								void loadExternalLinks();
+								if (activeView === "notifications") void loadNotifications();
 							}}
 						>
 							<span className="inline-flex items-center gap-1">
@@ -615,6 +781,65 @@ export default function Page() {
 				<div className="-mx-4" data-testid="workflow-center-requirements-section">
 					<RequirementFeedbackPanel />
 				</div>
+			) : activeView === "notifications" ? (
+				<Card
+					title="新增报表与消息通知"
+					data-testid="workflow-center-notifications-section"
+					extra={
+						<Space>
+							<Tag>{notifications.length} 条</Tag>
+							{unreadNotificationCount > 0 ? <Tag color="error">{unreadNotificationCount} 条未读</Tag> : null}
+							<Button
+								disabled={unreadNotificationCount === 0}
+								loading={markingAllRead}
+								onClick={() => void handleMarkAllNotificationsRead()}
+							>
+								<span className="inline-flex items-center gap-1">
+									<CheckCheck className="h-3.5 w-3.5" aria-hidden="true" />
+									全部已读
+								</span>
+							</Button>
+						</Space>
+					}
+				>
+					<div className="mb-4 flex flex-wrap items-center gap-2">
+						<Select
+							value={notificationTypeFilter}
+							onChange={(val) => setNotificationTypeFilter(val || "ALL")}
+							options={NOTIFICATION_TYPE_OPTIONS}
+							style={{ width: 200 }}
+						/>
+						<Button
+							type={notificationTypeFilter === "NEW_REPORT" ? "primary" : "default"}
+							onClick={() => setNotificationTypeFilter((prev) => (prev === "NEW_REPORT" ? "ALL" : "NEW_REPORT"))}
+						>
+							仅看新增报表通知
+						</Button>
+						<Button
+							type={notificationUnreadOnly ? "primary" : "default"}
+							onClick={() => setNotificationUnreadOnly((prev) => !prev)}
+						>
+							{notificationUnreadOnly ? "查看全部状态" : "仅看未读"}
+						</Button>
+						<Button loading={notificationsLoading} onClick={() => void loadNotifications()}>
+							刷新通知
+						</Button>
+					</div>
+					{notifications.length > 0 ? (
+						<CompactTable<PortalNotificationItem>
+							rowKey={(record) => `${record.sourceType}:${record.sourceId}`}
+							columns={notificationColumns}
+							dataSource={notifications}
+							loading={notificationsLoading}
+							scroll={{ x: 960 }}
+						/>
+					) : (
+						<EmptyState
+							title={notificationUnreadOnly ? "暂无未读通知" : "暂无系统通知"}
+							description="当有新增报表或大屏发布、待审批事项、质量/运维告警或需求回复时，通知将展示在此页面。"
+						/>
+					)}
+				</Card>
 			) : (
 				<Card title="待办清单" extra={<Tag>{filteredTodos.length} 条</Tag>}>
 					<div className="mb-4 flex flex-wrap items-center gap-2">
@@ -626,14 +851,85 @@ export default function Page() {
 							<Button onClick={() => push("/governance/rules/catalog")}>质量规则</Button>
 						) : null}
 						{isExternalTodoAdmin ? (
-							<Button onClick={openRegisterExternalTodoModal} data-testid="register-external-todo-btn">
+							<Button
+								type={registerPanelOpen ? "primary" : "default"}
+								onClick={() => (registerPanelOpen ? setRegisterPanelOpen(false) : openRegisterExternalTodoPanel())}
+								data-testid="register-external-todo-btn"
+							>
 								<span className="inline-flex items-center gap-1">
 									<Plus className="h-3.5 w-3.5" aria-hidden="true" />
-									登记外部待办
+									{registerPanelOpen ? "收起外部待办登记" : "登记外部待办"}
 								</span>
 							</Button>
 						) : null}
 					</div>
+					{registerPanelOpen ? (
+						<Card
+							size="small"
+							title="登记外部待办联调样例"
+							className="mb-4"
+							extra={
+								<Space>
+									<Button onClick={() => setRegisterPanelOpen(false)}>取消</Button>
+									<Button type="primary" loading={registerSaving} onClick={() => void handleRegisterExternalTodo()}>
+										确认登记
+									</Button>
+								</Space>
+							}
+						>
+							<div className="grid gap-3 md:grid-cols-3">
+								<div>
+									<div className="mb-1 text-xs text-muted-foreground">来源系统 *</div>
+									<Input
+										placeholder="例如 OA / ERP / PLM"
+										value={draft.sourceSystem}
+										onChange={(e) => setDraft((prev) => ({ ...prev, sourceSystem: e.target.value }))}
+									/>
+								</div>
+								<div>
+									<div className="mb-1 text-xs text-muted-foreground">外部任务编号 *</div>
+									<Input
+										placeholder="例如 OA-2026-001"
+										value={draft.externalTaskId}
+										onChange={(e) => setDraft((prev) => ({ ...prev, externalTaskId: e.target.value }))}
+									/>
+								</div>
+								<div>
+									<div className="mb-1 text-xs text-muted-foreground">待办标题 *</div>
+									<Input
+										placeholder="输入待办事项标题"
+										value={draft.title}
+										onChange={(e) => setDraft((prev) => ({ ...prev, title: e.target.value }))}
+									/>
+								</div>
+								<div>
+									<div className="mb-1 text-xs text-muted-foreground">办理人账号 *</div>
+									<Input
+										placeholder="例如 opadmin"
+										value={draft.assigneeLogin}
+										onChange={(e) => setDraft((prev) => ({ ...prev, assigneeLogin: e.target.value }))}
+									/>
+								</div>
+								<div>
+									<div className="mb-1 text-xs text-muted-foreground">办理部门编码（可选）</div>
+									<Input
+										placeholder="例如 D01"
+										value={draft.assigneeDept}
+										onChange={(e) => setDraft((prev) => ({ ...prev, assigneeDept: e.target.value }))}
+									/>
+								</div>
+								<div>
+									<div className="mb-1 text-xs text-muted-foreground">外部跳转链接（可选）</div>
+									<Input
+										placeholder="https://oa.example.local/tasks/001"
+										value={draft.externalUrl}
+										onChange={(e) => setDraft((prev) => ({ ...prev, externalUrl: e.target.value }))}
+									/>
+								</div>
+							</div>
+							{registerError ? <Typography.Text type="danger">{registerError}</Typography.Text> : null}
+						</Card>
+					) : null}
 					{filteredTodos.length ? (
 						<CompactTable
 							rowKey={(record, idx) =>
@@ -649,68 +945,6 @@ export default function Page() {
 					)}
 				</Card>
 			)}
-
-			<Modal
-				title="登记外部待办联调样例"
-				open={registerModalOpen}
-				confirmLoading={registerSaving}
-				okText="确认登记"
-				cancelText="取消"
-				onCancel={() => setRegisterModalOpen(false)}
-				onOk={() => void handleRegisterExternalTodo()}
-			>
-				<div className="space-y-3">
-					<div>
-						<div className="mb-1 text-xs text-muted-foreground">来源系统 *</div>
-						<Input
-							placeholder="例如 OA / ERP / PLM"
-							value={draft.sourceSystem}
-							onChange={(e) => setDraft((prev) => ({ ...prev, sourceSystem: e.target.value }))}
-						/>
-					</div>
-					<div>
-						<div className="mb-1 text-xs text-muted-foreground">外部任务编号 *</div>
-						<Input
-							placeholder="例如 OA-2026-001"
-							value={draft.externalTaskId}
-							onChange={(e) => setDraft((prev) => ({ ...prev, externalTaskId: e.target.value }))}
-						/>
-					</div>
-					<div>
-						<div className="mb-1 text-xs text-muted-foreground">待办标题 *</div>
-						<Input
-							placeholder="输入待办事项标题"
-							value={draft.title}
-							onChange={(e) => setDraft((prev) => ({ ...prev, title: e.target.value }))}
-						/>
-					</div>
-					<div>
-						<div className="mb-1 text-xs text-muted-foreground">办理人账号 *</div>
-						<Input
-							placeholder="例如 opadmin"
-							value={draft.assigneeLogin}
-							onChange={(e) => setDraft((prev) => ({ ...prev, assigneeLogin: e.target.value }))}
-						/>
-					</div>
-					<div>
-						<div className="mb-1 text-xs text-muted-foreground">办理部门编码（可选）</div>
-						<Input
-							placeholder="例如 D01"
-							value={draft.assigneeDept}
-							onChange={(e) => setDraft((prev) => ({ ...prev, assigneeDept: e.target.value }))}
-						/>
-					</div>
-					<div>
-						<div className="mb-1 text-xs text-muted-foreground">外部跳转链接（可选）</div>
-						<Input
-							placeholder="https://oa.example.local/tasks/001"
-							value={draft.externalUrl}
-							onChange={(e) => setDraft((prev) => ({ ...prev, externalUrl: e.target.value }))}
-						/>
-					</div>
-					{registerError ? <Typography.Text type="danger">{registerError}</Typography.Text> : null}
-				</div>
-			</Modal>
 		</div>
 	);
 }

@@ -42,7 +42,8 @@ test("connector registry separates connector definition from configuration requi
 	);
 	assert.match(PAGE_SOURCE, />\s*配置要求\s*</);
 	assert.doesNotMatch(PAGE_SOURCE, /"template"|查看模板|配置模板/);
-	assert.match(PAGE_SOURCE, /footer=\{/);
+	assert.match(PAGE_SOURCE, /connector-registry-detail-panel/);
+	assert.doesNotMatch(PAGE_SOURCE, /<Drawer/);
 	assert.match(PAGE_SOURCE, /openDataSourceCreate\(selected\.connectorKey\)/);
 });
 

@@ -13,7 +13,8 @@ import {
 	Tag,
 	message,
 } from "antd";
-import { CheckOutlined, DeleteOutlined, EditOutlined, UploadOutlined } from "@ant-design/icons";
+import { CheckOutlined, CopyOutlined, DeleteOutlined, EditOutlined, UploadOutlined } from "@ant-design/icons";
+import { writeTextToClipboard } from "../../../hooks/clipboard";
 import {
 	deleteScreenImageAsset,
 	listScreenImageAssets,
@@ -30,6 +31,14 @@ import {
 	SCREEN_IMAGE_UPLOAD_LIMIT_BYTES,
 	SCREEN_IMAGE_UPLOAD_LIMIT_LABEL,
 } from "../utils/screenImageUpload";
+
+export interface ScreenImageAssetLibraryPanelProps {
+	active?: boolean;
+	mode?: "select" | "manage";
+	defaultCategory?: ScreenImageCategory;
+	selectedUrl?: string;
+	onSelect?: (url: string) => void;
+}
 
 export interface ScreenImageLibraryModalProps {
 	open: boolean;
@@ -48,13 +57,13 @@ function formatFileSize(bytes?: number | null): string {
 	return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 }
 
-export function ScreenImageLibraryModal({
-	open,
+export function ScreenImageAssetLibraryPanel({
+	active = true,
+	mode = "manage",
 	defaultCategory = "GENERAL",
 	selectedUrl,
 	onSelect,
-	onClose,
-}: ScreenImageLibraryModalProps) {
+}: ScreenImageAssetLibraryPanelProps) {
 	const fileInputRef = useRef<HTMLInputElement>(null);
 	const [category, setCategory] = useState<"ALL" | ScreenImageCategory>("ALL");
 	const [uploadCategory, setUploadCategory] = useState<ScreenImageCategory>(defaultCategory);
@@ -73,13 +82,13 @@ export function ScreenImageLibraryModal({
 	const [deletingId, setDeletingId] = useState<string | null>(null);
 
 	useEffect(() => {
-		if (open) {
+		if (active) {
 			setUploadCategory(defaultCategory);
 		}
-	}, [open, defaultCategory]);
+	}, [active, defaultCategory]);
 
 	const fetchAssets = useCallback(async () => {
-		if (!open) return;
+		if (!active) return;
 		setLoading(true);
 		try {
 			const res = await listScreenImageAssets({
@@ -95,7 +104,7 @@ export function ScreenImageLibraryModal({
 		} finally {
 			setLoading(false);
 		}
-	}, [open, category, appliedKeyword, page]);
+	}, [active, category, appliedKeyword, page]);
 
 	useEffect(() => {
 		void fetchAssets();
@@ -180,20 +189,21 @@ export function ScreenImageLibraryModal({
 	};
 
 	const handleSelectAsset = (asset: ScreenImageAsset) => {
-		onSelect(asset.url);
-		onClose();
+		if (mode === "select" && onSelect) {
+			onSelect(asset.url);
+			return;
+		}
+		void writeTextToClipboard(asset.url).then((copied) => {
+			if (copied) {
+				message.success("素材链接已复制到剪贴板");
+			} else {
+				message.info(`素材地址：${asset.url}`);
+			}
+		});
 	};
 
 	return (
-		<Modal
-			title="大屏图片素材库"
-			open={open}
-			onCancel={onClose}
-			footer={null}
-			width={820}
-			destroyOnClose
-		>
-			<div style={{ display: "flex", flexDirection: "column", gap: 12 }}>
+		<div style={{ display: "flex", flexDirection: "column", gap: 12 }} data-testid="screen-image-asset-library">
 				<div
 					style={{
 						display: "flex",
@@ -417,9 +427,10 @@ export function ScreenImageLibraryModal({
 														<Button
 															size="small"
 															type={isSelected ? "primary" : "default"}
+															icon={mode === "manage" ? <CopyOutlined /> : undefined}
 															onClick={() => handleSelectAsset(asset)}
 														>
-															选用
+															{mode === "select" ? "选用" : "复制链接"}
 														</Button>
 														{canManage && (
 															<Space size={2}>
@@ -471,7 +482,36 @@ export function ScreenImageLibraryModal({
 						/>
 					</div>
 				)}
-			</div>
+		</div>
+	);
+}
+
+export function ScreenImageLibraryModal({
+	open,
+	defaultCategory = "GENERAL",
+	selectedUrl,
+	onSelect,
+	onClose,
+}: ScreenImageLibraryModalProps) {
+	return (
+		<Modal
+			title="大屏图片素材库"
+			open={open}
+			onCancel={onClose}
+			footer={null}
+			width={820}
+			destroyOnClose
+		>
+			<ScreenImageAssetLibraryPanel
+				active={open}
+				mode="select"
+				defaultCategory={defaultCategory}
+				selectedUrl={selectedUrl}
+				onSelect={(url) => {
+					onSelect(url);
+					onClose();
+				}}
+			/>
 		</Modal>
 	);
 }

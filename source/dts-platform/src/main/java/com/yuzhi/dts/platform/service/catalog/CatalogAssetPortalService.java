@@ -30,6 +30,7 @@ import com.yuzhi.dts.platform.service.catalog.CatalogAssetSemanticsContract.Stat
 import com.yuzhi.dts.platform.service.catalog.CatalogAssetStatusViewService.AssetDeliveryStatus;
 import com.yuzhi.dts.platform.service.catalog.CatalogAssetStatusViewService.ModelRef;
 import com.yuzhi.dts.platform.service.catalog.CatalogAssetStatusViewService.ServingSync;
+import com.yuzhi.dts.platform.service.openmetadata.OpenMetadataProfileData;
 import com.yuzhi.dts.platform.service.security.AccessChecker;
 import jakarta.persistence.criteria.Predicate;
 import jakarta.persistence.criteria.Root;
@@ -848,7 +849,8 @@ public class CatalogAssetPortalService {
             return new AssetDetail(summary, List.of(), null, null);
         }
         List<ColumnSummary> columns = columnRepository.findByAssetOrderByOrdinalPositionAsc(asset).stream().map(this::toColumn).toList();
-        return new AssetDetail(summary, columns, asset.getRawJson(), asset.getProfileJson());
+        return new AssetDetail(summary, columns, OpenMetadataProfileData.metadataJson(asset.getRawJson()),
+            OpenMetadataProfileData.profileJson(asset.getProfileJson()));
     }
 
     boolean canAccessMetamodelAsset(UUID id, String activeDept, boolean edit) {
@@ -1058,7 +1060,8 @@ public class CatalogAssetPortalService {
             return new AssetDetail(summary, List.of(), null, null);
         }
         List<ColumnSummary> columns = columnRepository.findByAssetOrderByOrdinalPositionAsc(asset).stream().map(this::toColumn).toList();
-        return new AssetDetail(summary, columns, asset.getRawJson(), asset.getProfileJson());
+        return new AssetDetail(summary, columns, OpenMetadataProfileData.metadataJson(asset.getRawJson()),
+            OpenMetadataProfileData.profileJson(asset.getProfileJson()));
     }
 
     private AssetDetail updateLegacyGovernance(UUID id, GovernanceUpdate update, String activeDept) {
@@ -1847,7 +1850,7 @@ public class CatalogAssetPortalService {
             column.getDescription(),
             column.getOrdinalPosition(),
             column.getTagsJson(),
-            column.getProfileJson()
+            OpenMetadataProfileData.profileJson(column.getProfileJson())
         );
     }
 

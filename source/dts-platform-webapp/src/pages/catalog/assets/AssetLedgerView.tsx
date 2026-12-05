@@ -1,4 +1,4 @@
-import { Alert, Button, Descriptions, Drawer, Empty, List, Select, Space, Tag, Typography } from "antd";
+import { Alert, Button, Card, Descriptions, Empty, List, Select, Space, Tag, Typography } from "antd";
 import type { Key, MouseEvent as ReactMouseEvent } from "react";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router";
@@ -489,15 +489,20 @@ function UnifiedAssetDetailDrawer({ asset, onClose }: { asset: AssetDirectoryRow
 	const family = String(asset?.assetFamily || asset?.assetType || "");
 	const relationships = asset?.relationships || [];
 	const sourceRoute = family === "SCREEN" ? "/bi/screens" : asset?.detailRoute;
+	if (!asset) return null;
 	return (
-		<Drawer
-			open={Boolean(asset)}
-			onClose={onClose}
-			width={720}
-			title={asset ? `${ASSET_FAMILY_LABELS[family] || "数据资产"}详情` : "数据资产详情"}
-			destroyOnClose
+		<Card
+			data-testid="unified-asset-detail-panel"
+			title={`${ASSET_FAMILY_LABELS[family] || "数据资产"}详情`}
+			extra={
+				<Space>
+					{sourceRoute && canAccessRoute(sourceRoute) ? (
+						<Link to={sourceRoute}>{family === "SCREEN" ? "进入大屏管理" : "进入来源功能"}</Link>
+					) : null}
+					<Button onClick={onClose}>返回资产目录</Button>
+				</Space>
+			}
 		>
-			{asset ? (
 				<div className="space-y-6">
 					<Descriptions bordered size="small" column={2}>
 						<Descriptions.Item label="资产名称" span={2}>
@@ -566,7 +571,6 @@ function UnifiedAssetDetailDrawer({ asset, onClose }: { asset: AssetDirectoryRow
 						</div>
 					) : null}
 				</div>
-			) : null}
-		</Drawer>
+		</Card>
 	);
 }

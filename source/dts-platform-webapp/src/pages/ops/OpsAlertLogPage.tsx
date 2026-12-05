@@ -2,25 +2,25 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import {
 	Button,
 	Card,
-	Drawer,
 	Form,
 	Input,
 	InputNumber,
-	Modal,
 	Select,
 	Space,
 	Switch,
+	Tabs,
 	Tag,
 	Typography,
 	message,
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import apiClient from "@/api/apiClient";
 import { PageHeader } from "@/components/page-header";
 import opsService, { type OpsAlert } from "@/api/services/opsService";
 import { actionColumn, appendDetailAction, CompactTable, RecordDetailDrawer } from "@/components/table";
 import { formatTime } from "@/utils/textUtils";
+import { OpsStructuredAuditLogPanel } from "./OpsStructuredAuditLogPanel";
 
 const { Text } = Typography;
 
@@ -139,6 +139,14 @@ const EVENT_STATUS_META: Record<string, { label: string; color: string }> = {
 
 export default function OpsAlertLogPage() {
 	const navigate = useNavigate();
+	const [searchParams, setSearchParams] = useSearchParams();
+	const activeTab = searchParams.get("tab") || "events";
+	const setActiveTab = (tab: string) => {
+		const next = new URLSearchParams(searchParams);
+		if (tab && tab !== "events") next.set("tab", tab);
+		else next.delete("tab");
+		setSearchParams(next, { replace: true });
+	};
 
 	// Existing system/quality alerts state (/api/ops/alerts)
 	const [alerts, setAlerts] = useState<OpsAlert[]>([]);
@@ -156,12 +164,11 @@ export default function OpsAlertLogPage() {
 	const [resolveNote, setResolveNote] = useState("");
 	const [resolving, setResolving] = useState(false);
 
-	// Alert rules drawer & create/edit state (/api/ops/alert-rules)
-	const [rulesDrawerOpen, setRulesDrawerOpen] = useState(false);
+	// Alert rules normal page tab & inline form state (/api/ops/alert-rules)
 	const [rules, setRules] = useState<OpsAlertRule[]>([]);
 	const [rulesLoading, setRulesLoading] = useState(false);
 	const [evaluating, setEvaluating] = useState(false);
-	const [ruleModalOpen, setRuleModalOpen] = useState(false);
+	const [ruleEditorOpen, setRuleEditorOpen] = useState(false);
 	const [editingRule, setEditingRule] = useState<OpsAlertRule | null>(null);
 	const [savingRule, setSavingRule] = useState(false);
 	const [togglingRuleId, setTogglingRuleId] = useState<string | null>(null);
@@ -221,10 +228,8 @@ export default function OpsAlertLogPage() {
 	}, [loadEvents]);
 
 	useEffect(() => {
-		if (rulesDrawerOpen) {
-			void loadRules();
-		}
-	}, [loadRules, rulesDrawerOpen]);
+		void loadRules();
+	}, [loadRules]);
 
 	const handleEvaluate = useCallback(async () => {
 		setEvaluating(true);
@@ -295,7 +300,8 @@ export default function OpsAlertLogPage() {
 			severity: "WARNING",
 			enabled: true,
 		});
-		setRuleModalOpen(true);
+		setActiveTab("rules");
+		setRuleEditorOpen(true);
 	}, [ruleForm]);
 
 	const openEditRuleModal = useCallback(
@@ -313,7 +319,8 @@ export default function OpsAlertLogPage() {
 				enabled: rule.enabled !== false,
 				ownerLogin: rule.ownerLogin ?? "",
 			});
-			setRuleModalOpen(true);
+			setActiveTab("rules");
+			setRuleEditorOpen(true);
 		},
 		[ruleForm],
 	);
@@ -356,7 +363,7 @@ export default function OpsAlertLogPage() {
 				});
 				message.success("告警规则已创建");
 			}
-			setRuleModalOpen(false);
+			setRuleEditorOpen(false);
 			setEditingRule(null);
 			ruleForm.resetFields();
 			void loadRules();
@@ -628,19 +635,20 @@ export default function OpsAlertLogPage() {
 	return (
 		<div className="space-y-6 px-6 py-6">
 			<PageHeader
-				title="告警日志"
+				title="告警与错误日志"
 				actions={
 					<Space wrap>
 						<Button loading={evaluating} onClick={() => void handleEvaluate()}>
 							立即评估
 						</Button>
-						<Button type="primary" onClick={() => setRulesDrawerOpen(true)}>
-							告警规则管理
+						<Button type="primary" onClick={openCreateRuleModal}>
+							新建告警规则
 						</Button>
 						<Button
 							onClick={() => {
 								void loadEvents();
 								void loadAlerts();
+								void loadRules();
 							}}
 						>
 							刷新
@@ -649,198 +657,237 @@ export default function OpsAlertLogPage() {
 				}
 			/>
 
-			<Card
-				title="自定义告警事件"
-				extra={
-					<Space wrap>
-						<Select
-							allowClear
-							placeholder="状态筛选"
-							style={{ width: 150 }}
-							value={statusFilter}
-							options={EVENT_STATUS_OPTIONS}
-							onChange={(val) => setStatusFilter(val || undefined)}
-						/>
-						<Select
-							allowClear
-							placeholder="严重性筛选"
-							style={{ width: 150 }}
-							value={severityFilter}
-							options={SEVERITY_OPTIONS}
-							onChange={(val) => setSeverityFilter(val || undefined)}
-						/>
-						<Select
-							allowClear
-							placeholder="监控指标筛选"
-							style={{ width: 180 }}
-							value={metricFilter}
-							options={METRIC_TYPE_OPTIONS}
-							onChange={(val) => setMetricFilter(val || undefined)}
-						/>
-						<Button
-							onClick={() => {
-								setStatusFilter(undefined);
-								setSeverityFilter(undefined);
-								setMetricFilter(undefined);
-							}}
-						>
-							重置
-						</Button>
-					</Space>
-				}
-			>
-				<CompactTable<OpsAlertEvent>
-					rowKey="id"
-					columns={eventColumns}
-					dataSource={events}
-					loading={eventsLoading}
-					scroll={{ x: 1120 }}
-				/>
-			</Card>
-
-			<Card title="运行与质量告警记录">
-				<CompactTable<OpsAlert>
-					rowKey={(record, idx) => `${record.type}-${idx}`}
-					columns={columns}
-					dataSource={alerts}
-					loading={loading}
-				/>
-			</Card>
-
-			<RecordDetailDrawer<OpsAlert>
-				open={detailRow !== null}
-				onClose={() => setDetailRow(null)}
-				record={detailRow}
-				columns={baseColumns}
-				title="告警详情"
+			<Tabs
+				activeKey={activeTab}
+				onChange={setActiveTab}
+				items={[
+					{
+						key: "events",
+						label: `自定义告警事件（${events.length}）`,
+						children: (
+							<Space direction="vertical" size={16} className="w-full">
+								{resolveTarget ? (
+									<Card
+										size="small"
+										title="关闭告警事件"
+										extra={
+											<Space>
+												<Button
+													onClick={() => {
+														setResolveTarget(null);
+														setResolveNote("");
+													}}
+												>
+													取消
+												</Button>
+												<Button type="primary" loading={resolving} onClick={() => void handleConfirmResolve()}>
+													确认关闭
+												</Button>
+											</Space>
+										}
+									>
+										<div className="space-y-3">
+											<Text>
+												即将关闭告警：<Text strong>{resolveTarget.title || resolveTarget.ruleName}</Text>
+											</Text>
+											<Input.TextArea
+												rows={3}
+												placeholder="填写处置说明（可选）"
+												value={resolveNote}
+												maxLength={500}
+												onChange={(event) => setResolveNote(event.target.value)}
+											/>
+										</div>
+									</Card>
+								) : null}
+								<Card
+									title="自定义告警事件"
+									extra={
+										<Space wrap>
+											<Select
+												allowClear
+												placeholder="状态筛选"
+												style={{ width: 150 }}
+												value={statusFilter}
+												options={EVENT_STATUS_OPTIONS}
+												onChange={(val) => setStatusFilter(val || undefined)}
+											/>
+											<Select
+												allowClear
+												placeholder="严重性筛选"
+												style={{ width: 150 }}
+												value={severityFilter}
+												options={SEVERITY_OPTIONS}
+												onChange={(val) => setSeverityFilter(val || undefined)}
+											/>
+											<Select
+												allowClear
+												placeholder="监控指标筛选"
+												style={{ width: 180 }}
+												value={metricFilter}
+												options={METRIC_TYPE_OPTIONS}
+												onChange={(val) => setMetricFilter(val || undefined)}
+											/>
+											<Button
+												onClick={() => {
+													setStatusFilter(undefined);
+													setSeverityFilter(undefined);
+													setMetricFilter(undefined);
+												}}
+											>
+												重置
+											</Button>
+										</Space>
+									}
+								>
+									<CompactTable<OpsAlertEvent>
+										rowKey="id"
+										columns={eventColumns}
+										dataSource={events}
+										loading={eventsLoading}
+										scroll={{ x: 1120 }}
+									/>
+								</Card>
+							</Space>
+						),
+					},
+					{
+						key: "rules",
+						label: `告警规则管理（${rules.length}）`,
+						children: (
+							<Space direction="vertical" size={16} className="w-full">
+								{ruleEditorOpen ? (
+									<Card
+										size="small"
+										title={editingRule ? "编辑自定义告警规则" : "新建自定义告警规则"}
+										extra={
+											<Space>
+												<Button
+													onClick={() => {
+														setRuleEditorOpen(false);
+														setEditingRule(null);
+														ruleForm.resetFields();
+													}}
+												>
+													取消
+												</Button>
+												<Button type="primary" loading={savingRule} onClick={() => void handleSaveRule()}>
+													{editingRule ? "保存规则" : "创建规则"}
+												</Button>
+											</Space>
+										}
+									>
+										<Form form={ruleForm} layout="vertical">
+											<Form.Item name="name" label="规则名称" rules={[{ required: true, message: "请输入规则名称" }]}>
+												<Input placeholder="例如：近1小时失败任务超过3次" maxLength={120} />
+											</Form.Item>
+											<Form.Item name="metricType" label="监控指标" rules={[{ required: true, message: "请选择监控指标" }]}>
+												<Select
+													options={METRIC_TYPE_OPTIONS}
+													onChange={(value) => {
+														if (value === "API_ERROR_RATE") ruleForm.setFieldValue("targetFilter", "");
+													}}
+												/>
+											</Form.Item>
+											<Form.Item name="targetFilter" label="对象过滤（可选）">
+												<Input
+													disabled={isApiErrorRateRule}
+													placeholder={isApiErrorRateRule ? "统计平台 API 整体错误率" : "任务入口、表名或备份计划标识"}
+													maxLength={120}
+												/>
+											</Form.Item>
+											<Space style={{ width: "100%" }} size={12} align="start" wrap>
+												<Form.Item
+													name="operator"
+													label="比较运算符"
+													rules={[{ required: true, message: "请选择运算符" }]}
+													style={{ width: 170 }}
+												>
+													<Select options={OPERATOR_OPTIONS} />
+												</Form.Item>
+												<Form.Item
+													name="thresholdValue"
+													label="阈值"
+													rules={[{ required: true, message: "请输入阈值" }]}
+													style={{ width: 140 }}
+												>
+													<InputNumber style={{ width: "100%" }} />
+												</Form.Item>
+												<Form.Item
+													name="windowMinutes"
+													label="统计窗口（分钟）"
+													rules={[{ required: true, message: "请输入窗口分钟数" }]}
+													style={{ width: 150 }}
+												>
+													<InputNumber min={1} max={10080} style={{ width: "100%" }} />
+												</Form.Item>
+												<Form.Item name="severity" label="严重性" rules={[{ required: true, message: "请选择严重性" }]} style={{ width: 200 }}>
+													<Select options={SEVERITY_OPTIONS} />
+												</Form.Item>
+												<Form.Item name="ownerLogin" label="责任人账号（可选）" style={{ width: 200 }}>
+													<Input placeholder="如 opadmin" maxLength={60} />
+												</Form.Item>
+												<Form.Item name="enabled" label={editingRule ? "启用规则" : "创建后立即启用"} valuePropName="checked">
+													<Switch />
+												</Form.Item>
+											</Space>
+										</Form>
+									</Card>
+								) : null}
+								<Card
+									title="自定义告警规则"
+									extra={
+										<Space>
+											<Button loading={evaluating} onClick={() => void handleEvaluate()}>
+												立即评估
+											</Button>
+											<Button type="primary" onClick={openCreateRuleModal}>
+												新建规则
+											</Button>
+										</Space>
+									}
+								>
+									<CompactTable<OpsAlertRule>
+										rowKey="id"
+										columns={ruleColumns}
+										dataSource={rules}
+										loading={rulesLoading}
+										scroll={{ x: 820 }}
+									/>
+								</Card>
+							</Space>
+						),
+					},
+					{
+						key: "runtime-alerts",
+						label: `运行与质量告警（${alerts.length}）`,
+						children: (
+							<Space direction="vertical" size={16} className="w-full">
+								<Card title="运行与质量告警记录">
+									<CompactTable<OpsAlert>
+										rowKey={(record, idx) => `${record.type}-${idx}`}
+										columns={columns}
+										dataSource={alerts}
+										loading={loading}
+									/>
+								</Card>
+								<RecordDetailDrawer<OpsAlert>
+									open={detailRow !== null}
+									onClose={() => setDetailRow(null)}
+									record={detailRow}
+									columns={baseColumns}
+									title="告警详情"
+								/>
+							</Space>
+						),
+					},
+					{
+						key: "error-logs",
+						label: "系统错误与调用日志",
+						children: <OpsStructuredAuditLogPanel />,
+					},
+				]}
 			/>
-
-			<Drawer
-				title="告警规则管理"
-				open={rulesDrawerOpen}
-				width={860}
-				onClose={() => setRulesDrawerOpen(false)}
-				extra={
-					<Space>
-						<Button loading={evaluating} onClick={() => void handleEvaluate()}>
-							立即评估
-						</Button>
-						<Button type="primary" onClick={openCreateRuleModal}>
-							新建规则
-						</Button>
-					</Space>
-				}
-			>
-				<CompactTable<OpsAlertRule>
-					rowKey="id"
-					columns={ruleColumns}
-					dataSource={rules}
-					loading={rulesLoading}
-					scroll={{ x: 820 }}
-				/>
-			</Drawer>
-
-			<Modal
-				title={editingRule ? "编辑自定义告警规则" : "新建自定义告警规则"}
-				open={ruleModalOpen}
-				onCancel={() => {
-					setRuleModalOpen(false);
-					setEditingRule(null);
-					ruleForm.resetFields();
-				}}
-				onOk={() => void handleSaveRule()}
-				confirmLoading={savingRule}
-				okText={editingRule ? "保存" : "创建"}
-				cancelText="取消"
-				destroyOnClose
-			>
-				<Form form={ruleForm} layout="vertical">
-					<Form.Item name="name" label="规则名称" rules={[{ required: true, message: "请输入规则名称" }]}>
-						<Input placeholder="例如：近1小时失败任务超过3次" maxLength={120} />
-					</Form.Item>
-					<Form.Item name="metricType" label="监控指标" rules={[{ required: true, message: "请选择监控指标" }]}>
-						<Select
-							options={METRIC_TYPE_OPTIONS}
-							onChange={(value) => {
-								if (value === "API_ERROR_RATE") ruleForm.setFieldValue("targetFilter", "");
-							}}
-						/>
-					</Form.Item>
-					<Form.Item name="targetFilter" label="对象过滤（可选）">
-						<Input
-							disabled={isApiErrorRateRule}
-							placeholder={isApiErrorRateRule ? "统计平台 API 整体错误率" : "任务入口、表名或备份计划标识"}
-							maxLength={120}
-						/>
-					</Form.Item>
-					<Space style={{ width: "100%" }} size={12} align="start">
-						<Form.Item
-							name="operator"
-							label="比较运算符"
-							rules={[{ required: true, message: "请选择运算符" }]}
-							style={{ width: 170 }}
-						>
-							<Select options={OPERATOR_OPTIONS} />
-						</Form.Item>
-						<Form.Item
-							name="thresholdValue"
-							label="阈值"
-							rules={[{ required: true, message: "请输入阈值" }]}
-							style={{ width: 140 }}
-						>
-							<InputNumber style={{ width: "100%" }} />
-						</Form.Item>
-						<Form.Item
-							name="windowMinutes"
-							label="统计窗口（分钟）"
-							rules={[{ required: true, message: "请输入窗口分钟数" }]}
-							style={{ width: 150 }}
-						>
-							<InputNumber min={1} max={10080} style={{ width: "100%" }} />
-						</Form.Item>
-					</Space>
-					<Space style={{ width: "100%" }} size={12} align="start">
-						<Form.Item name="severity" label="严重性" rules={[{ required: true, message: "请选择严重性" }]} style={{ width: 220 }}>
-							<Select options={SEVERITY_OPTIONS} />
-						</Form.Item>
-						<Form.Item name="ownerLogin" label="责任人账号（可选）" style={{ width: 220 }}>
-							<Input placeholder="如 opadmin" maxLength={60} />
-						</Form.Item>
-					</Space>
-					<Form.Item name="enabled" label={editingRule ? "启用规则" : "创建后立即启用"} valuePropName="checked">
-						<Switch />
-					</Form.Item>
-				</Form>
-			</Modal>
-
-			<Modal
-				title="关闭告警事件"
-				open={resolveTarget !== null}
-				onCancel={() => {
-					setResolveTarget(null);
-					setResolveNote("");
-				}}
-				onOk={() => void handleConfirmResolve()}
-				confirmLoading={resolving}
-				okText="确认关闭"
-				cancelText="取消"
-				destroyOnClose
-			>
-				<div className="space-y-3">
-					{resolveTarget ? (
-						<Text>
-							即将关闭告警：<Text strong>{resolveTarget.title || resolveTarget.ruleName}</Text>
-						</Text>
-					) : null}
-					<Input.TextArea
-						rows={3}
-						placeholder="填写处置说明（可选）"
-						value={resolveNote}
-						maxLength={500}
-						onChange={(event) => setResolveNote(event.target.value)}
-					/>
-				</div>
-			</Modal>
 		</div>
 	);
 }

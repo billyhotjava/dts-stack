@@ -21,6 +21,7 @@ import com.yuzhi.dts.platform.repository.catalog.OpenMetadataLineageCacheReposit
 import com.yuzhi.dts.platform.repository.service.InfraDataSourceRepository;
 import com.yuzhi.dts.platform.security.SecurityUtils;
 import com.yuzhi.dts.platform.service.openmetadata.OpenMetadataClient;
+import com.yuzhi.dts.platform.service.openmetadata.OpenMetadataProfileData;
 import jakarta.persistence.EntityManager;
 import jakarta.persistence.LockModeType;
 import java.time.Instant;
@@ -39,6 +40,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestClientResponseException;
 import org.springframework.web.server.ResponseStatusException;
 
 @Service
@@ -55,9 +57,6 @@ public class OpenMetadataAssetSyncService implements CatalogMetadataSnapshotPubl
     );
     private static final List<String> ENTITY_FIELDS = List.of("id", "name", "fullyQualifiedName");
     private static final List<String> TAG_FIELDS = List.of("tagFQN", "name", "description", "source", "labelType", "state");
-    private static final List<String> PROFILE_SUMMARY_FIELDS = List.of(
-        "timestamp", "rowCount", "columnCount", "sizeInByte", "nullCount", "distinctCount", "uniqueCount"
-    );
 
     private final OpenMetadataClient client;
     private final OpenMetadataProperties props;
@@ -114,6 +113,9 @@ public class OpenMetadataAssetSyncService implements CatalogMetadataSnapshotPubl
         if (!props.isEnabled()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "OpenMetadata 未启用，无法发布此批次");
         }
+        if (!assetRepository.tryLockSync(SYNC_LOCK_KEY)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "OpenMetadata 正在同步，请在同步结束后审批");
+        }
         List<Map<String, Object>> observed = objectMapper.convertValue(snapshot, new TypeReference<>() {});
         publishTables(observed, batch.getSubmittedAt());
     }
@@ -140,6 +142,7 @@ public class OpenMetadataAssetSyncService implements CatalogMetadataSnapshotPubl
         }
         int pageSize = Math.max(1, Math.min(requestedPageSize == null ? props.getSyncPageSize() : requestedPageSize, 500));
         boolean approvalRequired = approvalService != null && approvalService.isApprovalRequired();
+        Set<String> profileFqns = Set.copyOf(props.getProfileFqns());
         Set<String> seenFqns = new HashSet<>();
         List<Map<String, Object>> eligible = new ArrayList<>();
         int discovered = 0;
@@ -151,6 +154,7 @@ public class OpenMetadataAssetSyncService implements CatalogMetadataSnapshotPubl
         int failed = 0;
         boolean identitiesComplete = true;
         String error = null;
+        String profileError = null;
         try {
             String after = null;
             int pages = 0;
@@ -159,14 +163,22 @@ public class OpenMetadataAssetSyncService implements CatalogMetadataSnapshotPubl
                 pages++;
                 List<Map<String, Object>> tables = parseTableList(page);
                 discovered += tables.size();
+                List<Map<String, Object>> observed = new ArrayList<>();
                 for (Map<String, Object> table : tables) {
                     try {
                         seenFqns.add(resolveTableFqn(table).toLowerCase(Locale.ROOT));
                     } catch (IllegalArgumentException ex) {
                         identitiesComplete = false;
                     }
+                    try {
+                        observed.add(withLatestProfile(table, profileFqns));
+                    } catch (RestClientException ex) {
+                        // Preserve this table's previous cache and continue observing the rest of the listing.
+                        profileError = openMetadataRequestError("OpenMetadata 探查结果读取", ex);
+                        failed++;
+                    }
                 }
-                SyncResult pageResult = approvalRequired ? collectEligible(tables, eligible) : publishTables(tables, null);
+                SyncResult pageResult = approvalRequired ? collectEligible(observed, eligible) : publishTables(observed, null);
                 created += pageResult.createdCount();
                 upserted += pageResult.assetCount();
                 mapped += pageResult.mappedCount();
@@ -180,7 +192,7 @@ public class OpenMetadataAssetSyncService implements CatalogMetadataSnapshotPubl
                 }
             } while (after != null);
         } catch (RestClientException ex) {
-            error = "OpenMetadata 连接失败或未返回有效响应，请稍后重试：" + ex.getMessage();
+            error = openMetadataRequestError("OpenMetadata 表清单读取", ex);
             failed++;
         }
 
@@ -232,9 +244,52 @@ public class OpenMetadataAssetSyncService implements CatalogMetadataSnapshotPubl
                 created,
                 sourceMissing,
                 pendingBatchNo,
-                error
+                error == null ? profileError : error
             )
         );
+    }
+
+    private String openMetadataRequestError(String operation, RestClientException failure) {
+        if (failure instanceof RestClientResponseException response) {
+            return operation + "失败（HTTP " + response.getStatusCode().value() + "）";
+        }
+        return operation + "失败，请核对服务与网络状态";
+    }
+
+    private Map<String, Object> withLatestProfile(Map<String, Object> table, Set<String> profileFqns) {
+        String fqn = firstText(table.get("fullyQualifiedName"), table.get("fqn"));
+        if (fqn == null || !profileFqns.contains(fqn) || isForbidden(table)) return table;
+        return client.getLatestTableProfile(fqn).map(latest -> applyLatestProfile(table, latest)).orElse(table);
+    }
+
+    private Map<String, Object> applyLatestProfile(Map<String, Object> table, Map<String, Object> latest) {
+        Map<String, Object> enriched = new LinkedHashMap<>(table);
+        addProfile(enriched, latest.get("profile"));
+        if (table.get("columns") instanceof List<?> columns && latest.get("columns") instanceof List<?> profiledColumns) {
+            Map<String, Object> byName = new LinkedHashMap<>();
+            for (Object entry : profiledColumns) {
+                if (entry instanceof Map<?, ?> column && column.get("name") instanceof String name && column.get("profile") != null) {
+                    byName.putIfAbsent(name, column.get("profile"));
+                }
+            }
+            List<Object> enrichedColumns = new ArrayList<>();
+            for (Object entry : columns) {
+                if (!(entry instanceof Map<?, ?> column)) {
+                    enrichedColumns.add(entry);
+                    continue;
+                }
+                Map<String, Object> enrichedColumn = OpenMetadataProfileData.metadata(column);
+                addProfile(enrichedColumn, byName.get(column.get("name")));
+                enrichedColumns.add(enrichedColumn);
+            }
+            enriched.put("columns", enrichedColumns);
+        }
+        return enriched;
+    }
+
+    private void addProfile(Map<String, Object> entity, Object rawProfile) {
+        Map<String, Object> profile = OpenMetadataProfileData.profile(rawProfile);
+        if (!profile.isEmpty()) entity.put("profile", profile);
     }
 
     private SyncResult collectEligible(List<Map<String, Object>> tables, List<Map<String, Object>> eligible) {
@@ -330,9 +385,8 @@ public class OpenMetadataAssetSyncService implements CatalogMetadataSnapshotPubl
             projection.put("tags", tags.stream().filter(Map.class::isInstance)
                 .map(tag -> projectScalarFields((Map<?, ?>) tag, TAG_FIELDS)).toList());
         }
-        if (firstNonNull(source.get("profile"), source.get(profileAlias)) instanceof Map<?, ?> profile) {
-            projection.put("profile", projectScalarFields(profile, PROFILE_SUMMARY_FIELDS));
-        }
+        var profile = OpenMetadataProfileData.profile(firstNonNull(source.get("profile"), source.get(profileAlias)));
+        if (!profile.isEmpty()) projection.put("profile", profile);
     }
 
     private Map<String, Object> projectScalarFields(Map<?, ?> source, List<String> allowedKeys) {
@@ -362,8 +416,9 @@ public class OpenMetadataAssetSyncService implements CatalogMetadataSnapshotPubl
                 continue;
             }
             try {
-                List<OpenMetadataColumnCache> observedColumns = parseColumns(table.get("columns"));
-                UpsertedAsset upsertedAsset = upsertAsset(table, approvedObservationTime);
+                Map<String, Object> safeTable = OpenMetadataProfileData.metadata(table);
+                List<OpenMetadataColumnCache> observedColumns = parseColumns(safeTable.get("columns"));
+                UpsertedAsset upsertedAsset = upsertAsset(safeTable, approvedObservationTime);
                 OpenMetadataAssetCache asset = upsertedAsset.asset();
                 if (upsertedAsset.created()) {
                     created++;
@@ -466,8 +521,8 @@ public class OpenMetadataAssetSyncService implements CatalogMetadataSnapshotPubl
         OpenMetadataAssetCache asset = cached.orElseGet(OpenMetadataAssetCache::new);
         if (
             approvedObservationTime != null &&
-            asset.getLastSyncedAt() != null &&
-            asset.getLastSyncedAt().isAfter(approvedObservationTime)
+            (STATUS_SOURCE_MISSING.equals(asset.getSyncStatus()) ||
+                (asset.getLastSyncedAt() != null && asset.getLastSyncedAt().isAfter(approvedObservationTime)))
         ) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "采集批次早于已发布的 OpenMetadata 元数据，请重新采集");
         }

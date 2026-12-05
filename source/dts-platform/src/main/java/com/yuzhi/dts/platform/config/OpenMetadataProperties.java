@@ -1,7 +1,9 @@
 package com.yuzhi.dts.platform.config;
 
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.List;
+import java.util.stream.Collectors;
 import org.springframework.boot.context.properties.ConfigurationProperties;
 
 @ConfigurationProperties(prefix = "dts.platform.openmetadata")
@@ -18,6 +20,7 @@ public class OpenMetadataProperties {
     private String tableFqnPattern = "{service}.{database}.{table}";
     private String tableFields = "columns,owner,tags,domain,usageSummary,profile";
     private List<String> forbiddenDatabases = new ArrayList<>();
+    private List<String> profileFqns = List.of();
     private boolean autoSyncEnabled = false;
     private int syncPageSize = 200;
     private int syncMaxPages = 500;
@@ -119,7 +122,17 @@ public class OpenMetadataProperties {
     }
 
     public String getTableFields() {
-        return tableFields;
+        if (tableFields == null) return null;
+        return Arrays.stream(tableFields.split(","))
+            .map(String::trim)
+            .filter(field -> !field.isEmpty())
+            .map(field -> switch (field) {
+                case "owner" -> "owners";
+                case "domain" -> "domains";
+                default -> field;
+            })
+            .distinct()
+            .collect(Collectors.joining(","));
     }
 
     public void setTableFields(String tableFields) {
@@ -132,5 +145,13 @@ public class OpenMetadataProperties {
 
     public void setForbiddenDatabases(List<String> forbiddenDatabases) {
         this.forbiddenDatabases = forbiddenDatabases == null ? new ArrayList<>() : forbiddenDatabases;
+    }
+
+    public List<String> getProfileFqns() {
+        return profileFqns;
+    }
+
+    public void setProfileFqns(List<String> profileFqns) {
+        this.profileFqns = profileFqns == null ? List.of() : profileFqns.stream().map(String::trim).filter(name -> !name.isEmpty()).toList();
     }
 }

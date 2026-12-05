@@ -1,5 +1,5 @@
-import { Alert, Button, Descriptions, Drawer, Input, Modal, message, Space, Tabs, Tag, Typography } from "antd";
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Alert, Button, Card, Descriptions, Input, Modal, message, Space, Tabs, Tag, Typography } from "antd";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { sha256Hex } from "@/utils/sha256";
 import { getGovernanceControlPolicy } from "@/api/governanceControlPolicyApi";
 import {
@@ -370,15 +370,26 @@ export function AssetLifecycleWorkbenchDrawer({ open, asset, classificationFact,
 		}
 	};
 
+	const panelRef = useRef<HTMLDivElement | null>(null);
+	useEffect(() => {
+		if (open && typeof panelRef.current?.scrollIntoView === "function") {
+			panelRef.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
+		}
+	}, [open, asset?.id]);
+
+	if (!open) return null;
+
 	return (
-		<Drawer
-			open={open}
-			onClose={onClose}
-			width={980}
-			destroyOnClose
-			title={`${asset?.name || "资产"} · 密级与生命周期工作台`}
-			loading={loading}
-		>
+		<div ref={panelRef} data-testid="asset-lifecycle-workbench-panel">
+			<Card
+				title={`${asset?.name || "资产"} · 密级与生命周期工作台`}
+				loading={loading}
+				extra={
+					<Button size="small" onClick={onClose}>
+						收起工作台
+					</Button>
+				}
+			>
 			{lifecycle ? (
 				<div className="mb-4 rounded-lg border border-slate-200 bg-slate-50 p-3">
 					<div className="mb-3 flex flex-wrap items-center justify-between gap-2">
@@ -911,6 +922,7 @@ export function AssetLifecycleWorkbenchDrawer({ open, asset, classificationFact,
 					},
 				]}
 			/>
-		</Drawer>
+			</Card>
+		</div>
 	);
 }

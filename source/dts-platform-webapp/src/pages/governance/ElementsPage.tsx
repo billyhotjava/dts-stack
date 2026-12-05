@@ -5,7 +5,6 @@ import {
 	Card,
 	Descriptions,
 	Divider,
-	Drawer,
 	Form,
 	Input,
 	List,
@@ -813,60 +812,62 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 				onImported={() => void loadElements()}
 			/>
 
-			<Drawer
-				open={detailOpen}
-				title="数据元详情"
-				width={760}
-				onClose={() => setDetailOpen(false)}
-				extra={
-					canManage && detailElement ? (
+			{detailOpen && detailElement ? (
+				<Card
+					data-testid="governance-elements-detail-panel"
+					title={`数据元详情：${detailElement.fieldNameCn || detailElement.fieldNameEn || ""}`}
+					extra={
 						<Space wrap>
-							{normalizeStandardStatus(detailElement.status) === "DRAFT" ||
-							normalizeStandardStatus(detailElement.status) === "DEPRECATED" ? (
-								<Button
-									type="primary"
-									data-testid="governance-elements-publish"
-									onClick={() => openLifecycleAction(detailElement, "publish")}
-								>
-									发布
-								</Button>
+							{canManage ? (
+								<>
+									{normalizeStandardStatus(detailElement.status) === "DRAFT" ||
+									normalizeStandardStatus(detailElement.status) === "DEPRECATED" ? (
+										<Button
+											type="primary"
+											data-testid="governance-elements-publish"
+											onClick={() => openLifecycleAction(detailElement, "publish")}
+										>
+											发布
+										</Button>
+									) : null}
+									{normalizeStandardStatus(detailElement.status) === "ACTIVE" ||
+									normalizeStandardStatus(detailElement.status) === "DRAFT" ? (
+										<Button
+											data-testid="governance-elements-deprecate"
+											onClick={() => openLifecycleAction(detailElement, "deprecate")}
+										>
+											停用
+										</Button>
+									) : null}
+									{normalizeStandardStatus(detailElement.status) !== "ARCHIVED" ? (
+										<Button
+											data-testid="governance-elements-archive"
+											onClick={() => openLifecycleAction(detailElement, "archive")}
+										>
+											归档
+										</Button>
+									) : null}
+									{normalizeStandardStatus(detailElement.status) === "DEPRECATED" ||
+									normalizeStandardStatus(detailElement.status) === "ARCHIVED" ? (
+										<Button
+											data-testid="governance-elements-restore"
+											onClick={() => openLifecycleAction(detailElement, "restore")}
+										>
+											恢复
+										</Button>
+									) : null}
+									<Button
+										disabled={normalizeStandardStatus(detailElement.status) === "ARCHIVED"}
+										onClick={() => openModal(detailElement)}
+									>
+										编辑
+									</Button>
+								</>
 							) : null}
-							{normalizeStandardStatus(detailElement.status) === "ACTIVE" ||
-							normalizeStandardStatus(detailElement.status) === "DRAFT" ? (
-								<Button
-									data-testid="governance-elements-deprecate"
-									onClick={() => openLifecycleAction(detailElement, "deprecate")}
-								>
-									停用
-								</Button>
-							) : null}
-							{normalizeStandardStatus(detailElement.status) !== "ARCHIVED" ? (
-								<Button
-									data-testid="governance-elements-archive"
-									onClick={() => openLifecycleAction(detailElement, "archive")}
-								>
-									归档
-								</Button>
-							) : null}
-							{normalizeStandardStatus(detailElement.status) === "DEPRECATED" ||
-							normalizeStandardStatus(detailElement.status) === "ARCHIVED" ? (
-								<Button
-									data-testid="governance-elements-restore"
-									onClick={() => openLifecycleAction(detailElement, "restore")}
-								>
-									恢复
-								</Button>
-							) : null}
-							<Button
-								disabled={normalizeStandardStatus(detailElement.status) === "ARCHIVED"}
-								onClick={() => openModal(detailElement)}
-							>
-								编辑
-							</Button>
+							<Button onClick={() => setDetailOpen(false)}>返回数据元列表</Button>
 						</Space>
-					) : undefined
-				}
-			>
+					}
+				>
 				<Descriptions bordered size="small" column={2}>
 					<Descriptions.Item label="数据元名称">{detailElement?.fieldNameCn || "-"}</Descriptions.Item>
 					<Descriptions.Item label="标准字段名">{detailElement?.fieldNameEn || "-"}</Descriptions.Item>
@@ -984,7 +985,8 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 						/>
 					)}
 				</div>
-			</Drawer>
+				</Card>
+			) : null}
 
 			<Modal
 				open={Boolean(lifecycleModal)}

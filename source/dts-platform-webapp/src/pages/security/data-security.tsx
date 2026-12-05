@@ -26,6 +26,7 @@ import {
 import { AssetActionMatrixPanel } from "./AssetActionMatrixPanel";
 import { BackupRecoveryTabPanel } from "./BackupRecoveryTabPanel";
 import { BatchMaskingJobsPanel } from "./BatchMaskingJobsPanel";
+import { SecurityBaselineTabPanel } from "./SecurityBaselineTabPanel";
 import { SensitiveFieldDetectionPanel } from "./SensitiveFieldDetectionPanel";
 
 const { Text } = Typography;
@@ -662,6 +663,11 @@ export default function Page() {
 							key: "backup",
 							label: "备份与恢复",
 							children: <BackupRecoveryTabPanel />,
+						},
+						{
+							key: "baseline",
+							label: "安全保密基线",
+							children: <SecurityBaselineTabPanel />,
 						},
 					]}
 				/>

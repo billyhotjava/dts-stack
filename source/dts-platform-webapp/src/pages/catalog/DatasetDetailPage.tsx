@@ -10,6 +10,7 @@ import {
 import { useCatalogDomainOptions } from "@/hooks/useCatalogDomainOptions";
 import { useRouter } from "@/routes/hooks";
 import { assetTypeLabel, classificationLabel, statusLabel } from "@/utils/customerDisplayLabels";
+import { formatDateTime, formatNumber } from "@/utils/format";
 import { type AssetContractError, describeAssetContractError } from "./assetContractError";
 import { DatasetSchemaContractTab } from "./DatasetSchemaContractTab";
 import { catalogDomainLabel } from "./catalogDomainLabel";
@@ -27,6 +28,7 @@ import type { AssetRow } from "./assets/assetPageShared";
 import { assetWarehouseLayerLabel } from "./assets/assetWarehouseLayers";
 import { DatasetGovernanceTab, DatasetLineageImpactTab } from "./DatasetDetailSupportTabs";
 import { resolveDatasetDetailId } from "./datasetDetailRoute";
+import { datasetProfileSampleLabel, readDatasetTableProfile } from "./datasetProfile";
 import { OpenMetadataGovernanceTab } from "./OpenMetadataGovernanceTab";
 import { CatalogDatasetGovernanceSummaryEditor } from "./CatalogDatasetGovernanceSummaryEditor";
 const DETAIL_TAB_KEYS = [
@@ -419,7 +421,11 @@ export default function DatasetDetailPage() {
 								domainLoading={domainLoading}
 								domainError={domainError}
 								onChanged={handleGovernanceChanged}
-								onOpenLifecycle={() => setLifecycleWorkbenchOpen(true)}
+								onOpenLifecycle={() => {
+									setLifecycleWorkbenchOpen(true);
+									setActiveTab("classification-lifecycle");
+									setSearchParams({ tab: "classification-lifecycle" });
+								}}
 							/>
 						),
 					},
@@ -427,10 +433,21 @@ export default function DatasetDetailPage() {
 						key: "classification-lifecycle",
 						label: "密级事实",
 						children: (
-							<AssetClassificationFactPanel
-								assetKey={assetKey}
-								columns={Array.isArray(schemaContract?.columns) ? schemaContract.columns : dataset.__columns}
-							/>
+							<Space direction="vertical" size={16} className="w-full">
+								<AssetClassificationFactPanel
+									assetKey={assetKey}
+									columns={Array.isArray(schemaContract?.columns) ? schemaContract.columns : dataset.__columns}
+								/>
+								<AssetLifecycleWorkbenchDrawer
+									open={activeTab === "classification-lifecycle" || lifecycleWorkbenchOpen}
+									asset={workbenchAsset}
+									onClose={() => setLifecycleWorkbenchOpen(false)}
+									onChanged={() => {
+										setActiveTab("classification-lifecycle");
+										setSearchParams({ tab: "classification-lifecycle" });
+									}}
+								/>
+							</Space>
 						),
 					},
 					{
@@ -474,34 +491,9 @@ export default function DatasetDetailPage() {
 					},
 				]}
 			/>
-			<AssetLifecycleWorkbenchDrawer
-				open={lifecycleWorkbenchOpen}
-				asset={workbenchAsset}
-				onClose={() => setLifecycleWorkbenchOpen(false)}
-				onChanged={() => {
-					setActiveTab("classification-lifecycle");
-					setSearchParams({ tab: "classification-lifecycle" });
-				}}
-			/>
 		</div>
 	);
 }
-
-const resolveProfileSummary = (
-	profileJson?: string,
-): { rowCount?: number; columnCount?: number; profileDate?: string } => {
-	if (!profileJson) return {};
-	try {
-		const p = JSON.parse(profileJson);
-		return {
-			rowCount: p.rowCount ?? p.row_count ?? undefined,
-			columnCount: p.columnCount ?? p.column_count ?? undefined,
-			profileDate: p.profileDate ?? p.createDateTime ?? p.timestamp ?? undefined,
-		};
-	} catch {
-		return {};
-	}
-};
 
 function DatasetOverviewTab({
 	dataset,
@@ -518,7 +510,8 @@ function DatasetOverviewTab({
 		? assetContract?.missingGovernanceFields
 		: [];
 	const tags: any[] = Array.isArray(dataset.__tags) ? dataset.__tags : [];
-	const profile = resolveProfileSummary(dataset.__profileJson);
+	const profile = readDatasetTableProfile(dataset.__profileJson);
+	const profileSampleLabel = datasetProfileSampleLabel(profile);
 	return (
 		<div className="space-y-3 py-2">
 			{dataset.metadataSource === "openmetadata" && <Tag color="blue">OpenMetadata主目录</Tag>}
@@ -544,10 +537,13 @@ function DatasetOverviewTab({
 					{assetContract?.metadataSource ?? dataset.metadataSource ?? "-"}
 				</Descriptions.Item>
 				{profile.rowCount != null && (
-					<Descriptions.Item label="数据行数">{profile.rowCount.toLocaleString()}</Descriptions.Item>
+					<Descriptions.Item label="数据行数">{formatNumber(profile.rowCount)}</Descriptions.Item>
 				)}
-				{profile.profileDate && (
-					<Descriptions.Item label="最近采样">{String(profile.profileDate).slice(0, 19)}</Descriptions.Item>
+				{profile.timestamp !== undefined && (
+					<Descriptions.Item label="最近探查">{formatDateTime(profile.timestamp)}</Descriptions.Item>
+				)}
+				{profileSampleLabel && (
+					<Descriptions.Item label="探查范围">{profileSampleLabel}</Descriptions.Item>
 				)}
 			</Descriptions>
 			<AssetDeliveryStatusPanel dataset={dataset} />

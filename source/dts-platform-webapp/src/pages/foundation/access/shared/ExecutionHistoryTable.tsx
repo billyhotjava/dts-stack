@@ -3,7 +3,6 @@ import {
 	Button,
 	Card,
 	DatePicker,
-	Drawer,
 	Form,
 	Input,
 	Modal,
@@ -1319,69 +1318,79 @@ export default function ExecutionHistoryTable({ taskId }: ExecutionHistoryTableP
 					) : null}
 				</Space>
 			</Modal>
-			<Drawer
-				title="执行日志"
-				width={720}
-				open={logVisible}
-				onClose={() => setLogVisible(false)}
-				extra={
-					<Space>
-						<Segmented
-							size="small"
-							value={logScope}
-							options={[
-								{ label: "单节点", value: "single" },
-								{ label: "全节点", value: "all" },
-							]}
-							onChange={(value) => setLogScope((value as "single" | "all") || "single")}
-						/>
-						<Input
-							size="small"
-							placeholder="关键字过滤"
-							value={logKeyword}
-							onChange={(event) => setLogKeyword(event.target.value)}
-							style={{ width: 180 }}
-						/>
-						<Button loading={logLoading} onClick={() => activeExecution && loadLog(activeExecution, { silent: true })}>
-							刷新
-						</Button>
-					</Space>
-				}
-			>
-				{activeExecution ? (
-					<Space direction="vertical" size="small" className="w-full">
-						<Typography.Text type="secondary">
-							执行ID：{activeExecution.executionId || activeExecution.id}
-							{logMeta?.dagId ? ` · DAG: ${logMeta.dagId}` : ""}
-							{logMeta?.failureCategory ? ` · ${logMeta.failureCategory}` : ""}
-						</Typography.Text>
-						{logMeta?.failureAdvice ? (
-							<Typography.Text type="warning">建议：{logMeta.failureAdvice}</Typography.Text>
-						) : null}
-						<div className="rounded-md bg-muted p-3 text-xs whitespace-pre-wrap overflow-auto max-h-[60vh]">
-							{logLoading ? "日志加载中..." : logContent || "暂无日志"}
-						</div>
-					</Space>
-				) : (
-					<Typography.Text type="secondary">请选择执行记录查看日志。</Typography.Text>
-				)}
-			</Drawer>
-			<Drawer
-				title="执行水位详情"
-				width={780}
-				open={auditDetailVisible}
-				onClose={() => setAuditDetailVisible(false)}
-				extra={
-					<Space>
-						<Button
-							loading={auditDetailLoading}
-							onClick={() => auditDetailExecution && openAuditDetail(auditDetailExecution)}
-						>
-							刷新
-						</Button>
-					</Space>
-				}
-			>
+			{logVisible ? (
+				<Card
+					className="mt-4"
+					size="small"
+					data-testid="execution-log-panel"
+					title="执行日志"
+					extra={
+						<Space wrap>
+							<Segmented
+								size="small"
+								value={logScope}
+								options={[
+									{ label: "单节点", value: "single" },
+									{ label: "全节点", value: "all" },
+								]}
+								onChange={(value) => setLogScope((value as "single" | "all") || "single")}
+							/>
+							<Input
+								size="small"
+								placeholder="关键字过滤"
+								value={logKeyword}
+								onChange={(event) => setLogKeyword(event.target.value)}
+								style={{ width: 180 }}
+							/>
+							<Button size="small" loading={logLoading} onClick={() => activeExecution && loadLog(activeExecution, { silent: true })}>
+								刷新
+							</Button>
+							<Button size="small" onClick={() => setLogVisible(false)}>
+								收起日志
+							</Button>
+						</Space>
+					}
+				>
+					{activeExecution ? (
+						<Space direction="vertical" size="small" className="w-full">
+							<Typography.Text type="secondary">
+								执行ID：{activeExecution.executionId || activeExecution.id}
+								{logMeta?.dagId ? ` · DAG: ${logMeta.dagId}` : ""}
+								{logMeta?.failureCategory ? ` · ${logMeta.failureCategory}` : ""}
+							</Typography.Text>
+							{logMeta?.failureAdvice ? (
+								<Typography.Text type="warning">建议：{logMeta.failureAdvice}</Typography.Text>
+							) : null}
+							<div className="rounded-md bg-muted p-3 text-xs whitespace-pre-wrap overflow-auto max-h-[60vh]">
+								{logLoading ? "日志加载中..." : logContent || "暂无日志"}
+							</div>
+						</Space>
+					) : (
+						<Typography.Text type="secondary">请选择执行记录查看日志。</Typography.Text>
+					)}
+				</Card>
+			) : null}
+			{auditDetailVisible ? (
+				<Card
+					className="mt-4"
+					size="small"
+					data-testid="execution-watermark-panel"
+					title="执行水位详情"
+					extra={
+						<Space>
+							<Button
+								size="small"
+								loading={auditDetailLoading}
+								onClick={() => auditDetailExecution && openAuditDetail(auditDetailExecution)}
+							>
+								刷新
+							</Button>
+							<Button size="small" onClick={() => setAuditDetailVisible(false)}>
+								收起详情
+							</Button>
+						</Space>
+					}
+				>
 				<Space direction="vertical" size="small" className="w-full">
 					<Typography.Text type="secondary">
 						执行ID：{auditDetailExecution?.executionId || auditDetailExecution?.id || "-"}
@@ -1443,7 +1452,8 @@ export default function ExecutionHistoryTable({ taskId }: ExecutionHistoryTableP
 						]}
 					/>
 				</Space>
-			</Drawer>
+				</Card>
+			) : null}
 		</div>
 	);
 }

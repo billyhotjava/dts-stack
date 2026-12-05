@@ -11,8 +11,9 @@ import {
 	resolveMarketplaceInstallMessage,
 } from './ScreenMarketplacePage.helpers';
 import { notifyScreenPluginManifestsUpdated } from './plugins/manifestLoader';
+import { ScreenImageAssetLibraryPanel } from './components/ScreenImageLibraryModal';
 
-type TabKey = 'components' | 'templates';
+type TabKey = 'components' | 'templates' | 'assets';
 type CategoryKey = 'all' | 'chart' | 'decoration' | 'container' | 'metric' | 'other' | 'retail' | 'business';
 
 type ActionNotice = {
@@ -47,8 +48,19 @@ function formatTime(value?: string): string | null {
 	});
 }
 
+function resolveInitialMarketplaceTab(): TabKey {
+	if (typeof window === 'undefined') return 'components';
+	try {
+		const tab = new URLSearchParams(window.location.search || '').get('tab');
+		if (tab === 'templates' || tab === 'assets') return tab;
+	} catch {
+		// ignore
+	}
+	return 'components';
+}
+
 export default function ScreenMarketplacePage() {
-	const [activeTab, setActiveTab] = useState<TabKey>('components');
+	const [activeTab, setActiveTab] = useState<TabKey>(resolveInitialMarketplaceTab);
 	const [search, setSearch] = useState('');
 	const [category, setCategory] = useState<CategoryKey>('all');
 	const [items, setItems] = useState<MarketplaceCatalogItem[]>([]);
@@ -59,6 +71,11 @@ export default function ScreenMarketplacePage() {
 	const [notice, setNotice] = useState<ActionNotice | null>(null);
 
 	const loadItems = useCallback(async () => {
+		if (activeTab === 'assets') {
+			setLoading(false);
+			setError(null);
+			return;
+		}
 		setLoading(true);
 		setError(null);
 		try {
@@ -104,12 +121,12 @@ export default function ScreenMarketplacePage() {
 		hasError: Boolean(error),
 		hasRemoteItems: items.length > 0,
 		hasFilteredItems: filteredItems.length > 0,
-		activeTab,
+		activeTab: activeTab === 'assets' ? 'templates' : activeTab,
 		search,
 	});
 
 	const handleInstall = useCallback(async (item: MarketplaceCatalogItem) => {
-		if (installing) return;
+		if (installing || activeTab === 'assets') return;
 		setInstalling(item.id);
 		setNotice(null);
 		try {
@@ -178,7 +195,7 @@ export default function ScreenMarketplacePage() {
 			<div className="flex gap-6 items-start">
 				<div className="flex-1 min-w-0">
 					<div className="flex gap-1 mb-4 border-b border-white/10">
-						{(['components', 'templates'] as TabKey[]).map((tab) => (
+						{(['components', 'templates', 'assets'] as TabKey[]).map((tab) => (
 							<button
 								key={tab}
 								type="button"
@@ -190,10 +207,17 @@ export default function ScreenMarketplacePage() {
 									fontWeight: activeTab === tab ? 600 : 400,
 								}}
 							>
-								{tab === 'components' ? '组件市场' : '模板市场'}
+								{tab === 'components' ? '组件市场' : tab === 'templates' ? '模板市场' : '图片素材资源库'}
 							</button>
 						))}
 					</div>
+
+					{activeTab === 'assets' ? (
+						<div className="rounded-2xl border border-white/10 p-4 bg-white/80">
+							<ScreenImageAssetLibraryPanel active mode="manage" />
+						</div>
+					) : (
+						<>
 
 					<div className="flex gap-2.5 mb-4 items-center">
 						<input
@@ -307,8 +331,11 @@ export default function ScreenMarketplacePage() {
 							})}
 						</div>
 					)}
+						</>
+					)}
 				</div>
 
+				{activeTab !== 'assets' ? (
 				<aside
 					data-testid="analytics-marketplace-detail"
 					className="w-[340px] sticky top-6 self-start rounded-[18px] border border-white/10 p-[18px] shadow-[0_18px_48px_rgba(15,23,42,0.10)]"
@@ -386,6 +413,7 @@ export default function ScreenMarketplacePage() {
 						</div>
 					)}
 				</aside>
+				) : null}
 			</div>
 		</div>
 	);

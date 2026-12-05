@@ -1,4 +1,5 @@
-import { Alert, Button, Descriptions, Drawer, Popconfirm, Space } from "antd";
+import { Alert, Button, Card, Descriptions, Popconfirm, Space } from "antd";
+import { useEffect, useRef } from "react";
 import { useNavigate } from "react-router";
 import { actionColumn, CompactTable } from "@/components/table";
 import { formatTime } from "@/utils/textUtils";
@@ -45,18 +46,24 @@ export function QualityWorkflowEvidenceDrawer({
 	onCancel?: (workflow: QualityWorkflowRun) => void;
 }) {
 	const navigate = useNavigate();
+	const panelRef = useRef<HTMLDivElement | null>(null);
 	const canRetry = Boolean(workflow && isRetryableWorkflow(workflow.status) && hasRetryCapacity(workflow));
 	const canCancel = Boolean(workflow && isActiveWorkflow(workflow.status));
 
+	useEffect(() => {
+		if (workflow && typeof panelRef.current?.scrollIntoView === "function") {
+			panelRef.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
+		}
+	}, [workflow?.id]);
+
+	if (!workflow) return null;
+
 	return (
-		<Drawer
-			open={Boolean(workflow)}
-			title="质量验证详情"
-			width="min(760px, 100vw)"
-			loading={loading}
-			onClose={onClose}
-			extra={
-				workflow ? (
+		<div ref={panelRef} data-testid="quality-workflow-evidence-panel">
+			<Card
+				title="质量验证详情"
+				loading={loading}
+				extra={
 					<Space>
 						{canCancel && onCancel ? (
 							<Popconfirm
@@ -74,11 +81,10 @@ export function QualityWorkflowEvidenceDrawer({
 								重新验证
 							</Button>
 						) : null}
+						<Button onClick={onClose}>返回运行列表</Button>
 					</Space>
-				) : null
-			}
-		>
-			{workflow ? (
+				}
+			>
 				<Space direction="vertical" size={16} style={{ width: "100%" }}>
 					{workflow.message && !["PASSED", "RUNNING", "QUEUED"].includes(String(workflow.status)) ? (
 						<Alert showIcon type="warning" message={workflow.message} />
@@ -141,7 +147,7 @@ export function QualityWorkflowEvidenceDrawer({
 						]}
 					/>
 				</Space>
-			) : null}
-		</Drawer>
+			</Card>
+		</div>
 	);
 }

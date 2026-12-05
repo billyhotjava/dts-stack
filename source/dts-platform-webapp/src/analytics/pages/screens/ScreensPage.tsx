@@ -11,6 +11,7 @@ import { analyticsApi, type ScreenAiGenerationResponse, type ScreenListItem } fr
 import { resolveRouteForOpen } from "../../helpers/resolveAnalyticsUrl";
 import { writeTextToClipboard } from "../../hooks/clipboard";
 import { ScreenAclPanel, TemplateGallery, type TemplateSelection } from "./components";
+import { ScreenResourceLibraryPanel } from "./components/ScreenResourceLibraryPanel";
 import { ClassificationTag } from "./components/ClassificationTag";
 import { CreateScreenIntakeModal, type CreateScreenIntakePayload } from "./components/CreateScreenIntakeModal";
 import { ImportPreviewModal } from "./components/ImportPreviewModal";
@@ -122,6 +123,7 @@ export default function ScreensPage() {
 	const [screens, setScreens] = useState<ScreenListItem[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
+	const [activeWorkspaceView, setActiveWorkspaceView] = useState<"list" | "templates" | "assets">("list");
 	const [showTemplateGallery, setShowTemplateGallery] = useState(false);
 	const [savingTemplateId, setSavingTemplateId] = useState<string | number | null>(null);
 	// Sprint-24 F3：创建大屏前先收集名称 + 密级，提交后打开模板库。
@@ -1104,7 +1106,35 @@ export default function ScreensPage() {
 		<ScreenListPreview onPreview={handlePreview}>
 			<div className="space-y-4" data-testid="analytics-screens-page">
 				<div className="flex items-center justify-between gap-3 pt-1 flex-wrap">
-					<h1 className="m-0 text-xl font-semibold text-text-primary">大屏管理</h1>
+					<div className="flex items-center gap-4 flex-wrap">
+						<h1 className="m-0 text-xl font-semibold text-text-primary">大屏管理</h1>
+						<div className="inline-flex rounded-lg border border-border-default bg-surface-card p-0.5" role="tablist" aria-label="大屏工作区视图">
+							{(
+								[
+									{ key: "list", label: "大屏列表" },
+									{ key: "templates", label: "模板资源库" },
+									{ key: "assets", label: "图片素材库" },
+								] as const
+							).map((tab) => {
+								const active = activeWorkspaceView === tab.key;
+								return (
+									<button
+										key={tab.key}
+										type="button"
+										role="tab"
+										aria-selected={active}
+										data-testid={`analytics-screens-tab-${tab.key}`}
+										onClick={() => setActiveWorkspaceView(tab.key)}
+										className={`h-7 px-3 rounded-md text-xs font-medium cursor-pointer border-0 transition-colors ${
+											active ? "bg-brand text-white" : "bg-transparent text-text-secondary hover:text-text-primary"
+										}`}
+									>
+										{tab.label}
+									</button>
+								);
+							})}
+						</div>
+					</div>
 					<div className="flex gap-2.5">
 						{canSeeUnclassifiedAudit && (
 							<button
@@ -1137,6 +1167,16 @@ export default function ScreensPage() {
 					</div>
 				</div>
 
+				{activeWorkspaceView !== "list" ? (
+					<ScreenResourceLibraryPanel
+						mode={activeWorkspaceView}
+						onUseTemplate={(tpl) => {
+							setPendingScreenName(tpl.name ? `${tpl.name} - 副本` : "");
+							setActiveWorkspaceView("list");
+							setIntakeOpen(true);
+						}}
+					/>
+				) : (
 				<div className="flex min-h-[620px] gap-4 overflow-hidden">
 					<aside className="hidden w-[240px] flex-none rounded-lg border border-border-default bg-surface-card p-3 2xl:block">
 						<div className="mb-3 text-sm font-semibold text-text-primary">数据域</div>
@@ -1318,6 +1358,7 @@ export default function ScreensPage() {
 						)}
 					</div>
 				</div>
+				)}
 			</div>
 
 			<style>{`

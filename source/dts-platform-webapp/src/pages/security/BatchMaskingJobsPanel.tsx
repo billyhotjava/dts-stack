@@ -1,5 +1,5 @@
 import { MinusCircleOutlined, PlusOutlined } from "@ant-design/icons";
-import { Button, Card, Drawer, Form, Input, Modal, Popconfirm, Select, Space, Tag, Typography } from "antd";
+import { Button, Card, Form, Input, Modal, Popconfirm, Select, Space, Tag, Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
@@ -517,19 +517,22 @@ export function BatchMaskingJobsPanel({ datasets }: { datasets: DatasetOptionIte
 				</Form>
 			</Modal>
 
-			<Drawer
-				open={Boolean(historyJob)}
-				title={historyJob ? `脱敏作业运行记录：${historyJob.name}` : "运行记录"}
-				width="min(840px, 95vw)"
-				onClose={() => setHistoryJob(null)}
-				extra={
-					historyJob ? (
-						<Button size="small" loading={runsLoading} onClick={() => void openRunHistory(historyJob)}>
-							刷新
-						</Button>
-					) : null
-				}
-			>
+			{historyJob ? (
+				<Card
+					className="mt-4"
+					data-testid="batch-masking-run-history-panel"
+					title={`脱敏作业运行记录：${historyJob.name}`}
+					extra={
+						<Space>
+							<Button size="small" loading={runsLoading} onClick={() => void openRunHistory(historyJob)}>
+								刷新
+							</Button>
+							<Button size="small" onClick={() => setHistoryJob(null)}>
+								返回脱敏作业列表
+							</Button>
+						</Space>
+					}
+				>
 				<CompactTable<SecurityMaskingRun>
 					rowKey="id"
 					loading={runsLoading}
@@ -569,7 +572,8 @@ export function BatchMaskingJobsPanel({ datasets }: { datasets: DatasetOptionIte
 						},
 					]}
 				/>
-			</Drawer>
+				</Card>
+			) : null}
 		</div>
 	);
 }

@@ -1,4 +1,3 @@
-import { Drawer } from "antd";
 import { Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
@@ -275,6 +274,29 @@ export function StandardsPage({ route, authorizationPath }: { route: DataModelin
 		[page, capability.edit, capability.archive, canMaintain, archivingId, archiveError, archiveRow, view, navigate],
 	);
 
+	if (documentsOpen) {
+		return (
+			<main className="dmx-page dmx-catalog-page" data-testid="standards-documents-page">
+				<PageHeader
+					actions={
+						<Button
+							onClick={() => {
+								setDocumentsOpen(false);
+								void loadPendingDocCount();
+							}}
+						>
+							返回{route.title}
+						</Button>
+					}
+					title="制度与标准文件管理（含维护审批）"
+					trail="数据建模 / 数据标准"
+				/>
+				<StandardDocumentsPanel canManage={canMaintain} hideHeader />
+				<Toast message={message} />
+			</main>
+		);
+	}
+
 	return (
 		<main className="dmx-page dmx-catalog-page">
 			<PageHeader
@@ -423,18 +445,6 @@ export function StandardsPage({ route, authorizationPath }: { route: DataModelin
 					}}
 				/>
 			) : null}
-			<Drawer
-				destroyOnClose
-				open={documentsOpen}
-				onClose={() => {
-					setDocumentsOpen(false);
-					void loadPendingDocCount();
-				}}
-				title="制度与标准文件管理（含维护审批）"
-				width={980}
-			>
-				<StandardDocumentsPanel canManage={canMaintain} hideHeader />
-			</Drawer>
 			{suggestionsOpen ? (
 				<StandardMappingSuggestionModal
 					onClose={() => setSuggestionsOpen(false)}

@@ -399,6 +399,8 @@ dts:
       table-fqn-pattern: ${DTS_PLATFORM_OPENMETADATA_TABLE_FQN_PATTERN:{service}.{database}.{table}}
       table-fields: ${DTS_PLATFORM_OPENMETADATA_TABLE_FIELDS:columns,owner,tags,domain,usageSummary,profile}
       auto-sync-enabled: ${DTS_PLATFORM_OPENMETADATA_AUTO_SYNC_ENABLED:false}
+      profile-fqns: ${DTS_PLATFORM_OPENMETADATA_PROFILE_FQNS:}
+      forbidden-databases: ${DTS_OPENMETADATA_FORBIDDEN_DATABASES:dts_platform,dts-platform,dts_admin,dts-admin,dts_common,dts-common,dts_analytics,dts-analytics,dts_keycloak,dts-keycloak,openmetadata_db,openmetadata,airflow,dts_ranger,dts-ranger}
       sync-page-size: ${DTS_PLATFORM_OPENMETADATA_SYNC_PAGE_SIZE:200}
       sync-max-pages: ${DTS_PLATFORM_OPENMETADATA_SYNC_MAX_PAGES:500}
     session:

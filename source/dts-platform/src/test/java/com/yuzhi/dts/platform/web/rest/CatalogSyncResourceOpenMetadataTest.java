@@ -144,4 +144,14 @@ class CatalogSyncResourceOpenMetadataTest {
         assertThatThrownBy(() -> resource.triggerSync(new CatalogSyncResource.SyncRequest(false, false, "manual", true)))
             .isInstanceOfSatisfying(ResponseStatusException.class, ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
     }
+
+    @Test
+    void aRejectedOpenMetadataRequestDoesNotStartJdbc() {
+        when(openMetadataCoordinator.isEnabled()).thenReturn(false);
+
+        assertThatThrownBy(() -> resource.triggerSync(new CatalogSyncResource.SyncRequest(false, true, "manual", true)))
+            .isInstanceOfSatisfying(ResponseStatusException.class, ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.CONFLICT));
+
+        verify(jdbcCoordinator, never()).synchronizeAsync(org.mockito.ArgumentMatchers.anyString());
+    }
 }

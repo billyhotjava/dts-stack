@@ -20,7 +20,7 @@
 | [F6 独立主数据模块](features/F6-独立主数据模块/README.md) | 原 Sprint 115 / F6 ← v2.2.4 Sprint 112 / F1 | S1–S5 | **STAGE1_DONE（待用户确认正式镜像配置与真实一体化联调）**：`b226dfb35` 已补齐 `builds/dts-mdm/Dockerfile{,.offline}`、`docker-compose.mdm.yml`（fail-closed）与正式发布配置草案；是否合入根 `imgversion.conf` 及生产切换须经用户书面确认并完成真实一体化联调（`GAP-07`） |
 | [F7 PostgreSQL 计算结果同步到达梦](features/F7-PostgreSQL结果同步达梦/README.md) | 产品新增需求（`V225-F7`） | S1–S3，10 个 Task | **DRAFT**。现有 Addax 作业配置检查通过。达梦实际写入、事务发布和正式交付待执行。 |
 | [F8 模型变更联动与独立试算](features/F8-模型变更联动与独立试算/README.md) | 迁自 `v2.2.4` Sprint 109 `F3/S18`（`V225-F8`） | S1–S3，9 个 Task | **DRAFT**（第五版，已吸收 2026-12-05 源码评审：补齐公共维表/S17 写方解耦、临时 Schema 隔离编译、执行构建失败阻断调度、正式离线包与轻量 `.sql` 双通道导入、Airflow 动态拉包与互斥排队及与 F7 的 State-Pull 状态契约）；待 6 项决策确认、现网盘点与实施。 |
-| [F9 OpenMetadata 与 DTS 分工落地](features/F9-OpenMetadata与DTS分工落地/README.md) | 产品新增需求（`V225-F9`，2026-12-05 架构讨论） | S1–S5，19 个 Task | **DRAFT**。分工界面和现状核对已成稿，未开始编码。待 8 项待确认事项的结论和 25.38 的 OpenMetadata 只读基线核对；字段血缘是否接入取决于对比评估。 |
+| [F9 OpenMetadata 与 DTS 分工落地](features/F9-OpenMetadata与DTS分工落地/README.md) | 产品新增需求（`V225-F9`，2026-12-05 架构讨论） | S1–S5，19 个 Task | **IN_PROGRESS**。D1–D8 和 25.38 只读基线已记录。元数据定时同步、采集状态和字段探查展示已接入，待现场令牌与真实数据联调。字段血缘是否接入取决于对比评估。 |
 
 Sprint 共登记 9 个 Feature。F1 的 13 个 Story 共 52 个 Task；F7 新增 3 个 Story 和 10 个 Task，按独立产品需求跟踪；F8 迁自 `v2.2.4 F3/S18` 并拆分 3 个 Story、9 个 Task，待 6 项决策确认与 25.38 只读盘点后按 `S1 → S2 → S3` 推进，通过只读状态契约与 F7 解耦协同；F9 新增 5 个 Story 和 19 个 Task，按独立产品需求跟踪，先做 S1 的分工确认和现场核对，再推进 S2–S4，最后由 S5 统一交付验收。 [F7 执行顺序与联合验收](features/F7-PostgreSQL结果同步达梦/README.md) · [F8 架构设计与联合验收](features/F8-模型变更联动与独立试算/README.md) · [F9 分工界面与联合验收](features/F9-OpenMetadata与DTS分工落地/README.md)
 

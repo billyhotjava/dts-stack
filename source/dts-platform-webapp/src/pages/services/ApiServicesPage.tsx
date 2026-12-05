@@ -6,7 +6,6 @@ import {
 	Button,
 	Card,
 	Divider,
-	Drawer,
 	Form,
 	Input,
 	InputNumber,
@@ -742,21 +741,18 @@ export default function Page() {
 				</Form>
 			</Modal>
 
-			<Drawer
-				open={previewTarget !== null}
-				onClose={() => setPreviewTarget(null)}
-				title={previewTarget ? `接口试查与调试：${previewTarget.name || previewTarget.code}` : "接口试查与调试"}
-				width={960}
-				destroyOnClose
-				extra={
-					previewTarget ? (
-						<Space>
+			{previewTarget !== null ? (
+				<Card
+					data-testid="api-service-preview-panel"
+					title={`接口试查与调试：${previewTarget.name || previewTarget.code}`}
+					extra={
+						<Space wrap>
 							<Tag>{`${DATA_API_PATH_PREFIX}${previewTarget.code}`}</Tag>
 							{previewDetail?.allowWrite ? <Tag color="blue">支持受控写入</Tag> : null}
+							<Button onClick={() => setPreviewTarget(null)}>返回接口列表</Button>
 						</Space>
-					) : null
-				}
-			>
+					}
+				>
 				<div className="space-y-4">
 					<Card size="small" title="试查参数">
 						<div className="space-y-3">
@@ -1004,7 +1000,8 @@ export default function Page() {
 						</Card>
 					) : null}
 				</div>
-			</Drawer>
+				</Card>
+			) : null}
 
 			<RecordDetailDrawer<ApiServiceSummary>
 				open={detailRow !== null}

@@ -102,6 +102,10 @@ public class CatalogSyncResource {
     public ApiResponse<Map<String, Object>> triggerSync(@Valid @RequestBody(required = false) SyncRequest body) {
         boolean includePrimary = body == null || body.includePrimary == null || body.includePrimary.booleanValue();
         boolean includeJdbc = body == null || body.includeJdbc == null || body.includeJdbc.booleanValue();
+        boolean includeOpenMetadata = body != null && Boolean.TRUE.equals(body.includeOpenMetadata);
+        if (includeOpenMetadata && (openMetadataCoordinator == null || !openMetadataCoordinator.isEnabled())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "OpenMetadata 未启用，无法同步");
+        }
         String reason = body != null && body.reason != null && !body.reason.isBlank() ? body.reason.trim() : "manual";
 
         if (includePrimary && !inceptorCoordinator.isSyncInProgress()) {
@@ -110,14 +114,8 @@ public class CatalogSyncResource {
         if (includeJdbc && !jdbcCoordinator.isSyncInProgress()) {
             jdbcCoordinator.synchronizeAsync("api:" + reason);
         }
-        boolean includeOpenMetadata = body != null && Boolean.TRUE.equals(body.includeOpenMetadata);
-        if (includeOpenMetadata) {
-            if (openMetadataCoordinator == null || !openMetadataCoordinator.isEnabled()) {
-                throw new ResponseStatusException(HttpStatus.CONFLICT, "OpenMetadata 未启用，无法同步");
-            }
-            if (!openMetadataCoordinator.isSyncInProgress()) {
-                openMetadataCoordinator.synchronizeAsync("api:" + reason, false);
-            }
+        if (includeOpenMetadata && !openMetadataCoordinator.isSyncInProgress()) {
+            openMetadataCoordinator.synchronizeAsync("api:" + reason, false);
         }
 
         Map<String, Object> auditPayload = new LinkedHashMap<>();

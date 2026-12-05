@@ -1,4 +1,4 @@
-import { Alert, Button, Descriptions, Drawer, Input, Select, Space, Spin, Tag, Typography } from "antd";
+import { Alert, Button, Card, Descriptions, Input, Select, Space, Spin, Tag, Typography } from "antd";
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import {
@@ -234,19 +234,23 @@ export function OdsTemplateCatalogPanel({ domains }: Props) {
 				pagination={{ pageSize: 10 }}
 				locale={{ emptyText: "暂无 ODS 模板，请通过模型包导入或在数据集成直接建表" }}
 			/>
-			<Drawer
-				open={drawerOpen}
-				width={760}
-				title={activeTemplate ? `ODS 模板 · ${activeTemplate.displayName || activeTemplate.code}` : "ODS 模板详情"}
-				onClose={() => setDrawerOpen(false)}
-				extra={
-					activeTemplate ? (
-						<Button type="primary" onClick={() => openIngestionWithTemplate(activeTemplate)}>
-							按此模板创建接入任务
-						</Button>
-					) : null
-				}
-			>
+			{drawerOpen ? (
+				<Card
+					className="mt-4"
+					size="small"
+					data-testid="ods-template-detail-panel"
+					title={activeTemplate ? `ODS 模板 · ${activeTemplate.displayName || activeTemplate.code}` : "ODS 模板详情"}
+					extra={
+						<Space>
+							{activeTemplate ? (
+								<Button type="primary" onClick={() => openIngestionWithTemplate(activeTemplate)}>
+									按此模板创建接入任务
+								</Button>
+							) : null}
+							<Button onClick={() => setDrawerOpen(false)}>返回模板列表</Button>
+						</Space>
+					}
+				>
 				{detailLoading ? (
 					<div className="py-10 text-center">
 						<Spin tip="正在读取模板字段定义" />
@@ -291,7 +295,8 @@ export function OdsTemplateCatalogPanel({ domains }: Props) {
 						</div>
 					</div>
 				) : null}
-			</Drawer>
+				</Card>
+			) : null}
 		</div>
 	);
 }

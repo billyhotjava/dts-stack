@@ -54,7 +54,7 @@ Chrome 95 已完成本轮告警、日志预览、大屏导出和第二页重试�
 
 ## F9 OpenMetadata 与 DTS 分工落地
 
-新增产品 Feature `V225-F9` 已登记为 `DRAFT`，共 5 个 Story、19 个 Task，其中 2 个 `READY`、17 个 `DRAFT`。按 [分工界面](features/F9-OpenMetadata与DTS分工落地/assets/dts-openmetadata-boundary.md) 把 OpenMetadata 固定为后台采集和解析引擎，DTS 仍是唯一用户界面和治理决策方。先确认 8 项待确认事项并只读核对 25.38 的 OpenMetadata 运行情况，再交付元数据定时同步、字段级数据探查展示；字段血缘先做对比评估，结论为接入才开发导入。尚未开始编码，四个阶段均未执行。 [F9 计划和任务](features/F9-OpenMetadata与DTS分工落地/README.md)
+`V225-F9` 处于 `IN_PROGRESS`，共 5 个 Story、19 个 Task。D1–D8 和现场只读基线已归档。DTS 已接入元数据定时同步、结构采集状态以及授权资产的字段探查结果。25.38 待配置令牌及准备隔离样本，完成分页同步、审批、OM 端探查数据保护和数仓负载验证。字段血缘待同一次 dbt 构建产物进行对比，确认有收益后再开发导入。正式 ARM64 构建、容器部署与真实页面验收待执行。 [F9 计划和任务](features/F9-OpenMetadata与DTS分工落地/README.md)
 
 ## 历史批次 `8e2337879`
 

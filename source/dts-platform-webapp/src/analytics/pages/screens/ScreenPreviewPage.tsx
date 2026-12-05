@@ -3,7 +3,7 @@ import { useLocation, useNavigate, useParams, useSearchParams } from 'react-rout
 import { analyticsApi, HttpError, type ScreenViewerScope } from '../../api/analyticsApi';
 import { ComponentRenderer } from './components/ComponentRenderer';
 import { GlobalVariablePanel } from './components/GlobalVariablePanel';
-import { PreviewScaleControl } from './components/PreviewScaleControl';
+import { PreviewScaleControl, type RuntimeTerminalPreset } from './components/PreviewScaleControl';
 import { RuntimeActionPanel } from './components/RuntimeActionPanel';
 import { buildInitialVisibilityMap, formatViewerScopeBadgeText, RuntimeTimerControl, ScreenRuntimeProvider, screenRuntimeMetaFor } from './ScreenRuntimeContext';
 import { RuntimeVisibilityGate } from './renderers/RuntimeVisibilityGate';
@@ -208,6 +208,7 @@ function ScreenPreview({ id }: { id?: string }) {
 	const [autoScale, setAutoScale] = useState(1);
 	const [manualScale, setManualScale] = useState<number | null>(null);
 	const [deviceMode, setDeviceMode] = useState<DeviceMode>('pc');
+	const [terminalPreset, setTerminalPreset] = useState<RuntimeTerminalPreset>('auto');
 	const [visibleCount, setVisibleCount] = useState(PREVIEW_BATCH_SIZE);
 	// ScaleAdapter mode: user switcher > ?scaleMode=fit|fill|stretch > screen.scaleMode > 'fit'
 	const scaleModeParam = useMemo(
@@ -296,11 +297,14 @@ function ScreenPreview({ id }: { id?: string }) {
 
 	const componentMap = useMemo(() => buildComponentMap(components), [components]);
 
+	const effectiveDeviceMode: DeviceMode =
+		terminalPreset === 'tablet' ? 'tablet' : terminalPreset === 'mobile' ? 'mobile' : terminalPreset === 'auto' ? deviceMode : 'pc';
+
 	const deviceSortedComponents = useMemo(
 		() => components
-			.filter((c) => isVisibleForDevice(c, deviceMode))
+			.filter((c) => isVisibleForDevice(c, effectiveDeviceMode))
 			.sort((a, b) => a.zIndex - b.zIndex),
-		[components, deviceMode],
+		[components, effectiveDeviceMode],
 	);
 
 	const visibleSortedComponents = useMemo(
@@ -411,6 +415,18 @@ function ScreenPreview({ id }: { id?: string }) {
 		setManualScale(null);
 		setOverrideScaleMode(nextMode);
 		if (nextMode === 'fit') {
+			setScale(autoScale);
+		}
+	}, [autoScale]);
+	const handleSelectTerminalPreset = useCallback((preset: RuntimeTerminalPreset) => {
+		setTerminalPreset(preset);
+		setManualScale(null);
+		if (preset === 'tv') {
+			setOverrideScaleMode('fill');
+		} else if (preset === 'ultrawide') {
+			setOverrideScaleMode('stretch');
+		} else {
+			setOverrideScaleMode('fit');
 			setScale(autoScale);
 		}
 	}, [autoScale]);
@@ -811,6 +827,9 @@ function ScreenPreview({ id }: { id?: string }) {
 								scalePercent={scalePercent}
 								scaleMode={manualScale === null ? effectiveScaleMode : 'manual'}
 								onSelectScaleMode={handleSelectScaleMode}
+								deviceMode={effectiveDeviceMode}
+								terminalPreset={terminalPreset}
+								onSelectTerminalPreset={handleSelectTerminalPreset}
 								onFit={setFitScale}
 								onReset100={() => setAbsoluteScale(1)}
 								onZoomOut={() => adjustScale(-0.1)}

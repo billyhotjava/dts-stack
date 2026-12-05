@@ -14,6 +14,7 @@ import com.yuzhi.dts.platform.domain.catalog.CatalogClassificationSnapshot;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDataset;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDomain;
 import com.yuzhi.dts.platform.domain.catalog.OpenMetadataAssetCache;
+import com.yuzhi.dts.platform.domain.catalog.OpenMetadataColumnCache;
 import com.yuzhi.dts.platform.repository.catalog.CatalogAssetExtensionRepository;
 import com.yuzhi.dts.platform.repository.catalog.CatalogAssetMappingRepository;
 import com.yuzhi.dts.platform.repository.catalog.CatalogColumnSchemaRepository;
@@ -247,6 +248,41 @@ class CatalogAssetPortalServicePermissionParityTest {
         assertThat(detail.rawJson()).isNull();
         assertThat(detail.profileJson()).isNull();
         verifyNoInteractions(columnRepository);
+    }
+
+    @Test
+    void readableAssetReturnsOnlySafeProfileFieldsEvenForAnOldCacheEntry() {
+        OpenMetadataAssetCache asset = new OpenMetadataAssetCache();
+        asset.setId(UUID.randomUUID());
+        asset.setFqn("svc.db.public.orders");
+        asset.setTableName("orders");
+        asset.setRawJson("""
+            {"name":"orders","sampleData":{"rows":[["private-value"]]},"columns":[
+              {"name":"id","columnProfile":{"nullCount":0,"max":"private-value","histogram":{"key":"private-value"}}}
+            ]}
+            """);
+        asset.setProfileJson("{\"rowCount\":0,\"customMetrics\":{\"id\":\"private-value\"}}");
+        OpenMetadataColumnCache column = new OpenMetadataColumnCache();
+        column.setName("id");
+        column.setProfileJson("{\"valuesCount\":0,\"nullCount\":0,\"min\":\"private-value\"}");
+        CatalogAssetExtension extension = new CatalogAssetExtension();
+        extension.setOmAsset(asset);
+        extension.setEnabled(true);
+        extension.setClassification("DATA_INTERNAL");
+        when(assetRepository.findById(asset.getId())).thenReturn(Optional.of(asset));
+        when(extensionRepository.findFirstByOmAsset(asset)).thenReturn(Optional.of(extension));
+        when(accessChecker.canRead(any(CatalogDataset.class))).thenReturn(true);
+        when(accessChecker.departmentAllowed(any(CatalogDataset.class), eq("D01"))).thenReturn(true);
+        when(assetTagService.listAssetTags(any())).thenReturn(Map.of());
+        when(columnRepository.findByAssetOrderByOrdinalPositionAsc(asset)).thenReturn(List.of(column));
+
+        CatalogAssetPortalService.AssetDetail detail = service.getAsset(asset.getId(), "D01");
+
+        assertThat(detail.rawJson()).contains("\"name\":\"orders\"", "\"nullCount\":0")
+            .doesNotContain("sampleData", "histogram", "private-value");
+        assertThat(detail.profileJson()).isEqualTo("{\"rowCount\":0}");
+        assertThat(detail.columns()).singleElement().satisfies(result ->
+            assertThat(result.profileJson()).isEqualTo("{\"valuesCount\":0,\"nullCount\":0}"));
     }
 
     @Test

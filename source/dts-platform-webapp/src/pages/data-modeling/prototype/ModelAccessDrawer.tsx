@@ -1,5 +1,5 @@
 import { useQueryClient } from "@tanstack/react-query";
-import { Alert, Button, Drawer, List, message, Select, Space, Typography } from "antd";
+import { Alert, Button, Card, List, message, Select, Space, Typography } from "antd";
 import { useEffect, useState } from "react";
 import {
 	getModelAccessCandidates,
@@ -85,8 +85,15 @@ export function ModelAccessDrawer({
 					{ value: "ROLE_DEPT_LEADER", label: "本部门领导" },
 				]
 			: candidates.map((person) => ({ value: person.id, label: person.displayName || person.username }));
+	if (!open) return null;
 	return (
-		<Drawer title="应用层模型编辑共享" width={480} open={open} onClose={onClose}>
+		<Card
+			size="small"
+			className="mt-4"
+			data-testid="model-access-panel"
+			title="应用层模型编辑共享"
+			extra={<Button size="small" onClick={onClose}>关闭</Button>}
+		>
 			<Space direction="vertical" size="middle" style={{ width: "100%" }}>
 				<Typography.Text>负责人：{access?.ownerName || "暂无显示名称"}</Typography.Text>
 				{failure && <Alert type="error" message={failure} />}
@@ -156,6 +163,6 @@ export function ModelAccessDrawer({
 					申请跨部门引用
 				</Button>
 			</Space>
-		</Drawer>
+		</Card>
 	);
 }

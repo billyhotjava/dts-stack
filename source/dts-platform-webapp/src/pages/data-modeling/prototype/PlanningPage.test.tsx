@@ -283,7 +283,7 @@ describe("PlanningPage", () => {
 		});
 		await act(async () => {
 			(
-				[...container.querySelectorAll(".dmx-drawer button")].find((button) =>
+				[...container.querySelectorAll('[data-testid="planning-editor-page"] button')].find((button) =>
 					button.textContent?.includes("新建数仓分层"),
 				) as HTMLButtonElement
 			).click();
@@ -341,7 +341,7 @@ describe("PlanningPage", () => {
 		});
 		await act(async () => {
 			(
-				[...container.querySelectorAll(".dmx-drawer button")].find((button) =>
+				[...container.querySelectorAll('[data-testid="planning-editor-page"] button')].find((button) =>
 					button.textContent?.includes("新建数仓分层"),
 				) as HTMLButtonElement
 			).click();
@@ -497,7 +497,7 @@ describe("data mart lifecycle actions (S10DC-125)", () => {
 			);
 			expect(action).toBeDefined();
 			await act(async () => action?.click());
-			const dialog = container.querySelector('[role="dialog"]');
+			const dialog = container.querySelector('[data-testid="planning-editor-page"]');
 			expect(dialog?.textContent).toContain(`${status === "RETIRED" ? "查看" : "编辑"}数据集市`);
 			const save = [...(dialog?.querySelectorAll("button") ?? [])].find(
 				(button) => buttonText(button) === "保存数据集市",

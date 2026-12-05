@@ -1,4 +1,4 @@
-import { Alert, Button, Descriptions, Drawer, Empty, Space, Spin, Tabs, Tag, Typography } from "antd";
+import { Alert, Button, Card, Descriptions, Empty, Space, Spin, Tabs, Tag, Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useEffect, useState } from "react";
 import {
@@ -52,14 +52,18 @@ export function DataProductDetailDrawer({ productId, version, deptName, onClose 
 	}, [productId, version]);
 
 	const product = detail?.product;
+	if (productId == null) return null;
 	return (
-		<Drawer
-			open={productId != null}
-			onClose={onClose}
-			width={860}
-			destroyOnClose
+		<Card
+			className="mt-4"
+			data-testid="data-product-detail-panel"
 			title={product ? `${product.name}${product.code ? `（${product.code}）` : ""}` : "数据产品详情"}
-			extra={product ? productStatusTag(product.status) : null}
+			extra={
+				<Space>
+					{product ? productStatusTag(product.status) : null}
+					<Button onClick={onClose}>返回产品列表</Button>
+				</Space>
+			}
 		>
 			{failed ? (
 				<Alert type="error" showIcon message="详情加载失败" />
@@ -106,7 +110,7 @@ export function DataProductDetailDrawer({ productId, version, deptName, onClose 
 					]}
 				/>
 			)}
-		</Drawer>
+		</Card>
 	);
 }
 

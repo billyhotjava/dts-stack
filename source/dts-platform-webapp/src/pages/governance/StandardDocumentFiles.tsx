@@ -1,5 +1,5 @@
 import { InboxOutlined, UploadOutlined } from "@ant-design/icons";
-import { Alert, Button, Drawer, Input, Modal, Select, Space, Tag, Tooltip, Typography, Upload } from "antd";
+import { Alert, Button, Card, Input, Modal, Select, Space, Tag, Tooltip, Typography, Upload } from "antd";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { stripSpringStatusWrapper } from "@/api/apiErrorMessage";
@@ -445,7 +445,12 @@ export function StandardDocumentFiles({
 	const accept = settings?.allowedExtensions.map((value) => `.${value}`).join(",");
 
 	return (
-		<Drawer title={`${group.name} · 标准文件`} open width={880} onClose={onClose}>
+		<Card
+			className="mt-4"
+			data-testid="standard-document-files-panel"
+			title={`${group.name} · 标准文件`}
+			extra={<Button onClick={onClose}>返回分组列表</Button>}
+		>
 			<div className="space-y-4">
 				<Text type="secondary" className="block">
 					标准编码：<Text code>{group.code}</Text>，请上传已经确认的标准文件，并填写对应版本。严格审批模式下，附件新增、替换和删除需由其他维护人审批后生效。
@@ -662,6 +667,6 @@ export function StandardDocumentFiles({
 					{error ? <Alert type="error" showIcon message={error} /> : null}
 				</div>
 			</Modal>
-		</Drawer>
+		</Card>
 	);
 }

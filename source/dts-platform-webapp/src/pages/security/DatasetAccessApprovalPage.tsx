@@ -1,4 +1,4 @@
-import { Alert, Button, Card, Descriptions, Drawer, Input, Modal, Select, Space, Tabs, Tag, Typography } from "antd";
+import { Alert, Button, Card, Descriptions, Input, Modal, Select, Space, Tabs, Tag, Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
@@ -657,9 +657,14 @@ export default function Page() {
 				/>
 			</Modal>
 
-			<Drawer title="审批详情" open={detailOpen} width={760} onClose={() => setDetailOpen(false)} destroyOnClose>
-				<Space direction="vertical" size={12} className="w-full">
-					<Descriptions bordered size="small" column={1}>
+			{detailOpen ? (
+				<Card
+					title="审批详情"
+					data-testid="dataset-access-approval-detail-panel"
+					extra={<Button onClick={() => setDetailOpen(false)}>返回审批列表</Button>}
+				>
+					<Space direction="vertical" size={12} className="w-full">
+						<Descriptions bordered size="small" column={2}>
 						<Descriptions.Item label="数据集">{detail?.request?.datasetName || "-"}</Descriptions.Item>
 						<Descriptions.Item label="申请人">
 							{detail?.request?.requesterName || detail?.request?.requesterUsername || "-"}
@@ -727,7 +732,8 @@ export default function Page() {
 						</Descriptions>
 					</Card>
 				</Space>
-			</Drawer>
+				</Card>
+			) : null}
 		</div>
 	);
 }

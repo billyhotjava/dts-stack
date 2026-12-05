@@ -74,6 +74,21 @@ class OpenMetadataSyncCoordinatorTest {
     }
 
     @Test
+    void failedTablesMakeTheRunUnsuccessfulWithoutDiscardingCompletedCounts() {
+        when(syncService.syncTables(null, false))
+            .thenReturn(Optional.of(new SyncResult(true, "同步完成，跳过 0 个，失败 1 个", 2, 2, 4, 0, 1, 0, 3, 1, 0, null, null)));
+
+        coordinator.synchronize("api:manual", false);
+
+        InfraCatalogSyncRun run = lastSavedRun();
+        assertThat(run.getStatus()).isEqualTo("FAILED");
+        assertThat(run.getError()).isEqualTo("有 1 张表同步失败");
+        assertThat(run.getDatasetsCreated()).isEqualTo(1);
+        assertThat(run.getDatasetsUpdated()).isEqualTo(1);
+        assertThat(run.getDetailsJson()).contains("\"failedCount\":1");
+    }
+
+    @Test
     void anUnexpectedFailureIsRecordedAndStillPropagates() {
         when(syncService.syncTables(null, true)).thenThrow(new IllegalStateException("database unavailable"));
 

@@ -1,6 +1,6 @@
 import { AppstoreOutlined } from "@ant-design/icons";
 import type { TableProps } from "antd";
-import { Button, Card, Descriptions, Drawer, message, Select, Space, Tag, Tooltip, Typography } from "antd";
+import { Button, Card, Descriptions, message, Select, Space, Tag, Tooltip, Typography } from "antd";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import connectorsService, { type InfraConnector } from "@/api/services/connectorsService";
 import { PageHeader } from "@/components/page-header";
@@ -406,16 +406,14 @@ export default function ConnectorRegistryPage() {
 					pagination={{ defaultPageSize: 10 }}
 				/>
 
-				<Drawer
-					title={getDrawerTitle(selected, drawerMode)}
-					open={Boolean(selected)}
-					onClose={() => setSelected(null)}
-					width={720}
-					destroyOnClose
-					footer={
-						selected ? (
-							<Space className="w-full justify-end">
-								<Button onClick={() => setSelected(null)}>关闭</Button>
+				{selected ? (
+					<Card
+						className="mt-4"
+						size="small"
+						data-testid="connector-registry-detail-panel"
+						title={getDrawerTitle(selected, drawerMode)}
+						extra={
+							<Space>
 								<Button
 									type="primary"
 									disabled={selected.driver?.status === "MISSING"}
@@ -423,11 +421,10 @@ export default function ConnectorRegistryPage() {
 								>
 									创建数据源
 								</Button>
+								<Button onClick={() => setSelected(null)}>返回列表</Button>
 							</Space>
-						) : null
-					}
-				>
-					{selected ? (
+						}
+					>
 						<Space direction="vertical" size="large" className="w-full">
 							{drawerMode === "detail" ? (
 								<>
@@ -504,8 +501,8 @@ export default function ConnectorRegistryPage() {
 								</>
 							)}
 						</Space>
-					) : null}
-				</Drawer>
+					</Card>
+				) : null}
 			</Card>
 		</div>
 	);

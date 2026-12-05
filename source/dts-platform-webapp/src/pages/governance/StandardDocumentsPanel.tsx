@@ -1,4 +1,4 @@
-import { Alert, Button, Card, Drawer, Form, Input, Modal, Space, Tag } from "antd";
+import { Alert, Button, Card, Form, Input, Modal, Space, Tag } from "antd";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { actionColumn, CompactTable } from "@/components/table";
@@ -337,83 +337,88 @@ export function StandardDocumentsPanel({
 					}}
 				/>
 			) : null}
-			<Drawer
-				title="待审批附件列表"
-				open={pendingOpen}
-				width={860}
-				onClose={() => setPendingOpen(false)}
-				extra={
-					<Button onClick={() => void loadPending()} loading={pendingLoading}>
-						刷新
-					</Button>
-				}
-			>
-				<div className="space-y-3">
-					{pendingError ? <Alert type="error" showIcon message={pendingError} /> : null}
-					<CompactTable<DocumentFile>
-						rowKey="id"
-						loading={pendingLoading}
-						dataSource={pendingFiles}
-						pagination={{ pageSize: 10 }}
-						locale={{ emptyText: "当前无待审批附件" }}
-						scroll={{ x: 740 }}
-						columns={[
-							{ title: "文件名称", dataIndex: "fileName", ellipsis: true },
-							{ title: "版本", dataIndex: "version", width: 88, render: (v?: string) => v || "—" },
-							{
-								title: "状态",
-								dataIndex: "approvalStatus",
-								width: 120,
-								render: (_: unknown, row: DocumentFile) => renderDocumentApprovalTag(row),
-							},
-							{ title: "提交人", dataIndex: "submittedBy", width: 110, render: (v?: string) => v || "—" },
-							{ title: "变更说明", dataIndex: "changeReason", ellipsis: true, render: (v?: string) => v || "—" },
-							actionColumn<DocumentFile>(
-								(row) => {
-									const allowWithdraw = canWithdrawDocumentFile(row, canManage, actor.login, actor.isAdmin);
-									const allowReview = canReviewDocumentFile(row, canManage, actor.login);
-									return [
-										{
-											key: "withdraw",
-											label: "撤回申请",
-											hidden: !allowWithdraw,
-											disabled: reviewBusy || !row.standardId,
-											onClick: () => {
-												setPendingError("");
-												setWithdrawTarget(row);
-											},
-										},
-										{
-											key: "approve",
-											label: "通过",
-											hidden: !allowReview,
-											disabled: reviewBusy || !row.standardId,
-											onClick: () => {
-												setPendingError("");
-												setReviewComment("");
-												setReviewTarget({ file: row, action: "approve" });
-											},
-										},
-										{
-											key: "reject",
-											label: "驳回",
-											hidden: !allowReview,
-											danger: true,
-											disabled: reviewBusy || !row.standardId,
-											onClick: () => {
-												setPendingError("");
-												setReviewComment("");
-												setReviewTarget({ file: row, action: "reject" });
-											},
-										},
-									];
+			{pendingOpen ? (
+				<Card
+					className="mt-4"
+					size="small"
+					title="待审批附件列表"
+					data-testid="standard-documents-pending-panel"
+					extra={
+						<Space>
+							<Button onClick={() => void loadPending()} loading={pendingLoading}>
+								刷新
+							</Button>
+							<Button onClick={() => setPendingOpen(false)}>收起</Button>
+						</Space>
+					}
+				>
+					<div className="space-y-3">
+						{pendingError ? <Alert type="error" showIcon message={pendingError} /> : null}
+						<CompactTable<DocumentFile>
+							rowKey="id"
+							loading={pendingLoading}
+							dataSource={pendingFiles}
+							pagination={{ pageSize: 10 }}
+							locale={{ emptyText: "当前无待审批附件" }}
+							scroll={{ x: 740 }}
+							columns={[
+								{ title: "文件名称", dataIndex: "fileName", ellipsis: true },
+								{ title: "版本", dataIndex: "version", width: 88, render: (v?: string) => v || "—" },
+								{
+									title: "状态",
+									dataIndex: "approvalStatus",
+									width: 120,
+									render: (_: unknown, row: DocumentFile) => renderDocumentApprovalTag(row),
 								},
-								{ maxActions: 3 },
-							),
-						]}
-					/>
-				</div>
-			</Drawer>
+								{ title: "提交人", dataIndex: "submittedBy", width: 110, render: (v?: string) => v || "—" },
+								{ title: "变更说明", dataIndex: "changeReason", ellipsis: true, render: (v?: string) => v || "—" },
+								actionColumn<DocumentFile>(
+									(row) => {
+										const allowWithdraw = canWithdrawDocumentFile(row, canManage, actor.login, actor.isAdmin);
+										const allowReview = canReviewDocumentFile(row, canManage, actor.login);
+										return [
+											{
+												key: "withdraw",
+												label: "撤回申请",
+												hidden: !allowWithdraw,
+												disabled: reviewBusy || !row.standardId,
+												onClick: () => {
+													setPendingError("");
+													setWithdrawTarget(row);
+												},
+											},
+											{
+												key: "approve",
+												label: "通过",
+												hidden: !allowReview,
+												disabled: reviewBusy || !row.standardId,
+												onClick: () => {
+													setPendingError("");
+													setReviewComment("");
+													setReviewTarget({ file: row, action: "approve" });
+												},
+											},
+											{
+												key: "reject",
+												label: "驳回",
+												hidden: !allowReview,
+												danger: true,
+												disabled: reviewBusy || !row.standardId,
+												onClick: () => {
+													setPendingError("");
+													setReviewComment("");
+													setReviewTarget({ file: row, action: "reject" });
+												},
+											},
+										];
+									},
+									{ maxActions: 3 },
+								),
+							]}
+						/>
+					</div>
+				</Card>
+			) : null}
 			<Modal
 				title="撤回附件申请？"
 				okText="确认撤回"

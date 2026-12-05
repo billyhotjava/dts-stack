@@ -55,7 +55,8 @@ const APP: ExternalAppDetail = {
 	dataCatalogAvailable: true,
 };
 
-describe("ExternalAppDetailDrawer grants (Sprint110 F6)", () => {
+// antd 表格 + 页签在 jsdom 下单用例渲染约 4–5s，放宽超时避免贴线抖动。
+describe("ExternalAppDetailDrawer grants (Sprint110 F6)", { timeout: 20_000 }, () => {
 	let container: HTMLDivElement;
 	let root: Root;
 

@@ -1,6 +1,6 @@
-import { Alert, Button, Descriptions, Input, Modal, Select, Space, Tag, Typography } from "antd";
+import { Alert, Button, Card, Descriptions, Input, Select, Space, Tag, Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import {
 	executeCleansing,
@@ -203,40 +203,44 @@ export function QualityCleansingModal({
 		},
 	];
 
+	const containerRef = useRef<HTMLDivElement | null>(null);
 	const canExecute = Boolean(
 		preview?.matched && preview?.previewChecksum && !previewing && !executing && !executionResult,
 	);
 
+	useEffect(() => {
+		if (open && typeof containerRef.current?.scrollIntoView === "function") {
+			containerRef.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
+		}
+	}, [open, runId]);
+
+	if (!open) return null;
+
 	return (
-		<Modal
-			open={open}
-			title="规则驱动数据清洗"
-			width={860}
-			onCancel={() => {
-				if (!executing) onClose();
-			}}
-			footer={
-				<Space wrap>
-					<Button disabled={executing} onClick={onClose}>
-						关闭
-					</Button>
-					<Button loading={previewing} disabled={executing || !runId} onClick={() => void handlePreview()}>
-						只读预览
-					</Button>
-					<Button
-						type="primary"
-						danger
-						loading={executing}
-						disabled={!canExecute}
-						onClick={() => void handleExecute()}
-					>
-						确认执行清洗
-					</Button>
-				</Space>
-			}
-			destroyOnClose={false}
-		>
-			<Space direction="vertical" size={14} style={{ width: "100%" }}>
+		<div ref={containerRef} data-testid="quality-cleansing-panel">
+			<Card
+				title="规则驱动数据清洗"
+				extra={
+					<Space wrap>
+						<Button loading={previewing} disabled={executing || !runId} onClick={() => void handlePreview()}>
+							只读预览
+						</Button>
+						<Button
+							type="primary"
+							danger
+							loading={executing}
+							disabled={!canExecute}
+							onClick={() => void handleExecute()}
+						>
+							确认执行清洗
+						</Button>
+						<Button disabled={executing} onClick={onClose}>
+							收起
+						</Button>
+					</Space>
+				}
+			>
+				<Space direction="vertical" size={14} style={{ width: "100%" }}>
 				<Alert
 					showIcon
 					type="info"
@@ -434,6 +438,9 @@ export function QualityCleansingModal({
 					/>
 				) : null}
 			</Space>
-		</Modal>
+			</Card>
+		</div>
 	);
 }
+
+export const QualityCleansingPanel = QualityCleansingModal;

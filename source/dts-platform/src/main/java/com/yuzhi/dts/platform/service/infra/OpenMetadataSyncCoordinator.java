@@ -77,7 +77,12 @@ public class OpenMetadataSyncCoordinator {
                 syncRunRepository.delete(run);
                 return result;
             }
-            finishRun(run, result.orElseThrow(), result.orElseThrow().error());
+            SyncResult completed = result.orElseThrow();
+            String error = completed.error();
+            if (error == null && completed.failedCount() > 0) {
+                error = "有 " + completed.failedCount() + " 张表同步失败";
+            }
+            finishRun(run, completed, error);
             return result;
         } finally {
             syncing.set(false);

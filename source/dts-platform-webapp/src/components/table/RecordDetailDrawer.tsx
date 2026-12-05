@@ -1,6 +1,6 @@
 import type { Key, ReactNode } from "react";
-import { useMemo } from "react";
-import { Descriptions, Drawer, Empty } from "antd";
+import { useEffect, useMemo, useRef } from "react";
+import { Button, Card, Descriptions, Empty } from "antd";
 import type { ColumnGroupType, ColumnType } from "antd/es/table";
 import type { CompactColumns } from "./CompactTable";
 
@@ -63,8 +63,15 @@ function formatPrimitive(v: unknown): ReactNode {
 
 export function RecordDetailDrawer<T extends object = Record<string, unknown>>(
 	props: RecordDetailDrawerProps<T>,
-): JSX.Element {
-	const { open, onClose, record, columns, title = "详情", width = 560, colSpan = 1, extra } = props;
+): JSX.Element | null {
+	const { open, onClose, record, columns, title = "详情", colSpan = 2, extra } = props;
+	const panelRef = useRef<HTMLDivElement | null>(null);
+
+	useEffect(() => {
+		if (open && record && typeof panelRef.current?.scrollIntoView === "function") {
+			panelRef.current.scrollIntoView({ behavior: "smooth", block: "nearest" });
+		}
+	}, [open, record]);
 
 	const items = useMemo(() => {
 		if (!record || !columns) return [];
@@ -105,29 +112,34 @@ export function RecordDetailDrawer<T extends object = Record<string, unknown>>(
 			});
 	}, [columns, record]);
 
+	if (!open) return null;
+
 	return (
-		<Drawer
-			open={open}
-			onClose={onClose}
-			title={title}
-			width={width}
-			destroyOnClose
-		>
-			{record ? (
-				<>
-					<Descriptions column={colSpan} bordered size="small">
-						{items.map((it) => (
-							<Descriptions.Item key={it.key} label={it.label}>
-								{it.content}
-							</Descriptions.Item>
-						))}
-					</Descriptions>
-					{extra ? <div className="mt-4">{extra}</div> : null}
-				</>
-			) : (
-				<Empty description="无数据" />
-			)}
-		</Drawer>
+		<div ref={panelRef} data-testid="record-detail-panel">
+			<Card
+				title={title}
+				extra={
+					<Button size="small" onClick={onClose}>
+						收起详情
+					</Button>
+				}
+			>
+				{record ? (
+					<>
+						<Descriptions column={colSpan} bordered size="small">
+							{items.map((it) => (
+								<Descriptions.Item key={it.key} label={it.label}>
+									{it.content}
+								</Descriptions.Item>
+							))}
+						</Descriptions>
+						{extra ? <div className="mt-4">{extra}</div> : null}
+					</>
+				) : (
+					<Empty description="无数据" />
+				)}
+			</Card>
+		</div>
 	);
 }
 

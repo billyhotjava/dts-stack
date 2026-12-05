@@ -33,8 +33,10 @@ test("foundation pages keep empty, permission, and detail affordances aligned", 
 		assert.match(source, /useGovernanceManageAccess/, `${name} should use the shared manage-access hook`);
 		assert.match(source, /disabled=\{!canManage/, `${name} should disable management actions consistently`);
 	}
-	assert.match(ELEMENTS_PAGE, /<Drawer/);
-	assert.match(GLOSSARY_PAGE, /<Drawer/);
+	assert.match(ELEMENTS_PAGE, /governance-elements-detail-panel/);
+	assert.doesNotMatch(ELEMENTS_PAGE, /<Drawer/);
+	assert.match(GLOSSARY_PAGE, /governance-glossary-detail-panel/);
+	assert.doesNotMatch(GLOSSARY_PAGE, /<Drawer/);
 	assert.match(REFERENCE_CODES_PAGE, /referenceOpen/);
 });
 

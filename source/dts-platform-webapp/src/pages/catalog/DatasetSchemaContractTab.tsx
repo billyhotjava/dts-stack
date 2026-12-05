@@ -2,6 +2,12 @@ import { Alert, Descriptions } from "antd";
 import { statusLabel } from "@/utils/customerDisplayLabels";
 import { governanceGapLabel } from "./assets/assetEnumLabels";
 import type { AssetContractError } from "./assetContractError";
+import {
+	datasetFieldProfiles,
+	datasetMetadataDiagnostics,
+	datasetProfileSampleLabel,
+	readDatasetTableProfile,
+} from "./datasetProfile";
 import { DatasetFieldsTab, MetadataJsonBlock } from "./DatasetDetailSupportTabs";
 
 /** 字段契约页签：读取失败时给出明确原因，而不是停留在“读取中”（S10DC-169）。 */
@@ -29,6 +35,11 @@ export function DatasetSchemaContractTab({
 	const columnCount =
 		schemaContract?.columnCount ?? dataset.columnCount ?? (Array.isArray(columns) ? columns.length : undefined);
 	const schemaNotGenerated = !contractLoading && !contractError && Boolean(schemaContract) && columnCount === 0;
+	const canReadProfiles = !contractLoading && !contractError && Array.isArray(schemaContract?.columns);
+	const showProfiles =
+		canReadProfiles && (schemaSource === "openmetadata-cache" || dataset.metadataSource === "openmetadata");
+	const fieldProfiles = showProfiles ? datasetFieldProfiles(schemaContract.columns, dataset.__columns || []) : undefined;
+	const profileSampleLabel = showProfiles && datasetProfileSampleLabel(readDatasetTableProfile(dataset.__profileJson));
 	const contractState = contractLoading
 		? "读取中"
 		: contractError
@@ -80,9 +91,15 @@ export function DatasetSchemaContractTab({
 						? `${dataset.hiveDatabase}.${dataset.hiveTable}`
 						: dataset.__fqn || "-"}
 				</Descriptions.Item>
+				{profileSampleLabel ? <Descriptions.Item label="探查范围">{profileSampleLabel}</Descriptions.Item> : null}
 			</Descriptions>
-			<DatasetFieldsTab datasetId={datasetId} columns={columns} />
-			<DatasetTechnicalTab dataset={dataset} assetContract={assetContract} schemaContract={schemaContract} />
+			<DatasetFieldsTab datasetId={datasetId} columns={columns} fieldProfiles={fieldProfiles} />
+			<DatasetTechnicalTab
+				dataset={dataset}
+				assetContract={assetContract}
+				schemaContract={schemaContract}
+				canReadProfiles={canReadProfiles}
+			/>
 		</div>
 	);
 }
@@ -91,10 +108,12 @@ function DatasetTechnicalTab({
 	dataset,
 	assetContract,
 	schemaContract,
+	canReadProfiles,
 }: {
 	dataset: Record<string, any>;
 	assetContract?: Record<string, any> | null;
 	schemaContract?: Record<string, any> | null;
+	canReadProfiles: boolean;
 }) {
 	const metadataRows = [
 		{ key: "assetKey", label: "资产键", value: assetContract?.assetKey },
@@ -116,6 +135,9 @@ function DatasetTechnicalTab({
 		{ key: "syncStatus", label: "同步状态", value: dataset.syncStatus ? statusLabel(dataset.syncStatus) : undefined },
 		{ key: "syncMessage", label: "同步说明", value: dataset.syncMessage },
 	].filter((item) => item.value !== undefined && item.value !== null && item.value !== "");
+	const profile = canReadProfiles ? readDatasetTableProfile(dataset.__profileJson) : undefined;
+	const profileJson =
+		profile && Object.values(profile).some((entry) => entry !== undefined) ? JSON.stringify(profile) : undefined;
 
 	return (
 		<div className="space-y-4 py-2">
@@ -130,8 +152,12 @@ function DatasetTechnicalTab({
 			) : (
 				<Alert type="info" showIcon message="暂无技术同步摘要" />
 			)}
-			<MetadataJsonBlock title="Profile JSON" value={dataset.__profileJson} />
-			<MetadataJsonBlock title="Raw Metadata JSON" value={dataset.__rawJson} />
+			{canReadProfiles ? (
+				<>
+					<MetadataJsonBlock title="Profile JSON" value={profileJson} />
+					<MetadataJsonBlock title="Raw Metadata JSON" value={datasetMetadataDiagnostics(dataset.__rawJson)} />
+				</>
+			) : null}
 		</div>
 	);
 }

@@ -30,7 +30,7 @@ import {
 	SubjectDomainForm,
 	WarehouseLayerForm,
 } from "./PlanningEditors";
-import { Button, Drawer, PageHeader, RequestState, Status, Toast, useTransientMessage } from "./PrototypePrimitives";
+import { Button, PageHeader, RequestState, Status, Toast, useTransientMessage } from "./PrototypePrimitives";
 import {
 	loadPlanningProjection,
 	normalizeModelingRequestFailure,
@@ -501,7 +501,21 @@ export function PlanningPage({ route, surface = "modeling", activeId = "", onAct
 					title={route.title}
 					trail={surface === "architecture" ? "数仓规划 / 平台规划" : "数据建模"}
 				/>
-				{loading ? (
+				{drawer.open ? (
+					<section className="dmx-catalog-panel" data-testid="planning-editor-page" style={{ display: "block", padding: 20 }}>
+						<div style={{ display: "flex", alignItems: "center", justifyContent: "space-between", gap: 12, marginBottom: 16 }}>
+							<h2 style={{ margin: 0, fontSize: 16, fontWeight: 600 }}>
+								{`${drawer.editing ? (canMaintain && !viewingRetiredMart && route.view !== "layers" ? "编辑" : "查看") : "新建"}${
+									route.view === "business-domains" || route.view === "business-categories" || route.view === "domains"
+										? "数据域"
+										: route.title
+								}`}
+							</h2>
+							<Button onClick={closeDrawer}>关闭</Button>
+						</div>
+						<div onChange={() => setEditorDirty(true)}>{renderEditor()}</div>
+					</section>
+				) : loading ? (
 					<RequestState kind="loading" title="正在加载" />
 				) : failure ? (
 					<RequestState
@@ -576,19 +590,6 @@ export function PlanningPage({ route, surface = "modeling", activeId = "", onAct
 					</section>
 				) : null}
 			</section>
-			{drawer.open ? (
-				<Drawer
-					footer={<Button onClick={closeDrawer}>关闭</Button>}
-					onClose={closeDrawer}
-					title={`${drawer.editing ? (canMaintain && !viewingRetiredMart && route.view !== "layers" ? "编辑" : "查看") : "新建"}${
-						route.view === "business-domains" || route.view === "business-categories" || route.view === "domains"
-							? "数据域"
-							: route.title
-					}`}
-				>
-					<div onChange={()=>setEditorDirty(true)}>{renderEditor()}</div>
-				</Drawer>
-			) : null}
 			<Toast message={message} />
 		</main>
 	);

@@ -6,7 +6,7 @@ import {
 	FunctionOutlined,
 	UploadOutlined,
 } from "@ant-design/icons";
-import { Button, Descriptions, Drawer, Input, Segmented, Select, Space, Tag } from "antd";
+import { Button, Card, Descriptions, Input, Segmented, Select, Space, Tag } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useMemo } from "react";
 import { useNavigate, useSearchParams } from "react-router";
@@ -461,30 +461,35 @@ export function exportImpactCsv(nodes: ImpactNode[], edges: ImpactEdge[], column
 }
 
 export function LineageNodeDrawer({ selectedNode, onClose }: { selectedNode: ImpactNode | null; onClose: () => void }) {
+	if (!selectedNode) return null;
 	return (
-		<Drawer title="节点详情" open={Boolean(selectedNode)} width={520} onClose={onClose} destroyOnClose>
-			{selectedNode ? (
-				<Descriptions column={1} bordered size="small">
-					<Descriptions.Item label="节点名称">{selectedNode.name || "-"}</Descriptions.Item>
-					<Descriptions.Item label="模式.表">{`${selectedNode.db || "-"}.${selectedNode.table || "-"}`}</Descriptions.Item>
-					<Descriptions.Item label="分层">
-						<Tag color={layerColor(selectedNode.layer)}>{String(selectedNode.layer || "UNKNOWN").toUpperCase()}</Tag>
-					</Descriptions.Item>
-					<Descriptions.Item label="负责人">{selectedNode.owner || "-"}</Descriptions.Item>
-					<Descriptions.Item label="所属部门">{selectedNode.ownerDept || "-"}</Descriptions.Item>
-					<Descriptions.Item label="来源数据源 ID">{selectedNode.sourceId || "-"}</Descriptions.Item>
-					<Descriptions.Item label="任务类型">{selectedNode.jobType || selectedNode.engine || "-"}</Descriptions.Item>
-					<Descriptions.Item label="任务状态">
-						{selectedNode.status || selectedNode.lastExecutionStatus || "-"}
-					</Descriptions.Item>
-					<Descriptions.Item label="最近执行 ID">{selectedNode.lastExecutionId || "-"}</Descriptions.Item>
-					<Descriptions.Item label="最近观测">{formatTs(selectedNode.lastObservedAt)}</Descriptions.Item>
-					<Descriptions.Item label="最近验证">{formatTs(selectedNode.lastVerifiedAt)}</Descriptions.Item>
-					<Descriptions.Item label="最近变更">{formatTs(selectedNode.lastModifiedAt)}</Descriptions.Item>
-					<Descriptions.Item label="最近采集">{formatTs(selectedNode.snapshotTime)}</Descriptions.Item>
-				</Descriptions>
-			) : null}
-		</Drawer>
+		<Card
+			size="small"
+			className="mt-4"
+			data-testid="lineage-node-detail-panel"
+			title={`节点详情：${selectedNode.name || "-"}`}
+			extra={<Button size="small" onClick={onClose}>收起详情</Button>}
+		>
+			<Descriptions column={{ xs: 1, md: 2 }} bordered size="small">
+				<Descriptions.Item label="节点名称">{selectedNode.name || "-"}</Descriptions.Item>
+				<Descriptions.Item label="模式.表">{`${selectedNode.db || "-"}.${selectedNode.table || "-"}`}</Descriptions.Item>
+				<Descriptions.Item label="分层">
+					<Tag color={layerColor(selectedNode.layer)}>{String(selectedNode.layer || "UNKNOWN").toUpperCase()}</Tag>
+				</Descriptions.Item>
+				<Descriptions.Item label="负责人">{selectedNode.owner || "-"}</Descriptions.Item>
+				<Descriptions.Item label="所属部门">{selectedNode.ownerDept || "-"}</Descriptions.Item>
+				<Descriptions.Item label="来源数据源 ID">{selectedNode.sourceId || "-"}</Descriptions.Item>
+				<Descriptions.Item label="任务类型">{selectedNode.jobType || selectedNode.engine || "-"}</Descriptions.Item>
+				<Descriptions.Item label="任务状态">
+					{selectedNode.status || selectedNode.lastExecutionStatus || "-"}
+				</Descriptions.Item>
+				<Descriptions.Item label="最近执行 ID">{selectedNode.lastExecutionId || "-"}</Descriptions.Item>
+				<Descriptions.Item label="最近观测">{formatTs(selectedNode.lastObservedAt)}</Descriptions.Item>
+				<Descriptions.Item label="最近验证">{formatTs(selectedNode.lastVerifiedAt)}</Descriptions.Item>
+				<Descriptions.Item label="最近变更">{formatTs(selectedNode.lastModifiedAt)}</Descriptions.Item>
+				<Descriptions.Item label="最近采集">{formatTs(selectedNode.snapshotTime)}</Descriptions.Item>
+			</Descriptions>
+		</Card>
 	);
 }
 

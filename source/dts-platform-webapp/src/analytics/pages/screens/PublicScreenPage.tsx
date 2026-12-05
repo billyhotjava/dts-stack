@@ -3,7 +3,7 @@ import { useParams } from 'react-router';
 import { analyticsApi, HttpError, type ScreenViewerScope } from '../../api/analyticsApi';
 import { ComponentRenderer } from './components/ComponentRenderer';
 import { GlobalVariablePanel } from './components/GlobalVariablePanel';
-import { PreviewScaleControl } from './components/PreviewScaleControl';
+import { PreviewScaleControl, type RuntimeTerminalPreset } from './components/PreviewScaleControl';
 import { RuntimeActionPanel } from './components/RuntimeActionPanel';
 import { buildInitialVisibilityMap, formatViewerScopeBadgeText, RuntimeTimerControl, ScreenRuntimeProvider } from './ScreenRuntimeContext';
 import { RuntimeVisibilityGate } from './renderers/RuntimeVisibilityGate';
@@ -113,6 +113,7 @@ export default function PublicScreenPage() {
 	const [manualScale, setManualScale] = useState<number | null>(null);
 	const [overrideScaleMode, setOverrideScaleMode] = useState<ScaleMode | null>(null);
 	const [deviceMode, setDeviceMode] = useState<DeviceMode>('pc');
+	const [terminalPreset, setTerminalPreset] = useState<RuntimeTerminalPreset>('auto');
 	const [fabOpen, setFabOpen] = useState(false);
 	const [authError, setAuthError] = useState<'not-authenticated' | 'forbidden' | null>(null);
 	const [staleAuthContext, setStaleAuthContext] = useState(false);
@@ -199,11 +200,14 @@ export default function PublicScreenPage() {
 
 	const componentMap = useMemo(() => buildComponentMap(components), [components]);
 
+	const effectiveDeviceMode: DeviceMode =
+		terminalPreset === 'tablet' ? 'tablet' : terminalPreset === 'mobile' ? 'mobile' : terminalPreset === 'auto' ? deviceMode : 'pc';
+
 	const deviceSortedComponents = useMemo(
 		() => components
-			.filter((c) => isVisibleForDevice(c, deviceMode))
+			.filter((c) => isVisibleForDevice(c, effectiveDeviceMode))
 			.sort((a, b) => a.zIndex - b.zIndex),
-		[components, deviceMode],
+		[components, effectiveDeviceMode],
 	);
 
 	const visibleSortedComponents = useMemo(
@@ -274,6 +278,18 @@ export default function PublicScreenPage() {
 		setManualScale(null);
 		setOverrideScaleMode(nextMode);
 		if (nextMode === 'fit') {
+			setScale(autoScale);
+		}
+	}, [autoScale]);
+	const handleSelectTerminalPreset = useCallback((preset: RuntimeTerminalPreset) => {
+		setTerminalPreset(preset);
+		setManualScale(null);
+		if (preset === 'tv') {
+			setOverrideScaleMode('fill');
+		} else if (preset === 'ultrawide') {
+			setOverrideScaleMode('stretch');
+		} else {
+			setOverrideScaleMode('fit');
 			setScale(autoScale);
 		}
 	}, [autoScale]);
@@ -708,6 +724,9 @@ export default function PublicScreenPage() {
 											scalePercent={scalePercent}
 											scaleMode={manualScale === null ? effectiveScaleMode : 'manual'}
 											onSelectScaleMode={handleSelectScaleMode}
+											deviceMode={effectiveDeviceMode}
+											terminalPreset={terminalPreset}
+											onSelectTerminalPreset={handleSelectTerminalPreset}
 											onFit={setFitScale}
 											onReset100={() => setAbsoluteScale(1)}
 											onZoomOut={() => adjustScale(-0.1)}

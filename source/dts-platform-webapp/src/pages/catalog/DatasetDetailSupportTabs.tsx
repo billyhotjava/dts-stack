@@ -12,6 +12,8 @@ import { LineageGraph } from "@/components/lineage";
 import { CompactTable } from "@/components/table";
 import { useRouter } from "@/routes/hooks";
 import { indicatorTypeLabel, statusLabel } from "@/utils/customerDisplayLabels";
+import { formatDateTime, formatNumber } from "@/utils/format";
+import type { DatasetFieldProfile } from "./datasetProfile";
 import type { ImpactEdge, ImpactNode } from "./lineageShared";
 
 export function MetadataJsonBlock({ title, value }: { title: string; value?: string }) {
@@ -34,14 +36,31 @@ export function MetadataJsonBlock({ title, value }: { title: string; value?: str
 	);
 }
 
-export function DatasetFieldsTab({ datasetId, columns }: { datasetId: string; columns?: any[] }) {
-	const [fields, setFields] = useState<any[]>([]);
+type DatasetFieldRow = {
+	id?: string;
+	name?: string;
+	dataType?: string;
+	comment?: string;
+	tableName?: string;
+};
+
+export function DatasetFieldsTab({
+	datasetId,
+	columns,
+	fieldProfiles,
+}: {
+	datasetId: string;
+	columns?: any[];
+	fieldProfiles?: ReadonlyMap<string, DatasetFieldProfile>;
+}) {
+	const [fields, setFields] = useState<DatasetFieldRow[]>([]);
 	const [loading, setLoading] = useState(true);
 
 	useEffect(() => {
 		if (Array.isArray(columns)) {
 			setFields(
 				columns.map((item) => ({
+					id: item.id,
 					name: item.name,
 					dataType: item.dataType,
 					comment: item.description,
@@ -69,7 +88,7 @@ export function DatasetFieldsTab({ datasetId, columns }: { datasetId: string; co
 	}
 
 	return (
-		<CompactTable
+		<CompactTable<DatasetFieldRow>
 			size="small"
 			rowKey={(_, index) => String(index)}
 			dataSource={fields}
@@ -89,8 +108,43 @@ export function DatasetFieldsTab({ datasetId, columns }: { datasetId: string; co
 					render: (value) => value ?? "-",
 					sorter: (left, right) => (left.tableName || "").localeCompare(right.tableName || ""),
 				},
+				...(fieldProfiles
+					? [
+							{
+								title: "字段探查",
+								key: "fieldProfile",
+								render: (_: unknown, row: DatasetFieldRow) => (
+									<DatasetFieldProfileCell profile={row.id ? fieldProfiles.get(row.id) : undefined} />
+								),
+							},
+						]
+					: []),
 			]}
 		/>
+	);
+}
+
+function DatasetFieldProfileCell({ profile }: { profile?: DatasetFieldProfile }) {
+	if (!profile) return <span className="text-slate-500">尚未探查</span>;
+	const { nullCount, valuesCount, distinctCount, uniqueCount, timestamp } = profile;
+	// OpenMetadata valuesCount counts non-null values from the same field probe.
+	const total = nullCount !== undefined && valuesCount !== undefined ? nullCount + valuesCount : 0;
+	const ratio =
+		nullCount !== undefined && total > 0 && Number.isSafeInteger(total)
+			? new Intl.NumberFormat("zh-CN", { style: "percent", maximumFractionDigits: 2 }).format(nullCount / total)
+			: undefined;
+	return (
+		<div className="space-y-1 text-xs">
+			{nullCount !== undefined ? (
+				<div>
+					空值数 {formatNumber(nullCount)}
+					{ratio ? `（${ratio}）` : ""}
+				</div>
+			) : null}
+			{distinctCount !== undefined ? <div>不同值数 {formatNumber(distinctCount)}</div> : null}
+			{uniqueCount !== undefined ? <div>唯一值数 {formatNumber(uniqueCount)}</div> : null}
+			{timestamp !== undefined ? <div>探查时间 {formatDateTime(timestamp)}</div> : null}
+		</div>
 	);
 }
 

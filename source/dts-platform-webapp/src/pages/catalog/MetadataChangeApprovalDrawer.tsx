@@ -1,4 +1,4 @@
-import { Alert, Button, Descriptions, Drawer, Input, Modal, Select, Space, Tag, Typography } from "antd";
+import { Alert, Button, Card, Descriptions, Input, Modal, Select, Space, Tag, Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useCallback, useEffect, useState } from "react";
 import { toast } from "sonner";
@@ -313,13 +313,13 @@ export function MetadataChangeApprovalDrawer({
 		},
 	];
 
+	if (!open) return null;
+
 	return (
 		<>
-			<Drawer
+			<Card
 				title="元数据变更审批"
-				open={open}
-				onClose={onClose}
-				width="min(1160px, 95vw)"
+				data-testid="metadata-change-approval-panel"
 				extra={
 					<Space wrap>
 						<Select
@@ -338,6 +338,9 @@ export function MetadataChangeApprovalDrawer({
 						/>
 						<Button size="small" loading={loading} onClick={() => void loadRecords()}>
 							刷新
+						</Button>
+						<Button size="small" onClick={onClose}>
+							返回
 						</Button>
 					</Space>
 				}
@@ -358,7 +361,7 @@ export function MetadataChangeApprovalDrawer({
 						pagination={{ pageSize: 10 }}
 					/>
 				</Space>
-			</Drawer>
+			</Card>
 
 			<Modal
 				open={Boolean(decisionTarget)}

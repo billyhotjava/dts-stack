@@ -48,20 +48,18 @@ public class OpenMetadataClient {
             ResponseEntity<Map> response = restTemplate.exchange(uri, HttpMethod.GET, entity, Map.class);
             Map<String, Object> body = response.getBody();
             if (body != null && !body.isEmpty()) {
-                return Optional.of(body);
+                return Optional.of(tableMetadata(body));
             }
         } catch (HttpStatusCodeException ex) {
             if (ex.getStatusCode().value() != 404) {
                 LOG.debug(
-                    "OpenMetadata table lookup failed status={} uri={} body={}",
+                    "OpenMetadata table lookup failed status={} uri={}",
                     ex.getStatusCode().value(),
-                    uri,
-                    trim(ex.getResponseBodyAsString(), 256)
+                    uri
                 );
             }
         } catch (Exception ex) {
-            LOG.debug("OpenMetadata table lookup error: {}", ex.getMessage());
-            LOG.trace("OpenMetadata table lookup stack", ex);
+            LOG.debug("OpenMetadata table lookup error uri={} type={}", uri, ex.getClass().getSimpleName());
         }
         return Optional.empty();
     }
@@ -141,7 +139,7 @@ public class OpenMetadataClient {
             ResponseEntity<Map> response = restTemplate.exchange(uri, HttpMethod.GET, entity, Map.class);
             Map<String, Object> body = response.getBody();
             if (body != null && !body.isEmpty()) {
-                return Optional.of(body);
+                return Optional.of(tableListMetadata(body));
             }
         } catch (HttpStatusCodeException ex) {
             if (ex.getStatusCode().value() != 404) {
@@ -176,7 +174,47 @@ public class OpenMetadataClient {
         if (body == null) {
             throw new RestClientException("OpenMetadata table list returned an empty body");
         }
-        return body;
+        return tableListMetadata(body);
+    }
+
+    private Map<String, Object> tableListMetadata(Map<String, Object> body) {
+        if (!(body.get("data") instanceof List<?> tables)) return body;
+        var normalized = new LinkedHashMap<>(body);
+        normalized.put("data", tables.stream()
+            .map(entry -> entry instanceof Map<?, ?> table ? tableMetadata(table) : entry)
+            .toList());
+        return normalized;
+    }
+
+    private Map<String, Object> tableMetadata(Map<?, ?> body) {
+        Map<String, Object> metadata = OpenMetadataProfileData.metadata(body);
+        addFirstReference(metadata, "owners", "owner");
+        addFirstReference(metadata, "domains", "domain");
+        return metadata;
+    }
+
+    private void addFirstReference(Map<String, Object> metadata, String field, String alias) {
+        if (metadata.get(field) instanceof List<?> references && !references.isEmpty() && references.getFirst() instanceof Map<?, ?> reference) {
+            metadata.putIfAbsent(alias, reference);
+        }
+    }
+
+    public Optional<Map<String, Object>> getLatestTableProfile(String fqn) {
+        String apiPath = props.getApiPath() == null ? "/api/v1" : props.getApiPath();
+        URI uri = UriComponentsBuilder.fromHttpUrl(props.getBaseUrl())
+            .path(apiPath)
+            .path("/tables/{fqn}/tableProfile/latest")
+            .queryParam("includeColumnProfile", true)
+            .encode()
+            .buildAndExpand(fqn)
+            .toUri();
+        try {
+            ResponseEntity<Map> response = restTemplate.exchange(uri, HttpMethod.GET, new HttpEntity<>(defaultHeaders()), Map.class);
+            return Optional.ofNullable(response.getBody());
+        } catch (HttpStatusCodeException ex) {
+            if (ex.getStatusCode().value() == 404) return Optional.empty();
+            throw ex;
+        }
     }
 
     public Optional<Map<String, Object>> searchTables(String keyword, int size) {

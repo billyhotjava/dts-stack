@@ -9,10 +9,12 @@ import {
 	cancelQualityWorkflow,
 	getQualityRun,
 	getQualityWorkflow,
+	listCleansingFunctions,
 	listFailingRows,
 	listQualityRules,
 	listQualityRuns,
 	listQualityWorkflows,
+	type QualityCleansingFunction,
 	retryQualityWorkflow,
 } from "@/api/platformApi";
 import { actionColumn, CompactTable } from "@/components/table";
@@ -63,19 +65,27 @@ export function RunListPage() {
 	const [loading, setLoading] = useState(true);
 	const [status, setStatus] = useState<string>();
 	const [keyword, setKeyword] = useState("");
-	const [view, setView] = useState<"workflow" | "legacy">("workflow");
+	const [view, setView] = useState<"workflow" | "legacy" | "cleansing">(() =>
+		searchParams.get("tab") === "cleansing" ? "cleansing" : "workflow",
+	);
+	const [cleansingFunctions, setCleansingFunctions] = useState<QualityCleansingFunction[]>([]);
+	const [cleansingRunId, setCleansingRunId] = useState<string>("");
 
 	const load = useCallback(async (silent = false) => {
 		if (!silent) setLoading(true);
 		try {
-			const [workflowResponse, runResponse, ruleResponse] = await Promise.all([
+			const [workflowResponse, runResponse, ruleResponse, cleansingResponse] = await Promise.all([
 				listQualityWorkflows({ limit: 200 }),
 				listQualityRuns({ limit: 300 }),
 				listQualityRules(),
+				listCleansingFunctions().catch(() => []),
 			]);
 			setWorkflows(toList<QualityWorkflowRun>(workflowResponse));
-			setRuns(toList<QualityRun>(runResponse));
+			const loadedRuns = toList<QualityRun>(runResponse);
+			setRuns(loadedRuns);
 			setRules(toList<QualityRule>(ruleResponse));
+			setCleansingFunctions(toList<QualityCleansingFunction>(cleansingResponse));
+			setCleansingRunId((prev) => prev || loadedRuns[0]?.id || "");
 		} catch (error) {
 			if (!silent) toast.error(error instanceof Error ? error.message : "运行记录加载失败");
 		} finally {
@@ -326,75 +336,32 @@ export function RunListPage() {
 		),
 	];
 
+	const selectedCleansingRun = useMemo(
+		() => runs.find((item) => String(item.id) === cleansingRunId),
+		[cleansingRunId, runs],
+	);
+	const cleansingRunOptions = useMemo(
+		() =>
+			runs.map((item) => {
+				const ds = datasetNames.get(String(item.datasetId)) || item.datasetId || "未知资产";
+				const rn = ruleNames.get(String(item.ruleId)) || item.ruleId || "未知规则";
+				return {
+					value: String(item.id),
+					label: `${ds} · ${rn} · ${displayName(item.status)} (${formatTime(item.startedAt)})`,
+				};
+			}),
+		[datasetNames, ruleNames, runs],
+	);
+
 	return (
 		<div className="dq-page">
 			<QualityPageHeading
-				title="运行记录"
+				title="运行记录与规则清洗"
 				actions={
 					<Button loading={loading} onClick={() => void load()}>
 						刷新
 					</Button>
 				}
-			/>
-			<Card size="small">
-				<Space wrap>
-					<Input
-						prefix={<SearchOutlined />}
-						allowClear
-						placeholder="搜索运行、规则或数据资产"
-						value={keyword}
-						onChange={(event) => setKeyword(event.target.value)}
-						style={{ width: 360 }}
-					/>
-					<Select
-						allowClear
-						placeholder="全部状态"
-						value={status}
-						onChange={setStatus}
-						style={{ width: 160 }}
-						options={["QUEUED", "RUNNING", "PASSED", "SUCCEEDED", "FAILED", "BLOCKED", "CANCELLED", "SKIPPED"].map(
-							(value) => ({
-								value,
-								label: displayName(value),
-							}),
-						)}
-					/>
-				</Space>
-			</Card>
-			<Tabs
-				activeKey={view}
-				onChange={(key) => {
-					setView(key as "workflow" | "legacy");
-					setStatus(undefined);
-				}}
-				items={[
-					{
-						key: "workflow",
-						label: `验证工作流（${workflows.length}）`,
-						children: (
-							<CompactTable
-								rowKey="id"
-								loading={loading}
-								columns={workflowColumns}
-								dataSource={filteredWorkflows}
-								pagination={{ pageSize: 10 }}
-							/>
-						),
-					},
-					{
-						key: "legacy",
-						label: `历史规则运行（${runs.filter((run) => !run.jobId).length}）`,
-						children: (
-							<CompactTable
-								rowKey="id"
-								loading={loading}
-								columns={columns}
-								dataSource={filteredRuns}
-								pagination={{ pageSize: 10 }}
-							/>
-						),
-					},
-				]}
 			/>
 			<QualityWorkflowEvidenceDrawer
 				workflow={selectedWorkflow}
@@ -407,6 +374,153 @@ export function RunListPage() {
 				onRetry={(workflow) => void retryWorkflow(workflow)}
 				onCancel={(workflow) => void cancelWorkflow(workflow)}
 			/>
+			{!selectedWorkflow ? (
+				<>
+					{view !== "cleansing" ? (
+						<Card size="small">
+							<Space wrap>
+								<Input
+									prefix={<SearchOutlined />}
+									allowClear
+									placeholder="搜索运行、规则或数据资产"
+									value={keyword}
+									onChange={(event) => setKeyword(event.target.value)}
+									style={{ width: 360 }}
+								/>
+								<Select
+									allowClear
+									placeholder="全部状态"
+									value={status}
+									onChange={setStatus}
+									style={{ width: 160 }}
+									options={["QUEUED", "RUNNING", "PASSED", "SUCCEEDED", "FAILED", "BLOCKED", "CANCELLED", "SKIPPED"].map(
+										(value) => ({
+											value,
+											label: displayName(value),
+										}),
+									)}
+								/>
+							</Space>
+						</Card>
+					) : null}
+					<Tabs
+						activeKey={view}
+						onChange={(key) => {
+							setView(key as "workflow" | "legacy" | "cleansing");
+							setStatus(undefined);
+						}}
+						items={[
+							{
+								key: "workflow",
+								label: `验证工作流（${workflows.length}）`,
+								children: (
+									<CompactTable
+										rowKey="id"
+										loading={loading}
+										columns={workflowColumns}
+										dataSource={filteredWorkflows}
+										pagination={{ pageSize: 10 }}
+									/>
+								),
+							},
+							{
+								key: "legacy",
+								label: `历史规则运行（${runs.filter((run) => !run.jobId).length}）`,
+								children: (
+									<CompactTable
+										rowKey="id"
+										loading={loading}
+										columns={columns}
+										dataSource={filteredRuns}
+										pagination={{ pageSize: 10 }}
+									/>
+								),
+							},
+							{
+								key: "cleansing",
+								label: `规则清洗工作台（${cleansingFunctions.length} 个清洗模型）`,
+								children: (
+									<Space direction="vertical" size={16} style={{ width: "100%" }}>
+										<Card
+											size="small"
+											title="按质量规则匹配清洗模型"
+											extra={
+												<Tag color="blue">{cleansingFunctions.length} 个已注册清洗模型</Tag>
+											}
+										>
+											<Space direction="vertical" size={12} style={{ width: "100%" }}>
+												<Alert
+													showIcon
+													type="info"
+													message="支持按质量检测运行自动匹配对应清洗模型并输出至加工层"
+													description="选择任意质量运行记录后，系统会自动按规则定义/模板匹配适用清洗模型，经只读预览和校验和确认后执行清洗，源表保持原样。"
+												/>
+												<div>
+													<div className="mb-1 text-xs font-medium text-slate-600">选择待清洗的质量运行记录</div>
+													<Select
+														showSearch
+														allowClear
+														optionFilterProp="label"
+														style={{ width: "100%" }}
+														placeholder="选择质量检测运行记录"
+														value={cleansingRunId || undefined}
+														onChange={(val) => setCleansingRunId(val || "")}
+														options={cleansingRunOptions}
+													/>
+												</div>
+											</Space>
+										</Card>
+										{cleansingRunId ? (
+											<QualityCleansingModal
+												open={Boolean(cleansingRunId)}
+												runId={cleansingRunId}
+												datasetName={
+													selectedCleansingRun?.datasetId
+														? datasetNames.get(String(selectedCleansingRun.datasetId)) ||
+															String(selectedCleansingRun.datasetId)
+														: undefined
+												}
+												onClose={() => setCleansingRunId("")}
+												onExecuted={() => void load(true)}
+											/>
+										) : null}
+										<Card size="small" title="内置数据清洗模型目录">
+											<CompactTable<QualityCleansingFunction>
+												rowKey="code"
+												size="small"
+												dataSource={cleansingFunctions}
+												pagination={{ pageSize: 10 }}
+												columns={[
+													{ title: "模型编码", dataIndex: "code", width: 180 },
+													{ title: "模型名称", dataIndex: "name", width: 180 },
+													{
+														title: "分类",
+														dataIndex: "category",
+														width: 120,
+														render: (v?: string) => (v ? <Tag color="blue">{v}</Tag> : "-"),
+													},
+													{
+														title: "参数要求",
+														key: "params",
+														width: 180,
+														render: (_: unknown, fn) =>
+															fn.parameterless === false && fn.requiredParams?.length ? (
+																<Tag color="orange">{fn.requiredParams.join(", ")}</Tag>
+															) : (
+																<Tag color="green">免参数</Tag>
+															),
+													},
+													{ title: "说明", dataIndex: "description", ellipsis: true, render: (v?: string) => v || "-" },
+												]}
+											/>
+										</Card>
+									</Space>
+								),
+							},
+						]}
+					/>
+				</>
+			) : null}
 		</div>
 	);
 }

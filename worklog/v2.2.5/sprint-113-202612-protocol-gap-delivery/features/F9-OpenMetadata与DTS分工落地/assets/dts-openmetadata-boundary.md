@@ -42,6 +42,8 @@ OM 做后台的采集和解析引擎，DTS 做唯一的用户界面和治理决�
 
 ## 4. 现状事实
 
+以下是实施前（`ecfa3806a`）的现状。第 1、2、5 条已由提交 `c4f9a375e` 改变，见 S2 各任务的实际结果。
+
 | # | 事实 | 证据位置 | 影响任务 |
 | --- | --- | --- | --- |
 | 1 | 表同步只请求一页，条数上限 500，默认 200，没有翻页。 | `OpenMetadataAssetSyncService.java:43,117`、`OpenMetadataClient.java:129-158` | S2/T01 |
@@ -50,7 +52,7 @@ OM 做后台的采集和解析引擎，DTS 做唯一的用户界面和治理决�
 | 4 | 审批开启时同步结果进入待审批批次，提交人取当前用户，无用户时为 `system`；审批人不能与提交人相同。批次没有按来源去重。 | `OpenMetadataAssetSyncService.java:135-174`、`MetadataStagingApprovalService.java:83-108,198` | S2/T02 |
 | 5 | 同步只新增和更新缓存，OM 中已删除的表不会在 DTS 标记。 | `OpenMetadataAssetSyncService.java:220-256,329-358` | S2/T01 |
 | 6 | 平台多副本时定时任务会重复执行，方案待决策（R3-08）。代码里已有 `pg_try_advisory_xact_lock` 用法。 | `review/20261204-v3-architecture-gap-review-9bb2c8bf4.md` A3、`OdsPreparationRepository.java:260` | S2/T02 |
-| 7 | 元数据管理页已有待审批变更入口和结构采集入口，没有 OM 同步状态展示。 | `MetadataManagementPage.tsx:470-473` | S2/T03 |
+| 7 | 元数据管理页定位是资产治理，页面契约测试禁止它出现采集任务、采集历史和手工同步入口。采集任务、触发、运行历史和诊断在数据源结构采集页，已覆盖 JDBC 和 Inceptor，运行记录存 `infra_catalog_sync_run`。 | `MetadataManagementPage.source-contract.test.ts:29-50`、`MetadataPage.tsx`、`CatalogSyncResource.java` | S2/T02、S2/T03 |
 | 8 | 表和字段缓存都有探查结果字段。审批路径按七个计数类字段的白名单保留；未开启审批的直接同步路径原样保存 OM 返回的完整探查结果和原始 JSON，没有过滤。 | `OpenMetadataColumnCache.java:42`、`OpenMetadataAssetSyncService.java:52-54,199-207,352-353,398-399` | S3/T03 |
 | 9 | 资产详情只展示表级行数和最近采样时间，字段级结果只在原始 JSON 块里。 | `DatasetDetailPage.tsx:491-550`、`DatasetSchemaContractTab.tsx:133` | S3/T03 |
 | 10 | OM 采集配置只有结构采集和 dbt 结果导入，没有探查配置。采集容器是一次性运行。 | `services/dts-openmetadata/ingestion/postgres.yml`、`dbt.yml`、`docker-compose-app.yml` 的 `dts-openmetadata-ingestion` 段 | S3/T02 |
@@ -63,19 +65,22 @@ OM 做后台的采集和解析引擎，DTS 做唯一的用户界面和治理决�
 | 17 | OM 服务名默认值是 `hive`，服务类型默认 `Postgres`。访问令牌默认为空，由现场注入。 | `init.sh:925-926,944`、`application.yml:390-400`、`docker-compose-app.yml:273-275` | S1/T03 |
 | 18 | Elasticsearch 只被 OM 的两个容器依赖。 | `docker-compose-app.yml:850-856,1061,1175` | 记录成本，不在本期处理 |
 | 19 | OM 没有配置统一认证，使用自带账号，入口前置平台转发鉴权。 | `docker-compose-app.yml` 的 `dts-openmetadata` 段 | R1 |
+| 20 | 平台侧的禁止采集库清单没有配置项，同步时不会按库过滤；禁止清单只在 OM 采集脚本里生效。 | `OpenMetadataProperties.java` 的 `forbiddenDatabases`、`application.yml:390-403`、`run-postgres-ingestion.sh` | S3/T01 |
 
-## 5. 待确认事项
+## 5. 待确认事项与结论
 
-| 编号 | 事项 | 建议 | 确认任务 |
+2026-12-05 用户确认按建议执行，记为 `V225-F9/S1/T01` 的结论。D5、D6 的原则已确认，具体数值仍由对应任务实测后给出。
+
+| 编号 | 事项 | 结论 | 落地情况 |
 | --- | --- | --- | --- |
-| D1 | 定时同步默认是否开启、执行周期 | 存量现场升级后默认关闭，确认后开启；周期沿用结构采集的每天一次 | S1/T01 |
-| D2 | 审批开启的现场，自动产生的待审批批次由谁审批 | 沿用现有元数据审批角色；已有同来源待审批批次时不再新增 | S1/T01 |
-| D3 | 多副本下的防重复 | 跟随 R3-08 决策；未决策前按单实例交付并使用已有的数据库锁写法 | S1/T01 |
-| D4 | OM 中已删除的表在 DTS 如何处理 | 只标记“源端已不存在”并提示，不自动下线，治理属性保留 | S1/T01 |
-| D5 | 探查范围、采样比例、执行窗口 | 只探查数仓库，避开加工调度窗口；具体值按现场数据量实测 | S3/T01 |
-| D6 | OM 字段血缘是否接入 | 由对比评估结论决定，不预设 | S4/T01 |
-| D7 | 服务名 `hive` 是否改名 | 存量现场不改，改名会使已有资产标识全部失效；只在文档中说明 | S1/T03 |
-| D8 | 术语页禁用按钮是否移除 | 移除，术语由 DTS 自管 | S1/T04 |
+| D1 | 定时同步默认是否开启、执行周期 | 默认关闭，由部署配置 `DTS_PLATFORM_OPENMETADATA_AUTO_SYNC_ENABLED` 开启；周期与结构采集共用同一个 Cron，默认每天 03:00；同时受结构采集页“自动采集”总开关控制 | S2/T02 已实现 |
+| D2 | 审批开启的现场，自动产生的待审批批次由谁审批 | 沿用现有元数据审批角色；定时同步发现已有同来源待审批批次时不再新增 | S2/T02 已实现 |
+| D3 | 多副本下的防重复 | R3-08 未决策前使用数据库事务级锁，拿不到锁的实例跳过且不留运行记录 | S2/T02 已实现 |
+| D4 | OM 中已删除的表在 DTS 如何处理 | 只标记“源端已不存在”，不进审批、不下线、不删除，治理属性保留；表重新出现时自动恢复 | S2/T01 已实现 |
+| D5 | 探查范围、采样比例、执行窗口 | 只探查数仓库，避开加工调度窗口；具体值按现场数据量实测 | 待 S3/T01 |
+| D6 | OM 字段血缘是否接入 | 不预设，由对比评估结论决定；判定阈值在评估出数据后确认 | 待 S4/T01 |
+| D7 | 服务名 `hive` 是否改名 | 存量现场不改，只在文档中说明 | 待 S1/T03 |
+| D8 | 术语页禁用按钮是否移除 | 移除，术语由 DTS 自管 | S1/T04 已实现 |
 
 ## 6. 不做的事
 
