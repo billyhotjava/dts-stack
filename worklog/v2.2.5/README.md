@@ -19,7 +19,7 @@
 ## 目录索引
 
 - [Sprint 队列](sprint-queue.md)
-- [Sprint 113：协议补齐与核心能力收口（F1–F6）](sprint-113-202612-protocol-gap-delivery/README.md)
+- [Sprint 113：协议补齐与核心能力收口（F1–F7）](sprint-113-202612-protocol-gap-delivery/README.md)
 - [Sprint 113 剩余工作与四阶段验收条件（基线 `9bb2c8bf4`）](sprint-113-202612-protocol-gap-delivery/remaining-work.md)
 - [Sprint 113 三轮架构与 GAP 复核（`9bb2c8bf4`）](sprint-113-202612-protocol-gap-delivery/review/20261204-v3-architecture-gap-review-9bb2c8bf4.md)
 - [Sprint 113 二轮代码与协议复核历史存档（`4f6238c41` / 45 条 GAP）](sprint-113-202612-protocol-gap-delivery/review/20261202-v2-gap-review-4f6238c41.md)

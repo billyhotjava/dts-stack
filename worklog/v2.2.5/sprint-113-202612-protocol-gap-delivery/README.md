@@ -8,9 +8,9 @@
 
 全局硬约束继续适用：**大模块不耦合纯状态拉取通信（State-Pull）、功能先简单满足协议要求、做完一个 Feature/波次才集中测试**。既有极简决策（D-01～D-06）见 [F1](features/F1-协议差距快速补齐与交付/README.md)。
 
-## 合并范围与状态（Feature 状态截至 `ab2ab9163` + Batch R6-2，后续变化见三轮复核）
+## Feature 范围与状态
 
-| Feature | 迁移来源 | 范围与规模 | 当前状态（`ab2ab9163` + R6-2，2026-12-03） |
+| Feature | 来源 | 范围与规模 | 状态（F1–F6 为 `ab2ab9163` + R6-2 快照，后续见三轮复核） |
 |---|---|---|---|
 | [F1 协议差距快速补齐与交付](features/F1-协议差距快速补齐与交付/README.md) | 原 Sprint 113 / F1 ← v2.2.4 Sprint 109 / F1 | S0–S12，共 **13 个 Story、52 份 Task**（原 43 份 + 二轮新增 9 份专项 Task） | **STAGE1_DONE（待阶段 2–4 构建部署与现场验收）**：`01d6180f1`→`b226dfb35`（9 轮功能/治理包）、`5653d35e3`（16 份正式交付文档）与 `ab2ab9163`（Batch R6-1 对抗审计 P0/P1 加固：RLS/脱敏/受控写入/Keycloak 安全策略/采集连接器/质量告警清洗/图形编排）及 Batch R6-2 文档校准全部完成，45 条 GAP 本地可交付代码/UI/脚本/7 套离线 dbt 包（`checked=383 missing=0 mismatches=0`）与文档底稿均 100% 就绪 |
 | [F2 模型工作台界面优化与重构](features/F2-模型工作台界面优化与重构/README.md) | 原 Sprint 114 / F2 ← v2.2.4 Sprint 109 / F4，关联 F3 | S1–S4，9 个续作 Task | **STAGE1_DONE（待阶段 2–4 正式包与页面验收）**：`T031` 跨页批量发布按需补拉摘要（`5f8ee964d`）、跨库围栏指引（`d413da9a8`/`b226dfb35`）及图形化加工多源策略与编排加固（`ab2ab9163`）全部完成并通过单元/前端测试 |
@@ -18,8 +18,9 @@
 | [F4 数据集成可靠性与用友 ERP 引擎收口](features/F4-数据集成可靠性与用友ERP引擎收口/README.md) | 原 Sprint 114 / F4 ← v2.2.4 Sprint 109 / F2、Sprint 110 / F9 | 原 F2/S1、S10、S14，F9/H06、H07 与凭据工具 | **STAGE1_DONE（待真实源与用友 ERP 账套联调）**：`GAP-10/31` 实时微批有界回看 Upsert、无主键 PG `ctid` 排空与非 PG 显式报错（`96d1e7b9a`）、API/Kafka Upsert+SSL（`d413da9a8`）、连接器注册表（`b226dfb35`）及直采文件/API 快照/前端表单对抗加固（`ab2ab9163`）全部通过单测；待真实 ERP/外部库联调 |
 | [F5 全平台统一部门编码](features/F5-全平台统一部门编码/README.md) | 原 Sprint 115 / F5 ← v2.2.4 Sprint 110 / F10 | S1–S4 | **STAGE1_DONE（待阶段 2–4 升级演练与验收）**：预演零写入事务代理、严格校验模式与跨服务只读 `audit-summary`/`audit-all` 均已完成并通过 PG 17.6 实库测试 |
 | [F6 独立主数据模块](features/F6-独立主数据模块/README.md) | 原 Sprint 115 / F6 ← v2.2.4 Sprint 112 / F1 | S1–S5 | **STAGE1_DONE（待用户确认正式镜像配置与真实一体化联调）**：`b226dfb35` 已补齐 `builds/dts-mdm/Dockerfile{,.offline}`、`docker-compose.mdm.yml`（fail-closed）与正式发布配置草案；是否合入根 `imgversion.conf` 及生产切换须经用户书面确认并完成真实一体化联调（`GAP-07`） |
+| [F7 PostgreSQL 计算结果同步到达梦](features/F7-PostgreSQL结果同步达梦/README.md) | 产品新增需求（`V225-F7`） | S1–S3，10 个 Task | **DRAFT**。现有 Addax 作业配置检查通过。达梦实际写入、事务发布和正式交付待执行。 |
 
-合并共 6 个 Feature。F1 的 13 个 Story 保留全部历史 43 份 Task 编号不改，并针对二轮新暴露的功能/执行缺口增补 9 份独立 Task（合计 **52 份 Task**）。
+Sprint 共登记 7 个 Feature。F1 的 13 个 Story 共 52 个 Task。F7 新增 3 个 Story 和 10 个 Task，按独立产品需求跟踪。先核对达梦版本、驱动、测试账号和代表性结果表，测试设计可并行，正式验收排期与人员容量待定。 [F7 执行顺序与联合验收](features/F7-PostgreSQL结果同步达梦/README.md)
 
 ## 剩余工作、交付文档与历史复核归档
 
