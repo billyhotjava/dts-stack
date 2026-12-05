@@ -33,6 +33,7 @@ const COLOR_PALETTE_LABELS: Readonly<Record<(typeof COLOR_PALETTE)[number], stri
 const COLOR_PALETTE_SET = new Set<string>(COLOR_PALETTE);
 const BUILTIN_CATEGORY_DELETE_REASON = "预置分类由系统维护，不可删除；如需停止使用，请将其停用";
 const BUILTIN_TAG_DELETE_REASON = "预置标签由系统维护，不可删除；如需停止使用，请将其停用";
+const DISABLED_TAG_ASSOCIATE_REASON = "该标签已停用，不能新增关联资产，请先编辑启用后再操作";
 
 function displayColor(color?: string | null): string {
 	const normalized = String(color || "")
@@ -469,7 +470,16 @@ export function TagManagementTab({ canManage, onViewAssets, onAssociateAssets }:
 					key: "associate",
 					label: "关联资产",
 					hidden: !canManage || !onAssociateAssets,
-					onClick: () => onAssociateAssets?.(tag),
+					disabled: !tag.enabled,
+					ariaLabel: `关联资产 ${tag.name}`,
+					tooltip: !tag.enabled ? DISABLED_TAG_ASSOCIATE_REASON : undefined,
+					onClick: () => {
+						if (!tag.enabled) {
+							toast.error(DISABLED_TAG_ASSOCIATE_REASON);
+							return;
+						}
+						onAssociateAssets?.(tag);
+					},
 				},
 				{
 					key: "edit",

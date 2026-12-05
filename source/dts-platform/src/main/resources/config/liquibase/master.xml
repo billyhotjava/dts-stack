@@ -356,4 +356,6 @@
     <include file="config/liquibase/changelog/20261203_01_catalog_dataset_domain_fk.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261203_02_operational_writer_target.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261203_03_operational_writer_gate.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261205_01_ingestion_storage_approval.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261205_02_metadata_standard_lifecycle.xml" relativeToChangelogFile="false"/>
 </databaseChangeLog>

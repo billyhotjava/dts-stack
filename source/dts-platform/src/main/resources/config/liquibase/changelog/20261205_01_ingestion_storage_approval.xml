@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <changeSet id="20261205-01-ingestion-storage-approval" author="v2.2.5">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="ingestion_storage_approval_request"/>
+            </not>
+        </preConditions>
+        <createTable tableName="ingestion_storage_approval_request">
+            <column name="id" type="uuid">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="task_id" type="bigint">
+                <constraints nullable="false"/>
+            </column>
+            <column name="task_name" type="varchar(255)"/>
+            <column name="owner_dept" type="varchar(128)"/>
+            <column name="source_table" type="varchar(255)"/>
+            <column name="target_schema" type="varchar(128)"/>
+            <column name="target_table" type="varchar(255)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="target_table_key" type="varchar(384)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="write_mode" type="varchar(64)"/>
+            <column name="task_config_checksum" type="varchar(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="varchar(32)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="requester" type="varchar(128)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="reason" type="varchar(1024)"/>
+            <column name="approver" type="varchar(128)"/>
+            <column name="decided_at" type="timestamp"/>
+            <column name="decision_notes" type="varchar(1024)"/>
+            <column name="last_execution_id" type="varchar(128)"/>
+            <column name="last_executed_at" type="timestamp"/>
+            <column name="last_executed_by" type="varchar(128)"/>
+            <column name="created_by" type="varchar(50)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="created_date" type="timestamp">
+                <constraints nullable="false"/>
+            </column>
+            <column name="last_modified_by" type="varchar(50)"/>
+            <column name="last_modified_date" type="timestamp"/>
+        </createTable>
+        <createIndex indexName="idx_ingestion_storage_approval_task" tableName="ingestion_storage_approval_request">
+            <column name="task_id"/>
+            <column name="target_table_key"/>
+            <column name="created_date"/>
+        </createIndex>
+        <createIndex indexName="idx_ingestion_storage_approval_status" tableName="ingestion_storage_approval_request">
+            <column name="status"/>
+            <column name="created_date"/>
+        </createIndex>
+        <createIndex indexName="idx_ingestion_storage_approval_dept" tableName="ingestion_storage_approval_request">
+            <column name="owner_dept"/>
+            <column name="status"/>
+        </createIndex>
+    </changeSet>
+</databaseChangeLog>

@@ -176,4 +176,82 @@ describe("DataSearchPage", () => {
 		expect(container.textContent).not.toContain("资产名片");
 		expect(container.textContent).not.toContain("治理视图");
 	});
+
+	it("distinguishes query failures from empty results instead of silently showing 共 0 条", async () => {
+		mocks.listCatalogAssetsV2.mockRejectedValueOnce({
+			response: { status: 500, data: { message: "目录后端查询超时" } },
+		});
+
+		await renderPage();
+		await act(async () => Promise.resolve());
+
+		expect(container.querySelector('[data-testid="catalog-directory-load-error"]')?.textContent).toContain(
+			"目录后端查询超时",
+		);
+		expect(container.querySelector('[data-testid="catalog-directory-status-text"]')?.textContent).toContain("查询失败");
+		expect(container.textContent).not.toContain("共 0 条");
+
+		mocks.listCatalogAssetsV2.mockResolvedValueOnce({ content: [], page: 0, size: 10, total: 0 });
+		const retryBtn = [...container.querySelectorAll("button")].find((btn) =>
+			btn.textContent?.replace(/\s/g, "") === "重试",
+		);
+		expect(retryBtn).toBeTruthy();
+		await act(async () => {
+			retryBtn?.click();
+		});
+		await act(async () => Promise.resolve());
+
+		expect(container.querySelector('[data-testid="catalog-directory-load-error"]')).toBeNull();
+		expect(container.textContent).toContain("共 0 条");
+	});
+
+	it("surfaces the 422 deep-page window boundary with a return-to-page-1 action", async () => {
+		mocks.listCatalogAssetsV2
+			.mockResolvedValueOnce({
+				content: [{ id: "asset-1", displayName: "订单主表", assetType: "DATASET" }],
+				page: 0,
+				size: 10,
+				total: 25000,
+			})
+			.mockRejectedValueOnce({
+				response: {
+					status: 422,
+					data: { message: "跨资产家族深度翻页超出窗口上限（20000），请缩小筛选条件或选择具体的资产家族" },
+				},
+			})
+			.mockResolvedValueOnce({
+				content: [{ id: "asset-1", displayName: "订单主表", assetType: "DATASET" }],
+				page: 0,
+				size: 10,
+				total: 25000,
+			});
+
+		await renderPage();
+		await act(async () => Promise.resolve());
+
+		const onPageChange = mocks.ledgerView.mock.calls.at(-1)?.[0]?.onPageChange;
+		await act(async () => {
+			onPageChange(2005, 10);
+			await Promise.resolve();
+		});
+
+		const errorAlert = container.querySelector('[data-testid="catalog-directory-load-error"]');
+		expect(errorAlert?.textContent).toContain("20000");
+		expect(container.querySelector('[data-testid="catalog-directory-status-text"]')?.textContent).toContain(
+			"超出深分页上限",
+		);
+		// Preserves existing rows instead of wiping them into a false empty state
+		expect(container.textContent).toContain("订单主表");
+
+		const firstPageBtn = [...container.querySelectorAll("button")].find((btn) =>
+			btn.textContent?.replace(/\s/g, "") === "返回第1页",
+		);
+		expect(firstPageBtn).toBeTruthy();
+		await act(async () => {
+			firstPageBtn?.click();
+		});
+		await act(async () => Promise.resolve());
+		expect(mocks.listCatalogAssetsV2).toHaveBeenLastCalledWith(expect.objectContaining({ page: 0, size: 10 }));
+		expect(container.querySelector('[data-testid="catalog-directory-load-error"]')).toBeNull();
+	});
 });

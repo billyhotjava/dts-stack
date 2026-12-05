@@ -1,0 +1,130 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <changeSet id="20261205-02-metadata-standard-lifecycle-columns" author="v2.2.5">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="metadata_standard" columnName="status"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="metadata_standard">
+            <column name="status" type="varchar(32)" defaultValue="DRAFT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="published_at" type="timestamp"/>
+            <column name="published_by" type="varchar(64)"/>
+            <column name="deprecated_at" type="timestamp"/>
+            <column name="deprecated_by" type="varchar(64)"/>
+            <column name="archived_at" type="timestamp"/>
+            <column name="archived_by" type="varchar(64)"/>
+            <column name="status_reason" type="varchar(512)"/>
+        </addColumn>
+        <createIndex indexName="idx_metadata_standard_status" tableName="metadata_standard">
+            <column name="status"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="20261205-02-metadata-standard-version-table" author="v2.2.5">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="metadata_standard_version"/>
+            </not>
+        </preConditions>
+        <createTable tableName="metadata_standard_version">
+            <column name="id" type="uuid">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="standard_id" type="uuid">
+                <constraints nullable="false"/>
+            </column>
+            <column name="version" type="int">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="varchar(32)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="action_type" type="varchar(32)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="change_summary" type="varchar(512)"/>
+            <column name="field_name_cn" type="varchar(128)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="field_name_en" type="varchar(128)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="data_type" type="varchar(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="data_length" type="int"/>
+            <column name="data_precision" type="int"/>
+            <column name="data_scale" type="int"/>
+            <column name="nullable" type="boolean">
+                <constraints nullable="false"/>
+            </column>
+            <column name="domain" type="varchar(64)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="description" type="varchar(2048)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="source_system" type="varchar(64)"/>
+            <column name="code_set" type="varchar(128)"/>
+            <column name="default_value" type="varchar(256)"/>
+            <column name="is_pk" type="boolean"/>
+            <column name="security_level" type="varchar(32)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="snapshot_by" type="varchar(64)"/>
+            <column name="snapshot_at" type="timestamp">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <createIndex indexName="idx_metadata_standard_version_std" tableName="metadata_standard_version">
+            <column name="standard_id"/>
+            <column name="version"/>
+            <column name="snapshot_at"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="20261205-02-metadata-standard-version-backfill" author="v2.2.5" dbms="postgresql">
+        <sql splitStatements="false"><![CDATA[
+            insert into metadata_standard_version (
+                id, standard_id, version, status, action_type, change_summary,
+                field_name_cn, field_name_en, data_type, data_length, data_precision,
+                data_scale, nullable, domain, description, source_system, code_set,
+                default_value, is_pk, security_level, snapshot_by, snapshot_at
+            )
+            select
+                gen_random_uuid(),
+                s.id,
+                coalesce(s.version, 1),
+                coalesce(s.status, 'DRAFT'),
+                'BASELINE',
+                '历史版本基线快照',
+                s.field_name_cn,
+                s.field_name_en,
+                s.data_type,
+                s.data_length,
+                s.data_precision,
+                s.data_scale,
+                coalesce(s.nullable, true),
+                s.domain,
+                s.description,
+                s.source_system,
+                s.code_set,
+                s.default_value,
+                s.is_pk,
+                coalesce(s.security_level, 'INTERNAL'),
+                coalesce(s.last_modified_by, s.created_by, 'system'),
+                coalesce(s.last_modified_date, s.created_date, now())
+              from metadata_standard s
+             where not exists (
+                 select 1 from metadata_standard_version v where v.standard_id = s.id
+             );
+        ]]></sql>
+    </changeSet>
+</databaseChangeLog>

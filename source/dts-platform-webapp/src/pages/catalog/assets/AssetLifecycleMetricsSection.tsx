@@ -15,7 +15,7 @@ import { formatTime, MetricTile } from "./assetPageShared";
 
 type PendingLifecycleRequest = {
 	id: string;
-	datasetId: string;
+	datasetId?: string | null;
 	datasetName?: string | null;
 	ownerDept?: string | null;
 	requestType: string;
@@ -25,6 +25,10 @@ type PendingLifecycleRequest = {
 	notes?: string | null;
 	createdBy?: string | null;
 	createdAt?: string | null;
+	sourceKind?: "LEGACY_REQUEST" | "CONTROL_ACTION" | "INGESTION_STORAGE" | string | null;
+	taskId?: number | null;
+	targetTable?: string | null;
+	effectiveLevel?: string | null;
 };
 
 type BucketSummary = {
@@ -41,17 +45,32 @@ const DAYS_OPTIONS = [
 ];
 
 const REQUEST_TYPE_LABELS: Record<string, string> = {
+	CREATE: "创建审批",
+	STORE: "存储审批",
+	INGESTION_STORAGE: "入湖存储审批",
 	ARCHIVE: "归档申请",
+	TRASH: "回收站销毁",
 	DESTROY: "销毁申请",
+	PERMANENT_DESTROY: "永久销毁",
 	RESTORE: "恢复申请",
 	SHARE: "共享申请",
 	DEPRECATE: "废弃申请",
 	OFFLINE: "下线申请",
 };
 
+const SOURCE_KIND_LABELS: Record<string, { label: string; color: string }> = {
+	INGESTION_STORAGE: { label: "生产入湖", color: "purple" },
+	CONTROL_ACTION: { label: "治理工作台", color: "geekblue" },
+	LEGACY_REQUEST: { label: "生命周期单", color: "default" },
+};
+
 const LIFECYCLE_STATUS_LABELS: Record<string, string> = {
 	ACTIVE: "在用",
 	IN_USE: "在用",
+	CREATED: "已创建",
+	STORED: "已存储",
+	UNAPPROVED: "待入湖审批",
+	STORAGE_APPROVED: "已批准入湖",
 	ARCHIVED: "已归档",
 	ARCHIVE_PENDING: "待归档",
 	SHARED: "已共享",
@@ -173,14 +192,35 @@ export function AssetLifecycleMetricsSection() {
 		if (!decisionModal) return;
 		setDeciding(true);
 		try {
-			await apiClient.post({
-				url: `/catalog/lifecycle/requests/${decisionModal.request.id}/decide`,
-				data: {
-					approved: decisionModal.approved,
-					notes: decisionNotes.trim() || undefined,
-				},
-				_skipErrorToast: true,
-			} as any);
+			const sourceKind = String(decisionModal.request.sourceKind || "LEGACY_REQUEST").toUpperCase();
+			const notes = decisionNotes.trim() || undefined;
+			if (sourceKind === "INGESTION_STORAGE") {
+				await apiClient.post({
+					url: `/ingestion/storage-approvals/${decisionModal.request.id}/decide`,
+					data: {
+						approved: decisionModal.approved,
+						notes,
+					},
+					_skipErrorToast: true,
+				} as any);
+			} else if (sourceKind === "CONTROL_ACTION") {
+				await apiClient.post({
+					url: `/catalog/lifecycle/governance/actions/${decisionModal.request.id}/${
+						decisionModal.approved ? "approve" : "reject"
+					}`,
+					data: { notes },
+					_skipErrorToast: true,
+				} as any);
+			} else {
+				await apiClient.post({
+					url: `/catalog/lifecycle/requests/${decisionModal.request.id}/decide`,
+					data: {
+						approved: decisionModal.approved,
+						notes,
+					},
+					_skipErrorToast: true,
+				} as any);
+			}
 			toast.success(decisionModal.approved ? "已批准该生命周期申请" : "已驳回该生命周期申请");
 			setDecisionModal(null);
 			setDecisionNotes("");
@@ -209,19 +249,35 @@ export function AssetLifecycleMetricsSection() {
 
 	const requestColumns: ColumnsType<PendingLifecycleRequest> = [
 		{
-			title: "资产名称",
+			title: "资产 / 目标表",
 			dataIndex: "datasetName",
-			width: 180,
+			width: 210,
 			ellipsis: true,
-			render: (value?: string | null, row?: PendingLifecycleRequest) => value || row?.datasetId || "-",
+			render: (value?: string | null, row?: PendingLifecycleRequest) => (
+				<Space size={4} wrap>
+					<span>{value || row?.targetTable || row?.datasetId || "-"}</span>
+					{row?.sourceKind && SOURCE_KIND_LABELS[String(row.sourceKind).toUpperCase()] ? (
+						<Tag color={SOURCE_KIND_LABELS[String(row.sourceKind).toUpperCase()].color}>
+							{SOURCE_KIND_LABELS[String(row.sourceKind).toUpperCase()].label}
+						</Tag>
+					) : null}
+				</Space>
+			),
 		},
 		{
 			title: "申请类型",
 			dataIndex: "requestType",
-			width: 110,
-			render: (value?: string) => {
+			width: 130,
+			render: (value?: string, row?: PendingLifecycleRequest) => {
 				const key = String(value || "").toUpperCase();
-				return <Tag color="blue">{REQUEST_TYPE_LABELS[key] || value || "-"}</Tag>;
+				return (
+					<Space size={4} wrap>
+						<Tag color="blue">{REQUEST_TYPE_LABELS[key] || value || "-"}</Tag>
+						{String(row?.status || "").toUpperCase() === "SECOND_APPROVAL_PENDING" ? (
+							<Tag color="orange">待二次审批</Tag>
+						) : null}
+					</Space>
+				);
 			},
 		},
 		{

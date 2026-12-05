@@ -926,6 +926,16 @@ export const updateMetadataStandard = (id: string, data: any) =>
 export const deleteMetadataStandard = (id: string) => api.delete({ url: `/modeling/metadata-standards/${id}` });
 export const getMetadataStandardReferences = (id: string) =>
 	api.get({ url: `/modeling/metadata-standards/${id}/references` });
+export const listMetadataStandardVersions = (id: string) =>
+	api.get({ url: `/modeling/metadata-standards/${id}/versions` });
+export const publishMetadataStandard = (id: string, reason?: string) =>
+	api.post({ url: `/modeling/metadata-standards/${id}/publish`, data: { reason } });
+export const deprecateMetadataStandard = (id: string, reason?: string) =>
+	api.post({ url: `/modeling/metadata-standards/${id}/deprecate`, data: { reason } });
+export const archiveMetadataStandard = (id: string, reason?: string) =>
+	api.post({ url: `/modeling/metadata-standards/${id}/archive`, data: { reason } });
+export const restoreMetadataStandard = (id: string, reason?: string) =>
+	api.post({ url: `/modeling/metadata-standards/${id}/restore`, data: { reason } });
 export const downloadDataStandardPackageTemplate = () =>
 	api.get<Blob>({ url: "/modeling/metadata-standards/template", responseType: "blob" });
 export const importMetadataStandards = (formData: FormData) =>

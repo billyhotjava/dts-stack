@@ -359,37 +359,121 @@ public class CatalogGovernanceWorkbenchService {
         String normalizedDept = trim(ownerDept);
         return jdbcTemplate.query(
             """
-            select r.id,
-                   r.dataset_id,
-                   coalesce(d.name, cast(r.dataset_id as varchar)) as dataset_name,
-                   coalesce(r.owner_dept, d.owner_dept) as owner_dept,
-                   r.request_type,
-                   r.status,
-                   r.previous_lifecycle_status,
-                   r.requested_lifecycle_status,
-                   r.notes,
-                   r.created_by,
-                   r.created_date
-              from catalog_lifecycle_request r
-              left join catalog_dataset d on d.id = r.dataset_id
-             where upper(coalesce(r.status, '')) = 'PENDING'
-               and (? is null or coalesce(r.owner_dept, d.owner_dept) = ?)
-             order by r.created_date desc nulls last
+            select id,
+                   dataset_id,
+                   dataset_name,
+                   owner_dept,
+                   request_type,
+                   status,
+                   previous_lifecycle_status,
+                   requested_lifecycle_status,
+                   notes,
+                   created_by,
+                   created_date,
+                   source_kind,
+                   task_id,
+                   target_table,
+                   effective_level
+              from (
+                    select r.id,
+                           r.dataset_id,
+                           coalesce(d.name, cast(r.dataset_id as varchar)) as dataset_name,
+                           coalesce(r.owner_dept, d.owner_dept) as owner_dept,
+                           r.request_type,
+                           r.status,
+                           r.previous_lifecycle_status,
+                           r.requested_lifecycle_status,
+                           r.notes,
+                           r.created_by,
+                           r.created_date,
+                           'LEGACY_REQUEST' as source_kind,
+                           cast(null as bigint) as task_id,
+                           cast(null as varchar) as target_table,
+                           cast(null as varchar) as effective_level
+                      from catalog_lifecycle_request r
+                      left join catalog_dataset d on d.id = r.dataset_id
+                     where upper(coalesce(r.status, '')) = 'PENDING'
+                       and (? is null or coalesce(r.owner_dept, d.owner_dept) = ?)
+                    union all
+                    select a.id,
+                           a.dataset_id,
+                           coalesce(d.name, cast(a.dataset_id as varchar)) as dataset_name,
+                           coalesce(a.requester_dept, d.owner_dept) as owner_dept,
+                           a.action_type as request_type,
+                           a.status,
+                           coalesce(
+                               d.lifecycle_status,
+                               case when a.action_type = 'RESTORE' then 'TRASHED' else 'IN_USE' end
+                           ) as previous_lifecycle_status,
+                           case a.action_type
+                               when 'CREATE' then 'CREATED'
+                               when 'STORE' then 'STORED'
+                               when 'ARCHIVE' then 'ARCHIVED'
+                               when 'TRASH' then 'TRASHED'
+                               when 'RESTORE' then 'IN_USE'
+                               when 'PERMANENT_DESTROY' then 'DESTROYED'
+                               else a.stage
+                           end as requested_lifecycle_status,
+                           a.reason as notes,
+                           a.requester as created_by,
+                           a.created_date,
+                           'CONTROL_ACTION' as source_kind,
+                           cast(null as bigint) as task_id,
+                           cast(null as varchar) as target_table,
+                           a.effective_level
+                      from catalog_lifecycle_control_action a
+                      left join catalog_dataset d on d.id = a.dataset_id
+                     where upper(coalesce(a.status, '')) in ('PENDING', 'SECOND_APPROVAL_PENDING')
+                       and (? is null or coalesce(a.requester_dept, d.owner_dept) = ?)
+                    union all
+                    select s.id,
+                           cast(null as uuid) as dataset_id,
+                           coalesce(nullif(s.task_name, ''), '接入任务 #' || cast(s.task_id as varchar))
+                               || ' · ' || s.target_table_key as dataset_name,
+                           s.owner_dept,
+                           'INGESTION_STORAGE' as request_type,
+                           s.status,
+                           'UNAPPROVED' as previous_lifecycle_status,
+                           'STORAGE_APPROVED' as requested_lifecycle_status,
+                           s.reason as notes,
+                           s.requester as created_by,
+                           s.created_date,
+                           'INGESTION_STORAGE' as source_kind,
+                           s.task_id,
+                           s.target_table_key as target_table,
+                           cast(null as varchar) as effective_level
+                      from ingestion_storage_approval_request s
+                     where upper(coalesce(s.status, '')) = 'PENDING'
+                       and (? is null or s.owner_dept = ?)
+              ) pending_all
+             order by created_date desc nulls last
              limit ?
             """,
-            (rs, rowNum) -> new PendingLifecycleRequestView(
-                rs.getObject("id", UUID.class),
-                rs.getObject("dataset_id", UUID.class),
-                rs.getString("dataset_name"),
-                rs.getString("owner_dept"),
-                rs.getString("request_type"),
-                rs.getString("status"),
-                rs.getString("previous_lifecycle_status"),
-                rs.getString("requested_lifecycle_status"),
-                rs.getString("notes"),
-                rs.getString("created_by"),
-                instant(rs, "created_date")
-            ),
+            (rs, rowNum) -> {
+                Object rawTaskId = rs.getObject("task_id");
+                Long taskId = rawTaskId instanceof Number num ? num.longValue() : null;
+                return new PendingLifecycleRequestView(
+                    rs.getObject("id", UUID.class),
+                    rs.getObject("dataset_id", UUID.class),
+                    rs.getString("dataset_name"),
+                    rs.getString("owner_dept"),
+                    rs.getString("request_type"),
+                    rs.getString("status"),
+                    rs.getString("previous_lifecycle_status"),
+                    rs.getString("requested_lifecycle_status"),
+                    rs.getString("notes"),
+                    rs.getString("created_by"),
+                    instant(rs, "created_date"),
+                    rs.getString("source_kind"),
+                    taskId,
+                    rs.getString("target_table"),
+                    rs.getString("effective_level")
+                );
+            },
+            normalizedDept,
+            normalizedDept,
+            normalizedDept,
+            normalizedDept,
             normalizedDept,
             normalizedDept,
             safeLimit
@@ -601,6 +685,42 @@ public class CatalogGovernanceWorkbenchService {
         String requestedLifecycleStatus,
         String notes,
         String createdBy,
-        Instant createdAt
-    ) {}
+        Instant createdAt,
+        String sourceKind,
+        Long taskId,
+        String targetTable,
+        String effectiveLevel
+    ) {
+        public PendingLifecycleRequestView(
+            UUID id,
+            UUID datasetId,
+            String datasetName,
+            String ownerDept,
+            String requestType,
+            String status,
+            String previousLifecycleStatus,
+            String requestedLifecycleStatus,
+            String notes,
+            String createdBy,
+            Instant createdAt
+        ) {
+            this(
+                id,
+                datasetId,
+                datasetName,
+                ownerDept,
+                requestType,
+                status,
+                previousLifecycleStatus,
+                requestedLifecycleStatus,
+                notes,
+                createdBy,
+                createdAt,
+                "LEGACY_REQUEST",
+                null,
+                null,
+                null
+            );
+        }
+    }
 }

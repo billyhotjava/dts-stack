@@ -629,4 +629,37 @@ describe("TagManagementTab", () => {
 		expect(onAssociateAssets).toHaveBeenCalledWith(financeTag);
 		unmount();
 	});
+
+	it("disables 关联资产 with an explicit reason when a tag is disabled (T035)", async () => {
+		const disabledTag = {
+			...financeTag,
+			id: "tag-disabled",
+			name: "停用测试标签",
+			code: "disabled_tag",
+			enabled: false,
+		};
+		listCatalogTags.mockResolvedValueOnce({
+			content: [financeTag, disabledTag],
+			totalElements: 2,
+			number: 0,
+			size: 10,
+		});
+		const onAssociateAssets = vi.fn();
+		const { TagManagementTab } = await import("./TagManagementTab");
+		const { container, unmount } = await renderAndFlush(
+			<TagManagementTab canManage onAssociateAssets={onAssociateAssets} />,
+		);
+
+		const enabledBtn = container.querySelector("button[aria-label='关联资产 财务']") as HTMLButtonElement;
+		const disabledBtn = container.querySelector("button[aria-label='关联资产 停用测试标签']") as HTMLButtonElement;
+		expect(enabledBtn).not.toBeNull();
+		expect(enabledBtn.disabled).toBe(false);
+		expect(disabledBtn).not.toBeNull();
+		expect(disabledBtn.disabled).toBe(true);
+		expect(disabledBtn.closest("[data-tooltip]")?.getAttribute("data-tooltip")).toContain("已停用");
+
+		act(() => disabledBtn.click());
+		expect(onAssociateAssets).not.toHaveBeenCalled();
+		unmount();
+	});
 });

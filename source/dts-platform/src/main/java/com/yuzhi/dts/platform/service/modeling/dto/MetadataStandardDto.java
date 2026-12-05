@@ -1,6 +1,7 @@
 package com.yuzhi.dts.platform.service.modeling.dto;
 
 import com.yuzhi.dts.platform.domain.modeling.DataSecurityLevel;
+import com.yuzhi.dts.platform.domain.modeling.DataStandardStatus;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -22,6 +23,14 @@ public class MetadataStandardDto {
     private Boolean isPk;
     private DataSecurityLevel securityLevel;
     private Integer version;
+    private DataStandardStatus status;
+    private Instant publishedAt;
+    private String publishedBy;
+    private Instant deprecatedAt;
+    private String deprecatedBy;
+    private Instant archivedAt;
+    private String archivedBy;
+    private String statusReason;
     private Instant createdDate;
     private Instant lastModifiedDate;
 
@@ -167,5 +176,69 @@ public class MetadataStandardDto {
 
     public void setLastModifiedDate(Instant lastModifiedDate) {
         this.lastModifiedDate = lastModifiedDate;
+    }
+
+    public DataStandardStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(DataStandardStatus status) {
+        this.status = status;
+    }
+
+    public Instant getPublishedAt() {
+        return publishedAt;
+    }
+
+    public void setPublishedAt(Instant publishedAt) {
+        this.publishedAt = publishedAt;
+    }
+
+    public String getPublishedBy() {
+        return publishedBy;
+    }
+
+    public void setPublishedBy(String publishedBy) {
+        this.publishedBy = publishedBy;
+    }
+
+    public Instant getDeprecatedAt() {
+        return deprecatedAt;
+    }
+
+    public void setDeprecatedAt(Instant deprecatedAt) {
+        this.deprecatedAt = deprecatedAt;
+    }
+
+    public String getDeprecatedBy() {
+        return deprecatedBy;
+    }
+
+    public void setDeprecatedBy(String deprecatedBy) {
+        this.deprecatedBy = deprecatedBy;
+    }
+
+    public Instant getArchivedAt() {
+        return archivedAt;
+    }
+
+    public void setArchivedAt(Instant archivedAt) {
+        this.archivedAt = archivedAt;
+    }
+
+    public String getArchivedBy() {
+        return archivedBy;
+    }
+
+    public void setArchivedBy(String archivedBy) {
+        this.archivedBy = archivedBy;
+    }
+
+    public String getStatusReason() {
+        return statusReason;
+    }
+
+    public void setStatusReason(String statusReason) {
+        this.statusReason = statusReason;
     }
 }

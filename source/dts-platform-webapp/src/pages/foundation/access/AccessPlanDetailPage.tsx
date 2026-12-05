@@ -11,11 +11,13 @@ import {
 	type IngestionTaskRevisionDTO,
 	ingestionTaskAPI,
 } from "@/api/ingestion";
+import { type TaskStorageApprovalSummaryDTO } from "@/api/ingestionStorageApproval";
 import { PageHeader } from "@/components/page-header";
 import { CompactTable } from "@/components/table";
 import { useParams, useRouter } from "@/routes/hooks";
 import { formatShanghaiTimestamp as formatTimestamp } from "@/utils/format";
 import { AccessQualityPanel } from "./AccessGovernancePanels";
+import { AccessStorageApprovalPanel } from "./AccessStorageApprovalPanel";
 import styles from "./AccessPlanDetailPage.module.css";
 import { fileWriteModeLabel } from "./accessManagedFile";
 import { type AccessPlanOperation, runAccessPlanOperation } from "./accessPlanOperations";
@@ -166,6 +168,7 @@ export default function AccessPlanDetailPage() {
 	const [changesLoaded, setChangesLoaded] = useState(false);
 	const [changesPagination, setChangesPagination] = useState({ current: 1, pageSize: 10, total: 0 });
 	const [operation, setOperation] = useState<AccessPlanOperation | null>(null);
+	const [storageApprovalSummary, setStorageApprovalSummary] = useState<TaskStorageApprovalSummaryDTO | null>(null);
 	const detailRequestIdRef = useRef(0);
 	const latestRequestIdRef = useRef(0);
 	const changesRequestIdRef = useRef(0);
@@ -275,6 +278,7 @@ export default function AccessPlanDetailPage() {
 	useEffect(() => {
 		setOperation(null);
 		setTemplateAlignment(null);
+		setStorageApprovalSummary(null);
 		resetOwnedSingleFlight(operationLockRef);
 	}, [taskId]);
 
@@ -366,11 +370,23 @@ export default function AccessPlanDetailPage() {
 		revisions,
 		revisionsError,
 	);
+	const storageApprovalBlocked = Boolean(storageApprovalSummary?.strictMode && !storageApprovalSummary.allApproved);
+	const storageApprovalHint =
+		storageApprovalSummary?.blockingReason || "生产入湖存储审批未通过，请先完成逐表存储审批后再执行。";
+	const effectiveExecuteReason = !canExecuteActiveRevision
+		? executeReason
+		: storageApprovalBlocked
+			? storageApprovalHint
+			: executeReason;
 	const taskBelongsToRoute = !task || task.id === undefined || Number(task.id) === taskId;
 
 	const handleExecute = () => {
 		if (!task || !canExecuteActiveRevision) {
 			toast.error(executeReason);
+			return;
+		}
+		if (storageApprovalBlocked) {
+			toast.error(storageApprovalHint);
 			return;
 		}
 		const operationTaskId = taskId;
@@ -634,6 +650,13 @@ export default function AccessPlanDetailPage() {
 				/>
 			</section>
 
+			<AccessStorageApprovalPanel
+				taskId={taskId}
+				disabled={taskDeleted || operation !== null}
+				revisionKey={`${task.lastModifiedDate || ""}:${task.effectiveConfigChecksum || ""}:${latestExecution?.id || ""}`}
+				onSummaryChange={setStorageApprovalSummary}
+			/>
+
 			<RealtimeSyncControlPanel taskId={taskId} disabled={taskDeleted} />
 		</div>
 	);
@@ -695,11 +718,11 @@ export default function AccessPlanDetailPage() {
 								</Button>
 							</Tooltip>
 						) : null}
-						<Tooltip title={executeReason}>
+						<Tooltip title={effectiveExecuteReason}>
 							<Button
 								type="primary"
 								loading={operation === "execute"}
-								disabled={taskDeleted || !canExecuteActiveRevision || operation !== null}
+								disabled={taskDeleted || !canExecuteActiveRevision || storageApprovalBlocked || operation !== null}
 								onClick={() => void handleExecute()}
 								data-testid="platform-access-execute"
 							>

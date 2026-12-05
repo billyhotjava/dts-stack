@@ -8,7 +8,9 @@ import com.yuzhi.dts.platform.service.modeling.MetadataStandardService;
 import com.yuzhi.dts.platform.service.modeling.MetadataStandardUpsertRequest;
 import com.yuzhi.dts.platform.service.modeling.dto.MetadataStandardDto;
 import com.yuzhi.dts.platform.service.modeling.dto.MetadataStandardImportResultDto;
+import com.yuzhi.dts.platform.service.modeling.dto.MetadataStandardVersionDto;
 import jakarta.validation.Valid;
+import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.data.domain.Page;
@@ -25,8 +27,8 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.bind.annotation.RequestPart;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.multipart.MultipartFile;
 
 @RestController
@@ -54,7 +56,8 @@ public class MetadataStandardResource {
         @RequestParam(required = false) String keyword,
         @RequestParam(required = false) String domain,
         @RequestParam(required = false) String dataType,
-        @RequestParam(required = false) String sourceSystem
+        @RequestParam(required = false) String sourceSystem,
+        @RequestParam(required = false) String status
     ) {
         Pageable pageable = PageRequest.of(page, size, Sort.by("createdDate").descending());
         MetadataStandardFilter filter = new MetadataStandardFilter();
@@ -62,6 +65,7 @@ public class MetadataStandardResource {
         filter.setDomain(domain);
         filter.setDataType(dataType);
         filter.setSourceSystem(sourceSystem);
+        filter.setStatus(status);
 
         Page<MetadataStandardDto> result = service.list(filter, pageable);
         Map<String, Object> payload = Map.of(
@@ -98,6 +102,18 @@ public class MetadataStandardResource {
         return ApiResponses.ok(payload);
     }
 
+    @GetMapping("/{id}/versions")
+    public ApiResponse<List<MetadataStandardVersionDto>> versions(@PathVariable UUID id) {
+        List<MetadataStandardVersionDto> list = service.versions(id);
+        audit.auditAction(
+            "MODELING_METADATA_STANDARD_VERSION_LIST",
+            AuditStage.SUCCESS,
+            id.toString(),
+            Map.of("summary", "查看元数据标准历史版本", "versionCount", list.size())
+        );
+        return ApiResponses.ok(list);
+    }
+
     @PostMapping
     @PreAuthorize(MODELING_MAINTAINER_EXPRESSION)
     public ApiResponse<MetadataStandardDto> create(@Valid @RequestBody MetadataStandardUpsertRequest request) {
@@ -114,6 +130,70 @@ public class MetadataStandardResource {
     ) {
         MetadataStandardDto dto = service.update(id, request);
         audit.auditAction("MODELING_METADATA_STANDARD_EDIT", AuditStage.SUCCESS, id.toString(), Map.of("summary", "更新元数据标准"));
+        return ApiResponses.ok(dto);
+    }
+
+    @PostMapping("/{id}/publish")
+    @PreAuthorize(MODELING_MAINTAINER_EXPRESSION)
+    public ApiResponse<MetadataStandardDto> publish(
+        @PathVariable UUID id,
+        @RequestBody(required = false) LifecycleReasonRequest request
+    ) {
+        MetadataStandardDto dto = service.publish(id, request == null ? null : request.reason());
+        audit.auditAction(
+            "MODELING_METADATA_STANDARD_PUBLISH",
+            AuditStage.SUCCESS,
+            id.toString(),
+            Map.of("summary", "发布元数据标准", "version", dto.getVersion(), "status", dto.getStatus().name())
+        );
+        return ApiResponses.ok(dto);
+    }
+
+    @PostMapping("/{id}/deprecate")
+    @PreAuthorize(MODELING_MAINTAINER_EXPRESSION)
+    public ApiResponse<MetadataStandardDto> deprecate(
+        @PathVariable UUID id,
+        @RequestBody(required = false) LifecycleReasonRequest request
+    ) {
+        MetadataStandardDto dto = service.deprecate(id, request == null ? null : request.reason());
+        audit.auditAction(
+            "MODELING_METADATA_STANDARD_DEPRECATE",
+            AuditStage.SUCCESS,
+            id.toString(),
+            Map.of("summary", "停用元数据标准", "version", dto.getVersion(), "status", dto.getStatus().name())
+        );
+        return ApiResponses.ok(dto);
+    }
+
+    @PostMapping("/{id}/archive")
+    @PreAuthorize(MODELING_MAINTAINER_EXPRESSION)
+    public ApiResponse<MetadataStandardDto> archive(
+        @PathVariable UUID id,
+        @RequestBody(required = false) LifecycleReasonRequest request
+    ) {
+        MetadataStandardDto dto = service.archive(id, request == null ? null : request.reason());
+        audit.auditAction(
+            "MODELING_METADATA_STANDARD_ARCHIVE",
+            AuditStage.SUCCESS,
+            id.toString(),
+            Map.of("summary", "归档元数据标准", "version", dto.getVersion(), "status", dto.getStatus().name())
+        );
+        return ApiResponses.ok(dto);
+    }
+
+    @PostMapping("/{id}/restore")
+    @PreAuthorize(MODELING_MAINTAINER_EXPRESSION)
+    public ApiResponse<MetadataStandardDto> restore(
+        @PathVariable UUID id,
+        @RequestBody(required = false) LifecycleReasonRequest request
+    ) {
+        MetadataStandardDto dto = service.restore(id, request == null ? null : request.reason());
+        audit.auditAction(
+            "MODELING_METADATA_STANDARD_RESTORE",
+            AuditStage.SUCCESS,
+            id.toString(),
+            Map.of("summary", "恢复元数据标准", "version", dto.getVersion(), "status", dto.getStatus().name())
+        );
         return ApiResponses.ok(dto);
     }
 
@@ -146,4 +226,6 @@ public class MetadataStandardResource {
         audit.auditAction("MODELING_METADATA_STANDARD_IMPORT", AuditStage.SUCCESS, "import", auditPayload);
         return ApiResponses.ok(result);
     }
+
+    public record LifecycleReasonRequest(String reason) {}
 }

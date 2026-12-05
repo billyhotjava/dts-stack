@@ -43,6 +43,73 @@ class CatalogGovernanceWorkbenchServiceTest {
         assertThat(jdbc.limit()).isEqualTo(200);
     }
 
+    @Test
+    void aggregatesPendingApprovalsAcrossLegacyRequestsControlActionsAndIngestionStorage() {
+        UUID reqId = UUID.fromString("40000000-0000-0000-0000-000000000002");
+        PendingRecordingJdbcTemplate jdbc = new PendingRecordingJdbcTemplate(reqId);
+        CatalogGovernanceWorkbenchService service = new CatalogGovernanceWorkbenchService(
+            jdbc,
+            mock(CatalogClassificationService.class),
+            mock(CatalogLifecycleProjectionService.class),
+            mock(CatalogLifecycleControlService.class),
+            mock(CatalogClassificationPropagationService.class)
+        );
+
+        List<CatalogGovernanceWorkbenchService.PendingLifecycleRequestView> rows = service.pendingLifecycleRequests("D01", 50);
+
+        assertThat(jdbc.sql())
+            .contains("from catalog_lifecycle_request")
+            .contains("from catalog_lifecycle_control_action")
+            .contains("from ingestion_storage_approval_request");
+        assertThat(rows).singleElement().satisfies(item -> {
+            assertThat(item.id()).isEqualTo(reqId);
+            assertThat(item.sourceKind()).isEqualTo("INGESTION_STORAGE");
+            assertThat(item.requestType()).isEqualTo("INGESTION_STORAGE");
+            assertThat(item.taskId()).isEqualTo(77L);
+            assertThat(item.targetTable()).isEqualTo("ods.ods_orders");
+        });
+    }
+
+    private static final class PendingRecordingJdbcTemplate extends JdbcTemplate {
+
+        private final UUID id;
+        private String sql;
+
+        private PendingRecordingJdbcTemplate(UUID id) {
+            this.id = id;
+        }
+
+        @Override
+        public <T> List<T> query(String sql, RowMapper<T> rowMapper, Object... args) {
+            this.sql = sql;
+            ResultSet row = mock(ResultSet.class);
+            try {
+                when(row.getObject("id", UUID.class)).thenReturn(id);
+                when(row.getObject("dataset_id", UUID.class)).thenReturn(null);
+                when(row.getString("dataset_name")).thenReturn("订单接入 · ods.ods_orders");
+                when(row.getString("owner_dept")).thenReturn("D01");
+                when(row.getString("request_type")).thenReturn("INGESTION_STORAGE");
+                when(row.getString("status")).thenReturn("PENDING");
+                when(row.getString("previous_lifecycle_status")).thenReturn("UNAPPROVED");
+                when(row.getString("requested_lifecycle_status")).thenReturn("STORAGE_APPROVED");
+                when(row.getString("notes")).thenReturn("生产首期入湖");
+                when(row.getString("created_by")).thenReturn("alice");
+                when(row.getTimestamp("created_date")).thenReturn(Timestamp.from(Instant.parse("2026-12-05T00:00:00Z")));
+                when(row.getString("source_kind")).thenReturn("INGESTION_STORAGE");
+                when(row.getObject("task_id")).thenReturn(77L);
+                when(row.getString("target_table")).thenReturn("ods.ods_orders");
+                when(row.getString("effective_level")).thenReturn(null);
+                return List.of(rowMapper.mapRow(row, 0));
+            } catch (SQLException failure) {
+                throw new IllegalStateException(failure);
+            }
+        }
+
+        private String sql() {
+            return sql;
+        }
+    }
+
     private static final class RecordingJdbcTemplate extends JdbcTemplate {
 
         private String sql;

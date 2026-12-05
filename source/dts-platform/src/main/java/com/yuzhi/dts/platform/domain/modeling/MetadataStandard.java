@@ -10,6 +10,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import java.io.Serializable;
+import java.time.Instant;
 import java.util.UUID;
 
 @Entity
@@ -69,6 +70,31 @@ public class MetadataStandard extends AbstractAuditingEntity<UUID> implements Se
 
     @Column(name = "version", nullable = false)
     private Integer version = 1;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", length = 32, nullable = false)
+    private DataStandardStatus status = DataStandardStatus.DRAFT;
+
+    @Column(name = "published_at")
+    private Instant publishedAt;
+
+    @Column(name = "published_by", length = 64)
+    private String publishedBy;
+
+    @Column(name = "deprecated_at")
+    private Instant deprecatedAt;
+
+    @Column(name = "deprecated_by", length = 64)
+    private String deprecatedBy;
+
+    @Column(name = "archived_at")
+    private Instant archivedAt;
+
+    @Column(name = "archived_by", length = 64)
+    private String archivedBy;
+
+    @Column(name = "status_reason", length = 512)
+    private String statusReason;
 
     @Override
     public UUID getId() {
@@ -197,5 +223,69 @@ public class MetadataStandard extends AbstractAuditingEntity<UUID> implements Se
 
     public void setVersion(Integer version) {
         this.version = version;
+    }
+
+    public DataStandardStatus getStatus() {
+        return status;
+    }
+
+    public void setStatus(DataStandardStatus status) {
+        this.status = status;
+    }
+
+    public Instant getPublishedAt() {
+        return publishedAt;
+    }
+
+    public void setPublishedAt(Instant publishedAt) {
+        this.publishedAt = publishedAt;
+    }
+
+    public String getPublishedBy() {
+        return publishedBy;
+    }
+
+    public void setPublishedBy(String publishedBy) {
+        this.publishedBy = publishedBy;
+    }
+
+    public Instant getDeprecatedAt() {
+        return deprecatedAt;
+    }
+
+    public void setDeprecatedAt(Instant deprecatedAt) {
+        this.deprecatedAt = deprecatedAt;
+    }
+
+    public String getDeprecatedBy() {
+        return deprecatedBy;
+    }
+
+    public void setDeprecatedBy(String deprecatedBy) {
+        this.deprecatedBy = deprecatedBy;
+    }
+
+    public Instant getArchivedAt() {
+        return archivedAt;
+    }
+
+    public void setArchivedAt(Instant archivedAt) {
+        this.archivedAt = archivedAt;
+    }
+
+    public String getArchivedBy() {
+        return archivedBy;
+    }
+
+    public void setArchivedBy(String archivedBy) {
+        this.archivedBy = archivedBy;
+    }
+
+    public String getStatusReason() {
+        return statusReason;
+    }
+
+    public void setStatusReason(String statusReason) {
+        this.statusReason = statusReason;
     }
 }

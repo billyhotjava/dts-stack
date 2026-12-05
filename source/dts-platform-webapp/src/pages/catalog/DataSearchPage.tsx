@@ -1,4 +1,4 @@
-import { Button, Card, Input, Select, Tabs } from "antd";
+import { Alert, Button, Card, Input, Select, Space, Tabs } from "antd";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import type { CatalogTagDto } from "@/api/catalogTagsApi";
@@ -199,6 +199,36 @@ export default function DataSearchPage() {
 	);
 }
 
+type DirectoryLoadError = {
+	isWindowLimit: boolean;
+	message: string;
+};
+
+function extractDirectoryError(error: unknown): DirectoryLoadError {
+	const errObj = error as {
+		response?: { status?: number; data?: { message?: string; detail?: string } };
+		message?: string;
+	};
+	const status = errObj?.response?.status;
+	const rawMessage =
+		(typeof errObj?.response?.data?.message === "string" && errObj.response.data.message.trim()) ||
+		(typeof errObj?.response?.data?.detail === "string" && errObj.response.data.detail.trim()) ||
+		(typeof errObj?.message === "string" && errObj.message.trim()) ||
+		"";
+	const isWindowLimit =
+		status === 422 || rawMessage.includes("深度翻页") || rawMessage.includes("窗口上限") || rawMessage.includes("20000");
+	if (isWindowLimit) {
+		return {
+			isWindowLimit: true,
+			message: rawMessage || "跨资产家族深度翻页超出 20,000 条窗口上限，请缩小筛选条件或选择具体资产家族后查询。",
+		};
+	}
+	return {
+		isWindowLimit: false,
+		message: rawMessage || "数据资产目录查询失败，请检查网络或服务状态后重试。",
+	};
+}
+
 function DataAssetDirectoryPage() {
 	const [searchParams, setSearchParams] = useSearchParams();
 	const searchParamsKey = searchParams.toString();
@@ -214,10 +244,12 @@ function DataAssetDirectoryPage() {
 	const [qualityStatus, setQualityStatus] = useState<string | undefined>(undefined);
 	const [selectedTagIds, setSelectedTagIds] = useState<string[]>([]);
 	const [loading, setLoading] = useState(false);
+	const [loadError, setLoadError] = useState<DirectoryLoadError | null>(null);
 	const [assetRows, setAssetRows] = useState<AssetDirectoryRow[]>([]);
 	const [domains, setDomains] = useState<{ id: string; name: string }[]>([]);
 	const [pageState, setPageState] = useState({ page: 1, size: LEDGER_PAGE_SIZE, total: 0 });
 	const requestSequence = useRef(0);
+	const lastQueryRef = useRef<{ filters: AssetDirectoryFilters; page: number; size: number } | null>(null);
 
 	useEffect(() => {
 		void (async () => {
@@ -247,7 +279,9 @@ function DataAssetDirectoryPage() {
 
 	const loadAssets = useCallback(async (filters: AssetDirectoryFilters, page: number, size: number) => {
 		const sequence = ++requestSequence.current;
+		lastQueryRef.current = { filters, page, size };
 		setLoading(true);
+		setLoadError(null);
 		try {
 			const response = await listCatalogAssetsV2(
 				buildAssetV2Query(
@@ -278,10 +312,14 @@ function DataAssetDirectoryPage() {
 				size: Number(response?.size ?? size),
 				total: Number(response?.total ?? rows.length),
 			});
-		} catch {
+		} catch (error: unknown) {
 			if (sequence !== requestSequence.current) return;
-			setAssetRows([]);
-			setPageState((current) => ({ ...current, page, size, total: 0 }));
+			const parsed = extractDirectoryError(error);
+			setLoadError(parsed);
+			if (!parsed.isWindowLimit) {
+				setAssetRows([]);
+				setPageState((current) => ({ ...current, page, size, total: 0 }));
+			}
 		} finally {
 			if (sequence === requestSequence.current) setLoading(false);
 		}
@@ -480,9 +518,55 @@ function DataAssetDirectoryPage() {
 				size="small"
 				className="min-w-0"
 				title="数据资产"
-				extra={<span className="text-xs font-normal text-slate-500">共 {pageState.total} 条</span>}
+				extra={
+					loadError ? (
+						<span className="text-xs font-normal text-red-600" data-testid="catalog-directory-status-text">
+							{loadError.isWindowLimit ? "超出深分页上限" : "查询失败"}
+						</span>
+					) : (
+						<span className="text-xs font-normal text-slate-500">共 {pageState.total} 条</span>
+					)
+				}
 				styles={{ body: { padding: 12 } }}
 			>
+				{loadError ? (
+					<Alert
+						type={loadError.isWindowLimit ? "warning" : "error"}
+						showIcon
+						className="mb-3"
+						data-testid="catalog-directory-load-error"
+						message={loadError.isWindowLimit ? "跨资产深分页超出查询窗口上限" : "数据资产目录查询失败"}
+						description={loadError.message}
+						action={
+							<Space size={6}>
+								{loadError.isWindowLimit ? (
+									<Button
+										size="small"
+										onClick={() => {
+											const last = lastQueryRef.current;
+											void loadAssets(last ? last.filters : urlFilters, 1, last ? last.size : pageState.size);
+										}}
+									>
+										返回第 1 页
+									</Button>
+								) : null}
+								<Button
+									size="small"
+									onClick={() => {
+										const last = lastQueryRef.current;
+										void loadAssets(
+											last ? last.filters : urlFilters,
+											last ? last.page : pageState.page,
+											last ? last.size : pageState.size,
+										);
+									}}
+								>
+									重试
+								</Button>
+							</Space>
+						}
+					/>
+				) : null}
 				<AssetLedgerView
 					records={assetRows}
 					domainMap={domainMap}

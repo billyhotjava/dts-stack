@@ -6,6 +6,7 @@ public class MetadataStandardFilter {
     private String domain;
     private String dataType;
     private String sourceSystem;
+    private String status;
 
     public String getKeyword() {
         return keyword;
@@ -37,5 +38,13 @@ public class MetadataStandardFilter {
 
     public void setSourceSystem(String sourceSystem) {
         this.sourceSystem = sourceSystem;
+    }
+
+    public String getStatus() {
+        return status;
+    }
+
+    public void setStatus(String status) {
+        this.status = status;
     }
 }

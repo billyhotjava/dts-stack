@@ -22,11 +22,16 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import {
+	archiveMetadataStandard,
 	createMetadataStandard,
 	deleteMetadataStandard,
+	deprecateMetadataStandard,
 	getMetadataStandardReferences,
+	listMetadataStandardVersions,
 	listMetadataStandards,
 	listReferenceCodes,
+	publishMetadataStandard,
+	restoreMetadataStandard,
 	updateMetadataStandard,
 } from "@/api/platformApi";
 import { EmptyState } from "@/components/empty-state";
@@ -34,6 +39,7 @@ import { PageHeader } from "@/components/page-header";
 import { actionColumn, CompactTable } from "@/components/table";
 import { useGovernanceManageAccess } from "@/hooks/useModuleManageAccess";
 import { classificationLabel } from "@/utils/customerDisplayLabels";
+import { formatShanghaiTimestamp } from "@/utils/format";
 import { normalizeText } from "@/utils/textUtils";
 import { MetadataStandardImportModal } from "./MetadataStandardImportModal";
 import { StandardDocumentsPanel } from "./StandardDocumentsPanel";
@@ -43,6 +49,8 @@ import { resolveStandardOwnerReturnTo } from "./standardOwnerNavigation";
 const { Text } = Typography;
 
 const normalizeUpper = (value?: string) => normalizeText(value).toUpperCase();
+
+type MetadataStandardStatus = "DRAFT" | "ACTIVE" | "DEPRECATED" | "ARCHIVED" | string;
 
 type MetadataStandard = {
 	id?: string;
@@ -60,6 +68,79 @@ type MetadataStandard = {
 	defaultValue?: string;
 	isPk?: boolean;
 	securityLevel?: string;
+	version?: number;
+	status?: MetadataStandardStatus;
+	publishedAt?: string | null;
+	publishedBy?: string | null;
+	deprecatedAt?: string | null;
+	deprecatedBy?: string | null;
+	archivedAt?: string | null;
+	archivedBy?: string | null;
+	statusReason?: string | null;
+	createdDate?: string | null;
+	lastModifiedDate?: string | null;
+};
+
+type MetadataStandardVersion = {
+	id?: string;
+	standardId?: string;
+	version?: number;
+	status?: MetadataStandardStatus;
+	actionType?: string;
+	changeSummary?: string | null;
+	fieldNameCn?: string;
+	fieldNameEn?: string;
+	dataType?: string;
+	dataLength?: number | null;
+	domain?: string;
+	description?: string;
+	securityLevel?: string;
+	snapshotBy?: string | null;
+	snapshotAt?: string | null;
+};
+
+type LifecycleActionKind = "publish" | "deprecate" | "archive" | "restore";
+
+const STATUS_META: Record<string, { label: string; color: string }> = {
+	DRAFT: { label: "草稿", color: "default" },
+	ACTIVE: { label: "已发布", color: "success" },
+	DEPRECATED: { label: "已停用", color: "warning" },
+	ARCHIVED: { label: "已归档", color: "default" },
+};
+
+const VERSION_ACTION_LABELS: Record<string, string> = {
+	CREATE: "新建",
+	UPDATE: "修订",
+	PUBLISH: "发布",
+	DEPRECATE: "停用",
+	ARCHIVE: "归档",
+	RESTORE: "恢复",
+	BASELINE: "基线快照",
+};
+
+const STATUS_FILTER_OPTIONS = [
+	{ label: "草稿", value: "DRAFT" },
+	{ label: "已发布", value: "ACTIVE" },
+	{ label: "已停用", value: "DEPRECATED" },
+	{ label: "已归档", value: "ARCHIVED" },
+];
+
+const LIFECYCLE_ACTION_META: Record<LifecycleActionKind, { title: string; okText: string; danger?: boolean; successMsg: string }> = {
+	publish: { title: "发布字段标准", okText: "确认发布", successMsg: "字段标准已发布生效" },
+	deprecate: { title: "停用字段标准", okText: "确认停用", danger: true, successMsg: "字段标准已停用" },
+	archive: { title: "归档字段标准", okText: "确认归档", danger: true, successMsg: "字段标准已归档" },
+	restore: { title: "恢复字段标准", okText: "恢复为草稿", successMsg: "字段标准已恢复为草稿" },
+};
+
+const normalizeStandardStatus = (status?: string | null): string =>
+	String(status || "DRAFT")
+		.trim()
+		.toUpperCase();
+
+const renderStatusTag = (status?: string | null) => {
+	const code = normalizeStandardStatus(status);
+	const meta = STATUS_META[code] || { label: code || "草稿", color: "default" };
+	return <Tag color={meta.color}>{meta.label}</Tag>;
 };
 
 type PagedPayload<T> = { content?: T[]; total?: number; page?: number; size?: number };
@@ -92,6 +173,7 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 	const [searchParams, setSearchParams] = useSearchParams();
 	const searchParamsValue = searchParams.toString();
 	const keyword = searchParams.get("keyword") || "";
+	const statusFilter = searchParams.get("status") || "";
 	const standardPackageApplied = searchParams.get("applied") === "1";
 	const returnTarget = useMemo(() => resolveStandardOwnerReturnTo(searchParams), [searchParams]);
 	const ownerModelSpecId = searchParams.get("modelSpecId")?.trim();
@@ -107,20 +189,34 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 	const [detailElement, setDetailElement] = useState<MetadataStandard | null>(null);
 	const [referenceLoading, setReferenceLoading] = useState(false);
 	const [references, setReferences] = useState<AssetReferencePayload | null>(null);
+	const [versionsLoading, setVersionsLoading] = useState(false);
+	const [versions, setVersions] = useState<MetadataStandardVersion[]>([]);
+	const [lifecycleModal, setLifecycleModal] = useState<{
+		row: MetadataStandard;
+		action: LifecycleActionKind;
+	} | null>(null);
+	const [lifecycleReason, setLifecycleReason] = useState("");
+	const [lifecycleSubmitting, setLifecycleSubmitting] = useState(false);
 	const [codeOptions, setCodeOptions] = useState<ReferenceCodeDirectory[]>([]);
 	const [loadError, setLoadError] = useState("");
 	const [form] = Form.useForm();
 	const canManage = useGovernanceManageAccess();
 
-	const syncQuery = (patch?: { keyword?: string; page?: number; size?: number }) => {
+	const syncQuery = (patch?: { keyword?: string; status?: string; page?: number; size?: number }) => {
 		const params = new URLSearchParams(searchParamsValue);
 		const nextKeyword = patch?.keyword ?? keyword;
+		const nextStatus = patch?.status ?? statusFilter;
 		const nextPage = patch?.page ?? pageNum;
 		const nextSize = patch?.size ?? pageSize;
 		if (nextKeyword?.trim()) {
 			params.set("keyword", nextKeyword.trim());
 		} else {
 			params.delete("keyword");
+		}
+		if (nextStatus?.trim()) {
+			params.set("status", nextStatus.trim().toUpperCase());
+		} else {
+			params.delete("status");
 		}
 		if (nextPage > 0) {
 			params.set("page", String(nextPage));
@@ -143,6 +239,7 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 				page: pageNum,
 				size: pageSize,
 				keyword: normalizeText(keyword) || undefined,
+				status: normalizeText(statusFilter) || undefined,
 			})) as PagedPayload<MetadataStandard>;
 			setData(resp || null);
 		} catch (err: any) {
@@ -152,7 +249,7 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 		} finally {
 			setLoading(false);
 		}
-	}, [keyword, pageNum, pageSize]);
+	}, [keyword, pageNum, pageSize, statusFilter]);
 
 	useEffect(() => {
 		void loadElements();
@@ -186,6 +283,76 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 			setReferenceLoading(false);
 		}
 	}, []);
+
+	const loadVersions = useCallback(async (id?: string) => {
+		if (!id) {
+			setVersions([]);
+			return;
+		}
+		setVersionsLoading(true);
+		try {
+			const resp = await listMetadataStandardVersions(id);
+			setVersions(Array.isArray(resp) ? (resp as MetadataStandardVersion[]) : []);
+		} catch (err: any) {
+			setVersions([]);
+			toast.error(err?.message || "加载历史版本失败");
+		} finally {
+			setVersionsLoading(false);
+		}
+	}, []);
+
+	const openDetail = useCallback(
+		(row: MetadataStandard) => {
+			setDetailElement(row);
+			setDetailOpen(true);
+			void loadReferences(row.id);
+			void loadVersions(row.id);
+		},
+		[loadReferences, loadVersions],
+	);
+
+	const openLifecycleAction = (row: MetadataStandard, action: LifecycleActionKind) => {
+		if (!canManage) {
+			toast.error("当前账号无治理维护权限");
+			return;
+		}
+		if (!row.id) return;
+		setLifecycleModal({ row, action });
+		setLifecycleReason("");
+	};
+
+	const submitLifecycleAction = async () => {
+		if (!lifecycleModal?.row.id) return;
+		const { row, action } = lifecycleModal;
+		const id = row.id as string;
+		const reason = lifecycleReason.trim() || undefined;
+		setLifecycleSubmitting(true);
+		try {
+			let updated: MetadataStandard | null = null;
+			if (action === "publish") {
+				updated = (await publishMetadataStandard(id, reason)) as MetadataStandard;
+			} else if (action === "deprecate") {
+				updated = (await deprecateMetadataStandard(id, reason)) as MetadataStandard;
+			} else if (action === "archive") {
+				updated = (await archiveMetadataStandard(id, reason)) as MetadataStandard;
+			} else {
+				updated = (await restoreMetadataStandard(id, reason)) as MetadataStandard;
+			}
+			toast.success(LIFECYCLE_ACTION_META[action].successMsg);
+			setLifecycleModal(null);
+			setLifecycleReason("");
+			if (detailOpen && detailElement?.id === id) {
+				setDetailElement(updated || detailElement);
+				void loadVersions(id);
+			}
+			await loadElements();
+		} catch (err: any) {
+			const msg = err?.response?.data?.message || err?.message || "状态流转失败";
+			toast.error(String(msg));
+		} finally {
+			setLifecycleSubmitting(false);
+		}
+	};
 
 	const openModal = (row?: MetadataStandard) => {
 		setEditing(row || null);
@@ -241,8 +408,12 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 				securityLevel: normalizeUpper(form.getFieldValue("securityLevel")) || undefined,
 			};
 			if (editing?.id) {
-				await updateMetadataStandard(editing.id, payload);
+				const updated = (await updateMetadataStandard(editing.id, payload)) as MetadataStandard;
 				toast.success("数据元已更新");
+				if (detailOpen && detailElement?.id === editing.id) {
+					setDetailElement(updated || detailElement);
+					void loadVersions(editing.id);
+				}
 			} else {
 				await createMetadataStandard(payload);
 				toast.success("数据元已创建");
@@ -312,6 +483,18 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 		{ title: "标准字段名", dataIndex: "fieldNameEn", render: (c) => <Text className="font-mono text-xs">{c}</Text> },
 		{ title: "标准类型", dataIndex: "dataType", render: (t) => <Tag color="blue">{t}</Tag> },
 		{ title: "长度限制", dataIndex: "dataLength", render: (t) => (t == null ? "-" : t) },
+		{
+			title: "状态",
+			dataIndex: "status",
+			width: 96,
+			render: (status) => renderStatusTag(status),
+		},
+		{
+			title: "版本",
+			dataIndex: "version",
+			width: 72,
+			render: (v) => <Tag>{`V${v ?? 1}`}</Tag>,
+		},
 		{ title: "格式规则", dataIndex: "description", ellipsis: true, render: (t) => t || "-" },
 		{
 			title: "脱敏等级",
@@ -321,20 +504,69 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 			),
 		},
 		actionColumn<MetadataStandard>(
-			(row) => [
-				{
-					key: "detail",
-					label: "详情",
-					testId: "governance-elements-view-references",
-					onClick: () => {
-						setDetailElement(row);
-						setDetailOpen(true);
-						void loadReferences(row.id);
+			(row) => {
+				const status = normalizeStandardStatus(row.status);
+				const actions = [
+					{
+						key: "detail",
+						label: "详情",
+						testId: "governance-elements-view-references",
+						onClick: () => openDetail(row),
 					},
-				},
-				{ key: "edit", label: "编辑", disabled: !canManage, onClick: () => openModal(row) },
-				{ key: "delete", label: "删除", danger: true, disabled: !canManage, onClick: () => removeElement(row) },
-			],
+					{
+						key: "edit",
+						label: "编辑",
+						disabled: !canManage || status === "ARCHIVED",
+						tooltip: status === "ARCHIVED" ? "已归档标准不可直接编辑，请先恢复" : undefined,
+						onClick: () => openModal(row),
+					},
+				];
+				if (status === "DRAFT" || status === "DEPRECATED") {
+					actions.push({
+						key: "publish",
+						label: "发布",
+						disabled: !canManage,
+						tooltip: undefined,
+						onClick: () => openLifecycleAction(row, "publish"),
+					});
+				}
+				if (status === "ACTIVE" || status === "DRAFT") {
+					actions.push({
+						key: "deprecate",
+						label: "停用",
+						disabled: !canManage,
+						tooltip: undefined,
+						onClick: () => openLifecycleAction(row, "deprecate"),
+					});
+				}
+				if (status !== "ARCHIVED") {
+					actions.push({
+						key: "archive",
+						label: "归档",
+						disabled: !canManage,
+						tooltip: undefined,
+						onClick: () => openLifecycleAction(row, "archive"),
+					});
+				}
+				if (status === "DEPRECATED" || status === "ARCHIVED") {
+					actions.push({
+						key: "restore",
+						label: "恢复",
+						disabled: !canManage,
+						tooltip: undefined,
+						onClick: () => openLifecycleAction(row, "restore"),
+					});
+				}
+				actions.push({
+					key: "delete",
+					label: "删除",
+					danger: true,
+					disabled: !canManage,
+					tooltip: undefined,
+					onClick: () => removeElement(row),
+				} as any);
+				return actions;
+			},
 			{ maxActions: 3 },
 		),
 	];
@@ -444,9 +676,20 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 							}}
 							allowClear
 						/>
+						<Select
+							allowClear
+							placeholder="全部状态"
+							style={{ width: 140 }}
+							value={statusFilter || undefined}
+							options={STATUS_FILTER_OPTIONS}
+							onChange={(val) => {
+								syncQuery({ status: val || "", page: 0 });
+							}}
+							data-testid="governance-elements-status-filter"
+						/>
 						<Button
 							onClick={() => {
-								syncQuery({ keyword: "", page: 0 });
+								syncQuery({ keyword: "", status: "", page: 0 });
 							}}
 						>
 							重置
@@ -582,24 +825,62 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 			<Drawer
 				open={detailOpen}
 				title="数据元详情"
-				width={720}
+				width={760}
 				onClose={() => setDetailOpen(false)}
 				extra={
-					canManage ? (
-						<Button
-							onClick={() => {
-								if (!detailElement) return;
-								openModal(detailElement);
-							}}
-						>
-							编辑
-						</Button>
+					canManage && detailElement ? (
+						<Space wrap>
+							{normalizeStandardStatus(detailElement.status) === "DRAFT" ||
+							normalizeStandardStatus(detailElement.status) === "DEPRECATED" ? (
+								<Button
+									type="primary"
+									data-testid="governance-elements-publish"
+									onClick={() => openLifecycleAction(detailElement, "publish")}
+								>
+									发布
+								</Button>
+							) : null}
+							{normalizeStandardStatus(detailElement.status) === "ACTIVE" ||
+							normalizeStandardStatus(detailElement.status) === "DRAFT" ? (
+								<Button
+									data-testid="governance-elements-deprecate"
+									onClick={() => openLifecycleAction(detailElement, "deprecate")}
+								>
+									停用
+								</Button>
+							) : null}
+							{normalizeStandardStatus(detailElement.status) !== "ARCHIVED" ? (
+								<Button
+									data-testid="governance-elements-archive"
+									onClick={() => openLifecycleAction(detailElement, "archive")}
+								>
+									归档
+								</Button>
+							) : null}
+							{normalizeStandardStatus(detailElement.status) === "DEPRECATED" ||
+							normalizeStandardStatus(detailElement.status) === "ARCHIVED" ? (
+								<Button
+									data-testid="governance-elements-restore"
+									onClick={() => openLifecycleAction(detailElement, "restore")}
+								>
+									恢复
+								</Button>
+							) : null}
+							<Button
+								disabled={normalizeStandardStatus(detailElement.status) === "ARCHIVED"}
+								onClick={() => openModal(detailElement)}
+							>
+								编辑
+							</Button>
+						</Space>
 					) : undefined
 				}
 			>
-				<Descriptions bordered size="small" column={1}>
+				<Descriptions bordered size="small" column={2}>
 					<Descriptions.Item label="数据元名称">{detailElement?.fieldNameCn || "-"}</Descriptions.Item>
 					<Descriptions.Item label="标准字段名">{detailElement?.fieldNameEn || "-"}</Descriptions.Item>
+					<Descriptions.Item label="生命周期状态">{renderStatusTag(detailElement?.status)}</Descriptions.Item>
+					<Descriptions.Item label="当前版本">{`V${detailElement?.version ?? 1}`}</Descriptions.Item>
 					<Descriptions.Item label="标准类型">{detailElement?.dataType || "-"}</Descriptions.Item>
 					<Descriptions.Item label="长度">{detailElement?.dataLength ?? "-"}</Descriptions.Item>
 					<Descriptions.Item label="精度">{detailElement?.dataPrecision ?? "-"}</Descriptions.Item>
@@ -609,14 +890,71 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 					</Descriptions.Item>
 					<Descriptions.Item label="主题域">{detailElement?.domain || "-"}</Descriptions.Item>
 					<Descriptions.Item label="来源系统">{detailElement?.sourceSystem || "-"}</Descriptions.Item>
-					<Descriptions.Item label="格式规则">{detailElement?.description || "-"}</Descriptions.Item>
+					<Descriptions.Item label="脱敏等级">{detailElement?.securityLevel || "-"}</Descriptions.Item>
 					<Descriptions.Item label="码表编码">{detailElement?.codeSet || "-"}</Descriptions.Item>
 					<Descriptions.Item label="默认值">{detailElement?.defaultValue || "-"}</Descriptions.Item>
 					<Descriptions.Item label="主键字段">
 						{detailElement?.isPk == null ? "-" : detailElement?.isPk ? "是" : "否"}
 					</Descriptions.Item>
-					<Descriptions.Item label="脱敏等级">{detailElement?.securityLevel || "-"}</Descriptions.Item>
+					<Descriptions.Item label="最近发布">
+						{detailElement?.publishedAt
+							? `${detailElement.publishedBy || "-"} · ${formatShanghaiTimestamp(detailElement.publishedAt)}`
+							: "-"}
+					</Descriptions.Item>
+					<Descriptions.Item label="格式规则" span={2}>
+						{detailElement?.description || "-"}
+					</Descriptions.Item>
+					{detailElement?.statusReason ? (
+						<Descriptions.Item label="状态变更说明" span={2}>
+							{detailElement.statusReason}
+						</Descriptions.Item>
+					) : null}
 				</Descriptions>
+				<Divider />
+				<Text strong>历史版本</Text>
+				<div className="mt-2" data-testid="governance-elements-version-history">
+					{versionsLoading ? (
+						<Spin size="small" />
+					) : versions.length === 0 ? (
+						<Text type="secondary">暂无历史版本记录</Text>
+					) : (
+						<List
+							size="small"
+							bordered
+							dataSource={versions}
+							renderItem={(item) => {
+								const actionLabel =
+									VERSION_ACTION_LABELS[String(item.actionType || "").toUpperCase()] || item.actionType || "变更";
+								return (
+									<List.Item>
+										<List.Item.Meta
+											title={
+												<Space size={6} wrap>
+													<Tag>{`V${item.version ?? 1}`}</Tag>
+													<Tag color="blue">{actionLabel}</Tag>
+													{renderStatusTag(item.status)}
+													<Text type="secondary" className="text-xs">
+														{item.snapshotBy || "-"} · {formatShanghaiTimestamp(item.snapshotAt) || "-"}
+													</Text>
+												</Space>
+											}
+											description={
+												<div className="space-y-1 text-xs">
+													<div>{item.changeSummary || "-"}</div>
+													<div className="text-slate-500">
+														字段：{item.fieldNameCn || "-"} ({item.fieldNameEn || "-"}) · 类型：{item.dataType || "-"}
+														{item.dataLength != null ? `(${item.dataLength})` : ""} · 主题域：{item.domain || "-"} ·
+														密级：{classificationLabel(item.securityLevel)}
+													</div>
+												</div>
+											}
+										/>
+									</List.Item>
+								);
+							}}
+						/>
+					)}
+				</div>
 				<Divider />
 				<Text strong>引用关系</Text>
 				<div className="mt-2">
@@ -656,6 +994,38 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 					)}
 				</div>
 			</Drawer>
+
+			<Modal
+				open={Boolean(lifecycleModal)}
+				title={
+					lifecycleModal
+						? `${LIFECYCLE_ACTION_META[lifecycleModal.action].title}：${lifecycleModal.row.fieldNameCn || lifecycleModal.row.fieldNameEn || ""}`
+						: ""
+				}
+				okText={lifecycleModal ? LIFECYCLE_ACTION_META[lifecycleModal.action].okText : "确认"}
+				okButtonProps={{
+					danger: lifecycleModal ? Boolean(LIFECYCLE_ACTION_META[lifecycleModal.action].danger) : false,
+					loading: lifecycleSubmitting,
+				}}
+				cancelText="取消"
+				onOk={() => void submitLifecycleAction()}
+				onCancel={() => {
+					if (!lifecycleSubmitting) setLifecycleModal(null);
+				}}
+				destroyOnClose
+			>
+				<Space direction="vertical" size={10} className="w-full">
+					<div className="text-xs text-slate-600">
+						当前状态：{renderStatusTag(lifecycleModal?.row.status)} · 当前版本：V{lifecycleModal?.row.version ?? 1}
+					</div>
+					<Input.TextArea
+						rows={3}
+						value={lifecycleReason}
+						onChange={(e) => setLifecycleReason(e.target.value)}
+						placeholder="请输入本次状态变更说明（可选）"
+					/>
+				</Space>
+			</Modal>
 		</div>
 	);
 }

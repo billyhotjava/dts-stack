@@ -1,10 +1,16 @@
 package com.yuzhi.dts.platform.service.modeling;
 
 import com.yuzhi.dts.platform.domain.modeling.DataSecurityLevel;
+import com.yuzhi.dts.platform.domain.modeling.DataStandardStatus;
 import com.yuzhi.dts.platform.domain.modeling.MetadataStandard;
+import com.yuzhi.dts.platform.domain.modeling.MetadataStandardVersion;
 import com.yuzhi.dts.platform.repository.modeling.MetadataStandardRepository;
+import com.yuzhi.dts.platform.repository.modeling.MetadataStandardVersionRepository;
+import com.yuzhi.dts.platform.security.SecurityUtils;
 import com.yuzhi.dts.platform.service.modeling.dto.MetadataStandardDto;
+import com.yuzhi.dts.platform.service.modeling.dto.MetadataStandardVersionDto;
 import jakarta.persistence.EntityNotFoundException;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
@@ -12,6 +18,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -27,10 +34,21 @@ public class MetadataStandardService {
 
     private final MetadataStandardRepository repository;
     private final ModelingAssetReferenceService referenceService;
+    private final MetadataStandardVersionRepository versionRepository;
 
     public MetadataStandardService(MetadataStandardRepository repository, ModelingAssetReferenceService referenceService) {
+        this(repository, referenceService, null);
+    }
+
+    @Autowired
+    public MetadataStandardService(
+        MetadataStandardRepository repository,
+        ModelingAssetReferenceService referenceService,
+        @Autowired(required = false) MetadataStandardVersionRepository versionRepository
+    ) {
         this.repository = repository;
         this.referenceService = referenceService;
+        this.versionRepository = versionRepository;
     }
 
     @Transactional(readOnly = true)
@@ -80,18 +98,111 @@ public class MetadataStandardService {
         return referenceService.metadataStandardReferences(entity);
     }
 
+    @Transactional(readOnly = true)
+    public List<MetadataStandardVersionDto> versions(UUID id) {
+        MetadataStandard entity = repository.findById(id).orElseThrow(() -> new EntityNotFoundException("元数据标准不存在"));
+        if (versionRepository != null) {
+            List<MetadataStandardVersion> history = versionRepository.findByStandardIdOrderBySnapshotAtDescVersionDesc(id);
+            if (!history.isEmpty()) {
+                return history.stream().map(MetadataStandardMapper::toVersionDto).toList();
+            }
+        }
+        MetadataStandardVersion baseline = buildSnapshot(entity, "BASELINE", "当前版本快照", currentActor(), currentTimestamp(entity));
+        return List.of(MetadataStandardMapper.toVersionDto(baseline));
+    }
+
     public MetadataStandardDto create(MetadataStandardUpsertRequest request) {
         MetadataStandard entity = new MetadataStandard();
         applyUpsert(entity, request);
+        entity.setStatus(DataStandardStatus.DRAFT);
+        entity.setVersion(1);
         entity = repository.save(entity);
+        recordSnapshot(entity, "CREATE", "创建字段标准");
         return MetadataStandardMapper.toDto(entity);
     }
 
     public MetadataStandardDto update(UUID id, MetadataStandardUpsertRequest request) {
         MetadataStandard entity = repository.findById(id).orElseThrow(() -> new EntityNotFoundException("元数据标准不存在"));
+        if (effectiveStatus(entity) == DataStandardStatus.ARCHIVED) {
+            throw new ResponseStatusException(
+                HttpStatus.CONFLICT,
+                "已归档的字段标准不可直接编辑，请先恢复为草稿后再修订"
+            );
+        }
         applyUpsert(entity, request);
         entity.setVersion(Objects.requireNonNullElse(entity.getVersion(), 0) + 1);
         entity = repository.save(entity);
+        recordSnapshot(entity, "UPDATE", "修订字段标准属性");
+        return MetadataStandardMapper.toDto(entity);
+    }
+
+    public MetadataStandardDto publish(UUID id, String reason) {
+        MetadataStandard entity = repository.findById(id).orElseThrow(() -> new EntityNotFoundException("元数据标准不存在"));
+        DataStandardStatus current = effectiveStatus(entity);
+        if (current == DataStandardStatus.ACTIVE) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "字段标准已处于发布生效状态");
+        }
+        if (current == DataStandardStatus.ARCHIVED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "已归档的字段标准不可直接发布，请先恢复为草稿");
+        }
+        Instant now = Instant.now();
+        String actor = currentActor();
+        entity.setStatus(DataStandardStatus.ACTIVE);
+        entity.setPublishedAt(now);
+        entity.setPublishedBy(actor);
+        entity.setStatusReason(trimToMax(reason, 512));
+        entity = repository.save(entity);
+        recordSnapshot(entity, "PUBLISH", StringUtils.hasText(reason) ? reason.trim() : "发布字段标准");
+        return MetadataStandardMapper.toDto(entity);
+    }
+
+    public MetadataStandardDto deprecate(UUID id, String reason) {
+        MetadataStandard entity = repository.findById(id).orElseThrow(() -> new EntityNotFoundException("元数据标准不存在"));
+        DataStandardStatus current = effectiveStatus(entity);
+        if (current == DataStandardStatus.DEPRECATED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "字段标准已处于停用状态");
+        }
+        if (current == DataStandardStatus.ARCHIVED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "已归档的字段标准不可直接停用，请先恢复");
+        }
+        Instant now = Instant.now();
+        String actor = currentActor();
+        entity.setStatus(DataStandardStatus.DEPRECATED);
+        entity.setDeprecatedAt(now);
+        entity.setDeprecatedBy(actor);
+        entity.setStatusReason(trimToMax(reason, 512));
+        entity = repository.save(entity);
+        recordSnapshot(entity, "DEPRECATE", StringUtils.hasText(reason) ? reason.trim() : "停用字段标准");
+        return MetadataStandardMapper.toDto(entity);
+    }
+
+    public MetadataStandardDto archive(UUID id, String reason) {
+        MetadataStandard entity = repository.findById(id).orElseThrow(() -> new EntityNotFoundException("元数据标准不存在"));
+        DataStandardStatus current = effectiveStatus(entity);
+        if (current == DataStandardStatus.ARCHIVED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "字段标准已处于归档状态");
+        }
+        Instant now = Instant.now();
+        String actor = currentActor();
+        entity.setStatus(DataStandardStatus.ARCHIVED);
+        entity.setArchivedAt(now);
+        entity.setArchivedBy(actor);
+        entity.setStatusReason(trimToMax(reason, 512));
+        entity = repository.save(entity);
+        recordSnapshot(entity, "ARCHIVE", StringUtils.hasText(reason) ? reason.trim() : "归档字段标准");
+        return MetadataStandardMapper.toDto(entity);
+    }
+
+    public MetadataStandardDto restore(UUID id, String reason) {
+        MetadataStandard entity = repository.findById(id).orElseThrow(() -> new EntityNotFoundException("元数据标准不存在"));
+        DataStandardStatus current = effectiveStatus(entity);
+        if (current != DataStandardStatus.DEPRECATED && current != DataStandardStatus.ARCHIVED) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "仅已停用或已归档的字段标准支持恢复为草稿");
+        }
+        entity.setStatus(DataStandardStatus.DRAFT);
+        entity.setStatusReason(trimToMax(reason, 512));
+        entity = repository.save(entity);
+        recordSnapshot(entity, "RESTORE", StringUtils.hasText(reason) ? reason.trim() : "恢复字段标准为草稿");
         return MetadataStandardMapper.toDto(entity);
     }
 
@@ -105,6 +216,9 @@ public class MetadataStandardService {
                 HttpStatus.CONFLICT,
                 "存在引用依赖，无法删除（影响对象 " + impact + " 个）" + (summary.isBlank() ? "" : "：" + summary)
             );
+        }
+        if (versionRepository != null) {
+            versionRepository.deleteByStandardId(id);
         }
         repository.delete(entity);
     }
@@ -122,6 +236,10 @@ public class MetadataStandardService {
         if (StringUtils.hasText(filter.getDataType())) {
             String dataType = filter.getDataType().trim().toUpperCase(Locale.ROOT);
             spec = spec.and((root, query, cb) -> cb.equal(cb.upper(root.get("dataType")), dataType));
+        }
+        if (StringUtils.hasText(filter.getStatus())) {
+            DataStandardStatus status = parseStatusFilter(filter.getStatus());
+            spec = spec.and((root, query, cb) -> cb.equal(root.get("status"), status));
         }
         if (StringUtils.hasText(filter.getKeyword())) {
             String like = "%" + filter.getKeyword().trim().toLowerCase(Locale.ROOT) + "%";
@@ -156,12 +274,89 @@ public class MetadataStandardService {
         entity.setSecurityLevel(Objects.requireNonNullElse(level, DataSecurityLevel.INTERNAL));
     }
 
+    private void recordSnapshot(MetadataStandard entity, String actionType, String summary) {
+        if (versionRepository == null || entity.getId() == null) {
+            return;
+        }
+        versionRepository.save(buildSnapshot(entity, actionType, summary, currentActor(), Instant.now()));
+    }
+
+    private MetadataStandardVersion buildSnapshot(
+        MetadataStandard entity,
+        String actionType,
+        String summary,
+        String actor,
+        Instant snapshotAt
+    ) {
+        MetadataStandardVersion snapshot = new MetadataStandardVersion();
+        snapshot.setStandardId(entity.getId());
+        snapshot.setVersion(Objects.requireNonNullElse(entity.getVersion(), 1));
+        snapshot.setStatus(effectiveStatus(entity));
+        snapshot.setActionType(actionType);
+        snapshot.setChangeSummary(trimToMax(summary, 512));
+        snapshot.setFieldNameCn(Objects.requireNonNullElse(entity.getFieldNameCn(), ""));
+        snapshot.setFieldNameEn(Objects.requireNonNullElse(entity.getFieldNameEn(), ""));
+        snapshot.setDataType(Objects.requireNonNullElse(entity.getDataType(), ""));
+        snapshot.setDataLength(entity.getDataLength());
+        snapshot.setDataPrecision(entity.getDataPrecision());
+        snapshot.setDataScale(entity.getDataScale());
+        snapshot.setNullable(Objects.requireNonNullElse(entity.getNullable(), Boolean.TRUE));
+        snapshot.setDomain(Objects.requireNonNullElse(entity.getDomain(), ""));
+        snapshot.setDescription(Objects.requireNonNullElse(entity.getDescription(), ""));
+        snapshot.setSourceSystem(entity.getSourceSystem());
+        snapshot.setCodeSet(entity.getCodeSet());
+        snapshot.setDefaultValue(entity.getDefaultValue());
+        snapshot.setIsPk(entity.getIsPk());
+        snapshot.setSecurityLevel(Objects.requireNonNullElse(entity.getSecurityLevel(), DataSecurityLevel.INTERNAL));
+        snapshot.setSnapshotBy(trimToMax(actor, 64));
+        snapshot.setSnapshotAt(snapshotAt != null ? snapshotAt : Instant.now());
+        return snapshot;
+    }
+
+    private static DataStandardStatus effectiveStatus(MetadataStandard entity) {
+        return Objects.requireNonNullElse(entity.getStatus(), DataStandardStatus.DRAFT);
+    }
+
+    private static DataStandardStatus parseStatusFilter(String raw) {
+        String upper = raw.trim().toUpperCase(Locale.ROOT);
+        if ("PUBLISHED".equals(upper)) {
+            return DataStandardStatus.ACTIVE;
+        }
+        try {
+            return DataStandardStatus.valueOf(upper);
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "不支持的字段标准状态筛选：" + raw);
+        }
+    }
+
+    private static Instant currentTimestamp(MetadataStandard entity) {
+        if (entity.getLastModifiedDate() != null) {
+            return entity.getLastModifiedDate();
+        }
+        if (entity.getCreatedDate() != null) {
+            return entity.getCreatedDate();
+        }
+        return Instant.now();
+    }
+
+    private static String currentActor() {
+        return SecurityUtils.getCurrentUserLogin().orElse("system");
+    }
+
     private String trimToNull(String value) {
         if (!StringUtils.hasText(value)) {
             return null;
         }
         String trimmed = value.trim();
         return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    private static String trimToMax(String value, int maxLen) {
+        if (!StringUtils.hasText(value)) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.length() > maxLen ? trimmed.substring(0, maxLen) : trimmed;
     }
 
     private static String standardLabel(MetadataStandard standard) {

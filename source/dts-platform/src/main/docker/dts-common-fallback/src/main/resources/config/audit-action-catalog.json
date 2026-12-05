@@ -2331,6 +2331,51 @@
               "supportsFlow": false
             },
             {
+              "code": "MODELING_METADATA_STANDARD_VERSION_LIST",
+              "display": "查看元数据标准历史版本",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "MODELING_METADATA_STANDARD_PUBLISH",
+              "display": "发布元数据标准",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "MODELING_METADATA_STANDARD_DEPRECATE",
+              "display": "停用元数据标准",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "MODELING_METADATA_STANDARD_ARCHIVE",
+              "display": "归档元数据标准",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "MODELING_METADATA_STANDARD_RESTORE",
+              "display": "恢复元数据标准",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
               "code": "MODELING_METADATA_STANDARD_TEMPLATE_DOWNLOAD",
               "display": "下载元数据标准模板",
               "phases": [
@@ -5445,6 +5490,50 @@
                 "FAIL"
               ],
               "supportsFlow": true
+            },
+            {
+              "code": "INGESTION_STORAGE_APPROVAL_SUBMIT",
+              "display": "提交生产入湖存储审批",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "INGESTION_STORAGE_APPROVAL_APPROVE",
+              "display": "批准生产入湖存储审批",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "INGESTION_STORAGE_APPROVAL_REJECT",
+              "display": "驳回生产入湖存储审批",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "INGESTION_STORAGE_APPROVAL_BLOCKED",
+              "display": "拦截未获批入湖建表或写入",
+              "phases": [
+                "FAIL"
+              ],
+              "supportsFlow": false
+            },
+            {
+              "code": "INGESTION_STORAGE_APPROVAL_EXECUTION_LINKED",
+              "display": "关联入湖存储审批执行记录",
+              "phases": [
+                "SUCCESS",
+                "FAIL"
+              ],
+              "supportsFlow": false
             },
             {
               "code": "FOUNDATION_DATASOURCE_IMPACT",
