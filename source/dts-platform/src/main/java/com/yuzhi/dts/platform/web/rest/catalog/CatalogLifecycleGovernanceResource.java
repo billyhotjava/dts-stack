@@ -33,7 +33,10 @@ import org.springframework.web.bind.annotation.RestController;
 public class CatalogLifecycleGovernanceResource {
 
     private static final String MAINTAIN =
-        "hasAnyAuthority('ROLE_ADMIN','ROLE_OP_ADMIN','ROLE_GOV_ADMIN','ROLE_DATA_STEWARD','ROLE_INFRA_ADMIN')";
+        "hasAnyAuthority(" +
+        "'ROLE_ADMIN','ROLE_OP_ADMIN','ROLE_GOV_ADMIN','ROLE_DATA_STEWARD','ROLE_INFRA_ADMIN'," +
+        "'ROLE_INST_DATA_OWNER','ROLE_INST_LEADER','ROLE_DEPT_DATA_OWNER','ROLE_DEPT_LEADER'" +
+        ")";
 
     private final CatalogLifecycleControlService controlService;
     private final CatalogLifecycleProjectionService projectionService;

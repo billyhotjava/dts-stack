@@ -22,6 +22,35 @@ class CatalogSprint72OpAdminAuthorizationTest {
         assertThat(migrationAuthorization.value()).contains("'ROLE_OP_ADMIN'");
     }
 
+    @Test
+    void governanceWorkbenchAndLifecycleControllersAllowOrgDataOwnersAndLeaders() {
+        String[] orgRoles = {
+            "'ROLE_INST_DATA_OWNER'",
+            "'ROLE_INST_LEADER'",
+            "'ROLE_DEPT_DATA_OWNER'",
+            "'ROLE_DEPT_LEADER'",
+        };
+        for (String method : new String[] { "lifecycleMetrics", "issues", "pendingLifecycleRequests" }) {
+            assertMethodAllowsAll(CatalogGovernanceWorkbenchResource.class, method, orgRoles);
+        }
+        for (String method : new String[] { "submit", "list", "get", "approve", "reject", "retryDestruction", "consume" }) {
+            assertMethodAllowsAll(CatalogLifecycleGovernanceResource.class, method, orgRoles);
+        }
+    }
+
+    private static void assertMethodAllowsAll(Class<?> resourceType, String methodName, String... roles) {
+        Method method = java.util.Arrays
+            .stream(resourceType.getDeclaredMethods())
+            .filter(candidate -> candidate.getName().equals(methodName))
+            .findFirst()
+            .orElseThrow();
+        PreAuthorize authorization = method.getAnnotation(PreAuthorize.class);
+        assertThat(authorization).isNotNull();
+        for (String role : roles) {
+            assertThat(authorization.value()).contains(role);
+        }
+    }
+
     private static void assertMethodAllowsOpAdmin(Class<?> resourceType, String methodName) {
         Method method = java.util.Arrays
             .stream(resourceType.getDeclaredMethods())
