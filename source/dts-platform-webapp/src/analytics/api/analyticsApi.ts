@@ -3,6 +3,7 @@ import { resolveCurrentAppPath, resolveLoginHref } from "@/routes/constants";
 import userStore from "@/store/userStore";
 import { markPortalSessionLogout } from "@/utils/portalSessionStorage";
 import type { ScreenWritePayload } from "../pages/screens/contracts";
+import { getScreenGrantErrorMessage } from "./screenGrantError";
 import { withPlatformAuthorization } from "./platform-auth-header";
 import { sanitizeDisplayText } from "../utils/displayText";
 
@@ -1649,6 +1650,15 @@ async function requestJson<T>(url: string, method: "POST" | "PUT" | "PATCH" | "D
 	return (await response.json()) as T;
 }
 
+async function requestScreenGrant<T>(url: string, method: "PUT" | "POST", body: unknown): Promise<T> {
+	try {
+		return await requestJson<T>(url, method, body);
+	} catch (error) {
+		if (error instanceof HttpError) error.message = getScreenGrantErrorMessage(error);
+		throw error;
+	}
+}
+
 function parseContentDispositionFilename(headerValue: string | null): string | undefined {
 	if (!headerValue) return undefined;
 	const utf8Match = /filename\*=UTF-8''([^;]+)/i.exec(headerValue);
@@ -2620,7 +2630,8 @@ export const analyticsApi = {
 			extraDeptCodes?: string[];
 			mergeExtraDepts?: boolean;
 		},
-	) => requestJson<Record<string, unknown>>(`/bi/api/screens/${encodeURIComponent(String(id))}/grants`, "PUT", body),
+	) =>
+		requestScreenGrant<Record<string, unknown>>(`/bi/api/screens/${encodeURIComponent(String(id))}/grants`, "PUT", body),
 	revokeScreenGrantDept: (screenId: string | number, grantId: string | number, deptCode: string) =>
 		requestJson<Record<string, unknown> | void>(
 			`/bi/api/screens/${encodeURIComponent(String(screenId))}/grants/${encodeURIComponent(String(grantId))}/depts/${encodeURIComponent(String(deptCode))}`,
@@ -2633,12 +2644,12 @@ export const analyticsApi = {
 		extraDeptCodes?: string[];
 		mergeExtraDepts?: boolean;
 	}) =>
-		sendJson<{
+		requestScreenGrant<{
 			appliedCount: number;
 			skippedCount: number;
 			screenCount: number;
 			results: Array<Record<string, unknown>>;
-		}>("/bi/api/screens/batch-grants", body),
+		}>("/bi/api/screens/batch-grants", "POST", body),
 	/**
 	 * 设置大屏人工密级下限。有效密级由所有展示数据的最高密级与人工下限共同派生，
 	 * 只能升高，不能降低。

@@ -1629,7 +1629,8 @@ public class ScreenResource {
         if ("MANAGER".equals(resolvedPermission) && !isManagerGrantAllowed(screen, user.orElseThrow())) {
             return ResponseEntity
                 .status(403)
-                .body(Map.of("error", "only screen owner or superuser may grant MANAGER permission"));
+                .body(Map.of("code", "SCREEN_MANAGER_GRANT_FORBIDDEN",
+                    "error", "only screen owner or superuser may grant MANAGER permission"));
         }
 
         ResponseEntity<?> deptPolicyError = validateExtraDeptGrantPolicy(
