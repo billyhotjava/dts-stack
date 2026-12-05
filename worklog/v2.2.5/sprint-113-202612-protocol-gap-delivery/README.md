@@ -19,8 +19,9 @@
 | [F5 全平台统一部门编码](features/F5-全平台统一部门编码/README.md) | 原 Sprint 115 / F5 ← v2.2.4 Sprint 110 / F10 | S1–S4 | **STAGE1_DONE（待阶段 2–4 升级演练与验收）**：预演零写入事务代理、严格校验模式与跨服务只读 `audit-summary`/`audit-all` 均已完成并通过 PG 17.6 实库测试 |
 | [F6 独立主数据模块](features/F6-独立主数据模块/README.md) | 原 Sprint 115 / F6 ← v2.2.4 Sprint 112 / F1 | S1–S5 | **STAGE1_DONE（待用户确认正式镜像配置与真实一体化联调）**：`b226dfb35` 已补齐 `builds/dts-mdm/Dockerfile{,.offline}`、`docker-compose.mdm.yml`（fail-closed）与正式发布配置草案；是否合入根 `imgversion.conf` 及生产切换须经用户书面确认并完成真实一体化联调（`GAP-07`） |
 | [F7 PostgreSQL 计算结果同步到达梦](features/F7-PostgreSQL结果同步达梦/README.md) | 产品新增需求（`V225-F7`） | S1–S3，10 个 Task | **DRAFT**。现有 Addax 作业配置检查通过。达梦实际写入、事务发布和正式交付待执行。 |
+| [F8 模型变更联动与独立试算](features/F8-模型变更联动与独立试算/README.md) | 迁自 `v2.2.4` Sprint 109 `F3/S18`（`V225-F8`） | S1–S3，9 个 Task | **DRAFT**（第五版，已吸收 2026-12-05 源码评审：补齐公共维表/S17 写方解耦、临时 Schema 隔离编译、执行构建失败阻断调度、正式离线包与轻量 `.sql` 双通道导入、Airflow 动态拉包与互斥排队及与 F7 的 State-Pull 状态契约）；待 6 项决策确认、现网盘点与实施。 |
 
-Sprint 共登记 7 个 Feature。F1 的 13 个 Story 共 52 个 Task。F7 新增 3 个 Story 和 10 个 Task，按独立产品需求跟踪。先核对达梦版本、驱动、测试账号和代表性结果表，测试设计可并行，正式验收排期与人员容量待定。 [F7 执行顺序与联合验收](features/F7-PostgreSQL结果同步达梦/README.md)
+Sprint 共登记 8 个 Feature。F1 的 13 个 Story 共 52 个 Task；F7 新增 3 个 Story 和 10 个 Task，按独立产品需求跟踪；F8 迁自 `v2.2.4 F3/S18` 并拆分 3 个 Story、9 个 Task，待 6 项决策确认与 25.38 只读盘点后按 `S1 → S2 → S3` 推进，通过只读状态契约与 F7 解耦协同。 [F7 执行顺序与联合验收](features/F7-PostgreSQL结果同步达梦/README.md) · [F8 架构设计与联合验收](features/F8-模型变更联动与独立试算/README.md)
 
 ## 剩余工作、交付文档与历史复核归档
 
