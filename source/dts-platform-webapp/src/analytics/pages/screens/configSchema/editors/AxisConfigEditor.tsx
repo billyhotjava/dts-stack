@@ -8,12 +8,39 @@ export interface AxisConfig {
   labelRotate?: number;
   splitLineShow?: boolean;
   splitLineColor?: string;
+  [key: string]: unknown;
 }
 
+export type AxisConfigValue = AxisConfig | AxisConfig[];
+
 export interface AxisConfigEditorProps {
-  value?: AxisConfig;
-  onChange: (v: AxisConfig) => void;
+  value?: AxisConfigValue;
+  onChange: (v: AxisConfigValue) => void;
   label?: string;
+}
+
+export function readAxisConfig(value: AxisConfigValue | undefined): AxisConfig {
+  if (Array.isArray(value)) {
+    const first = value.find((item) => item && typeof item === 'object' && !Array.isArray(item));
+    return first ?? {};
+  }
+  return value && typeof value === 'object' ? value : {};
+}
+
+export function patchAxisConfig(
+  value: AxisConfigValue | undefined,
+  patch: Partial<AxisConfig>,
+): AxisConfigValue {
+  if (Array.isArray(value)) {
+    if (value.length === 0) return [{ ...patch }];
+    return value.map((item) => (
+      item && typeof item === 'object' && !Array.isArray(item)
+        ? { ...item, ...patch }
+        : { ...patch }
+    ));
+  }
+  const base = value && typeof value === 'object' ? value : {};
+  return { ...base, ...patch };
 }
 
 const ROTATE_MIN = -90;
@@ -26,9 +53,10 @@ const LabelRow: React.FC<{ label: string; children: React.ReactNode }> = ({ labe
   </div>
 );
 
-const AxisConfigEditor: React.FC<AxisConfigEditorProps> = ({ value = {}, onChange, label = '坐标轴' }) => {
-  const update = (patch: Partial<AxisConfig>) => onChange({ ...value, ...patch });
-  const labelRotate = typeof value.labelRotate === 'number' ? value.labelRotate : 0;
+const AxisConfigEditor: React.FC<AxisConfigEditorProps> = ({ value, onChange, label = '坐标轴' }) => {
+  const axisValue = readAxisConfig(value);
+  const update = (patch: Partial<AxisConfig>) => onChange(patchAxisConfig(value, patch));
+  const labelRotate = typeof axisValue.labelRotate === 'number' ? axisValue.labelRotate : 0;
   const updateLabelRotate = (v: number | null) => update({ labelRotate: typeof v === 'number' ? v : 0 });
 
   const items = [
@@ -38,12 +66,12 @@ const AxisConfigEditor: React.FC<AxisConfigEditorProps> = ({ value = {}, onChang
       children: (
         <div>
           <LabelRow label="显示">
-            <Switch size="small" checked={!!value.show} onChange={(v) => update({ show: v })} />
+            <Switch size="small" checked={!!axisValue.show} onChange={(v) => update({ show: v })} />
           </LabelRow>
           <LabelRow label="字号">
             <InputNumber
               size="small"
-              value={value.labelFontSize}
+              value={axisValue.labelFontSize}
               onChange={(v) => update({ labelFontSize: v ?? undefined })}
               min={8}
               max={24}
@@ -53,7 +81,9 @@ const AxisConfigEditor: React.FC<AxisConfigEditorProps> = ({ value = {}, onChang
           <LabelRow label="颜色">
             <ColorPicker
               size="small"
-              value={value.labelColor}
+              value={axisValue.labelColor}
+              allowClear
+              onClear={() => update({ labelColor: undefined })}
               onChange={(_, hex) => update({ labelColor: hex })}
             />
           </LabelRow>
@@ -79,12 +109,14 @@ const AxisConfigEditor: React.FC<AxisConfigEditorProps> = ({ value = {}, onChang
             </div>
           </LabelRow>
           <LabelRow label="分割线">
-            <Switch size="small" checked={!!value.splitLineShow} onChange={(v) => update({ splitLineShow: v })} />
+            <Switch size="small" checked={!!axisValue.splitLineShow} onChange={(v) => update({ splitLineShow: v })} />
           </LabelRow>
           <LabelRow label="分割线颜色">
             <ColorPicker
               size="small"
-              value={value.splitLineColor}
+              value={axisValue.splitLineColor}
+              allowClear
+              onClear={() => update({ splitLineColor: undefined })}
               onChange={(_, hex) => update({ splitLineColor: hex })}
             />
           </LabelRow>

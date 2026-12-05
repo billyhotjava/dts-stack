@@ -16,7 +16,7 @@ import { resolveColumnStyleSourceColumns } from './columnStyleSourceColumns';
 import { GanttDetailFieldsEditor } from './GanttDetailFieldsEditor';
 import { GanttFieldMapEditor } from './GanttFieldMapEditor';
 
-import type { AxisConfig } from './AxisConfigEditor';
+import type { AxisConfigValue } from './AxisConfigEditor';
 import type { LegendConfig } from './LegendConfigEditor';
 import type { ColumnConfig } from './ColumnStyleEditor';
 
@@ -169,7 +169,7 @@ const SchemaConfigRenderer: React.FC<SchemaConfigRendererProps> = ({ schema, con
       return (
         <AxisConfigEditor
           key={field.key}
-          value={val as AxisConfig | undefined}
+          value={val as AxisConfigValue | undefined}
           onChange={(v) => onChange(field.key, v)}
           label={field.label}
         />

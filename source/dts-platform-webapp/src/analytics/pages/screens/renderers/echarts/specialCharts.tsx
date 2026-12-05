@@ -8,6 +8,7 @@ import { GanttDatabaseDay } from '../../../project-cockpit/components/GanttDatab
 import { PlainGanttChart } from './PlainGanttChart';
 import { type GanttLegendKey, resolveGanttStyleOptions, resolveGanttViewOptions } from '../../../project-cockpit/components/projectGanttBoard.helpers';
 import { isLightColor, SCREEN_UI_FONT_FAMILY } from './optionBuilders';
+import { applyAxisOverridesToOption } from '../shared/chartStyleConfig';
 import type { EChartsRendererProps } from './types';
 
 export function renderSpecialChart(type: string, props: EChartsRendererProps): ReactNode | null {
@@ -15,8 +16,12 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
         c, t, height, mode, componentId, runtime,
         EChart, renderEChartWithHandles,
         themeOptions, chartMotionOption, chartTitleLayout, legendConfig, axisGrid, seriesColors,
-        axisFontSize, axisLabelColor: axisLabelColorOverride, seriesLabelFontSize,
-        xAxisLabelRotate,
+        axisFontSize, xAxisFontSize: xAxisFontSizeProp, yAxisFontSize: yAxisFontSizeProp,
+        axisLabelColor: axisLabelColorOverride,
+        xAxisLabelColor: xAxisLabelColorOverride,
+        yAxisLabelColor: yAxisLabelColorOverride,
+        seriesLabelFontSize,
+        xAxisLabelRotate, yAxisLabelRotate, axisOverrides,
         axisSeriesLabelShow,
         echartsClickHandler, componentActions, executeComponentActions,
         plotCenterX, plotCenterY, radarRadius,
@@ -27,6 +32,10 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
     } = props;
 
     const axisLabelColor = axisLabelColorOverride || t.echarts.axisLabelColor;
+    const xAxisFontSize = xAxisFontSizeProp ?? axisFontSize;
+    const yAxisFontSize = yAxisFontSizeProp ?? axisFontSize;
+    const xAxisLabelColor = xAxisLabelColorOverride || t.echarts.axisLabelColor;
+    const yAxisLabelColor = yAxisLabelColorOverride || t.echarts.axisLabelColor;
     const component = { id: componentId };
 
     switch (type) {
@@ -460,7 +469,7 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
             const xCategories = Array.from(xCatSet);
             const yCategories = Array.from(yCatSet);
             const heatmapData = heatmapParsed.map(([x, y, v]) => [xCategories.indexOf(x), yCategories.indexOf(y), v]);
-            return renderEChartWithHandles({
+            return renderEChartWithHandles(applyAxisOverridesToOption({
                 ...themeOptions,
                 ...chartMotionOption,
                 title: chartTitleLayout.titleOption,
@@ -469,13 +478,13 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
                     type: 'category',
                     data: xCategories,
                     axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
-                    axisLabel: { color: axisLabelColor, fontSize: axisFontSize, rotate: xAxisLabelRotate, hideOverlap: true },
+                    axisLabel: { color: xAxisLabelColor, fontSize: xAxisFontSize, rotate: xAxisLabelRotate, hideOverlap: true },
                 },
                 yAxis: {
                     type: 'category',
                     data: yCategories,
                     axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
-                    axisLabel: { color: axisLabelColor, fontSize: axisFontSize },
+                    axisLabel: { color: yAxisLabelColor, fontSize: yAxisFontSize, rotate: yAxisLabelRotate },
                 },
                 visualMap: {
                     min: (c.visualMapMin as number) ?? 0,
@@ -497,7 +506,7 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
                     label: { show: axisSeriesLabelShow, color: t.textPrimary, fontSize: seriesLabelFontSize },
                 }],
                 grid: axisGrid,
-            }, echartsClickHandler);
+            }, axisOverrides), echartsClickHandler);
             /* eslint-enable @typescript-eslint/no-explicit-any */
         }
 

@@ -422,7 +422,10 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
             );
         }
         const {
-            xAxisCfg, yAxisCfg, axisFontSize, axisLabelColor, yAxisLabelRotate, axisOverrides,
+            xAxisCfg,
+            axisFontSize, xAxisFontSize, yAxisFontSize,
+            axisLabelColor, xAxisLabelColor, yAxisLabelColor,
+            yAxisLabelRotate, axisOverrides,
         } = resolveAxisStyleConfig(c);
         const {
             legendDisplayOverride,
@@ -806,8 +809,8 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
             if (!xAxisCategoryCount || xAxisCategoryCount <= 1) return 0;
             if (!isCompactCanvas && xAxisCategoryCount <= 12) return 0;
             const projectedWidth = Math.max(
-                axisFontSize + 6,
-                estimateVisualTextWidth('W'.repeat(Math.max(1, Math.min(16, xAxisLabelMaxLength || longestXAxisLabelLength))), axisFontSize),
+                xAxisFontSize + 6,
+                estimateVisualTextWidth('W'.repeat(Math.max(1, Math.min(16, xAxisLabelMaxLength || longestXAxisLabelLength))), xAxisFontSize),
             );
             const plotSpan = Math.max(120, width - axisGrid.left - axisGrid.right);
             const perCategorySpan = Math.max(8, plotSpan / xAxisCategoryCount);
@@ -1295,7 +1298,9 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
                     EChart, renderEChartWithHandles,
                     themeOptions, chartMotionOption, chartTitleLayout, legendConfig, axisGrid, seriesColors,
                     axisOverrides,
-                    axisFontSize, axisLabelColor, seriesLabelFontSize,
+                    axisFontSize, xAxisFontSize, yAxisFontSize,
+                    axisLabelColor, xAxisLabelColor, yAxisLabelColor,
+                    seriesLabelFontSize,
                     xAxisLabelRotate, yAxisLabelRotate, xAxisLabelInterval, formatXAxisLabel,
                     axisSeriesLabelShow, resolvedAxisSeriesLabelStrategy, axisSeriesLabelFormatter,
                     axisLineLabelPosition, axisBarLabelPosition, axisBarLabelColor, axisTooltipFormatter,

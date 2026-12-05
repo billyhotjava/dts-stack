@@ -1,5 +1,12 @@
 // @ts-nocheck — migrated from analytics-webapp, pending unused-import cleanup
 import type { ReactNode } from 'react';
+import {
+    applyAxisOverridesToOption,
+    clampNumber,
+    pickFiniteNumber,
+    pickPositiveFiniteNumber,
+    pickTrimmedString,
+} from '../shared/chartStyleConfig';
 import type { EChartsRendererProps } from './types';
 
 // ---- 小工具 ----
@@ -54,7 +61,9 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
         c, t,
         renderEChartWithHandles: renderEChartRaw,
         themeOptions, chartMotionOption, chartTitleLayout, legendConfig, axisGrid, seriesColors,
-        axisFontSize, axisLabelColor: axisLabelColorOverride, seriesLabelFontSize,
+        axisFontSize, xAxisFontSize: xAxisFontSizeProp, yAxisFontSize: yAxisFontSizeProp,
+        xAxisLabelColor: xAxisLabelColorOverride, yAxisLabelColor: yAxisLabelColorOverride,
+        seriesLabelFontSize,
         xAxisLabelRotate, yAxisLabelRotate, xAxisLabelInterval, formatXAxisLabel,
         axisSeriesLabelShow, resolvedAxisSeriesLabelStrategy, axisSeriesLabelFormatter,
         axisLineLabelPosition, axisBarLabelPosition, axisBarLabelColor, axisTooltipFormatter,
@@ -63,7 +72,10 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
         axisOverrides,
     } = props;
 
-    const axisLabelColor = axisLabelColorOverride || t.echarts.axisLabelColor;
+    const xAxisFontSize = xAxisFontSizeProp ?? axisFontSize;
+    const yAxisFontSize = yAxisFontSizeProp ?? axisFontSize;
+    const xAxisLabelColor = xAxisLabelColorOverride || t.echarts.axisLabelColor;
+    const yAxisLabelColor = yAxisLabelColorOverride || t.echarts.axisLabelColor;
     const categoryAxisLabelTooltip = {
         show: true,
         formatter: (params: { value?: unknown; name?: unknown }) => {
@@ -72,45 +84,10 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
         },
     };
 
-    // AxisConfigEditor / 嵌套 c.xAxis / c.yAxis 里的 show / splitLineShow / min / max / type
-    // 需要在这里统一 merge 到 ECharts option 上。之前每个 case 里自己写 xAxis/yAxis，
-    // 这些字段完全被忽略导致"UI 设置不生效"。
-    const mergeAxis = (axis: any, ov: any): any => {
-        if (!axis || !ov) return axis;
-        const next = { ...axis };
-        if (ov.show === false || ov.show === true) next.show = ov.show;
-        if (ov.type !== undefined) next.type = ov.type;
-        if (ov.min !== undefined) next.min = ov.min;
-        if (ov.max !== undefined) next.max = ov.max;
-        if (ov.splitLineShow === true || ov.splitLineShow === false || ov.splitLineColor !== undefined) {
-            const prev = axis.splitLine || {};
-            const prevStyle = prev.lineStyle || {};
-            next.splitLine = {
-                ...prev,
-                ...(ov.splitLineShow === true || ov.splitLineShow === false ? { show: ov.splitLineShow } : {}),
-                ...(ov.splitLineColor !== undefined
-                    ? { lineStyle: { ...prevStyle, color: ov.splitLineColor } }
-                    : {}),
-            };
-        }
-        return next;
-    };
-    const applyToAxis = (val: any, ov: any) => {
-        if (!ov) return val;
-        if (Array.isArray(val)) return val.map((v) => mergeAxis(v, ov));
-        return mergeAxis(val, ov);
-    };
-    const applyAxisOverrides = (option: Record<string, unknown>): Record<string, unknown> => {
-        if (!axisOverrides) return option;
-        const out = { ...option };
-        if (out.xAxis && axisOverrides.x) out.xAxis = applyToAxis(out.xAxis, axisOverrides.x);
-        if (out.yAxis && axisOverrides.y) out.yAxis = applyToAxis(out.yAxis, axisOverrides.y);
-        return out;
-    };
     const renderEChartWithHandles = (
         option: Record<string, unknown>,
         onEvents?: Record<string, (params: Record<string, unknown>) => void>,
-    ) => renderEChartRaw(applyAxisOverrides(option), onEvents);
+    ) => renderEChartRaw(applyAxisOverridesToOption(option, axisOverrides), onEvents);
 
     // ---- 通用视觉增强开关（由 schema 暴露，默认商业化观感） ----
     const showArea = c.showArea !== false;                 // line 是否显示区域填充渐变
@@ -149,8 +126,8 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
                     tooltip: categoryAxisLabelTooltip,
                     axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
                     axisLabel: {
-                        color: axisLabelColor,
-                        fontSize: axisFontSize,
+                        color: xAxisLabelColor,
+                        fontSize: xAxisFontSize,
                         rotate: xAxisLabelRotate,
                         hideOverlap: true,
                         formatter: formatXAxisLabel,
@@ -160,7 +137,7 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
                 yAxis: {
                     type: 'value',
                     axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
-                    axisLabel: { color: axisLabelColor, fontSize: axisFontSize, rotate: yAxisLabelRotate },
+                    axisLabel: { color: yAxisLabelColor, fontSize: yAxisFontSize, rotate: yAxisLabelRotate },
                     splitLine: { lineStyle: { color: t.echarts.splitLineColor } },
                 },
                 series: (Array.isArray(c.series) ? c.series as Array<{ name: string; data: number[] }> : []).map((s, idx) => {
@@ -219,10 +196,11 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
                 data: c.xAxisData as string[],
                 tooltip: categoryAxisLabelTooltip,
                 axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
+                // Vertical bar: categoryAxis = xAxis; horizontal bar: categoryAxis = yAxis.
                 axisLabel: {
-                    color: axisLabelColor,
-                    fontSize: axisFontSize,
-                    rotate: barHorizontal ? 0 : xAxisLabelRotate,
+                    color: barHorizontal ? yAxisLabelColor : xAxisLabelColor,
+                    fontSize: barHorizontal ? yAxisFontSize : xAxisFontSize,
+                    rotate: barHorizontal ? yAxisLabelRotate : xAxisLabelRotate,
                     hideOverlap: true,
                     formatter: formatXAxisLabel,
                     interval: xAxisLabelInterval,
@@ -231,11 +209,10 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
             const valueAxisConfig = {
                 type: 'value' as const,
                 axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
-                // In vertical bar, valueAxis=yAxis → use yAxisLabelRotate;
-                // In horizontal bar, valueAxis=xAxis → use xAxisLabelRotate.
+                // Vertical bar: valueAxis = yAxis; horizontal bar: valueAxis = xAxis.
                 axisLabel: {
-                    color: axisLabelColor,
-                    fontSize: axisFontSize,
+                    color: barHorizontal ? xAxisLabelColor : yAxisLabelColor,
+                    fontSize: barHorizontal ? xAxisFontSize : yAxisFontSize,
                     rotate: barHorizontal ? xAxisLabelRotate : yAxisLabelRotate,
                 },
                 splitLine: { lineStyle: { color: t.echarts.splitLineColor } },
@@ -347,7 +324,7 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
                 xAxis: {
                     name: (c as any).xAxisName || '',
                     axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
-                    axisLabel: { color: axisLabelColor, fontSize: axisFontSize },
+                    axisLabel: { color: xAxisLabelColor, fontSize: xAxisFontSize, rotate: xAxisLabelRotate },
                     splitLine: { lineStyle: { color: t.echarts.splitLineColor } },
                 },
                 yAxis: {
@@ -355,8 +332,9 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
                     type: 'value' as const,
                     axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
                     axisLabel: {
-                        color: axisLabelColor,
-                        fontSize: axisFontSize,
+                        color: yAxisLabelColor,
+                        fontSize: yAxisFontSize,
+                        rotate: yAxisLabelRotate,
                         formatter: (v: number) => ['', '低', '中', '高'][v] || String(v),
                     },
                     splitLine: { lineStyle: { color: t.echarts.splitLineColor } },
@@ -392,7 +370,9 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
 
         case 'combo-chart': {
             const comboSeries = Array.isArray(c.series) ? (c.series as Array<{ name: string; type: 'bar' | 'line'; yAxisIndex?: number; data: number[] }>) : [];
-            const comboYAxis = Array.isArray(c.yAxis) ? (c.yAxis as Array<{ name?: string; min?: number; max?: number }>) : [{}];
+            const comboYAxis = Array.isArray(c.yAxis)
+                ? (c.yAxis as Array<Record<string, unknown>>)
+                : [{}];
             return renderEChartWithHandles({
                 ...themeOptions,
                 ...chartMotionOption,
@@ -411,25 +391,37 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
                     tooltip: categoryAxisLabelTooltip,
                     axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
                     axisLabel: {
-                        color: axisLabelColor,
-                        fontSize: axisFontSize,
+                        color: xAxisLabelColor,
+                        fontSize: xAxisFontSize,
                         rotate: xAxisLabelRotate,
                         hideOverlap: true,
                         formatter: formatXAxisLabel,
                         interval: xAxisLabelInterval,
                     },
                 },
-                yAxis: comboYAxis.map((y, i) => ({
-                    type: 'value',
-                    name: y.name,
-                    nameTextStyle: { color: axisLabelColor, fontSize: axisFontSize },
-                    min: y.min,
-                    max: y.max,
-                    position: i === 0 ? 'left' : 'right',
-                    axisLine: { show: true, lineStyle: { color: t.echarts.axisLineColor } },
-                    axisLabel: { color: axisLabelColor, fontSize: axisFontSize },
-                    splitLine: { show: i === 0, lineStyle: { color: t.echarts.splitLineColor } },
-                })),
+                yAxis: comboYAxis.map((rawY, i) => {
+                    const y = (rawY && typeof rawY === 'object' ? rawY : {}) as Record<string, unknown>;
+                    const itemFontSize = pickPositiveFiniteNumber(y.labelFontSize) ?? yAxisFontSize;
+                    const itemColor = pickTrimmedString(y.labelColor) ?? yAxisLabelColor;
+                    const itemRotateRaw = pickFiniteNumber(y.labelRotate);
+                    const itemRotate = itemRotateRaw !== undefined
+                        ? clampNumber(itemRotateRaw, 0, -90, 90)
+                        : yAxisLabelRotate;
+                    const itemSplitLineShow = typeof y.splitLineShow === 'boolean' ? y.splitLineShow : (i === 0);
+                    const itemSplitLineColor = pickTrimmedString(y.splitLineColor) ?? t.echarts.splitLineColor;
+                    return {
+                        ...(typeof y.show === 'boolean' ? { show: y.show } : {}),
+                        type: pickTrimmedString(y.type) ?? 'value',
+                        name: typeof y.name === 'string' ? y.name : undefined,
+                        nameTextStyle: { color: itemColor, fontSize: itemFontSize },
+                        min: y.min,
+                        max: y.max,
+                        position: i === 0 ? 'left' : 'right',
+                        axisLine: { show: true, lineStyle: { color: t.echarts.axisLineColor } },
+                        axisLabel: { color: itemColor, fontSize: itemFontSize, rotate: itemRotate },
+                        splitLine: { show: itemSplitLineShow, lineStyle: { color: itemSplitLineColor } },
+                    };
+                }),
                 series: comboSeries.map((s, idx) => ({
                     name: s.name,
                     type: s.type || 'bar',
@@ -509,12 +501,12 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
                     data: wfCategories,
                     tooltip: categoryAxisLabelTooltip,
                     axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
-                    axisLabel: { color: axisLabelColor, fontSize: axisFontSize, rotate: xAxisLabelRotate },
+                    axisLabel: { color: xAxisLabelColor, fontSize: xAxisFontSize, rotate: xAxisLabelRotate },
                 },
                 yAxis: {
                     type: 'value',
                     axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
-                    axisLabel: { color: axisLabelColor, fontSize: axisFontSize },
+                    axisLabel: { color: yAxisLabelColor, fontSize: yAxisFontSize, rotate: yAxisLabelRotate },
                     splitLine: { lineStyle: { color: t.echarts.splitLineColor } },
                 },
                 series: [
@@ -626,12 +618,12 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
                     data: candleDates,
                     tooltip: categoryAxisLabelTooltip,
                     axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
-                    axisLabel: { color: axisLabelColor, fontSize: axisFontSize, rotate: xAxisLabelRotate, hideOverlap: true },
+                    axisLabel: { color: xAxisLabelColor, fontSize: xAxisFontSize, rotate: xAxisLabelRotate, hideOverlap: true },
                 },
                 yAxis: {
                     type: 'value',
                     axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
-                    axisLabel: { color: axisLabelColor, fontSize: axisFontSize },
+                    axisLabel: { color: yAxisLabelColor, fontSize: yAxisFontSize, rotate: yAxisLabelRotate },
                     splitLine: { lineStyle: { color: t.echarts.splitLineColor } },
                 },
                 series: candleSeries,
@@ -668,12 +660,20 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
                 data: boxCategories,
                 tooltip: categoryAxisLabelTooltip,
                 axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
-                axisLabel: { color: axisLabelColor, fontSize: axisFontSize },
+                axisLabel: {
+                    color: boxHorizontal ? yAxisLabelColor : xAxisLabelColor,
+                    fontSize: boxHorizontal ? yAxisFontSize : xAxisFontSize,
+                    rotate: boxHorizontal ? yAxisLabelRotate : xAxisLabelRotate,
+                },
             };
             const boxValueAxis = {
                 type: 'value' as const,
                 axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
-                axisLabel: { color: axisLabelColor, fontSize: axisFontSize },
+                axisLabel: {
+                    color: boxHorizontal ? xAxisLabelColor : yAxisLabelColor,
+                    fontSize: boxHorizontal ? xAxisFontSize : yAxisFontSize,
+                    rotate: boxHorizontal ? xAxisLabelRotate : yAxisLabelRotate,
+                },
                 splitLine: { lineStyle: { color: t.echarts.splitLineColor } },
             };
             const boxSeries: Array<Record<string, any>> = [
@@ -721,12 +721,12 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
                     data: picCategories,
                     tooltip: categoryAxisLabelTooltip,
                     axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
-                    axisLabel: { color: axisLabelColor, fontSize: axisFontSize, rotate: xAxisLabelRotate, hideOverlap: true },
+                    axisLabel: { color: xAxisLabelColor, fontSize: xAxisFontSize, rotate: xAxisLabelRotate, hideOverlap: true },
                 },
                 yAxis: {
                     type: 'value',
                     axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
-                    axisLabel: { color: axisLabelColor, fontSize: axisFontSize },
+                    axisLabel: { color: yAxisLabelColor, fontSize: yAxisFontSize, rotate: yAxisLabelRotate },
                     splitLine: { lineStyle: { color: t.echarts.splitLineColor } },
                 },
                 series: [{

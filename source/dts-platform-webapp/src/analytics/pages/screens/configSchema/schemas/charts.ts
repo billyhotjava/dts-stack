@@ -1,6 +1,6 @@
 import type { ComponentConfigSchema, ConfigField, ConfigGroup } from '../types';
 import { STANDARD_GROUPS } from '../types';
-import { ECHARTS_COMMON_FIELDS, AXIS_CHART_FIELDS } from './common';
+import { ECHARTS_COMMON_FIELDS, AXIS_CONFIG_FIELDS, AXIS_CHART_FIELDS } from './common';
 
 // ---------------------------------------------------------------------------
 // ECharts chart schemas — 14 chart types rendered by EChartsRenderer
@@ -518,6 +518,7 @@ const effectScatterChartSchema: ComponentConfigSchema = {
     groups: [STANDARD_GROUPS.chart, STANDARD_GROUPS.appearance, STANDARD_GROUPS.layout, STANDARD_GROUPS.behavior, STANDARD_GROUPS.advanced],
     fields: [
         ...ECHARTS_COMMON_FIELDS,
+        ...AXIS_CONFIG_FIELDS,
         { key: 'data', label: '数据 (JSON)', type: 'json', group: 'chart' },
         { key: 'symbolSize', label: '点大小', type: 'number', group: 'chart', min: 4, max: 40, defaultValue: 12 },
         { key: 'rippleScale', label: '涟漪倍率', type: 'number', group: 'chart', min: 1, max: 6, step: 0.5, defaultValue: 2.5 },
@@ -529,6 +530,7 @@ const linesChartSchema: ComponentConfigSchema = {
     groups: [STANDARD_GROUPS.chart, STANDARD_GROUPS.appearance, STANDARD_GROUPS.layout, STANDARD_GROUPS.behavior, STANDARD_GROUPS.advanced],
     fields: [
         ...ECHARTS_COMMON_FIELDS,
+        ...AXIS_CONFIG_FIELDS,
         { key: 'data', label: '轨迹数据 (JSON)', type: 'json', group: 'chart' },
         { key: 'effectShow', label: '显示流光', type: 'boolean', group: 'chart', defaultValue: true },
         { key: 'trailLength', label: '流光长度', type: 'number', group: 'chart', min: 0, max: 1, step: 0.1, defaultValue: 0.6 },
@@ -542,6 +544,7 @@ const barRacingChartSchema: ComponentConfigSchema = {
     groups: [STANDARD_GROUPS.chart, STANDARD_GROUPS.appearance, STANDARD_GROUPS.layout, STANDARD_GROUPS.behavior, STANDARD_GROUPS.advanced],
     fields: [
         ...ECHARTS_COMMON_FIELDS,
+        ...AXIS_CONFIG_FIELDS,
         { key: 'series', label: '序列数据 (JSON)', type: 'json', group: 'chart' },
         { key: 'categories', label: '时间点列表', type: 'json', group: 'chart' },
         { key: 'topN', label: '展示数量', type: 'number', group: 'chart', min: 3, max: 20, defaultValue: 10 },

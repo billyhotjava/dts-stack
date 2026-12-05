@@ -2,6 +2,7 @@
 // 承载：effectScatter / lines / bar-racing / polar-line / polar-bar /
 // liquidFill / bar3D / scatter3D / line3D / surface / map3D
 import type { ReactNode } from 'react';
+import { applyAxisOverridesToOption } from '../shared/chartStyleConfig';
 import type { EChartsRendererProps } from './types';
 
 const pickNum = (v: unknown): number | undefined => {
@@ -15,16 +16,27 @@ const asArray = <T,>(v: unknown, fallback: T[] = []): T[] =>
 export function renderExtendedChart(type: string, props: EChartsRendererProps): ReactNode | null {
     const {
         c, t,
-        renderEChartWithHandles,
+        renderEChartWithHandles: renderEChartRaw,
         themeOptions, chartMotionOption, chartTitleLayout, legendConfig, axisGrid, seriesColors,
-        axisFontSize, axisLabelColor: axisLabelColorOverride,
-        xAxisLabelRotate, yAxisLabelRotate, formatXAxisLabel,
+        axisFontSize, xAxisFontSize: xAxisFontSizeProp, yAxisFontSize: yAxisFontSizeProp,
+        axisLabelColor: axisLabelColorOverride,
+        xAxisLabelColor: xAxisLabelColorOverride,
+        yAxisLabelColor: yAxisLabelColorOverride,
+        xAxisLabelRotate, yAxisLabelRotate, axisOverrides,
         plotCenterX, plotCenterY,
         echartsClickHandler,
         fontFamily,
     } = props;
 
     const axisLabelColor = axisLabelColorOverride || t.echarts.axisLabelColor;
+    const xAxisFontSize = xAxisFontSizeProp ?? axisFontSize;
+    const yAxisFontSize = yAxisFontSizeProp ?? axisFontSize;
+    const xAxisLabelColor = xAxisLabelColorOverride || t.echarts.axisLabelColor;
+    const yAxisLabelColor = yAxisLabelColorOverride || t.echarts.axisLabelColor;
+    const renderEChartWithHandles = (
+        option: Record<string, unknown>,
+        onEvents?: Record<string, (params: Record<string, unknown>) => void>,
+    ) => renderEChartRaw(applyAxisOverridesToOption(option, axisOverrides), onEvents);
 
     switch (type) {
         // =========================================================
@@ -44,13 +56,13 @@ export function renderExtendedChart(type: string, props: EChartsRendererProps): 
                 xAxis: {
                     type: 'value',
                     axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
-                    axisLabel: { color: axisLabelColor, fontSize: axisFontSize, rotate: xAxisLabelRotate },
+                    axisLabel: { color: xAxisLabelColor, fontSize: xAxisFontSize, rotate: xAxisLabelRotate },
                     splitLine: { lineStyle: { color: t.echarts.splitLineColor } },
                 },
                 yAxis: {
                     type: 'value',
                     axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
-                    axisLabel: { color: axisLabelColor, fontSize: axisFontSize, rotate: yAxisLabelRotate },
+                    axisLabel: { color: yAxisLabelColor, fontSize: yAxisFontSize, rotate: yAxisLabelRotate },
                     splitLine: { lineStyle: { color: t.echarts.splitLineColor } },
                 },
                 series: [{
@@ -79,8 +91,16 @@ export function renderExtendedChart(type: string, props: EChartsRendererProps): 
             return renderEChartWithHandles({
                 ...themeOptions,
                 title: chartTitleLayout.titleOption,
-                xAxis: { type: 'value', axisLine: { lineStyle: { color: t.echarts.axisLineColor } }, axisLabel: { color: axisLabelColor } },
-                yAxis: { type: 'value', axisLine: { lineStyle: { color: t.echarts.axisLineColor } }, axisLabel: { color: axisLabelColor } },
+                xAxis: {
+                    type: 'value',
+                    axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
+                    axisLabel: { color: xAxisLabelColor, fontSize: xAxisFontSize, rotate: xAxisLabelRotate },
+                },
+                yAxis: {
+                    type: 'value',
+                    axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
+                    axisLabel: { color: yAxisLabelColor, fontSize: yAxisFontSize, rotate: yAxisLabelRotate },
+                },
                 series: [{
                     type: 'lines',
                     coordinateSystem: 'cartesian2d',
@@ -122,7 +142,7 @@ export function renderExtendedChart(type: string, props: EChartsRendererProps): 
                 grid: { ...axisGrid, top: 48, left: 120 },
                 xAxis: {
                     max: 'dataMax',
-                    axisLabel: { color: axisLabelColor, fontSize: axisFontSize },
+                    axisLabel: { color: xAxisLabelColor, fontSize: xAxisFontSize, rotate: xAxisLabelRotate },
                     splitLine: { lineStyle: { color: t.echarts.splitLineColor } },
                 },
                 yAxis: {
@@ -132,7 +152,7 @@ export function renderExtendedChart(type: string, props: EChartsRendererProps): 
                     animationDuration: 300,
                     animationDurationUpdate: 300,
                     max: topN,
-                    axisLabel: { color: axisLabelColor, fontSize: axisFontSize },
+                    axisLabel: { color: yAxisLabelColor, fontSize: yAxisFontSize, rotate: yAxisLabelRotate },
                 },
                 series: [{
                     type: 'bar',

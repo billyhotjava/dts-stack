@@ -58,10 +58,15 @@ export const ECHARTS_COMMON_FIELDS: ConfigField[] = [
     { key: 'chartPaddingLeft',   label: '图形左边距',   type: 'number', group: 'layout', min: 0, max: 300, step: 2, placeholder: '自动' },
 ];
 
-/** Extra fields for axis-based charts (line, bar, scatter, combo, waterfall). */
-export const AXIS_CHART_FIELDS: ConfigField[] = [
+/** X/Y axis editors shared across all 2D Cartesian charts. */
+export const AXIS_CONFIG_FIELDS: ConfigField[] = [
     { key: 'xAxis', label: 'X 轴', type: 'axis-config', group: 'chart' },
     { key: 'yAxis', label: 'Y 轴', type: 'axis-config', group: 'chart' },
+];
+
+/** Extra fields for axis-based charts (line, bar, scatter, combo, waterfall). */
+export const AXIS_CHART_FIELDS: ConfigField[] = [
+    ...AXIS_CONFIG_FIELDS,
     // Series-value label strategy. ComponentRenderer.tsx already implements the
     // density-aware "auto" branch (see axisSeriesLabelAutoHide / resolvedAxisSeriesLabelStrategy);
     // this field just exposes the switch in the editor. "auto" is the requested
