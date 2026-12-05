@@ -231,6 +231,38 @@ class IngestionStorageApprovalServiceIT {
         assertThatThrownBy(() -> service.requireApprovedForDirectTarget(101L, "ods", "ods_unapproved", "alice"))
             .isInstanceOf(ResponseStatusException.class)
             .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
+
+        // 11. Runtime targetTable override (realtime/MQ) must match an approved target table
+        service.requireApprovedTargetMatchesOverride(
+            101L,
+            approvedRecords,
+            Map.of("config", Map.of("targetTable", "ods.ods_orders")),
+            "alice"
+        );
+        assertThatThrownBy(() ->
+            service.requireApprovedTargetMatchesOverride(
+                101L,
+                approvedRecords,
+                Map.of("config", Map.of("targetTable", "ods.rogue_table")),
+                "alice"
+            )
+        )
+            .isInstanceOf(ResponseStatusException.class)
+            .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
+
+        // 12. Addax writer destinationConfig.connection[].table fallback + X-Active-Dept fallback
+        Map<String, Object> addaxTask = Map.of(
+            "id",
+            202L,
+            "name",
+            "Addax直连任务",
+            "destinationConfig",
+            Map.of("schema", "ods", "connection", List.of(Map.of("table", List.of("ods_addax_fact"))))
+        );
+        var addaxSummary = service.submitForTask(202L, addaxTask, null, "alice", "D02");
+        assertThat(addaxSummary.totalTables()).isEqualTo(1);
+        assertThat(addaxSummary.tables().get(0).targetTableKey()).isEqualTo("ods.ods_addax_fact");
+        assertThat(service.listPending("D02", 10)).hasSize(1);
     }
 
     private static void authenticate(String login, String role) {

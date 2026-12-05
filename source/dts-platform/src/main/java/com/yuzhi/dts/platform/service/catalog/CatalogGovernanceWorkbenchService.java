@@ -424,6 +424,7 @@ public class CatalogGovernanceWorkbenchService {
                       from catalog_lifecycle_control_action a
                       left join catalog_dataset d on d.id = a.dataset_id
                      where upper(coalesce(a.status, '')) in ('PENDING', 'SECOND_APPROVAL_PENDING')
+                       and (a.expires_at is null or a.expires_at > current_timestamp)
                        and (? is null or coalesce(a.requester_dept, d.owner_dept) = ?)
                     union all
                     select s.id,

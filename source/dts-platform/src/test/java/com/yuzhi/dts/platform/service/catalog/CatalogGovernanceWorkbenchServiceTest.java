@@ -60,6 +60,7 @@ class CatalogGovernanceWorkbenchServiceTest {
         assertThat(jdbc.sql())
             .contains("from catalog_lifecycle_request")
             .contains("from catalog_lifecycle_control_action")
+            .contains("a.expires_at > current_timestamp")
             .contains("from ingestion_storage_approval_request");
         assertThat(rows).singleElement().satisfies(item -> {
             assertThat(item.id()).isEqualTo(reqId);

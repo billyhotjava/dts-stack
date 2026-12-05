@@ -189,6 +189,8 @@ describe("DataSearchPage", () => {
 			"目录后端查询超时",
 		);
 		expect(container.querySelector('[data-testid="catalog-directory-status-text"]')?.textContent).toContain("查询失败");
+		expect(container.querySelector('[data-testid="catalog-directory-error-empty"]')).not.toBeNull();
+		expect(container.querySelector('[data-testid="asset-directory-table"]')).toBeNull();
 		expect(container.textContent).not.toContain("共 0 条");
 
 		mocks.listCatalogAssetsV2.mockResolvedValueOnce({ content: [], page: 0, size: 10, total: 0 });

@@ -226,6 +226,16 @@ public class IngestionStorageApprovalService {
         SubmitStorageApprovalCommand command,
         String actor
     ) {
+        return submitForTask(taskId, taskPayload, command, actor, null);
+    }
+
+    public TaskStorageApprovalSummary submitForTask(
+        Long taskId,
+        Map<String, Object> taskPayload,
+        SubmitStorageApprovalCommand command,
+        String actor,
+        String fallbackDept
+    ) {
         requireValidTaskId(taskId);
         String requester = requiredActor(actor);
         Map<String, Object> safePayload = taskPayload == null ? Map.of() : taskPayload;
@@ -282,7 +292,7 @@ public class IngestionStorageApprovalService {
         }
 
         String taskName = firstText(safePayload.get("name"), safePayload.get("taskName"));
-        String ownerDept = resolveOwnerDept(safePayload);
+        String ownerDept = firstText(resolveOwnerDept(safePayload), fallbackDept);
         String reason = trimToNull(command == null ? null : command.reason(), 1024);
         Instant now = Instant.now();
 
@@ -347,6 +357,18 @@ public class IngestionStorageApprovalService {
             );
         }
         return summaryForTask(taskId, safePayload, requester);
+    }
+
+    @Transactional(readOnly = true)
+    public StorageApprovalRequestView getRequest(UUID requestId) {
+        if (requestId == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "审批单编号不能为空");
+        }
+        ApprovalRow row = loadRowById(requestId);
+        if (row == null) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "入湖存储审批单不存在：" + requestId);
+        }
+        return toView(row);
     }
 
     public StorageApprovalRequestView decide(UUID requestId, boolean approved, String notes, String actor) {
@@ -538,6 +560,70 @@ public class IngestionStorageApprovalService {
             );
         }
         return matchedApproved;
+    }
+
+    /**
+     * Validates that an optional runtime targetTable override (e.g. realtime start or MQ pull)
+     * matches one of the approved target tables for this task in strict mode.
+     */
+    @Transactional(readOnly = true)
+    public void requireApprovedTargetMatchesOverride(
+        Long taskId,
+        List<ApprovedTableRecord> approvedRecords,
+        Map<String, Object> overridePayload,
+        String actor
+    ) {
+        if (!isStrictMode() || overridePayload == null || overridePayload.isEmpty()) {
+            return;
+        }
+        Map<String, Object> nestedConfig = mapValue(overridePayload.get("config"));
+        String overrideTable = firstText(
+            overridePayload.get("targetTable"),
+            nestedConfig.get("targetTable")
+        );
+        if (!StringUtils.hasText(overrideTable)) {
+            return;
+        }
+        String overrideSchema = firstText(
+            overridePayload.get("targetSchema"),
+            nestedConfig.get("targetSchema"),
+            nestedConfig.get("schema")
+        );
+        String normalizedOverride = buildTargetTableKey(overrideSchema, overrideTable);
+        boolean matched = approvedRecords != null && approvedRecords.stream().anyMatch(rec -> {
+            String key = normalizeTableKey(rec.targetTableKey());
+            if (key.equals(normalizedOverride)) {
+                return true;
+            }
+            // If override omitted schema (no dot), allow match only when unqualified table name matches
+            if (!normalizedOverride.contains(".") && key.endsWith("." + normalizedOverride)) {
+                return true;
+            }
+            return false;
+        });
+        if (!matched) {
+            audit(
+                "INGESTION_STORAGE_APPROVAL_BLOCKED",
+                AuditStage.FAIL,
+                String.valueOf(taskId),
+                Map.of(
+                    "summary",
+                    "运行时目标表覆盖与已获批入湖存储审批对象不符",
+                    "taskId",
+                    taskId,
+                    "overrideTargetTable",
+                    normalizedOverride,
+                    "operator",
+                    safeActor(actor)
+                )
+            );
+            throw new ResponseStatusException(
+                HttpStatus.FORBIDDEN,
+                "INGESTION_STORAGE_APPROVAL_REQUIRED: 指定的目标表 " +
+                normalizedOverride +
+                " 与当前任务已获批的入湖存储审批对象不符，禁止建表或写入"
+            );
+        }
     }
 
     /**
@@ -765,8 +851,56 @@ public class IngestionStorageApprovalService {
         if (StringUtils.hasText(fallbackTarget)) {
             String source = firstText(resource.get("path"), sourceConfig.get("_originalName"), "接入资源");
             addTargetSpec(dedup, taskId, source, defaultSchema, fallbackTarget, writeMode);
+            return List.copyOf(dedup.values());
+        }
+
+        // 5. Addax writer connection[].table / tables fallback
+        for (String writerTable : extractDestinationWriterTables(destinationConfig)) {
+            addTargetSpec(dedup, taskId, firstText(sourceConfig.get("_originalName"), "接入资源"), defaultSchema, writerTable, writeMode);
         }
         return List.copyOf(dedup.values());
+    }
+
+    private static List<String> extractDestinationWriterTables(Map<String, Object> destinationConfig) {
+        if (destinationConfig == null || destinationConfig.isEmpty()) {
+            return List.of();
+        }
+        List<String> out = new ArrayList<>();
+        collectStringValues(destinationConfig.get("tables"), out);
+        Object connection = destinationConfig.get("connection");
+        if (connection instanceof Map<?, ?> connMap) {
+            Map<String, Object> m = mapValue(connMap);
+            collectStringValues(m.get("table"), out);
+            collectStringValues(m.get("tables"), out);
+        } else if (connection instanceof Collection<?> connList) {
+            for (Object entry : connList) {
+                if (entry instanceof Map<?, ?> connMap) {
+                    Map<String, Object> m = mapValue(connMap);
+                    collectStringValues(m.get("table"), out);
+                    collectStringValues(m.get("tables"), out);
+                }
+            }
+        }
+        return out;
+    }
+
+    private static void collectStringValues(Object raw, List<String> target) {
+        if (raw == null) {
+            return;
+        }
+        if (raw instanceof Collection<?> col) {
+            for (Object item : col) {
+                String text = firstText(item);
+                if (StringUtils.hasText(text)) {
+                    target.add(text);
+                }
+            }
+            return;
+        }
+        String text = firstText(raw);
+        if (StringUtils.hasText(text)) {
+            target.add(text);
+        }
     }
 
     private void addTargetSpec(

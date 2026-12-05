@@ -567,16 +567,27 @@ function DataAssetDirectoryPage() {
 						}
 					/>
 				) : null}
-				<AssetLedgerView
-					records={assetRows}
-					domainMap={domainMap}
-					loading={loading}
-					page={pageState.page}
-					pageSize={pageState.size}
-					total={pageState.total}
-					onPageChange={(page, size) => void loadAssets(urlFilters, page, size)}
-					onAssetChanged={() => void loadAssets(urlFilters, pageState.page, pageState.size)}
-				/>
+				{loadError && assetRows.length === 0 ? (
+					<div
+						className="rounded-md border border-dashed border-red-200 bg-red-50 px-4 py-8 text-center text-sm text-red-700"
+						data-testid="catalog-directory-error-empty"
+					>
+						{loadError.isWindowLimit
+							? "当前页超出跨资产深分页窗口上限，请缩小筛选条件、选择具体资产家族或返回第 1 页。"
+							: "数据资产目录查询失败，未获取到目录数据，请点击上方“重试”重新加载。"}
+					</div>
+				) : (
+					<AssetLedgerView
+						records={assetRows}
+						domainMap={domainMap}
+						loading={loading}
+						page={pageState.page}
+						pageSize={pageState.size}
+						total={pageState.total}
+						onPageChange={(page, size) => void loadAssets(urlFilters, page, size)}
+						onAssetChanged={() => void loadAssets(urlFilters, pageState.page, pageState.size)}
+					/>
+				)}
 			</Card>
 		</div>
 	);

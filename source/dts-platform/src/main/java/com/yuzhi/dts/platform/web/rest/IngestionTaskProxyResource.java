@@ -735,12 +735,13 @@ public class IngestionTaskProxyResource {
     @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
     public ResponseEntity<ApiResponse<IngestionStorageApprovalService.TaskStorageApprovalSummary>> submitTaskStorageApprovals(
         @PathVariable("id") Long id,
+        @RequestHeader(value = "X-Active-Dept", required = false) String activeDept,
         @RequestBody(required = false) IngestionStorageApprovalService.SubmitStorageApprovalCommand request
     ) {
         Map<String, Object> taskPayload = accessDecisionService.requireTaskAccess(id, true);
         IngestionStorageApprovalService service = requireStorageApprovalService();
         String actor = SecurityUtils.getCurrentUserLogin().orElse("system");
-        return ResponseEntity.ok(ApiResponses.ok(service.submitForTask(id, taskPayload, request, actor)));
+        return ResponseEntity.ok(ApiResponses.ok(service.submitForTask(id, taskPayload, request, actor, activeDept)));
     }
 
     @PostMapping("/storage-approvals/{requestId}/decide")
@@ -753,6 +754,10 @@ public class IngestionTaskProxyResource {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "审批决定不能为空");
         }
         IngestionStorageApprovalService service = requireStorageApprovalService();
+        IngestionStorageApprovalService.StorageApprovalRequestView existing = service.getRequest(requestId);
+        if (existing != null && existing.taskId() != null) {
+            accessDecisionService.requireTaskAccess(existing.taskId(), false);
+        }
         String actor = SecurityUtils.getCurrentUserLogin().orElse("system");
         return ResponseEntity.ok(ApiResponses.ok(service.decide(requestId, request.approved(), request.notes(), actor)));
     }
@@ -1549,6 +1554,9 @@ public class IngestionTaskProxyResource {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "taskId 格式无效");
             }
         }
+        if (taskId != null && taskId > 0) {
+            accessDecisionService.requireTaskAccess(taskId, true);
+        }
         String targetSchema = payload == null ? null : asText(payload.get("targetSchema"));
         String targetTable = payload == null ? null : asText(payload.get("targetTable"));
         List<IngestionStorageApprovalService.ApprovedTableRecord> approved = List.of();
@@ -1596,6 +1604,14 @@ public class IngestionTaskProxyResource {
         }
         Map<String, Object> taskPayload = accessDecisionService.requireTaskAccess(taskId, true);
         List<IngestionStorageApprovalService.ApprovedTableRecord> approved = requireStorageApproval(taskId, taskPayload);
+        if (storageApprovalService != null) {
+            storageApprovalService.requireApprovedTargetMatchesOverride(
+                taskId,
+                approved,
+                payload,
+                SecurityUtils.getCurrentUserLogin().orElse("system")
+            );
+        }
         ApiResponse<Object> response = ingestionClient.pullMqBatch(payload);
         recordStorageApprovalExecution(taskId, approved, response);
         return ResponseEntity.ok(accessDecisionService.sanitizeResponse(response));
@@ -1622,6 +1638,14 @@ public class IngestionTaskProxyResource {
     ) {
         Map<String, Object> taskPayload = accessDecisionService.requireTaskAccess(taskId, true);
         List<IngestionStorageApprovalService.ApprovedTableRecord> approved = requireStorageApproval(taskId, taskPayload);
+        if (storageApprovalService != null) {
+            storageApprovalService.requireApprovedTargetMatchesOverride(
+                taskId,
+                approved,
+                payload,
+                SecurityUtils.getCurrentUserLogin().orElse("system")
+            );
+        }
         ApiResponse<Object> response = ingestionClient.startRealtimeTask(taskId, payload);
         recordStorageApprovalExecution(taskId, approved, response);
         return ResponseEntity.ok(accessDecisionService.sanitizeResponse(response));

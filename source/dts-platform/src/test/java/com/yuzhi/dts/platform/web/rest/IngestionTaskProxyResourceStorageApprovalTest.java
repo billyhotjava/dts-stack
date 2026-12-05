@@ -216,32 +216,31 @@ class IngestionTaskProxyResourceStorageApprovalTest {
             List.of()
         );
         when(storageApprovalService.summaryForTask(eq(88L), anyMap(), anyString())).thenReturn(summary);
-        when(storageApprovalService.submitForTask(eq(88L), anyMap(), any(), anyString())).thenReturn(summary);
-        when(storageApprovalService.decide(eq(reqId), eq(true), eq("ok"), anyString()))
-            .thenReturn(
-                new IngestionStorageApprovalService.StorageApprovalRequestView(
-                    reqId,
-                    88L,
-                    "订单接入",
-                    "D01",
-                    "src.orders",
-                    "ods",
-                    "ods_orders",
-                    "ods.ods_orders",
-                    "INCREMENTAL",
-                    "abc",
-                    "APPROVED",
-                    "alice",
-                    "reason",
-                    "steward",
-                    Instant.now(),
-                    "ok",
-                    null,
-                    null,
-                    null,
-                    Instant.now()
-                )
-            );
+        when(storageApprovalService.submitForTask(eq(88L), anyMap(), any(), anyString(), any())).thenReturn(summary);
+        var requestView = new IngestionStorageApprovalService.StorageApprovalRequestView(
+            reqId,
+            88L,
+            "订单接入",
+            "D01",
+            "src.orders",
+            "ods",
+            "ods_orders",
+            "ods.ods_orders",
+            "INCREMENTAL",
+            "abc",
+            "APPROVED",
+            "alice",
+            "reason",
+            "steward",
+            Instant.now(),
+            "ok",
+            null,
+            null,
+            null,
+            Instant.now()
+        );
+        when(storageApprovalService.getRequest(reqId)).thenReturn(requestView);
+        when(storageApprovalService.decide(eq(reqId), eq(true), eq("ok"), anyString())).thenReturn(requestView);
         when(storageApprovalService.listPending("D01", 20)).thenReturn(List.of());
 
         mockMvc
@@ -253,6 +252,7 @@ class IngestionTaskProxyResourceStorageApprovalTest {
         mockMvc
             .perform(
                 post("/api/ingestion/tasks/88/storage-approvals")
+                    .header("X-Active-Dept", "D01")
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("{\"targetTables\":[\"ods.ods_orders\"],\"reason\":\"首期入湖\"}")
             )
@@ -268,9 +268,35 @@ class IngestionTaskProxyResourceStorageApprovalTest {
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.data.status").value("APPROVED"));
 
+        verify(accessDecisionService, org.mockito.Mockito.times(2)).requireTaskAccess(88L, false);
+
         mockMvc
             .perform(get("/api/ingestion/storage-approvals/pending").param("ownerDept", "D01").param("limit", "20"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.data").isArray());
+    }
+
+    @Test
+    void blocksRealtimeStartWhenOverrideTargetTableDoesNotMatchApprovedTargets() throws Exception {
+        UUID reqId = UUID.randomUUID();
+        var approved = List.of(
+            new IngestionStorageApprovalService.ApprovedTableRecord(reqId, "ods.ods_orders", "steward")
+        );
+        when(storageApprovalService.requireApprovedForExecution(eq(88L), anyMap(), anyString())).thenReturn(approved);
+        org.mockito.Mockito.doThrow(
+            new ResponseStatusException(HttpStatus.FORBIDDEN, "INGESTION_STORAGE_APPROVAL_REQUIRED: 审批对象不符")
+        )
+            .when(storageApprovalService)
+            .requireApprovedTargetMatchesOverride(eq(88L), eq(approved), anyMap(), anyString());
+
+        mockMvc
+            .perform(
+                post("/api/ingestion/realtime/tasks/88/start")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"mode\":\"DB_MICRO_BATCH\",\"config\":{\"targetTable\":\"ods.rogue_table\"}}")
+            )
+            .andExpect(status().isForbidden());
+
+        verify(ingestionClient, never()).startRealtimeTask(any(), any());
     }
 }

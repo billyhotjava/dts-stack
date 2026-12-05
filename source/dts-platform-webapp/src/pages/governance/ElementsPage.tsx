@@ -506,7 +506,35 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 		actionColumn<MetadataStandard>(
 			(row) => {
 				const status = normalizeStandardStatus(row.status);
-				const actions = [
+				const primaryLifecycleAction =
+					status === "DRAFT"
+						? {
+								key: "publish",
+								label: "发布",
+								disabled: !canManage,
+								onClick: () => openLifecycleAction(row, "publish"),
+							}
+						: status === "ACTIVE"
+							? {
+									key: "deprecate",
+									label: "停用",
+									disabled: !canManage,
+									onClick: () => openLifecycleAction(row, "deprecate"),
+								}
+							: status === "DEPRECATED"
+								? {
+										key: "archive",
+										label: "归档",
+										disabled: !canManage,
+										onClick: () => openLifecycleAction(row, "archive"),
+									}
+								: {
+										key: "restore",
+										label: "恢复",
+										disabled: !canManage,
+										onClick: () => openLifecycleAction(row, "restore"),
+									};
+				return [
 					{
 						key: "detail",
 						label: "详情",
@@ -520,54 +548,17 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 						tooltip: status === "ARCHIVED" ? "已归档标准不可直接编辑，请先恢复" : undefined,
 						onClick: () => openModal(row),
 					},
+					primaryLifecycleAction,
+					{
+						key: "delete",
+						label: "删除",
+						danger: true,
+						disabled: !canManage,
+						onClick: () => removeElement(row),
+					},
 				];
-				if (status === "DRAFT" || status === "DEPRECATED") {
-					actions.push({
-						key: "publish",
-						label: "发布",
-						disabled: !canManage,
-						tooltip: undefined,
-						onClick: () => openLifecycleAction(row, "publish"),
-					});
-				}
-				if (status === "ACTIVE" || status === "DRAFT") {
-					actions.push({
-						key: "deprecate",
-						label: "停用",
-						disabled: !canManage,
-						tooltip: undefined,
-						onClick: () => openLifecycleAction(row, "deprecate"),
-					});
-				}
-				if (status !== "ARCHIVED") {
-					actions.push({
-						key: "archive",
-						label: "归档",
-						disabled: !canManage,
-						tooltip: undefined,
-						onClick: () => openLifecycleAction(row, "archive"),
-					});
-				}
-				if (status === "DEPRECATED" || status === "ARCHIVED") {
-					actions.push({
-						key: "restore",
-						label: "恢复",
-						disabled: !canManage,
-						tooltip: undefined,
-						onClick: () => openLifecycleAction(row, "restore"),
-					});
-				}
-				actions.push({
-					key: "delete",
-					label: "删除",
-					danger: true,
-					disabled: !canManage,
-					tooltip: undefined,
-					onClick: () => removeElement(row),
-				} as any);
-				return actions;
 			},
-			{ maxActions: 3 },
+			{ maxActions: 4 },
 		),
 	];
 
