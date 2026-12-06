@@ -60,6 +60,8 @@ public class AuditLoggingFilter extends OncePerRequestFilter {
     private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<Map<String, Object>>() {};
     private static final String ATTRIBUTE_BODY_CACHE = AuditLoggingFilter.class.getName() + ".JSON_BODY";
     private static final String ATTRIBUTE_AUDITED = AuditLoggingFilter.class.getName() + ".AUDITED";
+    public static final String ATTR_OVERRIDE_ERROR_CODE = AuditLoggingFilter.class.getName() + ".OVERRIDE_ERROR_CODE";
+    public static final String ATTR_OVERRIDE_ERROR_REASON = AuditLoggingFilter.class.getName() + ".OVERRIDE_ERROR_REASON";
     private static final String UNAUTHENTICATED_ACTOR = "unauthenticated";
 
     static {
@@ -379,8 +381,14 @@ public class AuditLoggingFilter extends OncePerRequestFilter {
             event.metadata.putIfAbsent("affectedFeature", featureLabel);
         }
         if ("FAILED".equalsIgnoreCase(event.result)) {
-            String errorCode = resolveErrorCode(effectiveStatus, failure, bizFail);
-            String errorReason = resolveErrorReason(effectiveStatus, failure, bizFail, errorCode);
+            Object overrideCode = request.getAttribute(ATTR_OVERRIDE_ERROR_CODE);
+            Object overrideReason = request.getAttribute(ATTR_OVERRIDE_ERROR_REASON);
+            String errorCode = overrideCode instanceof String s && StringUtils.hasText(s)
+                ? s.trim()
+                : resolveErrorCode(effectiveStatus, failure, bizFail);
+            String errorReason = overrideReason instanceof String s && StringUtils.hasText(s)
+                ? s.trim()
+                : resolveErrorReason(effectiveStatus, failure, bizFail, errorCode);
             payload.put("errorCode", errorCode);
             event.metadata.put("errorCode", errorCode);
             event.metadata.put("errorReason", errorReason);

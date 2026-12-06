@@ -71,6 +71,8 @@ class AdminAuditDisplayAndExportTest {
         var machine = mapper.toResponse(view(2L, "_system:scheduler"), false);
         assertThat(machine).containsEntry("actor", "_system:scheduler").containsEntry("operatorName", "系统定时任务")
             .containsEntry("actorType", "SYSTEM").containsEntry("logTypeText", "系统任务审计");
+        assertThat(mapper.mapSourceSystemText("ingestion")).isEqualTo("数据接入");
+        assertThat(mapper.mapLogType("ingestion")).isEqualTo("接入端审计");
     }
 
     @Test void exportsUseTheSameActorTypeFilterAndPreserveReadableAndOriginalIdentities() throws Exception {

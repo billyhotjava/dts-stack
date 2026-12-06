@@ -627,15 +627,31 @@ public class AuditV2Service {
     }
 
     private boolean isBusinessSource(String sourceSystem) {
-        return "platform".equalsIgnoreCase(sourceSystem) || "analytics".equalsIgnoreCase(sourceSystem);
+        return (
+            "platform".equalsIgnoreCase(sourceSystem) ||
+            "analytics".equalsIgnoreCase(sourceSystem) ||
+            "ingestion".equalsIgnoreCase(sourceSystem)
+        );
     }
 
     private String unclassifiedModuleKey(String sourceSystem) {
-        return "analytics".equalsIgnoreCase(sourceSystem) ? "analytics.unclassified" : "platform.unclassified";
+        if ("analytics".equalsIgnoreCase(sourceSystem)) {
+            return "analytics.unclassified";
+        }
+        if ("ingestion".equalsIgnoreCase(sourceSystem)) {
+            return "ingestion.unclassified";
+        }
+        return "platform.unclassified";
     }
 
     private String unclassifiedModuleName(String sourceSystem) {
-        return "analytics".equalsIgnoreCase(sourceSystem) ? "未分类分析操作" : "未分类业务操作";
+        if ("analytics".equalsIgnoreCase(sourceSystem)) {
+            return "未分类分析操作";
+        }
+        if ("ingestion".equalsIgnoreCase(sourceSystem)) {
+            return "未分类接入操作";
+        }
+        return "未分类业务操作";
     }
 
     private String deriveResourceTypeFromButtonCode(String buttonCode) {

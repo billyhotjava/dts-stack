@@ -393,7 +393,7 @@ public class CatalogGovernanceWorkbenchService {
                       from catalog_lifecycle_request r
                       left join catalog_dataset d on d.id = r.dataset_id
                      where upper(coalesce(r.status, '')) = 'PENDING'
-                       and (? is null or coalesce(r.owner_dept, d.owner_dept) = ?)
+                       and (?::varchar is null or coalesce(r.owner_dept, d.owner_dept) = ?)
                     union all
                     select a.id,
                            a.dataset_id,
@@ -425,7 +425,7 @@ public class CatalogGovernanceWorkbenchService {
                       left join catalog_dataset d on d.id = a.dataset_id
                      where upper(coalesce(a.status, '')) in ('PENDING', 'SECOND_APPROVAL_PENDING')
                        and (a.expires_at is null or a.expires_at > current_timestamp)
-                       and (? is null or coalesce(a.requester_dept, d.owner_dept) = ?)
+                       and (?::varchar is null or coalesce(a.requester_dept, d.owner_dept) = ?)
                     union all
                     select s.id,
                            cast(null as uuid) as dataset_id,
@@ -445,7 +445,7 @@ public class CatalogGovernanceWorkbenchService {
                            cast(null as varchar) as effective_level
                       from ingestion_storage_approval_request s
                      where upper(coalesce(s.status, '')) = 'PENDING'
-                       and (? is null or s.owner_dept = ?)
+                       and (?::varchar is null or s.owner_dept = ?)
               ) pending_all
              order by created_date desc nulls last
              limit ?

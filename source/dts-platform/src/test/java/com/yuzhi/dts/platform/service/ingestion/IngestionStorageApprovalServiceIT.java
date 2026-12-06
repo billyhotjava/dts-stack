@@ -178,6 +178,8 @@ class IngestionStorageApprovalServiceIT {
 
         assertThat(service.listPending("D01", 20)).hasSize(1);
         assertThat(service.listPending("D99", 20)).isEmpty();
+        assertThat(service.listPending(null, 50)).hasSize(1);
+        assertThat(service.listPending("   ", 50)).hasSize(1);
 
         authenticate("steward_bob", AuthoritiesConstants.INST_DATA_OWNER);
         service.decide(secondCustomersReqId, true, "复核通过", "steward_bob");
@@ -263,6 +265,103 @@ class IngestionStorageApprovalServiceIT {
         assertThat(addaxSummary.totalTables()).isEqualTo(1);
         assertThat(addaxSummary.tables().get(0).targetTableKey()).isEqualTo("ods.ods_addax_fact");
         assertThat(service.listPending("D02", 10)).hasSize(1);
+        assertThat(service.listPending(null, 50))
+            .hasSize(1)
+            .extracting(IngestionStorageApprovalService.StorageApprovalRequestView::ownerDept)
+            .containsExactly("D02");
+    }
+
+    @Test
+    void listPendingSupportsNullOwnerDeptAcrossDepartmentsInPostgres() {
+        Map<String, Object> d01Task = Map.of(
+            "id",
+            401L,
+            "name",
+            "一部入湖任务",
+            "ownerDept",
+            "D01",
+            "tableMapping",
+            List.of(Map.of("source", "erp.a", "target", "ods.ods_a"))
+        );
+        Map<String, Object> d02Task = Map.of(
+            "id",
+            402L,
+            "name",
+            "二部入湖任务",
+            "ownerDept",
+            "D02",
+            "tableMapping",
+            List.of(Map.of("source", "erp.b", "target", "ods.ods_b"))
+        );
+        service.submitForTask(401L, d01Task, null, "alice");
+        service.submitForTask(402L, d02Task, null, "alice");
+
+        List<IngestionStorageApprovalService.StorageApprovalRequestView> allPending = service.listPending(null, 50);
+        assertThat(allPending).hasSize(2);
+        assertThat(allPending)
+            .extracting(IngestionStorageApprovalService.StorageApprovalRequestView::ownerDept)
+            .containsExactlyInAnyOrder("D01", "D02");
+        assertThat(service.listPending("D01", 50))
+            .hasSize(1)
+            .extracting(IngestionStorageApprovalService.StorageApprovalRequestView::taskId)
+            .containsExactly(401L);
+    }
+
+    @Test
+    void strictModeBlocksAdminAndOpAdminFromBypassingStorageApprovalOrSelfApproving() {
+        Map<String, Object> task = Map.of(
+            "id",
+            303L,
+            "name",
+            "超管严格模式入湖任务",
+            "ownerDept",
+            "D01",
+            "syncMode",
+            "incremental",
+            "tableMapping",
+            List.of(Map.of("source", "erp.inv", "target", "ods.ods_inv"))
+        );
+
+        authenticate("sysadmin", AuthoritiesConstants.ADMIN);
+        assertThatThrownBy(() -> service.requireApprovedForExecution(303L, task, "sysadmin"))
+            .isInstanceOf(ResponseStatusException.class)
+            .satisfies(ex -> {
+                ResponseStatusException rse = (ResponseStatusException) ex;
+                assertThat(rse.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+                assertThat(rse.getReason()).contains("INGESTION_STORAGE_APPROVAL_REQUIRED");
+            });
+
+        authenticate("opadmin", AuthoritiesConstants.OP_ADMIN);
+        assertThatThrownBy(() -> service.requireApprovedForExecution(303L, task, "opadmin"))
+            .isInstanceOf(ResponseStatusException.class)
+            .satisfies(ex -> {
+                ResponseStatusException rse = (ResponseStatusException) ex;
+                assertThat(rse.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+                assertThat(rse.getReason()).contains("INGESTION_STORAGE_APPROVAL_REQUIRED");
+            });
+
+        var submitted = service.submitForTask(
+            303L,
+            task,
+            new IngestionStorageApprovalService.SubmitStorageApprovalCommand(null, "OP提交测试"),
+            "opadmin"
+        );
+        UUID reqId = submitted.tables().get(0).requestId();
+
+        // Even ROLE_OP_ADMIN cannot self-approve in strict mode
+        assertThatThrownBy(() -> service.decide(reqId, true, "自批", "opadmin"))
+            .isInstanceOf(ResponseStatusException.class)
+            .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
+
+        // Still blocked before independent approval
+        authenticate("sysadmin", AuthoritiesConstants.ADMIN);
+        assertThatThrownBy(() -> service.requireApprovedForExecution(303L, task, "sysadmin"))
+            .isInstanceOf(ResponseStatusException.class)
+            .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
+
+        // Independent ROLE_ADMIN can approve, then execution check passes
+        service.decide(reqId, true, "独立复核通过", "sysadmin");
+        assertThat(service.requireApprovedForExecution(303L, task, "opadmin")).hasSize(1);
     }
 
     private static void authenticate(String login, String role) {

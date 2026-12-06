@@ -47,6 +47,12 @@ auditing:
   tenant-id: default
 
 dts:
+  admin:
+    enabled: ${DTS_INGESTION_ADMIN_AUDIT_ENABLED:true}
+    base-url: ${DTS_ADMIN_BASE_URL:http://dts-admin:8081}
+    api-path: ${DTS_ADMIN_API_PATH:/api}
+    service-token: ${DTS_INGESTION_TO_ADMIN_TOKEN:}
+    service-name: ${DTS_INGESTION_ADMIN_SERVICE_NAME:dts-ingestion}
   ingestion:
     enabled: true
     retention:

@@ -73,6 +73,18 @@ public class AnalyticsAuditForwarderService {
         if (event.latencyMs() != null) {
             body.put("latencyMs", event.latencyMs());
         }
+        if (StringUtils.hasText(event.targetIp())) {
+            body.put("targetIp", event.targetIp());
+        }
+        if (StringUtils.hasText(event.affectedFeature())) {
+            body.put("affectedFeature", event.affectedFeature());
+        }
+        if (StringUtils.hasText(event.errorReason())) {
+            body.put("errorReason", event.errorReason());
+        }
+        if (event.httpStatus() != null) {
+            body.put("httpStatus", event.httpStatus());
+        }
         body.values().removeIf(java.util.Objects::isNull);
         return body;
     }
@@ -96,6 +108,48 @@ public class AnalyticsAuditForwarderService {
         String requestUri,
         String clientIp,
         String clientAgent,
-        Integer latencyMs
-    ) {}
+        Integer latencyMs,
+        String targetIp,
+        String affectedFeature,
+        String errorReason,
+        Integer httpStatus
+    ) {
+        public AnalyticsAuditEvent(
+            String actor,
+            String actorName,
+            String module,
+            String actionCode,
+            String action,
+            String operationType,
+            String resourceType,
+            String resourceId,
+            String result,
+            String httpMethod,
+            String requestUri,
+            String clientIp,
+            String clientAgent,
+            Integer latencyMs
+        ) {
+            this(
+                actor,
+                actorName,
+                module,
+                actionCode,
+                action,
+                operationType,
+                resourceType,
+                resourceId,
+                result,
+                httpMethod,
+                requestUri,
+                clientIp,
+                clientAgent,
+                latencyMs,
+                null,
+                null,
+                null,
+                null
+            );
+        }
+    }
 }

@@ -10,6 +10,7 @@ import org.springframework.boot.web.client.RestTemplateBuilder;
 import org.springframework.http.HttpEntity;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Component;
@@ -19,6 +20,7 @@ import org.springframework.web.client.RestClientException;
 import org.springframework.web.client.RestTemplate;
 import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.util.UriComponentsBuilder;
+import org.springframework.web.util.UriUtils;
 
 @Component
 public class AdminAuditGateway {
@@ -64,13 +66,28 @@ public class AdminAuditGateway {
     }
 
     public Object get(String id, String authorization) {
-        return unwrapAdminData(exchange(buildAdminUri("/audit-entries/" + id, Map.of()), authorization));
+        String safeId = UriUtils.encodePathSegment(String.valueOf(id), StandardCharsets.UTF_8);
+        return unwrapAdminData(exchange(buildAdminUri("/audit-entries/" + safeId, Map.of()), authorization));
     }
 
     public byte[] export(Map<String, String> params, String authorization) {
         ResponseEntity<byte[]> response = exchangeBytes(buildAdminUri("/audit-entries/export", params), authorization);
         if (response == null || !response.getStatusCode().is2xxSuccessful()) {
-            throw new ResponseStatusException(org.springframework.http.HttpStatus.BAD_GATEWAY, "审计日志导出失败");
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "审计日志导出失败");
+        }
+        return response.getBody() != null ? response.getBody() : new byte[0];
+    }
+
+    public Object listOpsErrorLogs(Map<String, String> params) {
+        return unwrapAdminData(exchangeService(buildAdminUri("/platform/internal/ops-error-logs", params)));
+    }
+
+    public byte[] exportOpsErrorLogs(Map<String, String> params) {
+        ResponseEntity<byte[]> response = exchangeServiceBytes(
+            buildAdminUri("/platform/internal/ops-error-logs/export", params)
+        );
+        if (response == null || !response.getStatusCode().is2xxSuccessful()) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "运维错误日志导出失败");
         }
         return response.getBody() != null ? response.getBody() : new byte[0];
     }
@@ -165,8 +182,7 @@ public class AdminAuditGateway {
         if (StringUtils.hasText(authorization)) {
             headers.set(HttpHeaders.AUTHORIZATION, authorization);
         }
-        HttpEntity<Void> entity = new HttpEntity<>(headers);
-        return restTemplate.exchange(uri, HttpMethod.GET, entity, Map.class);
+        return doExchange(uri, new HttpEntity<>(headers), Map.class);
     }
 
     private ResponseEntity<byte[]> exchangeBytes(URI uri, String authorization) {
@@ -175,8 +191,45 @@ public class AdminAuditGateway {
         if (StringUtils.hasText(authorization)) {
             headers.set(HttpHeaders.AUTHORIZATION, authorization);
         }
-        HttpEntity<Void> entity = new HttpEntity<>(headers);
-        return restTemplate.exchange(uri, HttpMethod.GET, entity, byte[].class);
+        return doExchange(uri, new HttpEntity<>(headers), byte[].class);
+    }
+
+    private ResponseEntity<Map> exchangeService(URI uri) {
+        return doExchange(uri, new HttpEntity<>(buildServiceHeaders(List.of())), Map.class);
+    }
+
+    private ResponseEntity<byte[]> exchangeServiceBytes(URI uri) {
+        return doExchange(
+            uri,
+            new HttpEntity<>(buildServiceHeaders(List.of(new MediaType("text", "csv", StandardCharsets.UTF_8), MediaType.TEXT_PLAIN))),
+            byte[].class
+        );
+    }
+
+    private HttpHeaders buildServiceHeaders(List<MediaType> accept) {
+        if (adminProperties == null || !StringUtils.hasText(adminProperties.getServiceToken())) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "未配置平台内部服务认证令牌");
+        }
+        HttpHeaders headers = new HttpHeaders();
+        if (accept != null && !accept.isEmpty()) {
+            headers.setAccept(accept);
+        }
+        headers.set("X-DTS-Service-Token", stripBearerPrefix(adminProperties.getServiceToken()));
+        String serviceName = StringUtils.hasText(adminProperties.getServiceName())
+            ? adminProperties.getServiceName().trim()
+            : "dts-platform";
+        headers.set("X-DTS-Service", serviceName);
+        return headers;
+    }
+
+    private <T> ResponseEntity<T> doExchange(URI uri, HttpEntity<Void> entity, Class<T> responseType) {
+        try {
+            return restTemplate.exchange(uri, HttpMethod.GET, entity, responseType);
+        } catch (HttpStatusCodeException ex) {
+            throw new ResponseStatusException(ex.getStatusCode(), "审计服务请求失败 (" + ex.getStatusCode().value() + ")", ex);
+        } catch (RestClientException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "审计服务连接失败", ex);
+        }
     }
 
     private Object unwrapAdminData(ResponseEntity<Map> response) {
@@ -189,7 +242,7 @@ public class AdminAuditGateway {
             String text = String.valueOf(status).trim().toUpperCase();
             if (!text.isEmpty() && !"SUCCESS".equals(text) && !"OK".equals(text)) {
                 throw new ResponseStatusException(
-                    org.springframework.http.HttpStatus.BAD_GATEWAY,
+                    HttpStatus.BAD_GATEWAY,
                     String.valueOf(body.getOrDefault("message", "审计服务返回错误"))
                 );
             }
@@ -210,8 +263,11 @@ public class AdminAuditGateway {
         UriComponentsBuilder builder = UriComponentsBuilder.fromHttpUrl(normalizedBase + normalizedApiPath + normalizedRelPath);
         if (params != null && !params.isEmpty()) {
             params.forEach((k, v) -> {
-                if (k != null && v != null) {
-                    builder.queryParam(k, v);
+                if (StringUtils.hasText(k) && v != null) {
+                    builder.queryParam(
+                        UriUtils.encodeQueryParam(k, StandardCharsets.UTF_8).replace("+", "%2B"),
+                        UriUtils.encodeQueryParam(v, StandardCharsets.UTF_8).replace("+", "%2B")
+                    );
                 }
             });
         }

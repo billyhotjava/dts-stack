@@ -102,6 +102,7 @@ const EXTRA_STATUS_LABELS: Record<string, string> = {
 	PENDING_UPLOAD: "待审核上传",
 	PENDING_DELETE: "待审核删除",
 	PENDING_PUBLISH: "待审批发布",
+	SECOND_APPROVAL_PENDING: "待二次审批",
 };
 
 const todoTypeLabel = (value: unknown): string => TODO_TYPE_LABELS[String(value ?? "")] ?? "其他待办";

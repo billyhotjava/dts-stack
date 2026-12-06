@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+    <changeSet id="20261206-02-model-governance-policy-allow-empty-targets" author="dts">
+        <comment>允许单例模型发布治理策略更新动作在无目标 ID（403/500 或未携带 resourceId）时正常落库审计。</comment>
+        <sql><![CDATA[
+            UPDATE audit_action_catalog
+            SET allow_empty_targets = TRUE,
+                updated_at = CURRENT_TIMESTAMP
+            WHERE source_system = 'platform'
+              AND action_code = 'MODELING_GOVERNANCE_POLICY_UPDATE'
+              AND allow_empty_targets = FALSE;
+        ]]></sql>
+        <rollback>
+            <sql><![CDATA[
+                UPDATE audit_action_catalog
+                SET allow_empty_targets = FALSE,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE source_system = 'platform'
+                  AND action_code = 'MODELING_GOVERNANCE_POLICY_UPDATE';
+            ]]></sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

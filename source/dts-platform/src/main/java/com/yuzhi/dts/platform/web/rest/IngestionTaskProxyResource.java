@@ -7,7 +7,9 @@ import com.yuzhi.dts.common.security.SecurityLevelCatalog;
 import com.yuzhi.dts.platform.domain.catalog.CatalogClassificationSnapshot;
 import com.yuzhi.dts.platform.domain.service.InfraDataSource;
 import com.yuzhi.dts.platform.repository.service.InfraDataSourceRepository;
+import com.yuzhi.dts.platform.security.AuthoritiesConstants;
 import com.yuzhi.dts.platform.security.ClassificationUtils;
+import com.yuzhi.dts.platform.security.CurrentUserDeptResolver;
 import com.yuzhi.dts.platform.security.SecurityUtils;
 import com.yuzhi.dts.platform.service.audit.AuditService;
 import com.yuzhi.dts.platform.service.catalog.CatalogClassificationException;
@@ -23,6 +25,7 @@ import com.yuzhi.dts.platform.service.ops.ExternalRunLogService;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -33,6 +36,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
+import org.springframework.lang.Nullable;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.util.MultiValueMap;
 import org.springframework.util.StringUtils;
@@ -72,6 +76,7 @@ public class IngestionTaskProxyResource {
     private final ObjectMapper objectMapper;
     private IngestionFlowProjectionService flowProjectionService;
     private IngestionStorageApprovalService storageApprovalService;
+    private CurrentUserDeptResolver currentUserDeptResolver;
 
     public IngestionTaskProxyResource(
         IngestionServiceClient ingestionClient,
@@ -107,6 +112,11 @@ public class IngestionTaskProxyResource {
     @Autowired(required = false)
     void setStorageApprovalService(IngestionStorageApprovalService storageApprovalService) {
         this.storageApprovalService = storageApprovalService;
+    }
+
+    @Autowired(required = false)
+    void setCurrentUserDeptResolver(@Nullable CurrentUserDeptResolver currentUserDeptResolver) {
+        this.currentUserDeptResolver = currentUserDeptResolver;
     }
 
     @GetMapping("/templates")
@@ -507,6 +517,11 @@ public class IngestionTaskProxyResource {
             accessPayload = accessDecisionService.canonicalizeTaskPayloadIdentifiers(accessPayload);
             accessDecisionService.requireCreateOrUpdateAccess(accessPayload, true);
             resolvedPayload = attachCurrentSourceClassificationSeal(resolvedPayload, false);
+            if ("active".equalsIgnoreCase(asText(resolvedPayload.get("status")))) {
+                Map<String, Object> fullTask = accessDecisionService.requireTaskAccess(id, true);
+                Map<String, Object> approvalPayload = mergeActiveUpdatePayloadForStorageApproval(fullTask, payload);
+                requireStorageApproval(id, approvalPayload);
+            }
             ApiResponse<Map<String, Object>> response = ingestionClient.updateTask(id, resolvedPayload);
             Map<String, Object> outcome = new LinkedHashMap<>(auditDetails);
             if (response != null) {
@@ -606,6 +621,9 @@ public class IngestionTaskProxyResource {
             existing.setData(canonicalTask);
             accessDecisionService.requireTaskPayloadAccess(canonicalTask, true);
             flowProjectionService.validateDesignReferences(canonicalTask, activeDept);
+            if (willActivateScheduledAirflowDag(canonicalTask)) {
+                requireStorageApproval(id, canonicalTask);
+            }
 
             Map<String, Object> sealedTask = attachCurrentSourceClassificationSeal(canonicalTask, false);
             Map<String, Object> admission = new LinkedHashMap<>();
@@ -769,7 +787,35 @@ public class IngestionTaskProxyResource {
         @RequestParam(value = "limit", defaultValue = "50") int limit
     ) {
         IngestionStorageApprovalService service = requireStorageApprovalService();
-        return ResponseEntity.ok(ApiResponses.ok(service.listPending(ownerDept, limit)));
+        if (isInstitutePrivileged()) {
+            String scopedDept = CurrentUserDeptResolver.allowlistedOrNull(ownerDept);
+            return ResponseEntity.ok(ApiResponses.ok(service.listPending(scopedDept, limit)));
+        }
+        String callerDept = resolveCallerDept();
+        if (!StringUtils.hasText(callerDept)) {
+            return ResponseEntity.ok(ApiResponses.ok(List.of()));
+        }
+        return ResponseEntity.ok(ApiResponses.ok(service.listPending(callerDept, limit)));
+    }
+
+    private boolean isInstitutePrivileged() {
+        return (
+            SecurityUtils.hasCurrentUserAnyOfAuthorities(AuthoritiesConstants.INSTITUTE_PRIVILEGED_ROLES) ||
+            SecurityUtils.isOpAdminAccount()
+        );
+    }
+
+    private String resolveCallerDept() {
+        if (currentUserDeptResolver != null) {
+            return currentUserDeptResolver
+                .resolveCurrentUserDept()
+                .map(CurrentUserDeptResolver::allowlistedOrNull)
+                .orElse(null);
+        }
+        return CurrentUserDeptResolver
+            .extractFromCurrentContext()
+            .map(CurrentUserDeptResolver::allowlistedOrNull)
+            .orElse(null);
     }
 
     @PostMapping("/tasks/{id}/execute")
@@ -2794,6 +2840,345 @@ public class IngestionTaskProxyResource {
             taskPayload,
             SecurityUtils.getCurrentUserLogin().orElse("system")
         );
+    }
+
+    private Map<String, Object> mergeActiveUpdatePayloadForStorageApproval(
+        Map<String, Object> fullTask,
+        Map<String, Object> rawPayload
+    ) {
+        Map<String, Object> merged = new LinkedHashMap<>(fullTask == null ? Map.of() : fullTask);
+        if (rawPayload == null || rawPayload.isEmpty()) {
+            return merged;
+        }
+        boolean explicitTableMapping = rawPayload.containsKey("tableMapping");
+        Map<String, Object> overrideSync = rawPayload.get("syncConfig") instanceof Map<?, ?>
+            ? mapValue(rawPayload.get("syncConfig"))
+            : Map.of();
+        Map<String, Object> overrideSource = rawPayload.get("sourceConfig") instanceof Map<?, ?>
+            ? mapValue(rawPayload.get("sourceConfig"))
+            : Map.of();
+        Map<String, Object> overrideDest = rawPayload.get("destinationConfig") instanceof Map<?, ?>
+            ? mapValue(rawPayload.get("destinationConfig"))
+            : Map.of();
+
+        boolean syncHasTableMapping = overrideSync.containsKey("tableMapping");
+        boolean syncHasTargetTable = hasNonEmptyTargetValue(overrideSync.get("targetTable"));
+        boolean syncHasTargetSchema = hasNonEmptyTargetValue(overrideSync.get("targetSchema"));
+        boolean sourceHasFileLanding = !mapValue(overrideSource.get("_fileLanding")).isEmpty();
+        boolean sourceHasResourceLanding = !mapValue(mapValue(overrideSource.get("resource")).get("landing")).isEmpty();
+        boolean destHasModelTarget = !mapValue(overrideDest.get("modelTarget")).isEmpty();
+        boolean destHasDirectTarget =
+            hasNonEmptyTargetValue(overrideDest.get("targetTable")) ||
+            hasNonEmptyTargetValue(overrideDest.get("destinationTable")) ||
+            hasNonEmptyTargetValue(overrideDest.get("table")) ||
+            hasNonEmptyTargetValue(overrideDest.get("tables"));
+        boolean destHasConnectionTarget = hasConnectionTargetTables(overrideDest.get("connection"));
+        boolean destHasExplicitTargets = destHasModelTarget || destHasDirectTarget || destHasConnectionTarget;
+        boolean destHasSchemaOverride =
+            hasNonEmptyTargetValue(overrideDest.get("schemaName")) ||
+            hasNonEmptyTargetValue(overrideDest.get("schema")) ||
+            hasNonEmptyTargetValue(overrideDest.get("database")) ||
+            hasNonEmptyTargetValue(overrideDest.get("targetSchema"));
+        boolean topLevelHasTargetTable = hasNonEmptyTargetValue(rawPayload.get("targetTable"));
+        boolean topLevelHasSyncPrefix = StringUtils.hasText(asText(rawPayload.get("syncPrefix")));
+
+        boolean hasTargetOrDestinationOverride =
+            destHasExplicitTargets ||
+            destHasSchemaOverride ||
+            syncHasTableMapping ||
+            syncHasTargetTable ||
+            syncHasTargetSchema ||
+            sourceHasFileLanding ||
+            sourceHasResourceLanding ||
+            topLevelHasTargetTable ||
+            topLevelHasSyncPrefix;
+
+        boolean hasNonEmptyTableMapping =
+            rawPayload.get("tableMapping") instanceof Collection<?> tableMappingItems && !tableMappingItems.isEmpty();
+
+        if (StringUtils.hasText(asText(rawPayload.get("syncMode")))) {
+            merged.put("syncMode", rawPayload.get("syncMode"));
+        }
+        if (rawPayload.containsKey("syncConfig")) {
+            if (rawPayload.get("syncConfig") instanceof Map<?, ?>) {
+                merged.put("syncConfig", new LinkedHashMap<>(overrideSync));
+            } else {
+                merged.remove("syncConfig");
+            }
+        }
+        if (rawPayload.containsKey("sourceConfig")) {
+            if (rawPayload.get("sourceConfig") instanceof Map<?, ?>) {
+                merged.put("sourceConfig", new LinkedHashMap<>(overrideSource));
+            } else {
+                merged.remove("sourceConfig");
+            }
+        }
+        if (rawPayload.containsKey("destinationConfig") && !(rawPayload.get("destinationConfig") instanceof Map<?, ?>)) {
+            merged.remove("destinationConfig");
+        }
+        if (explicitTableMapping) {
+            merged.put("tableMapping", rawPayload.get("tableMapping"));
+        } else if (hasTargetOrDestinationOverride) {
+            merged.remove("tableMapping");
+        }
+        if (
+            (explicitTableMapping || hasTargetOrDestinationOverride) &&
+            !rawPayload.containsKey("syncConfig") &&
+            merged.get("syncConfig") instanceof Map<?, ?>
+        ) {
+            Map<String, Object> sanitizedSync = mapValue(merged.get("syncConfig"));
+            sanitizedSync.remove("tableMapping");
+            if (
+                destHasExplicitTargets ||
+                topLevelHasTargetTable ||
+                topLevelHasSyncPrefix ||
+                sourceHasFileLanding ||
+                sourceHasResourceLanding ||
+                hasNonEmptyTableMapping
+            ) {
+                sanitizedSync.remove("targetTable");
+            }
+            merged.put("syncConfig", sanitizedSync);
+        }
+
+        if (rawPayload.get("destinationConfig") instanceof Map<?, ?> || explicitTableMapping || hasTargetOrDestinationOverride) {
+            Map<String, Object> existingDest = mapValue(merged.get("destinationConfig"));
+            Map<String, Object> mergedDest = new LinkedHashMap<>(existingDest);
+            if ((explicitTableMapping || syncHasTableMapping) && !destHasModelTarget) {
+                mergedDest.remove("modelTarget");
+            }
+            if (
+                destHasExplicitTargets ||
+                syncHasTargetTable ||
+                sourceHasFileLanding ||
+                sourceHasResourceLanding ||
+                topLevelHasTargetTable ||
+                topLevelHasSyncPrefix
+            ) {
+                mergedDest.remove("modelTarget");
+                mergedDest.remove("targetTable");
+                mergedDest.remove("destinationTable");
+                mergedDest.remove("table");
+                mergedDest.remove("tables");
+                mergedDest.remove("connection");
+            }
+            if (destHasSchemaOverride) {
+                mergedDest.remove("schemaName");
+                mergedDest.remove("schema");
+                mergedDest.remove("database");
+                mergedDest.remove("targetSchema");
+            }
+            if (!overrideDest.isEmpty()) {
+                mergedDest.putAll(overrideDest);
+                if (
+                    hasNonEmptyTargetValue(overrideDest.get("targetSchema")) &&
+                    !hasNonEmptyTargetValue(overrideDest.get("schemaName")) &&
+                    !hasNonEmptyTargetValue(overrideDest.get("schema"))
+                ) {
+                    mergedDest.put("schema", overrideDest.get("targetSchema"));
+                }
+            }
+            if (topLevelHasTargetTable && !hasNonEmptyTargetValue(overrideDest.get("targetTable"))) {
+                mergedDest.put("targetTable", rawPayload.get("targetTable"));
+            }
+            if (!mergedDest.isEmpty() || rawPayload.get("destinationConfig") instanceof Map<?, ?>) {
+                merged.put("destinationConfig", mergedDest);
+            } else {
+                merged.remove("destinationConfig");
+            }
+        }
+
+        if (
+            (explicitTableMapping ||
+                destHasExplicitTargets ||
+                syncHasTableMapping ||
+                syncHasTargetTable ||
+                topLevelHasTargetTable ||
+                topLevelHasSyncPrefix) &&
+            !sourceHasFileLanding &&
+            !sourceHasResourceLanding &&
+            merged.get("sourceConfig") instanceof Map<?, ?>
+        ) {
+            Map<String, Object> sanitizedSource = mapValue(merged.get("sourceConfig"));
+            sanitizedSource.remove("_fileLanding");
+            if (sanitizedSource.get("resource") instanceof Map<?, ?>) {
+                Map<String, Object> resourceCopy = mapValue(sanitizedSource.get("resource"));
+                resourceCopy.remove("landing");
+                sanitizedSource.put("resource", resourceCopy);
+            }
+            merged.put("sourceConfig", sanitizedSource);
+        }
+
+        return merged;
+    }
+
+    private boolean hasConnectionTargetTables(Object connection) {
+        if (connection instanceof Map<?, ?> connMap) {
+            return hasNonEmptyTargetValue(connMap.get("table")) || hasNonEmptyTargetValue(connMap.get("tables"));
+        }
+        if (connection instanceof Collection<?> connList) {
+            for (Object entry : connList) {
+                if (entry instanceof Map<?, ?> connMap) {
+                    if (hasNonEmptyTargetValue(connMap.get("table")) || hasNonEmptyTargetValue(connMap.get("tables"))) {
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
+
+    private boolean hasNonEmptyTargetValue(Object value) {
+        if (value == null) {
+            return false;
+        }
+        if (value instanceof Collection<?> col) {
+            for (Object item : col) {
+                if (StringUtils.hasText(asText(item))) {
+                    return true;
+                }
+            }
+            return false;
+        }
+        return StringUtils.hasText(asText(value));
+    }
+
+    private boolean willActivateScheduledAirflowDag(Map<String, Object> task) {
+        if (task == null || task.isEmpty()) {
+            return false;
+        }
+        Object airflowEnabled = task.get("airflowEnabled");
+        if (Boolean.FALSE.equals(airflowEnabled) || "false".equalsIgnoreCase(asText(airflowEnabled))) {
+            return false;
+        }
+        Map<String, Object> source = mapValue(task.get("source"));
+        Map<String, Object> sourceConfig = source.get("config") instanceof Map<?, ?>
+            ? mapValue(source.get("config"))
+            : mapValue(task.get("sourceConfig"));
+        if (isDirectStructuredFileTask(task, source, sourceConfig) || isKafkaTask(task, source, sourceConfig)) {
+            return false;
+        }
+        String schedule = asText(task.get("syncSchedule"));
+        if (!StringUtils.hasText(schedule)) {
+            return false;
+        }
+        String normalized = schedule.trim().toLowerCase(java.util.Locale.ROOT);
+        return !"manual".equals(normalized) && !"none".equals(normalized);
+    }
+
+    private boolean isDirectStructuredFileTask(
+        Map<String, Object> task,
+        Map<String, Object> source,
+        Map<String, Object> sourceConfig
+    ) {
+        boolean hasManagedFile = sourceConfig.get("_fileId") != null;
+        if (!hasManagedFile && !isFileTask(task, source, sourceConfig)) {
+            return false;
+        }
+        String resolved = resolveNormalizedUploadedFileType(task, source, sourceConfig);
+        return "json".equals(resolved) || "log".equals(resolved);
+    }
+
+    private String resolveNormalizedUploadedFileType(
+        Map<String, Object> task,
+        Map<String, Object> source,
+        Map<String, Object> sourceConfig
+    ) {
+        String configured = asText(firstNonBlank(sourceConfig.get("_fileType"), sourceConfig.get("fileType")));
+        if (StringUtils.hasText(configured)) {
+            return normalizeFileTypeToken(configured);
+        }
+        String originalName = asText(firstNonBlank(sourceConfig.get("_originalName"), sourceConfig.get("originalName")));
+        if (StringUtils.hasText(originalName)) {
+            String ext = extractFileExtension(originalName);
+            if (StringUtils.hasText(ext)) {
+                return normalizeFileTypeToken(ext);
+            }
+        }
+        String rawSourceType = asText(
+            firstNonBlank(task.get("sourceType"), source.get("sourceType"), source.get("type"), sourceConfig.get("readerType"))
+        );
+        if (StringUtils.hasText(rawSourceType)) {
+            String normalizedSourceType = normalizeFileTypeToken(rawSourceType);
+            if ("json".equals(normalizedSourceType) || "log".equals(normalizedSourceType)) {
+                return normalizedSourceType;
+            }
+        }
+        String filePath = asText(firstNonBlank(sourceConfig.get("_filePath"), sourceConfig.get("filePath")));
+        if (StringUtils.hasText(filePath)) {
+            String ext = extractFileExtension(filePath);
+            if (StringUtils.hasText(ext)) {
+                return normalizeFileTypeToken(ext);
+            }
+        }
+        return rawSourceType == null ? "" : normalizeFileTypeToken(rawSourceType);
+    }
+
+    private String normalizeFileTypeToken(String raw) {
+        if (!StringUtils.hasText(raw)) {
+            return "";
+        }
+        String normalized = raw.trim().toLowerCase(java.util.Locale.ROOT);
+        if (normalized.endsWith(".enc")) {
+            normalized = normalized.substring(0, normalized.length() - 4);
+        }
+        if (normalized.startsWith(".")) {
+            normalized = normalized.substring(1);
+        }
+        return switch (normalized) {
+            case "jsonl", "ndjson", "jsonreader", "jsonfilereader", "json" -> "json";
+            case "log", "logreader", "logfilereader" -> "log";
+            case "txtfilereader", "txt", "csv" -> "csv";
+            case "excelreader", "xlsx", "xls", "excel" -> "excel";
+            default -> normalized;
+        };
+    }
+
+    private String extractFileExtension(String pathOrName) {
+        if (!StringUtils.hasText(pathOrName)) {
+            return "";
+        }
+        String clean = pathOrName.trim().toLowerCase(java.util.Locale.ROOT);
+        if (clean.endsWith(".enc")) {
+            clean = clean.substring(0, clean.length() - 4);
+        }
+        int dot = clean.lastIndexOf('.');
+        return dot >= 0 && dot < clean.length() - 1 ? clean.substring(dot + 1) : "";
+    }
+
+    private boolean isKafkaTask(
+        Map<String, Object> task,
+        Map<String, Object> source,
+        Map<String, Object> sourceConfig
+    ) {
+        String syncMode = asText(task.get("syncMode"));
+        if ("kafka_stream".equalsIgnoreCase(syncMode)) {
+            return true;
+        }
+        for (Object candidate : new Object[] {
+            task.get("sourceType"),
+            source.get("sourceType"),
+            source.get("type"),
+            sourceConfig.get("connectorType"),
+            sourceConfig.get("sourceCategory"),
+            sourceConfig.get("readerType"),
+        }) {
+            String text = asText(candidate);
+            if (!StringUtils.hasText(text)) {
+                continue;
+            }
+            String lower = text.trim().toLowerCase(java.util.Locale.ROOT);
+            if (
+                "kafka".equals(lower) ||
+                "mq".equals(lower) ||
+                "mq_kafka".equals(lower) ||
+                "kafka_stream".equals(lower) ||
+                "kafkareader".equals(lower)
+            ) {
+                return true;
+            }
+        }
+        return false;
     }
 
     private void recordStorageApprovalExecution(

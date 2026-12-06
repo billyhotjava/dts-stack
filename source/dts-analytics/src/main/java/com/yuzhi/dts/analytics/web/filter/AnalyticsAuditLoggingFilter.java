@@ -7,6 +7,7 @@ import com.yuzhi.dts.analytics.service.audit.AnalyticsAuditForwarderService;
 import com.yuzhi.dts.analytics.service.audit.AnalyticsAuditForwarderService.AnalyticsAuditEvent;
 import com.yuzhi.dts.common.net.ClientIpTrace;
 import jakarta.servlet.FilterChain;
+import jakarta.servlet.RequestDispatcher;
 import jakarta.servlet.ServletException;
 import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
@@ -28,6 +29,9 @@ public class AnalyticsAuditLoggingFilter extends OncePerRequestFilter {
     private static final Logger log = LoggerFactory.getLogger(AnalyticsAuditLoggingFilter.class);
     private static final long READ_DEDUPE_WINDOW_MS = 2_000L;
     private static final int READ_DEDUPE_MAX_SIZE = 2_048;
+    private static final String ATTRIBUTE_AUDITED = AnalyticsAuditLoggingFilter.class.getName() + ".AUDITED";
+    private static final String UNAUTHENTICATED_ACTOR = "unauthenticated";
+    private static final String UNAUTHENTICATED_ACTOR_NAME = "未认证请求";
 
     private final AnalyticsSessionService sessionService;
     private final AnalyticsAuditForwarderService auditForwarder;
@@ -39,8 +43,16 @@ public class AnalyticsAuditLoggingFilter extends OncePerRequestFilter {
     }
 
     @Override
+    protected boolean shouldNotFilterErrorDispatch() {
+        return false;
+    }
+
+    @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        String uri = request.getRequestURI();
+        if (request == null || Boolean.TRUE.equals(request.getAttribute(ATTRIBUTE_AUDITED))) {
+            return true;
+        }
+        String uri = resolveEffectiveRequestUri(request);
         if (!StringUtils.hasText(uri)) {
             return true;
         }
@@ -58,54 +70,139 @@ public class AnalyticsAuditLoggingFilter extends OncePerRequestFilter {
         @NonNull FilterChain filterChain
     ) throws ServletException, IOException {
         long start = System.nanoTime();
+        Throwable failure = null;
         try {
             filterChain.doFilter(request, response);
+        } catch (IOException | ServletException | RuntimeException | Error ex) {
+            failure = ex;
+            throw ex;
         } finally {
-            recordIfNeeded(request, response, start);
+            recordIfNeeded(request, response, start, failure);
         }
     }
 
-    private void recordIfNeeded(HttpServletRequest request, HttpServletResponse response, long startNanos) {
+    private void recordIfNeeded(
+        HttpServletRequest request,
+        HttpServletResponse response,
+        long startNanos,
+        Throwable failure
+    ) {
         if (AnalysisRequestContext.hasSpecializedAuditRecorded(request)) {
             return;
         }
-        Optional<AnalyticsUser> maybeUser = sessionService.resolveUser(request);
-        if (maybeUser.isEmpty()) {
-            return;
-        }
-        AnalyticsUser user = maybeUser.orElseThrow();
-        String actor = resolveActor(user);
-        if (!StringUtils.hasText(actor)) {
-            return;
-        }
         String method = request.getMethod();
-        String uri = request.getRequestURI();
+        String uri = resolveEffectiveRequestUri(request);
+        int effectiveStatus = resolveEffectiveStatus(request, response, failure);
+        boolean failed = failure != null || effectiveStatus >= 400;
+
+        Optional<AnalyticsUser> maybeUser = sessionService.resolveUser(request);
+        String actor;
+        String actorName;
+        if (maybeUser.isEmpty()) {
+            if (!failed) {
+                return;
+            }
+            actor = UNAUTHENTICATED_ACTOR;
+            actorName = UNAUTHENTICATED_ACTOR_NAME;
+        } else {
+            AnalyticsUser user = maybeUser.orElseThrow();
+            actor = resolveActor(user);
+            if (!StringUtils.hasText(actor)) {
+                if (!failed) {
+                    return;
+                }
+                actor = UNAUTHENTICATED_ACTOR;
+                actorName = UNAUTHENTICATED_ACTOR_NAME;
+            } else {
+                actorName = resolveActorName(user);
+            }
+        }
+
         ClientIpTrace ipTrace = ClientIpTrace.from(request::getHeader, request.getRemoteAddr());
         ipTrace.logInfo(log, "analytics-audit", method, uri);
         boolean read = "GET".equalsIgnoreCase(method);
-        if (read && isSupplementaryRead(uri)) {
+        if (read && !failed && isSupplementaryRead(uri)) {
             return;
         }
+        String action = deriveAction(method, uri);
+        String targetIp = resolveTargetIp(request);
+        String errorReason = failed ? resolveErrorReason(effectiveStatus, failure) : null;
         AnalyticsAuditEvent event = new AnalyticsAuditEvent(
             actor,
-            resolveActorName(user),
+            actorName,
             resolveModule(uri),
             deriveActionCode(method, uri),
-            deriveAction(method, uri),
+            action,
             deriveOperationType(method, uri),
             resolveResourceType(uri),
             resolveResourceId(uri),
-            response.getStatus() >= 400 ? "FAILED" : "SUCCESS",
+            failed ? "FAILED" : "SUCCESS",
             method,
             uri,
             ipTrace.resolved(),
             request.getHeader("User-Agent"),
-            (int) ((System.nanoTime() - startNanos) / 1_000_000)
+            (int) ((System.nanoTime() - startNanos) / 1_000_000),
+            targetIp,
+            action,
+            errorReason,
+            effectiveStatus
         );
-        if (read && shouldDedupeRead(actor, event)) {
+        if (read && !failed && shouldDedupeRead(actor, event)) {
             return;
         }
         auditForwarder.record(event);
+        request.setAttribute(ATTRIBUTE_AUDITED, Boolean.TRUE);
+    }
+
+    private static String resolveEffectiveRequestUri(HttpServletRequest request) {
+        String uri = request.getRequestURI();
+        if ("/error".equals(uri) || (uri != null && uri.startsWith("/error/"))) {
+            Object errorUri = request.getAttribute(RequestDispatcher.ERROR_REQUEST_URI);
+            if (errorUri instanceof String s && StringUtils.hasText(s)) {
+                return s.trim();
+            }
+        }
+        return uri;
+    }
+
+    private static int resolveEffectiveStatus(HttpServletRequest request, HttpServletResponse response, Throwable failure) {
+        int responseStatus = response.getStatus();
+        if (failure != null) {
+            return responseStatus >= 400 ? responseStatus : HttpServletResponse.SC_INTERNAL_SERVER_ERROR;
+        }
+        if (responseStatus >= 400) {
+            return responseStatus;
+        }
+        Object errorStatus = request.getAttribute(RequestDispatcher.ERROR_STATUS_CODE);
+        if (errorStatus instanceof Number n && n.intValue() >= 400) {
+            return n.intValue();
+        }
+        return responseStatus;
+    }
+
+    private static String resolveTargetIp(HttpServletRequest request) {
+        if (StringUtils.hasText(request.getLocalAddr())) {
+            return request.getLocalAddr().trim();
+        }
+        if (StringUtils.hasText(request.getServerName())) {
+            return request.getServerName().trim();
+        }
+        return "127.0.0.1";
+    }
+
+    private static String resolveErrorReason(int status, Throwable failure) {
+        if (failure != null) {
+            return "UNHANDLED_REQUEST_EXCEPTION: 请求处理异常 (" + failure.getClass().getSimpleName() + ")";
+        }
+        return switch (status) {
+            case 401 -> "UNAUTHENTICATED: 未认证的访问请求 (HTTP 401)";
+            case 403 -> "ACCESS_DENIED: 无权访问该资源 (HTTP 403)";
+            case 404 -> "UNKNOWN_ROUTE: 请求的接口路径不存在 (HTTP 404)";
+            case 405 -> "METHOD_NOT_ALLOWED: 不支持的请求方法 (HTTP 405)";
+            default -> status >= 500
+                ? "INTERNAL_ERROR: 服务内部处理失败 (HTTP " + status + ")"
+                : "HTTP_" + status + ": 请求处理失败 (HTTP " + status + ")";
+        };
     }
 
     private boolean isSupplementaryRead(String uri) {

@@ -817,14 +817,13 @@ public class DatasetDataAccessApprovalService {
     }
 
     private boolean canBypassPerUserGrant(CatalogDataset dataset) {
-        boolean highSensitivity = dataset != null && isHighSensitivity(dataset.getClassification());
+        DataLevel level = dataset == null ? null : DataLevel.normalize(dataset.getClassification());
+        boolean highSensitivity = level != null && level.rank() >= DataLevel.DATA_SECRET.rank();
         if (properties != null && properties.isRelaxed()) {
             return isDataMaintainer() && !highSensitivity;
         }
-        if (highSensitivity) {
-            return false;
-        }
-        return isSuperAdmin();
+        boolean explicitPublicOrInternal = level != null && level.rank() < DataLevel.DATA_SECRET.rank();
+        return explicitPublicOrInternal && isSuperAdmin();
     }
 
     private boolean isDataMaintainer() {

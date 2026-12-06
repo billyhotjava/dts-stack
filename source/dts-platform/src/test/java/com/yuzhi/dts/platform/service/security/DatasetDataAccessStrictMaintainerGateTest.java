@@ -148,14 +148,56 @@ class DatasetDataAccessStrictMaintainerGateTest {
 
     @ParameterizedTest
     @ValueSource(strings = { AuthoritiesConstants.ADMIN, AuthoritiesConstants.OP_ADMIN })
-    void superAdminMayReadNonSensitiveDatasetInStrictModeWithoutPerUserGrant(String role) {
-        dataset.setClassification("INTERNAL");
+    void superAdminMayReadPublicAndInternalDatasetsInStrictModeWithoutPerUserGrant(String role) {
         authenticate(role, "dept-a");
 
-        var decision = service.checkDataAccess(dataset, DataAction.QUERY, "dept-a");
-        assertThat(decision.allowed()).isTrue();
+        dataset.setClassification("PUBLIC");
+        var publicDecision = service.checkDataAccess(dataset, DataAction.QUERY, "dept-a");
+        assertThat(publicDecision.allowed()).isTrue();
+
+        dataset.setClassification("INTERNAL");
+        var internalDecision = service.checkDataAccess(dataset, DataAction.QUERY, "dept-a");
+        assertThat(internalDecision.allowed()).isTrue();
+
         verifyNoInteractions(grantRepository);
-        verify(lifecycleUsageRecorder).record(dataset, "DATA_QUERIED", "actor");
+        verify(lifecycleUsageRecorder, org.mockito.Mockito.times(2)).record(dataset, "DATA_QUERIED", "actor");
+    }
+
+    @ParameterizedTest
+    @ValueSource(
+        strings = {
+            AuthoritiesConstants.INST_DATA_OWNER,
+            AuthoritiesConstants.DEPT_DATA_OWNER,
+            AuthoritiesConstants.INST_LEADER,
+            AuthoritiesConstants.DEPT_LEADER,
+        }
+    )
+    void nonSuperAdminMaintainersRequireActiveGrantEvenOnPublicDatasetsInStrictMode(String role) {
+        dataset.setClassification("PUBLIC");
+        authenticate(role, "dept-a");
+        when(grantRepository.existsActiveQueryGrantForUser(eq(dataset.getId()), eq("actor-id"), eq("actor"), any()))
+            .thenReturn(false);
+
+        var denied = service.checkDataAccess(dataset, DataAction.QUERY, "dept-a");
+        assertThat(denied.allowed()).isFalse();
+        assertThat(denied.code()).isEqualTo(PolicyErrorCodes.TEMP_PERMIT_REQUIRED);
+    }
+
+    @Test
+    void superAdminRequiresActiveGrantWhenDatasetClassificationIsMissingOrUnrecognizedInStrictMode() {
+        authenticate(AuthoritiesConstants.ADMIN, "dept-a");
+        when(grantRepository.existsActiveQueryGrantForUser(eq(dataset.getId()), eq("actor-id"), eq("actor"), any()))
+            .thenReturn(false);
+
+        dataset.setClassification(null);
+        var missingDecision = service.checkDataAccess(dataset, DataAction.QUERY, "dept-a");
+        assertThat(missingDecision.allowed()).isFalse();
+        assertThat(missingDecision.code()).isEqualTo(PolicyErrorCodes.TEMP_PERMIT_REQUIRED);
+
+        dataset.setClassification("UNKNOWN_LEVEL");
+        var unknownDecision = service.checkDataAccess(dataset, DataAction.QUERY, "dept-a");
+        assertThat(unknownDecision.allowed()).isFalse();
+        assertThat(unknownDecision.code()).isEqualTo(PolicyErrorCodes.TEMP_PERMIT_REQUIRED);
     }
 
     @Test

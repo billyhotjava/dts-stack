@@ -305,10 +305,63 @@ class AuditLoggingFilterTest {
         var body = mapper.readTree(captor.getValue().bodyJson());
         assertThat(body.path("actor").asText()).isEqualTo("unauthenticated");
         assertThat(body.path("result").asText()).isEqualTo("FAILED");
+        assertThat(body.path("httpStatus").asInt()).isEqualTo(401);
         assertThat(body.path("clientIp").asText()).isEqualTo("10.10.1.30");
         assertThat(body.path("targetIp").asText()).isEqualTo("10.88.1.30");
         assertThat(body.path("errorReason").asText()).contains("UNAUTHENTICATED");
         assertThat(body.path("affectedFeature").asText()).isNotBlank();
+    }
+
+    @Test
+    void modelingIdentityFilterRejectionIsAuditedOnceWithoutDoubleLogging() throws Exception {
+        AuditForwarderService forwarder = mock(AuditForwarderService.class);
+        AuditLoggingFilter auditFilter = new AuditLoggingFilter(mockProvider(forwarder), mock(AuditFlowManager.class), false);
+        var auditService = new com.yuzhi.dts.platform.service.audit.AuditService(
+            mockProvider(forwarder),
+            mock(com.yuzhi.dts.common.audit.AuditActionCatalog.class),
+            mock(com.yuzhi.dts.platform.security.session.PortalSessionRegistry.class),
+            new ObjectMapper(),
+            new com.yuzhi.dts.platform.service.audit.OperationTypeNormalizer(),
+            mock(com.yuzhi.dts.platform.service.audit.PkiContextEnricher.class)
+        );
+        var permissionAudit = new com.yuzhi.dts.platform.service.modeling.ModelingPermissionAudit(auditService);
+        var directory = mock(com.yuzhi.dts.platform.service.admin.gateway.directory.AdminDirectoryGateway.class);
+        var access = mock(com.yuzhi.dts.platform.service.modeling.ModelSpecAccessService.class);
+        var identityFilter = new com.yuzhi.dts.platform.security.modeling.ModelingIdentityFilter(
+            new com.yuzhi.dts.platform.security.modeling.ModelingIdentityService(directory),
+            new ObjectMapper(),
+            permissionAudit,
+            access
+        );
+
+        // Case 1: unauthenticated / missing directory_user_id on authenticated principal -> 401 recorded once
+        authenticate("alice");
+        MockHttpServletRequest req401 = new MockHttpServletRequest("POST", "/api/modeling/model-specs");
+        req401.setRemoteAddr("10.10.2.10");
+        req401.setLocalAddr("10.88.2.10");
+        MockHttpServletResponse res401 = new MockHttpServletResponse();
+        org.springframework.web.context.request.RequestContextHolder.setRequestAttributes(
+            new org.springframework.web.context.request.ServletRequestAttributes(req401, res401)
+        );
+        try {
+            auditFilter.doFilter(req401, res401, (req, res) ->
+                identityFilter.doFilter(req, res, (r, s) -> {
+                    throw new AssertionError("Should not reach downstream chain");
+                })
+            );
+        } finally {
+            org.springframework.web.context.request.RequestContextHolder.resetRequestAttributes();
+        }
+        assertThat(res401.getStatus()).isEqualTo(401);
+        AuditForwarderService.PendingAuditEvent ev401 = captureSingle(forwarder);
+        assertThat(ev401.actor).isEqualTo("alice");
+        assertThat(ev401.result).isEqualTo("FAILED");
+        assertThat(ev401.metadata)
+            .containsEntry("httpStatus", 401)
+            .containsEntry("targetIp", "10.88.2.10")
+            .containsEntry("errorCode", "MODELING_REAUTHENTICATION_REQUIRED");
+        assertThat(String.valueOf(ev401.metadata.get("errorReason"))).contains("MODELING_REAUTHENTICATION_REQUIRED");
+        assertThat(String.valueOf(ev401.metadata.get("affectedFeature"))).isNotBlank();
     }
 
     private AuditForwarderService.PendingAuditEvent captureSingle(AuditForwarderService forwarder) {

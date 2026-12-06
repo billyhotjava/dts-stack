@@ -174,6 +174,32 @@ class AuditV2ServiceTest {
     }
 
     @Test
+    void recordsClassificationMissForUnknownIngestionActionAndAllowsEmptyTargets() {
+        when(actionCatalogService.resolve("ingestion", "INGESTION_TASKS_CREATE")).thenReturn(Optional.empty());
+
+        AuditActionRequest request = AuditActionRequest
+            .builder("xiezm", "INGESTION_TASKS_CREATE")
+            .sourceSystem("ingestion")
+            .moduleOverride("ingestion.tasks", "数据接入")
+            .operationOverride("INGESTION_TASKS_CREATE", "新增接入任务", AuditOperationKind.CREATE)
+            .summary("新增接入任务")
+            .build();
+
+        service.record(request);
+
+        verify(actionCatalogService).recordMiss(eq(request), eq("NO_CATALOG_MATCH"));
+        ArgumentCaptor<AuditEntry> captor = ArgumentCaptor.forClass(AuditEntry.class);
+        verify(repository).save(captor.capture());
+        AuditEntry saved = captor.getValue();
+        assertThat(saved.getSourceSystem()).isEqualTo("ingestion");
+        assertThat(saved.getModuleKey()).isEqualTo("ingestion.unclassified");
+        assertThat(saved.getModuleName()).isEqualTo("未分类接入操作");
+        assertThat(saved.getOperationCode()).isEqualTo("INGESTION_TASKS_CREATE");
+        assertThat(saved.getOperationName()).isEqualTo("新增接入任务");
+        assertThat(saved.getMetadata()).containsEntry("classificationReason", "NO_CATALOG_MATCH");
+    }
+
+    @Test
     void replacesRawActionCodeSummaryWithCatalogOperationName() {
         when(actionCatalogService.resolve("platform", "CATALOG_DOMAIN_TREE"))
             .thenReturn(

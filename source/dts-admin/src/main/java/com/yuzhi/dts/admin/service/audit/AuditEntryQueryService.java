@@ -217,6 +217,11 @@ public class AuditEntryQueryService {
             if (hasText(criteria.result())) {
                 predicates.add(cb.like(cb.lower(root.get("result")), likePattern(criteria.result()), '\\'));
             }
+            if (criteria.onlyFailures()) {
+                Predicate failedResult = cb.upper(root.get("result")).in("FAILED", "FAIL", "FAILURE", "ERROR", "DENIED", "FORBIDDEN");
+                Predicate errorStatus = cb.greaterThanOrEqualTo(root.get("httpStatus"), 400);
+                predicates.add(cb.or(failedResult, errorStatus));
+            }
             if (criteria.from() != null) {
                 predicates.add(cb.greaterThanOrEqualTo(root.get("occurredAt"), criteria.from()));
             }

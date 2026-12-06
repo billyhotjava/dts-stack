@@ -61,7 +61,10 @@ class CatalogGovernanceWorkbenchServiceTest {
             .contains("from catalog_lifecycle_request")
             .contains("from catalog_lifecycle_control_action")
             .contains("a.expires_at > current_timestamp")
-            .contains("from ingestion_storage_approval_request");
+            .contains("from ingestion_storage_approval_request")
+            .contains("(?::varchar is null or coalesce(r.owner_dept, d.owner_dept) = ?)")
+            .contains("(?::varchar is null or coalesce(a.requester_dept, d.owner_dept) = ?)")
+            .contains("(?::varchar is null or s.owner_dept = ?)");
         assertThat(rows).singleElement().satisfies(item -> {
             assertThat(item.id()).isEqualTo(reqId);
             assertThat(item.sourceKind()).isEqualTo("INGESTION_STORAGE");
@@ -69,12 +72,18 @@ class CatalogGovernanceWorkbenchServiceTest {
             assertThat(item.taskId()).isEqualTo(77L);
             assertThat(item.targetTable()).isEqualTo("ods.ods_orders");
         });
+
+        List<CatalogGovernanceWorkbenchService.PendingLifecycleRequestView> instituteRows =
+            service.pendingLifecycleRequests(null, 50);
+        assertThat(instituteRows).hasSize(1);
+        assertThat(jdbc.args()).containsExactly(null, null, null, null, null, null, 50);
     }
 
     private static final class PendingRecordingJdbcTemplate extends JdbcTemplate {
 
         private final UUID id;
         private String sql;
+        private Object[] args;
 
         private PendingRecordingJdbcTemplate(UUID id) {
             this.id = id;
@@ -83,6 +92,7 @@ class CatalogGovernanceWorkbenchServiceTest {
         @Override
         public <T> List<T> query(String sql, RowMapper<T> rowMapper, Object... args) {
             this.sql = sql;
+            this.args = args;
             ResultSet row = mock(ResultSet.class);
             try {
                 when(row.getObject("id", UUID.class)).thenReturn(id);
@@ -108,6 +118,10 @@ class CatalogGovernanceWorkbenchServiceTest {
 
         private String sql() {
             return sql;
+        }
+
+        private Object[] args() {
+            return args;
         }
     }
 

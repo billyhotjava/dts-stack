@@ -173,6 +173,62 @@ class AnalyticsAuditLoggingFilterTest {
         assertThat(event.operationType()).isEqualTo("CREATE");
     }
 
+    @Test
+    void unauthenticatedFailedRequestsAndErrorDispatchEmitSixElementAuditOnce() throws Exception {
+        AnalyticsSessionService sessionService = mock(AnalyticsSessionService.class);
+        AnalyticsAuditForwarderService forwarder = mock(AnalyticsAuditForwarderService.class);
+        AnalyticsAuditLoggingFilter filter = new AnalyticsAuditLoggingFilter(sessionService, forwarder);
+
+        MockHttpServletRequest req401 = new MockHttpServletRequest("GET", "/api/screen/42");
+        req401.setRemoteAddr("10.10.3.10");
+        req401.setLocalAddr("10.88.3.10");
+        when(sessionService.resolveUser(req401)).thenReturn(Optional.empty());
+
+        filter.doFilter(req401, new MockHttpServletResponse(), (req, res) -> ((jakarta.servlet.http.HttpServletResponse) res).setStatus(401));
+
+        ArgumentCaptor<AnalyticsAuditEvent> captor = ArgumentCaptor.forClass(AnalyticsAuditEvent.class);
+        verify(forwarder).record(captor.capture());
+        AnalyticsAuditEvent ev401 = captor.getValue();
+        assertThat(ev401.actor()).isEqualTo("unauthenticated");
+        assertThat(ev401.result()).isEqualTo("FAILED");
+        assertThat(ev401.clientIp()).isEqualTo("10.10.3.10");
+        assertThat(ev401.targetIp()).isEqualTo("10.88.3.10");
+        assertThat(ev401.affectedFeature()).isEqualTo("查看大屏");
+        assertThat(ev401.httpStatus()).isEqualTo(401);
+        assertThat(ev401.errorReason()).contains("UNAUTHENTICATED");
+
+        // Second dispatch (e.g. /error) on the same request is not double-logged
+        req401.setDispatcherType(jakarta.servlet.DispatcherType.ERROR);
+        filter.doFilter(req401, new MockHttpServletResponse(), (req, res) -> {});
+        verify(forwarder, org.mockito.Mockito.times(1)).record(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void uncaughtExceptionRecords500WithoutLeakingMessage() throws Exception {
+        AnalyticsSessionService sessionService = mock(AnalyticsSessionService.class);
+        AnalyticsAuditForwarderService forwarder = mock(AnalyticsAuditForwarderService.class);
+        AnalyticsAuditLoggingFilter filter = new AnalyticsAuditLoggingFilter(sessionService, forwarder);
+
+        MockHttpServletRequest req500 = new MockHttpServletRequest("POST", "/api/dashboard/save");
+        req500.setRemoteAddr("10.10.3.20");
+        req500.setLocalAddr("10.88.3.20");
+        when(sessionService.resolveUser(req500)).thenReturn(Optional.empty());
+        RuntimeException boom = new IllegalStateException("internal-db-password");
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() ->
+            filter.doFilter(req500, new MockHttpServletResponse(), (req, res) -> {
+                throw boom;
+            })
+        ).isSameAs(boom);
+
+        ArgumentCaptor<AnalyticsAuditEvent> captor = ArgumentCaptor.forClass(AnalyticsAuditEvent.class);
+        verify(forwarder).record(captor.capture());
+        AnalyticsAuditEvent ev500 = captor.getValue();
+        assertThat(ev500.actor()).isEqualTo("unauthenticated");
+        assertThat(ev500.httpStatus()).isEqualTo(500);
+        assertThat(ev500.errorReason()).contains("UNHANDLED_REQUEST_EXCEPTION").doesNotContain("internal-db-password");
+    }
+
     private AnalyticsAuditEvent perform(
         AnalyticsAuditLoggingFilter filter,
         AnalyticsSessionService sessionService,

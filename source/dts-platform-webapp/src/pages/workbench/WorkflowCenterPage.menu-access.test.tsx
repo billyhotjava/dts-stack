@@ -106,11 +106,13 @@ vi.mock("@/components/table", () => ({
 	},
 	CompactTable: ({ dataSource = [], columns = [] }: { dataSource?: any[]; columns?: any[] }) => {
 		const actionCol = columns.find((col) => col && col.key === "actions" && typeof col.__factory === "function");
+		const statusCol = columns.find((col) => col && col.dataIndex === "status" && typeof col.render === "function");
 		return (
 			<div data-testid="mock-table">
 				{dataSource.map((record, index) => (
 					<div key={record.id || record.externalTaskId || index}>
 						<span>{record.title}</span>
+						{statusCol ? <span>{statusCol.render(record.status, record)}</span> : null}
 						{actionCol
 							? actionCol
 									.__factory(record)
@@ -268,4 +270,26 @@ it("switches to the embedded requirement feedback panel and lets admin manage ex
 	await act(async () => button("用户需求反馈")!.click());
 	await flush();
 	expect(container.querySelector('[data-testid="requirement-feedback-panel-stub"]')).not.toBeNull();
+});
+
+it("renders LIFECYCLE_APPROVAL todos with SECOND_APPROVAL_PENDING label and navigates to approval route", async () => {
+	mocks.todos.mockResolvedValue([
+		{
+			id: "lc-2",
+			type: "LIFECYCLE_APPROVAL",
+			title: "生命周期审批：d2_finance (PERMANENT_DESTROY)",
+			status: "SECOND_APPROVAL_PENDING",
+			route: "/catalog/assets",
+		},
+	]);
+
+	await act(async () => root.render(<Page />));
+	await flush();
+
+	expect(container.textContent).toContain("生命周期审批：d2_finance (PERMANENT_DESTROY)");
+	expect(container.textContent).toContain("待二次审批");
+	const approveBtn = button("前往审批");
+	expect(approveBtn).toBeDefined();
+	await act(async () => approveBtn!.click());
+	expect(mocks.push).toHaveBeenCalledWith("/catalog/assets");
 });

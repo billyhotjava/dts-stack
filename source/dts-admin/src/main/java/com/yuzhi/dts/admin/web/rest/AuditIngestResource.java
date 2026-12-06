@@ -159,7 +159,10 @@ public class AuditIngestResource {
                 .metadata("sourceSystem", payload.sourceSystem())
                 .metadata("moduleKeyRaw", payload.moduleKeyRaw());
 
-            if (payload.actor().startsWith("_system:")) {
+            if (
+                payload.actor().startsWith("_system:") ||
+                "unauthenticated".equals(payload.actor())
+            ) {
                 builder.allowSystemActor();
             }
 
@@ -191,6 +194,9 @@ public class AuditIngestResource {
             } else if (
                 payload.operationKind() == AuditOperationKind.QUERY ||
                 payload.operationKind() == AuditOperationKind.CLEAN ||
+                "ingestion".equalsIgnoreCase(payload.sourceSystem()) ||
+                // Unauthenticated pre-filter 401/403 rejections on write endpoints lack a path target ID.
+                (payload.result() == AuditResultStatus.FAILED && "unauthenticated".equals(payload.actor())) ||
                 // Validation can fail before a semantic model is identified; retain that failed attempt.
                 (payload.result() == AuditResultStatus.FAILED &&
                     "dts-analytics".equalsIgnoreCase(decision.serviceName()) &&
@@ -328,11 +334,14 @@ public class AuditIngestResource {
             );
             String moduleName = firstNonBlank(text(sanitizedBody.get("moduleName")), moduleKey);
 
+            AuditResultStatus result = resolveResult(text(sanitizedBody.get("result")));
+
             ActorResolution actorResolution = normalizeActor(
                 sanitizedBody,
                 sourceSystem,
                 authenticatedProducer,
-                userRepository
+                userRepository,
+                result
             );
             String actor = actorResolution.username();
             String actorName = firstNonBlank(
@@ -376,7 +385,6 @@ public class AuditIngestResource {
                 operationCode
             );
 
-            AuditResultStatus result = resolveResult(text(sanitizedBody.get("result")));
             String summary = firstNonBlank(text(sanitizedBody.get("summary")), operationName);
             String changeRequestRef = text(sanitizedBody.get("changeRequestRef"), text(sanitizedBody.get("requestId")));
 
@@ -607,7 +615,8 @@ public class AuditIngestResource {
             Map<String, Object> body,
             String sourceSystem,
             String authenticatedProducer,
-            AdminKeycloakUserRepository userRepository
+            AdminKeycloakUserRepository userRepository,
+            AuditResultStatus result
         ) {
             List<Object> candidates = collectValues(
                 body.get("actor"),
@@ -641,6 +650,19 @@ public class AuditIngestResource {
             ActorResolution machineActor = resolveTrustedMachineActor(candidates, authenticatedProducer, body);
             if (machineActor != null) {
                 return machineActor;
+            }
+            if (result == AuditResultStatus.FAILED) {
+                for (Object candidate : candidates) {
+                    if (candidate == null) continue;
+                    String normalized = candidate.toString().trim().toLowerCase(Locale.ROOT);
+                    if ("unauthenticated".equals(normalized)) {
+                        return new ActorResolution("unauthenticated", "未认证请求");
+                    }
+                }
+                Map<String, Object> metadata = extractMap(body.get("metadata"));
+                if (Boolean.FALSE.equals(metadata.get("authenticated")) && candidates.isEmpty()) {
+                    return new ActorResolution("unauthenticated", "未认证请求");
+                }
             }
             String origin = sourceSystem != null && !sourceSystem.isBlank() ? sourceSystem.trim() : "unknown";
             throw new NonUserActorException("source=" + origin + " candidates=" + candidates);

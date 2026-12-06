@@ -11,6 +11,8 @@ import com.yuzhi.dts.platform.repository.catalog.CatalogSchemaDriftEventReposito
 import com.yuzhi.dts.platform.repository.governance.GovQualityRunRepository;
 import com.yuzhi.dts.platform.security.AuthoritiesConstants;
 import com.yuzhi.dts.platform.security.SecurityUtils;
+import com.yuzhi.dts.platform.service.catalog.CatalogGovernanceWorkbenchService;
+import com.yuzhi.dts.platform.service.catalog.CatalogGovernanceWorkbenchService.PendingLifecycleRequestView;
 import com.yuzhi.dts.platform.service.security.DatasetDataAccessApprovalService;
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -27,8 +29,12 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.jdbc.core.JdbcTemplate;
+import org.springframework.lang.Nullable;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.StringUtils;
 
 @Service
@@ -42,9 +48,13 @@ public class WorkbenchService {
     private final GovQualityRunRepository qualityRunRepository;
     private final DatasetDataAccessApprovalService accessApprovalService;
     private final CatalogDatasetAccessRequestRepository accessRequestRepository;
+    private final CatalogGovernanceWorkbenchService catalogGovernanceWorkbenchService;
 
     @Autowired(required = false)
     private JdbcTemplate jdbcTemplate;
+
+    @Autowired(required = false)
+    private PlatformTransactionManager transactionManager;
 
     public WorkbenchService(
         CatalogDatasetRepository datasetRepository,
@@ -53,11 +63,31 @@ public class WorkbenchService {
         DatasetDataAccessApprovalService accessApprovalService,
         CatalogDatasetAccessRequestRepository accessRequestRepository
     ) {
+        this(
+            datasetRepository,
+            driftRepository,
+            qualityRunRepository,
+            accessApprovalService,
+            accessRequestRepository,
+            null
+        );
+    }
+
+    @Autowired
+    public WorkbenchService(
+        CatalogDatasetRepository datasetRepository,
+        CatalogSchemaDriftEventRepository driftRepository,
+        GovQualityRunRepository qualityRunRepository,
+        DatasetDataAccessApprovalService accessApprovalService,
+        CatalogDatasetAccessRequestRepository accessRequestRepository,
+        @Nullable CatalogGovernanceWorkbenchService catalogGovernanceWorkbenchService
+    ) {
         this.datasetRepository = datasetRepository;
         this.driftRepository = driftRepository;
         this.qualityRunRepository = qualityRunRepository;
         this.accessApprovalService = accessApprovalService;
         this.accessRequestRepository = accessRequestRepository;
+        this.catalogGovernanceWorkbenchService = catalogGovernanceWorkbenchService;
     }
 
     public Map<String, Object> overview(String userLogin) {
@@ -77,9 +107,26 @@ public class WorkbenchService {
         return data;
     }
 
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     public List<Map<String, Object>> todoItems(String activeDept) {
         List<Map<String, Object>> items = new ArrayList<>();
 
+        if (transactionManager != null) {
+            TransactionTemplate tx = new TransactionTemplate(transactionManager);
+            tx.setReadOnly(true);
+            tx.executeWithoutResult(status -> appendJpaTodos(items, activeDept));
+        } else {
+            appendJpaTodos(items, activeDept);
+        }
+
+        if (jdbcTemplate != null || catalogGovernanceWorkbenchService != null) {
+            appendStatePullTodos(items, activeDept);
+        }
+
+        return items;
+    }
+
+    private void appendJpaTodos(List<Map<String, Object>> items, String activeDept) {
         List<CatalogDatasetAccessTask> tasks = accessApprovalService.listPendingTasksForCurrentUser(activeDept);
         for (CatalogDatasetAccessTask task : tasks) {
             CatalogDatasetAccessRequest req = task.getRequestId() != null
@@ -148,12 +195,6 @@ public class WorkbenchService {
             items.add(row);
             if (items.size() >= 80) break;
         }
-
-        if (jdbcTemplate != null) {
-            appendStatePullTodos(items, activeDept);
-        }
-
-        return items;
     }
 
     private void appendStatePullTodos(List<Map<String, Object>> items, String activeDept) {
@@ -161,13 +202,19 @@ public class WorkbenchService {
         boolean isMaintainer =
             SecurityUtils.hasCurrentUserAnyOfAuthorities(AuthoritiesConstants.CATALOG_MAINTAINERS) ||
             SecurityUtils.isOpAdminAccount();
+        boolean canReviewLifecycle =
+            isMaintainer ||
+            SecurityUtils.hasCurrentUserAnyOfAuthorities("ROLE_GOV_ADMIN", "ROLE_DATA_STEWARD", "ROLE_INFRA_ADMIN");
+        boolean isInstitutePrivileged =
+            SecurityUtils.hasCurrentUserAnyOfAuthorities(AuthoritiesConstants.INSTITUTE_PRIVILEGED_ROLES) ||
+            SecurityUtils.isOpAdminAccount();
 
-        if (isMaintainer) {
+        if (isMaintainer && jdbcTemplate != null) {
             // 1. Standard attachment approvals
             safePull(() -> {
                 List<Map<String, Object>> rows = jdbcTemplate.query(
                     """
-                    select id, standard_id, original_file_name, approval_status, submitted_by, coalesce(last_modified_date, created_date) as ts
+                    select id, standard_id, file_name, approval_status, submitted_by, coalesce(last_modified_date, created_date) as ts
                       from data_standard_attachment
                      where upper(coalesce(approval_status, '')) like 'PENDING_%'
                      order by coalesce(last_modified_date, created_date) desc nulls last
@@ -178,7 +225,7 @@ public class WorkbenchService {
                         row.put("type", "STANDARD_ATTACHMENT_APPROVAL");
                         row.put("id", String.valueOf(rs.getObject("id")));
                         row.put("standardId", String.valueOf(rs.getObject("standard_id")));
-                        row.put("title", "标准附件审批：" + nonNull(rs.getString("original_file_name"), "附件"));
+                        row.put("title", "标准附件审批：" + nonNull(rs.getString("file_name"), "附件"));
                         row.put("status", rs.getString("approval_status"));
                         row.put("requester", rs.getString("submitted_by"));
                         row.put("createdAt", toInstant(rs.getTimestamp("ts")));
@@ -214,35 +261,82 @@ public class WorkbenchService {
                 );
                 items.addAll(rows);
             });
+        }
 
-            // 3. Lifecycle requests
-            safePull(() -> {
-                List<Map<String, Object>> rows = jdbcTemplate.query(
-                    """
-                    select r.id, r.dataset_id, coalesce(d.name, cast(r.dataset_id as varchar)) as dataset_name,
-                           r.request_type, r.status, r.created_by, r.created_date
-                      from catalog_lifecycle_request r
-                      left join catalog_dataset d on d.id = r.dataset_id
-                     where upper(coalesce(r.status, '')) = 'PENDING'
-                     order by r.created_date desc nulls last
-                     limit 20
-                    """,
-                    (rs, n) -> {
-                        Map<String, Object> row = new LinkedHashMap<>();
-                        row.put("type", "LIFECYCLE_APPROVAL");
-                        row.put("id", String.valueOf(rs.getObject("id")));
-                        row.put("datasetId", rs.getObject("dataset_id"));
-                        row.put("title", "生命周期审批：" + nonNull(rs.getString("dataset_name"), "数据资产") + " (" + nonNull(rs.getString("request_type"), "") + ")");
-                        row.put("status", rs.getString("status"));
-                        row.put("requester", rs.getString("created_by"));
-                        row.put("createdAt", toInstant(rs.getTimestamp("created_date")));
-                        row.put("route", "/catalog/assets");
-                        return row;
-                    }
-                );
-                items.addAll(rows);
-            });
+        // 3. Lifecycle requests (State-Pull via CatalogGovernanceWorkbenchService across 3 tables)
+        if (canReviewLifecycle) {
+            String normalizedDept = normalize(activeDept);
+            if (isInstitutePrivileged || normalizedDept != null) {
+                String deptArg = isInstitutePrivileged ? null : normalizedDept;
+                if (catalogGovernanceWorkbenchService != null) {
+                    boolean hasInfraAccess =
+                        SecurityUtils.hasCurrentUserAnyOfAuthorities(AuthoritiesConstants.INFRA_MAINTAINERS) ||
+                        SecurityUtils.isOpAdminAccount();
+                    safePull(() -> {
+                        List<PendingLifecycleRequestView> pending =
+                            catalogGovernanceWorkbenchService.pendingLifecycleRequests(deptArg, 50);
+                        if (pending == null) {
+                            return;
+                        }
+                        for (PendingLifecycleRequestView view : pending) {
+                            if (view == null) {
+                                continue;
+                            }
+                            items.add(toLifecycleTodoRow(view, hasInfraAccess));
+                        }
+                    });
+                } else if (jdbcTemplate != null) {
+                    safePull(() -> {
+                        List<Map<String, Object>> rows = jdbcTemplate.query(
+                            """
+                            select r.id, r.dataset_id, coalesce(d.name, cast(r.dataset_id as varchar)) as dataset_name,
+                                   coalesce(r.owner_dept, d.owner_dept) as owner_dept,
+                                   r.request_type, r.status, r.created_by, r.created_date
+                              from catalog_lifecycle_request r
+                              left join catalog_dataset d on d.id = r.dataset_id
+                             where upper(coalesce(r.status, '')) = 'PENDING'
+                               and (?::varchar is null or coalesce(r.owner_dept, d.owner_dept) = ?)
+                             order by r.created_date desc nulls last
+                             limit 20
+                            """,
+                            (rs, n) -> {
+                                Map<String, Object> row = new LinkedHashMap<>();
+                                row.put("type", "LIFECYCLE_APPROVAL");
+                                row.put("id", String.valueOf(rs.getObject("id")));
+                                row.put("datasetId", rs.getObject("dataset_id"));
+                                row.put("sourceKind", "LEGACY_REQUEST");
+                                row.put("requestType", rs.getString("request_type"));
+                                if (StringUtils.hasText(rs.getString("owner_dept"))) {
+                                    row.put("ownerDept", rs.getString("owner_dept"));
+                                }
+                                row.put(
+                                    "title",
+                                    "生命周期审批：" +
+                                    nonNull(rs.getString("dataset_name"), "数据资产") +
+                                    " (" +
+                                    nonNull(rs.getString("request_type"), "") +
+                                    ")"
+                                );
+                                row.put("status", rs.getString("status"));
+                                row.put("requester", rs.getString("created_by"));
+                                row.put("createdAt", toInstant(rs.getTimestamp("created_date")));
+                                row.put("route", "/catalog/assets");
+                                return row;
+                            },
+                            deptArg,
+                            deptArg
+                        );
+                        items.addAll(rows);
+                    });
+                }
+            }
+        }
 
+        if (jdbcTemplate == null) {
+            return;
+        }
+
+        if (isMaintainer) {
             // 4. Requirement feedback pending handling
             safePull(() -> {
                 List<Map<String, Object>> rows = jdbcTemplate.query(
@@ -339,6 +433,57 @@ public class WorkbenchService {
                 if (r != null) items.add(r);
             }
         });
+    }
+
+    private Map<String, Object> toLifecycleTodoRow(PendingLifecycleRequestView view, boolean hasInfraAccess) {
+        Map<String, Object> row = new LinkedHashMap<>();
+        row.put("type", "LIFECYCLE_APPROVAL");
+        row.put("id", view.id() != null ? view.id().toString() : null);
+        if (view.datasetId() != null) {
+            row.put("datasetId", view.datasetId());
+        }
+        if (StringUtils.hasText(view.sourceKind())) {
+            row.put("sourceKind", view.sourceKind());
+        }
+        if (StringUtils.hasText(view.requestType())) {
+            row.put("requestType", view.requestType());
+        }
+        if (StringUtils.hasText(view.ownerDept())) {
+            row.put("ownerDept", view.ownerDept());
+        }
+        if (view.taskId() != null) {
+            row.put("taskId", view.taskId());
+        }
+        if (StringUtils.hasText(view.targetTable())) {
+            row.put("targetTable", view.targetTable());
+        }
+        if (StringUtils.hasText(view.effectiveLevel())) {
+            row.put("effectiveLevel", view.effectiveLevel());
+        }
+        boolean isIngestionStorage = "INGESTION_STORAGE".equalsIgnoreCase(view.sourceKind());
+        String title;
+        if (isIngestionStorage) {
+            String targetFallback = StringUtils.hasText(view.targetTable()) ? view.targetTable() : "接入任务";
+            title = "入湖存储审批：" + nonNull(view.datasetName(), targetFallback);
+        } else {
+            String reqType = nonNull(view.requestType(), "");
+            title =
+                "生命周期审批：" +
+                nonNull(view.datasetName(), "数据资产") +
+                (StringUtils.hasText(reqType) ? " (" + reqType + ")" : "");
+        }
+        row.put("title", title);
+        row.put("status", view.status());
+        row.put("requester", view.createdBy());
+        row.put("createdAt", view.createdAt());
+        if (StringUtils.hasText(view.notes())) {
+            row.put("message", view.notes().trim());
+        }
+        String route = (isIngestionStorage && view.taskId() != null && hasInfraAccess)
+            ? "/foundation/data-sources/access/" + view.taskId()
+            : "/catalog/assets";
+        row.put("route", route);
+        return row;
     }
 
     private void safePull(Runnable runnable) {

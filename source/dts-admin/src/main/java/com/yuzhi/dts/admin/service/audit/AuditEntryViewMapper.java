@@ -210,6 +210,7 @@ public class AuditEntryViewMapper {
         return switch (sourceSystem.trim().toLowerCase(Locale.ROOT)) {
             case "platform" -> "业务管理";
             case "analytics" -> "BI分析";
+            case "ingestion" -> "数据接入";
             default -> "系统管理";
         };
     }
@@ -218,6 +219,7 @@ public class AuditEntryViewMapper {
         return switch (StringUtils.trimToEmpty(sourceSystem).toLowerCase(Locale.ROOT)) {
             case "platform" -> "业务端审计";
             case "analytics" -> "分析端审计";
+            case "ingestion" -> "接入端审计";
             default -> "管理端审计";
         };
     }

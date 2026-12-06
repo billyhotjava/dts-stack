@@ -1,0 +1,48 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <changeSet id="20261206-01-ingestion-http-audit-outbox" author="codex">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="ingestion_http_audit_outbox"/>
+            </not>
+        </preConditions>
+        <createTable tableName="ingestion_http_audit_outbox">
+            <column name="id" type="uuid">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="event_id" type="varchar(128)">
+                <constraints nullable="false" unique="true"/>
+            </column>
+            <column name="payload_json" type="text">
+                <constraints nullable="false"/>
+            </column>
+            <column name="status" type="varchar(24)">
+                <constraints nullable="false"/>
+            </column>
+            <column name="attempts" type="integer" defaultValueNumeric="0">
+                <constraints nullable="false"/>
+            </column>
+            <column name="next_attempt_at" type="timestamp with time zone">
+                <constraints nullable="false"/>
+            </column>
+            <column name="last_error" type="varchar(512)"/>
+            <column name="created_at" type="timestamp with time zone">
+                <constraints nullable="false"/>
+            </column>
+            <column name="updated_at" type="timestamp with time zone">
+                <constraints nullable="false"/>
+            </column>
+            <column name="sent_at" type="timestamp with time zone"/>
+        </createTable>
+        <createIndex tableName="ingestion_http_audit_outbox" indexName="idx_ingestion_http_audit_outbox_due">
+            <column name="status"/>
+            <column name="next_attempt_at"/>
+            <column name="created_at"/>
+        </createIndex>
+    </changeSet>
+</databaseChangeLog>

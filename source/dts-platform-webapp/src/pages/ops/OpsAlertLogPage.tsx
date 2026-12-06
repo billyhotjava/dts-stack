@@ -173,7 +173,14 @@ export default function OpsAlertLogPage() {
 	const [savingRule, setSavingRule] = useState(false);
 	const [togglingRuleId, setTogglingRuleId] = useState<string | null>(null);
 	const [ruleForm] = Form.useForm<RuleFormValues>();
-	const isApiErrorRateRule = Form.useWatch("metricType", ruleForm) === "API_ERROR_RATE";
+	const selectedMetricType = Form.useWatch("metricType", ruleForm);
+	const isApiErrorRateRule = selectedMetricType === "API_ERROR_RATE";
+	const isSystemServiceScopedMetric =
+		selectedMetricType === "JVM_MEMORY_PCT" || selectedMetricType === "CPU_USAGE_PCT";
+	const isLocalOnlySystemMetric =
+		selectedMetricType === "DISK_USAGE" ||
+		selectedMetricType === "DISK_USAGE_PCT" ||
+		selectedMetricType === "API_LATENCY_MS";
 
 	const loadAlerts = useCallback(async () => {
 		setLoading(true);
@@ -785,14 +792,43 @@ export default function OpsAlertLogPage() {
 												<Select
 													options={METRIC_TYPE_OPTIONS}
 													onChange={(value) => {
-														if (value === "API_ERROR_RATE") ruleForm.setFieldValue("targetFilter", "");
+														if (value === "API_ERROR_RATE") {
+															ruleForm.setFieldValue("targetFilter", "");
+														} else if (
+															(value === "DISK_USAGE" ||
+																value === "DISK_USAGE_PCT" ||
+																value === "API_LATENCY_MS") &&
+															ruleForm.getFieldValue("targetFilter") &&
+															String(ruleForm.getFieldValue("targetFilter")).trim().toLowerCase() !==
+																"dts-platform"
+														) {
+															ruleForm.setFieldValue("targetFilter", "dts-platform");
+														}
 													}}
 												/>
 											</Form.Item>
-											<Form.Item name="targetFilter" label="对象过滤（可选）">
+											<Form.Item
+												name="targetFilter"
+												label="对象过滤（可选）"
+												extra={
+													isSystemServiceScopedMetric
+														? "支持按服务名过滤：dts-platform、dts-ingestion、dts-dataservice、dts-analytics、dts-admin、dts-mdm"
+														: isLocalOnlySystemMetric
+															? "磁盘与接口延迟指标仅统计本机 dts-platform"
+															: undefined
+												}
+											>
 												<Input
 													disabled={isApiErrorRateRule}
-													placeholder={isApiErrorRateRule ? "统计平台 API 整体错误率" : "任务入口、表名或备份计划标识"}
+													placeholder={
+														isApiErrorRateRule
+															? "统计平台 API 整体错误率"
+															: isSystemServiceScopedMetric
+																? "服务名，如 dts-platform、dts-ingestion、dts-mdm（留空默认本机）"
+																: isLocalOnlySystemMetric
+																	? "仅支持本机平台服务（留空或填写 dts-platform）"
+																	: "任务入口、表名或备份计划标识"
+													}
 													maxLength={120}
 												/>
 											</Form.Item>

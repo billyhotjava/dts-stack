@@ -29,7 +29,6 @@ import org.springframework.security.oauth2.jwt.NimbusJwtDecoder;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter;
 import org.springframework.security.oauth2.server.resource.web.DefaultBearerTokenResolver;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.security.web.authentication.AnonymousAuthenticationFilter;
 import org.springframework.util.StringUtils;
 import tech.jhipster.config.JHipsterProperties;
 
@@ -74,7 +73,10 @@ public class ModelGovernanceSecurityConfiguration {
                 // Do not inherit the portal's globally registered cookie-only resolver.
                 .bearerTokenResolver(new DefaultBearerTokenResolver())
                 .jwt(jwt -> jwt.decoder(decoder).jwtAuthenticationConverter(converter)))
-            .addFilterAfter(auditLoggingFilter, AnonymousAuthenticationFilter.class)
+            .addFilterBefore(
+                auditLoggingFilter,
+                org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter.class
+            )
             .build();
     }
 

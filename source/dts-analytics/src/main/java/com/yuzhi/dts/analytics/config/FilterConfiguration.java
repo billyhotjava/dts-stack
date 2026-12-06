@@ -17,7 +17,7 @@ public class FilterConfiguration {
     public FilterRegistrationBean<ForwardedHeaderFilter> forwardedHeaderFilterRegistration() {
         FilterRegistrationBean<ForwardedHeaderFilter> registration = new FilterRegistrationBean<>();
         registration.setFilter(new ForwardedHeaderFilter());
-        registration.setOrder(0);
+        registration.setOrder(-110);
         registration.addUrlPatterns("/*");
         registration.setName("forwardedHeaderFilter");
         return registration;
@@ -27,7 +27,7 @@ public class FilterConfiguration {
     public FilterRegistrationBean<RequestIdFilter> requestIdFilterRegistration(RequestIdFilter filter) {
         FilterRegistrationBean<RequestIdFilter> registration = new FilterRegistrationBean<>();
         registration.setFilter(filter);
-        registration.setOrder(1);
+        registration.setOrder(-109);
         registration.addUrlPatterns("/*");
         registration.setName("requestIdFilter");
         return registration;
@@ -38,7 +38,7 @@ public class FilterConfiguration {
             DtsRequestContextFilter filter) {
         FilterRegistrationBean<DtsRequestContextFilter> registration = new FilterRegistrationBean<>();
         registration.setFilter(filter);
-        registration.setOrder(2);
+        registration.setOrder(-108);
         registration.addUrlPatterns("/*");
         registration.setName("dtsRequestContextFilter");
         return registration;
@@ -60,7 +60,7 @@ public class FilterConfiguration {
             AnalyticsAuditLoggingFilter filter) {
         FilterRegistrationBean<AnalyticsAuditLoggingFilter> registration = new FilterRegistrationBean<>();
         registration.setFilter(filter);
-        registration.setOrder(5);
+        registration.setOrder(-105);
         registration.addUrlPatterns("/*");
         registration.setName("analyticsAuditLoggingFilter");
         return registration;

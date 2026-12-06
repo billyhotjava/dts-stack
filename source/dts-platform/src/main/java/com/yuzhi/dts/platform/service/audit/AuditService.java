@@ -587,7 +587,41 @@ public class AuditService {
         var requestAttributes = org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
         if (requestAttributes instanceof org.springframework.web.context.request.ServletRequestAttributes servlet) {
             event.metadata = new java.util.LinkedHashMap<>(event.metadata == null ? Map.of() : event.metadata);
-            event.metadata.put("queryFingerprint", PlatformHttpAuditCatalog.queryFingerprint(servlet.getRequest()));
+            var req = servlet.getRequest();
+            event.metadata.put("queryFingerprint", PlatformHttpAuditCatalog.queryFingerprint(req));
+            String targetIp = StringUtils.hasText(req.getLocalAddr())
+                ? req.getLocalAddr().trim()
+                : (StringUtils.hasText(req.getServerName()) ? req.getServerName().trim() : "127.0.0.1");
+            event.metadata.putIfAbsent("targetIp", targetIp);
+            if (StringUtils.hasText(event.clientIp)) {
+                event.metadata.putIfAbsent("sourceIp", event.clientIp);
+            }
+            String featureLabel = StringUtils.hasText(event.summary)
+                ? event.summary
+                : (StringUtils.hasText(event.action) ? event.action : req.getRequestURI());
+            if (StringUtils.hasText(featureLabel)) {
+                event.metadata.putIfAbsent("affectedFeature", featureLabel);
+            }
+            if (servlet.getResponse() != null && servlet.getResponse().getStatus() >= 400) {
+                event.metadata.putIfAbsent("httpStatus", servlet.getResponse().getStatus());
+            }
+            if ("FAILED".equalsIgnoreCase(event.result)) {
+                Object overrideCode = req.getAttribute(com.yuzhi.dts.platform.web.filter.AuditLoggingFilter.ATTR_OVERRIDE_ERROR_CODE);
+                Object overrideReason = req.getAttribute(com.yuzhi.dts.platform.web.filter.AuditLoggingFilter.ATTR_OVERRIDE_ERROR_REASON);
+                String errorCode = overrideCode instanceof String s && StringUtils.hasText(s)
+                    ? s.trim()
+                    : firstNonBlank(extractText(payloadMap, "errorCode"), extractText(payloadMap, "reason"));
+                String errorReason = overrideReason instanceof String s && StringUtils.hasText(s)
+                    ? s.trim()
+                    : firstNonBlank(extractText(payloadMap, "errorReason"), extractText(payloadMap, "reason"), errorCode);
+                if (StringUtils.hasText(errorCode)) {
+                    event.metadata.putIfAbsent("errorCode", errorCode);
+                    payloadMap.putIfAbsent("errorCode", errorCode);
+                }
+                if (StringUtils.hasText(errorReason)) {
+                    event.metadata.putIfAbsent("errorReason", errorReason);
+                }
+            }
         }
         AuditForwarderService svc = auditForwarderServiceProvider.getIfAvailable();
         if (svc != null) {
@@ -800,6 +834,18 @@ public class AuditService {
         }
         String text = String.valueOf(value).trim();
         return text.isEmpty() ? null : text;
+    }
+
+    private String firstNonBlank(String... candidates) {
+        if (candidates == null) {
+            return null;
+        }
+        for (String candidate : candidates) {
+            if (StringUtils.hasText(candidate)) {
+                return candidate.trim();
+            }
+        }
+        return null;
     }
 
     private String resolveAuditClientIp(Map<String, Object> payloadMap, HttpServletRequest request) {

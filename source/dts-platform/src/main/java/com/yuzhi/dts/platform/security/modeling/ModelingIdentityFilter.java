@@ -49,12 +49,25 @@ public class ModelingIdentityFilter extends OncePerRequestFilter {
                 return null;
             });
         } catch (ModelingIdentityException ex) {
-            audit.denied(id, "MODELING_IDENTITY_DENIED", null, ex.code());
             response.setStatus(ex.status());
+            request.setAttribute(com.yuzhi.dts.platform.web.filter.AuditLoggingFilter.ATTR_OVERRIDE_ERROR_CODE, ex.code());
+            request.setAttribute(
+                com.yuzhi.dts.platform.web.filter.AuditLoggingFilter.ATTR_OVERRIDE_ERROR_REASON,
+                ex.code() + ": " + ex.getMessage()
+            );
+            audit.denied(id, "MODELING_IDENTITY_DENIED", null, ex.code());
             response.setContentType("application/json;charset=UTF-8");
             mapper.writeValue(response.getOutputStream(), ApiResponses.error(ex.code(), ex.getMessage()));
         } catch (com.yuzhi.dts.platform.service.modeling.ModelSpecException ex) {
             response.setStatus(404);
+            request.setAttribute(
+                com.yuzhi.dts.platform.web.filter.AuditLoggingFilter.ATTR_OVERRIDE_ERROR_CODE,
+                "MODEL_SPEC_NOT_FOUND"
+            );
+            request.setAttribute(
+                com.yuzhi.dts.platform.web.filter.AuditLoggingFilter.ATTR_OVERRIDE_ERROR_REASON,
+                "MODEL_SPEC_NOT_FOUND: 模型不存在或不可见"
+            );
             response.setContentType("application/json;charset=UTF-8");
             mapper.writeValue(response.getOutputStream(), ApiResponses.error("MODEL_SPEC_NOT_FOUND", "模型不存在或不可见"));
         } catch (FilterFailure ex) {

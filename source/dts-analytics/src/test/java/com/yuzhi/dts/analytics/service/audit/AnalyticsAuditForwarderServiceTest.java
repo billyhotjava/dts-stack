@@ -74,6 +74,47 @@ class AnalyticsAuditForwarderServiceTest {
         verify(outbox, never()).enqueue(any(), anyMap());
     }
 
+    @Test
+    void sixElementFieldsAreIncludedWhenProvided() {
+        AnalyticsAuditOutboxService outbox = mock(AnalyticsAuditOutboxService.class);
+        AnalyticsAuditForwarderService service = new AnalyticsAuditForwarderService(outbox);
+
+        service.record(
+            new AnalyticsAuditEvent(
+                "unauthenticated",
+                "未认证请求",
+                "analytics.screen",
+                "SCREEN_VIEW",
+                "查看大屏",
+                "READ",
+                "SCREEN",
+                "42",
+                "FAILED",
+                "GET",
+                "/api/screen/42",
+                "10.10.3.10",
+                "JUnit",
+                9,
+                "10.88.3.10",
+                "查看大屏",
+                "UNAUTHENTICATED: 未认证的访问请求 (HTTP 401)",
+                401
+            )
+        );
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<Map<String, Object>> captor = ArgumentCaptor.forClass(Map.class);
+        verify(outbox).enqueue(eq("fallback"), captor.capture());
+        assertThat(captor.getValue())
+            .containsEntry("actor", "unauthenticated")
+            .containsEntry("result", "FAILED")
+            .containsEntry("targetIp", "10.88.3.10")
+            .containsEntry("affectedFeature", "查看大屏")
+            .containsEntry("errorReason", "UNAUTHENTICATED: 未认证的访问请求 (HTTP 401)")
+            .containsEntry("httpStatus", 401);
+        assertThat(AdminAuditIngestContract.violations(captor.getValue())).isEmpty();
+    }
+
     private static AnalyticsAuditEvent event(String actionCode, String action) {
         return new AnalyticsAuditEvent(
             "xiezm",

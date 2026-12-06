@@ -61,12 +61,120 @@ import org.springframework.web.server.ResponseStatusException;
 class OpsSystemMonitorAndAlertGap22Test {
 
     @Test
-    @DisplayName("GAP-22: 默认 peer metrics 端口与 dts-ingestion(8083)/dts-dataservice(8084)/dts-admin(8081) 对齐")
+    @DisplayName("GAP-22: 默认 peer metrics 端口与 dts-ingestion(8083)/dts-dataservice(8084)/dts-admin(8081)/dts-mdm(8089) 对齐")
     void defaultPeerMetricsUrlsMatchActualServicePorts() {
         OpsSystemMonitorService monitor = new OpsSystemMonitorService(mock(DataSource.class), mock(JdbcTemplate.class));
         assertThat(monitor.getIngestionMetricsUrl()).isEqualTo("http://dts-ingestion:8083/management/metrics");
         assertThat(monitor.getDataserviceMetricsUrl()).isEqualTo("http://dts-dataservice:8084/management/metrics");
         assertThat(monitor.getAdminMetricsUrl()).isEqualTo("http://dts-admin:8081/management/metrics");
+        assertThat(monitor.getMdmMetricsUrl()).isEqualTo("http://dts-mdm:8089/management/metrics");
+    }
+
+    @Test
+    @DisplayName("T054: getResourceSummary 探测含 dts-mdm 在内的 6 个服务且不向 dts-mdm 发送 admin 令牌")
+    void getResourceSummaryIncludesDtsMdmWithoutAdminToken() {
+        PlatformOutboundAdminProperties adminProps = new PlatformOutboundAdminProperties();
+        adminProps.setServiceName("dts-platform");
+        adminProps.setServiceToken("Bearer platform-admin-secret-token-0123456789abcdef");
+
+        RestTemplate restTemplate = new RestTemplate();
+        MockRestServiceServer server = MockRestServiceServer.bindTo(restTemplate).build();
+        for (String baseUrl : List.of(
+            "http://dts-ingestion:8083/management/metrics",
+            "http://dts-dataservice:8084/management/metrics",
+            "http://dts-analytics:3000/actuator/metrics"
+        )) {
+            for (String metric : List.of("jvm.memory.used", "jvm.memory.max", "process.cpu.usage", "jvm.threads.live")) {
+                server
+                    .expect(requestTo(baseUrl + "/" + metric))
+                    .andExpect(headerDoesNotExist("X-DTS-Service-Token"))
+                    .andRespond(withSuccess("{\"measurements\":[{\"value\":10.0}]}", MediaType.APPLICATION_JSON));
+            }
+        }
+        for (String metric : List.of("jvm.memory.used", "jvm.memory.max", "process.cpu.usage", "jvm.threads.live")) {
+            server
+                .expect(requestTo("http://dts-admin:8081/management/metrics/" + metric))
+                .andExpect(header("X-DTS-Service-Token", "platform-admin-secret-token-0123456789abcdef"))
+                .andRespond(withSuccess("{\"measurements\":[{\"value\":10.0}]}", MediaType.APPLICATION_JSON));
+        }
+        server
+            .expect(requestTo("http://dts-mdm:8089/management/metrics/jvm.memory.used"))
+            .andExpect(headerDoesNotExist("X-DTS-Service-Token"))
+            .andRespond(withSuccess("{\"measurements\":[{\"value\":600.0}]}", MediaType.APPLICATION_JSON));
+        server
+            .expect(requestTo("http://dts-mdm:8089/management/metrics/jvm.memory.max"))
+            .andExpect(headerDoesNotExist("X-DTS-Service-Token"))
+            .andRespond(withSuccess("{\"measurements\":[{\"value\":1000.0}]}", MediaType.APPLICATION_JSON));
+        server
+            .expect(requestTo("http://dts-mdm:8089/management/metrics/process.cpu.usage"))
+            .andExpect(headerDoesNotExist("X-DTS-Service-Token"))
+            .andRespond(withSuccess("{\"measurements\":[{\"value\":0.42}]}", MediaType.APPLICATION_JSON));
+        server
+            .expect(requestTo("http://dts-mdm:8089/management/metrics/jvm.threads.live"))
+            .andExpect(headerDoesNotExist("X-DTS-Service-Token"))
+            .andRespond(withSuccess("{\"measurements\":[{\"value\":25.0}]}", MediaType.APPLICATION_JSON));
+
+        OpsSystemMonitorService monitor = new OpsSystemMonitorService(
+            mock(DataSource.class),
+            mock(JdbcTemplate.class),
+            null,
+            adminProps,
+            restTemplate,
+            Clock.systemUTC(),
+            null
+        );
+
+        Map<String, Object> summary = monitor.getResourceSummary();
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> services = (List<Map<String, Object>>) summary.get("services");
+        assertThat(services).hasSize(6);
+        assertThat(services)
+            .extracting(s -> s.get("service"))
+            .containsExactly("dts-platform", "dts-ingestion", "dts-dataservice", "dts-analytics", "dts-admin", "dts-mdm");
+        assertThat(services.get(5))
+            .containsEntry("service", "dts-mdm")
+            .containsEntry("status", "UP")
+            .containsEntry("heapUsagePct", 60.0)
+            .containsEntry("cpuUsagePct", 42.0)
+            .containsEntry("threads", 25);
+        server.verify();
+    }
+
+    @Test
+    @DisplayName("T054: 系统指标校验与评估支持按 targetFilter 路由至对应微服务或本机")
+    void systemMetricsRespectTargetFilterValidationAndPeerRouting() {
+        OpsAlertRuleRepository ruleRepo = mock(OpsAlertRuleRepository.class);
+        OpsAlertEventRepository eventRepo = mock(OpsAlertEventRepository.class);
+        OpsSystemMonitorService monitorService = mock(OpsSystemMonitorService.class);
+        when(ruleRepo.save(any(OpsAlertRule.class))).thenAnswer(inv -> inv.getArgument(0));
+        when(eventRepo.existsByRuleIdAndStatus(any(UUID.class), anyString())).thenReturn(false);
+        when(eventRepo.save(any(OpsAlertEvent.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        OpsAlertRuleService service = new OpsAlertRuleService(ruleRepo, eventRepo, mock(JdbcTemplate.class), monitorService, null);
+
+        OpsAlertRule invalidSvc = rule("未知服务", "JVM_MEMORY_PCT", "unknown-svc", "GT", 80.0, 10);
+        assertThatThrownBy(() -> service.createRule(invalidSvc, "opadmin"))
+            .isInstanceOf(ResponseStatusException.class)
+            .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode().value()).isEqualTo(400));
+
+        OpsAlertRule diskPeer = rule("远端磁盘", "DISK_USAGE_PCT", "dts-ingestion", "GT", 80.0, 10);
+        assertThatThrownBy(() -> service.createRule(diskPeer, "opadmin"))
+            .isInstanceOf(ResponseStatusException.class)
+            .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode().value()).isEqualTo(400));
+
+        OpsAlertRule mdmHeap = service.createRule(rule("MDM堆内存", "JVM_MEMORY_PCT", "dts-mdm", "GT", 70.0, 10), "opadmin");
+        OpsAlertRule ingestionCpu = service.createRule(rule("接入CPU", "CPU_USAGE_PCT", "dts-ingestion", "GT", 70.0, 10), "opadmin");
+        OpsAlertRule legacyDisk = rule("历史不兼容磁盘", "DISK_USAGE_PCT", "dts-mdm", "GT", 80.0, 10);
+
+        when(monitorService.observePeerMetric("dts-mdm", "JVM_MEMORY_PCT")).thenReturn(Optional.of(85.0));
+        when(monitorService.observePeerMetric("dts-ingestion", "CPU_USAGE_PCT")).thenReturn(Optional.empty());
+        when(ruleRepo.findByEnabledTrueOrderByUpdatedAtDesc()).thenReturn(List.of(mdmHeap, ingestionCpu, legacyDisk));
+
+        Map<String, Object> eval = service.evaluateAllRules();
+        assertThat(eval).containsEntry("evaluated", 3).containsEntry("triggered", 1).containsEntry("insufficientData", 2);
+        verify(monitorService).observePeerMetric("dts-mdm", "JVM_MEMORY_PCT");
+        verify(monitorService).observePeerMetric("dts-ingestion", "CPU_USAGE_PCT");
+        verify(monitorService, never()).currentDiskUsagePct();
     }
 
     @Test

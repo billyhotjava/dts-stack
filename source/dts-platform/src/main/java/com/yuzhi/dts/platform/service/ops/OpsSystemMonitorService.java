@@ -60,6 +60,7 @@ public class OpsSystemMonitorService {
     public static final String DEFAULT_DATASERVICE_METRICS_URL = "http://dts-dataservice:8084/management/metrics";
     public static final String DEFAULT_ANALYTICS_METRICS_URL = "http://dts-analytics:3000/actuator/metrics";
     public static final String DEFAULT_ADMIN_METRICS_URL = "http://dts-admin:8081/management/metrics";
+    public static final String DEFAULT_MDM_METRICS_URL = "http://dts-mdm:8089/management/metrics";
 
     public record MetricSnapshot(
         Instant timestamp,
@@ -106,6 +107,9 @@ public class OpsSystemMonitorService {
 
     @Value("${dts.ops.peers.admin-metrics-url:" + DEFAULT_ADMIN_METRICS_URL + "}")
     private String adminMetricsUrl = DEFAULT_ADMIN_METRICS_URL;
+
+    @Value("${dts.ops.peers.mdm-metrics-url:" + DEFAULT_MDM_METRICS_URL + "}")
+    private String mdmMetricsUrl = DEFAULT_MDM_METRICS_URL;
 
     @Autowired
     public OpsSystemMonitorService(
@@ -183,6 +187,10 @@ public class OpsSystemMonitorService {
         return adminMetricsUrl;
     }
 
+    public String getMdmMetricsUrl() {
+        return mdmMetricsUrl;
+    }
+
     void setIngestionMetricsUrl(String ingestionMetricsUrl) {
         this.ingestionMetricsUrl = ingestionMetricsUrl;
     }
@@ -197,6 +205,10 @@ public class OpsSystemMonitorService {
 
     void setAdminMetricsUrl(String adminMetricsUrl) {
         this.adminMetricsUrl = adminMetricsUrl;
+    }
+
+    void setMdmMetricsUrl(String mdmMetricsUrl) {
+        this.mdmMetricsUrl = mdmMetricsUrl;
     }
 
     @Scheduled(fixedDelayString = "${dts.ops.metrics.sample-ms:60000}")
@@ -460,7 +472,8 @@ public class OpsSystemMonitorService {
             probePeer("dts-ingestion", ingestionMetricsUrl),
             probePeer("dts-dataservice", dataserviceMetricsUrl),
             probePeer("dts-analytics", analyticsMetricsUrl),
-            probePeer("dts-admin", adminMetricsUrl)
+            probePeer("dts-admin", adminMetricsUrl),
+            probePeer("dts-mdm", mdmMetricsUrl)
         );
 
         Map<String, Object> resp = new LinkedHashMap<>();
@@ -538,6 +551,35 @@ public class OpsSystemMonitorService {
             db.put("message", ex.getMessage());
         }
         return db;
+    }
+
+    public Optional<Double> observePeerMetric(String serviceName, String metricType) {
+        if (!StringUtils.hasText(serviceName) || !StringUtils.hasText(metricType)) {
+            return Optional.empty();
+        }
+        String normalizedService = serviceName.trim().toLowerCase(Locale.ROOT);
+        String metricsUrl = switch (normalizedService) {
+            case "dts-ingestion" -> ingestionMetricsUrl;
+            case "dts-dataservice" -> dataserviceMetricsUrl;
+            case "dts-analytics" -> analyticsMetricsUrl;
+            case "dts-admin" -> adminMetricsUrl;
+            case "dts-mdm" -> mdmMetricsUrl;
+            default -> null;
+        };
+        if (!StringUtils.hasText(metricsUrl)) {
+            return Optional.empty();
+        }
+        Map<String, Object> info = probePeer(normalizedService, metricsUrl);
+        if (!"UP".equals(info.get("status"))) {
+            return Optional.empty();
+        }
+        String normalizedMetric = metricType.trim().toUpperCase(Locale.ROOT);
+        Object value = switch (normalizedMetric) {
+            case "JVM_MEMORY_PCT" -> info.get("heapUsagePct");
+            case "CPU_USAGE_PCT" -> info.get("cpuUsagePct");
+            default -> null;
+        };
+        return value instanceof Number n ? Optional.of(n.doubleValue()) : Optional.empty();
     }
 
     Map<String, Object> probePeer(String serviceName, String metricsBaseUrl) {

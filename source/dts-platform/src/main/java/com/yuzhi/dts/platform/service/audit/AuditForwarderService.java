@@ -289,6 +289,20 @@ public class AuditForwarderService {
             errorReason = textValue(pMap.get("errorCode"));
         }
         if (StringUtils.hasText(errorReason)) body.put("errorReason", errorReason);
+        Object rawHttpStatus = metadata.get("httpStatus");
+        if (rawHttpStatus == null && event.payload instanceof Map<?, ?> pMap) {
+            rawHttpStatus = pMap.get("status");
+        }
+        if (rawHttpStatus instanceof Number num && num.intValue() > 0) {
+            body.put("httpStatus", num.intValue());
+        } else if (rawHttpStatus != null) {
+            try {
+                int parsed = Integer.parseInt(String.valueOf(rawHttpStatus).trim());
+                if (parsed > 0) {
+                    body.put("httpStatus", parsed);
+                }
+            } catch (NumberFormatException ignored) {}
+        }
         String buttonCode = resolveButtonCode(event, metadata);
         if (StringUtils.hasText(buttonCode)) {
             body.put("buttonCode", buttonCode);

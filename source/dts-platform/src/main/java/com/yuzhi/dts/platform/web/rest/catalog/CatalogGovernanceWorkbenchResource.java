@@ -1,5 +1,8 @@
 package com.yuzhi.dts.platform.web.rest.catalog;
 
+import com.yuzhi.dts.platform.security.AuthoritiesConstants;
+import com.yuzhi.dts.platform.security.CurrentUserDeptResolver;
+import com.yuzhi.dts.platform.security.SecurityUtils;
 import com.yuzhi.dts.platform.service.catalog.CatalogGovernanceWorkbenchService;
 import com.yuzhi.dts.platform.service.catalog.CatalogGovernanceWorkbenchService.AssetWorkspace;
 import com.yuzhi.dts.platform.service.catalog.CatalogGovernanceWorkbenchService.ClassificationFactView;
@@ -10,8 +13,12 @@ import com.yuzhi.dts.platform.service.catalog.CatalogGovernanceWorkbenchService.
 import com.yuzhi.dts.platform.web.rest.ApiResponse;
 import com.yuzhi.dts.platform.web.rest.ApiResponses;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.lang.Nullable;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.util.StringUtils;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -33,9 +40,19 @@ public class CatalogGovernanceWorkbenchResource {
         ")";
 
     private final CatalogGovernanceWorkbenchService workbenchService;
+    private final CurrentUserDeptResolver currentUserDeptResolver;
 
     public CatalogGovernanceWorkbenchResource(CatalogGovernanceWorkbenchService workbenchService) {
+        this(workbenchService, null);
+    }
+
+    @Autowired
+    public CatalogGovernanceWorkbenchResource(
+        CatalogGovernanceWorkbenchService workbenchService,
+        @Nullable CurrentUserDeptResolver currentUserDeptResolver
+    ) {
         this.workbenchService = workbenchService;
+        this.currentUserDeptResolver = currentUserDeptResolver;
     }
 
     @PostMapping("/classification-facts")
@@ -51,7 +68,8 @@ public class CatalogGovernanceWorkbenchResource {
         @RequestParam String subjectKey,
         @RequestHeader(value = "X-Active-Dept", required = false) String activeDept
     ) {
-        return ApiResponses.ok(workbenchService.workspace(datasetId, subjectKey, activeDept));
+        String effectiveDept = resolveEffectiveActiveDept(activeDept);
+        return ApiResponses.ok(workbenchService.workspace(datasetId, subjectKey, effectiveDept));
     }
 
     @GetMapping("/lifecycle-metrics")
@@ -61,7 +79,19 @@ public class CatalogGovernanceWorkbenchResource {
         @RequestParam(required = false) String classification,
         @RequestParam(defaultValue = "30") int days
     ) {
-        return ApiResponses.ok(workbenchService.lifecycleMetrics(ownerDept, classification, days));
+        if (isInstitutePrivileged()) {
+            String scopedDept = CurrentUserDeptResolver.allowlistedOrNull(ownerDept);
+            return ApiResponses.ok(workbenchService.lifecycleMetrics(scopedDept, classification, days));
+        }
+        String callerDept = resolveCallerDept();
+        if (!StringUtils.hasText(callerDept)) {
+            int safeDays = Math.max(1, Math.min(days, 366));
+            String normalizedLevel = StringUtils.hasText(classification)
+                ? classification.trim().toUpperCase(Locale.ROOT)
+                : null;
+            return ApiResponses.ok(new LifecycleMetrics(List.of(), List.of(), safeDays, null, normalizedLevel));
+        }
+        return ApiResponses.ok(workbenchService.lifecycleMetrics(callerDept, classification, days));
     }
 
     @GetMapping("/issues")
@@ -78,6 +108,45 @@ public class CatalogGovernanceWorkbenchResource {
         @RequestParam(required = false) String ownerDept,
         @RequestParam(defaultValue = "50") int limit
     ) {
-        return ApiResponses.ok(workbenchService.pendingLifecycleRequests(ownerDept, limit));
+        if (isInstitutePrivileged()) {
+            String scopedDept = CurrentUserDeptResolver.allowlistedOrNull(ownerDept);
+            return ApiResponses.ok(workbenchService.pendingLifecycleRequests(scopedDept, limit));
+        }
+        String callerDept = resolveCallerDept();
+        if (!StringUtils.hasText(callerDept)) {
+            return ApiResponses.ok(List.of());
+        }
+        return ApiResponses.ok(workbenchService.pendingLifecycleRequests(callerDept, limit));
+    }
+
+    private boolean isInstitutePrivileged() {
+        return (
+            SecurityUtils.hasCurrentUserAnyOfAuthorities(AuthoritiesConstants.INSTITUTE_PRIVILEGED_ROLES) ||
+            SecurityUtils.isOpAdminAccount()
+        );
+    }
+
+    private String resolveCallerDept() {
+        if (currentUserDeptResolver != null) {
+            return currentUserDeptResolver
+                .resolveCurrentUserDept()
+                .map(CurrentUserDeptResolver::allowlistedOrNull)
+                .orElse(null);
+        }
+        return CurrentUserDeptResolver
+            .extractFromCurrentContext()
+            .map(CurrentUserDeptResolver::allowlistedOrNull)
+            .orElse(null);
+    }
+
+    private String resolveEffectiveActiveDept(@Nullable String requestedActiveDept) {
+        if (currentUserDeptResolver != null) {
+            return currentUserDeptResolver.resolveEffectiveActiveDept(requestedActiveDept);
+        }
+        if (isInstitutePrivileged()) {
+            String requested = CurrentUserDeptResolver.allowlistedOrNull(requestedActiveDept);
+            return requested != null ? requested : resolveCallerDept();
+        }
+        return resolveCallerDept();
     }
 }

@@ -134,6 +134,112 @@ class AdminAuditQueryPostgresTest {
         assertThat(catalog.resolve("platform", "MODELING_GOVERNANCE_POLICY_VIEW").orElseThrow().moduleName()).isEqualTo("现场自定义模型分类");
     }
 
+    @Test
+    void governancePolicyUpdateAllowsEmptyTargetsAfterAdditiveMigration() throws Exception {
+        var jdbc = new org.springframework.jdbc.core.JdbcTemplate(context.getBean(DataSource.class));
+        jdbc.execute("CREATE UNIQUE INDEX IF NOT EXISTS admin_audit_test_module_key ON audit_module_catalog(source_system, module_key)");
+        jdbc.execute("CREATE TABLE IF NOT EXISTS audit_resource_dictionary(resource_key varchar(128) PRIMARY KEY, display_name varchar(128), category varchar(64), enabled boolean, order_value integer, updated_at timestamptz)");
+        jdbc.execute("CREATE UNIQUE INDEX IF NOT EXISTS admin_audit_test_action_key ON audit_action_catalog(source_system, action_code)");
+
+        for (String changelog : List.of(
+            "config/liquibase/changelog/20261102-01_model_governance_policy_audit_catalog.xml",
+            "config/liquibase/changelog/20261206_02_model_governance_policy_allow_empty_targets.xml"
+        )) {
+            var input = getClass().getClassLoader().getResourceAsStream(changelog);
+            assertThat(input).as(changelog).isNotNull();
+            String xml;
+            try (input) { xml = new String(input.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8); }
+            int start = xml.indexOf("<![CDATA[") + 9;
+            int end = xml.indexOf("]]>", start);
+            String sql = xml.substring(start, end);
+            jdbc.execute(sql);
+            jdbc.execute(sql);
+        }
+
+        assertThat(
+            jdbc.queryForObject(
+                "SELECT allow_empty_targets FROM audit_action_catalog WHERE source_system='platform' AND action_code='MODELING_GOVERNANCE_POLICY_UPDATE'",
+                Boolean.class
+            )
+        ).isTrue();
+        assertThat(
+            jdbc.queryForObject(
+                "SELECT allow_empty_targets FROM audit_action_catalog WHERE source_system='platform' AND action_code='MODELING_GOVERNANCE_POLICY_VIEW'",
+                Boolean.class
+            )
+        ).isFalse();
+
+        var misses = mock(AuditClassificationMissRepository.class);
+        var catalog = new AuditActionCatalogService(context.getBean(AuditActionCatalogRepository.class), misses);
+        var mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+        var audit = new AuditV2Service(
+            new AuditRecorder(entries, null, mapper),
+            mock(AuditButtonRegistry.class),
+            mock(ChangeSnapshotFormatter.class),
+            mapper,
+            catalog
+        );
+
+        for (AuditResultStatus result : List.of(AuditResultStatus.SUCCESS, AuditResultStatus.FAILED)) {
+            var saved = audit.record(
+                AuditActionRequest
+                    .builder("alice", "MODELING_GOVERNANCE_POLICY_UPDATE")
+                    .sourceSystem("platform")
+                    .summary("修改模型发布治理策略")
+                    .result(result)
+                    .request("/api/internal/modeling/governance-policy", "PUT")
+                    .httpStatus(result == AuditResultStatus.SUCCESS ? 200 : 403)
+                    .build()
+            );
+            assertThat(saved).isNotNull();
+            assertThat(saved.getModuleKey()).isEqualTo("platform.modeling");
+            assertThat(saved.getOperationCode()).isEqualTo("MODELING_GOVERNANCE_POLICY_UPDATE");
+            assertThat(saved.getResult()).isEqualTo(result.code());
+            assertThat(saved.getMetadata()).doesNotContainKey("classificationReason");
+        }
+        org.mockito.Mockito.verifyNoInteractions(misses);
+    }
+
+    @Test
+    void onlyFailuresMatchesFailedResultOrHttpStatus400Plus() {
+        var success200 = new AuditEntry();
+        success200.setOccurredAt(Instant.now());
+        success200.setSourceSystem("platform");
+        success200.setModuleKey("catalog");
+        success200.setOperationKind("QUERY");
+        success200.setResult("SUCCESS");
+        success200.setHttpStatus(200);
+        success200.setActorId("userA100Baccount");
+        entries.save(success200);
+
+        var failedResult = new AuditEntry();
+        failedResult.setOccurredAt(Instant.now());
+        failedResult.setSourceSystem("platform");
+        failedResult.setModuleKey("catalog");
+        failedResult.setOperationKind("QUERY");
+        failedResult.setResult("FAILED");
+        failedResult.setHttpStatus(200);
+        failedResult.setActorId("unauthenticated");
+        entries.save(failedResult);
+
+        var status500 = new AuditEntry();
+        status500.setOccurredAt(Instant.now());
+        status500.setSourceSystem("ingestion");
+        status500.setModuleKey("ingestion.tasks");
+        status500.setOperationKind("EXECUTE");
+        status500.setResult("UNKNOWN");
+        status500.setHttpStatus(500);
+        status500.setActorId("opadmin");
+        entries.save(status500);
+
+        var criteria = new AuditSearchCriteria(
+            null, null, null, null, null, null, null, null, null, null, null,
+            null, null, Set.of(), Set.of(), false, null, null, null, null, null, true
+        );
+        List<String> actors = query.search(criteria, PageRequest.of(0, 20)).getContent().stream().map(AuditEntryView::actorId).toList();
+        assertThat(actors).containsExactlyInAnyOrder("unauthenticated", "opadmin");
+    }
+
     private List<String> search(String actor, String type, Set<String> allowed, Set<String> excluded) {
         var criteria = new AuditSearchCriteria(actor, null, null, null, null, null, null, null, null, null, null,
             null, null, allowed, excluded, false, null, null, type);

@@ -36,12 +36,62 @@ public record AuditSearchCriteria(
     Boolean hasChangeRequest,
     String actorType,
     String targetIp,
-    String affectedFeature
+    String affectedFeature,
+    boolean onlyFailures
 ) {
     public AuditSearchCriteria {
         actorType = AuditActorIdentity.normalizeFilter(actorType);
         allowedActors = sanitize(allowedActors);
         excludedActors = sanitize(excludedActors);
+    }
+
+    public AuditSearchCriteria(
+        String actor,
+        String module,
+        String operationKind,
+        String action,
+        String operationGroup,
+        String sourceSystem,
+        String result,
+        String targetTable,
+        String targetId,
+        String clientIp,
+        String keyword,
+        Instant from,
+        Instant to,
+        Set<String> allowedActors,
+        Set<String> excludedActors,
+        boolean export,
+        String changeRequestRef,
+        Boolean hasChangeRequest,
+        String actorType,
+        String targetIp,
+        String affectedFeature
+    ) {
+        this(
+            actor,
+            module,
+            operationKind,
+            action,
+            operationGroup,
+            sourceSystem,
+            result,
+            targetTable,
+            targetId,
+            clientIp,
+            keyword,
+            from,
+            to,
+            allowedActors,
+            excludedActors,
+            export,
+            changeRequestRef,
+            hasChangeRequest,
+            actorType,
+            targetIp,
+            affectedFeature,
+            false
+        );
     }
 
     /**

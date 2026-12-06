@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
-import { Alert, Button, Card, Descriptions, Input, Select, Space, Tag, Typography } from "antd";
+import { Alert, Button, Card, Descriptions, Input, Select, Space, Tag, Typography, message } from "antd";
 import type { ColumnsType } from "antd/es/table";
+import apiClient from "@/api/apiClient";
 import { listAuditLogs } from "@/api/platformApi";
 import { CompactTable } from "@/components/table";
 import { formatTime } from "@/utils/textUtils";
@@ -51,8 +52,12 @@ function isErrorResult(row: StructuredAuditLogRow): boolean {
 	return typeof row.httpStatus === "number" && row.httpStatus >= 400;
 }
 
-function normalizeAuditPage(raw: unknown): { content: StructuredAuditLogRow[]; total: number } {
-	if (!raw || typeof raw !== "object") return { content: [], total: 0 };
+function normalizeAuditPage(raw: unknown): {
+	content: StructuredAuditLogRow[];
+	total: number;
+	faultSummaryOnly: boolean;
+} {
+	if (!raw || typeof raw !== "object") return { content: [], total: 0, faultSummaryOnly: false };
 	const obj = raw as Record<string, unknown>;
 	const list = Array.isArray(obj.content)
 		? (obj.content as StructuredAuditLogRow[])
@@ -62,15 +67,21 @@ function normalizeAuditPage(raw: unknown): { content: StructuredAuditLogRow[]; t
 				? (raw as StructuredAuditLogRow[])
 				: [];
 	const total = Number(obj.totalElements ?? obj.total ?? list.length);
-	return { content: list, total: Number.isFinite(total) ? total : list.length };
+	return {
+		content: list,
+		total: Number.isFinite(total) ? total : list.length,
+		faultSummaryOnly: Boolean(obj.faultSummaryOnly),
+	};
 }
 
 export function OpsStructuredAuditLogPanel() {
 	const [rows, setRows] = useState<StructuredAuditLogRow[]>([]);
 	const [total, setTotal] = useState(0);
+	const [faultSummaryOnly, setFaultSummaryOnly] = useState(false);
 	const [page, setPage] = useState(1);
 	const [pageSize, setPageSize] = useState(20);
 	const [loading, setLoading] = useState(false);
+	const [exporting, setExporting] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [resultFilter, setResultFilter] = useState<string>("");
 	const [keyword, setKeyword] = useState("");
@@ -94,6 +105,10 @@ export function OpsStructuredAuditLogPanel() {
 			const normalized = normalizeAuditPage(res);
 			setRows(normalized.content);
 			setTotal(normalized.total);
+			setFaultSummaryOnly(normalized.faultSummaryOnly);
+			if (normalized.faultSummaryOnly && resultFilter === "SUCCESS") {
+				setResultFilter("");
+			}
 		} catch (err: unknown) {
 			const status = Number((err as { response?: { status?: unknown } })?.response?.status ?? 0);
 			if (status === 403) {
@@ -107,6 +122,46 @@ export function OpsStructuredAuditLogPanel() {
 			setLoading(false);
 		}
 	}, [affectedFeatureFilter, appliedKeyword, page, pageSize, resultFilter, targetIpFilter]);
+
+	const handleExportCsv = useCallback(async () => {
+		setExporting(true);
+		try {
+			const blob = await apiClient.get<Blob>({
+				url: "/security/audit-logs/export",
+				params: {
+					result: faultSummaryOnly ? undefined : resultFilter || undefined,
+					keyword: (appliedKeyword || keyword).trim() || undefined,
+					targetIp: targetIpFilter.trim() || undefined,
+					affectedFeature: affectedFeatureFilter.trim() || undefined,
+				},
+				responseType: "blob",
+				headers: { Accept: "text/csv" },
+			});
+			const targetBlob =
+				blob instanceof Blob ? blob : new Blob([blob as unknown as BlobPart], { type: "text/csv;charset=utf-8" });
+			const url = URL.createObjectURL(targetBlob);
+			try {
+				const link = document.createElement("a");
+				link.href = url;
+				link.download = "audit-logs.csv";
+				document.body.appendChild(link);
+				link.click();
+				document.body.removeChild(link);
+			} finally {
+				URL.revokeObjectURL(url);
+			}
+			message.success("日志导出成功");
+		} catch (err: unknown) {
+			const status = Number((err as { response?: { status?: unknown } })?.response?.status ?? 0);
+			if (status === 403) {
+				message.error("当前账号无权导出审计日志");
+			} else {
+				message.error(err instanceof Error ? err.message : "审计日志导出失败");
+			}
+		} finally {
+			setExporting(false);
+		}
+	}, [affectedFeatureFilter, appliedKeyword, faultSummaryOnly, keyword, resultFilter, targetIpFilter]);
 
 	useEffect(() => {
 		void loadLogs();
@@ -201,22 +256,28 @@ export function OpsStructuredAuditLogPanel() {
 		},
 	];
 
+	const visibleResultOptions = faultSummaryOnly
+		? RESULT_OPTIONS.filter((opt) => opt.value !== "SUCCESS")
+		: RESULT_OPTIONS;
+
 	return (
 		<Space direction="vertical" size={16} className="w-full" data-testid="ops-structured-audit-log-panel">
 			<Card
 				title="功能运行、接口调用与错误日志"
 				extra={
 					<Space wrap>
-						<Button
-							type={resultFilter === "FAILED" ? "primary" : "default"}
-							onClick={() => {
-								setPage(1);
-								setResultFilter((prev) => (prev === "FAILED" ? "" : "FAILED"));
-							}}
-						>
-							{resultFilter === "FAILED" ? "显示全部日志" : "仅看错误日志"}
-						</Button>
-						<Button onClick={() => window.open("/api/security/audit-logs/export", "_blank", "noopener,noreferrer")}>
+						{!faultSummaryOnly ? (
+							<Button
+								type={resultFilter === "FAILED" ? "primary" : "default"}
+								onClick={() => {
+									setPage(1);
+									setResultFilter((prev) => (prev === "FAILED" ? "" : "FAILED"));
+								}}
+							>
+								{resultFilter === "FAILED" ? "显示全部日志" : "仅看错误日志"}
+							</Button>
+						) : null}
+						<Button loading={exporting} onClick={() => void handleExportCsv()}>
 							导出 CSV
 						</Button>
 						<Button loading={loading} onClick={() => void loadLogs()}>
@@ -226,10 +287,17 @@ export function OpsStructuredAuditLogPanel() {
 				}
 			>
 				<Space direction="vertical" size={12} className="w-full">
+					{faultSummaryOnly ? (
+						<Alert
+							type="info"
+							showIcon
+							message="当前处于运维故障摘要模式：仅展示异常/失败事件（FAILED / HTTP >= 400）的脱敏诊断摘要；全量操作审计明细仅限安全审计三员查看。"
+						/>
+					) : null}
 					<Space wrap>
 						<Select
 							value={resultFilter}
-							options={RESULT_OPTIONS}
+							options={visibleResultOptions}
 							style={{ width: 150 }}
 							onChange={(val) => {
 								setPage(1);

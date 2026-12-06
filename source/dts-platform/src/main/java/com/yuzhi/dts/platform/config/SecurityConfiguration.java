@@ -59,6 +59,15 @@ public class SecurityConfiguration {
     }
 
     @Bean
+    public org.springframework.boot.web.servlet.FilterRegistrationBean<AuditLoggingFilter> auditLoggingFilterRegistration(
+        AuditLoggingFilter filter
+    ) {
+        var registration = new org.springframework.boot.web.servlet.FilterRegistrationBean<>(filter);
+        registration.setEnabled(false);
+        return registration;
+    }
+
+    @Bean
     public SecurityFilterChain filterChain(
         HttpSecurity http,
         MvcRequestMatcher.Builder mvc,
@@ -124,10 +133,13 @@ public class SecurityConfiguration {
                 oauth2.bearerTokenResolver(portalSessionBearerTokenResolver).opaqueToken(opaque -> opaque.introspector(opaqueTokenIntrospector))
             )
             .oauth2Client(withDefaults());
+        http.addFilterBefore(
+            auditLoggingFilter,
+            org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter.class
+        );
         http.addFilterAfter(modelingIdentityFilter, org.springframework.security.oauth2.server.resource.web.authentication.BearerTokenAuthenticationFilter.class);
         http.addFilterBefore(serviceDependencyAuthenticationFilter, AnonymousAuthenticationFilter.class);
-        http.addFilterAfter(auditLoggingFilter, AnonymousAuthenticationFilter.class);
-        http.addFilterAfter(sessionInactivityFilter, AuditLoggingFilter.class);
+        http.addFilterAfter(sessionInactivityFilter, AnonymousAuthenticationFilter.class);
         return http.build();
     }
 

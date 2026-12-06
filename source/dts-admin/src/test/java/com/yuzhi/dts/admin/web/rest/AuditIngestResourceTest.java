@@ -657,4 +657,61 @@ class AuditIngestResourceTest {
         }
         return objectMapper.readTree(content).path(field).asText(null);
     }
+
+    @Test
+    void acceptsUnauthenticatedOnlyForFailedEventsAndRejectsSuccessAnonymousOrArbitrarySyntheticActors() throws Exception {
+        when(authenticator.authenticate(any())).thenReturn(new Decision(true, "dts-platform", "valid token"));
+
+        Map<String, Object> failedBody = new LinkedHashMap<>();
+        failedBody.put("eventId", "unauth-fail-unauthenticated");
+        failedBody.put("sourceSystem", "platform");
+        failedBody.put("actor", "unauthenticated");
+        failedBody.put("module", "catalog");
+        failedBody.put("buttonCode", "CATALOG_ASSET_LIST");
+        failedBody.put("operationType", "QUERY");
+        failedBody.put("result", "FAILED");
+        failedBody.put("httpStatus", 401);
+        failedBody.put("targetIp", "10.88.1.10");
+        failedBody.put("affectedFeature", "数据资产目录");
+        failedBody.put("errorReason", "UNAUTHENTICATED: 未认证的访问请求 (HTTP 401)");
+
+        mockMvc
+            .perform(
+                post("/api/audit-events")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsBytes(failedBody))
+            )
+            .andExpect(status().isCreated());
+
+        Map<String, Object> successBody = new LinkedHashMap<>(failedBody);
+        successBody.put("eventId", "unauth-success-unauthenticated");
+        successBody.put("result", "SUCCESS");
+        mockMvc
+            .perform(
+                post("/api/audit-events")
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content(objectMapper.writeValueAsBytes(successBody))
+            )
+            .andExpect(status().isUnprocessableEntity());
+
+        for (String actor : List.of("anonymous", "anonymousUser", "bot-999")) {
+            Map<String, Object> rejectedFailed = new LinkedHashMap<>(failedBody);
+            rejectedFailed.put("eventId", "rejected-fail-" + actor);
+            rejectedFailed.put("actor", actor);
+            mockMvc
+                .perform(
+                    post("/api/audit-events")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsBytes(rejectedFailed))
+                )
+                .andExpect(status().isUnprocessableEntity());
+        }
+
+        ArgumentCaptor<AuditActionRequest> captor = ArgumentCaptor.forClass(AuditActionRequest.class);
+        verify(auditV2Service, times(1)).record(captor.capture());
+        AuditActionRequest captured = captor.getValue();
+        assertThat(captured.actorId()).isEqualTo("unauthenticated");
+        assertThat(captured.allowSystemActor()).isTrue();
+        assertThat(captured.httpStatus()).isEqualTo(401);
+    }
 }

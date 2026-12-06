@@ -148,6 +148,12 @@ class ModelGovernanceSecurityConfigurationTest {
         mvc.perform(get(PATH).header("Authorization", "Bearer " + token("ROLE_SYS_ADMIN", defect)))
             .andExpect(status().isUnauthorized());
         verifyNoInteractions(policies, sessions);
+        verify(audit).record(argThat(event ->
+            "unauthenticated".equals(event.actor) &&
+            "FAILED".equals(event.result) &&
+            Integer.valueOf(401).equals(event.metadata.get("httpStatus")) &&
+            String.valueOf(event.metadata.get("errorReason")).contains("UNAUTHENTICATED")
+        ));
     }
 
     @Test

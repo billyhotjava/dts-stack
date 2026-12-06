@@ -764,7 +764,7 @@ public class IngestionStorageApprovalService {
                    last_executed_by, created_by, created_date
               from ingestion_storage_approval_request
              where status = ?
-               and (? is null or owner_dept = ?)
+               and (?::varchar is null or owner_dept = ?)
              order by created_date desc
              limit ?
             """,

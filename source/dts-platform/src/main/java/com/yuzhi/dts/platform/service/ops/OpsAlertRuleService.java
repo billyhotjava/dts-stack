@@ -40,6 +40,22 @@ public class OpsAlertRuleService {
 
     private static final Logger log = LoggerFactory.getLogger(OpsAlertRuleService.class);
     private static final String API_ERROR_RATE = "API_ERROR_RATE";
+    private static final String LOCAL_SERVICE_NAME = "dts-platform";
+    private static final Set<String> PEER_SERVICE_NAMES = Set.of(
+        "dts-ingestion",
+        "dts-dataservice",
+        "dts-analytics",
+        "dts-admin",
+        "dts-mdm"
+    );
+    private static final Set<String> ALL_SERVICE_NAMES = Set.of(
+        LOCAL_SERVICE_NAME,
+        "dts-ingestion",
+        "dts-dataservice",
+        "dts-analytics",
+        "dts-admin",
+        "dts-mdm"
+    );
     private static final Set<String> VALID_METRICS = Set.of(
         "FAILURE_COUNT",
         "FAILURE_RATE",
@@ -136,15 +152,33 @@ public class OpsAlertRuleService {
     }
 
     private void validateMetricScope(String metric, String targetFilter, int windowMinutes) {
-        if (!API_ERROR_RATE.equals(metric)) {
+        String normalizedFilter = StringUtils.hasText(targetFilter) ? targetFilter.trim().toLowerCase(Locale.ROOT) : null;
+        if (API_ERROR_RATE.equals(metric)) {
+            if (normalizedFilter != null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "平台 API 错误率按全局统计，请清空对象过滤");
+            }
+            long maxWindow = systemMonitorService.maximumApiErrorWindowMinutes();
+            if (windowMinutes > maxWindow) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "平台 API 错误率统计窗口至多 " + maxWindow + " 分钟");
+            }
             return;
         }
-        if (StringUtils.hasText(targetFilter)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "平台 API 错误率按全局统计，请清空对象过滤");
+        if ("JVM_MEMORY_PCT".equals(metric) || "CPU_USAGE_PCT".equals(metric)) {
+            if (normalizedFilter != null && !ALL_SERVICE_NAMES.contains(normalizedFilter)) {
+                throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "系统资源指标的对象过滤仅支持平台或已知微服务名（dts-platform/dts-ingestion/dts-dataservice/dts-analytics/dts-admin/dts-mdm）"
+                );
+            }
+            return;
         }
-        long maxWindow = systemMonitorService.maximumApiErrorWindowMinutes();
-        if (windowMinutes > maxWindow) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "平台 API 错误率统计窗口至多 " + maxWindow + " 分钟");
+        if ("DISK_USAGE".equals(metric) || "DISK_USAGE_PCT".equals(metric) || "API_LATENCY_MS".equals(metric)) {
+            if (normalizedFilter != null && !LOCAL_SERVICE_NAME.equals(normalizedFilter)) {
+                throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "磁盘与接口延迟指标仅支持本机平台服务（留空或填写 dts-platform）"
+                );
+            }
         }
     }
 
@@ -305,121 +339,179 @@ public class OpsAlertRuleService {
         Instant sinceInstant = Instant.now().minus(minutes, ChronoUnit.MINUTES);
         Timestamp since = Timestamp.from(sinceInstant);
         String filter = StringUtils.hasText(rule.getTargetFilter()) ? rule.getTargetFilter().trim() : null;
+        String normalizedServiceFilter = filter != null ? filter.toLowerCase(Locale.ROOT) : null;
         String like = filter != null ? toContainsLikePattern(filter) : null;
 
-        return Optional.of(switch (rule.getMetricType()) {
-            case "JVM_MEMORY_PCT" -> observeSystemMetric("JVM_MEMORY_PCT", minutes, systemMonitorService::currentHeapUsagePct);
-            case "CPU_USAGE_PCT" -> observeSystemMetric("CPU_USAGE_PCT", minutes, systemMonitorService::currentCpuLoadPct);
-            case "DISK_USAGE", "DISK_USAGE_PCT" -> observeSystemMetric(rule.getMetricType(), minutes, systemMonitorService::currentDiskUsagePct);
-            case "API_LATENCY_MS" -> observeSystemMetric("API_LATENCY_MS", minutes, systemMonitorService::currentApiAvgLatencyMs);
-            case "BACKUP_FAILURE" -> countRecentBackupFailures(sinceInstant, since, filter);
-            case "QUALITY_FAILURES" -> {
-                Long c = like == null
-                    ? jdbcTemplate.queryForObject(
-                        "select count(*) from gov_quality_run where upper(coalesce(status,'')) in ('FAILED','WARNING') and created_date >= ?",
-                        Long.class,
-                        since
-                    )
-                    : jdbcTemplate.queryForObject(
-                        "select count(*) from gov_quality_run r"
-                            + " left join gov_rule gr on gr.id = r.rule_id"
-                            + " left join catalog_dataset cd on cd.id = r.dataset_id"
-                            + " where upper(coalesce(r.status,'')) in ('FAILED','WARNING') and r.created_date >= ?"
-                            + " and (lower(coalesce(cast(r.rule_id as varchar),'')) like ? escape '!'"
-                            + " or lower(coalesce(cast(r.dataset_id as varchar),'')) like ? escape '!'"
-                            + " or lower(coalesce(r.trigger_ref,'')) like ? escape '!'"
-                            + " or lower(coalesce(gr.code,'')) like ? escape '!'"
-                            + " or lower(coalesce(gr.name,'')) like ? escape '!'"
-                            + " or lower(coalesce(cd.name,'')) like ? escape '!'"
-                            + " or lower(coalesce(cd.hive_table,'')) like ? escape '!')",
-                        Long.class,
-                        since,
-                        like,
-                        like,
-                        like,
-                        like,
-                        like,
-                        like,
-                        like
-                    );
-                yield c != null ? c.doubleValue() : 0.0;
-            }
-            case "FAILURE_COUNT" -> {
-                Long c = like == null
-                    ? jdbcTemplate.queryForObject(
-                        "select count(*) from infra_external_run_log where upper(coalesce(status,'')) in ('FAILED','FAIL','ERROR','TIMEOUT') and coalesce(finished_at, started_at, created_date) >= ?",
-                        Long.class,
-                        since
-                    )
-                    : jdbcTemplate.queryForObject(
-                        "select count(*) from infra_external_run_log where upper(coalesce(status,'')) in ('FAILED','FAIL','ERROR','TIMEOUT') and coalesce(finished_at, started_at, created_date) >= ?"
-                            + EXTERNAL_RUN_TARGET_FILTER_CLAUSE,
-                        Long.class,
-                        since,
-                        like,
-                        like,
-                        like,
-                        like
-                    );
-                yield c != null ? c.doubleValue() : 0.0;
-            }
-            case "FAILURE_RATE" -> {
-                Long total = like == null
-                    ? jdbcTemplate.queryForObject(
-                        "select count(*) from infra_external_run_log where coalesce(finished_at, started_at, created_date) >= ?",
-                        Long.class,
-                        since
-                    )
-                    : jdbcTemplate.queryForObject(
-                        "select count(*) from infra_external_run_log where coalesce(finished_at, started_at, created_date) >= ?"
-                            + EXTERNAL_RUN_TARGET_FILTER_CLAUSE,
-                        Long.class,
-                        since,
-                        like,
-                        like,
-                        like,
-                        like
-                    );
-                if (total == null || total == 0L) yield 0.0;
-                Long failed = like == null
-                    ? jdbcTemplate.queryForObject(
-                        "select count(*) from infra_external_run_log where upper(coalesce(status,'')) in ('FAILED','FAIL','ERROR','TIMEOUT') and coalesce(finished_at, started_at, created_date) >= ?",
-                        Long.class,
-                        since
-                    )
-                    : jdbcTemplate.queryForObject(
-                        "select count(*) from infra_external_run_log where upper(coalesce(status,'')) in ('FAILED','FAIL','ERROR','TIMEOUT') and coalesce(finished_at, started_at, created_date) >= ?"
-                            + EXTERNAL_RUN_TARGET_FILTER_CLAUSE,
-                        Long.class,
-                        since,
-                        like,
-                        like,
-                        like,
-                        like
-                    );
-                yield failed != null ? (failed * 100.0 / total) : 0.0;
-            }
-            case "DURATION_MS" -> {
-                Double maxDur = like == null
-                    ? jdbcTemplate.queryForObject(
-                        "select coalesce(max(duration_ms), 0) from infra_external_run_log where coalesce(finished_at, started_at, created_date) >= ?",
-                        Double.class,
-                        since
-                    )
-                    : jdbcTemplate.queryForObject(
-                        "select coalesce(max(duration_ms), 0) from infra_external_run_log where coalesce(finished_at, started_at, created_date) >= ?"
-                            + EXTERNAL_RUN_TARGET_FILTER_CLAUSE,
-                        Double.class,
-                        since,
-                        like,
-                        like,
-                        like,
-                        like
-                    );
-                yield maxDur != null ? maxDur : 0.0;
-            }
-            default -> 0.0;
-        });
+        return switch (rule.getMetricType()) {
+            case "JVM_MEMORY_PCT" -> observeScopedJvmOrCpuMetric(
+                "JVM_MEMORY_PCT",
+                normalizedServiceFilter,
+                minutes,
+                systemMonitorService::currentHeapUsagePct
+            );
+            case "CPU_USAGE_PCT" -> observeScopedJvmOrCpuMetric(
+                "CPU_USAGE_PCT",
+                normalizedServiceFilter,
+                minutes,
+                systemMonitorService::currentCpuLoadPct
+            );
+            case "DISK_USAGE", "DISK_USAGE_PCT" -> observeLocalOnlySystemMetric(
+                rule.getMetricType(),
+                normalizedServiceFilter,
+                minutes,
+                systemMonitorService::currentDiskUsagePct
+            );
+            case "API_LATENCY_MS" -> observeLocalOnlySystemMetric(
+                "API_LATENCY_MS",
+                normalizedServiceFilter,
+                minutes,
+                systemMonitorService::currentApiAvgLatencyMs
+            );
+            case "BACKUP_FAILURE" -> Optional.of(countRecentBackupFailures(sinceInstant, since, filter));
+            case "QUALITY_FAILURES" -> Optional.of(queryQualityFailures(since, like));
+            case "FAILURE_COUNT" -> Optional.of(queryFailureCount(since, like));
+            case "FAILURE_RATE" -> Optional.of(queryFailureRate(since, like));
+            case "DURATION_MS" -> Optional.of(queryMaxDurationMs(since, like));
+            default -> Optional.of(0.0);
+        };
+    }
+
+    private Optional<Double> observeScopedJvmOrCpuMetric(
+        String metricType,
+        String normalizedServiceFilter,
+        int windowMinutes,
+        DoubleSupplier localFallback
+    ) {
+        if (normalizedServiceFilter == null || LOCAL_SERVICE_NAME.equals(normalizedServiceFilter)) {
+            return Optional.of(observeSystemMetric(metricType, windowMinutes, localFallback));
+        }
+        if (PEER_SERVICE_NAMES.contains(normalizedServiceFilter)) {
+            return systemMonitorService != null
+                ? systemMonitorService.observePeerMetric(normalizedServiceFilter, metricType)
+                : Optional.empty();
+        }
+        return Optional.empty();
+    }
+
+    private Optional<Double> observeLocalOnlySystemMetric(
+        String metricType,
+        String normalizedServiceFilter,
+        int windowMinutes,
+        DoubleSupplier localFallback
+    ) {
+        if (normalizedServiceFilter == null || LOCAL_SERVICE_NAME.equals(normalizedServiceFilter)) {
+            return Optional.of(observeSystemMetric(metricType, windowMinutes, localFallback));
+        }
+        return Optional.empty();
+    }
+
+    private double queryQualityFailures(Timestamp since, String like) {
+        Long c = like == null
+            ? jdbcTemplate.queryForObject(
+                "select count(*) from gov_quality_run where upper(coalesce(status,'')) in ('FAILED','WARNING') and created_date >= ?",
+                Long.class,
+                since
+            )
+            : jdbcTemplate.queryForObject(
+                "select count(*) from gov_quality_run r"
+                    + " left join gov_rule gr on gr.id = r.rule_id"
+                    + " left join catalog_dataset cd on cd.id = r.dataset_id"
+                    + " where upper(coalesce(r.status,'')) in ('FAILED','WARNING') and r.created_date >= ?"
+                    + " and (lower(coalesce(cast(r.rule_id as varchar),'')) like ? escape '!'"
+                    + " or lower(coalesce(cast(r.dataset_id as varchar),'')) like ? escape '!'"
+                    + " or lower(coalesce(r.trigger_ref,'')) like ? escape '!'"
+                    + " or lower(coalesce(gr.code,'')) like ? escape '!'"
+                    + " or lower(coalesce(gr.name,'')) like ? escape '!'"
+                    + " or lower(coalesce(cd.name,'')) like ? escape '!'"
+                    + " or lower(coalesce(cd.hive_table,'')) like ? escape '!')",
+                Long.class,
+                since,
+                like,
+                like,
+                like,
+                like,
+                like,
+                like,
+                like
+            );
+        return c != null ? c.doubleValue() : 0.0;
+    }
+
+    private double queryFailureCount(Timestamp since, String like) {
+        Long c = like == null
+            ? jdbcTemplate.queryForObject(
+                "select count(*) from infra_external_run_log where upper(coalesce(status,'')) in ('FAILED','FAIL','ERROR','TIMEOUT') and coalesce(finished_at, started_at, created_date) >= ?",
+                Long.class,
+                since
+            )
+            : jdbcTemplate.queryForObject(
+                "select count(*) from infra_external_run_log where upper(coalesce(status,'')) in ('FAILED','FAIL','ERROR','TIMEOUT') and coalesce(finished_at, started_at, created_date) >= ?"
+                    + EXTERNAL_RUN_TARGET_FILTER_CLAUSE,
+                Long.class,
+                since,
+                like,
+                like,
+                like,
+                like
+            );
+        return c != null ? c.doubleValue() : 0.0;
+    }
+
+    private double queryFailureRate(Timestamp since, String like) {
+        Long total = like == null
+            ? jdbcTemplate.queryForObject(
+                "select count(*) from infra_external_run_log where coalesce(finished_at, started_at, created_date) >= ?",
+                Long.class,
+                since
+            )
+            : jdbcTemplate.queryForObject(
+                "select count(*) from infra_external_run_log where coalesce(finished_at, started_at, created_date) >= ?"
+                    + EXTERNAL_RUN_TARGET_FILTER_CLAUSE,
+                Long.class,
+                since,
+                like,
+                like,
+                like,
+                like
+            );
+        if (total == null || total == 0L) return 0.0;
+        Long failed = like == null
+            ? jdbcTemplate.queryForObject(
+                "select count(*) from infra_external_run_log where upper(coalesce(status,'')) in ('FAILED','FAIL','ERROR','TIMEOUT') and coalesce(finished_at, started_at, created_date) >= ?",
+                Long.class,
+                since
+            )
+            : jdbcTemplate.queryForObject(
+                "select count(*) from infra_external_run_log where upper(coalesce(status,'')) in ('FAILED','FAIL','ERROR','TIMEOUT') and coalesce(finished_at, started_at, created_date) >= ?"
+                    + EXTERNAL_RUN_TARGET_FILTER_CLAUSE,
+                Long.class,
+                since,
+                like,
+                like,
+                like,
+                like
+            );
+        return failed != null ? (failed * 100.0 / total) : 0.0;
+    }
+
+    private double queryMaxDurationMs(Timestamp since, String like) {
+        Double maxDur = like == null
+            ? jdbcTemplate.queryForObject(
+                "select coalesce(max(duration_ms), 0) from infra_external_run_log where coalesce(finished_at, started_at, created_date) >= ?",
+                Double.class,
+                since
+            )
+            : jdbcTemplate.queryForObject(
+                "select coalesce(max(duration_ms), 0) from infra_external_run_log where coalesce(finished_at, started_at, created_date) >= ?"
+                    + EXTERNAL_RUN_TARGET_FILTER_CLAUSE,
+                Double.class,
+                since,
+                like,
+                like,
+                like,
+                like
+            );
+        return maxDur != null ? maxDur : 0.0;
     }
 
     private double observeSystemMetric(String metricType, int windowMinutes, DoubleSupplier fallback) {
