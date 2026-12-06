@@ -103,15 +103,23 @@ models:
         - 为科研项目经费大屏提供科室下拉和经费记录筛选。
         sourceRefs:
         - kind: DBT_MODEL
-          ref: model.finance_analytics.ods_finance_research_fund
-          layer: ODS
+          ref: model.finance_analytics.biz_dwd_research_fund
+          layer: DWD
   columns:
   - name: research_fund_id
     description: 经费记录键
     data_type: bigint
+    tests:
+    - not_null:
+        config:
+          severity: warn
   - name: dept_name
     description: 科室名称
     data_type: text
+    tests:
+    - not_null:
+        config:
+          severity: warn
 - name: biz_ads_research_fund_status
   description: 科研项目经费状态，按查询当天推算项目阶段。
   config:
@@ -172,7 +180,7 @@ models:
     description: 经费渠道
     data_type: text
   - name: dept_name
-    description: 代表来源行的科室，完整科室范围见科研经费科室关联模型
+    description: 关联科室，多个科室按名称排序以顿号连接；科室筛选与拆分关联见科研经费科室关联模型
     data_type: text
   - name: client_unit
     description: 甲方单位

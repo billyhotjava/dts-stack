@@ -1,10 +1,10 @@
 {{ config(materialized='view', tags=['finance', 'biz', 'ads', 'research-fund']) }}
 
--- 使用同一有效批次的经费记录键，兼容保留在单个单元格中的多个科室。
+-- 从已物化的科研项目经费明细表拆分关联科室，与经费状态视图共享同一快照键。
 WITH RECURSIVE department_parts(research_fund_id, dept_part, remaining) AS (
-  SELECT s.research_fund_id, NULL::text, s.dept_name
-  FROM {{ ref('stg_fin__research_fund') }} s
-  WHERE s.dept_name IS NOT NULL
+  SELECT d.research_fund_id, NULL::text, d.dept_name
+  FROM {{ ref('biz_dwd_research_fund') }} d
+  WHERE d.dept_name IS NOT NULL
 
   UNION ALL
 
@@ -14,10 +14,8 @@ WITH RECURSIVE department_parts(research_fund_id, dept_part, remaining) AS (
     regexp_replace(p.remaining, '^[^、]*、?', '')
   FROM department_parts p
   WHERE p.remaining <> ''
-), departments AS (
-  SELECT p.research_fund_id, {{ nullif_placeholder("p.dept_part") }} AS dept_name
-  FROM department_parts p
 )
-SELECT DISTINCT d.research_fund_id, d.dept_name
-FROM departments d
-WHERE d.dept_name IS NOT NULL
+SELECT DISTINCT p.research_fund_id, btrim(p.dept_part) AS dept_name
+FROM department_parts p
+WHERE p.dept_part IS NOT NULL
+  AND btrim(p.dept_part) <> ''

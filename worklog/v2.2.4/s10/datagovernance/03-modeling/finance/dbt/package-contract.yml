@@ -16,7 +16,7 @@ inventory:
     FACT: 5
     SUMMARY: 6
     APPLICATION: 3
-  dbtTests: 87
+  dbtTests: 90
   odsModels: 5
   modelColumns: 359
 reverseModeling:
