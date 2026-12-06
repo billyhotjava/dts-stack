@@ -1186,8 +1186,17 @@ export type QualityRuleUpsertPayload = {
 	template?: boolean;
 	enabled?: boolean;
 	publishNow?: boolean;
-	definition?: { sql?: string };
-	bindings?: Array<{ datasetId: string; scopeType: "DATASET" }>;
+	definition?: {
+		sql?: string;
+		templateCode?: string;
+		params?: Record<string, unknown>;
+		column?: string;
+		fieldRefs?: string[];
+		cleansingFunctions?: string[];
+		cleansingParams?: Record<string, unknown>;
+		[key: string]: unknown;
+	};
+	bindings?: Array<{ datasetId: string; scopeType: "DATASET"; fieldRefs?: string[] }>;
 };
 export const listQualityRules = () => api.get({ url: "/governance/quality/rules" });
 export const listQualityRuleVersions = (id: string) => api.get({ url: `/governance/quality/rules/${id}/versions` });
@@ -1213,13 +1222,14 @@ export const getQualityRun = (id: string, options?: { silent?: boolean }) =>
 	} as any);
 
 // Quality templates
-export const listQualityTemplates = () => api.get({ url: "/governance/quality/templates" });
+export const listQualityTemplates = (params?: { datasetId?: string; dialect?: string }) =>
+	api.get({ url: "/governance/quality/templates", params });
 export const createQualityTemplate = (data: any) => api.post({ url: "/governance/quality/templates", data });
 export const updateQualityTemplate = (id: string, data: any) =>
 	api.put({ url: `/governance/quality/templates/${id}`, data });
 export const deleteQualityTemplate = (id: string) => api.delete({ url: `/governance/quality/templates/${id}` });
-export const previewTemplateSQL = (id: string, params: any) =>
-	api.post({ url: `/governance/quality/templates/${id}/preview`, data: params });
+export const previewTemplateSQL = (id: string, params: any, query?: { datasetId?: string; dialect?: string }) =>
+	api.post({ url: `/governance/quality/templates/${id}/preview`, params: query, data: params });
 
 // Failing rows
 export const listFailingRows = (runId: string, params: any = {}) =>
@@ -1250,6 +1260,15 @@ export interface QualityCleansingRequest {
 	sampleLimit?: number;
 	previewChecksum?: string;
 	reason?: string;
+	rebuildFromOds?: boolean;
+}
+
+export interface QualityCleansingRecommendedModel {
+	id?: string | null;
+	code: string;
+	name?: string;
+	category?: string;
+	requiredParams?: string[];
 }
 
 export interface QualityCleansingAppliedModel {
@@ -1276,9 +1295,13 @@ export interface QualityCleansingPreviewResult {
 	targetTable?: string;
 	/** Processing-layer table that receives the cleansed copy; the ODS table is never rewritten. */
 	outputTable?: string;
+	cleansingMode?: "INCREMENTAL" | "REBUILD" | string;
+	rebuildFromOds?: boolean;
 	targetColumns?: string[];
 	matchSource?: string;
 	appliedModels?: QualityCleansingAppliedModel[];
+	requiredParams?: string[];
+	recommendedModels?: QualityCleansingRecommendedModel[];
 	affectedRows: number;
 	samples?: QualityCleansingSampleRow[];
 	previewChecksum?: string | null;
@@ -1293,6 +1316,8 @@ export interface QualityCleansingExecuteResult {
 	targetTable?: string;
 	/** Processing-layer table that receives the cleansed copy; the ODS table is never rewritten. */
 	outputTable?: string;
+	cleansingMode?: "INCREMENTAL" | "REBUILD" | string;
+	rebuildFromOds?: boolean;
 	targetColumns?: string[];
 	matchSource?: string;
 	updatedRows: number;

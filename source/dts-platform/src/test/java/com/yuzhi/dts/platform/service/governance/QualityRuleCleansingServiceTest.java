@@ -36,6 +36,7 @@ import com.yuzhi.dts.platform.service.security.AccessChecker;
 import com.yuzhi.dts.platform.service.sql.JdbcSqlExecutor;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -504,6 +505,7 @@ class QualityRuleCleansingServiceTest {
 
         InfraDataSource source = new InfraDataSource();
         source.setId(SOURCE_ID);
+        source.setJdbcUrl("jdbc:postgresql://localhost:5432/lake");
         when(dataSourceRepository.findById(SOURCE_ID)).thenReturn(Optional.of(source));
 
         Connection conn = mock(Connection.class);
@@ -539,6 +541,8 @@ class QualityRuleCleansingServiceTest {
         when(functionRepository.findByEnabledTrueOrderByDisplayOrderAsc()).thenReturn(List.of(trim));
 
         InfraDataSource source = new InfraDataSource();
+        source.setId(SOURCE_ID);
+        source.setJdbcUrl("jdbc:postgresql://localhost:5432/lake");
         when(dataSourceRepository.findById(SOURCE_ID)).thenReturn(Optional.of(source));
         Connection conn = mock(Connection.class);
         Statement stmt = mock(Statement.class);
@@ -615,6 +619,7 @@ class QualityRuleCleansingServiceTest {
 
         InfraDataSource source = new InfraDataSource();
         source.setId(SOURCE_ID);
+        source.setJdbcUrl("jdbc:postgresql://localhost:5432/lake");
         when(dataSourceRepository.findById(SOURCE_ID)).thenReturn(Optional.of(source));
         Connection conn = mock(Connection.class);
         Statement stmt = mock(Statement.class);
@@ -729,6 +734,324 @@ class QualityRuleCleansingServiceTest {
         ).isEqualTo(expectedNormalizedTemplate);
         assertThat(QualityRuleCleansingService.normalizeBuiltinSqlExpression("CUSTOM_FN", legacySeedExpr))
             .isEqualTo(legacySeedExpr);
+    }
+
+    @Test
+    void rejectsExternalNonPostgresDatasourceWithBadRequest() throws Exception {
+        GovCleansingFunction trimFn = cleansingFn("TRIM", "去首尾空格", "TRIM({{column}})", 10);
+        CatalogDataset dataset = odsDataset("public", "ods_orders", SOURCE_ID);
+        GovQualityRun run = qualityRun(dataset, "TRIM_WHITESPACE", "{\"column\":\"vendor_name\"}", "vendor_name");
+        stubAuthorizedRun(run, dataset, "D01");
+        when(functionRepository.findByEnabledTrueOrderByDisplayOrderAsc()).thenReturn(List.of(trimFn));
+
+        for (String[] nonPg : List.of(
+            new String[] { "MYSQL", "jdbc:mysql://mysql:3306/ods", null },
+            new String[] { "INCEPTOR", "jdbc:hive2://inceptor:10000/default", null },
+            new String[] { "ORACLE", "jdbc:oracle:thin:@ora:1521:orcl", null },
+            new String[] { "JDBC", null, "kafka" }
+        )) {
+            InfraDataSource source = new InfraDataSource();
+            source.setId(SOURCE_ID);
+            source.setType(nonPg[0]);
+            source.setJdbcUrl(nonPg[1]);
+            source.setConnectorKey(nonPg[2]);
+            when(dataSourceRepository.findById(SOURCE_ID)).thenReturn(Optional.of(source));
+
+            assertThatThrownBy(() -> service.preview(RUN_ID, Map.of(), "alice", "D01"))
+                .isInstanceOf(InvalidCleansingRequestException.class)
+                .hasMessageContaining("PostgreSQL");
+        }
+        verifyNoInteractions(jdbcSqlExecutor);
+
+        // Even if jdbcUrl is PG, non-PG DatabaseMetaData product name must also fail closed and close connection.
+        InfraDataSource pgMetadataCheck = new InfraDataSource();
+        pgMetadataCheck.setId(SOURCE_ID);
+        pgMetadataCheck.setJdbcUrl("jdbc:postgresql://pg:5432/lake");
+        when(dataSourceRepository.findById(SOURCE_ID)).thenReturn(Optional.of(pgMetadataCheck));
+        Connection nonPgConn = mock(Connection.class);
+        DatabaseMetaData meta = mock(DatabaseMetaData.class);
+        when(nonPgConn.getMetaData()).thenReturn(meta);
+        when(meta.getDatabaseProductName()).thenReturn("MySQL");
+        when(jdbcSqlExecutor.getConnection(pgMetadataCheck)).thenReturn(nonPgConn);
+
+        assertThatThrownBy(() -> service.preview(RUN_ID, Map.of(), "alice", "D01"))
+            .isInstanceOf(InvalidCleansingRequestException.class)
+            .hasMessageContaining("MySQL");
+        verify(nonPgConn).close();
+    }
+
+    @Test
+    void rejectsSubstringPostgresConnectorKeyWithoutCallingJdbcExecutor() throws Exception {
+        GovCleansingFunction trimFn = cleansingFn("TRIM", "去首尾空格", "TRIM({{column}})", 10);
+        CatalogDataset dataset = odsDataset("public", "ods_orders", SOURCE_ID);
+        GovQualityRun run = qualityRun(dataset, "TRIM_WHITESPACE", "{\"column\":\"vendor_name\"}", "vendor_name");
+        stubAuthorizedRun(run, dataset, "D01");
+        when(functionRepository.findByEnabledTrueOrderByDisplayOrderAsc()).thenReturn(List.of(trimFn));
+
+        for (String[] nonPg : List.of(
+            new String[] { "jdbc", "non-postgres", null },
+            new String[] { "jdbc", "not-postgresql", "jdbc:postgresql://pg:5432/lake" }
+        )) {
+            InfraDataSource source = new InfraDataSource();
+            source.setId(SOURCE_ID);
+            source.setType(nonPg[0]);
+            source.setConnectorKey(nonPg[1]);
+            source.setJdbcUrl(nonPg[2]);
+            when(dataSourceRepository.findById(SOURCE_ID)).thenReturn(Optional.of(source));
+
+            assertThatThrownBy(() -> service.preview(RUN_ID, Map.of(), "alice", "D01"))
+                .isInstanceOf(InvalidCleansingRequestException.class)
+                .hasMessageContaining("PostgreSQL");
+        }
+        verify(jdbcSqlExecutor, never()).getConnection(any());
+    }
+
+    @Test
+    void failsClosedWithBadRequestWhenExternalConnectionIsNull() throws Exception {
+        GovCleansingFunction trimFn = cleansingFn("TRIM", "去首尾空格", "TRIM({{column}})", 10);
+        CatalogDataset dataset = odsDataset("public", "ods_orders", SOURCE_ID);
+        GovQualityRun run = qualityRun(dataset, "TRIM_WHITESPACE", "{\"column\":\"vendor_name\"}", "vendor_name");
+        stubAuthorizedRun(run, dataset, "D01");
+        when(functionRepository.findByEnabledTrueOrderByDisplayOrderAsc()).thenReturn(List.of(trimFn));
+
+        InfraDataSource source = new InfraDataSource();
+        source.setId(SOURCE_ID);
+        source.setType("jdbc");
+        source.setConnectorKey("postgresql");
+        source.setJdbcUrl("jdbc:postgresql://pg:5432/lake");
+        when(dataSourceRepository.findById(SOURCE_ID)).thenReturn(Optional.of(source));
+        when(jdbcSqlExecutor.getConnection(source)).thenReturn(null);
+
+        assertThatThrownBy(() -> service.preview(RUN_ID, Map.of(), "alice", "D01"))
+            .isInstanceOf(InvalidCleansingRequestException.class)
+            .hasMessageContaining("连接不可用");
+    }
+
+    @Test
+    void autoMatchPreviewForParameterizedTemplateReturnsRequiredParamsWithout400() {
+        GovCleansingFunction fillFn = cleansingFn(
+            "FILL_DEFAULT",
+            "空值填充默认值",
+            "COALESCE(NULLIF(TRIM({{column}}), ''), '{{default_value}}')",
+            100
+        );
+        GovCleansingFunction enumFn = cleansingFn(
+            "ENUM_MAP",
+            "枚举值映射",
+            "CASE WHEN {{column}} IN ({{aliases}}) THEN '{{target}}' ELSE {{column}} END",
+            110
+        );
+        CatalogDataset dataset = odsDataset("public", "ods_orders", SOURCE_ID);
+        when(functionRepository.findByEnabledTrueOrderByDisplayOrderAsc()).thenReturn(List.of(fillFn, enumFn));
+
+        GovQualityRun notNullRun = qualityRun(
+            dataset,
+            "COMPLETENESS",
+            "{\"templateCode\":\"NOT_NULL\",\"column\":\"vendor_name\"}",
+            "vendor_name"
+        );
+        stubAuthorizedRun(notNullRun, dataset, "D01");
+        Map<String, Object> notNullPreview = service.preview(RUN_ID, Map.of(), "alice", "D01");
+        assertThat(notNullPreview)
+            .containsEntry("matched", false)
+            .containsEntry("status", "NO_MATCHING_MODEL")
+            .containsEntry("reason", "model-requires-parameters")
+            .containsEntry("matchSource", "RULE_TEMPLATE");
+        assertThat(notNullPreview.get("requiredParams")).isEqualTo(List.of("default_value"));
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> recommended = (List<Map<String, Object>>) notNullPreview.get("recommendedModels");
+        assertThat(recommended).singleElement().satisfies(m -> assertThat(m.get("code")).isEqualTo("FILL_DEFAULT"));
+
+        GovQualityRun enumRun = qualityRun(
+            dataset,
+            "ACCURACY",
+            "{\"templateCode\":\"ENUM_CHECK\",\"column\":\"status\"}",
+            "status"
+        );
+        stubAuthorizedRun(enumRun, dataset, "D01");
+        Map<String, Object> enumPreview = service.preview(RUN_ID, Map.of(), "alice", "D01");
+        assertThat(enumPreview)
+            .containsEntry("matched", false)
+            .containsEntry("status", "NO_MATCHING_MODEL")
+            .containsEntry("reason", "model-requires-parameters");
+        assertThat(enumPreview.get("requiredParams")).isEqualTo(List.of("aliases", "target"));
+
+        GovQualityRun defBoundRun = qualityRun(
+            dataset,
+            "COMPLETENESS",
+            "{\"cleansingFunctions\":[\"FILL_DEFAULT\"],\"column\":\"vendor_name\"}",
+            "vendor_name"
+        );
+        stubAuthorizedRun(defBoundRun, dataset, "D01");
+        Map<String, Object> defPreview = service.preview(RUN_ID, Map.of(), "alice", "D01");
+        assertThat(defPreview)
+            .containsEntry("matched", false)
+            .containsEntry("reason", "model-requires-parameters")
+            .containsEntry("matchSource", "RULE_DEFINITION");
+        assertThat(defPreview.get("requiredParams")).isEqualTo(List.of("default_value"));
+        verifyNoInteractions(jdbcSqlExecutor);
+    }
+
+    @Test
+    void incrementalCleansingSkipsDropAndPreservesPriorColumnsWhenOutputMatchesOdsSchema() throws Exception {
+        GovCleansingFunction trimFn = cleansingFn("TRIM", "去首尾空格", "TRIM({{column}})", 10);
+        CatalogDataset dataset = odsDataset("public", "ods_customer", SOURCE_ID);
+        GovQualityRun run = qualityRun(dataset, "TRIM_WHITESPACE", "{\"column\":\"phone\"}", "phone");
+        stubAuthorizedRun(run, dataset, "D01");
+        when(functionRepository.findByEnabledTrueOrderByDisplayOrderAsc()).thenReturn(List.of(trimFn));
+
+        InfraDataSource source = new InfraDataSource();
+        source.setId(SOURCE_ID);
+        source.setJdbcUrl("jdbc:postgresql://localhost:5432/lake");
+        when(dataSourceRepository.findById(SOURCE_ID)).thenReturn(Optional.of(source));
+
+        Connection previewConn = mock(Connection.class);
+        PreparedStatement previewSchemaPs1 = schemaPs("customer_name", "character varying", "phone", "character varying");
+        PreparedStatement previewSchemaPs2 = schemaPs("customer_name", "character varying", "phone", "character varying");
+        PreparedStatement previewExistsPs = singleRowExistsPs(true);
+        when(previewConn.prepareStatement(anyString())).thenReturn(previewSchemaPs1, previewSchemaPs2, previewExistsPs);
+
+        Statement countStmt = mock(Statement.class);
+        ResultSet countRs = mock(ResultSet.class);
+        when(countRs.next()).thenReturn(true);
+        when(countRs.getLong(1)).thenReturn(1L);
+        when(countStmt.executeQuery(
+            "SELECT count(*) FROM public.dwd_customer_cleansed WHERE (TRIM(phone) IS DISTINCT FROM phone)"
+        )).thenReturn(countRs);
+        Statement sampleStmt = mock(Statement.class);
+        ResultSet sampleRs = mock(ResultSet.class);
+        when(sampleRs.next()).thenReturn(true, false);
+        when(sampleRs.getObject("before_val")).thenReturn(" 13800138000 ");
+        when(sampleRs.getObject("after_val")).thenReturn("13800138000");
+        when(sampleStmt.executeQuery(
+            "SELECT phone AS before_val, TRIM(phone) AS after_val FROM public.dwd_customer_cleansed " +
+            "WHERE (TRIM(phone) IS DISTINCT FROM phone) LIMIT 20"
+        )).thenReturn(sampleRs);
+        when(previewConn.createStatement()).thenReturn(countStmt, sampleStmt);
+
+        Connection execConn = mock(Connection.class);
+        PreparedStatement execSchemaPs1 = schemaPs("customer_name", "character varying", "phone", "character varying");
+        PreparedStatement execSchemaPs2 = schemaPs("customer_name", "character varying", "phone", "character varying");
+        PreparedStatement execExistsPs = singleRowExistsPs(true);
+        when(execConn.prepareStatement(anyString())).thenReturn(execSchemaPs1, execSchemaPs2, execExistsPs);
+        Statement updateStmt = mock(Statement.class);
+        when(execConn.createStatement()).thenReturn(updateStmt);
+        when(updateStmt.executeUpdate(anyString())).thenReturn(1);
+
+        when(jdbcSqlExecutor.getConnection(source)).thenReturn(previewConn, execConn);
+        when(editLogRepository.save(any(GovDataEditLog.class))).thenAnswer(inv -> {
+            GovDataEditLog entry = inv.getArgument(0);
+            entry.setId(EDIT_LOG_ID);
+            return entry;
+        });
+
+        Map<String, Object> preview = service.preview(RUN_ID, Map.of(), "alice", "D01");
+        assertThat(preview)
+            .containsEntry("cleansingMode", "INCREMENTAL")
+            .containsEntry("rebuildFromOds", false)
+            .containsEntry("affectedRows", 1L);
+
+        String checksum = (String) preview.get("previewChecksum");
+        // Flipping rebuildFromOds after preview must fail checksum validation with 409 CONFLICT
+        assertThatThrownBy(() ->
+            service.execute(RUN_ID, Map.of("previewChecksum", checksum, "rebuildFromOds", true), "alice", "D01")
+        ).isInstanceOfSatisfying(ResponseStatusException.class, ex ->
+            assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.CONFLICT)
+        );
+
+        Map<String, Object> executed = service.execute(
+            RUN_ID,
+            Map.of("previewChecksum", checksum, "rebuildFromOds", false),
+            "alice",
+            "D01"
+        );
+        assertThat(executed)
+            .containsEntry("cleansingMode", "INCREMENTAL")
+            .containsEntry("rebuildFromOds", false)
+            .containsEntry("updatedRows", 1L);
+
+        verify(updateStmt, never()).executeUpdate(startsWith("DROP TABLE"));
+        verify(updateStmt, never()).executeUpdate(startsWith("CREATE TABLE"));
+        verify(updateStmt, never()).executeUpdate(startsWith("INSERT INTO"));
+        verify(updateStmt).executeUpdate(
+            "UPDATE public.dwd_customer_cleansed SET phone = TRIM(phone) WHERE (TRIM(phone) IS DISTINCT FROM phone)"
+        );
+    }
+
+    @Test
+    void rebuildFromOdsForcesFullRebuildFromOds() throws Exception {
+        GovCleansingFunction trimFn = cleansingFn("TRIM", "去首尾空格", "TRIM({{column}})", 10);
+        CatalogDataset dataset = odsDataset("public", "ods_customer", SOURCE_ID);
+        GovQualityRun run = qualityRun(dataset, "TRIM_WHITESPACE", "{\"column\":\"phone\"}", "phone");
+        stubAuthorizedRun(run, dataset, "D01");
+        when(functionRepository.findByEnabledTrueOrderByDisplayOrderAsc()).thenReturn(List.of(trimFn));
+
+        InfraDataSource source = new InfraDataSource();
+        source.setId(SOURCE_ID);
+        source.setJdbcUrl("jdbc:postgresql://localhost:5432/lake");
+        when(dataSourceRepository.findById(SOURCE_ID)).thenReturn(Optional.of(source));
+
+        Connection execConn = mock(Connection.class);
+        Statement updateStmt = mock(Statement.class);
+        when(execConn.createStatement()).thenReturn(updateStmt);
+        when(updateStmt.executeUpdate(anyString())).thenReturn(2);
+        when(jdbcSqlExecutor.getConnection(source)).thenReturn(execConn);
+        when(editLogRepository.save(any(GovDataEditLog.class))).thenAnswer(inv -> {
+            GovDataEditLog entry = inv.getArgument(0);
+            entry.setId(EDIT_LOG_ID);
+            return entry;
+        });
+
+        String rebuildChecksum = service.matchCleansingPlan(
+            RUN_ID,
+            new QualityRuleCleansingService.CleansingRequest(
+                List.of(),
+                List.of(),
+                List.of(),
+                Map.of(),
+                20,
+                null,
+                null,
+                true
+            ),
+            "D01"
+        ).previewChecksum();
+
+        Map<String, Object> executed = service.execute(
+            RUN_ID,
+            Map.of("previewChecksum", rebuildChecksum, "rebuildFromOds", true),
+            "alice",
+            "D01"
+        );
+        assertThat(executed)
+            .containsEntry("cleansingMode", "REBUILD")
+            .containsEntry("rebuildFromOds", true);
+
+        InOrder order = inOrder(updateStmt);
+        order.verify(updateStmt).executeUpdate("DROP TABLE IF EXISTS public.dwd_customer_cleansed");
+        order.verify(updateStmt).executeUpdate("CREATE TABLE public.dwd_customer_cleansed (LIKE public.ods_customer)");
+        order.verify(updateStmt).executeUpdate("INSERT INTO public.dwd_customer_cleansed SELECT * FROM public.ods_customer");
+        order.verify(updateStmt).executeUpdate(
+            "UPDATE public.dwd_customer_cleansed SET phone = TRIM(phone) WHERE (TRIM(phone) IS DISTINCT FROM phone)"
+        );
+    }
+
+    private static PreparedStatement schemaPs(String col1, String type1, String col2, String type2) throws SQLException {
+        PreparedStatement ps = mock(PreparedStatement.class);
+        ResultSet rs = mock(ResultSet.class);
+        when(rs.next()).thenReturn(true, true, false);
+        when(rs.getString(1)).thenReturn(col1, col2);
+        when(rs.getString(2)).thenReturn(type1, type2);
+        when(ps.executeQuery()).thenReturn(rs);
+        return ps;
+    }
+
+    private static PreparedStatement singleRowExistsPs(boolean exists) throws SQLException {
+        PreparedStatement ps = mock(PreparedStatement.class);
+        ResultSet rs = mock(ResultSet.class);
+        when(rs.next()).thenReturn(exists);
+        when(ps.executeQuery()).thenReturn(rs);
+        return ps;
     }
 
     // ---- Test fixtures ------------------------------------------------------

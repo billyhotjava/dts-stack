@@ -3,7 +3,9 @@ package com.yuzhi.dts.platform.service.governance;
 import java.util.Collections;
 import java.util.HashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.springframework.stereotype.Component;
@@ -17,10 +19,103 @@ import org.springframework.util.StringUtils;
 @Component
 public class SqlTemplateRenderer {
 
+    public static final String DIALECT_POSTGRESQL = "POSTGRESQL";
+    public static final String DIALECT_INCEPTOR = "INCEPTOR";
+
     // 标识符白名单正则（表名、列名只允许字母数字下划线点）
     private static final Pattern SAFE_IDENTIFIER = Pattern.compile("^[a-zA-Z_][a-zA-Z0-9_.]*$");
     // 模板占位符正则
     private static final Pattern PLACEHOLDER = Pattern.compile("\\{\\{(\\w+)(?::(\\w+))?\\}\\}");
+
+    private static final Map<String, String> POSTGRESQL_BUILTIN_SQL = Map.of(
+        "NOT_NULL",
+        "SELECT id, '{{column}}' AS fail_column, {{column}} AS actual_value, '字段不能为空' AS fail_reason FROM {{table}} WHERE {{column}} IS NULL OR TRIM(CAST({{column}} AS text)) = ''",
+        "ENUM_CHECK",
+        "SELECT id, '{{column}}' AS fail_column, {{column}} AS actual_value, '值不在允许范围内' AS fail_reason FROM {{table}} WHERE {{column}} IS NOT NULL AND TRIM(CAST({{column}} AS text)) != '' AND CAST({{column}} AS text) NOT IN ({{allowed_values:csv}})",
+        "DATE_FORMAT",
+        "SELECT id, '{{column}}' AS fail_column, {{column}} AS actual_value, '日期格式不符合要求' AS fail_reason FROM {{table}} WHERE {{column}} IS NOT NULL AND TRIM(CAST({{column}} AS text)) != '' AND CAST({{column}} AS text) !~ '{{pattern}}'",
+        "NUMERIC_RANGE",
+        "SELECT id, '{{column}}' AS fail_column, {{column}} AS actual_value, '数值超出范围 [{{min}}, {{max}}]' AS fail_reason FROM {{table}} WHERE {{column}} IS NOT NULL AND TRIM(CAST({{column}} AS text)) != '' AND (CAST({{column}} AS text) !~ '^-?[0-9]+(\\.[0-9]+)?$' OR CAST({{column}} AS numeric) NOT BETWEEN {{min}} AND {{max}})",
+        "UNIQUE_CHECK",
+        "SELECT t.id, '{{column}}' AS fail_column, t.{{column}} AS actual_value, '存在重复值' AS fail_reason FROM {{table}} t INNER JOIN (SELECT {{column}} FROM {{table}} GROUP BY {{column}} HAVING COUNT(*) > 1) dup ON t.{{column}} = dup.{{column}}",
+        "REGEX_MATCH",
+        "SELECT id, '{{column}}' AS fail_column, {{column}} AS actual_value, '不匹配正则: {{pattern}}' AS fail_reason FROM {{table}} WHERE {{column}} IS NOT NULL AND TRIM(CAST({{column}} AS text)) != '' AND CAST({{column}} AS text) !~ '{{pattern}}'",
+        "AGGREGATE_THRESHOLD",
+        "SELECT 0 AS id, '{{column}}' AS fail_column, ROUND(CASE WHEN '{{metric}}' = 'dup_rate' THEN (COUNT({{column}}) - COUNT(DISTINCT {{column}})) ELSE COUNT(CASE WHEN {{column}} IS NULL OR TRIM(CAST({{column}} AS text)) = '' THEN 1 END) END * 100.0 / NULLIF(COUNT(*), 0), 2) AS actual_value, '{{metric}} 超过阈值 {{threshold}}%' AS fail_reason FROM {{table}} HAVING CASE WHEN '{{metric}}' = 'dup_rate' THEN (COUNT({{column}}) - COUNT(DISTINCT {{column}})) ELSE COUNT(CASE WHEN {{column}} IS NULL OR TRIM(CAST({{column}} AS text)) = '' THEN 1 END) END * 100.0 / NULLIF(COUNT(*), 0) > {{threshold}}"
+    );
+
+    private static final Map<String, String> INCEPTOR_BUILTIN_SQL = Map.of(
+        "NOT_NULL",
+        "SELECT id, '{{column}}' AS fail_column, {{column}} AS actual_value, '字段不能为空' AS fail_reason FROM {{table}} WHERE {{column}} IS NULL OR TRIM(CAST({{column}} AS STRING)) = ''",
+        "ENUM_CHECK",
+        "SELECT id, '{{column}}' AS fail_column, {{column}} AS actual_value, '值不在允许范围内' AS fail_reason FROM {{table}} WHERE {{column}} IS NOT NULL AND TRIM(CAST({{column}} AS STRING)) != '' AND {{column}} NOT IN ({{allowed_values:csv}})",
+        "DATE_FORMAT",
+        "SELECT id, '{{column}}' AS fail_column, {{column}} AS actual_value, '日期格式不符合要求' AS fail_reason FROM {{table}} WHERE {{column}} IS NOT NULL AND TRIM(CAST({{column}} AS STRING)) != '' AND NOT (CAST({{column}} AS STRING) RLIKE '{{pattern}}')",
+        "NUMERIC_RANGE",
+        "SELECT id, '{{column}}' AS fail_column, {{column}} AS actual_value, '数值超出范围 [{{min}}, {{max}}]' AS fail_reason FROM {{table}} WHERE {{column}} IS NOT NULL AND {{column}} NOT BETWEEN {{min}} AND {{max}}",
+        "UNIQUE_CHECK",
+        "SELECT t.id, '{{column}}' AS fail_column, t.{{column}} AS actual_value, '存在重复值' AS fail_reason FROM {{table}} t INNER JOIN (SELECT {{column}} FROM {{table}} GROUP BY {{column}} HAVING COUNT(*) > 1) dup ON t.{{column}} = dup.{{column}}",
+        "REGEX_MATCH",
+        "SELECT id, '{{column}}' AS fail_column, {{column}} AS actual_value, '不匹配正则: {{pattern}}' AS fail_reason FROM {{table}} WHERE {{column}} IS NOT NULL AND TRIM(CAST({{column}} AS STRING)) != '' AND NOT (CAST({{column}} AS STRING) RLIKE '{{pattern}}')",
+        "AGGREGATE_THRESHOLD",
+        "SELECT 0 AS id, '{{column}}' AS fail_column, ROUND(CASE WHEN '{{metric}}' = 'dup_rate' THEN (COUNT({{column}}) - COUNT(DISTINCT {{column}})) ELSE COUNT(CASE WHEN {{column}} IS NULL OR TRIM(CAST({{column}} AS STRING)) = '' THEN 1 END) END * 100.0 / NULLIF(COUNT(*), 0), 2) AS actual_value, '{{metric}} 超过阈值 {{threshold}}%' AS fail_reason FROM {{table}} HAVING CASE WHEN '{{metric}}' = 'dup_rate' THEN (COUNT({{column}}) - COUNT(DISTINCT {{column}})) ELSE COUNT(CASE WHEN {{column}} IS NULL OR TRIM(CAST({{column}} AS STRING)) = '' THEN 1 END) END * 100.0 / NULLIF(COUNT(*), 0) > {{threshold}}"
+    );
+
+    public static String normalizeDialect(String rawDialect) {
+        if (!StringUtils.hasText(rawDialect)) {
+            return null;
+        }
+        String normalized = rawDialect.trim().toUpperCase(Locale.ROOT);
+        return switch (normalized) {
+            case "POSTGRES", "POSTGRESQL", "PG" -> DIALECT_POSTGRESQL;
+            case "INCEPTOR", "HIVE" -> DIALECT_INCEPTOR;
+            default -> null;
+        };
+    }
+
+    public String adaptTemplateSql(
+        String templateCode,
+        String sqlTemplate,
+        String currentDialect,
+        String targetDialect
+    ) {
+        String normalizedTarget = normalizeDialect(targetDialect);
+        if (normalizedTarget == null || !StringUtils.hasText(templateCode)) {
+            return sqlTemplate;
+        }
+        String normalizedCurrent = normalizeDialect(currentDialect);
+        if (Objects.equals(normalizedCurrent, normalizedTarget) && StringUtils.hasText(sqlTemplate)) {
+            return sqlTemplate;
+        }
+        String code = templateCode.trim().toUpperCase(Locale.ROOT);
+        Map<String, String> dialectSqlMap = DIALECT_INCEPTOR.equals(normalizedTarget)
+            ? INCEPTOR_BUILTIN_SQL
+            : POSTGRESQL_BUILTIN_SQL;
+        String adapted = dialectSqlMap.get(code);
+        return adapted != null ? adapted : sqlTemplate;
+    }
+
+    public String render(
+        String templateCode,
+        String sqlTemplate,
+        Map<String, Object> params,
+        List<Map<String, Object>> paramSchema,
+        String targetDialect
+    ) {
+        return render(templateCode, sqlTemplate, params, paramSchema, null, targetDialect);
+    }
+
+    public String render(
+        String templateCode,
+        String sqlTemplate,
+        Map<String, Object> params,
+        List<Map<String, Object>> paramSchema,
+        String currentDialect,
+        String targetDialect
+    ) {
+        String adaptedSql = adaptTemplateSql(templateCode, sqlTemplate, currentDialect, targetDialect);
+        return render(adaptedSql, params, paramSchema);
+    }
 
     /**
      * 渲染 SQL 模板

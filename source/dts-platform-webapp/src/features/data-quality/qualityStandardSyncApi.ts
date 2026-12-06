@@ -20,9 +20,13 @@ export type StandardDriftItem = {
 	sourceStandardId?: string;
 	sourceStandardCode?: string | null;
 	sourceStandardName?: string | null;
+	standardStatus?: string;
 	syncedVersion?: string | null;
 	latestStandardVersion?: string | null;
 	autoSyncStandard?: boolean;
+	legacyLimitDrifted?: boolean;
+	definitionDrifted?: boolean;
+	driftReason?: string | null;
 	drifted: boolean;
 };
 

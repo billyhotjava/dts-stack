@@ -55,6 +55,43 @@ import { useQualityMaintainerAccess } from "./useQualityAccess";
 
 type RunListView = "workflow" | "legacy" | "issues" | "cleansing";
 
+function extractSuggestedColumnsFromRule(rule?: QualityRule): string[] {
+	if (!rule) return [];
+	const cols = new Set<string>();
+	const addCols = (raw: unknown) => {
+		if (!raw) return;
+		if (Array.isArray(raw)) {
+			raw.forEach((item) => addCols(item));
+			return;
+		}
+		for (const part of String(raw).split(",")) {
+			const trimmed = part.trim();
+			if (trimmed) cols.add(trimmed);
+		}
+	};
+	addCols(rule.bindings?.[0]?.fieldRefs);
+	const rawDef = rule.latestVersion?.definition ?? rule.definition;
+	if (rawDef) {
+		try {
+			const def = (typeof rawDef === "string" ? JSON.parse(rawDef) : rawDef) as Record<string, unknown>;
+			if (def && typeof def === "object") {
+				addCols(def.fieldRefs);
+				addCols(def.targetColumns);
+				addCols(def.column);
+				addCols(def.columns);
+				if (def.params && typeof def.params === "object") {
+					const params = def.params as Record<string, unknown>;
+					addCols(params.column);
+					addCols(params.columns);
+				}
+			}
+		} catch {
+			// ignore invalid JSON definition
+		}
+	}
+	return Array.from(cols);
+}
+
 function resolveRunListView(tabParam: string | null, canManage: boolean): RunListView {
 	if (tabParam === "cleansing") return "cleansing";
 	if (tabParam === "issues" || tabParam === "my-issues") return "issues";
@@ -474,6 +511,14 @@ export function RunListPage() {
 		() => runs.find((item) => String(item.id) === cleansingRunId),
 		[cleansingRunId, runs],
 	);
+	const selectedCleansingRule = useMemo(
+		() => rules.find((item) => String(item.id) === String(selectedCleansingRun?.ruleId || "")),
+		[rules, selectedCleansingRun?.ruleId],
+	);
+	const selectedCleansingColumns = useMemo(
+		() => extractSuggestedColumnsFromRule(selectedCleansingRule),
+		[selectedCleansingRule],
+	);
 	const cleansingRunOptions = useMemo(
 		() =>
 			runs.map((item) => {
@@ -682,11 +727,17 @@ export function RunListPage() {
 											<QualityCleansingModal
 												open={Boolean(cleansingRunId)}
 												runId={cleansingRunId}
+												canManage={canManage}
 												datasetName={
 													selectedCleansingRun?.datasetId
 														? datasetNames.get(String(selectedCleansingRun.datasetId)) ||
 															String(selectedCleansingRun.datasetId)
 														: undefined
+												}
+												suggestedColumns={selectedCleansingColumns}
+												ruleDefinition={
+													selectedCleansingRule?.latestVersion?.definition ??
+													selectedCleansingRule?.definition
 												}
 												onClose={() => setCleansingRunId("")}
 												onExecuted={() => void load(true)}
@@ -739,6 +790,7 @@ export function RunDetailPage() {
 	const canManage = useQualityMaintainerAccess();
 	const { datasets } = useDefaultLakeDatasets();
 	const [run, setRun] = useState<QualityRun>();
+	const [runRule, setRunRule] = useState<QualityRule>();
 	const [fallbackIssue, setFallbackIssue] = useState<RunIssue>();
 	const [forbiddenRunAccess, setForbiddenRunAccess] = useState(false);
 	const [failingRows, setFailingRows] = useState<Array<Record<string, unknown>>>([]);
@@ -791,6 +843,7 @@ export function RunDetailPage() {
 		setLoadError("");
 		setForbiddenRunAccess(false);
 		setRun(undefined);
+		setRunRule(undefined);
 		setFallbackIssue(undefined);
 		setFailingRows([]);
 		setFailingPage(1);
@@ -800,6 +853,19 @@ export function RunDetailPage() {
 			if (!detail?.id || String(detail.id) !== requestedRunId) throw new Error("未找到该质量运行");
 			if (sequence !== loadSequence.current || activeRunId.current !== requestedRunId) return;
 			setRun(detail);
+			if (detail.ruleId) {
+				void listQualityRules()
+					.then((response) => {
+						if (sequence !== loadSequence.current || activeRunId.current !== requestedRunId) return;
+						const matched = toList<QualityRule>(response).find(
+							(item) => String(item.id) === String(detail.ruleId),
+						);
+						setRunRule(matched);
+					})
+					.catch(() => {
+						// ignore rule metadata fetch errors
+					});
+			}
 			await loadFailingPage(requestedRunId, 1, failingPageSize, detail);
 		} catch (error) {
 			if (sequence !== loadSequence.current || activeRunId.current !== requestedRunId) return;
@@ -825,13 +891,14 @@ export function RunDetailPage() {
 	const suggestedColumns = useMemo(
 		() =>
 			Array.from(
-				new Set(
-					failingRows
+				new Set([
+					...extractSuggestedColumnsFromRule(runRule),
+					...failingRows
 						.map((row) => String(row.columnName || "").trim())
 						.filter(Boolean),
-				),
+				]),
 			),
-		[failingRows],
+		[failingRows, runRule],
 	);
 	const sampleColumns = useMemo<ColumnsType<Record<string, unknown>>>(() => {
 		const rawKeys = Array.from(
@@ -1075,8 +1142,10 @@ export function RunDetailPage() {
 			<QualityCleansingModal
 				open={cleansingOpen}
 				runId={runId}
+				canManage={canManage}
 				datasetName={datasetName ? String(datasetName) : undefined}
 				suggestedColumns={suggestedColumns}
+				ruleDefinition={runRule?.latestVersion?.definition ?? runRule?.definition}
 				onClose={() => setCleansingOpen(false)}
 				onExecuted={() => void load()}
 			/>

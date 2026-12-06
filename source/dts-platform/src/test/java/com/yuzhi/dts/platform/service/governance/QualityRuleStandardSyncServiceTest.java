@@ -29,7 +29,10 @@ import com.yuzhi.dts.platform.repository.governance.StdCodeDirectoryRepository;
 import com.yuzhi.dts.platform.repository.governance.StdCodeValueRepository;
 import com.yuzhi.dts.platform.repository.modeling.DataStandardRepository;
 import com.yuzhi.dts.platform.repository.service.InfraDataSourceRepository;
+import com.yuzhi.dts.platform.security.AuthoritiesConstants;
 import com.yuzhi.dts.platform.service.governance.dto.QualityRuleDto;
+import com.yuzhi.dts.platform.service.security.AccessChecker;
+import com.yuzhi.dts.platform.service.security.OrganizationVisibilityService;
 import com.yuzhi.dts.platform.service.security.dto.StatementExecutionResult;
 import com.yuzhi.dts.platform.service.sql.JdbcSqlExecutor;
 import com.yuzhi.dts.platform.service.sql.SqlValidationService;
@@ -46,6 +49,9 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.server.ResponseStatusException;
 
 class QualityRuleStandardSyncServiceTest {
@@ -354,6 +360,287 @@ class QualityRuleStandardSyncServiceTest {
         assertThat(exec.outcome().qualityOutcome()).isEqualTo("VIOLATION");
         assertThat(exec.outcome().statisticsStatus()).isEqualTo("EXACT");
         assertThat(exec.outcome().violationOccurrences()).isEqualTo(2500L);
+    }
+
+    @Test
+    @DisplayName("T042: 同版本标准属性/码值变更通过 SQL 差异检测识别并同步，CUSTOM 规则不受影响")
+    void sameVersionStandardPropertyOrCodeValueChangeIsDetectedAsDefinitionDriftedAndSyncedWithoutTouchingCustomRules() {
+        DataStandard std = standard("STD_STATUS", "状态码", false, "ORDER_STATUS", "v1", DataStandardStatus.ACTIVE);
+        CatalogDataset dataset = dataset("public", "ods_orders");
+        when(standardRepo.findById(STD_ID)).thenReturn(Optional.of(std));
+        when(datasetRepo.findById(DATASET_ID)).thenReturn(Optional.of(dataset));
+
+        StdCodeDirectory dir = new StdCodeDirectory();
+        dir.setCodeTypeId("ct-status");
+        dir.setCodeTypeCode("ORDER_STATUS");
+        when(codeDirectoryRepo.findByCodeTypeCodeIgnoreCase("ORDER_STATUS")).thenReturn(Optional.of(dir));
+        when(codeValueRepo.findByCodeTypeIdOrderBySortNumAscCodeValueAsc("ct-status"))
+            .thenReturn(List.of(codeValue("ct-status", "OPEN"), codeValue("ct-status", "CLOSED")));
+
+        String initialSql = syncService.buildStandardCheckSql(std, "\"public\".\"ods_orders\"", "status");
+        GovRule stdRule = new GovRule();
+        stdRule.setId(UUID.randomUUID());
+        stdRule.setCode("STD-ORDER-001");
+        stdRule.setName("标准校验：状态码 (status)");
+        stdRule.setType("STANDARD_DERIVED");
+        stdRule.setDatasetId(DATASET_ID);
+        stdRule.setEnabled(Boolean.TRUE);
+        stdRule.setSourceStandardId(STD_ID);
+        stdRule.setSourceStandardVersion("v1");
+        stdRule.setAutoSyncStandard(Boolean.TRUE);
+
+        GovRuleVersion stdV1 = new GovRuleVersion();
+        stdV1.setId(UUID.randomUUID());
+        stdV1.setRule(stdRule);
+        stdV1.setVersion(1);
+        stdV1.setStatus("PUBLISHED");
+        stdV1.setDefinition(
+            "{\"sql\":\"" + initialSql.replace("\"", "\\\"") + ";  \",\"column\":\"status\"}"
+        );
+        stdRule.setLatestVersion(stdV1);
+        GovRuleBinding stdBinding = new GovRuleBinding();
+        stdBinding.setRuleVersion(stdV1);
+        stdBinding.setDatasetId(DATASET_ID);
+        stdBinding.setFieldRefs("status");
+
+        GovRule customRule = new GovRule();
+        customRule.setId(UUID.randomUUID());
+        customRule.setCode("CUSTOM-ORDER-002");
+        customRule.setName("自定义规则");
+        customRule.setType("CUSTOM");
+        customRule.setDatasetId(DATASET_ID);
+        customRule.setEnabled(Boolean.TRUE);
+        customRule.setSourceStandardId(STD_ID);
+        customRule.setSourceStandardVersion("v1");
+        customRule.setAutoSyncStandard(Boolean.TRUE);
+        GovRuleVersion customV1 = new GovRuleVersion();
+        customV1.setId(UUID.randomUUID());
+        customV1.setRule(customRule);
+        customV1.setVersion(1);
+        customV1.setStatus("PUBLISHED");
+        customV1.setDefinition("{\"sql\":\"SELECT status FROM public.ods_orders WHERE status = 'X'\",\"column\":\"status\"}");
+        customRule.setLatestVersion(customV1);
+
+        when(ruleRepo.findAll()).thenReturn(List.of(stdRule, customRule));
+        when(bindingRepo.findByRuleVersionId(stdV1.getId())).thenReturn(List.of(stdBinding));
+        when(versionRepo.findByRuleIdOrderByVersionDesc(stdRule.getId())).thenReturn(List.of(stdV1));
+
+        // Before change: trailing semicolon/whitespace normalization matches -> no drift
+        List<Map<String, Object>> driftClean = syncService.listStandardDrift();
+        assertThat(driftClean).allSatisfy(item -> {
+            assertThat(item.get("drifted")).isEqualTo(false);
+            assertThat(item.get("definitionDrifted")).isEqualTo(false);
+        });
+
+        // Mutate standard nullable + code values WITHOUT bumping currentVersion ("v1" -> "v1")
+        std.setNullable(Boolean.TRUE);
+        when(codeValueRepo.findByCodeTypeIdOrderBySortNumAscCodeValueAsc("ct-status"))
+            .thenReturn(List.of(codeValue("ct-status", "OPEN"), codeValue("ct-status", "CLOSED"), codeValue("ct-status", "CANCELLED")));
+
+        List<Map<String, Object>> driftDetected = syncService.listStandardDrift();
+        assertThat(driftDetected.get(0))
+            .containsEntry("drifted", true)
+            .containsEntry("definitionDrifted", true)
+            .containsEntry("driftReason", "DEFINITION_CHANGED");
+        assertThat(driftDetected.get(1))
+            .containsEntry("drifted", false)
+            .containsEntry("definitionDrifted", false);
+
+        Map<String, Object> syncRes = syncService.syncDriftedStandards(null, false, "tester");
+        assertThat(syncRes).containsEntry("drifted", 1).containsEntry("updated", 1);
+        assertThat(stdV1.getStatus()).isEqualTo("ARCHIVED");
+        assertThat(stdRule.getLatestVersion().getVersion()).isEqualTo(2);
+        String v2Sql = QualityRuleStatements.resolve(stdRule.getLatestVersion().getDefinition()).get("sql");
+        assertThat(v2Sql).contains("'CANCELLED'").doesNotContain("IS NULL OR TRIM");
+        assertThat(customRule.getLatestVersion()).isSameAs(customV1);
+
+        List<Map<String, Object>> driftAfter = syncService.listStandardDrift();
+        assertThat(driftAfter).allSatisfy(item -> {
+            assertThat(item.get("drifted")).isEqualTo(false);
+            assertThat(item.get("definitionDrifted")).isEqualTo(false);
+        });
+    }
+
+    @Test
+    @DisplayName("T042: Inceptor 数据源生成反引号与 CAST(... AS STRING) SQL，并通过 Inceptor 作用域校验")
+    void generatesAndSyncsInceptorBacktickAndStringCastWhenDatasetIsInceptor() {
+        InfraDataSourceRepository infraRepo = mock(InfraDataSourceRepository.class);
+        InfraDataSource inceptor = new InfraDataSource();
+        inceptor.setId(SOURCE_ID);
+        inceptor.setType("INCEPTOR");
+        inceptor.setJdbcUrl("jdbc:hive2://inceptor:10000/default");
+        when(infraRepo.findById(SOURCE_ID)).thenReturn(Optional.of(inceptor));
+
+        QualityRuleStandardSyncService inceptorSync = new QualityRuleStandardSyncService(
+            standardRepo,
+            datasetRepo,
+            ruleRepo,
+            versionRepo,
+            bindingRepo,
+            objectMapper,
+            codeDirectoryRepo,
+            codeValueRepo,
+            null,
+            null,
+            null,
+            null,
+            infraRepo,
+            null,
+            null
+        );
+
+        DataStandard std = standard("STD_ORDER_NO", "订单号", false, null, "v1", DataStandardStatus.ACTIVE);
+        CatalogDataset dataset = dataset("default", "ods_orders");
+        dataset.setType("INCEPTOR");
+        when(standardRepo.findById(STD_ID)).thenReturn(Optional.of(std));
+        when(datasetRepo.findById(DATASET_ID)).thenReturn(Optional.of(dataset));
+
+        QualityRuleDto created = inceptorSync.generateFromStandard(
+            STD_ID,
+            DATASET_ID,
+            "order_no",
+            true,
+            true,
+            "alice",
+            "admin",
+            "D01"
+        );
+        assertThat(created.getExecutor()).isEqualTo("INCEPTOR");
+        String sql = QualityRuleStatements.resolve(created.getLatestVersion().getDefinition()).get("sql");
+        assertThat(sql)
+            .contains("`default`.`ods_orders`")
+            .contains("`order_no`")
+            .contains("CAST(`order_no` AS STRING)")
+            .doesNotContain("AS TEXT");
+        assertThat(QualitySqlScopeValidator.checkScope(sql, "default", "ods_orders", "INCEPTOR").allowed()).isTrue();
+    }
+
+    @Test
+    @DisplayName("T042: 校验 QualityDatasetReadGuard、部门隔离、Preflight 门禁及无上下文定时自动同步")
+    void enforcesReadGuardDepartmentScopePreflightAndAllowsSchedulerWithoutSecurityContext() {
+        QualityDatasetReadGuard readGuard = mock(QualityDatasetReadGuard.class);
+        DefaultLakeDatasetGuard lakeGuard = mock(DefaultLakeDatasetGuard.class);
+        QualityRulePreflightService preflight = mock(QualityRulePreflightService.class);
+        QualityEffectiveDepartmentResolver deptResolver = mock(QualityEffectiveDepartmentResolver.class);
+        InfraDataSourceRepository infraRepo = mock(InfraDataSourceRepository.class);
+        AccessChecker accessChecker = mock(AccessChecker.class);
+        OrganizationVisibilityService orgVis = mock(OrganizationVisibilityService.class);
+
+        QualityRuleStandardSyncService guardedService = new QualityRuleStandardSyncService(
+            standardRepo,
+            datasetRepo,
+            ruleRepo,
+            versionRepo,
+            bindingRepo,
+            objectMapper,
+            codeDirectoryRepo,
+            codeValueRepo,
+            readGuard,
+            lakeGuard,
+            preflight,
+            deptResolver,
+            infraRepo,
+            accessChecker,
+            orgVis
+        );
+
+        try {
+            SecurityContextHolder
+                .getContext()
+                .setAuthentication(
+                    new TestingAuthenticationToken("dept_owner", "n/a", AuthoritiesConstants.DEPT_DATA_OWNER)
+                );
+
+            DataStandard std = standard("STD_ORDER_NO", "订单号", false, null, "v1", DataStandardStatus.ACTIVE);
+            CatalogDataset d01Dataset = dataset("public", "ods_orders");
+            UUID d02DatasetId = UUID.fromString("22000000-0000-0000-0000-000000000099");
+            CatalogDataset d02Dataset = dataset("public", "ods_secret");
+            d02Dataset.setId(d02DatasetId);
+            d02Dataset.setOwnerDept("D02");
+
+            when(standardRepo.findById(STD_ID)).thenReturn(Optional.of(std));
+            when(readGuard.requireReadable(DATASET_ID, "D01")).thenReturn(d01Dataset);
+            when(deptResolver.resolve("D01")).thenReturn("D01");
+            when(lakeGuard.currentDefaultLakeSourceId()).thenReturn(Optional.of(SOURCE_ID));
+            when(lakeGuard.isDefaultLakeDataset(d01Dataset, SOURCE_ID)).thenReturn(true);
+            when(lakeGuard.isDefaultLakeDataset(d02Dataset, SOURCE_ID)).thenReturn(true);
+            when(datasetRepo.findById(DATASET_ID)).thenReturn(Optional.of(d01Dataset));
+            when(datasetRepo.findById(d02DatasetId)).thenReturn(Optional.of(d02Dataset));
+            when(accessChecker.canRead(d01Dataset)).thenReturn(true);
+            when(accessChecker.canRead(d02Dataset)).thenReturn(true);
+            when(accessChecker.departmentAllowed(d01Dataset, "D01")).thenReturn(true);
+            when(accessChecker.departmentAllowed(d02Dataset, "D01")).thenReturn(false);
+
+            InfraDataSource pgSource = new InfraDataSource();
+            pgSource.setId(SOURCE_ID);
+            pgSource.setJdbcUrl("jdbc:postgresql://pg:5432/lake");
+            when(infraRepo.findById(SOURCE_ID)).thenReturn(Optional.of(pgSource));
+
+            QualityRuleDto created = guardedService.generateFromStandard(
+                STD_ID,
+                DATASET_ID,
+                "order_no",
+                true,
+                true,
+                "alice",
+                "dept_owner",
+                "D01"
+            );
+            verify(readGuard).requireReadable(DATASET_ID, "D01");
+            verify(preflight).requireValid(org.mockito.ArgumentMatchers.eq(DATASET_ID), any(), org.mockito.ArgumentMatchers.eq("D01"));
+            assertThat(created.getOwnerDept()).isEqualTo("D01");
+
+            GovRule d01Rule = new GovRule();
+            d01Rule.setId(UUID.randomUUID());
+            d01Rule.setCode("STD-D01");
+            d01Rule.setType("STANDARD_DERIVED");
+            d01Rule.setDatasetId(DATASET_ID);
+            d01Rule.setOwnerDept("D01");
+            d01Rule.setEnabled(Boolean.TRUE);
+            d01Rule.setSourceStandardId(STD_ID);
+            d01Rule.setSourceStandardVersion("v0");
+            d01Rule.setAutoSyncStandard(Boolean.TRUE);
+            GovRuleVersion d01V1 = new GovRuleVersion();
+            d01V1.setId(UUID.randomUUID());
+            d01V1.setVersion(1);
+            d01V1.setStatus("PUBLISHED");
+            d01V1.setDefinition("{\"sql\":\"SELECT 1\",\"column\":\"order_no\"}");
+            d01Rule.setLatestVersion(d01V1);
+            GovRuleBinding d01B1 = new GovRuleBinding();
+            d01B1.setDatasetId(DATASET_ID);
+            d01B1.setFieldRefs("order_no");
+
+            GovRule d02Rule = new GovRule();
+            d02Rule.setId(UUID.randomUUID());
+            d02Rule.setCode("STD-D02");
+            d02Rule.setType("STANDARD_DERIVED");
+            d02Rule.setDatasetId(d02DatasetId);
+            d02Rule.setOwnerDept("D02");
+            d02Rule.setEnabled(Boolean.TRUE);
+            d02Rule.setSourceStandardId(STD_ID);
+            d02Rule.setSourceStandardVersion("v0");
+            d02Rule.setAutoSyncStandard(Boolean.TRUE);
+
+            when(ruleRepo.findAll()).thenReturn(List.of(d01Rule, d02Rule));
+            when(bindingRepo.findByRuleVersionId(d01V1.getId())).thenReturn(List.of(d01B1));
+            when(versionRepo.findByRuleIdOrderByVersionDesc(d01Rule.getId())).thenReturn(List.of(d01V1));
+
+            // Department D01 sees only d01Rule
+            List<Map<String, Object>> driftList = guardedService.listStandardDrift("D01");
+            assertThat(driftList).singleElement().satisfies(item -> assertThat(item.get("ruleCode")).isEqualTo("STD-D01"));
+
+            // Attempting to sync D02 rule as D01 dept_owner must fail with AccessDeniedException
+            assertThatThrownBy(() -> guardedService.syncDriftedStandards(d02Rule.getId(), true, "dept_owner", "D01"))
+                .isInstanceOf(AccessDeniedException.class);
+
+            // Scheduled auto-sync runs with NO SecurityContext and succeeds without AccessDeniedException
+            SecurityContextHolder.clearContext();
+            guardedService.scheduledAutoSync();
+            assertThat(d01Rule.getSourceStandardVersion()).isEqualTo("v1");
+            assertThat(d01Rule.getLatestVersion().getVersion()).isEqualTo(2);
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
     }
 
     private QualityDatasetStatementExecutor.Execution executeSql(

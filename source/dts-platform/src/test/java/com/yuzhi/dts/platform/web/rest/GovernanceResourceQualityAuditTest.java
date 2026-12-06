@@ -17,12 +17,16 @@ import com.yuzhi.dts.platform.domain.governance.GovQualityTemplate;
 import com.yuzhi.dts.platform.domain.governance.GovRule;
 import com.yuzhi.dts.platform.domain.governance.GovRuleBinding;
 import com.yuzhi.dts.platform.domain.governance.GovRuleVersion;
+import com.yuzhi.dts.platform.domain.service.InfraDataSource;
+import com.yuzhi.dts.platform.repository.catalog.CatalogDatasetRepository;
 import com.yuzhi.dts.platform.repository.governance.GovQualityFailingRowRepository;
 import com.yuzhi.dts.platform.repository.governance.GovQualityTemplateRepository;
 import com.yuzhi.dts.platform.repository.governance.GovRuleRepository;
 import com.yuzhi.dts.platform.repository.governance.GovRuleBindingRepository;
+import com.yuzhi.dts.platform.repository.service.InfraDataSourceRepository;
 import com.yuzhi.dts.platform.security.AuthoritiesConstants;
 import com.yuzhi.dts.platform.service.audit.AuditService;
+import com.yuzhi.dts.platform.service.governance.DefaultLakeDatasetGuard;
 import com.yuzhi.dts.platform.service.governance.QualityAuditRecorder;
 import com.yuzhi.dts.platform.service.governance.QualityDatasetReadGuard;
 import com.yuzhi.dts.platform.service.governance.QualityReportExportService;
@@ -103,6 +107,15 @@ class GovernanceResourceQualityAuditTest {
 
     @Mock
     private GovRuleBindingRepository ruleBindingRepository;
+
+    @Mock
+    private DefaultLakeDatasetGuard defaultLakeDatasetGuard;
+
+    @Mock
+    private CatalogDatasetRepository catalogDatasetRepository;
+
+    @Mock
+    private InfraDataSourceRepository infraDataSourceRepository;
 
     @Spy
     private GovernanceProperties governanceProperties = new GovernanceProperties();
@@ -801,5 +814,98 @@ class GovernanceResourceQualityAuditTest {
         assertThat(closeAuth.value()).isEqualTo("isAuthenticated()");
         assertThat(actionAuth).isNotNull();
         assertThat(actionAuth.value()).isEqualTo("isAuthenticated()");
+    }
+
+    @Test
+    void listAndPreviewTemplatesAdaptBuiltinDialectsAndIncludeAggregateThresholdWithoutDirtyingEntity() {
+        UUID templateId = UUID.fromString("99000000-0000-0000-0000-000000000001");
+        UUID aggId = UUID.fromString("99000000-0000-0000-0000-000000000002");
+        UUID pgDatasetId = UUID.fromString("99000000-0000-0000-0000-000000000011");
+        UUID pgSourceId = UUID.fromString("99000000-0000-0000-0000-000000000021");
+
+        GovQualityTemplate notNull = new GovQualityTemplate();
+        notNull.setId(templateId);
+        notNull.setCode("NOT_NULL");
+        notNull.setName("非空检查");
+        notNull.setBuiltin(Boolean.TRUE);
+        notNull.setEnabled(Boolean.TRUE);
+        notNull.setDialect("INCEPTOR");
+        notNull.setSqlTemplate("SELECT id FROM {{table}} WHERE CAST({{column}} AS STRING) = ''");
+        notNull.setParamSchema(List.of(Map.of("name", "table", "type", "table_select", "required", true)));
+
+        GovQualityTemplate agg = new GovQualityTemplate();
+        agg.setId(aggId);
+        agg.setCode("AGGREGATE_THRESHOLD");
+        agg.setName("聚合阈值");
+        agg.setBuiltin(Boolean.TRUE);
+        agg.setEnabled(Boolean.TRUE);
+        agg.setDialect("POSTGRESQL");
+        agg.setSqlTemplate("SELECT 0 AS id FROM {{table}}");
+
+        CatalogDataset pgDataset = new CatalogDataset();
+        pgDataset.setId(pgDatasetId);
+        pgDataset.setSourceId(pgSourceId);
+        InfraDataSource pgSource = new InfraDataSource();
+        pgSource.setId(pgSourceId);
+        pgSource.setJdbcUrl("jdbc:postgresql://pg:5432/lake");
+
+        when(templateRepository.findAll()).thenReturn(List.of(notNull, agg));
+        when(templateRepository.findById(templateId)).thenReturn(java.util.Optional.of(notNull));
+        when(catalogDatasetRepository.findById(pgDatasetId)).thenReturn(java.util.Optional.of(pgDataset));
+        when(infraDataSourceRepository.findById(pgSourceId)).thenReturn(java.util.Optional.of(pgSource));
+
+        SqlTemplateRenderer realRenderer = new SqlTemplateRenderer();
+        GovernanceResource realResource = new GovernanceResource(
+            qualityRuleService,
+            qualityRunService,
+            qualityWorkflowOrchestrator,
+            null,
+            null,
+            null,
+            null,
+            auditService,
+            qualityAuditRecorder,
+            qualityDatasetReadGuard,
+            templateRepository,
+            realRenderer,
+            failingRowRepository,
+            ruleRepository,
+            ruleBindingRepository,
+            governanceProperties,
+            null,
+            null,
+            null,
+            qualityReportExportService,
+            sqlRepairService,
+            qualityRuleCleansingService,
+            defaultLakeDatasetGuard,
+            catalogDatasetRepository,
+            infraDataSourceRepository
+        );
+
+        List<GovQualityTemplate> pgList = realResource.listTemplates(pgDatasetId, null).getData();
+        assertThat(pgList).hasSize(2);
+        assertThat(pgList.get(0).getDialect()).isEqualTo("POSTGRESQL");
+        assertThat(pgList.get(0).getSqlTemplate()).contains("AS text");
+        assertThat(pgList.get(1).getCode()).isEqualTo("AGGREGATE_THRESHOLD");
+        // Original JPA entity must NOT be mutated in @Transactional context
+        assertThat(notNull.getDialect()).isEqualTo("INCEPTOR");
+        assertThat(notNull.getSqlTemplate()).contains("AS STRING");
+
+        Map<String, String> previewPg = realResource.previewTemplate(
+            templateId,
+            Map.of("table", "public.ods_orders", "column", "order_no"),
+            pgDatasetId,
+            null
+        ).getData();
+        assertThat(previewPg.get("sql")).contains("AS text").contains("public.ods_orders");
+
+        Map<String, String> previewHive = realResource.previewTemplate(
+            templateId,
+            Map.of("table", "default.ods_orders", "column", "order_no"),
+            null,
+            "INCEPTOR"
+        ).getData();
+        assertThat(previewHive.get("sql")).contains("AS STRING").contains("default.ods_orders");
     }
 }

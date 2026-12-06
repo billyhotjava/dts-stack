@@ -29,7 +29,7 @@ export type QualityRule = {
 	executor?: string;
 	template?: boolean;
 	definition?: unknown;
-	bindings?: Array<{ id?: string; ruleVersionId?: string; datasetId?: string }>;
+	bindings?: Array<{ id?: string; ruleVersionId?: string; datasetId?: string; fieldRefs?: string[] }>;
 	latestVersion?: { id?: string; ruleId?: string; version?: number; status?: string; definition?: string };
 	sourceStandardId?: string;
 	sourceStandardVersion?: string;

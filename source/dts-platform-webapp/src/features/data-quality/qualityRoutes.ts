@@ -236,6 +236,7 @@ export type QualityRuleDraft = {
 	name: string;
 	type: string;
 	datasetId?: string;
+	fieldRefs?: string[];
 	[key: string]: unknown;
 };
 
@@ -253,14 +254,38 @@ export type PreservedQualityRuleMetadata = {
 	autoSyncStandard?: boolean;
 	alertEnabled?: boolean;
 	alertOwnerLogin?: string;
+	bindings?: Array<{ datasetId?: string; fieldRefs?: string[] }>;
+};
+
+const normalizeFieldRefs = (refs?: unknown): string[] => {
+	if (!Array.isArray(refs)) return [];
+	const unique = new Set<string>();
+	for (const item of refs) {
+		const trimmed = String(item ?? "").trim();
+		if (trimmed) unique.add(trimmed);
+	}
+	return Array.from(unique);
 };
 
 export const buildQualityRulePayload = (draft: QualityRuleDraft, existing: PreservedQualityRuleMetadata = {}) => {
-	const preserved = Object.fromEntries(Object.entries(existing).filter(([, value]) => value !== undefined));
+	const { bindings: _existingBindings, ...restExisting } = existing;
+	const { fieldRefs: draftFieldRefs, ...restDraft } = draft;
+	const preserved = Object.fromEntries(Object.entries(restExisting).filter(([, value]) => value !== undefined));
+	const resolvedFieldRefs = normalizeFieldRefs(
+		draftFieldRefs !== undefined ? draftFieldRefs : _existingBindings?.[0]?.fieldRefs,
+	);
 	return {
 		...preserved,
-		...draft,
-		bindings: draft.datasetId ? [{ datasetId: draft.datasetId, scopeType: "DATASET" as const }] : [],
+		...restDraft,
+		bindings: draft.datasetId
+			? [
+					{
+						datasetId: draft.datasetId,
+						scopeType: "DATASET" as const,
+						...(resolvedFieldRefs.length > 0 ? { fieldRefs: resolvedFieldRefs } : {}),
+					},
+				]
+			: [],
 	};
 };
 

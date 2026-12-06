@@ -73,6 +73,22 @@ test("quality rule writes always include version-scoped dataset bindings", () =>
 		bindings: [{ datasetId: "dataset-3", scopeType: "DATASET" }],
 	});
 	assert.deepEqual(buildQualityRulePayload({ name: "表级规则", type: "VALIDITY" }).bindings, []);
+	assert.deepEqual(
+		buildQualityRulePayload({
+			name: "字段规则",
+			type: "COMPLETENESS",
+			datasetId: "dataset-3",
+			fieldRefs: ["customer_name", " ", "customer_name"],
+		}).bindings,
+		[{ datasetId: "dataset-3", scopeType: "DATASET", fieldRefs: ["customer_name"] }],
+	);
+	assert.deepEqual(
+		buildQualityRulePayload(
+			{ name: "编辑字段规则", type: "COMPLETENESS", datasetId: "dataset-3" },
+			{ bindings: [{ datasetId: "dataset-3", fieldRefs: ["phone"] }] },
+		).bindings,
+		[{ datasetId: "dataset-3", scopeType: "DATASET", fieldRefs: ["phone"] }],
+	);
 });
 
 test("quality rule edits preserve backend full-replacement metadata", () => {

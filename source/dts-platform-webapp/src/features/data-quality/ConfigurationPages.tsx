@@ -357,7 +357,7 @@ export function BatchConfigurationPage() {
 			const targets = buildBatchTemplatePreviewTargets(values.datasetIds, datasets, params, template.paramSchema);
 			const results = await Promise.all(
 				targets.map(async (target) => {
-					const result = await previewTemplateSQL(values.templateId, target.params);
+					const result = await previewTemplateSQL(values.templateId, target.params, { datasetId: target.datasetId });
 					const sql =
 						typeof result === "string"
 							? result

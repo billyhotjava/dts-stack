@@ -5,6 +5,9 @@ import com.yuzhi.dts.platform.config.GovernanceProperties;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDataset;
 import com.yuzhi.dts.platform.domain.governance.GovRule;
 import com.yuzhi.dts.platform.domain.governance.GovRuleBinding;
+import com.yuzhi.dts.platform.domain.service.InfraDataSource;
+import com.yuzhi.dts.platform.repository.catalog.CatalogDatasetRepository;
+import com.yuzhi.dts.platform.repository.service.InfraDataSourceRepository;
 import com.yuzhi.dts.platform.service.audit.AuditService;
 import com.yuzhi.dts.platform.domain.governance.GovQualityFailingRow;
 import com.yuzhi.dts.platform.domain.governance.GovQualityTemplate;
@@ -13,6 +16,7 @@ import com.yuzhi.dts.platform.repository.governance.GovQualityTemplateRepository
 import com.yuzhi.dts.platform.repository.governance.GovRuleRepository;
 import com.yuzhi.dts.platform.repository.governance.GovRuleBindingRepository;
 import com.yuzhi.dts.platform.service.governance.ComplianceService;
+import com.yuzhi.dts.platform.service.governance.DefaultLakeDatasetGuard;
 import com.yuzhi.dts.platform.service.governance.GovernanceOpsMetricsService;
 import com.yuzhi.dts.platform.service.governance.IssueTicketService;
 import com.yuzhi.dts.platform.service.governance.IngestionQualityBridge;
@@ -69,6 +73,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
+import org.springframework.lang.Nullable;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.transaction.annotation.Transactional;
@@ -118,6 +123,12 @@ public class GovernanceResource {
     private final QualityReportExportService qualityReportExportService;
     private final SqlRepairService sqlRepairService;
     private final QualityRuleCleansingService qualityRuleCleansingService;
+    @Nullable
+    private final DefaultLakeDatasetGuard defaultLakeDatasetGuard;
+    @Nullable
+    private final CatalogDatasetRepository catalogDatasetRepository;
+    @Nullable
+    private final InfraDataSourceRepository infraDataSourceRepository;
 
     public GovernanceResource(
         QualityRuleService qualityRuleService,
@@ -164,6 +175,62 @@ public class GovernanceResource {
             ingestionQualityBridge,
             qualityReportExportService,
             sqlRepairService,
+            null,
+            null,
+            null,
+            null
+        );
+    }
+
+    public GovernanceResource(
+        QualityRuleService qualityRuleService,
+        QualityRunService qualityRunService,
+        QualityWorkflowOrchestrator qualityWorkflowOrchestrator,
+        ComplianceService complianceService,
+        IssueTicketService issueTicketService,
+        GovernanceOpsMetricsService governanceOpsMetricsService,
+        ReferenceCodeService referenceCodeService,
+        AuditService auditService,
+        QualityAuditRecorder qualityAuditRecorder,
+        QualityDatasetReadGuard qualityDatasetReadGuard,
+        GovQualityTemplateRepository templateRepository,
+        SqlTemplateRenderer sqlTemplateRenderer,
+        GovQualityFailingRowRepository failingRowRepository,
+        GovRuleRepository ruleRepository,
+        GovRuleBindingRepository ruleBindingRepository,
+        GovernanceProperties governanceProperties,
+        QualityScoreService qualityScoreService,
+        QualityDashboardService qualityDashboardService,
+        IngestionQualityBridge ingestionQualityBridge,
+        QualityReportExportService qualityReportExportService,
+        SqlRepairService sqlRepairService,
+        QualityRuleCleansingService qualityRuleCleansingService
+    ) {
+        this(
+            qualityRuleService,
+            qualityRunService,
+            qualityWorkflowOrchestrator,
+            complianceService,
+            issueTicketService,
+            governanceOpsMetricsService,
+            referenceCodeService,
+            auditService,
+            qualityAuditRecorder,
+            qualityDatasetReadGuard,
+            templateRepository,
+            sqlTemplateRenderer,
+            failingRowRepository,
+            ruleRepository,
+            ruleBindingRepository,
+            governanceProperties,
+            qualityScoreService,
+            qualityDashboardService,
+            ingestionQualityBridge,
+            qualityReportExportService,
+            sqlRepairService,
+            qualityRuleCleansingService,
+            null,
+            null,
             null
         );
     }
@@ -191,7 +258,10 @@ public class GovernanceResource {
         IngestionQualityBridge ingestionQualityBridge,
         QualityReportExportService qualityReportExportService,
         SqlRepairService sqlRepairService,
-        QualityRuleCleansingService qualityRuleCleansingService
+        @Nullable QualityRuleCleansingService qualityRuleCleansingService,
+        @Nullable DefaultLakeDatasetGuard defaultLakeDatasetGuard,
+        @Nullable CatalogDatasetRepository catalogDatasetRepository,
+        @Nullable InfraDataSourceRepository infraDataSourceRepository
     ) {
         this.qualityRuleService = qualityRuleService;
         this.qualityRunService = qualityRunService;
@@ -215,6 +285,9 @@ public class GovernanceResource {
         this.qualityReportExportService = qualityReportExportService;
         this.sqlRepairService = sqlRepairService;
         this.qualityRuleCleansingService = qualityRuleCleansingService;
+        this.defaultLakeDatasetGuard = defaultLakeDatasetGuard;
+        this.catalogDatasetRepository = catalogDatasetRepository;
+        this.infraDataSourceRepository = infraDataSourceRepository;
     }
 
     // Quality rule APIs ------------------------------------------------------
@@ -728,36 +801,55 @@ public class GovernanceResource {
 
     // Quality template APIs ---------------------------------------------------
 
-    @GetMapping("/quality/templates")
     public ApiResponse<List<GovQualityTemplate>> listTemplates() {
+        return listTemplates(null, null);
+    }
+
+    @GetMapping("/quality/templates")
+    public ApiResponse<List<GovQualityTemplate>> listTemplates(
+        @RequestParam(value = "datasetId", required = false) UUID datasetId,
+        @RequestParam(value = "dialect", required = false) String dialect
+    ) {
+        String targetDialect = resolveTargetTemplateDialect(datasetId, dialect);
         List<GovQualityTemplate> templates = templateRepository
             .findAll()
             .stream()
             .filter(this::isSupportedQualityTemplate)
+            .map(template -> toDialectTemplateCopy(template, targetDialect))
             .toList();
         auditQualityAction(
             "GOV_QUALITY_TEMPLATE_LIST",
             AuditStage.SUCCESS,
             "LIST",
             "查看质量模板列表",
-            Map.of("count", templates.size())
+            Map.of("count", templates.size(), "dialect", targetDialect)
         );
         return ApiResponses.ok(templates);
     }
 
+    public ApiResponse<GovQualityTemplate> getTemplate(UUID id) {
+        return getTemplate(id, null, null);
+    }
+
     @GetMapping("/quality/templates/{id}")
-    public ApiResponse<GovQualityTemplate> getTemplate(@PathVariable UUID id) {
+    public ApiResponse<GovQualityTemplate> getTemplate(
+        @PathVariable UUID id,
+        @RequestParam(value = "datasetId", required = false) UUID datasetId,
+        @RequestParam(value = "dialect", required = false) String dialect
+    ) {
         GovQualityTemplate template = templateRepository.findById(id)
             .orElseThrow(() -> new jakarta.persistence.EntityNotFoundException("质量模板不存在"));
         requireSupportedQualityTemplate(template);
+        String targetDialect = resolveTargetTemplateDialect(datasetId, dialect);
+        GovQualityTemplate view = toDialectTemplateCopy(template, targetDialect);
         auditQualityAction(
             "GOV_QUALITY_TEMPLATE_VIEW",
             AuditStage.SUCCESS,
             id.toString(),
             "查看质量模板",
-            Map.of("templateCode", valueOrUnknown(template.getCode()), "templateName", valueOrUnknown(template.getName()))
+            Map.of("templateCode", valueOrUnknown(view.getCode()), "templateName", valueOrUnknown(view.getName()), "dialect", targetDialect)
         );
-        return ApiResponses.ok(template);
+        return ApiResponses.ok(view);
     }
 
     @PostMapping("/quality/templates")
@@ -773,7 +865,7 @@ public class GovernanceResource {
                 template.setEnabled(Boolean.TRUE);
             }
             if (!StringUtils.hasText(template.getDialect())) {
-                template.setDialect("INCEPTOR");
+                template.setDialect(resolveTargetTemplateDialect(null, null));
             }
             requireSupportedTemplateDialect(template.getDialect());
             GovQualityTemplate saved = templateRepository.save(template);
@@ -870,25 +962,51 @@ public class GovernanceResource {
         }
     }
 
+    public ApiResponse<Map<String, String>> previewTemplate(UUID id, Map<String, Object> params) {
+        return previewTemplate(id, params, null, null);
+    }
+
     @PostMapping("/quality/templates/{id}/preview")
     @PreAuthorize(GOVERNANCE_MAINTAINER_EXPRESSION)
     @SuppressWarnings("unchecked")
     public ApiResponse<Map<String, String>> previewTemplate(
         @PathVariable UUID id,
-        @RequestBody Map<String, Object> params
+        @RequestBody Map<String, Object> params,
+        @RequestParam(value = "datasetId", required = false) UUID datasetId,
+        @RequestParam(value = "dialect", required = false) String dialect
     ) {
         try {
             GovQualityTemplate template = templateRepository.findById(id)
                 .orElseThrow(() -> new jakarta.persistence.EntityNotFoundException("质量模板不存在"));
             requireSupportedQualityTemplate(template);
+            UUID effectiveDatasetId = datasetId != null
+                ? datasetId
+                : parseOptionalTemplateUuid(params != null ? params.get("datasetId") : null);
+            String effectiveDialect = StringUtils.hasText(dialect)
+                ? dialect
+                : (params != null && params.get("dialect") != null ? String.valueOf(params.get("dialect")) : null);
+            String targetDialect = resolveTargetTemplateDialect(effectiveDatasetId, effectiveDialect);
             String renderedSql = sqlTemplateRenderer.render(
-                template.getSqlTemplate(), params, template.getParamSchema());
+                template.getCode(),
+                template.getSqlTemplate(),
+                params,
+                template.getParamSchema(),
+                template.getDialect(),
+                targetDialect
+            );
             auditQualityAction(
                 "GOV_QUALITY_TEMPLATE_PREVIEW",
                 AuditStage.SUCCESS,
                 id.toString(),
                 "预览质量模板",
-                Map.of("templateCode", valueOrUnknown(template.getCode()), "parameterCount", params != null ? params.size() : 0)
+                Map.of(
+                    "templateCode",
+                    valueOrUnknown(template.getCode()),
+                    "parameterCount",
+                    params != null ? params.size() : 0,
+                    "dialect",
+                    targetDialect
+                )
             );
             return ApiResponses.ok(Map.of("sql", renderedSql));
         } catch (RuntimeException ex) {
@@ -911,24 +1029,136 @@ public class GovernanceResource {
             "DATE_FORMAT",
             "NUMERIC_RANGE",
             "UNIQUE_CHECK",
-            "REGEX_MATCH"
+            "REGEX_MATCH",
+            "AGGREGATE_THRESHOLD"
         ).contains(code);
     }
 
     private void requireSupportedQualityTemplate(GovQualityTemplate template) {
         if (!isSupportedQualityTemplate(template)) {
-            throw new UnsupportedOperationException("当前模板与默认数据湖 Inceptor/Hive 执行方言不兼容");
+            throw new UnsupportedOperationException("当前模板不受支持或未启用");
         }
     }
 
     private boolean isSupportedTemplateDialect(String dialect) {
-        return StringUtils.hasText(dialect) &&
-            Set.of("INCEPTOR", "HIVE").contains(dialect.trim().toUpperCase(Locale.ROOT));
+        return SqlTemplateRenderer.normalizeDialect(dialect) != null;
     }
 
     private void requireSupportedTemplateDialect(String dialect) {
         if (!isSupportedTemplateDialect(dialect)) {
-            throw new IllegalArgumentException("质量模板方言仅支持 INCEPTOR/HIVE");
+            throw new IllegalArgumentException("质量模板方言仅支持 POSTGRESQL/INCEPTOR/HIVE");
+        }
+    }
+
+    private String resolveTargetTemplateDialect(@Nullable UUID datasetId, @Nullable String explicitDialect) {
+        if (StringUtils.hasText(explicitDialect)) {
+            String normalized = SqlTemplateRenderer.normalizeDialect(explicitDialect);
+            if (normalized == null) {
+                throw new IllegalArgumentException("质量模板方言仅支持 POSTGRESQL/INCEPTOR/HIVE");
+            }
+            return normalized;
+        }
+        if (datasetId != null && catalogDatasetRepository != null) {
+            CatalogDataset dataset = catalogDatasetRepository.findById(datasetId).orElse(null);
+            if (dataset != null) {
+                String fromDataset = resolveDialectForDataset(dataset);
+                if (fromDataset != null) {
+                    return fromDataset;
+                }
+            }
+        }
+        if (defaultLakeDatasetGuard != null && infraDataSourceRepository != null) {
+            UUID defaultLakeSourceId = defaultLakeDatasetGuard.currentDefaultLakeSourceId().orElse(null);
+            if (defaultLakeSourceId != null) {
+                InfraDataSource source = infraDataSourceRepository.findById(defaultLakeSourceId).orElse(null);
+                String fromSource = resolveDialectForDataSource(source);
+                if (fromSource != null) {
+                    return fromSource;
+                }
+            }
+        }
+        return SqlTemplateRenderer.DIALECT_POSTGRESQL;
+    }
+
+    @Nullable
+    private String resolveDialectForDataset(CatalogDataset dataset) {
+        if (dataset.getSourceId() != null && infraDataSourceRepository != null) {
+            InfraDataSource source = infraDataSourceRepository.findById(dataset.getSourceId()).orElse(null);
+            String fromSource = resolveDialectForDataSource(source);
+            if (fromSource != null) {
+                return fromSource;
+            }
+        }
+        return SqlTemplateRenderer.normalizeDialect(dataset.getType());
+    }
+
+    @Nullable
+    private String resolveDialectForDataSource(@Nullable InfraDataSource source) {
+        if (source == null) {
+            return null;
+        }
+        String jdbcUrl = source.getJdbcUrl();
+        if (StringUtils.hasText(jdbcUrl) && jdbcUrl.trim().toLowerCase(Locale.ROOT).startsWith("jdbc:postgresql:")) {
+            return SqlTemplateRenderer.DIALECT_POSTGRESQL;
+        }
+        String byType = SqlTemplateRenderer.normalizeDialect(source.getType());
+        if (byType != null) {
+            return byType;
+        }
+        return SqlTemplateRenderer.normalizeDialect(source.getConnectorKey());
+    }
+
+    private GovQualityTemplate toDialectTemplateCopy(GovQualityTemplate source, String targetDialect) {
+        if (source == null || !Boolean.TRUE.equals(source.getBuiltin())) {
+            return source;
+        }
+        String adaptedSql = sqlTemplateRenderer.adaptTemplateSql(
+            source.getCode(),
+            source.getSqlTemplate(),
+            source.getDialect(),
+            targetDialect
+        );
+        String resolvedSql = StringUtils.hasText(adaptedSql) ? adaptedSql : source.getSqlTemplate();
+        String currentDialect = SqlTemplateRenderer.normalizeDialect(source.getDialect());
+        if (
+            java.util.Objects.equals(currentDialect, targetDialect) &&
+            java.util.Objects.equals(resolvedSql, source.getSqlTemplate())
+        ) {
+            return source;
+        }
+        GovQualityTemplate copy = new GovQualityTemplate();
+        copy.setId(source.getId());
+        copy.setCode(source.getCode());
+        copy.setName(source.getName());
+        copy.setCategory(source.getCategory());
+        copy.setDescription(source.getDescription());
+        copy.setParamSchema(source.getParamSchema());
+        copy.setSqlTemplate(resolvedSql);
+        copy.setSeverityDefault(source.getSeverityDefault());
+        copy.setActionDefault(source.getActionDefault());
+        copy.setDialect(targetDialect);
+        copy.setBuiltin(source.getBuiltin());
+        copy.setEnabled(source.getEnabled());
+        copy.setCreatedBy(source.getCreatedBy());
+        copy.setCreatedDate(source.getCreatedDate());
+        copy.setLastModifiedBy(source.getLastModifiedBy());
+        copy.setLastModifiedDate(source.getLastModifiedDate());
+        return copy;
+    }
+
+    @Nullable
+    private static UUID parseOptionalTemplateUuid(@Nullable Object raw) {
+        if (raw == null) {
+            return null;
+        }
+        String text = String.valueOf(raw).trim();
+        if (!StringUtils.hasText(text)) {
+            return null;
+        }
+        try {
+            return UUID.fromString(text);
+        } catch (IllegalArgumentException ex) {
+            return null;
         }
     }
 

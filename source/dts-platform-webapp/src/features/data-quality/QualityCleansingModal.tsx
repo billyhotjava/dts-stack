@@ -1,4 +1,4 @@
-import { Alert, Button, Card, Descriptions, Input, Select, Space, Tag, Typography } from "antd";
+import { Alert, Button, Card, Descriptions, Input, Select, Space, Switch, Tag, Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
@@ -9,6 +9,7 @@ import {
 	type QualityCleansingExecuteResult,
 	type QualityCleansingFunction,
 	type QualityCleansingPreviewResult,
+	type QualityCleansingRecommendedModel,
 	type QualityCleansingRequest,
 	type QualityCleansingSampleRow,
 } from "@/api/platformApi";
@@ -37,6 +38,89 @@ const CATEGORY_LABELS: Record<string, string> = {
 	CUSTOM: "自定义",
 };
 
+const CLEANSING_MODE_LABELS: Record<string, string> = {
+	INCREMENTAL: "增量叠洗（保留已清洗列）",
+	REBUILD: "从 ODS 原表重建",
+};
+
+const parseRuleDefinitionObject = (raw: unknown): Record<string, unknown> => {
+	if (!raw) return {};
+	if (typeof raw === "object" && !Array.isArray(raw)) {
+		return raw as Record<string, unknown>;
+	}
+	if (typeof raw === "string") {
+		try {
+			const parsed = JSON.parse(raw);
+			if (parsed && typeof parsed === "object" && !Array.isArray(parsed)) {
+				return parsed as Record<string, unknown>;
+			}
+		} catch {
+			return {};
+		}
+	}
+	return {};
+};
+
+const extractInitialParamValues = (def: Record<string, unknown>): Record<string, string> => {
+	const out: Record<string, string> = {};
+	const mergeMap = (candidate: unknown) => {
+		if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) return;
+		for (const [k, v] of Object.entries(candidate as Record<string, unknown>)) {
+			if (!k.trim() || v == null) continue;
+			const text = Array.isArray(v) ? v.map((item) => String(item)).join(",") : String(v);
+			if (text.trim()) out[k.trim()] = text.trim();
+		}
+	};
+	mergeMap(def.params);
+	mergeMap(def.cleansingParams);
+	if (!out.default_value && out.defaultValue) {
+		out.default_value = out.defaultValue;
+	}
+	for (const key of ["default_value", "target", "aliases"] as const) {
+		const raw = def[key];
+		if (!out[key] && raw != null) {
+			const text = Array.isArray(raw) ? raw.map((item) => String(item)).join(",") : String(raw);
+			if (text.trim()) out[key] = text.trim();
+		}
+	}
+	return out;
+};
+
+const extractRuleMatchedCodes = (def: Record<string, unknown>): string[] => {
+	const codes = new Set<string>();
+	const pushCode = (raw: unknown) => {
+		if (!raw) return;
+		if (typeof raw === "object" && !Array.isArray(raw)) {
+			const obj = raw as Record<string, unknown>;
+			pushCode(obj.code ?? obj.functionCode ?? obj.functionCodes);
+			return;
+		}
+		if (Array.isArray(raw)) {
+			raw.forEach((item) => pushCode(item));
+			return;
+		}
+		for (const part of String(raw).split(",")) {
+			const trimmed = part.trim().toUpperCase();
+			if (trimmed) codes.add(trimmed);
+		}
+	};
+	pushCode(def.cleansingFunctions);
+	pushCode(def.cleansingFunctionCode);
+	pushCode(def.cleansingFunction);
+	pushCode(def.cleansingModel);
+	if (codes.size === 0) {
+		const templateCode = String(def.templateCode || def.template || def.ruleType || def.type || "")
+			.trim()
+			.toUpperCase();
+		if (templateCode === "NOT_NULL" || templateCode === "NULL_CHECK" || templateCode === "COMPLETENESS_NOT_NULL") {
+			codes.add("FILL_DEFAULT");
+		} else if (templateCode === "ENUM_CHECK" || templateCode === "ENUM_MAP") {
+			codes.add("ENUM_MAP");
+		}
+	}
+	return Array.from(codes);
+};
+
 const formatSampleValue = (value: unknown) => {
 	if (value === null || value === undefined) return <span className="text-slate-400">NULL</span>;
 	const text = String(value);
@@ -49,6 +133,8 @@ export interface QualityCleansingModalProps {
 	runId: string;
 	datasetName?: string;
 	suggestedColumns?: string[];
+	ruleDefinition?: unknown;
+	canManage?: boolean;
 	onClose: () => void;
 	onExecuted: () => void | Promise<void>;
 }
@@ -58,6 +144,8 @@ export function QualityCleansingModal({
 	runId,
 	datasetName,
 	suggestedColumns = [],
+	ruleDefinition,
+	canManage = true,
 	onClose,
 	onExecuted,
 }: QualityCleansingModalProps) {
@@ -67,16 +155,28 @@ export function QualityCleansingModal({
 	const [targetColumns, setTargetColumns] = useState<string[]>([]);
 	const [paramValues, setParamValues] = useState<Record<string, string>>({});
 	const [reason, setReason] = useState("");
+	const [rebuildFromOds, setRebuildFromOds] = useState(false);
 	const [previewing, setPreviewing] = useState(false);
 	const [executing, setExecuting] = useState(false);
 	const [preview, setPreview] = useState<QualityCleansingPreviewResult>();
 	const [executionResult, setExecutionResult] = useState<QualityCleansingExecuteResult>();
+	const [rememberedModels, setRememberedModels] = useState<QualityCleansingRecommendedModel[]>([]);
+	const [rememberedRequiredParams, setRememberedRequiredParams] = useState<string[]>([]);
+
+	const parsedRuleDefinition = useMemo(() => parseRuleDefinitionObject(ruleDefinition), [ruleDefinition]);
 
 	useEffect(() => {
 		if (!open) return;
 		let cancelled = false;
 		setPreview(undefined);
 		setExecutionResult(undefined);
+		setRememberedModels([]);
+		setRememberedRequiredParams([]);
+		setSelectedCodes([]);
+		setTargetColumns([]);
+		setParamValues(extractInitialParamValues(parseRuleDefinitionObject(ruleDefinition)));
+		setReason("");
+		setRebuildFromOds(false);
 		setFunctionsLoading(true);
 		void listCleansingFunctions()
 			.then((response) => {
@@ -96,10 +196,31 @@ export function QualityCleansingModal({
 		};
 	}, [open, runId]);
 
+	const autoMatchedCodes = useMemo(() => {
+		const codes = new Set<string>();
+		for (const model of preview?.recommendedModels || rememberedModels) {
+			if (model?.code) codes.add(String(model.code).trim().toUpperCase());
+		}
+		for (const model of preview?.appliedModels || []) {
+			if (model?.code) codes.add(String(model.code).trim().toUpperCase());
+		}
+		if (codes.size === 0) {
+			for (const code of extractRuleMatchedCodes(parsedRuleDefinition)) {
+				codes.add(code);
+			}
+		}
+		return Array.from(codes);
+	}, [parsedRuleDefinition, preview?.appliedModels, preview?.recommendedModels, rememberedModels]);
+
+	const activeCodes = useMemo(
+		() => (selectedCodes.length > 0 ? selectedCodes : autoMatchedCodes),
+		[autoMatchedCodes, selectedCodes],
+	);
+
 	const selectedFunctionItems = useMemo(() => {
-		const codeSet = new Set(selectedCodes.map((code) => code.toUpperCase()));
+		const codeSet = new Set(activeCodes.map((code) => code.toUpperCase()));
 		return functions.filter((fn) => codeSet.has(String(fn.code || "").toUpperCase()));
-	}, [functions, selectedCodes]);
+	}, [activeCodes, functions]);
 
 	const requiredParams = useMemo(() => {
 		const ordered = new Set<string>();
@@ -109,8 +230,18 @@ export function QualityCleansingModal({
 				if (trimmed) ordered.add(trimmed);
 			}
 		}
+		for (const model of preview?.recommendedModels || rememberedModels) {
+			for (const param of model.requiredParams || []) {
+				const trimmed = String(param || "").trim();
+				if (trimmed) ordered.add(trimmed);
+			}
+		}
+		for (const param of preview?.requiredParams || rememberedRequiredParams) {
+			const trimmed = String(param || "").trim();
+			if (trimmed) ordered.add(trimmed);
+		}
 		return Array.from(ordered);
-	}, [selectedFunctionItems]);
+	}, [preview?.recommendedModels, preview?.requiredParams, rememberedModels, rememberedRequiredParams, selectedFunctionItems]);
 
 	const columnOptions = useMemo(() => {
 		const unique = Array.from(
@@ -138,6 +269,7 @@ export function QualityCleansingModal({
 			targetColumns: targetColumns.length > 0 ? targetColumns : undefined,
 			params: Object.keys(normalizedParams).length > 0 ? normalizedParams : undefined,
 			sampleLimit: 20,
+			rebuildFromOds,
 		};
 		if (includeChecksum && preview?.previewChecksum) {
 			payload.previewChecksum = preview.previewChecksum;
@@ -149,12 +281,18 @@ export function QualityCleansingModal({
 	};
 
 	const handlePreview = async () => {
-		if (!runId) return;
+		if (!canManage || !runId) return;
 		setPreviewing(true);
 		setExecutionResult(undefined);
 		try {
 			const result = await previewCleansing(buildPayload(false));
 			setPreview(result);
+			if (result?.recommendedModels?.length) {
+				setRememberedModels(result.recommendedModels);
+			}
+			if (result?.requiredParams?.length) {
+				setRememberedRequiredParams(result.requiredParams);
+			}
 			if (result?.matched) {
 				toast.success(`只读预览完成，预计影响 ${result.affectedRows ?? 0} 行`);
 			} else {
@@ -171,7 +309,7 @@ export function QualityCleansingModal({
 	};
 
 	const handleExecute = async () => {
-		if (!runId || !preview?.matched || !preview.previewChecksum) return;
+		if (!canManage || !runId || !preview?.matched || !preview.previewChecksum) return;
 		setExecuting(true);
 		try {
 			const result = await executeCleansing(buildPayload(true));
@@ -205,7 +343,7 @@ export function QualityCleansingModal({
 
 	const containerRef = useRef<HTMLDivElement | null>(null);
 	const canExecute = Boolean(
-		preview?.matched && preview?.previewChecksum && !previewing && !executing && !executionResult,
+		canManage && preview?.matched && preview?.previewChecksum && !previewing && !executing && !executionResult,
 	);
 
 	useEffect(() => {
@@ -222,7 +360,7 @@ export function QualityCleansingModal({
 				title="规则驱动数据清洗"
 				extra={
 					<Space wrap>
-						<Button loading={previewing} disabled={executing || !runId} onClick={() => void handlePreview()}>
+						<Button loading={previewing} disabled={!canManage || executing || !runId} onClick={() => void handlePreview()}>
 							只读预览
 						</Button>
 						<Button
@@ -241,6 +379,13 @@ export function QualityCleansingModal({
 				}
 			>
 				<Space direction="vertical" size={14} style={{ width: "100%" }}>
+				{!canManage ? (
+					<Alert
+						showIcon
+						type="warning"
+						message="当前角色仅具备只读权限，不能预览或执行数据清洗"
+					/>
+				) : null}
 				<Alert
 					showIcon
 					type="info"
@@ -258,10 +403,13 @@ export function QualityCleansingModal({
 							allowClear
 							showSearch
 							optionFilterProp="label"
+							disabled={!canManage || executing}
 							loading={functionsLoading}
 							value={selectedCodes}
 							onChange={(values) => {
 								setSelectedCodes(values);
+								setRememberedModels([]);
+								setRememberedRequiredParams([]);
 								invalidatePreview();
 							}}
 							placeholder="自动按规则匹配推荐（或手动选择一个或多个清洗模型）"
@@ -304,6 +452,7 @@ export function QualityCleansingModal({
 						<Select
 							mode="tags"
 							allowClear
+							disabled={!canManage || executing}
 							value={targetColumns}
 							onChange={(values) => {
 								setTargetColumns(values);
@@ -320,9 +469,11 @@ export function QualityCleansingModal({
 							{requiredParams.map((param) => (
 								<div key={param}>
 									<div className="mb-1 text-xs font-medium text-slate-600">
-										必填参数：{param}
+										清洗模型参数：{param}
 									</div>
 									<Input
+										aria-label={`清洗模型参数：${param}`}
+										disabled={!canManage || executing}
 										value={paramValues[param] || ""}
 										onChange={(event) => {
 											const next = event.target.value;
@@ -340,13 +491,29 @@ export function QualityCleansingModal({
 						</Space>
 					) : null}
 
+					<div className="flex items-center justify-between gap-3 rounded border border-slate-200 px-3 py-2">
+						<div>
+							<div className="text-xs font-medium text-slate-700">从 ODS 原表重建 dwd_*_cleansed（覆盖历史清洗列）</div>
+							<div className="text-xs text-slate-500">默认关闭，直接基于现有加工层表增量叠洗，保留其他规则已清洗列。</div>
+						</div>
+						<Switch
+							aria-label="从 ODS 原表重建"
+							checked={rebuildFromOds}
+							disabled={!canManage || executing}
+							onChange={(checked) => {
+								setRebuildFromOds(checked);
+								invalidatePreview();
+							}}
+						/>
+					</div>
+
 					<div>
 						<div className="mb-1 text-xs font-medium text-slate-600">清洗说明（可选，记录至变更审计日志）</div>
 						<Input
 							value={reason}
 							onChange={(event) => setReason(event.target.value)}
 							placeholder="例如：根据质量检测结果清理空白与异常格式"
-							disabled={executing}
+							disabled={!canManage || executing}
 						/>
 					</div>
 				</Space>
@@ -373,6 +540,11 @@ export function QualityCleansingModal({
 								</Descriptions.Item>
 								<Descriptions.Item label="预计影响行数">
 									<Typography.Text strong>{Number(preview.affectedRows || 0).toLocaleString()}</Typography.Text>
+								</Descriptions.Item>
+								<Descriptions.Item label="清洗模式">
+									<Tag color={preview.cleansingMode === "REBUILD" ? "orange" : "green"}>
+										{CLEANSING_MODE_LABELS[String(preview.cleansingMode || "")] || preview.cleansingMode || "增量叠洗"}
+									</Tag>
 								</Descriptions.Item>
 								<Descriptions.Item label="适用清洗模型" span={2}>
 									<Space size={4} wrap>
@@ -425,7 +597,13 @@ export function QualityCleansingModal({
 							<Space direction="vertical" size={4}>
 								<div>
 									输出表：<strong>{executionResult.outputTable || "-"}</strong>（来源{" "}
-									{executionResult.targetTable || "-"} 保持原样） · 清洗修正行数：
+									{executionResult.targetTable || "-"} 保持原样） · 清洗模式：
+									<strong>
+										{CLEANSING_MODE_LABELS[String(executionResult.cleansingMode || "")] ||
+											executionResult.cleansingMode ||
+											"增量叠洗"}
+									</strong>{" "}
+									· 清洗修正行数：
 									<strong>{Number(executionResult.updatedRows || 0).toLocaleString()}</strong>
 								</div>
 								{executionResult.editLogId ? (

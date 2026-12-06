@@ -246,7 +246,9 @@ export function RuleListPage() {
 						{row.sourceStandardId || stdVer ? (
 							drift?.drifted ? (
 								<Tag color="orange">
-									标准 {stdVer || "-"} → {drift.latestStandardVersion || "新版"}
+									{stdVer && drift.latestStandardVersion && stdVer === drift.latestStandardVersion
+										? `标准 ${stdVer} (内容变更)`
+										: `标准 ${stdVer || "-"} → ${drift.latestStandardVersion || "新版"}`}
 								</Tag>
 							) : (
 								<Tag color="cyan">标准 {stdVer || "已关联"}</Tag>
@@ -499,9 +501,16 @@ export function RuleListPage() {
 							{
 								title: "漂移状态",
 								dataIndex: "drifted",
-								width: 95,
-								render: (drifted?: boolean) =>
-									drifted ? <Tag color="orange">存在漂移</Tag> : <Tag color="green">已同步</Tag>,
+								width: 130,
+								render: (drifted?: boolean, row?: StandardDriftItem) => {
+									if (!drifted) return <Tag color="green">已同步</Tag>;
+									if (row?.driftReason === "CODE_SET_INVALID") return <Tag color="red">码表失效</Tag>;
+									if (row?.definitionDrifted && row?.syncedVersion === row?.latestStandardVersion) {
+										return <Tag color="orange">内容/码值变更</Tag>;
+									}
+									if (row?.legacyLimitDrifted) return <Tag color="orange">SQL 待刷新</Tag>;
+									return <Tag color="orange">版本漂移</Tag>;
+								},
 							},
 							{
 								title: "自动同步",

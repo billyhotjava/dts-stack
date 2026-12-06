@@ -6,6 +6,7 @@ import { afterEach, beforeEach, expect, it, vi } from "vitest";
 
 const state = vi.hoisted(() => ({
 	canManage: false,
+	cleansingModalProps: [] as Array<Record<string, unknown>>,
 	api: {
 		getQualityRun: vi.fn(),
 		listQualityRuns: vi.fn(),
@@ -30,12 +31,18 @@ vi.mock("@/api/platformApi", () => state.api);
 vi.mock("@/store/userStore", () => ({ useUserInfo: () => ({ username: "assignee" }) }));
 vi.mock("./useDefaultLakeDatasets", () => ({ useDefaultLakeDatasets: () => ({ datasets: [] }) }));
 vi.mock("./useQualityAccess", () => ({ useQualityMaintainerAccess: () => state.canManage }));
-vi.mock("./QualityCleansingModal", () => ({ QualityCleansingModal: () => null }));
+vi.mock("./QualityCleansingModal", () => ({
+	QualityCleansingModal: (props: Record<string, unknown>) => {
+		state.cleansingModalProps.push(props);
+		return null;
+	},
+}));
 
 import { RunDetailPage, RunListPage } from "./RunPages";
 
 beforeEach(() => {
 	state.canManage = false;
+	state.cleansingModalProps.length = 0;
 	vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
 	vi.stubGlobal("matchMedia", (query: string) => ({
 		matches: false,
@@ -235,6 +242,76 @@ it("does not link non-QUALITY_RUN issue rows to run-detail in issueColumns", asy
 		const buttons = Array.from(container.querySelectorAll("button")).map((btn) => btn.textContent || "");
 		expect(buttons.some((label) => label.includes("合规检查待整改工单"))).toBe(false);
 		expect(buttons.some((label) => label.includes("查看与处置"))).toBe(false);
+	} finally {
+		act(() => root.unmount());
+		container.remove();
+	}
+});
+
+it("passes canManage and ruleDefinition to QualityCleansingModal in both RunListPage and RunDetailPage", async () => {
+	state.canManage = true;
+	const container = document.createElement("div");
+	document.body.appendChild(container);
+	const root = createRoot(container);
+	const ruleDef = '{"templateCode":"NOT_NULL","column":"vendor_name"}';
+	state.api.listQualityRules.mockResolvedValue([
+		{
+			id: "rule-1",
+			name: "供应商非空",
+			bindings: [{ datasetId: "ds-1", fieldRefs: ["vendor_name"] }],
+			latestVersion: { id: "v1", version: 1, status: "PUBLISHED", definition: ruleDef },
+		},
+	]);
+	state.api.listQualityRuns.mockResolvedValue([
+		{ id: "run-99", ruleId: "rule-1", datasetId: "ds-1", status: "FAILED", startedAt: "2026-12-06T00:00:00Z" },
+	]);
+	state.api.getQualityRun.mockResolvedValue({
+		id: "run-99",
+		ruleId: "rule-1",
+		datasetId: "ds-1",
+		status: "FAILED",
+		rowsTotal: 10,
+		failingRowCount: 2,
+	});
+	state.api.getIssueBySource.mockResolvedValue(undefined);
+	state.api.listFailingRows.mockResolvedValue({ content: [], totalElements: 0, totalPages: 0, number: 0, size: 20 });
+
+	try {
+		await act(async () => {
+			root.render(
+				<MemoryRouter initialEntries={["/governance/rules/runs?tab=cleansing"]}>
+					<Routes>
+						<Route path="/governance/rules/runs" element={<RunListPage />} />
+					</Routes>
+				</MemoryRouter>,
+			);
+		});
+		const listProps = state.cleansingModalProps.at(-1);
+		expect(listProps).toMatchObject({
+			runId: "run-99",
+			canManage: true,
+			suggestedColumns: ["vendor_name"],
+			ruleDefinition: ruleDef,
+		});
+
+		state.cleansingModalProps.length = 0;
+		await act(async () => {
+			root.render(
+				<MemoryRouter key="detail" initialEntries={["/governance/rules/runs/run-99"]}>
+					<Routes>
+						<Route path="/governance/rules/runs/:runId" element={<RunDetailPage />} />
+					</Routes>
+				</MemoryRouter>,
+			);
+		});
+		await act(async () => Promise.resolve());
+		const detailProps = state.cleansingModalProps.at(-1);
+		expect(detailProps).toMatchObject({
+			runId: "run-99",
+			canManage: true,
+			suggestedColumns: ["vendor_name"],
+			ruleDefinition: ruleDef,
+		});
 	} finally {
 		act(() => root.unmount());
 		container.remove();

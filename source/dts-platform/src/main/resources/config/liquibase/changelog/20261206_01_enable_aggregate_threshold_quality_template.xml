@@ -1,0 +1,34 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+
+    <changeSet id="20261206-01-enable-aggregate-threshold-quality-template" author="platform">
+        <comment>Re-enable built-in AGGREGATE_THRESHOLD quality template supporting null_rate and dup_rate</comment>
+        <sql splitStatements="true" stripComments="false"><![CDATA[
+            UPDATE gov_quality_template
+               SET enabled = TRUE,
+                   dialect = 'POSTGRESQL',
+                   description = '检查聚合指标（空值率或重复率）是否超过阈值',
+                   param_schema = '[{"name":"table","label":"目标表","type":"table_select","required":true},{"name":"column","label":"检查列","type":"column_select","required":true},{"name":"metric","label":"指标类型","type":"select","required":true,"default":"null_rate","options":[{"label":"空值率","value":"null_rate"},{"label":"重复率","value":"dup_rate"}]},{"name":"threshold","label":"阈值(百分比)","type":"number","required":true}]'::jsonb,
+                   sql_template = 'SELECT 0 AS id, ''{{column}}'' AS fail_column, ROUND(CASE WHEN ''{{metric}}'' = ''dup_rate'' THEN (COUNT({{column}}) - COUNT(DISTINCT {{column}})) ELSE COUNT(CASE WHEN {{column}} IS NULL OR TRIM(CAST({{column}} AS text)) = '''' THEN 1 END) END * 100.0 / NULLIF(COUNT(*), 0), 2) AS actual_value, ''{{metric}} 超过阈值 {{threshold}}%'' AS fail_reason FROM {{table}} HAVING CASE WHEN ''{{metric}}'' = ''dup_rate'' THEN (COUNT({{column}}) - COUNT(DISTINCT {{column}})) ELSE COUNT(CASE WHEN {{column}} IS NULL OR TRIM(CAST({{column}} AS text)) = '''' THEN 1 END) END * 100.0 / NULLIF(COUNT(*), 0) > {{threshold}}',
+                   last_modified_by = 'system',
+                   last_modified_date = CURRENT_TIMESTAMP
+             WHERE code = 'AGGREGATE_THRESHOLD' AND builtin = TRUE;
+        ]]></sql>
+        <rollback>
+            <sql splitStatements="true" stripComments="false"><![CDATA[
+                UPDATE gov_quality_template
+                   SET enabled = FALSE,
+                       dialect = 'POSTGRESQL',
+                       description = '检查聚合指标（如空值率）是否超过阈值',
+                       param_schema = '[{"name":"table","label":"目标表","type":"table_select","required":true},{"name":"column","label":"检查列","type":"column_select","required":true},{"name":"metric","label":"指标类型","type":"select","required":true,"options":[{"label":"空值率","value":"null_rate"},{"label":"重复率","value":"dup_rate"}]},{"name":"threshold","label":"阈值(百分比)","type":"number","required":true}]'::jsonb,
+                       sql_template = 'SELECT 0 AS id, ''{{column}}'' AS fail_column, ROUND(COUNT(CASE WHEN {{column}} IS NULL OR TRIM(CAST({{column}} AS text)) = '''' THEN 1 END) * 100.0 / NULLIF(COUNT(*), 0), 2) AS actual_value, ''空值率超过阈值 {{threshold}}%'' AS fail_reason FROM {{table}} HAVING COUNT(CASE WHEN {{column}} IS NULL OR TRIM(CAST({{column}} AS text)) = '''' THEN 1 END) * 100.0 / NULLIF(COUNT(*), 0) > {{threshold}}',
+                       last_modified_by = 'system',
+                       last_modified_date = CURRENT_TIMESTAMP
+                 WHERE code = 'AGGREGATE_THRESHOLD' AND builtin = TRUE;
+            ]]></sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

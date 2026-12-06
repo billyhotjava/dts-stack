@@ -27,6 +27,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.sql.Connection;
 import java.sql.DatabaseMetaData;
+import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Statement;
@@ -114,6 +115,10 @@ public class QualityRuleCleansingService {
         "postgresql",
         "pg"
     );
+    private static final Set<String> POSTGRES_EXPLICIT_TYPES = Set.of("postgres", "postgresql", "pg", "jdbc:postgresql");
+    private static final String COLUMN_SCHEMA_QUERY =
+        "SELECT lower(column_name), lower(data_type) FROM information_schema.columns " +
+        "WHERE lower(table_schema) = ? AND lower(table_name) = ? ORDER BY ordinal_position";
     private static final TypeReference<Map<String, Object>> MAP_TYPE = new TypeReference<>() {};
 
     private final GovCleansingFunctionRepository functionRepository;
@@ -197,10 +202,23 @@ public class QualityRuleCleansingService {
         Map<String, Object> params,
         Integer sampleLimit,
         String previewChecksum,
-        String reason
+        String reason,
+        boolean rebuildFromOds
     ) {
+        public CleansingRequest(
+            List<String> functionCodes,
+            List<UUID> functionIds,
+            List<String> targetColumns,
+            Map<String, Object> params,
+            Integer sampleLimit,
+            String previewChecksum,
+            String reason
+        ) {
+            this(functionCodes, functionIds, targetColumns, params, sampleLimit, previewChecksum, reason, false);
+        }
+
         public static CleansingRequest empty() {
-            return new CleansingRequest(List.of(), List.of(), List.of(), Map.of(), DEFAULT_SAMPLE_LIMIT, null, null);
+            return new CleansingRequest(List.of(), List.of(), List.of(), Map.of(), DEFAULT_SAMPLE_LIMIT, null, null, false);
         }
 
         public int effectiveSampleLimit() {
@@ -256,6 +274,7 @@ public class QualityRuleCleansingService {
 
             String checksum = firstNonBlankText(body.get("previewChecksum"), body.get("checksum"));
             String reason = firstNonBlankText(body.get("reason"), body.get("editReason"));
+            boolean rebuildFromOds = parseBoolean(body.get("rebuildFromOds"));
 
             return new CleansingRequest(
                 List.copyOf(new LinkedHashSet<>(codes)),
@@ -264,7 +283,8 @@ public class QualityRuleCleansingService {
                 Collections.unmodifiableMap(params),
                 limit != null ? limit : DEFAULT_SAMPLE_LIMIT,
                 checksum,
-                reason
+                reason,
+                rebuildFromOds
             );
         }
     }
@@ -286,8 +306,35 @@ public class QualityRuleCleansingService {
         List<String> targetColumns,
         List<GovCleansingFunction> models,
         List<ColumnCleansingStep> steps,
-        String previewChecksum
-    ) {}
+        String previewChecksum,
+        boolean rebuildFromOds
+    ) {
+        public CleansingPlan(
+            boolean matched,
+            String status,
+            String reason,
+            String matchSource,
+            GovQualityRun run,
+            CatalogDataset dataset,
+            String targetTable,
+            List<String> targetColumns,
+            List<GovCleansingFunction> models,
+            List<ColumnCleansingStep> steps,
+            String previewChecksum
+        ) {
+            this(matched, status, reason, matchSource, run, dataset, targetTable, targetColumns, models, steps, previewChecksum, false);
+        }
+    }
+
+    private enum OutputTableState {
+        REBUILD_REQUIRED,
+        POPULATE_AND_UPDATE,
+        INCREMENTAL_UPDATE
+    }
+
+    private record ColumnSchema(String name, String dataType) {}
+
+    private record CleansingExecutionOutcome(long updatedRows, String cleansingMode) {}
 
     private record TargetTable(String schema, String table, String qualifiedName) {}
 
@@ -351,18 +398,27 @@ public class QualityRuleCleansingService {
         int sampleLimit = request.effectiveSampleLimit();
         long affectedRows = 0L;
         List<Map<String, Object>> samples = new ArrayList<>();
+        String outputTable = cleansedOutputTable(plan.targetTable());
+        String cleansingMode;
 
         try (Connection conn = openTargetConnection(plan.dataset())) {
             configureReadOnlySafe(conn);
+            OutputTableState outputState = plan.rebuildFromOds()
+                ? OutputTableState.REBUILD_REQUIRED
+                : inspectOutputTableState(conn, parseTargetTable(plan.targetTable()), outputTable);
+            boolean incremental = !plan.rebuildFromOds() && outputState == OutputTableState.INCREMENTAL_UPDATE;
+            String previewSourceTable = incremental ? outputTable : plan.targetTable();
+            cleansingMode = incremental ? "INCREMENTAL" : "REBUILD";
+
             for (ColumnCleansingStep step : plan.steps()) {
-                String countSql = buildPreviewCountSql(plan.targetTable(), step.column(), step.renderedExpression());
+                String countSql = buildPreviewCountSql(previewSourceTable, step.column(), step.renderedExpression());
                 long stepCount = executeCountQuery(conn, countSql);
                 affectedRows += stepCount;
 
                 int remaining = sampleLimit - samples.size();
                 if (stepCount > 0 && remaining > 0) {
                     String sampleSql = buildPreviewSampleSql(
-                        plan.targetTable(),
+                        previewSourceTable,
                         step.column(),
                         step.renderedExpression(),
                         remaining
@@ -380,7 +436,9 @@ public class QualityRuleCleansingService {
         response.put("runId", plan.run().getId().toString());
         response.put("datasetId", plan.dataset().getId().toString());
         response.put("targetTable", plan.targetTable());
-        response.put("outputTable", cleansedOutputTable(plan.targetTable()));
+        response.put("outputTable", outputTable);
+        response.put("cleansingMode", cleansingMode);
+        response.put("rebuildFromOds", plan.rebuildFromOds());
         response.put("targetColumns", plan.targetColumns());
         response.put("matchSource", plan.matchSource());
         response.put("appliedModels", buildAppliedModelsPayload(plan));
@@ -591,7 +649,7 @@ public class QualityRuleCleansingService {
             boolean hasParameterized = matchedModels
                 .functions()
                 .stream()
-                .anyMatch(fn -> !extractRequiredParams(fn.getSqlExpression()).isEmpty());
+                .anyMatch(fn -> !extractRequiredParams(normalizeBuiltinSqlExpression(fn.getCode(), fn.getSqlExpression())).isEmpty());
             if (hasParameterized) {
                 return new CleansingPlan(
                     false,
@@ -604,7 +662,38 @@ public class QualityRuleCleansingService {
                     targetColumns,
                     List.of(),
                     List.of(),
-                    null
+                    null,
+                    request.rebuildFromOds()
+                );
+            }
+        } else if (!request.hasExplicitFunctions()) {
+            boolean missingRequiredParam = false;
+            for (GovCleansingFunction fn : matchedModels.functions()) {
+                String normalizedExpr = normalizeBuiltinSqlExpression(fn.getCode(), fn.getSqlExpression());
+                for (String param : extractRequiredParams(normalizedExpr)) {
+                    if (!hasNonBlankParam(mergedParams, param)) {
+                        missingRequiredParam = true;
+                        break;
+                    }
+                }
+                if (missingRequiredParam) {
+                    break;
+                }
+            }
+            if (missingRequiredParam) {
+                return new CleansingPlan(
+                    false,
+                    "NO_MATCHING_MODEL",
+                    "model-requires-parameters",
+                    matchedModels.matchSource(),
+                    run,
+                    dataset,
+                    targetTable.qualifiedName(),
+                    targetColumns,
+                    List.copyOf(matchedModels.functions()),
+                    List.of(),
+                    null,
+                    request.rebuildFromOds()
                 );
             }
         }
@@ -621,7 +710,13 @@ public class QualityRuleCleansingService {
             steps.add(new ColumnCleansingStep(column, composedExpr, List.copyOf(matchedModels.functions())));
         }
 
-        String checksum = computePlanChecksum(run.getId(), dataset.getId(), targetTable.qualifiedName(), steps);
+        String checksum = computePlanChecksum(
+            run.getId(),
+            dataset.getId(),
+            targetTable.qualifiedName(),
+            steps,
+            request.rebuildFromOds()
+        );
         return new CleansingPlan(
             true,
             "MATCHED",
@@ -633,7 +728,8 @@ public class QualityRuleCleansingService {
             List.copyOf(targetColumns),
             List.copyOf(matchedModels.functions()),
             List.copyOf(steps),
-            checksum
+            checksum,
+            request.rebuildFromOds()
         );
     }
 
@@ -714,11 +810,9 @@ public class QualityRuleCleansingService {
         for (String candidate : typeCandidates) {
             switch (candidate) {
                 case "NOT_NULL", "NULL_CHECK", "COMPLETENESS_NOT_NULL" -> {
-                    if (hasNonBlankParam(mergedParams, "default_value")) {
-                        GovCleansingFunction fn = byCode.get("FILL_DEFAULT");
-                        if (fn != null) {
-                            return fn;
-                        }
+                    GovCleansingFunction fn = byCode.get("FILL_DEFAULT");
+                    if (fn != null) {
+                        return fn;
                     }
                     return null;
                 }
@@ -729,11 +823,9 @@ public class QualityRuleCleansingService {
                     return firstEnabled(byCode, "DATE_NORMALIZE", "NORMALIZE_DATE_CN");
                 }
                 case "ENUM_CHECK", "ENUM_MAP" -> {
-                    if (hasNonBlankParam(mergedParams, "aliases") && hasNonBlankParam(mergedParams, "target")) {
-                        GovCleansingFunction fn = byCode.get("ENUM_MAP");
-                        if (fn != null) {
-                            return fn;
-                        }
+                    GovCleansingFunction fn = byCode.get("ENUM_MAP");
+                    if (fn != null) {
+                        return fn;
                     }
                     return null;
                 }
@@ -744,7 +836,7 @@ public class QualityRuleCleansingService {
                     }
                 }
                 case "STANDARD_DERIVED" -> {
-                    if (Boolean.FALSE.equals(definition.get("nullable")) && hasNonBlankParam(mergedParams, "default_value")) {
+                    if (Boolean.FALSE.equals(definition.get("nullable"))) {
                         GovCleansingFunction fn = byCode.get("FILL_DEFAULT");
                         if (fn != null) {
                             return fn;
@@ -1111,21 +1203,77 @@ public class QualityRuleCleansingService {
                 .orElseThrow(() ->
                     new InvalidCleansingRequestException("数据资产关联的数据源不存在: " + dataset.getSourceId())
                 );
-            return jdbcSqlExecutor.getConnection(source);
+            validateExternalPostgresSource(source);
+            Connection conn = jdbcSqlExecutor.getConnection(source);
+            try {
+                validatePostgresDatabase(conn);
+                return conn;
+            } catch (SQLException | RuntimeException ex) {
+                if (conn != null) {
+                    try {
+                        conn.close();
+                    } catch (SQLException closeFailure) {
+                        ex.addSuppressed(closeFailure);
+                    }
+                }
+                throw ex;
+            }
         }
 
         validateLocalDataset(dataset);
         Connection conn = defaultDataSource.getConnection();
         try {
-            validateLocalDatabase(conn);
+            validatePostgresDatabase(conn);
             return conn;
         } catch (SQLException | RuntimeException ex) {
-            try {
-                conn.close();
-            } catch (SQLException closeFailure) {
-                ex.addSuppressed(closeFailure);
+            if (conn != null) {
+                try {
+                    conn.close();
+                } catch (SQLException closeFailure) {
+                    ex.addSuppressed(closeFailure);
+                }
             }
             throw ex;
+        }
+    }
+
+    private void validateExternalPostgresSource(InfraDataSource source) {
+        String type = StringUtils.hasText(source.getType()) ? source.getType().trim().toLowerCase(Locale.ROOT) : null;
+        String connectorKey = StringUtils.hasText(source.getConnectorKey())
+            ? source.getConnectorKey().trim().toLowerCase(Locale.ROOT)
+            : null;
+        String jdbcUrl = StringUtils.hasText(source.getJdbcUrl())
+            ? source.getJdbcUrl().trim().toLowerCase(Locale.ROOT)
+            : null;
+
+        if (type != null && !LOCAL_PG_DATASET_TYPES.contains(type)) {
+            throw new InvalidCleansingRequestException(
+                "数据清洗仅支持 PostgreSQL 数据源，当前数据源类型不支持: " + source.getType()
+            );
+        }
+        if (
+            connectorKey != null &&
+            !LOCAL_PG_DATASET_TYPES.contains(connectorKey) &&
+            !POSTGRES_EXPLICIT_TYPES.contains(connectorKey)
+        ) {
+            throw new InvalidCleansingRequestException(
+                "数据清洗仅支持 PostgreSQL 数据源，当前连接器不支持: " + source.getConnectorKey()
+            );
+        }
+        if (jdbcUrl != null) {
+            if (!jdbcUrl.startsWith("jdbc:postgresql:")) {
+                throw new InvalidCleansingRequestException(
+                    "数据清洗仅支持 PostgreSQL 数据源，当前 JDBC 连接不支持: " + source.getJdbcUrl()
+                );
+            }
+            return;
+        }
+        boolean explicitPgType = type != null && POSTGRES_EXPLICIT_TYPES.contains(type);
+        boolean explicitPgConnector = connectorKey != null && POSTGRES_EXPLICIT_TYPES.contains(connectorKey);
+        if (!explicitPgType && !explicitPgConnector) {
+            throw new InvalidCleansingRequestException(
+                "数据清洗仅支持 PostgreSQL 数据源，缺少有效的 PostgreSQL JDBC 连接配置"
+            );
         }
     }
 
@@ -1143,16 +1291,30 @@ public class QualityRuleCleansingService {
         }
     }
 
-    private static void validateLocalDatabase(Connection conn) throws SQLException {
+    private static void validatePostgresDatabase(Connection conn) throws SQLException {
+        if (conn == null) {
+            throw new InvalidCleansingRequestException("数据清洗目标数据库连接不可用");
+        }
         DatabaseMetaData meta = conn.getMetaData();
         if (meta != null && StringUtils.hasText(meta.getDatabaseProductName())) {
             String product = meta.getDatabaseProductName().toLowerCase(Locale.ROOT);
             if (!product.contains("postgres") && !product.contains("h2")) {
                 throw new InvalidCleansingRequestException(
-                    "默认数据源不是本地 PostgreSQL，拒绝执行清洗: " + meta.getDatabaseProductName()
+                    "目标数据源不是 PostgreSQL，拒绝执行数据清洗: " + meta.getDatabaseProductName()
                 );
             }
         }
+    }
+
+    private static boolean isPostgresProduct(Connection conn) throws SQLException {
+        if (conn == null) {
+            return false;
+        }
+        DatabaseMetaData meta = conn.getMetaData();
+        if (meta == null || !StringUtils.hasText(meta.getDatabaseProductName())) {
+            return false;
+        }
+        return meta.getDatabaseProductName().toLowerCase(Locale.ROOT).contains("postgres");
     }
 
     private Map<String, Object> executePlan(CleansingPlan plan, String actor, @Nullable String customReason) {
@@ -1160,12 +1322,12 @@ public class QualityRuleCleansingService {
             validateLocalDataset(plan.dataset());
             Connection conn = DataSourceUtils.getConnection(defaultDataSource);
             try {
-                validateLocalDatabase(conn);
+                validatePostgresDatabase(conn);
                 if (conn.getAutoCommit()) {
                     throw new IllegalStateException("清洗与台账记录需要使用平台事务");
                 }
-                long updatedRows = updateTargetRows(conn, plan);
-                return recordCleansingResult(plan, updatedRows, actor, customReason);
+                CleansingExecutionOutcome outcome = updateTargetRows(conn, plan);
+                return recordCleansingResult(plan, outcome, actor, customReason);
             } catch (SQLException ex) {
                 throw new IllegalStateException("数据清洗执行 SQL 失败: " + ex.getMessage(), ex);
             } finally {
@@ -1177,8 +1339,8 @@ public class QualityRuleCleansingService {
         try (Connection conn = openTargetConnection(plan.dataset())) {
             conn.setAutoCommit(false);
             try {
-                long updatedRows = updateTargetRows(conn, plan);
-                Map<String, Object> result = recordCleansingResult(plan, updatedRows, actor, customReason);
+                CleansingExecutionOutcome outcome = updateTargetRows(conn, plan);
+                Map<String, Object> result = recordCleansingResult(plan, outcome, actor, customReason);
                 conn.commit();
                 committed = result;
             } catch (SQLException | RuntimeException ex) {
@@ -1199,19 +1361,99 @@ public class QualityRuleCleansingService {
     }
 
     /**
-     * Rebuilds the processing-layer copy from the current ODS rows and cleanses the copy, so a later
-     * full ingestion into ODS never overwrites the cleansed result and ODS keeps the original data.
+     * Writes cleansed rows into the processing-layer copy {@code dwd_*_cleansed} without mutating {@code ods_*}.
+     * When {@code rebuildFromOds} is false and {@code dwd_*_cleansed} already exists with matching schema and rows,
+     * updates {@code dwd_*_cleansed} incrementally so prior cleansed columns from other rules are preserved.
      */
-    private long updateTargetRows(Connection conn, CleansingPlan plan) throws SQLException {
+    private CleansingExecutionOutcome updateTargetRows(Connection conn, CleansingPlan plan) throws SQLException {
         String outputTable = cleansedOutputTable(plan.targetTable());
-        for (String sql : buildOutputRebuildSql(plan.targetTable(), outputTable)) {
-            executeStatement(conn, sql);
+        if (isPostgresProduct(conn)) {
+            try (PreparedStatement lockPs = conn.prepareStatement("SELECT pg_advisory_xact_lock(hashtext(?))")) {
+                if (lockPs != null) {
+                    lockPs.setString(1, outputTable);
+                    try (ResultSet ignored = lockPs.executeQuery()) {
+                        // Transaction-scoped advisory lock on outputTable prevents concurrent rebuild/update races.
+                    }
+                }
+            }
         }
+
+        OutputTableState state = plan.rebuildFromOds()
+            ? OutputTableState.REBUILD_REQUIRED
+            : inspectOutputTableState(conn, parseTargetTable(plan.targetTable()), outputTable);
+
+        if (state == OutputTableState.REBUILD_REQUIRED) {
+            for (String sql : buildOutputRebuildSql(plan.targetTable(), outputTable)) {
+                executeStatement(conn, sql);
+            }
+        } else if (state == OutputTableState.POPULATE_AND_UPDATE) {
+            executeStatement(conn, "INSERT INTO " + outputTable + " SELECT * FROM " + plan.targetTable());
+        }
+
         long updatedRows = 0;
         for (ColumnCleansingStep step : plan.steps()) {
             updatedRows += executeStatement(conn, buildUpdateSql(outputTable, step.column(), step.renderedExpression()));
         }
-        return updatedRows;
+        String cleansingMode = state == OutputTableState.INCREMENTAL_UPDATE ? "INCREMENTAL" : "REBUILD";
+        return new CleansingExecutionOutcome(updatedRows, cleansingMode);
+    }
+
+    private OutputTableState inspectOutputTableState(Connection conn, TargetTable odsTable, String outputTable)
+        throws SQLException {
+        TargetTable out = parseTargetTable(outputTable);
+        List<ColumnSchema> odsColumns = loadTableColumns(conn, odsTable.schema(), odsTable.table());
+        if (odsColumns == null || odsColumns.isEmpty()) {
+            return OutputTableState.REBUILD_REQUIRED;
+        }
+        List<ColumnSchema> outColumns = loadTableColumns(conn, out.schema(), out.table());
+        if (outColumns == null || !odsColumns.equals(outColumns)) {
+            return OutputTableState.REBUILD_REQUIRED;
+        }
+        try (PreparedStatement rowPs = conn.prepareStatement("SELECT 1 FROM " + outputTable + " LIMIT 1")) {
+            if (rowPs == null) {
+                return OutputTableState.REBUILD_REQUIRED;
+            }
+            try (ResultSet rs = rowPs.executeQuery()) {
+                return (rs != null && rs.next())
+                    ? OutputTableState.INCREMENTAL_UPDATE
+                    : OutputTableState.POPULATE_AND_UPDATE;
+            }
+        }
+    }
+
+    @Nullable
+    private List<ColumnSchema> loadTableColumns(Connection conn, String schema, String table) throws SQLException {
+        try (PreparedStatement ps = conn.prepareStatement(COLUMN_SCHEMA_QUERY)) {
+            if (ps == null) {
+                return null;
+            }
+            ps.setString(1, schema.toLowerCase(Locale.ROOT));
+            ps.setString(2, table.toLowerCase(Locale.ROOT));
+            try (ResultSet rs = ps.executeQuery()) {
+                if (rs == null) {
+                    return null;
+                }
+                List<ColumnSchema> columns = new ArrayList<>();
+                while (rs.next()) {
+                    String colName = rs.getString(1);
+                    String dataType = rs.getString(2);
+                    columns.add(
+                        new ColumnSchema(
+                            colName != null ? colName.trim().toLowerCase(Locale.ROOT) : "",
+                            dataType != null ? dataType.trim().toLowerCase(Locale.ROOT) : ""
+                        )
+                    );
+                }
+                return columns;
+            }
+        }
+    }
+
+    private static TargetTable parseTargetTable(String qualifiedName) {
+        int dot = qualifiedName.indexOf('.');
+        String schema = qualifiedName.substring(0, dot);
+        String table = qualifiedName.substring(dot + 1);
+        return new TargetTable(schema, table, qualifiedName);
     }
 
     private int executeStatement(Connection conn, String sql) throws SQLException {
@@ -1223,11 +1465,12 @@ public class QualityRuleCleansingService {
 
     private Map<String, Object> recordCleansingResult(
         CleansingPlan plan,
-        long totalUpdatedRows,
+        CleansingExecutionOutcome outcome,
         String actor,
         @Nullable String customReason
     ) {
-        GovDataEditLog editLog = buildEditLog(plan, totalUpdatedRows, actor, customReason);
+        long totalUpdatedRows = outcome.updatedRows();
+        GovDataEditLog editLog = buildEditLog(plan, outcome, actor, customReason);
         GovDataEditLog savedLog = editLogRepository.save(editLog);
         UUID editLogId = savedLog != null && savedLog.getId() != null ? savedLog.getId() : editLog.getId();
 
@@ -1242,6 +1485,8 @@ public class QualityRuleCleansingService {
         response.put("datasetId", plan.dataset().getId().toString());
         response.put("targetTable", plan.targetTable());
         response.put("outputTable", cleansedOutputTable(plan.targetTable()));
+        response.put("cleansingMode", outcome.cleansingMode());
+        response.put("rebuildFromOds", plan.rebuildFromOds());
         response.put("targetColumns", plan.targetColumns());
         response.put("matchSource", plan.matchSource());
         response.put("updatedRows", totalUpdatedRows);
@@ -1369,10 +1614,11 @@ public class QualityRuleCleansingService {
 
     private GovDataEditLog buildEditLog(
         CleansingPlan plan,
-        long updatedRows,
+        CleansingExecutionOutcome outcome,
         String actor,
         @Nullable String customReason
     ) {
+        long updatedRows = outcome.updatedRows();
         GovDataEditLog logEntry = new GovDataEditLog();
         logEntry.setTableName(truncate(cleansedOutputTable(plan.targetTable()), 200));
         logEntry.setRowId(truncate("RUN:" + plan.run().getId(), 64));
@@ -1398,6 +1644,8 @@ public class QualityRuleCleansingService {
         newMeta.put("updatedRows", updatedRows);
         newMeta.put("models", modelCodes);
         newMeta.put("columns", plan.targetColumns());
+        newMeta.put("cleansingMode", outcome.cleansingMode());
+        newMeta.put("rebuildFromOds", plan.rebuildFromOds());
         logEntry.setNewValue(writeJsonSafe(newMeta));
 
         return logEntry;
@@ -1410,10 +1658,34 @@ public class QualityRuleCleansingService {
         if (StringUtils.hasText(plan.reason())) {
             response.put("reason", plan.reason());
         }
+        if (StringUtils.hasText(plan.matchSource())) {
+            response.put("matchSource", plan.matchSource());
+        }
         response.put("runId", plan.run().getId().toString());
         response.put("datasetId", plan.dataset().getId().toString());
         response.put("targetTable", plan.targetTable());
+        if (plan.targetColumns() != null && !plan.targetColumns().isEmpty()) {
+            response.put("targetColumns", plan.targetColumns());
+        }
         response.put("appliedModels", List.of());
+        if (plan.models() != null && !plan.models().isEmpty()) {
+            Set<String> requiredParams = new LinkedHashSet<>();
+            List<Map<String, Object>> recommendedModels = new ArrayList<>();
+            for (GovCleansingFunction fn : plan.models()) {
+                String normalizedExpr = normalizeBuiltinSqlExpression(fn.getCode(), fn.getSqlExpression());
+                List<String> fnParams = extractRequiredParams(normalizedExpr);
+                requiredParams.addAll(fnParams);
+                Map<String, Object> modelInfo = new LinkedHashMap<>();
+                modelInfo.put("id", fn.getId() != null ? fn.getId().toString() : null);
+                modelInfo.put("code", fn.getCode());
+                modelInfo.put("name", fn.getName());
+                modelInfo.put("category", resolveCategory(fn.getCode()));
+                modelInfo.put("requiredParams", fnParams);
+                recommendedModels.add(modelInfo);
+            }
+            response.put("requiredParams", List.copyOf(requiredParams));
+            response.put("recommendedModels", recommendedModels);
+        }
         response.put("affectedRows", 0L);
         if (forExecute) {
             response.put("updatedRows", 0L);
@@ -1490,7 +1762,8 @@ public class QualityRuleCleansingService {
         UUID runId,
         UUID datasetId,
         String targetTable,
-        List<ColumnCleansingStep> steps
+        List<ColumnCleansingStep> steps,
+        boolean rebuildFromOds
     ) {
         StringBuilder canonical = new StringBuilder();
         canonical
@@ -1504,6 +1777,7 @@ public class QualityRuleCleansingService {
         for (ColumnCleansingStep step : steps) {
             canonical.append(step.column()).append('=').append(step.renderedExpression()).append(';');
         }
+        canonical.append("|rebuild=").append(rebuildFromOds);
         try {
             MessageDigest digest = MessageDigest.getInstance("SHA-256");
             byte[] hash = digest.digest(canonical.toString().getBytes(StandardCharsets.UTF_8));
@@ -1719,6 +1993,16 @@ public class QualityRuleCleansingService {
         if (!target.containsKey(key) && source.containsKey(key) && source.get(key) != null) {
             target.put(key, source.get(key));
         }
+    }
+
+    private static boolean parseBoolean(@Nullable Object raw) {
+        if (raw instanceof Boolean bool) {
+            return bool;
+        }
+        if (raw instanceof String text && StringUtils.hasText(text)) {
+            return "true".equalsIgnoreCase(text.trim());
+        }
+        return false;
     }
 
     @Nullable
