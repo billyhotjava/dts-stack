@@ -120,7 +120,7 @@ public class ScreenTemplateResource {
         String normalizedKeyword = trimToNull(keyword);
         String normalizedCategory = trimToNull(category);
         String normalizedTag = trimToNull(tag);
-        String normalizedVisibility = normalizeVisibilityScope(visibility);
+        String normalizedVisibility = trimToNull(visibility);
 
         List<ObjectNode> result = screenTemplateRepository.findAllByArchivedFalseOrderByUpdatedAtDesc().stream()
                 .filter(t -> canReadTemplate(t, user.get(), context))
@@ -129,7 +129,7 @@ public class ScreenTemplateResource {
                 .filter(t -> filterTag(t, normalizedTag))
                 .filter(t -> filterVisibility(t, normalizedVisibility))
                 .filter(t -> filterListed(t, listed))
-                .map(this::toTemplateSummary)
+                .map(t -> toTemplateSummary(t, user.get()))
                 .toList();
 
         return ResponseEntity.ok(result);
@@ -150,7 +150,7 @@ public class ScreenTemplateResource {
         if (!canReadTemplate(template, user.get(), context)) {
             return forbidden();
         }
-        return ResponseEntity.ok(toTemplateDetail(template));
+        return ResponseEntity.ok(toTemplateDetail(template, user.get()));
     }
 
     @GetMapping(path = "/{id}/versions", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -218,7 +218,7 @@ public class ScreenTemplateResource {
                 "success",
                 Map.of("before", before, "after", toTemplateAuditSnapshot(template), "restoredFromVersion", versionNo),
                 requestIdFrom(request));
-        return ResponseEntity.ok(toTemplateDetail(template));
+        return ResponseEntity.ok(toTemplateDetail(template, user.get()));
     }
 
     @PutMapping(path = "/{id}/listing", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
@@ -259,7 +259,7 @@ public class ScreenTemplateResource {
                 "success",
                 Map.of("before", before, "after", toTemplateAuditSnapshot(template)),
                 requestIdFrom(request));
-        return ResponseEntity.ok(toTemplateDetail(template));
+        return ResponseEntity.ok(toTemplateDetail(template, user.get()));
     }
 
     @GetMapping(path = "/audit", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -340,7 +340,7 @@ public class ScreenTemplateResource {
                 "success",
                 toTemplateAuditSnapshot(template),
                 requestIdFrom(request));
-        return ResponseEntity.ok(toTemplateDetail(template));
+        return ResponseEntity.ok(toTemplateDetail(template, user.get()));
     }
 
     @PostMapping(path = "/from-screen/{screenId}", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
@@ -421,7 +421,7 @@ public class ScreenTemplateResource {
                 "success",
                 toTemplateAuditSnapshot(template),
                 requestIdFrom(request));
-        return ResponseEntity.ok(toTemplateDetail(template));
+        return ResponseEntity.ok(toTemplateDetail(template, user.get()));
     }
 
     @PutMapping(path = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
@@ -478,7 +478,7 @@ public class ScreenTemplateResource {
                 "success",
                 Map.of("before", before, "after", toTemplateAuditSnapshot(template)),
                 requestIdFrom(request));
-        return ResponseEntity.ok(toTemplateDetail(template));
+        return ResponseEntity.ok(toTemplateDetail(template, user.get()));
     }
 
     @DeleteMapping(path = "/{id}")
@@ -705,6 +705,10 @@ public class ScreenTemplateResource {
     }
 
     private ObjectNode toTemplateSummary(AnalyticsScreenTemplate template) {
+        return toTemplateSummary(template, null);
+    }
+
+    private ObjectNode toTemplateSummary(AnalyticsScreenTemplate template, AnalyticsUser actor) {
         ObjectNode node = objectMapper.createObjectNode();
         node.put("id", template.getId());
         node.put("name", template.getName());
@@ -722,6 +726,13 @@ public class ScreenTemplateResource {
         node.putPOJO("sourceTemplateId", template.getSourceTemplateId());
         node.put("templateVersion", template.getTemplateVersion() == null ? 1 : template.getTemplateVersion());
         node.set("themePack", parseObject(template.getThemePackJson()));
+        ArrayNode pages = parseArray(template.getPagesJson());
+        node.put("pageCount", Math.max(1, pages.size()));
+        ObjectNode carouselConfig = parseOptionalObject(template.getCarouselJson());
+        node.put("carouselEnabled", carouselConfig != null && carouselConfig.path("enabled").asBoolean(false));
+        if (actor != null) {
+            node.put("canManage", canManageTemplate(template, actor));
+        }
         node.putPOJO("creatorId", template.getCreatorId());
         node.putPOJO("updatedAt", template.getUpdatedAt());
         node.putPOJO("createdAt", template.getCreatedAt());
@@ -729,7 +740,11 @@ public class ScreenTemplateResource {
     }
 
     private ObjectNode toTemplateDetail(AnalyticsScreenTemplate template) {
-        ObjectNode node = toTemplateSummary(template);
+        return toTemplateDetail(template, null);
+    }
+
+    private ObjectNode toTemplateDetail(AnalyticsScreenTemplate template, AnalyticsUser actor) {
+        ObjectNode node = toTemplateSummary(template, actor);
         node.put("backgroundColor", template.getBackgroundColor());
         node.put("backgroundImage", template.getBackgroundImage());
         node.set("components", parseArray(template.getComponentsJson()));

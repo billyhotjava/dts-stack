@@ -3,7 +3,11 @@ package com.yuzhi.dts.analytics.service;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyList;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -14,11 +18,17 @@ import com.yuzhi.dts.analytics.domain.AnalyticsReportRun;
 import com.yuzhi.dts.analytics.domain.AnalyticsScreen;
 import com.yuzhi.dts.analytics.domain.AnalyticsScreenVersion;
 import com.yuzhi.dts.analytics.domain.AnalyticsUser;
+import com.yuzhi.dts.analytics.repository.AnalyticsCardRepository;
+import com.yuzhi.dts.analytics.repository.AnalyticsDashboardCardRepository;
+import com.yuzhi.dts.analytics.repository.AnalyticsDatabaseRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsExploreSessionRepository;
+import com.yuzhi.dts.analytics.repository.AnalyticsMetricRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsReportRunRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsReportTemplateRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsScreenRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsScreenVersionRepository;
+import com.yuzhi.dts.analytics.repository.AnalyticsSemanticModelRepository;
+import com.yuzhi.dts.analytics.repository.AnalyticsTableRepository;
 import com.yuzhi.dts.analytics.web.rest.ReportFactoryResource;
 import java.io.ByteArrayInputStream;
 import java.nio.charset.StandardCharsets;
@@ -301,5 +311,144 @@ class ReportFactoryPdfTest {
         // Superuser allowed across users
         assertThat(reportFactoryService.generate(sessionPayload, 99L, true).get("status")).isEqualTo("completed");
         assertThat(reportFactoryService.generate(screenPayload, 99L, true).get("status")).isEqualTo("completed");
+    }
+
+    @Test
+    void exportRunEnforcesClassificationSealAndDeniesLowClearanceOrMissingSnapshot() throws Exception {
+        AnalyticsConsumerClassificationService classificationService = mock(AnalyticsConsumerClassificationService.class);
+        ReportFactoryResource securedResource = new ReportFactoryResource(
+                sessionService,
+                reportFactoryService,
+                classificationService);
+
+        AnalyticsReportRun screenRun = new AnalyticsReportRun();
+        ReflectionTestUtils.setField(screenRun, "id", 101L);
+        screenRun.setCreatorId(7L);
+        screenRun.setSourceType("screen");
+        screenRun.setSourceId(31L);
+        screenRun.setOutputFormat("pdf");
+        screenRun.setSummaryJson("{\"title\":\"涉密大屏报告\"}");
+        screenRun.setContentMarkdown("# 涉密大屏报告\n\n## 概览\n核心指标汇总\n");
+        when(reportRunRepository.findById(101L)).thenReturn(Optional.of(screenRun));
+
+        AnalyticsUser actor = new AnalyticsUser();
+        actor.setId(7L);
+        actor.setActive(true);
+        actor.setPlatformUsername("analyst01");
+
+        // 1. Low personnel clearance -> 403
+        MockHttpServletRequest deniedReq = new MockHttpServletRequest("GET", "/api/report-factory/runs/101/export");
+        deniedReq.addHeader("X-DTS-Personnel-Level", "PUBLIC");
+        when(sessionService.resolveUser(deniedReq)).thenReturn(Optional.of(actor));
+        when(classificationService.sealReportRunExport(eq(screenRun), anyString(), eq("PUBLIC")))
+                .thenThrow(new AnalyticsConsumerClassificationService.PersonnelClassificationDeniedException(
+                        "Personnel classification does not allow access to screen 31"));
+
+        ResponseEntity<byte[]> deniedResp = securedResource.exportRun(101L, "pdf", deniedReq);
+        assertThat(deniedResp.getStatusCode().value()).isEqualTo(403);
+
+        // 2. Missing / blocked classification -> 409
+        MockHttpServletRequest missingReq = new MockHttpServletRequest("GET", "/api/report-factory/runs/101/export");
+        missingReq.addHeader("X-DTS-Personnel-Level", "GENERAL");
+        when(sessionService.resolveUser(missingReq)).thenReturn(Optional.of(actor));
+        when(classificationService.sealReportRunExport(eq(screenRun), anyString(), eq("SECRET")))
+                .thenThrow(new IllegalStateException("Classification missing"));
+
+        ResponseEntity<byte[]> conflictResp = securedResource.exportRun(101L, "pdf", missingReq);
+        assertThat(conflictResp.getStatusCode().value()).isEqualTo(409);
+
+        // 3. Authorized clearance -> 200 + classification headers + sealed PDF banner
+        MockHttpServletRequest okReq = new MockHttpServletRequest("GET", "/api/report-factory/runs/101/export");
+        okReq.addHeader("X-DTS-Personnel-Level", "CONFIDENTIAL");
+        when(sessionService.resolveUser(okReq)).thenReturn(Optional.of(actor));
+        when(classificationService.sealReportRunExport(eq(screenRun), anyString(), eq("CONFIDENTIAL")))
+                .thenReturn(new AnalyticsClassificationClient.ExportSeal(
+                        "snap-seal-101", "report-run-101.pdf", "SECRET", 4L));
+
+        ResponseEntity<byte[]> okResp = securedResource.exportRun(101L, "pdf", okReq);
+        assertThat(okResp.getStatusCode().value()).isEqualTo(200);
+        assertThat(okResp.getHeaders().getFirst("X-DTS-Classification")).isEqualTo("SECRET");
+        assertThat(okResp.getHeaders().getFirst("X-DTS-Classification-Snapshot")).isEqualTo("snap-seal-101");
+        try (PDDocument doc = PDDocument.load(okResp.getBody())) {
+            String text = new PDFTextStripper().getText(doc);
+            assertThat(text).contains("SECRET", "snap-seal-101", "analyst01");
+        }
+    }
+
+    @Test
+    void exportRunRejectsSpoofedClassificationHeaderAndMissingPersonnelLevel() throws Exception {
+        AnalyticsClassificationClient classificationClient = mock(AnalyticsClassificationClient.class);
+        AnalyticsConsumerClassificationService realClassificationService = new AnalyticsConsumerClassificationService(
+                classificationClient,
+                mock(AnalyticsCardRepository.class),
+                mock(AnalyticsDashboardCardRepository.class),
+                mock(AnalyticsMetricRepository.class),
+                screenRepository,
+                mock(AnalyticsTableRepository.class),
+                mock(AnalyticsDatabaseRepository.class),
+                mock(AnalyticsSemanticModelRepository.class),
+                objectMapper,
+                exploreSessionRepository);
+        ReportFactoryResource securedResource = new ReportFactoryResource(
+                sessionService,
+                reportFactoryService,
+                realClassificationService);
+
+        AnalyticsScreen screen = new AnalyticsScreen();
+        screen.setId(31L);
+        screen.setCreatorId(7L);
+        screen.setClassification("CONFIDENTIAL");
+        screen.setClassificationSnapshotId("snap-31");
+        screen.setClassificationSnapshotVersion(2L);
+        screen.setComponentsJson("[]");
+        when(screenRepository.findById(31L)).thenReturn(Optional.of(screen));
+        when(classificationClient.requireCurrent("SCREEN", "screen:31"))
+                .thenReturn(new AnalyticsClassificationClient.ClassificationResult(
+                        "SCREEN", "screen:31", "CONFIDENTIAL", "snap-31", 2L, List.of(), null, List.of()));
+
+        AnalyticsReportRun screenRun = new AnalyticsReportRun();
+        ReflectionTestUtils.setField(screenRun, "id", 102L);
+        screenRun.setCreatorId(7L);
+        screenRun.setSourceType("screen");
+        screenRun.setSourceId(31L);
+        screenRun.setOutputFormat("pdf");
+        screenRun.setSummaryJson("{\"title\":\"机密大屏报告\"}");
+        screenRun.setContentMarkdown("# 机密大屏报告\n\n内容\n");
+        when(reportRunRepository.findById(102L)).thenReturn(Optional.of(screenRun));
+
+        AnalyticsUser actor = new AnalyticsUser();
+        actor.setId(7L);
+        actor.setActive(true);
+        actor.setPlatformUsername("analyst01");
+
+        // Spoofed X-DTS-Classification: CONFIDENTIAL with X-DTS-Personnel-Level: GENERAL (max SECRET) -> 403
+        MockHttpServletRequest spoofedReq = new MockHttpServletRequest("GET", "/api/report-factory/runs/102/export");
+        spoofedReq.addHeader("X-DTS-Personnel-Level", "GENERAL");
+        spoofedReq.addHeader("X-DTS-Classification", "CONFIDENTIAL");
+        when(sessionService.resolveUser(spoofedReq)).thenReturn(Optional.of(actor));
+
+        ResponseEntity<byte[]> spoofedResp = securedResource.exportRun(102L, "pdf", spoofedReq);
+        assertThat(spoofedResp.getStatusCode().value()).isEqualTo(403);
+
+        // X-DTS-Classification: CONFIDENTIAL alone without X-DTS-Personnel-Level -> fail-closed 403
+        MockHttpServletRequest classificationOnlyReq = new MockHttpServletRequest("GET", "/api/report-factory/runs/102/export");
+        classificationOnlyReq.addHeader("X-DTS-Classification", "CONFIDENTIAL");
+        when(sessionService.resolveUser(classificationOnlyReq)).thenReturn(Optional.of(actor));
+
+        ResponseEntity<byte[]> classificationOnlyResp = securedResource.exportRun(102L, "pdf", classificationOnlyReq);
+        assertThat(classificationOnlyResp.getStatusCode().value()).isEqualTo(403);
+        verify(classificationClient, never()).sealExport(anyString(), anyList(), anyString());
+
+        // Authorized X-DTS-Personnel-Level: IMPORTANT (max CONFIDENTIAL) -> 200
+        MockHttpServletRequest authorizedReq = new MockHttpServletRequest("GET", "/api/report-factory/runs/102/export");
+        authorizedReq.addHeader("X-DTS-Personnel-Level", "IMPORTANT");
+        when(sessionService.resolveUser(authorizedReq)).thenReturn(Optional.of(actor));
+        when(classificationClient.sealExport(anyString(), anyList(), eq("dts-analytics:screen-export:31")))
+                .thenReturn(new AnalyticsClassificationClient.ExportSeal(
+                        "snap-31", "report-run-102.pdf", "CONFIDENTIAL", 2L));
+
+        ResponseEntity<byte[]> authorizedResp = securedResource.exportRun(102L, "pdf", authorizedReq);
+        assertThat(authorizedResp.getStatusCode().value()).isEqualTo(200);
+        assertThat(authorizedResp.getHeaders().getFirst("X-DTS-Classification")).isEqualTo("CONFIDENTIAL");
     }
 }

@@ -29,10 +29,8 @@ public record PlatformContext(String dept, String classification, String roles) 
     }
 
     private static String resolveClassification(HttpServletRequest request) {
-        String explicit = trimToNull(request.getHeader("X-DTS-Classification"));
-        if (explicit != null) {
-            return explicit;
-        }
+        // Never trust inbound client-controllable X-DTS-Classification; derive caller
+        // clearance solely from the gateway-managed X-DTS-Personnel-Level header.
         return mapPersonnelLevelToMaxClassification(request.getHeader("X-DTS-Personnel-Level"));
     }
 

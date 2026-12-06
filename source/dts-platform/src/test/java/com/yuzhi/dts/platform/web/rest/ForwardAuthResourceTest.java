@@ -2,11 +2,24 @@ package com.yuzhi.dts.platform.web.rest;
 
 import static org.assertj.core.api.Assertions.assertThat;
 
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpHeaders;
 import org.springframework.mock.web.MockHttpServletRequest;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.security.oauth2.jwt.Jwt;
+import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
 
 class ForwardAuthResourceTest {
+
+    @AfterEach
+    void clearSecurityContext() {
+        SecurityContextHolder.clearContext();
+    }
 
     @Test
     void redirectsBiUiRequestsThroughPlatformLoginRelay() {
@@ -96,5 +109,49 @@ class ForwardAuthResourceTest {
 
         assertThat(response.getStatusCode().value()).isEqualTo(401);
         assertThat(response.getHeaders().getFirst(HttpHeaders.LOCATION)).isNull();
+    }
+
+    @Test
+    void emitsPersonnelLevelAndClearsClientClassificationAndDeptHeaders() {
+        ForwardAuthResource resource = new ForwardAuthResource("https://platform.example.com");
+
+        Jwt jwtWithLevel = new Jwt(
+                "tok-with-level",
+                Instant.now(),
+                Instant.now().plusSeconds(300),
+                Map.of("alg", "none"),
+                Map.of(
+                        "preferred_username", "alice",
+                        "sub", "sub-alice",
+                        "person_security_level", "GENERAL",
+                        "roles", List.of("ROLE_EMPLOYEE")));
+        var authWithLevel = new JwtAuthenticationToken(
+                jwtWithLevel, List.of(new SimpleGrantedAuthority("ROLE_EMPLOYEE")), "alice");
+        SecurityContextHolder.getContext().setAuthentication(authWithLevel);
+
+        var respWithLevel = resource.forwardAuth(authWithLevel, new MockHttpServletRequest("GET", "/api/forward-auth"));
+        assertThat(respWithLevel.getStatusCode().value()).isEqualTo(204);
+        assertThat(respWithLevel.getHeaders().getFirst("X-DTS-Personnel-Level")).isEqualTo("GENERAL");
+        assertThat(respWithLevel.getHeaders().getFirst("X-DTS-Classification")).isEmpty();
+        assertThat(respWithLevel.getHeaders().getFirst("X-DTS-Dept")).isEmpty();
+
+        Jwt jwtWithoutLevel = new Jwt(
+                "tok-without-level",
+                Instant.now(),
+                Instant.now().plusSeconds(300),
+                Map.of("alg", "none"),
+                Map.of(
+                        "preferred_username", "bob",
+                        "sub", "sub-bob",
+                        "roles", List.of("ROLE_EMPLOYEE")));
+        var authWithoutLevel = new JwtAuthenticationToken(
+                jwtWithoutLevel, List.of(new SimpleGrantedAuthority("ROLE_EMPLOYEE")), "bob");
+        SecurityContextHolder.getContext().setAuthentication(authWithoutLevel);
+
+        var respWithoutLevel = resource.forwardAuth(authWithoutLevel, new MockHttpServletRequest("GET", "/api/forward-auth"));
+        assertThat(respWithoutLevel.getStatusCode().value()).isEqualTo(204);
+        assertThat(respWithoutLevel.getHeaders().get("X-DTS-Personnel-Level")).containsExactly("");
+        assertThat(respWithoutLevel.getHeaders().get("X-DTS-Classification")).containsExactly("");
+        assertThat(respWithoutLevel.getHeaders().get("X-DTS-Dept")).containsExactly("");
     }
 }

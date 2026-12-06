@@ -929,7 +929,10 @@ export type ScreenTemplateItem = {
 	components?: ScreenComponentData[];
 	globalVariables?: Array<{ key: string; label?: string; type?: string; defaultValue?: string; description?: string }>;
 	pages?: Array<Record<string, unknown>>;
+	pageCount?: number;
 	carouselConfig?: Record<string, unknown> | null;
+	carouselEnabled?: boolean;
+	canManage?: boolean;
 	v2Spec?: Record<string, unknown> | null;
 	creatorId?: number | string;
 	visibilityScope?: "personal" | "team" | "global" | string;

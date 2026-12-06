@@ -5,7 +5,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.analytics.domain.AnalyticsCard;
 import com.yuzhi.dts.analytics.domain.AnalyticsDashboardCard;
 import com.yuzhi.dts.analytics.domain.AnalyticsDatabase;
+import com.yuzhi.dts.analytics.domain.AnalyticsExploreSession;
 import com.yuzhi.dts.analytics.domain.AnalyticsMetric;
+import com.yuzhi.dts.analytics.domain.AnalyticsReportRun;
 import com.yuzhi.dts.analytics.domain.AnalyticsScreen;
 import com.yuzhi.dts.analytics.domain.AnalyticsScreenVersion;
 import com.yuzhi.dts.analytics.domain.AnalyticsSemanticModel;
@@ -13,6 +15,7 @@ import com.yuzhi.dts.analytics.domain.AnalyticsTable;
 import com.yuzhi.dts.analytics.repository.AnalyticsCardRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsDashboardCardRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsDatabaseRepository;
+import com.yuzhi.dts.analytics.repository.AnalyticsExploreSessionRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsMetricRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsScreenRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsSemanticModelRepository;
@@ -26,6 +29,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
@@ -50,6 +54,7 @@ public class AnalyticsConsumerClassificationService {
     private final AnalyticsDatabaseRepository databaseRepository;
     private final AnalyticsSemanticModelRepository semanticModelRepository;
     private final ObjectMapper objectMapper;
+    private AnalyticsExploreSessionRepository exploreSessionRepository;
 
     public AnalyticsConsumerClassificationService(
         AnalyticsClassificationClient client,
@@ -62,6 +67,33 @@ public class AnalyticsConsumerClassificationService {
         AnalyticsSemanticModelRepository semanticModelRepository,
         ObjectMapper objectMapper
     ) {
+        this(
+            client,
+            cardRepository,
+            dashboardCardRepository,
+            metricRepository,
+            screenRepository,
+            tableRepository,
+            databaseRepository,
+            semanticModelRepository,
+            objectMapper,
+            null
+        );
+    }
+
+    @Autowired
+    public AnalyticsConsumerClassificationService(
+        AnalyticsClassificationClient client,
+        AnalyticsCardRepository cardRepository,
+        AnalyticsDashboardCardRepository dashboardCardRepository,
+        AnalyticsMetricRepository metricRepository,
+        AnalyticsScreenRepository screenRepository,
+        AnalyticsTableRepository tableRepository,
+        AnalyticsDatabaseRepository databaseRepository,
+        AnalyticsSemanticModelRepository semanticModelRepository,
+        ObjectMapper objectMapper,
+        AnalyticsExploreSessionRepository exploreSessionRepository
+    ) {
         this.client = client;
         this.cardRepository = cardRepository;
         this.dashboardCardRepository = dashboardCardRepository;
@@ -71,6 +103,12 @@ public class AnalyticsConsumerClassificationService {
         this.databaseRepository = databaseRepository;
         this.semanticModelRepository = semanticModelRepository;
         this.objectMapper = objectMapper;
+        this.exploreSessionRepository = exploreSessionRepository;
+    }
+
+    @Autowired(required = false)
+    void setExploreSessionRepository(AnalyticsExploreSessionRepository exploreSessionRepository) {
+        this.exploreSessionRepository = exploreSessionRepository;
     }
 
     public AnalyticsClassificationClient.ClassificationResult deriveCard(AnalyticsCard card) {
@@ -437,6 +475,101 @@ public class AnalyticsConsumerClassificationService {
             List.of(new AnalyticsClassificationClient.SubjectRef("ASSET", screenKey(screenId))),
             "dts-analytics:screen-export:" + screenId
         );
+    }
+
+    public AnalyticsClassificationClient.ExportSeal sealScreenExport(
+        long screenId,
+        String fileSubjectKey,
+        String callerClassification
+    ) {
+        AnalyticsClassificationClient.ClassificationResult current = requireCurrentScreen(screenId);
+        requirePersonnelClearance(current, callerClassification, "screen " + screenId);
+        return client.sealExport(
+            fileSubjectKey,
+            List.of(new AnalyticsClassificationClient.SubjectRef("ASSET", screenKey(screenId))),
+            "dts-analytics:screen-export:" + screenId
+        );
+    }
+
+    public AnalyticsClassificationClient.ExportSeal sealReportRunExport(
+        AnalyticsReportRun run,
+        String fileSubjectKey,
+        String callerClassification
+    ) {
+        if (run == null) {
+            throw new IllegalArgumentException("Report run is required");
+        }
+        String sourceType = run.getSourceType() == null ? "" : run.getSourceType().trim().toLowerCase(Locale.ROOT);
+        long sourceId = run.getSourceId() == null ? 0L : run.getSourceId();
+        if ("screen".equals(sourceType) && sourceId > 0) {
+            return sealScreenExport(sourceId, fileSubjectKey, callerClassification);
+        }
+        if ("session".equals(sourceType) && sourceId > 0) {
+            if (exploreSessionRepository == null) {
+                throw new IllegalStateException("Explore session repository is required for classification: " + sourceId);
+            }
+            AnalyticsExploreSession session = exploreSessionRepository
+                .findById(sourceId)
+                .orElseThrow(() ->
+                    new IllegalStateException("Explore session not found for classification: " + sourceId)
+                );
+            ScreenSourceCollector collector = new ScreenSourceCollector();
+            if (StringUtils.hasText(session.getStepsJson())) {
+                try {
+                    JsonNode steps = objectMapper.readTree(session.getStepsJson());
+                    collector.collect(steps, "steps");
+                } catch (Exception ex) {
+                    throw new IllegalStateException("Report session steps cannot be parsed for classification", ex);
+                }
+            }
+            ScreenSources sources = collector.snapshot();
+            if (!sources.unresolved().isEmpty()) {
+                throw new ScreenSourcesUnresolvedException(sources.unresolved());
+            }
+            LinkedHashSet<AnalyticsClassificationClient.SubjectRef> upstreams = new LinkedHashSet<>(
+                sources.explicitSubjects()
+            );
+            for (Long cardId : sources.cardIds()) {
+                AnalyticsCard card = cardRepository
+                    .findById(cardId)
+                    .orElseThrow(() -> new IllegalArgumentException("Session card not found: " + cardId));
+                deriveCard(card);
+                upstreams.add(new AnalyticsClassificationClient.SubjectRef("ASSET", cardKey(cardId)));
+            }
+            for (Long metricId : sources.metricIds()) {
+                AnalyticsMetric metric = metricRepository
+                    .findById(metricId)
+                    .orElseThrow(() -> new IllegalArgumentException("Session metric not found: " + metricId));
+                deriveMetric(metric);
+                upstreams.add(new AnalyticsClassificationClient.SubjectRef("ASSET", metricKey(metricId)));
+            }
+            for (Long tableId : sources.tableIds()) {
+                upstreams.add(tableSubject(tableId));
+            }
+            if (!sources.sqlSources().isEmpty()) {
+                upstreams.addAll(resolveScreenSqlSources(sources.sqlSources()));
+            }
+            for (Long databaseId : sources.databaseIds()) {
+                upstreams.add(databaseSubject(databaseId));
+            }
+            String consumerKey = reportSessionKey(sourceId);
+            String manualFloor = upstreams.isEmpty() ? "INTERNAL" : null;
+            AnalyticsClassificationClient.ClassificationResult current = client.derive(
+                REPORT,
+                consumerKey,
+                manualFloor,
+                List.copyOf(upstreams),
+                "dts-analytics:report-session:" + sourceId
+            );
+            requirePersonnelClearance(current, callerClassification, "report session " + sourceId);
+            String runLabel = run.getId() == null ? String.valueOf(sourceId) : String.valueOf(run.getId());
+            return client.sealExport(
+                fileSubjectKey,
+                List.of(new AnalyticsClassificationClient.SubjectRef("ASSET", consumerKey)),
+                "dts-analytics:report-run:" + runLabel
+            );
+        }
+        throw new IllegalStateException("Unsupported report run source type for classification: " + sourceType);
     }
 
     public AnalyticsClassificationClient.ClassificationResult ensurePublicConsumer(String model, long modelId) {
@@ -854,6 +987,10 @@ public class AnalyticsConsumerClassificationService {
 
     public static String metricKey(long id) {
         return "analytics-metric:" + id;
+    }
+
+    public static String reportSessionKey(long id) {
+        return "report-session:" + id;
     }
 
     private static String segment(String value) {

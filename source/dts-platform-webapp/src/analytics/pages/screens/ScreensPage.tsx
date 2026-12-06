@@ -7,7 +7,7 @@ import { toast } from "sonner";
 import { getDomainTree } from "@/api/platformApi";
 import { actionColumn, CompactTable } from "@/components/table";
 import { useUserRoles } from "@/store/userStore";
-import { analyticsApi, type ScreenAiGenerationResponse, type ScreenListItem } from "../../api/analyticsApi";
+import { analyticsApi, type ScreenAiGenerationResponse, type ScreenListItem, type ScreenTemplateItem } from "../../api/analyticsApi";
 import { resolveRouteForOpen } from "../../helpers/resolveAnalyticsUrl";
 import { writeTextToClipboard } from "../../hooks/clipboard";
 import { ScreenAclPanel, TemplateGallery, type TemplateSelection } from "./components";
@@ -133,6 +133,7 @@ export default function ScreensPage() {
 	>(null);
 	const [pendingDomainId, setPendingDomainId] = useState<string | undefined>(undefined);
 	const [pendingScreenName, setPendingScreenName] = useState<string>("");
+	const [pendingTemplate, setPendingTemplate] = useState<ScreenTemplateItem | null>(null);
 	// Sprint-24 F4：大屏密级合规盘点入口对治理角色开放（与后端 SCREEN_AUDITOR_ROLES 对齐）。
 	const [unclassifiedOpen, setUnclassifiedOpen] = useState(false);
 	const userRoles = useUserRoles();
@@ -431,6 +432,8 @@ export default function ScreensPage() {
 	}, [currentPage, safePage]);
 	const handleCreate = () => {
 		// Sprint-24 F3：先弹 intake 收集名称 + 密级，提交后再开模板库。
+		setPendingTemplate(null);
+		setPendingScreenName("");
 		setIntakeOpen(true);
 	};
 
@@ -438,7 +441,27 @@ export default function ScreensPage() {
 	 * Sprint-24 F3：intake 提交后的真正创建逻辑。从 modal 拿 name + classification，
 	 * 把 classification 通过 navigate state 透传到 /bi/screens/new，保存时 buildScreenPayload 一并带上。
 	 */
-	const handleIntakeSubmit = (payload: CreateScreenIntakePayload) => {
+	const handleIntakeSubmit = async (payload: CreateScreenIntakePayload) => {
+		if (pendingTemplate) {
+			const targetTemplate = pendingTemplate;
+			try {
+				const response = await analyticsApi.createScreenFromTemplate(targetTemplate.id, {
+					name: payload.name,
+					classification: payload.classification,
+					domainId: payload.domainId,
+				});
+				setIntakeOpen(false);
+				setPendingTemplate(null);
+				setPendingClassification(null);
+				setPendingDomainId(undefined);
+				setPendingScreenName("");
+				navigate(`/bi/screens/${response.id}/edit`);
+			} catch (err) {
+				console.error("Failed to create screen from template:", err);
+				toast.error(err instanceof Error ? err.message : "从模板创建大屏失败");
+			}
+			return;
+		}
 		setIntakeOpen(false);
 		setPendingClassification(payload.classification);
 		setPendingDomainId(payload.domainId);
@@ -1171,8 +1194,8 @@ export default function ScreensPage() {
 					<ScreenResourceLibraryPanel
 						mode={activeWorkspaceView}
 						onUseTemplate={(tpl) => {
+							setPendingTemplate(tpl);
 							setPendingScreenName(tpl.name ? `${tpl.name} - 副本` : "");
-							setActiveWorkspaceView("list");
 							setIntakeOpen(true);
 						}}
 					/>
@@ -1375,11 +1398,16 @@ export default function ScreensPage() {
 			<CreateScreenIntakeModal
 				open={intakeOpen}
 				mode={"create"}
-				defaultName=""
+				title={pendingTemplate ? "从模板复制创建" : "新建大屏"}
+				defaultName={pendingScreenName}
 				defaultDomainId={selectedDomain && selectedDomain !== UNASSIGNED_DOMAIN_KEY ? selectedDomain : undefined}
 				domainOptions={domainOptions}
-				okText="下一步"
-				onCancel={() => setIntakeOpen(false)}
+				okText={pendingTemplate ? "创建大屏" : "下一步"}
+				onCancel={() => {
+					setIntakeOpen(false);
+					setPendingTemplate(null);
+					setPendingScreenName("");
+				}}
 				onSubmit={handleIntakeSubmit}
 			/>
 

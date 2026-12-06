@@ -83,7 +83,7 @@ class ScreenResourceUpdateClassificationTest {
               "dataSource":{"type":"sql","sqlConfig":{
                 "databaseId":"{{DATABASE_ID}}","query":"select * from public.biz_ads_eqp_tracking_board"}}}]
             """);
-        request.addHeader("X-DTS-Classification", "CONFIDENTIAL");
+        request.addHeader("X-DTS-Personnel-Level", "CONFIDENTIAL");
         when(session.resolveUser(request)).thenReturn(Optional.of(owner));
         when(screens.findById(3L)).thenReturn(Optional.of(screen));
         when(permissions.snapshot(eq(screen), eq(owner), any(PlatformContext.class)))
@@ -143,8 +143,8 @@ class ScreenResourceUpdateClassificationTest {
     @NullAndEmptySource
     @ValueSource(strings = {"SECRET", "invalid"})
     void ownerCanSetALevelAboveTheirOwnClearance(String clearance) {
-        request.removeHeader("X-DTS-Classification");
-        if (clearance != null) request.addHeader("X-DTS-Classification", clearance);
+        request.removeHeader("X-DTS-Personnel-Level");
+        if (clearance != null) request.addHeader("X-DTS-Personnel-Level", clearance);
         var response = resource.updateClassification(3L, mapper.createObjectNode().put("classification", "CONFIDENTIAL"), request);
         assertThat(response.getStatusCode()).isEqualTo(HttpStatus.OK);
         assertThat(screen.getClassification()).isEqualTo("CONFIDENTIAL");

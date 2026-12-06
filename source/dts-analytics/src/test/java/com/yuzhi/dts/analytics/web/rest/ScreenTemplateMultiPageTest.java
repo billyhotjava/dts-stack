@@ -22,6 +22,7 @@ import com.yuzhi.dts.analytics.service.ScreenAssetAuditService;
 import com.yuzhi.dts.analytics.service.ScreenOwnershipService;
 import com.yuzhi.dts.analytics.service.ScreenPermissionService;
 import com.yuzhi.dts.analytics.service.ScreenTemplateVersionService;
+import java.util.List;
 import java.util.Optional;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.BeforeEach;
@@ -217,5 +218,73 @@ class ScreenTemplateMultiPageTest {
         assertThat(template.getPagesJson()).contains("首页");
         assertThat(template.getCarouselJson()).contains("\"enabled\":true");
         assertThat(template.getV2SpecJson()).contains("\"schemaVersion\":2");
+    }
+
+    @Test
+    void listPopulatesPageCountCarouselEnabledCanManageAndDeniesUnauthorizedListingOrDelete() {
+        AnalyticsScreenTemplate ownedMultiPage = new AnalyticsScreenTemplate();
+        ownedMultiPage.setId(701L);
+        ownedMultiPage.setName("多页轮播模板");
+        ownedMultiPage.setCategory("custom");
+        ownedMultiPage.setCreatorId(designer.getId());
+        ownedMultiPage.setVisibilityScope("global");
+        ownedMultiPage.setListed(true);
+        ownedMultiPage.setPagesJson("[{\"id\":\"p1\",\"name\":\"首页\"},{\"id\":\"p2\",\"name\":\"详情\"}]");
+        ownedMultiPage.setCarouselJson("{\"enabled\":true,\"intervalSeconds\":20}");
+
+        AnalyticsScreenTemplate otherListed = new AnalyticsScreenTemplate();
+        otherListed.setId(702L);
+        otherListed.setName("他人模板");
+        otherListed.setCategory("custom");
+        otherListed.setCreatorId(999L);
+        otherListed.setVisibilityScope("global");
+        otherListed.setListed(true);
+        otherListed.setPagesJson("[]");
+        otherListed.setCarouselJson("{\"enabled\":false}");
+
+        AnalyticsScreenTemplate otherUnlisted = new AnalyticsScreenTemplate();
+        otherUnlisted.setId(703L);
+        otherUnlisted.setName("他人未上架模板");
+        otherUnlisted.setCategory("custom");
+        otherUnlisted.setCreatorId(999L);
+        otherUnlisted.setVisibilityScope("global");
+        otherUnlisted.setListed(false);
+
+        when(templateRepository.findAllByArchivedFalseOrderByUpdatedAtDesc())
+                .thenReturn(List.of(ownedMultiPage, otherListed, otherUnlisted));
+
+        MockHttpServletRequest listReq = new MockHttpServletRequest("GET", "/api/screen-templates");
+        when(sessionService.resolveUser(listReq)).thenReturn(Optional.of(designer));
+
+        ResponseEntity<?> listResp = resource.list(null, null, null, null, null, listReq);
+        assertThat(listResp.getStatusCode().value()).isEqualTo(200);
+        @SuppressWarnings("unchecked")
+        List<JsonNode> items = (List<JsonNode>) listResp.getBody();
+        assertThat(items).hasSize(2);
+
+        JsonNode first = items.get(0);
+        assertThat(first.path("id").asLong()).isEqualTo(701L);
+        assertThat(first.path("pageCount").asInt()).isEqualTo(2);
+        assertThat(first.path("carouselEnabled").asBoolean()).isTrue();
+        assertThat(first.path("canManage").asBoolean()).isTrue();
+
+        JsonNode second = items.get(1);
+        assertThat(second.path("id").asLong()).isEqualTo(702L);
+        assertThat(second.path("pageCount").asInt()).isEqualTo(1);
+        assertThat(second.path("carouselEnabled").asBoolean()).isFalse();
+        assertThat(second.path("canManage").asBoolean()).isFalse();
+
+        // Unauthorized user cannot toggle listing or delete template 702
+        when(templateRepository.findByIdAndArchivedFalse(702L)).thenReturn(Optional.of(otherListed));
+        MockHttpServletRequest listingReq = new MockHttpServletRequest("PUT", "/api/screen-templates/702/listing");
+        when(sessionService.resolveUser(listingReq)).thenReturn(Optional.of(designer));
+        ResponseEntity<?> listingResp = resource.updateListing(
+                702L, objectMapper.createObjectNode().put("listed", false), listingReq);
+        assertThat(listingResp.getStatusCode().value()).isEqualTo(403);
+
+        MockHttpServletRequest deleteReq = new MockHttpServletRequest("DELETE", "/api/screen-templates/702");
+        when(sessionService.resolveUser(deleteReq)).thenReturn(Optional.of(designer));
+        ResponseEntity<?> deleteResp = resource.delete(702L, deleteReq);
+        assertThat(deleteResp.getStatusCode().value()).isEqualTo(403);
     }
 }

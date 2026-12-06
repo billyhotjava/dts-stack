@@ -101,7 +101,7 @@ class CardResourceExportTest {
 
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/card/42/query/csv");
         request.addHeader("X-DTS-User", "alice");
-        request.addHeader("X-DTS-Classification", "INTERNAL");
+        request.addHeader("X-DTS-Personnel-Level", "INTERNAL");
         MockHttpServletResponse response = new MockHttpServletResponse();
 
         when(sessionService.resolveUser(request)).thenReturn(Optional.of(actor));

@@ -4,16 +4,22 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.sun.net.httpserver.HttpServer;
 import java.awt.Color;
 import java.awt.Graphics2D;
 import java.awt.image.BufferedImage;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.OutputStream;
+import java.net.InetSocketAddress;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Base64;
+import java.util.List;
+import java.util.Map;
+import java.util.concurrent.atomic.AtomicInteger;
 import javax.imageio.ImageIO;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.rendering.PDFRenderer;
@@ -429,6 +435,232 @@ class ScreenServerRenderExportServiceTest {
         assertDifferentPixels(first, second, 52, 103, 150, 16);
         assertDifferentPixels(first, second, 56, 129, 150, 15);
         assertDifferentPixels(first, second, 56, 150, 150, 15);
+    }
+
+    @Test
+    void renderPng_resolvesAll34ChineseProvincesAndGlobalMapsFromConfiguredGeoJsonDir(@TempDir Path geoDir) throws Exception {
+        Map<String, List<String>> regionAliases = Map.ofEntries(
+                Map.entry("china.json", List.of("china", "100000", "中国", "全国", "中华人民共和国")),
+                Map.entry("world.json", List.of("world", "世界", "全球")),
+                Map.entry("110000.json", List.of("北京市", "北京", "北京市.json", "110000")),
+                Map.entry("120000.json", List.of("天津市", "天津")),
+                Map.entry("130000.json", List.of("河北省", "河北")),
+                Map.entry("140000.json", List.of("山西省", "山西")),
+                Map.entry("150000.json", List.of("内蒙古自治区", "内蒙古")),
+                Map.entry("210000.json", List.of("辽宁省", "辽宁")),
+                Map.entry("220000.json", List.of("吉林省", "吉林")),
+                Map.entry("230000.json", List.of("黑龙江省", "黑龙江")),
+                Map.entry("310000.json", List.of("上海市", "上海")),
+                Map.entry("320000.json", List.of("江苏省", "江苏")),
+                Map.entry("330000.json", List.of("浙江省", "浙江")),
+                Map.entry("340000.json", List.of("安徽省", "安徽")),
+                Map.entry("350000.json", List.of("福建省", "福建")),
+                Map.entry("360000.json", List.of("江西省", "江西")),
+                Map.entry("370000.json", List.of("山东省", "山东")),
+                Map.entry("410000.json", List.of("河南省", "河南")),
+                Map.entry("420000.json", List.of("湖北省", "湖北")),
+                Map.entry("430000.json", List.of("湖南省", "湖南")),
+                Map.entry("440000.json", List.of("广东省", "广东", "广东.json")),
+                Map.entry("450000.json", List.of("广西壮族自治区", "广西")),
+                Map.entry("460000.json", List.of("海南省", "海南")),
+                Map.entry("500000.json", List.of("重庆市", "重庆")),
+                Map.entry("510000.json", List.of("四川省", "四川")),
+                Map.entry("520000.json", List.of("贵州省", "贵州")),
+                Map.entry("530000.json", List.of("云南省", "云南")),
+                Map.entry("540000.json", List.of("西藏自治区", "西藏")),
+                Map.entry("610000.json", List.of("陕西省", "陕西")),
+                Map.entry("620000.json", List.of("甘肃省", "甘肃")),
+                Map.entry("630000.json", List.of("青海省", "青海")),
+                Map.entry("640000.json", List.of("宁夏回族自治区", "宁夏")),
+                Map.entry("650000.json", List.of("新疆维吾尔自治区", "新疆")),
+                Map.entry("710000.json", List.of("台湾省", "台湾")),
+                Map.entry("810000.json", List.of("香港特别行政区", "香港")),
+                Map.entry("820000.json", List.of("澳门特别行政区", "澳门"))
+        );
+
+        String sampleGeoJson = """
+                {
+                  "type": "FeatureCollection",
+                  "features": [
+                    {
+                      "type": "Feature",
+                      "properties": { "name": "测试区", "adcode": "999999" },
+                      "geometry": {
+                        "type": "Polygon",
+                        "coordinates": [[[100.0, 20.0], [115.0, 20.0], [115.0, 35.0], [100.0, 35.0], [100.0, 20.0]]]
+                      }
+                    }
+                  ]
+                }
+                """;
+        for (String fileName : regionAliases.keySet()) {
+            Files.writeString(geoDir.resolve(fileName), sampleGeoJson, StandardCharsets.UTF_8);
+        }
+
+        ScreenServerRenderExportService service = new ScreenServerRenderExportService(geoDir, geoDir);
+        JsonNode fallbackSpec = objectMapper.readTree("""
+                {"name":"地图验证","width":800,"height":480,"components":[
+                  {"id":"m1","type":"map-chart","name":"区域地图","x":40,"y":96,"width":520,"height":320,
+                   "config":{"mapScope":"未知区域","regions":[{"name":"测试区","value":88}]}}
+                ]}
+                """);
+        BufferedImage fallbackImg = ImageIO.read(new ByteArrayInputStream(service.renderPng(fallbackSpec, false, "", 1.0d, null)));
+        int[] fallbackPixels = fallbackImg.getRGB(60, 140, 460, 240, null, 0, 460);
+
+        for (Map.Entry<String, List<String>> entry : regionAliases.entrySet()) {
+            for (String alias : entry.getValue()) {
+                JsonNode spec = objectMapper.readTree("""
+                        {"name":"地图验证","width":800,"height":480,"components":[
+                          {"id":"m1","type":"map-chart","name":"区域地图","x":40,"y":96,"width":520,"height":320,
+                           "config":{"mapScope":"%s","regions":[{"name":"测试区","value":88}]}}
+                        ]}
+                        """.formatted(alias));
+                BufferedImage rendered = ImageIO.read(new ByteArrayInputStream(service.renderPng(spec, false, "", 1.0d, null)));
+                int[] mapPixels = rendered.getRGB(60, 140, 460, 240, null, 0, 460);
+                assertThat(Arrays.equals(mapPixels, fallbackPixels))
+                        .as("mapScope '%s' (%s) should render GeoJSON polygon rather than fallback summary", alias, entry.getKey())
+                        .isFalse();
+            }
+        }
+    }
+
+    @Test
+    void renderPng_fetchesAllowlistedImagesAndBackgroundOverInternalHttpAndBlocksSsrf(@TempDir Path emptyImagesDir) throws Exception {
+        byte[] bgOrangePng = solidColorPng(64, 64, new Color(234, 88, 12));
+        byte[] cardEmeraldPng = solidColorPng(32, 32, new Color(16, 185, 129));
+        byte[] posterPurplePng = solidColorPng(32, 32, new Color(139, 92, 246));
+
+        AtomicInteger redirectTargetHits = new AtomicInteger();
+        AtomicInteger totalHttpHits = new AtomicInteger();
+        HttpServer server = HttpServer.create(new InetSocketAddress("127.0.0.1", 0), 0);
+        try {
+            server.createContext("/api/infra/screen-images/", exchange -> {
+                totalHttpHits.incrementAndGet();
+                String path = exchange.getRequestURI().getPath();
+                byte[] body = null;
+                if (path.endsWith("/bg-orange.png")) {
+                    body = bgOrangePng;
+                } else if (path.endsWith("/card-emerald.png")) {
+                    body = cardEmeraldPng;
+                } else if (path.endsWith("/poster-purple.png")) {
+                    body = posterPurplePng;
+                } else if (path.endsWith("/redir.png")) {
+                    exchange.getResponseHeaders().set("Location", "/redirect-target.png");
+                    exchange.sendResponseHeaders(302, -1);
+                    exchange.close();
+                    return;
+                }
+                if (body == null) {
+                    exchange.sendResponseHeaders(404, -1);
+                    exchange.close();
+                    return;
+                }
+                exchange.getResponseHeaders().set("Content-Type", "image/png");
+                exchange.sendResponseHeaders(200, body.length);
+                try (OutputStream os = exchange.getResponseBody()) {
+                    os.write(body);
+                }
+            });
+            server.createContext("/redirect-target.png", exchange -> {
+                redirectTargetHits.incrementAndGet();
+                exchange.sendResponseHeaders(200, cardEmeraldPng.length);
+                try (OutputStream os = exchange.getResponseBody()) {
+                    os.write(cardEmeraldPng);
+                }
+            });
+            server.start();
+
+            String baseUrl = "http://127.0.0.1:" + server.getAddress().getPort();
+            ScreenServerRenderExportService service = new ScreenServerRenderExportService(emptyImagesDir, null, baseUrl);
+
+            JsonNode spec = objectMapper.readTree("""
+                    {
+                      "name": "内网回源与背景图测试",
+                      "width": 900,
+                      "height": 540,
+                      "backgroundColor": "#0d1b2a",
+                      "backgroundImage": "/api/infra/screen-images/bg-orange.png",
+                      "components": [
+                        {
+                          "id": "img1",
+                          "type": "image",
+                          "name": "远程白名单图",
+                          "x": 40,
+                          "y": 110,
+                          "width": 200,
+                          "height": 160,
+                          "config": { "src": "/infra/screen-images/card-emerald.png", "fit": "fill" }
+                        },
+                        {
+                          "id": "vid1",
+                          "type": "video",
+                          "name": "远程封面",
+                          "x": 280,
+                          "y": 110,
+                          "width": 220,
+                          "height": 160,
+                          "config": { "poster": "screen-images/poster-purple.png" }
+                        }
+                      ]
+                    }
+                    """);
+            BufferedImage rendered = ImageIO.read(new ByteArrayInputStream(service.renderPng(spec, false, "", 1.0d, null)));
+
+            // Canvas background outside header/components should show orange backgroundImage
+            Color bgSample = new Color(rendered.getRGB(820, 450), true);
+            assertThat(bgSample.getRed()).isGreaterThan(200);
+            assertThat(bgSample.getGreen()).isBetween(60, 120);
+
+            // Image component should draw emerald image fetched over internal HTTP
+            Color cardSample = new Color(rendered.getRGB(140, 190), true);
+            assertThat(cardSample.getGreen()).isGreaterThan(150);
+            assertThat(cardSample.getBlue()).isBetween(90, 160);
+
+            // Video component should draw purple poster fetched over internal HTTP (away from center play badge and title bar)
+            Color posterSample = new Color(rendered.getRGB(315, 165), true);
+            assertThat(posterSample.getBlue()).isGreaterThan(200);
+            assertThat(posterSample.getRed()).isBetween(100, 175);
+
+            int hitsBeforeSsrf = totalHttpHits.get();
+            JsonNode ssrfSpec = objectMapper.readTree("""
+                    {
+                      "name": "SSRF拦截测试",
+                      "width": 800,
+                      "height": 450,
+                      "components": [
+                        {"id":"s1","type":"image","x":20,"y":96,"width":120,"height":100,"config":{"src":"/api/infra/screen-images/../../../etc/passwd.png"}},
+                        {"id":"s2","type":"image","x":150,"y":96,"width":120,"height":100,"config":{"src":"http://169.254.169.254/latest/meta-data/a.png"}},
+                        {"id":"s3","type":"image","x":280,"y":96,"width":120,"height":100,"config":{"src":"/api/infra/screen-images/sub/a.png"}},
+                        {"id":"s4","type":"image","x":410,"y":96,"width":120,"height":100,"config":{"src":"/api/infra/screen-images/a.png%2e%2e"}},
+                        {"id":"s5","type":"image","x":540,"y":96,"width":120,"height":100,"config":{"src":"/api/infra/screen-images/a.png?token=1"}},
+                        {"id":"s6","type":"image","x":20,"y":210,"width":120,"height":100,"config":{"src":"/api/infra/screen-images/a.png#frag"}},
+                        {"id":"s7","type":"image","x":150,"y":210,"width":120,"height":100,"config":{"src":"/api/infra/screen-images/a.png;jsessionid=1"}},
+                        {"id":"s8","type":"image","x":280,"y":210,"width":120,"height":100,"config":{"src":"/api/infra/screen-images/vector.svg"}}
+                      ]
+                    }
+                    """);
+            byte[] ssrfPng = service.renderPng(ssrfSpec, false, "", 1.0d, null);
+            assertThat(ssrfPng).isNotEmpty();
+            // None of the invalid/SSRF paths should even trigger an HTTP request
+            assertThat(totalHttpHits.get()).isEqualTo(hitsBeforeSsrf);
+
+            // 302 redirect must NOT be followed
+            JsonNode redirectSpec = objectMapper.readTree("""
+                    {
+                      "name": "Redirect拦截",
+                      "width": 640,
+                      "height": 360,
+                      "components": [
+                        {"id":"r1","type":"image","x":40,"y":100,"width":160,"height":120,"config":{"src":"/api/infra/screen-images/redir.png"}}
+                      ]
+                    }
+                    """);
+            byte[] redirPng = service.renderPng(redirectSpec, false, "", 1.0d, null);
+            assertThat(redirPng).isNotEmpty();
+            assertThat(redirectTargetHits.get()).isZero();
+        } finally {
+            server.stop(0);
+        }
     }
 
     private void assertDifferentPixels(BufferedImage first, BufferedImage second, int x, int y, int width, int height) {

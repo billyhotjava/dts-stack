@@ -1,5 +1,6 @@
 import type { ComponentConfigSchema, ConfigField, ConfigGroup } from '../types';
 import { STANDARD_GROUPS } from '../types';
+import { PROVINCE_PRESETS } from '../../renderers/shared/geoJsonCache';
 import { ECHARTS_COMMON_FIELDS, AXIS_CHART_FIELDS } from './common';
 
 // ---------------------------------------------------------------------------
@@ -138,6 +139,10 @@ const mapChartSchema: ComponentConfigSchema = {
         { key: 'mapScope', label: '地图范围', type: 'select', group: 'chart', options: [
             { label: '中国', value: 'china' },
             { label: '世界', value: 'world' },
+            ...PROVINCE_PRESETS.map((preset) => ({
+                label: preset.name,
+                value: preset.code,
+            })),
         ], defaultValue: 'china' },
         { key: 'mapMode', label: '地图样式', type: 'select', group: 'chart', options: [
             { label: '区域填充', value: 'region' },

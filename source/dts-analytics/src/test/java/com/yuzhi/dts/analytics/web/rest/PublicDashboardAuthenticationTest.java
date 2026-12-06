@@ -80,7 +80,8 @@ class PublicDashboardAuthenticationTest {
     @ValueSource(ints = {0, 1, 2})
     void authenticatedInsufficientClearanceIsStillForbidden(int endpoint) {
         when(sessions.resolveUser(request)).thenReturn(Optional.of(new AnalyticsUser()));
-        request.addHeader("X-DTS-Classification", "PUBLIC");
+        request.removeHeader("X-DTS-Personnel-Level");
+        request.addHeader("X-DTS-Personnel-Level", "PUBLIC");
         assertThat(call(endpoint).getStatusCode().value()).isEqualTo(403);
         verifyNoInteractions(dashboards, dashcards);
     }

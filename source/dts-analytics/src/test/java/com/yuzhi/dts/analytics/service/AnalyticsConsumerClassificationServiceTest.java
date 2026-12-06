@@ -13,6 +13,8 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.analytics.domain.AnalyticsCard;
 import com.yuzhi.dts.analytics.domain.AnalyticsDatabase;
+import com.yuzhi.dts.analytics.domain.AnalyticsExploreSession;
+import com.yuzhi.dts.analytics.domain.AnalyticsReportRun;
 import com.yuzhi.dts.analytics.domain.AnalyticsScreen;
 import com.yuzhi.dts.analytics.domain.AnalyticsScreenVersion;
 import com.yuzhi.dts.analytics.domain.AnalyticsSemanticModel;
@@ -20,6 +22,7 @@ import com.yuzhi.dts.analytics.domain.AnalyticsTable;
 import com.yuzhi.dts.analytics.repository.AnalyticsCardRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsDashboardCardRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsDatabaseRepository;
+import com.yuzhi.dts.analytics.repository.AnalyticsExploreSessionRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsMetricRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsScreenRepository;
 import com.yuzhi.dts.analytics.repository.AnalyticsSemanticModelRepository;
@@ -453,6 +456,195 @@ class AnalyticsConsumerClassificationServiceTest {
         assertThatThrownBy(() -> service.sealCardExport(7L, "file:7", "GENERAL"))
             .isInstanceOf(AnalyticsConsumerClassificationService.PersonnelClassificationDeniedException.class);
         verify(client, never()).sealExport(any(), any(), any());
+    }
+
+    @Test
+    void sealScreenExport_enforcesPersonnelClearanceAndSeals() {
+        AnalyticsScreen screen = databaseScreen(19L);
+        when(screenRepository.findById(19L)).thenReturn(Optional.of(screen));
+        when(client.requireCurrent("SCREEN", "screen:19"))
+            .thenReturn(new AnalyticsClassificationClient.ClassificationResult(
+                "SCREEN", "screen:19", "SECRET", "snap-19", 1L, List.of(), null, List.of()));
+        when(client.sealExport(eq("file:screen:19"), any(), eq("dts-analytics:screen-export:19")))
+            .thenReturn(new AnalyticsClassificationClient.ExportSeal("snap-19", "file:screen:19", "SECRET", 1L));
+
+        assertThatThrownBy(() -> service.sealScreenExport(19L, "file:screen:19", "INTERNAL"))
+            .isInstanceOf(AnalyticsConsumerClassificationService.PersonnelClassificationDeniedException.class);
+        verify(client, never()).sealExport(eq("file:screen:19"), any(), any());
+
+        AnalyticsClassificationClient.ExportSeal seal =
+            service.sealScreenExport(19L, "file:screen:19", "SECRET");
+        assertThat(seal.effectiveLevel()).isEqualTo("SECRET");
+    }
+
+    @Test
+    void sealReportRunExport_supportsSessionRunsWithClearanceAndSeal() {
+        AnalyticsExploreSessionRepository sessionRepo = Mockito.mock(AnalyticsExploreSessionRepository.class);
+        service.setExploreSessionRepository(sessionRepo);
+
+        AnalyticsExploreSession session = new AnalyticsExploreSession();
+        session.setTitle("产线分析");
+        session.setStepsJson("[{\"title\":\"步骤1\"}]");
+        when(sessionRepo.findById(55L)).thenReturn(Optional.of(session));
+        when(client.derive("REPORT", "report-session:55", "INTERNAL", List.of(), "dts-analytics:report-session:55"))
+            .thenReturn(new AnalyticsClassificationClient.ClassificationResult(
+                "REPORT", "report-session:55", "INTERNAL", "snap-s55", 1L, List.of(), "INTERNAL", List.of()));
+        when(client.sealExport(eq("file:run:55"), any(), eq("dts-analytics:report-run:500")))
+            .thenReturn(new AnalyticsClassificationClient.ExportSeal("snap-s55", "file:run:55", "INTERNAL", 1L));
+
+        AnalyticsReportRun run = new AnalyticsReportRun();
+        org.springframework.test.util.ReflectionTestUtils.setField(run, "id", 500L);
+        run.setSourceType("session");
+        run.setSourceId(55L);
+
+        assertThatThrownBy(() -> service.sealReportRunExport(run, "file:run:55", "PUBLIC"))
+            .isInstanceOf(AnalyticsConsumerClassificationService.PersonnelClassificationDeniedException.class);
+
+        AnalyticsClassificationClient.ExportSeal seal =
+            service.sealReportRunExport(run, "file:run:55", "INTERNAL");
+        assertThat(seal.snapshotId()).isEqualTo("snap-s55");
+    }
+
+    @Test
+    void sealReportRunExport_failsClosedWhenSessionRepositoryIsNull() {
+        AnalyticsReportRun run = new AnalyticsReportRun();
+        org.springframework.test.util.ReflectionTestUtils.setField(run, "id", 501L);
+        run.setSourceType("session");
+        run.setSourceId(55L);
+
+        assertThatThrownBy(() -> service.sealReportRunExport(run, "file:run:55", "CONFIDENTIAL"))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining("Explore session repository is required");
+        Mockito.verifyNoInteractions(client);
+    }
+
+    @Test
+    void sealReportRunExport_resolvesMixedPublicTableAndInlineSqlSources() {
+        AnalyticsExploreSessionRepository sessionRepo = Mockito.mock(AnalyticsExploreSessionRepository.class);
+        service.setExploreSessionRepository(sessionRepo);
+
+        AnalyticsDatabase db = new AnalyticsDatabase();
+        db.setId(1L);
+        db.setDetailsJson("{\"platformDataSourceId\":\"a0000000-0000-0000-0000-000000000001\"}");
+        when(databaseRepository.findById(1L)).thenReturn(Optional.of(db));
+
+        AnalyticsTable table = new AnalyticsTable();
+        table.setId(10L);
+        table.setDatabaseId(1L);
+        table.setSchemaName("public");
+        table.setName("pub_kpi");
+        when(tableRepository.findById(10L)).thenReturn(Optional.of(table));
+
+        AnalyticsExploreSession session = new AnalyticsExploreSession();
+        session.setStepsJson("""
+            [
+              {"title":"公开表","tableId":10},
+              {"title":"涉密SQL","params":{"databaseId":1,"query":"SELECT * FROM secret.fin_salary"}}
+            ]
+            """);
+        when(sessionRepo.findById(66L)).thenReturn(Optional.of(session));
+
+        var pubRef = new AnalyticsClassificationClient.SubjectRef(
+            "ASSET", "source:a0000000-0000-0000-0000-000000000001/schema:public/table:pub_kpi");
+        var sqlRef = new AnalyticsClassificationClient.SubjectRef(
+            "ASSET", "source:a0000000-0000-0000-0000-000000000001/schema:secret/table:fin_salary");
+        when(client.resolveSqlSources(List.of(new AnalyticsClassificationClient.SqlSource(
+            UUID.fromString("a0000000-0000-0000-0000-000000000001"), "SELECT * FROM secret.fin_salary"))))
+            .thenReturn(List.of(sqlRef));
+        when(client.derive(
+            eq("REPORT"),
+            eq("report-session:66"),
+            isNull(),
+            eq(List.of(pubRef, sqlRef)),
+            eq("dts-analytics:report-session:66")))
+            .thenReturn(new AnalyticsClassificationClient.ClassificationResult(
+                "REPORT", "report-session:66", "CONFIDENTIAL", "snap-s66", 1L, List.of(), null, List.of()));
+
+        AnalyticsReportRun run = new AnalyticsReportRun();
+        org.springframework.test.util.ReflectionTestUtils.setField(run, "id", 502L);
+        run.setSourceType("session");
+        run.setSourceId(66L);
+
+        assertThatThrownBy(() -> service.sealReportRunExport(run, "file:run:66", "SECRET"))
+            .isInstanceOf(AnalyticsConsumerClassificationService.PersonnelClassificationDeniedException.class);
+        verify(client).resolveSqlSources(any());
+        verify(client).derive(eq("REPORT"), eq("report-session:66"), isNull(), eq(List.of(pubRef, sqlRef)), any());
+        verify(client, never()).sealExport(any(), any(), any());
+    }
+
+    @Test
+    void sealReportRunExport_includesStandaloneDatabaseIdAlongsideTable() {
+        AnalyticsExploreSessionRepository sessionRepo = Mockito.mock(AnalyticsExploreSessionRepository.class);
+        service.setExploreSessionRepository(sessionRepo);
+
+        AnalyticsDatabase db1 = new AnalyticsDatabase();
+        db1.setId(1L);
+        db1.setDetailsJson("{\"platformDataSourceId\":\"a0000000-0000-0000-0000-000000000001\"}");
+        when(databaseRepository.findById(1L)).thenReturn(Optional.of(db1));
+
+        AnalyticsDatabase db2 = new AnalyticsDatabase();
+        db2.setId(2L);
+        db2.setDetailsJson("{\"platformDataSourceId\":\"b0000000-0000-0000-0000-000000000002\"}");
+        when(databaseRepository.findById(2L)).thenReturn(Optional.of(db2));
+
+        AnalyticsTable table = new AnalyticsTable();
+        table.setId(10L);
+        table.setDatabaseId(1L);
+        table.setSchemaName("public");
+        table.setName("pub_kpi");
+        when(tableRepository.findById(10L)).thenReturn(Optional.of(table));
+
+        AnalyticsExploreSession session = new AnalyticsExploreSession();
+        session.setStepsJson("""
+            [
+              {"title":"公开表","tableId":10},
+              {"title":"独立数据源","databaseId":2}
+            ]
+            """);
+        when(sessionRepo.findById(67L)).thenReturn(Optional.of(session));
+
+        var pubRef = new AnalyticsClassificationClient.SubjectRef(
+            "ASSET", "source:a0000000-0000-0000-0000-000000000001/schema:public/table:pub_kpi");
+        var dbRef = new AnalyticsClassificationClient.SubjectRef(
+            "ASSET", "data-source:b0000000-0000-0000-0000-000000000002");
+        when(client.derive(
+            eq("REPORT"),
+            eq("report-session:67"),
+            isNull(),
+            eq(List.of(pubRef, dbRef)),
+            eq("dts-analytics:report-session:67")))
+            .thenReturn(new AnalyticsClassificationClient.ClassificationResult(
+                "REPORT", "report-session:67", "SECRET", "snap-s67", 1L, List.of(), null, List.of()));
+        when(client.sealExport(eq("file:run:67"), any(), eq("dts-analytics:report-run:503")))
+            .thenReturn(new AnalyticsClassificationClient.ExportSeal("snap-s67", "file:run:67", "SECRET", 1L));
+
+        AnalyticsReportRun run = new AnalyticsReportRun();
+        org.springframework.test.util.ReflectionTestUtils.setField(run, "id", 503L);
+        run.setSourceType("session");
+        run.setSourceId(67L);
+
+        AnalyticsClassificationClient.ExportSeal seal = service.sealReportRunExport(run, "file:run:67", "SECRET");
+        assertThat(seal.effectiveLevel()).isEqualTo("SECRET");
+        verify(client).derive(eq("REPORT"), eq("report-session:67"), isNull(), eq(List.of(pubRef, dbRef)), any());
+    }
+
+    @Test
+    void sealReportRunExport_rejectsUnresolvedPlaceholderSql() {
+        AnalyticsExploreSessionRepository sessionRepo = Mockito.mock(AnalyticsExploreSessionRepository.class);
+        service.setExploreSessionRepository(sessionRepo);
+
+        AnalyticsExploreSession session = new AnalyticsExploreSession();
+        session.setStepsJson("[{\"title\":\"未绑定SQL\",\"params\":{\"databaseId\":\"{{DATABASE_ID}}\",\"query\":\"SELECT * FROM secret.fin_salary\"}}]");
+        when(sessionRepo.findById(68L)).thenReturn(Optional.of(session));
+
+        AnalyticsReportRun run = new AnalyticsReportRun();
+        org.springframework.test.util.ReflectionTestUtils.setField(run, "id", 504L);
+        run.setSourceType("session");
+        run.setSourceId(68L);
+
+        assertThatThrownBy(() -> service.sealReportRunExport(run, "file:run:68", "CONFIDENTIAL"))
+            .isInstanceOf(AnalyticsConsumerClassificationService.ScreenSourcesUnresolvedException.class);
+        Mockito.verifyNoInteractions(client);
     }
 
     @Test

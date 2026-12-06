@@ -3,7 +3,9 @@ package com.yuzhi.dts.analytics.web.rest;
 import com.yuzhi.dts.analytics.service.AnalyticsSessionService;
 import com.yuzhi.dts.analytics.service.PlatformInfraClient;
 import com.yuzhi.dts.analytics.web.support.MetabaseAuth;
+import com.yuzhi.dts.analytics.web.support.PlatformContext;
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -63,12 +65,11 @@ public class PlatformIntegrationResource {
         if (auth.isPresent()) {
             return auth.get();
         }
-        String dept = request.getHeader("X-DTS-Dept");
-        String level = request.getHeader("X-DTS-Classification");
-        String roles = request.getHeader("X-DTS-Roles");
-        return ResponseEntity.ok(Map.of(
-                "dept", dept,
-                "classification", level,
-                "roles", roles));
+        PlatformContext context = PlatformContext.from(request);
+        Map<String, Object> body = new LinkedHashMap<>();
+        body.put("dept", context.dept());
+        body.put("classification", context.classification());
+        body.put("roles", context.roles());
+        return ResponseEntity.ok(body);
     }
 }

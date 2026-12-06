@@ -259,13 +259,28 @@ public class ReportFactoryService {
         return toRunResponse(run);
     }
 
-    public byte[] exportRun(long runId, String format, Long actorUserId, boolean superuser) {
+    @Transactional(readOnly = true)
+    public AnalyticsReportRun getAuthorizedRun(long runId, Long actorUserId, boolean superuser) {
         AnalyticsReportRun run = reportRunRepository
                 .findById(runId)
                 .orElseThrow(() -> new IllegalArgumentException("report run not found"));
         if (!superuser && (run.getCreatorId() == null || !run.getCreatorId().equals(actorUserId))) {
             throw new IllegalArgumentException("forbidden");
         }
+        return run;
+    }
+
+    public byte[] exportRun(long runId, String format, Long actorUserId, boolean superuser) {
+        return exportRun(runId, format, actorUserId, superuser, ReportPdfRenderer.ExportMetadata.empty());
+    }
+
+    public byte[] exportRun(
+            long runId,
+            String format,
+            Long actorUserId,
+            boolean superuser,
+            ReportPdfRenderer.ExportMetadata exportMetadata) {
+        AnalyticsReportRun run = getAuthorizedRun(runId, actorUserId, superuser);
         String safeFormat = trimToNull(format);
         if (safeFormat == null) {
             safeFormat = "html";
@@ -287,7 +302,9 @@ public class ReportFactoryService {
             }
             String markdown = trimToNull(run.getContentMarkdown());
             String content = markdown != null ? markdown : stripHtml(run.getContentHtml());
-            return reportPdfRenderer.renderMarkdown(title, content);
+            ReportPdfRenderer.ExportMetadata safeMetadata =
+                    exportMetadata == null ? ReportPdfRenderer.ExportMetadata.empty() : exportMetadata;
+            return reportPdfRenderer.renderMarkdown(title, content, safeMetadata);
         }
         if ("xlsx".equals(safeFormat) || "excel".equals(safeFormat)) {
             JsonNode summary = parseJson(run.getSummaryJson());

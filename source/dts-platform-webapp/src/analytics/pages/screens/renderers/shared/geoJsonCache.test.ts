@@ -192,6 +192,7 @@ describe('geoJsonCache offline presets', () => {
         expect(resolvePresetMapUrl('100000')).toBe('/assets/geojson/china.json');
         expect(resolvePresetMapUrl('中国')).toBe('/assets/geojson/china.json');
         expect(resolvePresetMapUrl('world')).toBe('/assets/geojson/world.json');
+        expect(resolvePresetMapUrl('世界')).toBe('/assets/geojson/world.json');
         expect(resolvePresetMapUrl('110000')).toBe('/assets/geojson/110000.json');
         expect(resolvePresetMapUrl('北京市')).toBe('/assets/geojson/110000.json');
         expect(resolvePresetMapUrl('广东')).toBe('/assets/geojson/440000.json');

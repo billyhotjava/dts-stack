@@ -22,6 +22,10 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.net.URI;
+import java.net.http.HttpClient;
+import java.net.http.HttpRequest;
+import java.net.http.HttpResponse;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.text.AttributedString;
@@ -72,6 +76,81 @@ public class ScreenServerRenderExportService {
             Path.of("public/assets/geojson"),
             Path.of("source/dts-platform-webapp/public/assets/geojson")
     );
+    private static final Map<String, String> CHINESE_REGION_TO_FILENAME = Map.ofEntries(
+            Map.entry("中国", "china.json"),
+            Map.entry("全国", "china.json"),
+            Map.entry("中华人民共和国", "china.json"),
+            Map.entry("世界", "world.json"),
+            Map.entry("全球", "world.json"),
+            Map.entry("北京", "110000.json"),
+            Map.entry("北京市", "110000.json"),
+            Map.entry("天津", "120000.json"),
+            Map.entry("天津市", "120000.json"),
+            Map.entry("河北", "130000.json"),
+            Map.entry("河北省", "130000.json"),
+            Map.entry("山西", "140000.json"),
+            Map.entry("山西省", "140000.json"),
+            Map.entry("内蒙古", "150000.json"),
+            Map.entry("内蒙古自治区", "150000.json"),
+            Map.entry("辽宁", "210000.json"),
+            Map.entry("辽宁省", "210000.json"),
+            Map.entry("吉林", "220000.json"),
+            Map.entry("吉林省", "220000.json"),
+            Map.entry("黑龙江", "230000.json"),
+            Map.entry("黑龙江省", "230000.json"),
+            Map.entry("上海", "310000.json"),
+            Map.entry("上海市", "310000.json"),
+            Map.entry("江苏", "320000.json"),
+            Map.entry("江苏省", "320000.json"),
+            Map.entry("浙江", "330000.json"),
+            Map.entry("浙江省", "330000.json"),
+            Map.entry("安徽", "340000.json"),
+            Map.entry("安徽省", "340000.json"),
+            Map.entry("福建", "350000.json"),
+            Map.entry("福建省", "350000.json"),
+            Map.entry("江西", "360000.json"),
+            Map.entry("江西省", "360000.json"),
+            Map.entry("山东", "370000.json"),
+            Map.entry("山东省", "370000.json"),
+            Map.entry("河南", "410000.json"),
+            Map.entry("河南省", "410000.json"),
+            Map.entry("湖北", "420000.json"),
+            Map.entry("湖北省", "420000.json"),
+            Map.entry("湖南", "430000.json"),
+            Map.entry("湖南省", "430000.json"),
+            Map.entry("广东", "440000.json"),
+            Map.entry("广东省", "440000.json"),
+            Map.entry("广西", "450000.json"),
+            Map.entry("广西壮族自治区", "450000.json"),
+            Map.entry("海南", "460000.json"),
+            Map.entry("海南省", "460000.json"),
+            Map.entry("重庆", "500000.json"),
+            Map.entry("重庆市", "500000.json"),
+            Map.entry("四川", "510000.json"),
+            Map.entry("四川省", "510000.json"),
+            Map.entry("贵州", "520000.json"),
+            Map.entry("贵州省", "520000.json"),
+            Map.entry("云南", "530000.json"),
+            Map.entry("云南省", "530000.json"),
+            Map.entry("西藏", "540000.json"),
+            Map.entry("西藏自治区", "540000.json"),
+            Map.entry("陕西", "610000.json"),
+            Map.entry("陕西省", "610000.json"),
+            Map.entry("甘肃", "620000.json"),
+            Map.entry("甘肃省", "620000.json"),
+            Map.entry("青海", "630000.json"),
+            Map.entry("青海省", "630000.json"),
+            Map.entry("宁夏", "640000.json"),
+            Map.entry("宁夏回族自治区", "640000.json"),
+            Map.entry("新疆", "650000.json"),
+            Map.entry("新疆维吾尔自治区", "650000.json"),
+            Map.entry("台湾", "710000.json"),
+            Map.entry("台湾省", "710000.json"),
+            Map.entry("香港", "810000.json"),
+            Map.entry("香港特别行政区", "810000.json"),
+            Map.entry("澳门", "820000.json"),
+            Map.entry("澳门特别行政区", "820000.json")
+    );
 
     static {
         System.setProperty("java.awt.headless", "true");
@@ -82,28 +161,41 @@ public class ScreenServerRenderExportService {
     private final ObjectMapper objectMapper;
     private final Path screenImagesDir;
     private final Path configuredGeoJsonDir;
+    private final String platformBaseUrl;
+    private final HttpClient httpClient;
 
     public ScreenServerRenderExportService() {
-        this(Path.of("/opt/dts/upload/screen-images"), null);
+        this(Path.of("/opt/dts/upload/screen-images"), null, null);
     }
 
     public ScreenServerRenderExportService(Path screenImagesDir, Path configuredGeoJsonDir) {
+        this(screenImagesDir, configuredGeoJsonDir, null);
+    }
+
+    public ScreenServerRenderExportService(Path screenImagesDir, Path configuredGeoJsonDir, String platformBaseUrl) {
         this.objectMapper = new ObjectMapper();
         this.screenImagesDir = screenImagesDir == null ? Path.of("/opt/dts/upload/screen-images") : screenImagesDir;
         this.configuredGeoJsonDir = configuredGeoJsonDir;
+        this.platformBaseUrl = normalizePlatformBaseUrl(platformBaseUrl);
+        this.httpClient = HttpClient.newBuilder()
+                .followRedirects(HttpClient.Redirect.NEVER)
+                .connectTimeout(Duration.ofSeconds(2))
+                .build();
     }
 
     @Autowired
     public ScreenServerRenderExportService(
             @Value("${dts.screen-images.storage-dir:/opt/dts/upload/screen-images}") String screenImagesDir,
-            @Value("${dts.analytics.screen-export.geojson-dir:}") String configuredGeoJsonDir) {
+            @Value("${dts.analytics.screen-export.geojson-dir:}") String configuredGeoJsonDir,
+            @Value("${dts.analytics.outbound.platform.base-url:${dts.analytics.platform.base-url:${DTS_PLATFORM_BASE_URL:http://dts-platform:8081}}}") String platformBaseUrl) {
         this(
                 screenImagesDir == null || screenImagesDir.isBlank()
                         ? Path.of("/opt/dts/upload/screen-images")
                         : Path.of(screenImagesDir.trim()),
                 configuredGeoJsonDir == null || configuredGeoJsonDir.isBlank()
                         ? null
-                        : Path.of(configuredGeoJsonDir.trim()));
+                        : Path.of(configuredGeoJsonDir.trim()),
+                platformBaseUrl);
     }
 
     public byte[] renderPng(
@@ -212,6 +304,7 @@ public class ScreenServerRenderExportService {
                     height,
                     "",
                     darkCanvas ? new Color(13, 27, 42) : Color.WHITE,
+                    null,
                     darkCanvas,
                     null);
             if (watermarkEnabled && watermarkText != null && !watermarkText.isBlank()) {
@@ -319,6 +412,9 @@ public class ScreenServerRenderExportService {
             graphics.scale(pixelRatio, pixelRatio);
             graphics.setColor(context.backgroundColor);
             graphics.fillRect(0, 0, context.width, context.height);
+            if (context.backgroundImage != null) {
+                drawFittedImage(graphics, context.backgroundImage, 0, 0, context.width, context.height, "cover", false);
+            }
 
             paintHeader(context, graphics);
             paintComponents(context, graphics);
@@ -932,18 +1028,35 @@ public class ScreenServerRenderExportService {
     }
 
     private String resolveSafeGeoJsonFileName(String scope) {
-        String normalized = scope.trim().toLowerCase(Locale.ROOT);
-        String fileName;
-        if ("china".equals(normalized) || "100000".equals(normalized) || "中国".equals(normalized)) {
-            fileName = "china.json";
-        } else if ("world".equals(normalized) || "世界".equals(normalized)) {
-            fileName = "world.json";
-        } else if (normalized.matches("^[0-9]{6}$")) {
-            fileName = normalized + ".json";
-        } else if (SAFE_GEOJSON_FILENAME_PATTERN.matcher(normalized).matches()) {
-            fileName = normalized;
-        } else {
+        if (scope == null || scope.isBlank()) {
             return null;
+        }
+        String rawTrimmed = scope.trim();
+        String normalized = rawTrimmed.toLowerCase(Locale.ROOT);
+        String withoutJson = normalized.endsWith(".json")
+                ? rawTrimmed.substring(0, rawTrimmed.length() - 5).trim()
+                : rawTrimmed;
+        String withoutJsonLower = withoutJson.toLowerCase(Locale.ROOT);
+        String fileName;
+        if ("china".equals(withoutJsonLower) || "100000".equals(withoutJsonLower) || "中国".equals(withoutJsonLower)) {
+            fileName = "china.json";
+        } else if ("world".equals(withoutJsonLower) || "世界".equals(withoutJsonLower)) {
+            fileName = "world.json";
+        } else if (withoutJsonLower.matches("^[0-9]{6}$")) {
+            fileName = withoutJsonLower + ".json";
+        } else {
+            String mapped = CHINESE_REGION_TO_FILENAME.get(withoutJsonLower);
+            if (mapped == null) {
+                String stripped = stripChineseRegionSuffix(withoutJson).toLowerCase(Locale.ROOT);
+                mapped = CHINESE_REGION_TO_FILENAME.get(stripped);
+            }
+            if (mapped != null) {
+                fileName = mapped;
+            } else if (SAFE_GEOJSON_FILENAME_PATTERN.matcher(normalized).matches()) {
+                fileName = normalized;
+            } else {
+                return null;
+            }
         }
         return SAFE_GEOJSON_FILENAME_PATTERN.matcher(fileName).matches() ? fileName : null;
     }
@@ -1586,15 +1699,88 @@ public class ScreenServerRenderExportService {
         try {
             Path normalizedRoot = screenImagesDir.toAbsolutePath().normalize();
             Path target = normalizedRoot.resolve(safeFileName).normalize();
-            if (!target.startsWith(normalizedRoot) || !Files.isRegularFile(target)) {
+            if (target.startsWith(normalizedRoot)
+                    && Files.isRegularFile(target)
+                    && Files.size(target) <= MAX_DECODED_IMAGE_BYTES) {
+                try (InputStream is = Files.newInputStream(target)) {
+                    BufferedImage localImage = ImageIO.read(is);
+                    if (localImage != null) {
+                        return localImage;
+                    }
+                }
+            }
+        } catch (Exception ignored) {
+            // Fall through to allowlisted internal platform HTTP fetch when configured.
+        }
+        return fetchRemoteAllowlistedImage(safeFileName);
+    }
+
+    private BufferedImage fetchRemoteAllowlistedImage(String safeFileName) {
+        if (platformBaseUrl == null || safeFileName == null || !SAFE_IMAGE_FILENAME_PATTERN.matcher(safeFileName).matches()) {
+            return null;
+        }
+        try {
+            URI targetUri = URI.create(platformBaseUrl + "/api/infra/screen-images/" + safeFileName);
+            HttpRequest request = HttpRequest.newBuilder(targetUri)
+                    .GET()
+                    .timeout(Duration.ofSeconds(5))
+                    .build();
+            HttpResponse<InputStream> response = httpClient.send(request, HttpResponse.BodyHandlers.ofInputStream());
+            if (response.statusCode() != 200) {
+                try (InputStream body = response.body()) {
+                    // Drain/close response stream on non-200 status.
+                }
                 return null;
             }
-            if (Files.size(target) > MAX_DECODED_IMAGE_BYTES) {
+            try (InputStream body = response.body(); ByteArrayOutputStream buffer = new ByteArrayOutputStream()) {
+                byte[] chunk = new byte[8192];
+                int read;
+                long total = 0;
+                while ((read = body.read(chunk)) != -1) {
+                    total += read;
+                    if (total > MAX_DECODED_IMAGE_BYTES) {
+                        return null;
+                    }
+                    buffer.write(chunk, 0, read);
+                }
+                byte[] bytes = buffer.toByteArray();
+                if (bytes.length == 0) {
+                    return null;
+                }
+                return ImageIO.read(new ByteArrayInputStream(bytes));
+            }
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            return null;
+        } catch (Exception ignored) {
+            return null;
+        }
+    }
+
+    private String normalizePlatformBaseUrl(String rawUrl) {
+        String clean = trimToNull(rawUrl);
+        if (clean == null) {
+            return null;
+        }
+        try {
+            URI uri = URI.create(clean);
+            String scheme = uri.getScheme();
+            String host = uri.getHost();
+            if (scheme == null || host == null || host.isBlank()) {
                 return null;
             }
-            try (InputStream is = Files.newInputStream(target)) {
-                return ImageIO.read(is);
+            String lowerScheme = scheme.toLowerCase(Locale.ROOT);
+            if (!"http".equals(lowerScheme) && !"https".equals(lowerScheme)) {
+                return null;
             }
+            if (uri.getUserInfo() != null || uri.getRawQuery() != null || uri.getRawFragment() != null) {
+                return null;
+            }
+            String normalized = uri.toString();
+            while (normalized.endsWith("/")) {
+                normalized = normalized.substring(0, normalized.length() - 1);
+            }
+            return normalized;
         } catch (Exception ignored) {
             return null;
         }
@@ -1625,14 +1811,17 @@ public class ScreenServerRenderExportService {
     }
 
     private String extractAllowlistedLocalImageName(String rawUrl) {
-        int queryIdx = rawUrl.indexOf('?');
-        String withoutQuery = queryIdx >= 0 ? rawUrl.substring(0, queryIdx) : rawUrl;
-        int hashIdx = withoutQuery.indexOf('#');
-        String clean = (hashIdx >= 0 ? withoutQuery.substring(0, hashIdx) : withoutQuery).trim();
+        if (rawUrl == null) {
+            return null;
+        }
+        String clean = rawUrl.trim();
+        if (clean.isEmpty() || clean.contains("?") || clean.contains("#") || clean.contains(";")) {
+            return null;
+        }
         for (String prefix : ALLOWLISTED_IMAGE_PREFIXES) {
             if (clean.regionMatches(true, 0, prefix, 0, prefix.length())) {
                 String remainder = clean.substring(prefix.length());
-                if (remainder.contains("/") || remainder.contains("\\") || remainder.contains("..")) {
+                if (remainder.contains("/") || remainder.contains("\\") || remainder.contains("..") || remainder.contains("%")) {
                     return null;
                 }
                 return SAFE_IMAGE_FILENAME_PATTERN.matcher(remainder).matches() ? remainder : null;
@@ -1649,6 +1838,18 @@ public class ScreenServerRenderExportService {
             int width,
             int height,
             String fit) {
+        drawFittedImage(graphics, source, x, y, width, height, fit, true);
+    }
+
+    private void drawFittedImage(
+            Graphics2D graphics,
+            BufferedImage source,
+            int x,
+            int y,
+            int width,
+            int height,
+            String fit,
+            boolean roundedClip) {
         int imgW = source.getWidth();
         int imgH = source.getHeight();
         if (imgW <= 0 || imgH <= 0 || width <= 0 || height <= 0) {
@@ -1656,7 +1857,9 @@ public class ScreenServerRenderExportService {
         }
         Shape previousClip = graphics.getClip();
         Object previousInterpolation = graphics.getRenderingHint(RenderingHints.KEY_INTERPOLATION);
-        graphics.setClip(new RoundRectangle2D.Double(x, y, width, height, 8, 8));
+        graphics.setClip(roundedClip
+                ? new RoundRectangle2D.Double(x, y, width, height, 8, 8)
+                : new java.awt.Rectangle(x, y, width, height));
         graphics.setRenderingHint(RenderingHints.KEY_INTERPOLATION, RenderingHints.VALUE_INTERPOLATION_BILINEAR);
         try {
             String mode = fit == null ? "contain" : fit.trim().toLowerCase(Locale.ROOT);
@@ -2056,9 +2259,11 @@ public class ScreenServerRenderExportService {
         String theme = source == null ? null : source.path("theme").asText(null);
         String background = source == null ? "#0d1b2a" : source.path("backgroundColor").asText("#0d1b2a");
         Color backgroundColor = parseColor(background, new Color(13, 27, 42));
+        String backgroundImageSource = source == null ? null : trimToNull(source.path("backgroundImage").asText(null));
+        BufferedImage backgroundImage = loadSafeImage(backgroundImageSource);
         boolean darkTheme = isDarkTheme(theme, backgroundColor);
         JsonNode components = source == null ? null : source.path("components");
-        return new RenderContext(width, height, name, backgroundColor, darkTheme, components);
+        return new RenderContext(width, height, name, backgroundColor, backgroundImage, darkTheme, components);
     }
 
     private boolean isDarkTheme(String theme, Color background) {
@@ -2161,6 +2366,7 @@ public class ScreenServerRenderExportService {
             int height,
             String name,
             Color backgroundColor,
+            BufferedImage backgroundImage,
             boolean darkTheme,
             JsonNode components) {
     }

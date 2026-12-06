@@ -88,6 +88,8 @@ RUN set -eux; \
     rm -rf /var/lib/apt/lists/*
 COPY --from=build /workspace/dist/app.jar /app/app.jar
 RUN chmod 0644 /app/app.jar
+COPY source/dts-platform-webapp/public/assets/geojson/ /opt/dts/assets/geojson/
+RUN chmod -R a+rX /opt/dts/assets/geojson
 COPY builds/dts-analytics/docker-entrypoint.sh /docker-entrypoint.sh
 RUN chmod 0755 /docker-entrypoint.sh
 

@@ -44,7 +44,7 @@ class ProjectCockpitSourceAccessTest {
         request = new MockHttpServletRequest();
         request.addHeader("X-DTS-Dept-Code", "INFO");
         request.addHeader("X-DTS-Roles", "ROLE_INST_DATA_OWNER");
-        request.addHeader("X-DTS-Classification", "CONFIDENTIAL");
+        request.addHeader("X-DTS-Personnel-Level", "CONFIDENTIAL");
         RequestContextHolder.setRequestAttributes(new ServletRequestAttributes(request));
         actor = new AnalyticsUser();
         actor.setId(9L);
@@ -104,7 +104,7 @@ class ProjectCockpitSourceAccessTest {
 
     @Test
     void allowsAuthorizedSourceWhenCallerClearanceHeaderIsOptional() {
-        request.removeHeader("X-DTS-Classification");
+        request.removeHeader("X-DTS-Personnel-Level");
         assertThat(access.authorize().allowed()).isTrue();
     }
 
@@ -133,8 +133,8 @@ class ProjectCockpitSourceAccessTest {
     @Test
     void optionalClassificationDoesNotBlockAuthorizedDepartmentOrLeaderReads() {
         classification("CONFIDENTIAL");
-        request.removeHeader("X-DTS-Classification");
-        request.addHeader("X-DTS-Classification", "SECRET");
+        request.removeHeader("X-DTS-Personnel-Level");
+        request.addHeader("X-DTS-Personnel-Level", "SECRET");
         assertThat(access.authorize().allowed()).isTrue();
     }
 

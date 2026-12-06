@@ -40,7 +40,7 @@ class PublicCardAndScreenAuthenticationTest {
         // headers were enough to pass PublicLinkService for these endpoints.
         when(links.findByPublicUuid("card-share")).thenReturn(Optional.of(link(PublicLinkService.MODEL_CARD)));
         when(links.findByPublicUuid("screen-share")).thenReturn(Optional.of(link(PublicLinkService.MODEL_SCREEN)));
-        request.addHeader("X-DTS-Classification", "CONFIDENTIAL");
+        request.addHeader("X-DTS-Personnel-Level", "CONFIDENTIAL");
     }
 
     private static AnalyticsPublicLink link(String model) {

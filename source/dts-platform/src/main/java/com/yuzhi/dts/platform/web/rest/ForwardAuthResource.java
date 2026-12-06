@@ -138,14 +138,18 @@ public class ForwardAuthResource {
             ? currentUserDeptResolver.resolveDeptFromAuthentication(authentication).orElse("")
             : CurrentUserDeptResolver.extractFromAuthentication(authentication).orElse("");
         headers.add("X-DTS-Dept-Code", resolvedDeptCode);
+        headers.add("X-DTS-Dept", "");
 
-        optionalString(claimsMap.get("person_security_level"))
+        String personnelLevel = optionalString(claimsMap.get("person_security_level"))
             .or(() -> optionalString(claimsMap.get("personnel_level")))
             .or(() -> optionalString(claimsMap.get("personnelLevel")))
             .or(() -> principalOpt.flatMap(p -> optionalString(p.getAttribute("person_security_level"))))
             .or(() -> principalOpt.flatMap(p -> optionalString(p.getAttribute("personnel_level"))))
             .or(() -> principalOpt.flatMap(p -> optionalString(p.getAttribute("personnelLevel"))))
-            .ifPresent(v -> headers.add("X-DTS-Personnel-Level", v));
+            .orElse("");
+        headers.add("X-DTS-Personnel-Level", personnelLevel);
+        // Never allow client-supplied X-DTS-Classification to survive forward-auth.
+        headers.add("X-DTS-Classification", "");
 
         return ResponseEntity.noContent().headers(headers).build();
     }

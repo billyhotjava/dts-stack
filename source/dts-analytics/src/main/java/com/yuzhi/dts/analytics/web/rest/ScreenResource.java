@@ -1437,8 +1437,8 @@ public class ScreenResource {
         }
 
         PlatformContext context = PlatformContext.from(request);
-        String dept = trimToNull(request.getHeader("X-DTS-Dept"));
-        String classification = trimToNull(request.getHeader("X-DTS-Classification"));
+        String dept = trimToNull(context.dept());
+        String classification = trimToNull(context.classification());
         if (!screenPermissionService.snapshot(screen, user.orElseThrow(), context).isOwner()) {
             return forbidden();
         }

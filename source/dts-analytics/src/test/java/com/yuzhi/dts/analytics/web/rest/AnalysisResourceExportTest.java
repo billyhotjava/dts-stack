@@ -150,7 +150,7 @@ class AnalysisResourceExportTest {
 
     private MockHttpServletRequest request() {
         MockHttpServletRequest request = new MockHttpServletRequest("POST", "/api/analysis/42/query/csv");
-        request.addHeader("X-DTS-Classification", "DATA_INTERNAL");
+        request.addHeader("X-DTS-Personnel-Level", "DATA_INTERNAL");
         return request;
     }
 

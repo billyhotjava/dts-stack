@@ -86,7 +86,10 @@ class ScreenTemplateResourceIT {
 
         mockMvc.perform(get("/api/screen-templates").cookie(sessionCookie))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$[0].id").value(templateId));
+                .andExpect(jsonPath("$[0].id").value(templateId))
+                .andExpect(jsonPath("$[0].pageCount").value(1))
+                .andExpect(jsonPath("$[0].carouselEnabled").value(false))
+                .andExpect(jsonPath("$[0].canManage").value(true));
     }
 
     private Cookie authenticate() {

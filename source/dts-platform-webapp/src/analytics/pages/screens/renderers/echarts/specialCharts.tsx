@@ -189,8 +189,15 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
 
         case 'map-chart': {
             const title = String(c.title ?? '区域地图');
-            const mapScope = String(c.mapScope ?? 'china');
-            const defaultRegions = mapScope === 'world'
+            const mapScope = String(c.mapScope || 'china').trim();
+            const normalizedScope = mapScope.toLowerCase();
+            const isWorldScope = normalizedScope === 'world' || normalizedScope === '世界';
+            const isChinaScope =
+                !normalizedScope ||
+                normalizedScope === 'china' ||
+                normalizedScope === '100000' ||
+                normalizedScope === '中国';
+            const defaultRegions = isWorldScope
                 ? [
                     { name: 'China', code: 'CN', value: 260 },
                     { name: 'United States of America', code: 'US', value: 180 },
@@ -199,14 +206,16 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
                     { name: 'Brazil', code: 'BR', value: 110 },
                     { name: 'Australia', code: 'AU', value: 90 },
                 ]
-                : [
-                    { name: '北京市', code: '110000', value: 120 },
-                    { name: '上海市', code: '310000', value: 180 },
-                    { name: '广东省', code: '440000', value: 140 },
-                    { name: '浙江省', code: '330000', value: 95 },
-                    { name: '四川省', code: '510000', value: 72 },
-                    { name: '湖北省', code: '420000', value: 88 },
-                ];
+                : isChinaScope
+                    ? [
+                        { name: '北京市', code: '110000', value: 120 },
+                        { name: '上海市', code: '310000', value: 180 },
+                        { name: '广东省', code: '440000', value: 140 },
+                        { name: '浙江省', code: '330000', value: 95 },
+                        { name: '四川省', code: '510000', value: 72 },
+                        { name: '湖北省', code: '420000', value: 88 },
+                    ]
+                    : [];
             const regions = Array.isArray(c.regions) && c.regions.length > 0 ? c.regions as Array<Record<string, unknown>> : defaultRegions;
             const getChildren = (item: unknown): Array<Record<string, unknown>> => {
                 if (!item || typeof item !== 'object') return [];
@@ -387,6 +396,21 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
                             </button>
                         ) : null}
                     </div>
+                    {listRows.length === 0 ? (
+                        <div style={{
+                            flex: 1,
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            border: '1px dashed rgba(148,163,184,0.35)',
+                            borderRadius: 8,
+                            color: t.textSecondary,
+                            fontSize: 12,
+                            padding: 16,
+                        }}>
+                            暂无区域数据，请绑定数据源或配置区域数据
+                        </div>
+                    ) : (
                     <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(120px, 1fr))', gap: 8 }}>
                         {listRows.map((item, index) => {
                             const value = Number(item.value ?? 0);
@@ -438,6 +462,7 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
                             );
                         })}
                     </div>
+                    )}
                 </div>
             );
         }

@@ -32,8 +32,10 @@ http:
           - X-DTS-User-Id
           - X-DTS-Roles
           - X-DTS-Permissions
+          - X-DTS-Dept
           - X-DTS-Dept-Code
           - X-DTS-Personnel-Level
+          - X-DTS-Classification
     # CORS middleware for APIs (auto-match any origin; rely on same-origin routing for safety)
     cors-allow:
       headers:

@@ -113,6 +113,9 @@ export function resolvePresetMapUrl(scope?: string): string | undefined {
     if (key === '100000' || key === '中国') {
         return buildPresetAssetUrl(MAP_PRESET_FILES.china);
     }
+    if (key === '世界') {
+        return buildPresetAssetUrl(MAP_PRESET_FILES.world);
+    }
     // Check province presets by code or name
     const province = PROVINCE_PRESETS.find(
         (p) => p.code === key || p.name === key || p.name.startsWith(key),

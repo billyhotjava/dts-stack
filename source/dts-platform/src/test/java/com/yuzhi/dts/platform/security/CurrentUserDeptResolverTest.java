@@ -52,6 +52,9 @@ class CurrentUserDeptResolverTest {
         SecurityContextHolder.getContext().setAuthentication(authCanonical);
         var respCanonical = forwardAuth.forwardAuth(authCanonical, new MockHttpServletRequest("GET", "/api/forward-auth"));
         assertThat(respCanonical.getHeaders().getFirst("X-DTS-Dept-Code")).isEqualTo("D04");
+        assertThat(respCanonical.getHeaders().getFirst("X-DTS-Dept")).isEmpty();
+        assertThat(respCanonical.getHeaders().getFirst("X-DTS-Personnel-Level")).isEmpty();
+        assertThat(respCanonical.getHeaders().getFirst("X-DTS-Classification")).isEmpty();
 
         // Unambiguous legacy numeric ID ("40") -> normalized to canonical "D04"
         var authLegacy = jwtAuth("alice", "40", AuthoritiesConstants.DEPT_DATA_OWNER);

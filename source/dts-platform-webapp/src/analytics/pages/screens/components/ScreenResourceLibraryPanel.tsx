@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Button, Card, Empty, Input, Space, Spin, Tag, message } from "antd";
-import { analyticsApi, type ScreenTemplateItem } from "../../../api/analyticsApi";
+import { Button, Card, Empty, Input, Popconfirm, Space, Spin, Tag, message } from "antd";
+import { analyticsApi, type CurrentUser, type ScreenTemplateItem } from "../../../api/analyticsApi";
 import { ScreenImageAssetLibraryPanel } from "./ScreenImageLibraryModal";
 
 export type ScreenResourceLibraryMode = "templates" | "assets";
@@ -12,8 +12,11 @@ interface ScreenResourceLibraryPanelProps {
 
 export function ScreenResourceLibraryPanel({ mode, onUseTemplate }: ScreenResourceLibraryPanelProps) {
 	const [templates, setTemplates] = useState<ScreenTemplateItem[]>([]);
+	const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	const [updatingId, setUpdatingId] = useState<string | number | null>(null);
+	const [deletingId, setDeletingId] = useState<string | number | null>(null);
 	const [keyword, setKeyword] = useState("");
 	const [category, setCategory] = useState<string>("ALL");
 
@@ -35,8 +38,59 @@ export function ScreenResourceLibraryPanel({ mode, onUseTemplate }: ScreenResour
 	useEffect(() => {
 		if (mode === "templates") {
 			void loadTemplates();
+			if (typeof analyticsApi.getCurrentUser === "function") {
+				void analyticsApi
+					.getCurrentUser()
+					.then((user) => setCurrentUser(user ?? null))
+					.catch(() => setCurrentUser(null));
+			}
 		}
 	}, [loadTemplates, mode]);
+
+	const canManageTemplateRow = useCallback(
+		(tpl: ScreenTemplateItem): boolean => {
+			if (typeof tpl.canManage === "boolean") {
+				return tpl.canManage;
+			}
+			if (!currentUser) return false;
+			if (currentUser.is_superuser) return true;
+			return tpl.creatorId != null && String(tpl.creatorId) === String(currentUser.id);
+		},
+		[currentUser],
+	);
+
+	const handleToggleListing = useCallback(async (tpl: ScreenTemplateItem) => {
+		const nextListed = tpl.listed === false;
+		setUpdatingId(tpl.id);
+		try {
+			const updated = await analyticsApi.updateScreenTemplateListing(tpl.id, nextListed);
+			setTemplates((prev) =>
+				prev.map((item) =>
+					String(item.id) === String(tpl.id)
+						? { ...item, listed: updated?.listed ?? nextListed }
+						: item,
+				),
+			);
+			message.success(nextListed ? "模板已上架" : "模板已下架");
+		} catch (err) {
+			message.error(err instanceof Error ? err.message : "模板状态更新失败");
+		} finally {
+			setUpdatingId(null);
+		}
+	}, []);
+
+	const handleDeleteTemplate = useCallback(async (tpl: ScreenTemplateItem) => {
+		setDeletingId(tpl.id);
+		try {
+			await analyticsApi.deleteScreenTemplate(tpl.id);
+			setTemplates((prev) => prev.filter((item) => String(item.id) !== String(tpl.id)));
+			message.success("模板已删除");
+		} catch (err) {
+			message.error(err instanceof Error ? err.message : "模板删除失败");
+		} finally {
+			setDeletingId(null);
+		}
+	}, []);
 
 	const categories = useMemo(() => {
 		const set = new Set<string>();
@@ -122,10 +176,17 @@ export function ScreenResourceLibraryPanel({ mode, onUseTemplate }: ScreenResour
 								style={{ gridTemplateColumns: "repeat(auto-fill, minmax(280px, 1fr))" }}
 							>
 								{filteredTemplates.map((tpl) => {
-									const pageCount = Array.isArray((tpl as { pages?: unknown[] }).pages)
-										? ((tpl as { pages?: unknown[] }).pages?.length ?? 0)
-										: 0;
-									const hasCarousel = Boolean((tpl as { carouselConfig?: { enabled?: boolean } }).carouselConfig?.enabled);
+									const pageCount =
+										typeof tpl.pageCount === "number"
+											? tpl.pageCount
+											: Array.isArray((tpl as { pages?: unknown[] }).pages)
+												? ((tpl as { pages?: unknown[] }).pages?.length ?? 0)
+												: 0;
+									const hasCarousel =
+										typeof tpl.carouselEnabled === "boolean"
+											? tpl.carouselEnabled
+											: Boolean((tpl as { carouselConfig?: { enabled?: boolean } }).carouselConfig?.enabled);
+									const canManage = canManageTemplateRow(tpl);
 									return (
 										<div
 											key={String(tpl.id)}
@@ -138,6 +199,7 @@ export function ScreenResourceLibraryPanel({ mode, onUseTemplate }: ScreenResour
 													</div>
 													<Space size={4} wrap>
 														{tpl.category ? <Tag color="blue">{tpl.category}</Tag> : null}
+														{tpl.listed === false ? <Tag color="default">已下架</Tag> : <Tag color="green">已上架</Tag>}
 														{pageCount > 1 ? <Tag color="purple">{pageCount} 页</Tag> : null}
 														{hasCarousel ? <Tag color="cyan">轮播</Tag> : null}
 													</Space>
@@ -153,23 +215,47 @@ export function ScreenResourceLibraryPanel({ mode, onUseTemplate }: ScreenResour
 													))}
 												</div>
 											</div>
-											<div className="mt-4 flex items-center justify-between border-t border-border-default/60 pt-3">
+											<div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-border-default/60 pt-3">
 												<span className="text-xs text-text-secondary">
 													{tpl.width || 1920} × {tpl.height || 1080}
 												</span>
-												<Button
-													type="primary"
-													size="small"
-													onClick={() => {
-														if (onUseTemplate) {
-															onUseTemplate(tpl);
-														} else {
-															message.info("请点击新建大屏并选择此模板");
-														}
-													}}
-												>
-													一键复制创建
-												</Button>
+												<Space size={6} wrap>
+													{canManage ? (
+														<>
+															<Button
+																size="small"
+																loading={updatingId === tpl.id}
+																onClick={() => void handleToggleListing(tpl)}
+															>
+																{tpl.listed === false ? "上架" : "下架"}
+															</Button>
+															<Popconfirm
+																title="确认删除该模板？"
+																description="删除后将从模板库移除，已创建的大屏不受影响。"
+																okText="删除"
+																cancelText="取消"
+																onConfirm={() => void handleDeleteTemplate(tpl)}
+															>
+																<Button size="small" danger loading={deletingId === tpl.id}>
+																	删除
+																</Button>
+															</Popconfirm>
+														</>
+													) : null}
+													<Button
+														type="primary"
+														size="small"
+														onClick={() => {
+															if (onUseTemplate) {
+																onUseTemplate(tpl);
+															} else {
+																message.info("请点击新建大屏并选择此模板");
+															}
+														}}
+													>
+														一键复制创建
+													</Button>
+												</Space>
 											</div>
 										</div>
 									);

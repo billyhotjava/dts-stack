@@ -22,14 +22,24 @@ class PlatformContextTest {
     }
 
     @Test
-    void explicit_classification_header_takes_precedence_over_personnel_level() {
+    void spoofed_classification_header_is_ignored_in_favor_of_personnel_level() {
         MockHttpServletRequest request = new MockHttpServletRequest();
-        request.addHeader("X-DTS-Classification", "INTERNAL");
-        request.addHeader("X-DTS-Personnel-Level", "IMPORTANT");
+        request.addHeader("X-DTS-Classification", "CONFIDENTIAL");
+        request.addHeader("X-DTS-Personnel-Level", "GENERAL");
 
         PlatformContext context = PlatformContext.from(request);
 
-        assertThat(context.classification()).isEqualTo("INTERNAL");
+        assertThat(context.classification()).isEqualTo("SECRET");
+    }
+
+    @Test
+    void classification_header_alone_is_ignored_and_returns_null() {
+        MockHttpServletRequest request = new MockHttpServletRequest();
+        request.addHeader("X-DTS-Classification", "CONFIDENTIAL");
+
+        PlatformContext context = PlatformContext.from(request);
+
+        assertThat(context.classification()).isNull();
     }
 
     @Test

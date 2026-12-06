@@ -1,16 +1,24 @@
 package com.yuzhi.dts.analytics.web.rest;
 
 import com.fasterxml.jackson.databind.JsonNode;
+import com.yuzhi.dts.analytics.domain.AnalyticsReportRun;
 import com.yuzhi.dts.analytics.domain.AnalyticsUser;
+import com.yuzhi.dts.analytics.service.AnalyticsClassificationClient;
+import com.yuzhi.dts.analytics.service.AnalyticsConsumerClassificationService;
 import com.yuzhi.dts.analytics.service.AnalyticsSessionService;
 import com.yuzhi.dts.analytics.service.ReportExcelRenderer;
 import com.yuzhi.dts.analytics.service.ReportFactoryService;
+import com.yuzhi.dts.analytics.service.ReportPdfRenderer;
 import com.yuzhi.dts.analytics.service.ReportWordRenderer;
 import com.yuzhi.dts.analytics.web.support.MetabaseAuth;
+import com.yuzhi.dts.analytics.web.support.PlatformContext;
 import jakarta.servlet.http.HttpServletRequest;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.Locale;
 import java.util.Optional;
+import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.ContentDisposition;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
@@ -34,12 +42,22 @@ public class ReportFactoryResource {
 
     private final AnalyticsSessionService sessionService;
     private final ReportFactoryService reportFactoryService;
+    private final AnalyticsConsumerClassificationService classificationService;
 
     public ReportFactoryResource(
             AnalyticsSessionService sessionService,
             ReportFactoryService reportFactoryService) {
+        this(sessionService, reportFactoryService, null);
+    }
+
+    @Autowired
+    public ReportFactoryResource(
+            AnalyticsSessionService sessionService,
+            ReportFactoryService reportFactoryService,
+            AnalyticsConsumerClassificationService classificationService) {
         this.sessionService = sessionService;
         this.reportFactoryService = reportFactoryService;
+        this.classificationService = classificationService;
     }
 
     @GetMapping(path = "/templates", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -125,7 +143,6 @@ public class ReportFactoryResource {
                     .body("Unauthenticated".getBytes(StandardCharsets.UTF_8));
         }
         AnalyticsUser actor = user.orElseThrow();
-        byte[] bytes = reportFactoryService.exportRun(id, format, actor.getId(), actor.isSuperuser());
         String safeFormat = format == null ? "html" : format.trim().toLowerCase(Locale.ROOT);
         MediaType contentType;
         String extension;
@@ -145,11 +162,44 @@ public class ReportFactoryResource {
             contentType = MediaType.TEXT_HTML;
             extension = "html";
         }
+
+        AnalyticsClassificationClient.ExportSeal exportSeal = null;
+        ReportPdfRenderer.ExportMetadata exportMetadata = ReportPdfRenderer.ExportMetadata.empty();
+        if (classificationService != null) {
+            AnalyticsReportRun run = reportFactoryService.getAuthorizedRun(id, actor.getId(), actor.isSuperuser());
+            String fileSubjectKey = "report-run-export:" + UUID.randomUUID() + ":report-run-" + id + "." + extension;
+            String callerClassification = PlatformContext.from(request).classification();
+            try {
+                exportSeal = classificationService.sealReportRunExport(run, fileSubjectKey, callerClassification);
+            } catch (AnalyticsConsumerClassificationService.PersonnelClassificationDeniedException ex) {
+                return ResponseEntity.status(403)
+                        .contentType(MediaType.TEXT_PLAIN)
+                        .body(ex.getMessage().getBytes(StandardCharsets.UTF_8));
+            } catch (RuntimeException ex) {
+                return ResponseEntity.status(409)
+                        .contentType(MediaType.TEXT_PLAIN)
+                        .body("Report classification is missing or awaiting recomputation".getBytes(StandardCharsets.UTF_8));
+            }
+            String exportedBy = actor.getPlatformUsername() != null && !actor.getPlatformUsername().isBlank()
+                    ? actor.getPlatformUsername()
+                    : actor.getEmail();
+            exportMetadata = new ReportPdfRenderer.ExportMetadata(
+                    exportSeal.effectiveLevel(),
+                    exportSeal.snapshotId(),
+                    exportedBy,
+                    Instant.now());
+        }
+
+        byte[] bytes = reportFactoryService.exportRun(id, format, actor.getId(), actor.isSuperuser(), exportMetadata);
         HttpHeaders headers = new HttpHeaders();
         headers.setContentType(contentType);
         headers.setContentDisposition(ContentDisposition.attachment()
                 .filename("report-run-" + id + "." + extension)
                 .build());
+        if (exportSeal != null) {
+            headers.set("X-DTS-Classification", exportSeal.effectiveLevel());
+            headers.set("X-DTS-Classification-Snapshot", exportSeal.snapshotId());
+        }
         return ResponseEntity.ok().headers(headers).body(bytes);
     }
 }

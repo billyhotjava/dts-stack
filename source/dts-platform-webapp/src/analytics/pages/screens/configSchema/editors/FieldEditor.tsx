@@ -443,6 +443,8 @@ const FieldEditor: React.FC<FieldEditorProps> = ({ field, value, onChange, theme
         <Select
           size="small"
           style={{ width: '100%' }}
+          showSearch
+          optionFilterProp="label"
           value={value as string}
           onChange={(v) => onChange(v)}
           allowClear
