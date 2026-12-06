@@ -247,6 +247,7 @@ public class IngestionAccessDecisionService {
             .stream()
             .filter(task -> taskVisible(task, visibilityScope))
             .filter(this::taskClearanceVisible)
+            .map(task -> enrichVisibleTaskSourceMetadata(task, visibilityScope))
             .toList();
         long requestedOffset = (long) requestedPage * requestedSize;
         int from = requestedOffset >= visible.size() ? visible.size() : (int) requestedOffset;
@@ -773,9 +774,10 @@ public class IngestionAccessDecisionService {
         Set<UUID> visibleIds = new LinkedHashSet<>();
         Set<UUID> clearedSourceIds = new LinkedHashSet<>();
         Set<UUID> existingIds = new LinkedHashSet<>();
+        Map<UUID, InfraDataSource> visibleSourcesById = new LinkedHashMap<>();
         List<InfraDataSource> sources = dataSourceRepository.findAll();
         if (sources == null) {
-            return new TaskVisibilityScope(Set.of(), Set.of(), Set.of(), instituteMaintainer, department, userLevel);
+            return new TaskVisibilityScope(Set.of(), Set.of(), Set.of(), Map.of(), instituteMaintainer, department, userLevel);
         }
         for (InfraDataSource source : sources) {
             if (source == null || source.getId() == null) {
@@ -791,6 +793,7 @@ public class IngestionAccessDecisionService {
                 continue;
             }
             visibleIds.add(source.getId());
+            visibleSourcesById.put(source.getId(), source);
             if (hasSourceClearance(source, userLevel)) {
                 clearedSourceIds.add(source.getId());
             }
@@ -799,10 +802,35 @@ public class IngestionAccessDecisionService {
             Set.copyOf(visibleIds),
             Set.copyOf(clearedSourceIds),
             Set.copyOf(existingIds),
+            Collections.unmodifiableMap(visibleSourcesById),
             instituteMaintainer,
             department,
             userLevel
         );
+    }
+
+    private Map<String, Object> enrichVisibleTaskSourceMetadata(Map<String, Object> task, TaskVisibilityScope visibilityScope) {
+        if (task == null || task.isEmpty() || visibilityScope == null) {
+            return task;
+        }
+        UUID sourceId = sourceDataSourceId(task);
+        if (sourceId == null) {
+            return task;
+        }
+        InfraDataSource source = visibilityScope.visibleSourcesById().get(sourceId);
+        if (source == null) {
+            return task;
+        }
+        if (StringUtils.hasText(source.getName()) && !StringUtils.hasText(text(task.get("sourceDataSourceName")))) {
+            task.put("sourceDataSourceName", source.getName().trim());
+        }
+        if (StringUtils.hasText(source.getType()) && !StringUtils.hasText(text(task.get("sourceDataSourceType")))) {
+            task.put("sourceDataSourceType", source.getType().trim());
+        }
+        if (StringUtils.hasText(source.getConnectorKey()) && !StringUtils.hasText(text(task.get("sourceConnectorKey")))) {
+            task.put("sourceConnectorKey", source.getConnectorKey().trim());
+        }
+        return task;
     }
 
     private boolean hasSourceClearance(InfraDataSource dataSource, String userLevel) {
@@ -1319,6 +1347,7 @@ public class IngestionAccessDecisionService {
         Set<UUID> visibleDataSourceIds,
         Set<UUID> clearedSourceDataSourceIds,
         Set<UUID> existingDataSourceIds,
+        Map<UUID, InfraDataSource> visibleSourcesById,
         boolean instituteMaintainer,
         String department,
         String userLevel

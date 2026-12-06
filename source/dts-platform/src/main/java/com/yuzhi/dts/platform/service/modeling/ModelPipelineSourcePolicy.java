@@ -99,6 +99,53 @@ public final class ModelPipelineSourcePolicy {
                         result.put((String) row.get("name"), Math.max(value, control));
                     }
                 }
+                case SORT -> {
+                    int control = 0;
+                    for (var row : rows(node.config().get("orderBy"))) {
+                        Integer level = input.get((String) row.get("field"));
+                        control = Math.max(control, level == null ? UNKNOWN : level);
+                    }
+                    for (var field : input.entrySet()) {
+                        Integer value = field.getValue();
+                        result.put(field.getKey(), Math.max(value == null ? UNKNOWN : value, control));
+                    }
+                }
+                case SPLIT -> {
+                    String mode = node.config().get("mode") instanceof String m ? m : "COLUMN_SPLIT";
+                    if ("COLUMN_SPLIT".equals(mode)) {
+                        String sourceField = node.config().get("sourceField") instanceof String sf ? sf : null;
+                        boolean keepSource = !Boolean.FALSE.equals(node.config().get("keepSource"));
+                        Integer sourceLevel = sourceField == null ? null : input.get(sourceField);
+                        result.putAll(input);
+                        if (!keepSource && sourceField != null) {
+                            result.remove(sourceField);
+                        }
+                        if (sourceLevel != null && node.config().get("targets") instanceof List<?> targets) {
+                            for (Object target : targets) {
+                                if (target instanceof String targetName && !targetName.isBlank()) {
+                                    result.put(targetName, sourceLevel);
+                                }
+                            }
+                        }
+                    } else if ("BRANCH_SPLIT".equals(mode)) {
+                        String selectedBranch = node.config().get("selectedBranch") instanceof String s ? s.trim() : "";
+                        boolean evaluateAll = selectedBranch.isEmpty() || "ELSE".equals(selectedBranch);
+                        int control = 0;
+                        for (var branch : rows(node.config().get("branches"))) {
+                            if (!evaluateAll && !selectedBranch.equals(branch.get("key"))) {
+                                continue;
+                            }
+                            for (var filter : rows(branch.get("filters"))) {
+                                Integer level = input.get((String) filter.get("field"));
+                                control = Math.max(control, level == null ? UNKNOWN : level);
+                            }
+                        }
+                        for (var field : input.entrySet()) {
+                            Integer value = field.getValue();
+                            result.put(field.getKey(), Math.max(value == null ? UNKNOWN : value, control));
+                        }
+                    }
+                }
                 case TARGET -> {
                     for (Object name : (List<?>) node.config().get("fields")) result.put((String) name, input.get(name));
                 }

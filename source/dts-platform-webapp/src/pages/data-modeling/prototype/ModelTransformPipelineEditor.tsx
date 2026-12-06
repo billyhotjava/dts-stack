@@ -1,12 +1,16 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { type IngestionTaskDTO, ingestionTaskAPI } from "@/api/ingestion";
 import type { ModelInputFieldSource } from "@/api/modelInputInspectionApi";
+import { listScripts, listScriptVersions, type ScriptAsset, type ScriptVersion } from "@/api/script-studio";
 import { ModelNodePreviewPanel } from "./ModelNodePreviewPanel";
 import { ModelTransformPipelineNodeFields } from "./ModelTransformPipelineNodeFields";
 import { ModelTransformOrchestrationPlan, ModelTransformOrchestrationRunResult } from "./ModelTransformOrchestrationResults";
 import { Button } from "./PrototypePrimitives";
 import {
 	compilePipelineOrchestration,
+	extractBulkLoadTaskDefaults,
 	inspectPipeline,
+	isAdmittedBulkLoadTask,
 	isMultiStageOrchestration,
 	movePipelineStep,
 	PIPELINE_KINDS,
@@ -83,6 +87,17 @@ export function ModelTransformPipelineEditor({
 	} | null>(null);
 	const [orchestrateDryRun, setOrchestrateDryRun] = useState(true);
 	const [confirmingLiveExec, setConfirmingLiveExec] = useState(false);
+	const [scriptCatalog, setScriptCatalog] = useState<{
+		state: "idle" | "loading" | "loaded" | "error";
+		items: ScriptAsset[];
+		error?: string;
+	}>({ state: "idle", items: [] });
+	const [scriptVersionsById, setScriptVersionsById] = useState<Record<string, ScriptVersion[]>>({});
+	const [bulkTaskCatalog, setBulkTaskCatalog] = useState<{
+		state: "idle" | "loading" | "loaded" | "error";
+		items: IngestionTaskDTO[];
+		error?: string;
+	}>({ state: "idle", items: [] });
 	const { run, start: startRun, resume, busy: orchestrationBusy } = useModelTransformOrchestrationRun(draft.base?.id);
 	const request = useRef(0);
 	const orchRequest = useRef(0);
@@ -115,6 +130,77 @@ export function ModelTransformPipelineEditor({
 		pipeline.nodes.find((n) => n.id === pipeline.output) ||
 		pipeline.nodes[0];
 	currentSelection.current = node?.id || "";
+	const activeNodeKind = node?.kind;
+	const activeScriptId =
+		node?.kind === "SCRIPT" && typeof node.config.scriptId === "string" ? node.config.scriptId.trim() : "";
+
+	const loadScriptCatalog = async () => {
+		setScriptCatalog((prev) => ({ ...prev, state: "loading", error: undefined }));
+		try {
+			const items = await listScripts();
+			setScriptCatalog({ state: "loaded", items: Array.isArray(items) ? items : [] });
+		} catch (error) {
+			setScriptCatalog((prev) => ({
+				state: "error",
+				items: prev.items,
+				error: error instanceof Error ? error.message : "暂无法读取脚本资产列表，可手动填写脚本 UUID",
+			}));
+		}
+	};
+
+	const loadScriptVersionsFor = async (scriptId: string) => {
+		try {
+			const versions = await listScriptVersions(scriptId);
+			if (Array.isArray(versions)) {
+				setScriptVersionsById((prev) => ({ ...prev, [scriptId]: versions }));
+			}
+		} catch {
+			// Fallback to manual version input when script versions cannot be listed.
+		}
+	};
+
+	const loadBulkTaskCatalog = async () => {
+		setBulkTaskCatalog((prev) => ({ ...prev, state: "loading", error: undefined }));
+		try {
+			const page = await ingestionTaskAPI.getTasks({ status: "active", page: 0, size: 200 });
+			setBulkTaskCatalog({ state: "loaded", items: Array.isArray(page?.content) ? page.content : [] });
+		} catch (error) {
+			setBulkTaskCatalog((prev) => ({
+				state: "error",
+				items: prev.items,
+				error: error instanceof Error ? error.message : "暂无法读取已准入接入任务，可手动填写任务编号",
+			}));
+		}
+	};
+
+	useEffect(() => {
+		if (!editable || activeNodeKind !== "SCRIPT") return;
+		if (scriptCatalog.state === "idle") {
+			void loadScriptCatalog();
+		}
+	}, [editable, activeNodeKind, scriptCatalog.state]);
+
+	useEffect(() => {
+		if (!editable || activeNodeKind !== "SCRIPT") return;
+		if (
+			/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(activeScriptId) &&
+			!scriptVersionsById[activeScriptId]
+		) {
+			void loadScriptVersionsFor(activeScriptId);
+		}
+	}, [editable, activeNodeKind, activeScriptId, scriptVersionsById]);
+
+	useEffect(() => {
+		if (!editable || activeNodeKind !== "BULK_LOAD") return;
+		if (bulkTaskCatalog.state === "idle") {
+			void loadBulkTaskCatalog();
+		}
+	}, [editable, activeNodeKind, bulkTaskCatalog.state]);
+
+	const selectableScripts = scriptCatalog.items.filter(
+		(s) => s.enabled !== false && s.status !== "DISABLED" && s.scriptType !== "SPARK",
+	);
+	const admittedBulkTasks = bulkTaskCatalog.items.filter(isAdmittedBulkLoadTask);
 	const issue = pipelineIssue(draft);
 	const apply = (next: TransformPipeline) => {
 		setPast((value) => [...value, pipeline].slice(-10));
@@ -203,14 +289,16 @@ export function ModelTransformPipelineEditor({
 			case "QUERY":
 				config = { sql: "SELECT 1 AS id" };
 				break;
-			case "SCRIPT":
+			case "SCRIPT": {
+				const defaultScript = selectableScripts[0];
 				config = {
-					scriptId: `script_${index}`,
-					versionNo: 1,
-					scriptType: "PYTHON",
+					scriptId: defaultScript?.id || "",
+					versionNo: defaultScript?.latestVersionNo || 1,
+					scriptType: defaultScript?.scriptType || "PYTHON",
 					timeoutSeconds: 60,
 				};
 				break;
+			}
 			case "BULK_LOAD":
 				config = {
 					ingestionTaskId: "",
@@ -232,7 +320,7 @@ export function ModelTransformPipelineEditor({
 				return;
 		}
 		const next: PipelineNode = { id, kind, inputs, config };
-		const shouldRewirePrimaryOutput = !["SOURCE", "QUERY", "BULK_LOAD", "TARGET"].includes(kind);
+		const shouldRewirePrimaryOutput = !["SOURCE", "QUERY", "BULK_LOAD", "SCRIPT", "TARGET"].includes(kind);
 		const nodes = pipeline.nodes.map((n) =>
 			n.id === pipeline.output && shouldRewirePrimaryOutput && n.inputs[0] === parent ? { ...n, inputs: [id] } : n,
 		);
@@ -602,112 +690,281 @@ export function ModelTransformPipelineEditor({
 											<small>服务端编排编译器将通过 JSqlParser 严格校验只读语句，禁止分号与写操作。</small>
 										</div>
 									) : node.kind === "SCRIPT" ? (
-										<div className="space-y-2">
-											<label>
-												脚本资产标识（scriptId）
-												<input
-													value={typeof node.config.scriptId === "string" ? node.config.scriptId : ""}
-													placeholder="脚本 UUID 或引用标识"
-													onChange={(e) => patchNodeConfig({ scriptId: e.target.value.trim() })}
-												/>
-											</label>
-											<label>
-												脚本语言（scriptType）
-												<select
-													value={typeof node.config.scriptType === "string" ? node.config.scriptType : "PYTHON"}
-													onChange={(e) => patchNodeConfig({ scriptType: e.target.value })}
-												>
-													<option value="PYTHON">PYTHON</option>
-													<option value="SHELL">SHELL</option>
-													<option value="SQL">SQL</option>
-													<option value="SPARK">SPARK</option>
-												</select>
-											</label>
-											<label>
-												脚本版本号（versionNo）
-												<input
-													type="number"
-													min={1}
-													max={100000}
-													value={typeof node.config.versionNo === "number" ? node.config.versionNo : 1}
-													onChange={(e) => {
-														const parsed = Number(e.target.value);
-														if (Number.isFinite(parsed) && parsed >= 1) {
-															patchNodeConfig({ versionNo: Math.trunc(parsed) });
-														}
-													}}
-												/>
-											</label>
-											<label>
-												超时秒数（timeoutSeconds，可选 1–300）
-												<input
-													type="number"
-													min={1}
-													max={300}
-													value={typeof node.config.timeoutSeconds === "number" ? node.config.timeoutSeconds : ""}
-													placeholder="默认 60"
-													onChange={(e) => {
-														const raw = e.target.value.trim();
-														if (!raw) {
-															patchNodeConfig({ timeoutSeconds: undefined });
-															return;
-														}
-														const parsed = Number(raw);
-														if (Number.isFinite(parsed) && parsed >= 1) {
-															patchNodeConfig({ timeoutSeconds: Math.min(300, Math.trunc(parsed)) });
-														}
-													}}
-												/>
-											</label>
-											<small>采用 State-Pull 引用方式委托脚本工作室隔离沙箱执行，不在画布配置内嵌业务脚本正文。</small>
-										</div>
+										(() => {
+											const currentScriptType =
+												typeof node.config.scriptType === "string" ? node.config.scriptType : "PYTHON";
+											const selectedAsset = scriptCatalog.items.find((s) => s.id === activeScriptId);
+											const hasSparkReference =
+												currentScriptType === "SPARK" || selectedAsset?.scriptType === "SPARK";
+											const versions = scriptVersionsById[activeScriptId] || [];
+											return (
+												<div className="space-y-2">
+													<div className="flex flex-wrap items-center justify-between gap-2">
+														<span className="text-xs font-medium">脚本资产引用（State-Pull）</span>
+														<Button
+															disabled={scriptCatalog.state === "loading"}
+															onClick={() => void loadScriptCatalog()}
+														>
+															{scriptCatalog.state === "loading" ? "刷新脚本中…" : "刷新脚本列表"}
+														</Button>
+													</div>
+													{scriptCatalog.error ? (
+														<p role="alert" className="text-xs text-amber-700">
+															{scriptCatalog.error}
+														</p>
+													) : null}
+													{hasSparkReference ? (
+														<p role="alert" className="text-xs text-red-700">
+															当前节点引用了不可用的 SPARK 引擎，请切换为 SQL / PYTHON / SHELL 脚本。
+														</p>
+													) : null}
+													<label>
+														选择脚本资产（State-Pull）
+														<select
+															aria-label="选择脚本资产"
+															value={activeScriptId}
+															onChange={(e) => {
+																const nextId = e.target.value;
+																const matched = selectableScripts.find((s) => s.id === nextId);
+																if (matched) {
+																	patchNodeConfig({
+																		scriptId: matched.id,
+																		scriptType: matched.scriptType,
+																		versionNo: matched.latestVersionNo || 1,
+																	});
+																} else {
+																	patchNodeConfig({ scriptId: nextId });
+																}
+															}}
+														>
+															<option value="">请选择脚本资产</option>
+															{activeScriptId && !selectableScripts.some((s) => s.id === activeScriptId) ? (
+																<option value={activeScriptId}>{activeScriptId}（当前引用）</option>
+															) : null}
+															{selectableScripts.map((s) => (
+																<option key={s.id} value={s.id}>
+																	{s.name} ({s.scriptType} · v{s.latestVersionNo || 1})
+																</option>
+															))}
+														</select>
+													</label>
+													<label>
+														脚本资产标识（scriptId）
+														<input
+															value={typeof node.config.scriptId === "string" ? node.config.scriptId : ""}
+															placeholder="请输入或从上方选择脚本 UUID"
+															onChange={(e) => patchNodeConfig({ scriptId: e.target.value.trim() })}
+														/>
+													</label>
+													<label>
+														脚本语言（scriptType）
+														<select
+															aria-label="脚本语言"
+															value={currentScriptType === "SPARK" ? "" : currentScriptType}
+															onChange={(e) => patchNodeConfig({ scriptType: e.target.value })}
+														>
+															{currentScriptType === "SPARK" ? (
+																<option value="" disabled>
+																	SPARK（已停用，请重新选择）
+																</option>
+															) : null}
+															<option value="PYTHON">PYTHON</option>
+															<option value="SHELL">SHELL</option>
+															<option value="SQL">SQL</option>
+														</select>
+													</label>
+													{versions.length > 0 ? (
+														<label>
+															选择脚本版本
+															<select
+																aria-label="选择脚本版本"
+																value={typeof node.config.versionNo === "number" ? node.config.versionNo : 1}
+																onChange={(e) => {
+																	const parsed = Number(e.target.value);
+																	if (Number.isFinite(parsed) && parsed >= 1) {
+																		patchNodeConfig({ versionNo: Math.trunc(parsed) });
+																	}
+																}}
+															>
+																{versions.map((v) => (
+																	<option key={v.id} value={v.versionNo}>
+																		v{v.versionNo}（{v.status}）
+																	</option>
+																))}
+															</select>
+														</label>
+													) : null}
+													<label>
+														脚本版本号（versionNo）
+														<input
+															type="number"
+															min={1}
+															max={100000}
+															value={typeof node.config.versionNo === "number" ? node.config.versionNo : 1}
+															onChange={(e) => {
+																const parsed = Number(e.target.value);
+																if (Number.isFinite(parsed) && parsed >= 1) {
+																	patchNodeConfig({ versionNo: Math.trunc(parsed) });
+																}
+															}}
+														/>
+													</label>
+													<label>
+														超时秒数（timeoutSeconds，可选 1–300）
+														<input
+															type="number"
+															min={1}
+															max={300}
+															value={
+																typeof node.config.timeoutSeconds === "number"
+																	? node.config.timeoutSeconds
+																	: ""
+															}
+															placeholder="默认 60"
+															onChange={(e) => {
+																const raw = e.target.value.trim();
+																if (!raw) {
+																	patchNodeConfig({ timeoutSeconds: undefined });
+																	return;
+																}
+																const parsed = Number(raw);
+																if (Number.isFinite(parsed) && parsed >= 1) {
+																	patchNodeConfig({ timeoutSeconds: Math.min(300, Math.trunc(parsed)) });
+																}
+															}}
+														/>
+													</label>
+													<small>
+														采用 State-Pull 引用方式委托脚本工作室隔离沙箱执行，不在画布配置内嵌业务脚本正文；支持声明上游依赖并在前置阶段完成后顺序执行，通过数仓物理表与上下游交接，下游请通过独立查询（QUERY）节点读取目标表。
+													</small>
+												</div>
+											);
+										})()
 									) : node.kind === "BULK_LOAD" ? (
-										<div className="space-y-2">
-											<label>
-												已准入的接入任务编号
-												<input
-													value={
-														typeof node.config.ingestionTaskId === "string" ||
-														typeof node.config.ingestionTaskId === "number"
-															? String(node.config.ingestionTaskId)
-															: ""
-													}
-													inputMode="numeric"
-													placeholder="例如 17"
-													onChange={(e) => patchNodeConfig({ ingestionTaskId: e.target.value.trim() })}
-												/>
-											</label>
-											<label>
-												目标 Schema（targetSchema）
-												<input
-													value={typeof node.config.targetSchema === "string" ? node.config.targetSchema : ""}
-													placeholder="例如 ods"
-													onChange={(e) => patchNodeConfig({ targetSchema: e.target.value.trim() })}
-												/>
-											</label>
-											<label>
-												目标表名（targetTable）
-												<input
-													value={typeof node.config.targetTable === "string" ? node.config.targetTable : ""}
-													placeholder="例如 ods_orders_raw"
-													onChange={(e) => patchNodeConfig({ targetTable: e.target.value.trim() })}
-												/>
-											</label>
-											<label>
-												加载模式（loadMode）
-												<select
-													value={typeof node.config.loadMode === "string" ? node.config.loadMode : "INCREMENTAL"}
-													onChange={(e) => patchNodeConfig({ loadMode: e.target.value })}
-												>
-													<option value="INCREMENTAL">INCREMENTAL（增量）</option>
-													<option value="FULL">FULL（全量）</option>
-													<option value="APPEND" disabled>APPEND（追加，暂不可执行）</option>
-													<option value="OVERWRITE" disabled>OVERWRITE（覆盖，暂不可执行）</option>
-													<option value="UPSERT" disabled>UPSERT（更新插入，暂不可执行）</option>
-												</select>
-											</label>
-											<small>目标表和加载模式须与已准入任务一致。提交后可在接入任务执行记录中查看结果。</small>
-										</div>
+										(() => {
+											const currentTaskId =
+												typeof node.config.ingestionTaskId === "string" ||
+												typeof node.config.ingestionTaskId === "number"
+													? String(node.config.ingestionTaskId).trim()
+													: "";
+											const selectedTask = admittedBulkTasks.find((t) => String(t.id) === currentTaskId);
+											const selectedDefaults = selectedTask ? extractBulkLoadTaskDefaults(selectedTask) : null;
+											return (
+												<div className="space-y-2">
+													<div className="flex flex-wrap items-center justify-between gap-2">
+														<span className="text-xs font-medium">已准入接入任务引用（State-Pull）</span>
+														<Button
+															disabled={bulkTaskCatalog.state === "loading"}
+															onClick={() => void loadBulkTaskCatalog()}
+														>
+															{bulkTaskCatalog.state === "loading" ? "刷新任务中…" : "刷新接入任务"}
+														</Button>
+													</div>
+													{bulkTaskCatalog.error ? (
+														<p role="alert" className="text-xs text-amber-700">
+															{bulkTaskCatalog.error}
+														</p>
+													) : null}
+													<label>
+														选择已准入接入任务（State-Pull）
+														<select
+															aria-label="选择已准入接入任务"
+															value={currentTaskId}
+															onChange={(e) => {
+																const nextId = e.target.value;
+																const matched = admittedBulkTasks.find((t) => String(t.id) === nextId);
+																if (matched) {
+																	const defaults = extractBulkLoadTaskDefaults(matched);
+																	patchNodeConfig({
+																		ingestionTaskId: String(matched.id),
+																		...(defaults.targetSchema
+																			? { targetSchema: defaults.targetSchema }
+																			: {}),
+																		...(defaults.targetTable
+																			? { targetTable: defaults.targetTable }
+																			: {}),
+																		...(defaults.loadMode ? { loadMode: defaults.loadMode } : {}),
+																	});
+																} else {
+																	patchNodeConfig({ ingestionTaskId: nextId });
+																}
+															}}
+														>
+															<option value="">请选择已准入的接入任务</option>
+															{currentTaskId && !admittedBulkTasks.some((t) => String(t.id) === currentTaskId) ? (
+																<option value={currentTaskId}>任务 #{currentTaskId}（当前引用）</option>
+															) : null}
+															{admittedBulkTasks.map((t) => {
+																const defaults = extractBulkLoadTaskDefaults(t);
+																return (
+																	<option key={String(t.id)} value={String(t.id)}>
+																		{t.name} (#{t.id} · {defaults.sourceBadge}
+																		{defaults.targetTable
+																			? ` → ${defaults.targetSchema}.${defaults.targetTable}`
+																			: ""}
+																		)
+																	</option>
+																);
+															})}
+														</select>
+													</label>
+													{selectedDefaults ? (
+														<div className="rounded border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-700">
+															来源库标识：<span>{selectedDefaults.sourceBadge}</span>
+														</div>
+													) : null}
+													<label>
+														已准入的接入任务编号
+														<input
+															value={currentTaskId}
+															inputMode="numeric"
+															placeholder="例如 17"
+															onChange={(e) => patchNodeConfig({ ingestionTaskId: e.target.value.trim() })}
+														/>
+													</label>
+													<label>
+														目标 Schema（targetSchema）
+														<input
+															value={typeof node.config.targetSchema === "string" ? node.config.targetSchema : ""}
+															placeholder="例如 ods"
+															onChange={(e) => patchNodeConfig({ targetSchema: e.target.value.trim() })}
+														/>
+													</label>
+													<label>
+														目标表名（targetTable）
+														<input
+															value={typeof node.config.targetTable === "string" ? node.config.targetTable : ""}
+															placeholder="例如 ods_orders_raw"
+															onChange={(e) => patchNodeConfig({ targetTable: e.target.value.trim() })}
+														/>
+													</label>
+													<label>
+														加载模式（loadMode）
+														<select
+															value={
+																typeof node.config.loadMode === "string" ? node.config.loadMode : "INCREMENTAL"
+															}
+															onChange={(e) => patchNodeConfig({ loadMode: e.target.value })}
+														>
+															<option value="INCREMENTAL">INCREMENTAL（增量）</option>
+															<option value="FULL">FULL（全量）</option>
+															<option value="APPEND" disabled>
+																APPEND（追加，暂不可执行）
+															</option>
+															<option value="OVERWRITE" disabled>
+																OVERWRITE（覆盖，暂不可执行）
+															</option>
+															<option value="UPSERT" disabled>
+																UPSERT（更新插入，暂不可执行）
+															</option>
+														</select>
+													</label>
+													<small>
+														按 ELT 口径先通过已准入接入任务将数据汇入受管数仓 ODS，再通过独立查询或 SQL 节点跨库融合。提交后可在接入任务执行记录中查看结果。
+													</small>
+												</div>
+											);
+										})()
 									) : (
 										<>
 											<ModelTransformPipelineNodeFields

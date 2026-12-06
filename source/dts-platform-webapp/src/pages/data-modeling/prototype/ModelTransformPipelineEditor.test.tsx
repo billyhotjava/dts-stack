@@ -26,9 +26,13 @@ vi.mock("./ModelTransformPipelineNodeFields", () => ({
 import { ModelTransformPipelineEditor } from "./ModelTransformPipelineEditor";
 import {
 	executePipelineOrchestration,
+	extractBulkLoadTaskDefaults,
+	isAdmittedBulkLoadTask,
+	isMultiStageOrchestration,
 	type PipelineOrchestrationExecuteResult,
 	type TransformPipeline,
 } from "./services/modelTransformPipeline";
+import type { IngestionTaskDTO } from "@/api/ingestion";
 import type { ModelSpecDraft, ModelWorkbenchContext } from "./services/modelWorkbenchService";
 
 let container: HTMLDivElement;
@@ -457,5 +461,320 @@ describe("ModelTransformPipelineEditor 执行编排 action (GAP-12)", () => {
 		expect(container.textContent).toContain("返回预览行数：12");
 		expect(container.textContent).not.toContain("编排运行编号");
 		expect(mocks.apiGet).not.toHaveBeenCalled();
+	});
+});
+
+describe("T027 + T028: 编排对齐、State-Pull 下拉选择与 targetWrites 展示", () => {
+	it("aligns isMultiStageOrchestration with backend ModelTransformPipeline.isOrchestrationPipeline", () => {
+		const plainSingleSql: TransformPipeline = {
+			version: 1,
+			output: "out",
+			nodes: [
+				{ id: "src", kind: "SOURCE", inputs: [], config: { inputIndex: 0, fields: [] } },
+				{ id: "out", kind: "TARGET", inputs: ["src"], config: { fields: ["id"] } },
+			],
+		};
+		expect(isMultiStageOrchestration(plainSingleSql)).toBe(false);
+
+		expect(
+			isMultiStageOrchestration({
+				version: 1,
+				output: "out",
+				outputs: [],
+				nodes: plainSingleSql.nodes,
+			}),
+		).toBe(true);
+
+		expect(
+			isMultiStageOrchestration({
+				version: 1,
+				output: "out",
+				nodes: [
+					{ id: "q1", kind: "QUERY", inputs: [], config: { sql: "SELECT 1 AS id" } },
+					{ id: "out", kind: "TARGET", inputs: ["q1"], config: { fields: ["id"] } },
+				],
+			}),
+		).toBe(true);
+
+		expect(
+			isMultiStageOrchestration({
+				version: 1,
+				output: "out",
+				nodes: [
+					{ id: "src", kind: "SOURCE", inputs: [], config: { inputIndex: 0, fields: [] } },
+					{
+						id: "out",
+						kind: "TARGET",
+						inputs: ["src"],
+						config: { fields: ["id"], targetSchema: "dwd", targetTable: "dwd_orders" },
+					},
+				],
+			}),
+		).toBe(true);
+	});
+
+	it("extracts admitted BULK_LOAD task defaults and source identification badge", () => {
+		const admitted: IngestionTaskDTO = {
+			id: 17,
+			name: "crm_orders_sync",
+			sourceType: "mysqlreader",
+			sourceConfig: {},
+			sourceDataSourceName: "CRM 主库",
+			sourceDataSourceType: "MYSQL",
+			sourceConnectorKey: "jdbc-mysql",
+			destinationConfig: { schemaName: "ods", targetTable: "ods_crm_orders" },
+			syncMode: "FULL",
+			revisionState: "ACTIVE",
+			effectiveConfigChecksum: "chk-1",
+		};
+		expect(isAdmittedBulkLoadTask(admitted)).toBe(true);
+		expect(
+			isAdmittedBulkLoadTask({
+				...admitted,
+				id: 18,
+				revisionState: "DRAFT",
+				effectiveConfigChecksum: undefined,
+			}),
+		).toBe(false);
+		expect(extractBulkLoadTaskDefaults(admitted)).toEqual({
+			targetSchema: "ods",
+			targetTable: "ods_crm_orders",
+			sourceBadge: "CRM 主库 (MYSQL)",
+			loadMode: "FULL",
+		});
+	});
+
+	it("lazy-loads SCRIPT assets without SPARK, avoids script_1 default, and preserves TARGET input on add", async () => {
+		const onChange = vi.fn();
+		const scriptUuid = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa";
+		mocks.apiGet.mockImplementation(async ({ url }: { url: string }) => {
+			if (url === "/development/scripts") {
+				return [
+					{ id: scriptUuid, name: "orders_py", scriptType: "PYTHON", status: "READY", latestVersionNo: 3, enabled: true },
+					{ id: "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb", name: "legacy_spark", scriptType: "SPARK", status: "READY", latestVersionNo: 1, enabled: true },
+				];
+			}
+			if (url.endsWith("/versions")) {
+				return [{ id: "ver-3", scriptId: scriptUuid, versionNo: 3, status: "READY", content: "print(1)" }];
+			}
+			return [];
+		});
+
+		await act(async () =>
+			root.render(
+				<ModelTransformPipelineEditor
+					draft={makeDraft()}
+					context={makeContext()}
+					sources={[]}
+					inputCount={1}
+					sourceLoading={false}
+					sourceError=""
+					onRefreshSources={vi.fn()}
+					onChange={onChange}
+					onRestore={vi.fn()}
+					renderBaseline={() => null}
+				/>,
+			),
+		);
+		await flush();
+		expect(mocks.apiGet).not.toHaveBeenCalled();
+
+		// Select existing SCRIPT node -> lazy-loads /development/scripts and filters SPARK
+		const scriptBtn = [...container.querySelectorAll("aside button")].find((b) =>
+			b.textContent?.includes("score_orders"),
+		) as HTMLButtonElement;
+		await act(async () => {
+			scriptBtn.click();
+		});
+		await flush();
+
+		expect(mocks.apiGet).toHaveBeenCalledWith(expect.objectContaining({ url: "/development/scripts" }));
+		const scriptSelect = container.querySelector('select[aria-label="选择脚本资产"]') as HTMLSelectElement;
+		expect(scriptSelect).not.toBeNull();
+		expect([...scriptSelect.options].map((o) => o.textContent).join(" ")).toContain("orders_py");
+		expect([...scriptSelect.options].map((o) => o.textContent).join(" ")).not.toContain("legacy_spark");
+
+		const typeSelect = container.querySelector('select[aria-label="脚本语言"]') as HTMLSelectElement;
+		expect([...typeSelect.options].map((o) => o.value)).not.toContain("SPARK");
+
+		// Select loaded PYTHON script -> populates scriptId, scriptType, versionNo
+		await act(async () => {
+			scriptSelect.value = scriptUuid;
+			scriptSelect.dispatchEvent(new Event("change", { bubbles: true }));
+		});
+		expect(onChange).toHaveBeenLastCalledWith(
+			expect.objectContaining({
+				pipeline: expect.objectContaining({
+					nodes: expect.arrayContaining([
+						expect.objectContaining({
+							id: "score_orders",
+							config: expect.objectContaining({ scriptId: scriptUuid, scriptType: "PYTHON", versionNo: 3 }),
+						}),
+					]),
+				}),
+			}),
+		);
+
+		// Adding a new SCRIPT node does NOT emit invalid "script_N" and does NOT rewire TARGET away from its parent
+		const addKindSelect = container.querySelector("aside select") as HTMLSelectElement;
+		await act(async () => {
+			addKindSelect.value = "SCRIPT";
+			addKindSelect.dispatchEvent(new Event("change", { bubbles: true }));
+		});
+		await act(async () => {
+			findButton("添加步骤")?.click();
+		});
+		const lastDraft = onChange.mock.lastCall?.[0] as ModelSpecDraft;
+		const addedScript = lastDraft.pipeline?.nodes.find((n) => n.id === "step_1");
+		expect(addedScript?.config.scriptId).toBe(scriptUuid);
+		expect(addedScript?.config.scriptId).not.toMatch(/^script_/);
+		const targetNode = lastDraft.pipeline?.nodes.find((n) => n.id === "publish_dwd");
+		expect(targetNode?.inputs).toEqual(["score_orders"]);
+	});
+
+	it("lazy-loads admitted BULK_LOAD tasks, shows 来源库标识 badge, and auto-fills schema/table", async () => {
+		const onChange = vi.fn();
+		mocks.apiGet.mockResolvedValue({
+			content: [
+				{
+					id: 17,
+					name: "erp_orders",
+					sourceType: "mysqlreader",
+					sourceConfig: {},
+					sourceDataSourceName: "ERP 业务库",
+					sourceDataSourceType: "MYSQL",
+					sourceConnectorKey: "jdbc-mysql",
+					destinationConfig: { schemaName: "ods", targetTable: "ods_erp_orders" },
+					syncMode: "INCREMENTAL",
+					revisionState: "ACTIVE",
+					effectiveConfigChecksum: "chk-17",
+				},
+				{
+					id: 18,
+					name: "unadmitted_draft",
+					sourceType: "mysqlreader",
+					sourceConfig: {},
+					syncMode: "FULL",
+					revisionState: "DRAFT",
+				},
+			],
+		});
+
+		await act(async () =>
+			root.render(
+				<ModelTransformPipelineEditor
+					draft={makeDraft()}
+					context={makeContext()}
+					sources={[]}
+					inputCount={1}
+					sourceLoading={false}
+					sourceError=""
+					onRefreshSources={vi.fn()}
+					onChange={onChange}
+					onRestore={vi.fn()}
+					renderBaseline={() => null}
+				/>,
+			),
+		);
+		await flush();
+
+		const bulkBtn = [...container.querySelectorAll("aside button")].find((b) =>
+			b.textContent?.includes("ingest_orders"),
+		) as HTMLButtonElement;
+		await act(async () => {
+			bulkBtn.click();
+		});
+		await flush();
+
+		expect(mocks.apiGet).toHaveBeenCalledWith(
+			expect.objectContaining({
+				url: "/ingestion/tasks/list",
+				params: { status: "active", page: 0, size: 200 },
+			}),
+		);
+		const bulkSelect = container.querySelector('select[aria-label="选择已准入接入任务"]') as HTMLSelectElement;
+		expect(bulkSelect).not.toBeNull();
+		const optionText = [...bulkSelect.options].map((o) => o.textContent).join(" ");
+		expect(optionText).toContain("erp_orders");
+		expect(optionText).toContain("ERP 业务库 (MYSQL)");
+		expect(optionText).not.toContain("unadmitted_draft");
+
+		await act(async () => {
+			bulkSelect.value = "17";
+			bulkSelect.dispatchEvent(new Event("change", { bubbles: true }));
+		});
+		expect(onChange).toHaveBeenLastCalledWith(
+			expect.objectContaining({
+				pipeline: expect.objectContaining({
+					nodes: expect.arrayContaining([
+						expect.objectContaining({
+							id: "ingest_orders",
+							config: expect.objectContaining({
+								ingestionTaskId: "17",
+								targetSchema: "ods",
+								targetTable: "ods_erp_orders",
+								loadMode: "INCREMENTAL",
+							}),
+						}),
+					]),
+				}),
+			}),
+		);
+	});
+
+	it("renders targetWrites asset ID, target table name, and rowsWritten in orchestration results", async () => {
+		const targetDatasetId = "99999999-9999-9999-9999-999999999999";
+		mocks.apiPost.mockResolvedValueOnce({
+			modelSpecId: "spec-100",
+			modelRevision: 4,
+			modelChecksum: "chk-v4",
+			execution: {
+				schemaVersion: 1,
+				dryRun: false,
+				overallStatus: "SUCCESS",
+				plan: {
+					schemaVersion: 1,
+					sharedStagingCtes: [],
+					targetArtifacts: [
+						{
+							targetNodeId: "publish_dwd",
+							targetName: "dwd.dwd_scored_orders",
+							fields: ["id", "amount"],
+							sql: "select id, amount from ...",
+						},
+					],
+					stages: [
+						{
+							stageId: "publish_dwd",
+							stageKind: "SQL_MODEL",
+							upstreamStageIds: [],
+							outputFields: ["id", "amount"],
+						},
+					],
+				},
+				stages: [
+					{
+						stageId: "publish_dwd",
+						stageKind: "SQL_MODEL",
+						upstreamStageIds: [],
+						status: "SUCCESS",
+						summary: "数据已写入目标表",
+						outputFields: ["id", "amount"],
+						targetWrites: [{ datasetId: targetDatasetId, rowsWritten: 42 }],
+					},
+				],
+			},
+		} satisfies PipelineOrchestrationExecuteResult);
+
+		await renderEditor();
+		await act(async () => (container.querySelector('input[type="checkbox"]') as HTMLInputElement).click());
+		await act(async () => findButton("执行编排")?.click());
+		await act(async () => findButton("确认真实执行")?.click());
+		await flush();
+
+		expect(container.textContent).toContain("目标写入");
+		expect(container.textContent).toContain("dwd.dwd_scored_orders");
+		expect(container.textContent).toContain(targetDatasetId);
+		expect(container.textContent).toContain("写入 42 行");
 	});
 });

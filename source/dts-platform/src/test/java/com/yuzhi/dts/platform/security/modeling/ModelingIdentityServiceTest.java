@@ -203,5 +203,33 @@ class ModelingIdentityServiceTest {
             assertThat(ModelingIdentity.department("dept-a-child")).isFalse(); return null;
         });
     }
+    @Test
+    @DisplayName("T028：目录别名角色在建模上下文中自动规范化为标准权限供 SecurityUtils 与下游转发使用")
+    void resolveAndOpenIdentityNormalizeRoleAliasesToCanonicalAuthorities() {
+        when(directory.currentModelingUser("stable-id")).thenReturn(
+            new ModelingUser("stable-id", "dept-owner-login", "李四", "dept-a", "部门甲",
+                List.of("DEPARTMENT_OWNER", "ROLE_DEPT_DATA_DEV"), true, "INTERNAL")
+        );
+
+        var resolved = identities.resolve("stable-id");
+        assertThat(resolved.roles()).contains(AuthoritiesConstants.DEPT_DATA_OWNER);
+
+        identities.asCurrentUser("stable-id", () -> {
+            assertThat(SecurityUtils.hasCurrentUserThisAuthority(AuthoritiesConstants.DEPT_DATA_OWNER)).isTrue();
+            assertThat(SecurityUtils.hasCurrentUserAnyOfAuthorities(AuthoritiesConstants.INFRA_MAINTAINERS)).isTrue();
+            return null;
+        });
+
+        when(directory.currentModelingUser("inst-id")).thenReturn(
+            new ModelingUser("inst-id", "inst-owner-login", "王五", "dept-a", "部门甲",
+                List.of("ROLE_CATALOG_ADMIN"), true, "SECRET")
+        );
+        identities.asCurrentUser("inst-id", () -> {
+            assertThat(SecurityUtils.hasCurrentUserThisAuthority(AuthoritiesConstants.INST_DATA_OWNER)).isTrue();
+            assertThat(ModelingIdentity.institute(ModelingIdentity.current())).isTrue();
+            return null;
+        });
+    }
+
     private void assertStatus(int status) { assertThatThrownBy(() -> identities.resolve("stable-id")).isInstanceOfSatisfying(ModelingIdentityException.class, ex -> assertThat(ex.status()).isEqualTo(status)); }
 }

@@ -28,8 +28,10 @@ import com.yuzhi.dts.platform.web.rest.ApiResponse;
 import java.sql.SQLException;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Arrays;
 import java.util.Comparator;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -37,7 +39,9 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
+import java.util.regex.Pattern;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.scheduling.annotation.Scheduled;
@@ -54,6 +58,13 @@ public class ModelPipelineRunService {
     private static final int MAX_DATABASE_REPLAYS = 3;
     private static final Set<String> TERMINAL = Set.of("SUCCESS", "PREVIEWED", "FAILED", "SKIPPED");
     private static final Set<String> FAILED_EXECUTION = Set.of("FAILED", "CANCELLED", "CANCELED", "SKIPPED");
+    private static final String[] BULK_LOAD_TRIGGER_AUTHORITIES = Stream.of(
+        AuthoritiesConstants.INFRA_MAINTAINERS,
+        AuthoritiesConstants.MODEL_AUTHORS,
+        AuthoritiesConstants.MODEL_MAINTAINERS,
+        AuthoritiesConstants.MODEL_RELEASE_OPERATORS,
+        AuthoritiesConstants.MODEL_RELEASE_DUTIES
+    ).flatMap(Arrays::stream).collect(Collectors.toCollection(LinkedHashSet::new)).toArray(String[]::new);
 
     private final ModelPipelineRunRepository runs;
     private final ModelSpecApplicationService models;
@@ -240,7 +251,7 @@ public class ModelPipelineRunService {
     }
 
     private void writeTargets(Run run, Map<String, StageProgress> stages, List<OrchestrationStage> targets) {
-        if (targets.stream().anyMatch(target -> !hasDataInputs(target, stages))) {
+        if (targets.stream().anyMatch(target -> !hasDataInputs(target, stages, true))) {
             for (OrchestrationStage target : targets) {
                 stages.put(target.stageId(), progress(failure(target, "FAILED", "上游未提供可读取的已提交数据批次，目标组未写入",
                     "MODEL_PIPELINE_UPSTREAM_OUTPUT_UNAVAILABLE")));
@@ -273,7 +284,7 @@ public class ModelPipelineRunService {
         try {
             return switch (stage.stageKind()) {
                 case SQL_MODEL -> {
-                    if (!hasDataInputs(stage, stages)) {
+                    if (!hasDataInputs(stage, stages, false)) {
                         yield progress(failure(stage, "FAILED", "上游未提供可读取的已提交数据批次", "MODEL_PIPELINE_UPSTREAM_OUTPUT_UNAVAILABLE"));
                     }
                     int rows = data.preview(run.tenant(), run.modelId(), stage, dataInputs(stage, stages),
@@ -289,9 +300,6 @@ public class ModelPipelineRunService {
     }
 
     private StageProgress executeScript(Run run, OrchestrationStage stage, StageProgress previous) {
-        if (!stage.upstreamStageIds().isEmpty()) {
-            return progress(failure(stage, "FAILED", "此脚本版本没有声明可接收的表输入", "MODEL_PIPELINE_SCRIPT_INPUT_UNSUPPORTED"));
-        }
         if (previous == null) {
             var started = orchestrator.executeScriptStage(stage, false, run.department(),
                 () -> SecurityUtils.getCurrentUserLogin().orElseThrow());
@@ -315,7 +323,7 @@ public class ModelPipelineRunService {
     }
 
     private StageProgress executeBulk(Run run, OrchestrationStage stage, StageProgress previous) {
-        if (!SecurityUtils.hasCurrentUserAnyOfAuthorities(AuthoritiesConstants.INFRA_MAINTAINERS)) {
+        if (!SecurityUtils.hasCurrentUserAnyOfAuthorities(BULK_LOAD_TRIGGER_AUTHORITIES)) {
             return progress(failure(stage, "FAILED", "当前用户无权运行批量加载任务", "BULK_LOAD_ACCESS_DENIED"));
         }
         var ref = stage.bulkLoadRef();
@@ -395,14 +403,34 @@ public class ModelPipelineRunService {
         return stage.upstreamStageIds().stream().allMatch(id -> terminal(states.get(id)) && !failed(states.get(id)));
     }
 
-    private static boolean hasDataInputs(OrchestrationStage stage, Map<String, StageProgress> states) {
-        return stage.upstreamStageIds().stream().allMatch(id -> states.get(id).output() != null);
+    private static boolean hasDataInputs(OrchestrationStage stage, Map<String, StageProgress> states, boolean targetStage) {
+        if (targetStage && (stage.sql() == null || stage.sql().isBlank())) {
+            return false;
+        }
+        return stage.upstreamStageIds().stream()
+            .filter(id -> referencesStageInput(stage.sql(), id))
+            .allMatch(id -> {
+                StageProgress upstream = states.get(id);
+                return upstream != null && upstream.output() != null;
+            });
+    }
+
+    private static boolean referencesStageInput(String sql, String stageId) {
+        if (sql == null || sql.isBlank() || stageId == null || stageId.isBlank()) {
+            return false;
+        }
+        String token = "dts_stage_" + stageId;
+        Pattern pattern = Pattern.compile("(?i)(?:\"" + Pattern.quote(token) + "\"|\\b" + Pattern.quote(token) + "\\b)");
+        return pattern.matcher(sql).find();
     }
 
     private static Map<String, UpstreamDataset> dataInputs(OrchestrationStage stage, Map<String, StageProgress> states) {
         Map<String, UpstreamDataset> result = new LinkedHashMap<>();
         for (String id : stage.upstreamStageIds()) {
-            result.put(id, states.get(id).output());
+            StageProgress upstream = states.get(id);
+            if (upstream != null && upstream.output() != null) {
+                result.put(id, upstream.output());
+            }
         }
         return result;
     }

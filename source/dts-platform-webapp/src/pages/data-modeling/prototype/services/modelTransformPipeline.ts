@@ -1,4 +1,5 @@
 import api from "@/api/apiClient";
+import type { IngestionTaskDTO } from "@/api/ingestion";
 import {
 	deduplicationFromSettings,
 	draftProcessingSettings,
@@ -91,6 +92,10 @@ export type OrchestrationBulkLoadStagePlan = {
 	runId?: number | null;
 	runStatus?: string | null;
 };
+export type OrchestrationTargetWrite = {
+	datasetId: string;
+	rowsWritten: number;
+};
 export type OrchestrationStageExecutionResult = {
 	stageId: string;
 	stageKind: "SQL_MODEL" | "SCRIPT_REF" | "BULK_LOAD_REF";
@@ -105,6 +110,7 @@ export type OrchestrationStageExecutionResult = {
 	scriptExecution?: OrchestrationScriptStageExecution | null;
 	bulkLoadPlan?: OrchestrationBulkLoadStagePlan | null;
 	errorMessage?: string | null;
+	targetWrites?: OrchestrationTargetWrite[];
 };
 export type OrchestrationExecutionResult = {
 	schemaVersion: number;
@@ -264,13 +270,132 @@ export function activatePipeline(draft: ModelSpecDraft, pipeline: TransformPipel
 		aggregations: [],
 	};
 }
+const ORCHESTRATION_TARGET_CONFIG_KEYS = ["targetSchema", "targetTable", "branchKey", "branch", "targetName"] as const;
+
 export function isMultiStageOrchestration(pipeline: TransformPipeline): boolean {
 	const targets = pipeline.nodes.filter((n) => n.kind === "TARGET");
 	return (
 		targets.length > 1 ||
-		Boolean(pipeline.outputs && pipeline.outputs.length > 0) ||
-		pipeline.nodes.some((n) => n.kind === "SCRIPT" || n.kind === "BULK_LOAD")
+		(Object.prototype.hasOwnProperty.call(pipeline, "outputs") && pipeline.outputs !== undefined) ||
+		pipeline.nodes.some((n) => n.kind === "SCRIPT" || n.kind === "BULK_LOAD" || n.kind === "QUERY") ||
+		targets.some((n) =>
+			ORCHESTRATION_TARGET_CONFIG_KEYS.some(
+				(key) => Object.prototype.hasOwnProperty.call(n.config, key) && n.config[key] !== undefined,
+			),
+		)
 	);
+}
+
+const firstText = (...values: unknown[]): string => {
+	for (const value of values) {
+		if (typeof value === "string" && value.trim()) {
+			return value.trim();
+		}
+	}
+	return "";
+};
+
+const splitSchemaAndTable = (rawTable: string, fallbackSchema: string) => {
+	const trimmed = rawTable.trim();
+	const dot = trimmed.lastIndexOf(".");
+	if (dot > 0 && dot < trimmed.length - 1) {
+		return {
+			targetSchema: trimmed.slice(0, dot).trim() || fallbackSchema,
+			targetTable: trimmed.slice(dot + 1).trim(),
+		};
+	}
+	return {
+		targetSchema: fallbackSchema,
+		targetTable: trimmed,
+	};
+};
+
+export function isAdmittedBulkLoadTask(task: IngestionTaskDTO): boolean {
+	return (
+		task.id != null &&
+		String(task.status || "").toLowerCase() !== "deleted" &&
+		(task.revisionState === "ACTIVE" || Boolean(task.effectiveConfigChecksum))
+	);
+}
+
+export type BulkLoadTaskDefaults = {
+	targetSchema: string;
+	targetTable: string;
+	sourceBadge: string;
+	loadMode?: "FULL" | "INCREMENTAL";
+};
+
+/** Aligns target ODS schema/table extraction with backend IngestionStorageApprovalService.extractTargetTables. */
+export function extractBulkLoadTaskDefaults(task: IngestionTaskDTO): BulkLoadTaskDefaults {
+	const sourceConfig = object(task.sourceConfig) ? task.sourceConfig : {};
+	const destinationConfig = object(task.destinationConfig) ? task.destinationConfig : {};
+	const syncConfig = object(task.syncConfig) ? task.syncConfig : {};
+	const defaultSchema =
+		firstText(
+			destinationConfig.schemaName,
+			destinationConfig.schema,
+			destinationConfig.database,
+			syncConfig.targetSchema,
+		) || "ods";
+
+	const modelTarget = object(destinationConfig.modelTarget) ? destinationConfig.modelTarget : {};
+	const modelTable = firstText(modelTarget.tableName, modelTarget.table);
+	const modelSchema = firstText(modelTarget.schemaName, modelTarget.schema, defaultSchema) || "ods";
+
+	const rawMappings = Array.isArray(task.tableMapping)
+		? task.tableMapping
+		: Array.isArray(syncConfig.tableMapping)
+			? (syncConfig.tableMapping as Array<Record<string, unknown>>)
+			: [];
+	const firstMapping = rawMappings.find((item) => object(item)) as Record<string, unknown> | undefined;
+	const mappingTarget = firstMapping ? firstText(firstMapping.target, firstMapping.targetTable) : "";
+	const mappingSchema = firstMapping
+		? firstText(firstMapping.targetSchema, firstMapping.schema, defaultSchema) || "ods"
+		: defaultSchema;
+
+	const fileLanding = object(sourceConfig._fileLanding) ? sourceConfig._fileLanding : {};
+	const fileTarget = firstText(fileLanding.targetTable, fileLanding.tableName);
+	const fileSchema = firstText(fileLanding.targetSchema, fileLanding.schemaName, defaultSchema) || "ods";
+
+	const resource = object(sourceConfig.resource) ? sourceConfig.resource : {};
+	const resourceLanding = object(resource.landing) ? resource.landing : {};
+	const fallbackTarget = firstText(
+		resourceLanding.targetTable,
+		destinationConfig.targetTable,
+		destinationConfig.destinationTable,
+		destinationConfig.table,
+		syncConfig.targetTable,
+	);
+
+	let resolved = { targetSchema: defaultSchema, targetTable: "" };
+	if (modelTable) {
+		resolved = splitSchemaAndTable(modelTable, modelSchema);
+	} else if (mappingTarget) {
+		resolved = splitSchemaAndTable(mappingTarget, mappingSchema);
+	} else if (fileTarget) {
+		resolved = splitSchemaAndTable(fileTarget, fileSchema);
+	} else if (fallbackTarget) {
+		resolved = splitSchemaAndTable(fallbackTarget, defaultSchema);
+	}
+
+	const typeLabel = firstText(task.sourceDataSourceType, task.sourceConnectorKey, task.sourceType);
+	const nameLabel = firstText(task.sourceDataSourceName);
+	const sourceBadge =
+		nameLabel && typeLabel ? `${nameLabel} (${typeLabel})` : typeLabel || nameLabel || "未标注来源库";
+	const rawMode = String(task.syncMode || "").trim().toUpperCase();
+	const loadMode =
+		rawMode === "FULL" || rawMode === "FULL_REFRESH"
+			? "FULL"
+			: rawMode === "INCREMENTAL"
+				? "INCREMENTAL"
+				: undefined;
+
+	return {
+		targetSchema: resolved.targetSchema,
+		targetTable: resolved.targetTable,
+		sourceBadge,
+		...(loadMode ? { loadMode } : {}),
+	};
 }
 export function pipelineIssue(draft: ModelSpecDraft): string | null {
 	const pipeline = draft.pipeline;

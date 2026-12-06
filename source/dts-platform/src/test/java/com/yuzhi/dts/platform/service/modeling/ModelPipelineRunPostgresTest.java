@@ -18,6 +18,8 @@ import com.yuzhi.dts.platform.security.ClassificationUtils;
 import com.yuzhi.dts.platform.security.CurrentUserDeptResolver;
 import com.yuzhi.dts.platform.security.modeling.ModelingIdentityService;
 import com.yuzhi.dts.platform.service.development.ScriptStudioService;
+import com.yuzhi.dts.platform.service.development.dto.ScriptRunRequest;
+import com.yuzhi.dts.platform.service.development.dto.ScriptRunResponse;
 import com.yuzhi.dts.platform.service.ingestion.IngestionAccessDecisionService;
 import com.yuzhi.dts.platform.service.ingestion.IngestionServiceClient;
 import com.yuzhi.dts.platform.service.modeling.ModelPipelineDataStageExecutor.TargetIdentity;
@@ -26,6 +28,7 @@ import com.yuzhi.dts.platform.service.modeling.ModelPipelineDataStageExecutor.Wr
 import com.yuzhi.dts.platform.service.modeling.ModelTransformPipeline.BulkLoadReference;
 import com.yuzhi.dts.platform.service.modeling.ModelTransformPipeline.OrchestrationPlan;
 import com.yuzhi.dts.platform.service.modeling.ModelTransformPipeline.OrchestrationStage;
+import com.yuzhi.dts.platform.service.modeling.ModelTransformPipeline.ScriptReference;
 import com.yuzhi.dts.platform.service.modeling.ModelTransformPipeline.StageKind;
 import com.yuzhi.dts.platform.service.modeling.ModelTransformPipeline.TargetSqlArtifact;
 import com.yuzhi.dts.platform.web.rest.ApiResponse;
@@ -76,6 +79,7 @@ class ModelPipelineRunPostgresTest {
     private final IngestionServiceClient ingestion = mock(IngestionServiceClient.class);
     private final IngestionAccessDecisionService ingestionAccess = mock(IngestionAccessDecisionService.class);
     private final ObjectMapper json = new ObjectMapper().findAndRegisterModules();
+    private final ScriptStudioService scriptStudio = mock(ScriptStudioService.class);
     private ModelSpecContract.ModelSpecView model;
     private DriverManagerDataSource source;
     private JdbcTemplate jdbc;
@@ -180,9 +184,133 @@ class ModelPipelineRunPostgresTest {
         verify(data, never()).materialize(any(), any(), any(), any(), any(), any(), anyMap(), any());
     }
 
+    @Test
+    void scriptStageExecutesSequentiallyAfterBulkLoadAndFeedsPhysicalQueryToTarget() {
+        UUID scriptId = UUID.randomUUID();
+        UUID scriptRunId = UUID.randomUUID();
+        var load = new BulkLoadReference(TASK.toString(), "ods", "orders", "INCREMENTAL");
+        var scriptRef = new ScriptReference(scriptId.toString(), 1, "PYTHON", List.of("ingest"), 60);
+        String targetSql = "with \"dts_step_q_phys\" as (select id from ods.orders), "
+            + "\"dts_step_write_a\" as (select \"i\".\"id\" from \"dts_step_q_phys\" i) select \"id\" from \"dts_step_write_a\"";
+        var targetArtifact = new TargetSqlArtifact("write_a", "dwd.a", null, List.of("id"), targetSql);
+        var plan = new OrchestrationPlan(
+            1,
+            List.of(),
+            List.of(targetArtifact),
+            List.of(
+                new OrchestrationStage("ingest", StageKind.BULK_LOAD_REF, List.of(), null, List.of("id"), null, load, null),
+                new OrchestrationStage("enrich", StageKind.SCRIPT_REF, List.of("ingest"), null, List.of("id"), scriptRef, null, null),
+                new OrchestrationStage("write_a", StageKind.SQL_MODEL, List.of("enrich"), targetSql, List.of("id"), null, null, null)
+            )
+        );
+
+        var active = Map.<String, Object>of("revisionId", 5, "effectiveConfigChecksum", "approved-source",
+            "classificationSeal", Map.of("effectiveLevel", "INTERNAL"));
+        var committed = Map.<String, Object>of("taskRevisionId", 5, "effectiveConfigChecksum", "approved-source",
+            "status", "success", "batchId", "batch-1");
+        var dispatch = Map.of("expectedRevisionId", "5", "expectedChecksum", "approved-source", "targetSchema", "ods",
+            "targetTable", "orders", "loadMode", "INCREMENTAL");
+        when(ingestion.getActiveBulkLoadTask(TASK)).thenReturn(new ApiResponse<>(200, "OK", active));
+        when(ingestion.getBulkLoadTaskRevision(TASK, 5L)).thenReturn(new ApiResponse<>(200, "OK", active));
+        when(ingestionAccess.canonicalizeTaskPayloadIdentifiers(active)).thenReturn(active);
+        when(ingestion.executeCheckedBulkLoad(eq(TASK), eq(dispatch), any())).thenReturn(new ApiResponse<>(202, "OK", Map.of("id", INGESTION_RUN, "status", "pending")));
+        when(ingestion.getExecution(TASK, INGESTION_RUN)).thenReturn(new ApiResponse<>(200, "OK", committed));
+        when(data.resolveCommittedIngestionOutput(TASK, INGESTION_RUN, 5L, committed, "ods", "orders"))
+            .thenReturn(Optional.of(new UpstreamDataset(inputDataset, "batch-1")));
+        when(scriptStudio.runScript(eq(scriptId), any(ScriptRunRequest.class), eq(DEPT), any()))
+            .thenReturn(new ScriptRunResponse(scriptRunId, scriptId, 1, "exec-1", "SUCCESS", null, null, null, null, null, 0L, "analyst", null, 0, null, 60, "PYTHON", "RESTRICTED"));
+        when(data.materialize(any(), eq("all-targets"), eq(TENANT), eq(modelId), eq(target), eq(plan.targetArtifacts()), eq(Map.of()), eq(DEPT)))
+            .thenReturn(List.of(new WriteResult("write_a", UUID.randomUUID(), 9)));
+
+        SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
+            "analyst", null, AuthorityUtils.createAuthorityList(AuthoritiesConstants.DEPT_DATA_OWNER)));
+
+        var svc = service();
+        UUID runId = svc.submit(TENANT, modelId, 3, "model-v3", ACTOR, DEPT, plan, 20).runId();
+        for (int i = 0; i < 6; i++) {
+            tick(svc);
+        }
+
+        var result = svc.view(svc.find(TENANT, modelId, ACTOR, runId));
+        assertThat(result.overallStatus()).isEqualTo("SUCCESS");
+        assertThat(result.stages()).extracting(ModelTransformPipelineOrchestrationService.StageExecutionResult::status)
+            .containsExactly("SUCCESS", "SUCCESS", "SUCCESS");
+        assertThat(result.stages().getLast().targetWrites().getFirst().rowsWritten()).isEqualTo(9);
+        verify(scriptStudio).runScript(eq(scriptId), any(ScriptRunRequest.class), eq(DEPT), any());
+    }
+
+    @Test
+    void scriptDirectlyConnectedToTargetFailsCleanlyWithUpstreamOutputUnavailable() {
+        UUID scriptId = UUID.randomUUID();
+        UUID scriptRunId = UUID.randomUUID();
+        var scriptRef = new ScriptReference(scriptId.toString(), 1, "PYTHON", List.of(), 60);
+        String targetSql = "with \"dts_step_write_a\" as (select \"i\".\"id\" from \"dts_stage_enrich\" i) select \"id\" from \"dts_step_write_a\"";
+        var targetArtifact = new TargetSqlArtifact("write_a", "dwd.a", null, List.of("id"), targetSql);
+        var plan = new OrchestrationPlan(
+            1,
+            List.of(),
+            List.of(targetArtifact),
+            List.of(
+                new OrchestrationStage("enrich", StageKind.SCRIPT_REF, List.of(), null, List.of("id"), scriptRef, null, null),
+                new OrchestrationStage("write_a", StageKind.SQL_MODEL, List.of("enrich"), targetSql, List.of("id"), null, null, null)
+            )
+        );
+        when(scriptStudio.runScript(eq(scriptId), any(ScriptRunRequest.class), eq(DEPT), any()))
+            .thenReturn(new ScriptRunResponse(scriptRunId, scriptId, 1, "exec-1", "SUCCESS", null, null, null, null, null, 0L, "analyst", null, 0, null, 60, "PYTHON", "RESTRICTED"));
+
+        var svc = service();
+        UUID runId = svc.submit(TENANT, modelId, 3, "model-v3", ACTOR, DEPT, plan, 20).runId();
+        tick(svc);
+        tick(svc);
+
+        var result = svc.view(svc.find(TENANT, modelId, ACTOR, runId));
+        assertThat(result.overallStatus()).isEqualTo("FAILED");
+        assertThat(result.stages().get(0).status()).isEqualTo("SUCCESS");
+        assertThat(result.stages().get(1).status()).isEqualTo("FAILED");
+        assertThat(result.stages().get(1).errorMessage()).isEqualTo("MODEL_PIPELINE_UPSTREAM_OUTPUT_UNAVAILABLE");
+        verify(data, never()).materialize(any(), any(), any(), any(), any(), any(), anyMap(), any());
+    }
+
+    @Test
+    void bulkLoadRejectsUnsealedOrInsufficientClearanceAndNonAuthorRoles() {
+        var load = new BulkLoadReference(TASK.toString(), "ods", "orders", "FULL");
+        var plan = new OrchestrationPlan(
+            1,
+            List.of(),
+            List.of(),
+            List.of(new OrchestrationStage("ingest", StageKind.BULK_LOAD_REF, List.of(), null, List.of("id"), null, load, null))
+        );
+
+        // Non-modeling/non-maintainer authority rejected cleanly
+        SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
+            "viewer", null, AuthorityUtils.createAuthorityList(AuthoritiesConstants.EMPLOYEE)));
+        var svc = service();
+        UUID deniedRunId = svc.submit(TENANT, modelId, 3, "model-v3", ACTOR, DEPT, plan, 20).runId();
+        tick(svc);
+        var deniedResult = svc.view(svc.find(TENANT, modelId, ACTOR, deniedRunId));
+        assertThat(deniedResult.overallStatus()).isEqualTo("FAILED");
+        assertThat(deniedResult.stages().getFirst().errorMessage()).isEqualTo("BULK_LOAD_ACCESS_DENIED");
+
+        // Authorized modeling author still blocked if task classificationSeal exceeds user clearance
+        SecurityContextHolder.getContext().setAuthentication(UsernamePasswordAuthenticationToken.authenticated(
+            "owner", null, AuthorityUtils.createAuthorityList(AuthoritiesConstants.DEPT_DATA_OWNER)));
+        var secretTask = Map.<String, Object>of("revisionId", 5, "effectiveConfigChecksum", "approved-source",
+            "classificationSeal", Map.of("effectiveLevel", "SECRET"));
+        when(ingestion.getActiveBulkLoadTask(TASK)).thenReturn(new ApiResponse<>(200, "OK", secretTask));
+        when(ingestionAccess.canonicalizeTaskPayloadIdentifiers(secretTask)).thenReturn(secretTask);
+        UUID clearanceRunId = svc.submit(TENANT, modelId, 3, "model-v3", ACTOR, DEPT, plan, 20).runId();
+        tick(svc);
+        var clearanceResult = svc.view(svc.find(TENANT, modelId, ACTOR, clearanceRunId));
+        assertThat(clearanceResult.overallStatus()).isEqualTo("FAILED");
+        assertThat(clearanceResult.stages().getFirst().errorMessage()).isEqualTo("MODEL_PIPELINE_STAGE_REJECTED");
+        verify(ingestion, never()).executeCheckedBulkLoad(any(), any(), any());
+    }
+
     private ModelPipelineRunService service() {
+        var orchestrator = new ModelTransformPipelineOrchestrationService();
+        orchestrator.setScriptStudioService(scriptStudio);
         return new ModelPipelineRunService(new ModelPipelineRunRepository(jdbc, json), models, modelAccess, identities, departments, classifications,
-            data, new ModelTransformPipelineOrchestrationService(), mock(ScriptStudioService.class), ingestion, ingestionAccess,
+            data, orchestrator, scriptStudio, ingestion, ingestionAccess,
             new DataSourceTransactionManager(source));
     }
 

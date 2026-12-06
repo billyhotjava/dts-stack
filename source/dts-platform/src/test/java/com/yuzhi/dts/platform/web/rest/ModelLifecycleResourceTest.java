@@ -18,6 +18,7 @@ import com.yuzhi.dts.platform.service.modeling.ModelLifecycleService;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleService.ImplementationValidationView;
 import com.yuzhi.dts.platform.service.modeling.ModelImplementationExecutionPlanner;
 import com.yuzhi.dts.platform.service.modeling.ModelImplementationOwnershipTransitionService;
+import com.yuzhi.dts.platform.service.modeling.ModelingDbtCompiler;
 import com.yuzhi.dts.platform.service.modeling.dbtdraft.DbtImplementationDraftRejectionAudit;
 import com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanActorProvider;
 import com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanActorProvider.WarehousePlanActor;
@@ -207,6 +208,24 @@ class ModelLifecycleResourceTest {
             .andExpect(jsonPath("$.code").value("MODEL_IMPLEMENTATION_PAYLOAD_INVALID"));
 
         verify(service, never()).validateImplementation(any(), any(), any(), any(), any());
+    }
+
+    @Test
+    void compileReturnsUnprocessableEntityWhenCompilerRejectsOrchestrationPipeline() throws Exception {
+        when(actorProvider.currentActor()).thenReturn(new WarehousePlanActor("alice", "department"));
+        when(service.compile(eq("server-tenant"), eq("alice"), eq(MODEL_ID), any(), any(), eq("compile-orch")))
+            .thenThrow(new ModelingDbtCompiler.CompileException("IMPLEMENTATION_PIPELINE_NON_SQL_STAGE_REQUIRES_ORCHESTRATION:py_step"));
+
+        mockMvc.perform(
+            post("/api/modeling/model-specs/{id}/lifecycle/compile", MODEL_ID)
+                .header("If-Match", ETAG)
+                .header("If-Match-Implementation", IMPLEMENTATION_ETAG)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"idempotencyKey\":\"compile-orch\"}")
+        )
+            .andExpect(status().isUnprocessableEntity())
+            .andExpect(jsonPath("$.code").value("IMPLEMENTATION_PIPELINE_NON_SQL_STAGE_REQUIRES_ORCHESTRATION"))
+            .andExpect(jsonPath("$.data.location").value("py_step"));
     }
 
     @Test

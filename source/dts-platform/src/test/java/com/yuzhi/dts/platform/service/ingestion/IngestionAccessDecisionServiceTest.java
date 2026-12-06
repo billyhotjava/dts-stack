@@ -786,6 +786,38 @@ class IngestionAccessDecisionServiceTest {
     }
 
     @Test
+    @SuppressWarnings("unchecked")
+    void listVisibleTasksEnrichesNonSensitiveSourceIdentificationWithoutLeakingCredentials() {
+        UUID ownSource = UUID.randomUUID();
+        UUID ownTarget = UUID.randomUUID();
+        InfraDataSource source = dataSource(ownSource, "MYSQL", "dept-a", "INTERNAL");
+        source.setName("CRM 核心库");
+        source.setConnectorKey("jdbc-mysql");
+        source.setJdbcUrl("jdbc:mysql://secret-host:3306/crm");
+        source.setUsername("db_secret_user");
+        source.setSecureProps("encrypted".getBytes(java.nio.charset.StandardCharsets.UTF_8));
+        when(dataSourceRepository.findAll()).thenReturn(List.of(
+            source,
+            dataSource(ownTarget, "POSTGRESQL", "dept-a", null)
+        ));
+        when(classificationUtils.getCurrentUserExplicitMaxLevel()).thenReturn(Optional.of("INTERNAL"));
+        when(ingestionClient.listTasks(Map.of("page", 0, "size", 500)))
+            .thenReturn(new ApiResponse<>(200, "ok", Map.of(
+                "content", List.of(databaseTask(42L, ownSource, ownTarget)),
+                "totalElements", 1
+            )));
+
+        ApiResponse<Map<String, Object>> response = service.listVisibleTasks(Map.of("page", "0", "size", "20"));
+        List<Map<String, Object>> content = (List<Map<String, Object>>) response.getData().get("content");
+        assertThat(content).hasSize(1);
+        assertThat(content.getFirst())
+            .containsEntry("sourceDataSourceName", "CRM 核心库")
+            .containsEntry("sourceDataSourceType", "MYSQL")
+            .containsEntry("sourceConnectorKey", "jdbc-mysql")
+            .doesNotContainKeys("jdbcUrl", "username", "password", "props", "secureProps");
+    }
+
+    @Test
     void normalizeApiTaskDiagnoseValidatesWhitelistAndOverrides() {
         assertThat(service.normalizeApiTaskDiagnose(null)).containsEntry("freshLogin", true).hasSize(1);
         assertThat(service.normalizeApiTaskDiagnose(Map.of())).containsEntry("freshLogin", true).hasSize(1);

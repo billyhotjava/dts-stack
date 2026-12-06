@@ -146,6 +146,140 @@ class ModelPipelineSourcePolicyTest {
             .isEqualTo("MODEL_IMPLEMENTATION_PIPELINE_OUTPUT_CLASSIFICATION_CONFLICT");
     }
 
+    @Test
+    void sortPropagatesInputAndEnforcesOrderByClassification() {
+        when(previews.preview(anyString(), any())).thenReturn(multiFieldPreview("PUBLIC", "SECRET"));
+        Map<String, Object> sorted = Map.of(
+            "version", 1,
+            "output", "target",
+            "nodes", List.of(
+                multiFieldSource("src"),
+                Map.of(
+                    "id", "sorted",
+                    "kind", "SORT",
+                    "inputs", List.of("src"),
+                    "config", Map.of("orderBy", List.of(Map.of("field", "secret_col", "direction", "DESC", "nulls", "LAST")), "limit", 10)
+                ),
+                Map.of("id", "target", "kind", "TARGET", "inputs", List.of("sorted"), "config", Map.of("fields", List.of("id")))
+            )
+        );
+
+        policy.validate("tenant", owner("SECRET"), List.of(input), sorted);
+        assertThatThrownBy(() -> policy.validate("tenant", owner("PUBLIC"), List.of(input), sorted))
+            .isInstanceOf(ModelSpecException.class)
+            .extracting(error -> ((ModelSpecException) error).code())
+            .isEqualTo("MODEL_IMPLEMENTATION_PIPELINE_OUTPUT_CLASSIFICATION_CONFLICT");
+
+        when(previews.preview(anyString(), any())).thenReturn(multiFieldPreview("PUBLIC", null));
+        assertThatThrownBy(() -> policy.validate("tenant", owner("SECRET"), List.of(input), sorted))
+            .isInstanceOf(ModelSpecException.class)
+            .extracting(error -> ((ModelSpecException) error).code())
+            .isEqualTo("MODEL_IMPLEMENTATION_PIPELINE_SOURCE_CLASSIFICATION_REQUIRED");
+    }
+
+    @Test
+    void columnSplitHandlesKeepSourceAndPropagatesSourceFieldClassificationWithoutMaskingNull() {
+        when(previews.preview(anyString(), any())).thenReturn(multiFieldPreview("PUBLIC", "SECRET"));
+        Map<String, Object> keepFalse = Map.of(
+            "version", 1,
+            "output", "target",
+            "nodes", List.of(
+                multiFieldSource("src"),
+                Map.of(
+                    "id", "split_node",
+                    "kind", "SPLIT",
+                    "inputs", List.of("src"),
+                    "config", Map.of(
+                        "mode", "COLUMN_SPLIT",
+                        "sourceField", "secret_col",
+                        "delimiter", "-",
+                        "targets", List.of("part_a", "part_b"),
+                        "keepSource", false
+                    )
+                ),
+                Map.of("id", "target", "kind", "TARGET", "inputs", List.of("split_node"), "config", Map.of("fields", List.of("part_a")))
+            )
+        );
+
+        policy.validate("tenant", ownerNamed("part_a", "SECRET"), List.of(input), keepFalse);
+        assertThatThrownBy(() -> policy.validate("tenant", ownerNamed("part_a", "PUBLIC"), List.of(input), keepFalse))
+            .isInstanceOf(ModelSpecException.class)
+            .extracting(error -> ((ModelSpecException) error).code())
+            .isEqualTo("MODEL_IMPLEMENTATION_PIPELINE_OUTPUT_CLASSIFICATION_CONFLICT");
+
+        when(previews.preview(anyString(), any())).thenReturn(multiFieldPreview("PUBLIC", null));
+        assertThatThrownBy(() -> policy.validate("tenant", ownerNamed("part_a", "SECRET"), List.of(input), keepFalse))
+            .isInstanceOf(ModelSpecException.class)
+            .extracting(error -> ((ModelSpecException) error).code())
+            .isEqualTo("MODEL_IMPLEMENTATION_PIPELINE_SOURCE_CLASSIFICATION_REQUIRED");
+
+        when(previews.preview(anyString(), any())).thenReturn(multiFieldPreview("PUBLIC", "SECRET"));
+        Map<String, Object> keepTrue = Map.of(
+            "version", 1,
+            "output", "target",
+            "nodes", List.of(
+                multiFieldSource("src"),
+                Map.of(
+                    "id", "split_node",
+                    "kind", "SPLIT",
+                    "inputs", List.of("src"),
+                    "config", Map.of(
+                        "sourceField", "secret_col",
+                        "delimiter", "-",
+                        "targets", List.of("part_a"),
+                        "keepSource", true
+                    )
+                ),
+                Map.of("id", "target", "kind", "TARGET", "inputs", List.of("split_node"), "config", Map.of("fields", List.of("secret_col")))
+            )
+        );
+        policy.validate("tenant", ownerNamed("secret_col", "SECRET"), List.of(input), keepTrue);
+    }
+
+    @Test
+    void branchSplitPropagatesInputAndMergesActiveBranchFilterClassifications() {
+        when(previews.preview(anyString(), any())).thenReturn(multiFieldPreview("PUBLIC", "SECRET"));
+        var branches = List.of(
+            Map.of("key", "public_branch", "filters", List.of(Map.of("field", "id", "operator", "GT", "valueType", "NUMBER", "value", "0"))),
+            Map.of("key", "secret_branch", "filters", List.of(Map.of("field", "secret_col", "operator", "EQ", "valueType", "STRING", "value", "vip")))
+        );
+        Map<String, Object> selectedPublicBranch = Map.of(
+            "version", 1,
+            "output", "target",
+            "nodes", List.of(
+                multiFieldSource("src"),
+                Map.of(
+                    "id", "split_branch",
+                    "kind", "SPLIT",
+                    "inputs", List.of("src"),
+                    "config", Map.of("mode", "BRANCH_SPLIT", "selectedBranch", "public_branch", "branches", branches)
+                ),
+                Map.of("id", "target", "kind", "TARGET", "inputs", List.of("split_branch"), "config", Map.of("fields", List.of("id")))
+            )
+        );
+        policy.validate("tenant", owner("PUBLIC"), List.of(input), selectedPublicBranch);
+
+        Map<String, Object> elseBranch = Map.of(
+            "version", 1,
+            "output", "target",
+            "nodes", List.of(
+                multiFieldSource("src"),
+                Map.of(
+                    "id", "split_branch",
+                    "kind", "SPLIT",
+                    "inputs", List.of("src"),
+                    "config", Map.of("mode", "BRANCH_SPLIT", "selectedBranch", "ELSE", "branches", branches)
+                ),
+                Map.of("id", "target", "kind", "TARGET", "inputs", List.of("split_branch"), "config", Map.of("fields", List.of("id")))
+            )
+        );
+        assertThatThrownBy(() -> policy.validate("tenant", owner("PUBLIC"), List.of(input), elseBranch))
+            .isInstanceOf(ModelSpecException.class)
+            .extracting(error -> ((ModelSpecException) error).code())
+            .isEqualTo("MODEL_IMPLEMENTATION_PIPELINE_OUTPUT_CLASSIFICATION_CONFLICT");
+        policy.validate("tenant", owner("SECRET"), List.of(input), elseBranch);
+    }
+
     private ModelFieldSourcePreviewService.Preview preview(boolean available, String securityLevel) {
         return new ModelFieldSourcePreviewService.Preview("v1", InputMode.PHYSICAL_ASSET,
             new ModelFieldSourcePreviewService.PhysicalReference(binding, "v1"), available,
@@ -153,14 +287,35 @@ class ModelPipelineSourcePolicyTest {
                 "id", "int8", "BIGINT", false, "编号", securityLevel, List.of())));
     }
 
+    private ModelFieldSourcePreviewService.Preview multiFieldPreview(String idLevel, String secretLevel) {
+        return new ModelFieldSourcePreviewService.Preview("v1", InputMode.PHYSICAL_ASSET,
+            new ModelFieldSourcePreviewService.PhysicalReference(binding, "v1"), true, null,
+            List.of(
+                new ModelFieldSourcePreviewService.Field("id", "int8", "BIGINT", false, "编号", idLevel, List.of()),
+                new ModelFieldSourcePreviewService.Field("secret_col", "text", "STRING", true, "敏感列", secretLevel, List.of())
+            ));
+    }
+
+    private static Object multiFieldSource(String id) {
+        return Map.of("id", id, "kind", "SOURCE", "inputs", List.of(), "config", Map.of("inputIndex", 0,
+            "fields", List.of(
+                Map.of("name", "id", "sourceField", "id", "dataType", "bigint"),
+                Map.of("name", "secret_col", "sourceField", "secret_col", "dataType", "text")
+            )));
+    }
+
     private ModelSpecView owner(String securityLevel) {
+        return ownerNamed("id", securityLevel);
+    }
+
+    private ModelSpecView ownerNamed(String fieldName, String securityLevel) {
         var owner = mock(ModelSpecView.class);
         when(owner.id()).thenReturn(UUID.randomUUID());
         when(owner.planId()).thenReturn(UUID.randomUUID());
         when(owner.revision()).thenReturn(2);
         when(owner.checksum()).thenReturn("a".repeat(64));
         when(owner.modelType()).thenReturn(ModelType.FACT);
-        when(owner.fields()).thenReturn(List.of(new ModelField("id", "编号", "BIGINT", false,
+        when(owner.fields()).thenReturn(List.of(new ModelField(fieldName, "字段", "STRING", false,
             null, FieldRole.KEY, securityLevel, null, false, null)));
         return owner;
     }

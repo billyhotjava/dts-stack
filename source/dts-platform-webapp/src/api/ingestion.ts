@@ -33,6 +33,9 @@ export interface IngestionTaskDTO {
 	sourceType: string;
 	sourceConfig: Record<string, any>;
 	sourceDataSourceId?: string;
+	sourceDataSourceName?: string;
+	sourceDataSourceType?: string;
+	sourceConnectorKey?: string;
 	destinationType?: string;
 	destinationConfig?: Record<string, any>;
 	targetDatasetId?: string;

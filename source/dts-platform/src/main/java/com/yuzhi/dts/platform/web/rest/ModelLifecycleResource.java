@@ -22,6 +22,7 @@ import com.yuzhi.dts.platform.service.modeling.ModelImplementationExecutionPlann
 import com.yuzhi.dts.platform.service.modeling.ModelSpecApplicationService.ExpectedVersion;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecContract.ImplementationMode;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecException;
+import com.yuzhi.dts.platform.service.modeling.ModelingDbtCompiler;
 import com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanActorProvider;
 import java.util.List;
 import java.util.Map;
@@ -229,6 +230,17 @@ public class ModelLifecycleResource {
     @GetMapping("/{id}/lifecycle")
     public ApiResponse<TimelineView> timeline(@PathVariable UUID id) {
         return ApiResponses.ok(service.timeline(tenantId, id));
+    }
+
+    @ExceptionHandler(ModelingDbtCompiler.CompileException.class)
+    public ResponseEntity<ApiResponse<Object>> handleCompileError(ModelingDbtCompiler.CompileException exception) {
+        String message = exception.getMessage() == null ? "" : exception.getMessage();
+        String[] parts = message.split(":", 2);
+        String code = parts[0].isBlank() ? "IMPLEMENTATION_PIPELINE_INVALID" : parts[0];
+        String location = parts.length == 2 && !parts[1].isBlank() ? parts[1] : "pipeline";
+        return ResponseEntity.unprocessableEntity().body(
+            new ApiResponse<>(ResultStatus.ERROR.getCode(), "加工步骤配置不合法，请核对错误位置", code, Map.of("location", location))
+        );
     }
 
     @ExceptionHandler(ModelSpecException.class)

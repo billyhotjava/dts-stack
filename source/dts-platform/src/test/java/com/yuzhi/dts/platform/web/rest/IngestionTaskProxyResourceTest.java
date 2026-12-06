@@ -1827,6 +1827,29 @@ class IngestionTaskProxyResourceTest {
             .doesNotContainKey("customer_id");
     }
 
+    @Test
+    void listTasksPreservesNonSensitiveSourceIdentificationThroughSanitization() throws Exception {
+        when(accessDecisionService.listVisibleTasks(anyMap())).thenReturn(
+            new ApiResponse<>(200, "ok", Map.of(
+                "content", List.of(Map.of(
+                    "id", 55L,
+                    "name", "crm_orders_sync",
+                    "sourceType", "mysqlreader",
+                    "sourceDataSourceName", "CRM 核心库",
+                    "sourceDataSourceType", "MYSQL",
+                    "sourceConnectorKey", "jdbc-mysql"
+                )),
+                "totalElements", 1
+            ))
+        );
+
+        mockMvc.perform(get("/api/ingestion/tasks/list").param("status", "active"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.content[0].sourceDataSourceName").value("CRM 核心库"))
+            .andExpect(jsonPath("$.data.content[0].sourceDataSourceType").value("MYSQL"))
+            .andExpect(jsonPath("$.data.content[0].sourceConnectorKey").value("jdbc-mysql"));
+    }
+
     private boolean isSafeTaskAuditPayload(Object value) {
         if (!(value instanceof Map<?, ?> payload)) {
             return false;

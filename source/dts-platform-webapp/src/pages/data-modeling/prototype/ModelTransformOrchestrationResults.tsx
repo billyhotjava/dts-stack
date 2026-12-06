@@ -95,6 +95,7 @@ type RunResultProps = {
 export function ModelTransformOrchestrationRunResult({ value, draftChanged, pollingError, onResume }: RunResultProps) {
 	const { execution, modelRevision } = value;
 	const { dryRun, overallStatus, runId } = execution;
+	const targetArtifactsById = new Map(execution.plan.targetArtifacts.map((target) => [target.targetNodeId, target]));
 	const resultsById = new Map(execution.stages.map((stage) => [stage.stageId, stage]));
 	const stages: OrchestrationStageExecutionResult[] = execution.plan.stages.map(
 		(stage) => resultsById.get(stage.stageId) ?? { ...stage, status: "PENDING" },
@@ -164,6 +165,19 @@ export function ModelTransformOrchestrationRunResult({ value, draftChanged, poll
 								{stage.bulkLoadPlan.loadMode})
 								{stage.bulkLoadPlan.runId != null ? ` · 加载任务运行编号 ${stage.bulkLoadPlan.runId}` : ""}
 								{stage.bulkLoadPlan.runStatus ? ` · ${stage.bulkLoadPlan.runStatus}` : ""}
+							</div>
+						) : null}
+						{stage.targetWrites && stage.targetWrites.length > 0 ? (
+							<div className="mt-1 space-y-0.5 text-slate-700">
+								{stage.targetWrites.map((write) => {
+									const artifact = targetArtifactsById.get(stage.stageId);
+									return (
+										<div key={`${stage.stageId}:${write.datasetId}`}>
+											目标写入：{artifact ? `${artifact.targetName} · ` : ""}资产 {write.datasetId} · 写入{" "}
+											{write.rowsWritten} 行
+										</div>
+									);
+								})}
 							</div>
 						) : null}
 						{stage.errorMessage ? (
