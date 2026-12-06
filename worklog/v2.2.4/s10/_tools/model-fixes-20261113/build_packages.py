@@ -22,7 +22,7 @@ REPO = Path(__file__).resolve().parents[5]
 ASSETS = REPO / "worklog/v2.2.4/s10/datagovernance"
 DOMAINS = {
     "pjm": "20261113-r8",
-    "finance": "20261204-r5",
+    "finance": "20261206-r6",
     "eqp": "20261202-r4",
     "patent": "20261113-r5",
     "research-contract": "20261113-r3",
@@ -226,7 +226,8 @@ def main():
             rounds = []
             for round_no in [1, 2]:
                 for name in current_ods:
-                    path = ASSETS / "02-ingestion" / ("finance" if domain == "research-contract" else domain) / (name + ".csv")
+                    fixture_name = "ods_finance_research_fund-multi-dept" if name == "ods_finance_research_fund" else name
+                    path = ASSETS / "02-ingestion" / ("finance" if domain == "research-contract" else domain) / (fixture_name + ".csv")
                     fixture = subprocess.check_output(["git", "-C", str(REPO), "show", commit + ":" + path.relative_to(REPO).as_posix()])
                     with io.StringIO(fixture.decode("utf-8-sig"), newline="") as source:
                         reader = csv.DictReader(source); columns = list(reader.fieldnames)

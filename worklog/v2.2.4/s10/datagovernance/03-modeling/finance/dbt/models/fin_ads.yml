@@ -80,6 +80,38 @@ models:
   - name: as_of_date
     description: 计算日期
     data_type: date
+- name: biz_ads_research_fund_department
+  description: 科研项目经费与科室的去重关联。
+  config:
+    contract:
+      enforced: true
+    meta:
+      dts:
+        modelType: APPLICATION
+        layer: ADS
+        domainCode: FINANCE
+        technicalOnly: false
+        grain:
+          statement: 每行对应一笔经费与一个科室的关联。
+          keys:
+          - research_fund_id
+          - dept_name
+        fieldRoles:
+          research_fund_id: KEY
+          dept_name: KEY
+        consumptionScenarios:
+        - 为科研项目经费大屏提供科室下拉和经费记录筛选。
+        sourceRefs:
+        - kind: DBT_MODEL
+          ref: model.finance_analytics.ods_finance_research_fund
+          layer: ODS
+  columns:
+  - name: research_fund_id
+    description: 经费记录键
+    data_type: bigint
+  - name: dept_name
+    description: 科室名称
+    data_type: text
 - name: biz_ads_research_fund_status
   description: 科研项目经费状态，按查询当天推算项目阶段。
   config:
@@ -140,7 +172,7 @@ models:
     description: 经费渠道
     data_type: text
   - name: dept_name
-    description: 科室
+    description: 代表来源行的科室，完整科室范围见科研经费科室关联模型
     data_type: text
   - name: client_unit
     description: 甲方单位

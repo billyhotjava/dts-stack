@@ -408,7 +408,7 @@
       "domainCode": "FINANCE",
       "technicalOnly": false,
       "grain": {
-        "statement": "科研项目经费明细事实：每行代表一个科研事业型号的经费记录。",
+        "statement": "每笔原始经费记录一行。",
         "keys": [
           "research_fund_id"
         ]
@@ -437,7 +437,7 @@
         "etl_time": "ATTRIBUTE"
       },
       "consumptionScenarios": [
-        "科研项目经费明细事实：每行代表一个科研事业型号的经费记录。"
+        "同一笔经费可按任一关联科室筛选，汇总按经费记录计一次。"
       ]
     },
     "biz_dwd_contract_balance": {
@@ -710,6 +710,26 @@
       },
       "consumptionScenarios": [
         "科研项目经费状态，按查询当天推算项目阶段。"
+      ]
+    },
+    "biz_ads_research_fund_department": {
+      "modelType": "APPLICATION",
+      "layer": "ADS",
+      "domainCode": "FINANCE",
+      "technicalOnly": false,
+      "grain": {
+        "statement": "每行对应一笔经费与一个科室的关联。",
+        "keys": [
+          "research_fund_id",
+          "dept_name"
+        ]
+      },
+      "fieldRoles": {
+        "research_fund_id": "KEY",
+        "dept_name": "KEY"
+      },
+      "consumptionScenarios": [
+        "为科研项目经费大屏提供科室下拉和经费记录筛选。"
       ]
     },
     "biz_dwd_research_contract": {

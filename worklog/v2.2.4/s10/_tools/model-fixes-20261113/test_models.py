@@ -1,4 +1,5 @@
 """Full-ledger reload, amount-unit and business-key regression cases."""
+from datetime import date
 from pathlib import Path
 import ast
 import csv
@@ -284,6 +285,56 @@ class AmountAndStateTest(unittest.TestCase):
         project = Project("finance", {"ods_finance_research_fund": batch([row], "one", "2026-11-02")})
         result = project.run("biz_ads_research_fund_status", query)
         self.assertEqual(result[0]["value"], 100)
+
+    def test_research_fund_counts_each_record_once_with_department_filters(self):
+        screen = ROOT.parent / "05-applications/finance/current/s10-fin-research-fund.json"
+        queries = {c["id"]: c["dataSource"]["sqlConfig"]["query"]
+                   for c in json.loads(screen.read_text())["components"]
+                   if c.get("dataSource", {}).get("sqlConfig", {}).get("query")}
+        model = "biz_ads_research_fund_status"
+        department_model = "biz_ads_research_fund_department"
+        year = date.today().year
+        record = dict(project_model="P1", channel="渠道甲", total_fund="100", cycle=f"{year - 1}.01-{year + 1}.12")
+        rows = batch([dict(record, dept_name="已移除科室")], "old", "2026-11-01") + batch([
+            dict(record, dept_name="科室A"),
+            dict(record, dept_name="科室B"),
+            dict(record, dept_name="科室B、 科室C\n科室A"),
+            dict(record, dept_name=None, channel="渠道乙"),
+            dict(record, dept_name="科室A组", project_model="P2"),
+        ], "new", "2026-11-02")
+
+        def query_screen(component_id, dept=None):
+            def bind_optional(match):
+                clause = match.group(1)
+                if dept is not None and "{{filterDept}}" in clause:
+                    return clause.replace("{{filterDept}}", literal(dept))
+                return ""
+
+            query = re.sub(r"\[\[(.*?)\]\]", bind_optional, queries[component_id], flags=re.S)
+            project = Project("finance", {"ods_finance_research_fund": rows})
+            for dependency in (model, department_model):
+                if f"public.{dependency}" in query:
+                    project.ref(dependency)
+                    query = query.replace(f"public.{dependency}", f'"{dependency}"')
+            return project.run(model, query)
+
+        self.assertEqual({r["value"] for r in query_screen("fr-filter-filterDept")},
+                         {"科室A", "科室B", "科室C", "科室A组"})
+        for dept, total in [(None, 300), ("科室A", 100), ("科室B", 100), ("科室C", 100),
+                            ("科室A组", 100), ("已移除科室", 0), ("科室", 0)]:
+            with self.subTest(dept=dept):
+                self.assertEqual(query_screen("fr-kpi-total", dept)[0]["value"], total)
+
+        result = Project("finance", {"ods_finance_research_fund": rows}).run(model)
+        self.assertEqual(len(result), 3)
+        departments = Project("finance", {"ods_finance_research_fund": rows}).run(department_model)
+        self.assertEqual(len(departments), 4)
+        self.assertEqual({r["dept_name"] for r in departments}, {"科室A", "科室B", "科室C", "科室A组"})
+        detail = query_screen("fr-active-table", "科室B")
+        self.assertEqual([(r["项目型号"], r["研究室"]) for r in detail], [("P1", "科室A、科室B、科室C")])
+        summary = Project("finance", {"ods_finance_research_fund": rows}).run("biz_dws_research_fund_by_channel")
+        self.assertEqual(sum(r["project_count"] for r in summary), 3)
+        self.assertEqual(sum(r["total_fund"] for r in summary), 300)
 
 if __name__ == "__main__":
     unittest.main()

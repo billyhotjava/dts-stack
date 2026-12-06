@@ -1,16 +1,31 @@
 {{ config(materialized='view', tags=['finance', 'stg', 'research-fund']) }}
 
--- 科研项目经费 STG：一行 = Excel 一个科研事业型号。只做类型转换和占位符收敛，金额单位为万元，保留原始十进制精度。
+-- 按科研事业型号取最近一次完整台账。同一批次除科室外业务字段相同的行共享一个经费记录键。
+-- 金额单位为万元，保留原始十进制精度。
 -- 研制周期、研制开始、研制结束保留原文，日期解析在 DWD。
 
+WITH source_rows AS (
+  SELECT
+    o.*,
+    min(o.id) OVER (
+      PARTITION BY o.project_model, o.channel, o.client_unit, o.cycle, o.cycle_start, o.cycle_end,
+                   o.total_fund, o.received_fund, o.arrears_fund, o.total_spent, o.is_major_project
+    ) AS research_fund_id,
+    regexp_replace(o.dept_name, '[、，,；;\r\n]+', '、', 'g') AS departments
+  FROM ({{ dts_latest_snapshot(ref('ods_finance_research_fund'), ['project_model']) }}) o
+  WHERE {{ nullif_placeholder("o.project_model") }} IS NOT NULL
+    AND {{ nullif_placeholder("o.project_model") }} NOT IN ('合计', '总计', '小计')
+)
+
 SELECT
-  o.id::bigint AS source_row_id,
+  o.id AS source_row_id,
+  o.research_fund_id,
   'ods_finance_research_fund'::text AS source_table,
   o._dts_import_time AS imported_at,
 
   {{ nullif_placeholder("o.project_model") }} AS project_model,
   {{ nullif_placeholder("o.channel") }} AS channel,
-  {{ nullif_placeholder("o.dept_name") }} AS dept_name,
+  {{ nullif_placeholder("o.departments") }} AS dept_name,
   {{ nullif_placeholder("o.client_unit") }} AS client_unit,
 
   {{ nullif_placeholder("o.cycle") }} AS cycle_raw,
@@ -22,6 +37,4 @@ SELECT
   {{ fin_parse_numeric_safe("o.arrears_fund", "万元") }} AS arrears_fund,
   {{ fin_parse_numeric_safe("o.total_spent", "万元") }} AS total_spent,
   {{ fin_parse_bool("o.is_major_project") }} AS is_major_project
-FROM ({{ dts_latest_snapshot(ref('ods_finance_research_fund'), ['project_model', 'dept_name']) }}) o
-WHERE {{ nullif_placeholder("o.project_model") }} IS NOT NULL
-  AND coalesce({{ nullif_placeholder("o.project_model") }}, '') NOT IN ('合计', '总计', '小计')
+FROM source_rows o
