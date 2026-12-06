@@ -145,6 +145,133 @@ class S17ModelingUpgradePostgresIT {
     }
 
     @Test
+    @org.junit.jupiter.api.Timeout(180)
+    void backfillsLegacyReleaseBindingFromVerifiedWarehouseEvidenceWithoutAnActiveDraft() throws Exception {
+        pg("createdb", "-U", PG.getUsername(), "s17_legacy_release");
+        String url = PG.getJdbcUrl().replace("/" + PG.getDatabaseName(), "/s17_legacy_release");
+        var ds = new DriverManagerDataSource(url, PG.getUsername(), PG.getPassword());
+        var jdbc = new JdbcTemplate(ds);
+        migrate(ds, MASTER, false, false);
+        migrate(ds, S17, true, false);
+        jdbc.update("""
+            insert into modeling_warehouse_plan(id,tenant_id,code,name,onboarding_mode,lifecycle_status,status)
+            values(?,'s17','legacy-plan','Legacy plan','BUSINESS_FIRST','DRAFT','DRAFT')
+            """, plan);
+        UUID model = model(jdbc, "legacy_model");
+        writer(jdbc, model, "legacy_output");
+        // The published implementation revision is still a table; the current head no longer writes it.
+        jdbc.update("""
+            update modeling_model_implementation set materialization='ephemeral',dbt_unique_id='model.project.legacy_model'
+             where model_spec_id=?
+            """, model);
+        jdbc.update("""
+            insert into modeling_model_spec_revision(id,tenant_id,model_spec_id,revision,snapshot_json,status,
+                content_checksum,contract_version,created_by,created_date,last_modified_date)
+            values(gen_random_uuid(),'s17',?,1,'{"fields":[]}'::jsonb,'DRAFT',repeat('a',64),2,'tester',now(),now())
+            """, model);
+        jdbc.update("""
+            insert into modeling_dbt_artifact(id,plan_id,model_spec_id,project_key,dbt_unique_id,artifact_type,path,
+                content_checksum,content,status,revision,model_checksum,implementation_revision,ownership,node_kind,
+                materialization,artifact_key,idempotency_key,created_date,last_modified_date)
+            select gen_random_uuid(),plan_id,model_spec_id,project_key,dbt_unique_id,'SQL','models/legacy.sql',
+                repeat('a',64),'select 1','COMPILED',1,model_checksum,1,ownership,'MODEL',
+                'table','SQL:models/legacy.sql','legacy-artifact',now(),now()
+              from modeling_model_implementation where model_spec_id=?
+            """, model);
+        UUID release = UUID.randomUUID();
+        jdbc.update("""
+            insert into modeling_model_lifecycle_event(id,tenant_id,model_spec_id,plan_id,model_revision,
+                model_checksum,event_type,status,idempotency_key,details_json,created_date)
+            select ?,tenant_id,model_spec_id,plan_id,1,model_checksum,'RELEASE','PUBLISHED','legacy-release',
+                jsonb_build_object('executionTargetKey','postgres-primary','environment','dev','dbtUniqueId',dbt_unique_id,
+                    'targetIdentifier','legacy_output','artifactChecksum',repeat('a',64),'dependencySnapshotChecksum',repeat('a',64),
+                    'implementationRevision',1,'implementationChecksum',current_implementation_checksum),now()
+              from modeling_model_implementation where model_spec_id=?
+            """, release, model);
+        UUID binding = UUID.randomUUID();
+        jdbc.update("""
+            insert into modeling_plan_execution_binding(id,tenant_id,plan_id,environment,execution_target_key,
+                desired_scope_checksum,desired_deployment_checksum,dag_id,created_by,created_date,last_modified_by,last_modified_date)
+            values(?,'s17',?,'dev','postgres-primary',repeat('a',64),repeat('a',64),'legacy_dag','tester',now(),'tester',now())
+            """, binding, plan);
+        UUID entry = UUID.randomUUID();
+        jdbc.update("""
+            insert into modeling_plan_execution_binding_entry(id,tenant_id,binding_id,model_spec_id,published_release_id,
+                model_revision,dbt_unique_id,target_identifier,artifact_checksum,dependency_snapshot_checksum,created_date)
+            select ?,tenant_id,?,model_spec_id,?,1,dbt_unique_id,'legacy_output',repeat('a',64),repeat('a',64),now()
+              from modeling_model_implementation where model_spec_id=?
+            """, entry, binding, release, model);
+        jdbc.update("""
+            insert into infra_data_source(id,name,type,status,jdbc_url,props)
+            values(?,'S17-test-warehouse','POSTGRESQL','ACTIVE','jdbc:postgresql://warehouse.local/warehouse',
+                '{"source":"admin-default-data-lake","defaultLake":true,"adminDataLakeId":"test"}')
+            """, source);
+        java.nio.file.Files.writeString(workspace.resolve("dbt.json"), """
+            {"targetDataSourceId":"%s","schema":"warehouse_reporting"}
+            """.formatted(source));
+
+        assertThat(jdbc.queryForObject("""
+            select num_nulls(implementation_id,implementation_revision,implementation_checksum,model_checksum)
+              from modeling_plan_execution_binding_entry where id=?
+            """, Integer.class, entry)).isEqualTo(4);
+        assertThat(jdbc.queryForObject("""
+            select publication_kind from modeling_execution_binding_dispatch_entry_snapshot
+             where entry_id=? and scope_checksum=repeat('a',64) and implementation_revision=1
+            """, String.class, entry)).isEqualTo("LEGACY_RELEASE");
+        assertThat(preflight("s17_legacy_release")).contains("PHYSICAL_TARGET_UNRESOLVED", binding.toString());
+        assertThatThrownBy(() -> migrate(ds, S17, false, true)).hasStackTraceContaining("MODEL_PHYSICAL_TARGET_UNRESOLVED");
+        assertThat(hasCutover(jdbc)).isFalse();
+
+        UUID run = UUID.randomUUID();
+        UUID group = UUID.randomUUID();
+        UUID invocation = UUID.randomUUID();
+        jdbc.update("""
+            insert into modeling_pipeline_run(id,tenant_id,model_spec_id,idempotency_key,status,airflow_dag_id,airflow_run_id,
+                dbt_selector,target,plan_id,model_revision,model_checksum,pipeline_run_group_id,implementation_revision,
+                implementation_checksum,environment,run_purpose,attempt,artifact_bundle_checksum,scoped_bundle_checksum,
+                dbt_invocation_id,execution_binding_id,binding_version,trigger_type,scope_checksum,repair_path)
+            select ?,tenant_id,model_spec_id,'legacy-run','SUCCEEDED','legacy_dag','legacy-run','legacy_model','dev',plan_id,
+                model_revision,model_checksum,?,implementation_revision,implementation_checksum,environment,
+                'OPERATIONAL_RUN',1,artifact_checksum,repeat('a',64),?,binding_id,1,'MANUAL',scope_checksum,'/repair'
+              from modeling_execution_binding_dispatch_entry_snapshot where entry_id=?
+            """, run, group, invocation, entry);
+        observeLegacyRelease(jdbc, entry, run, group, invocation, 1, "other_schema");
+        assertThatThrownBy(() -> migrate(ds, S17, false, true)).hasStackTraceContaining("MODEL_PHYSICAL_TARGET_UNRESOLVED");
+        assertThat(hasCutover(jdbc)).isFalse();
+        jdbc.update("delete from modeling_physical_relation_observation where pipeline_run_id=?", run);
+        observeLegacyRelease(jdbc, entry, run, group, invocation, 1, "warehouse_reporting");
+        observeLegacyRelease(jdbc, entry, run, group, invocation, 2, "warehouse_reporting");
+
+        assertThat(preflight("s17_legacy_release")).isEmpty();
+        assertThat(hasCutover(jdbc)).isFalse();
+        migrate(ds, S17, false, true);
+        assertThat(jdbc.queryForMap("""
+            select writer_source,writer_database,writer_schema from modeling_plan_execution_binding_entry where id=?
+            """, entry)).containsExactlyInAnyOrderEntriesOf(java.util.Map.of(
+                "writer_source", source, "writer_database", "warehouse", "writer_schema", "warehouse_reporting"));
+        assertThat(jdbc.queryForObject("select count(*) from modeling_writer_inventory where kind='DRAFT'", Integer.class)).isZero();
+        assertThat(jdbc.queryForObject("""
+            select count(*) from modeling_physical_relation_observation where pipeline_run_id=? and data_source_id is null
+            """, Integer.class, run)).isEqualTo(2);
+    }
+
+    private void observeLegacyRelease(JdbcTemplate jdbc, UUID entry, UUID run, UUID group, UUID invocation, int attempt, String schema) {
+        jdbc.update("""
+            insert into modeling_physical_relation_observation(id,tenant_id,release_candidate_id,release_candidate_version,
+                run_purpose,execution_binding_id,binding_version,pipeline_run_group_id,pipeline_run_id,model_spec_id,
+                model_revision,model_checksum,implementation_revision,implementation_checksum,dbt_invocation_id,
+                scoped_bundle_checksum,observation_attempt,adapter,credential_version_ref,database_name,schema_name,
+                identifier,expected_type,actual_type,relation_exists,verified,column_count,expected_columns_checksum,
+                columns_checksum,actual_columns,metadata_checksum,error_code,observed_at,created_date)
+            select gen_random_uuid(),tenant_id,null,null,'OPERATIONAL_RUN',binding_id,1,?,?,model_spec_id,
+                model_revision,model_checksum,implementation_revision,implementation_checksum,?,repeat('a',64),?,
+                'postgres','sha256:'||repeat('0',64),'warehouse',?,target_identifier,'TABLE','TABLE',true,true,1,
+                repeat('a',64),repeat('a',64),'[{"name":"id"}]'::jsonb,repeat('a',64),null,now(),now()
+              from modeling_execution_binding_dispatch_entry_snapshot where entry_id=?
+            """, group, run, invocation, attempt, schema, entry);
+    }
+
+    @Test
     void backfillsOnlyUniquelyCorrelatedLeasesAndRejectsCrossBatchAttachments() throws Exception {
         var ds = new DriverManagerDataSource(PG.getJdbcUrl(), PG.getUsername(), PG.getPassword());
         new JdbcTemplate(ds).execute("create schema lease_history");
@@ -416,14 +543,18 @@ class S17ModelingUpgradePostgresIT {
     }
 
     private String preflight() throws Exception {
+        return preflight(PG.getDatabaseName());
+    }
+
+    private String preflight(String database) throws Exception {
         var sql = workspace.resolve("preflight.sql");
         var script = java.nio.file.Path.of("../../bin/dts-modeling-preflight").toAbsolutePath();
         var process = new ProcessBuilder(script.toString()).redirectOutput(sql.toFile()).start();
         assertThat(process.waitFor()).isZero();
         PG.copyFileToContainer(org.testcontainers.utility.MountableFile.forHostPath(sql), "/tmp/s17-preflight.sql");
         return pg("env", "PGOPTIONS=-c dts.writer_source=" + source
-                + " -c dts.writer_database=warehouse -c dts.writer_schema=warehouse_reporting",
-            "psql", "-XqAt", "-U", PG.getUsername(), "-d", PG.getDatabaseName(), "-f", "/tmp/s17-preflight.sql");
+                + " -c dts.writer_database=warehouse -c dts.writer_schema=warehouse_reporting -c dts.s17_legacy_target_key=postgres-primary",
+            "psql", "-XqAt", "-U", PG.getUsername(), "-d", database, "-f", "/tmp/s17-preflight.sql");
     }
 
     private static String resource(String name) throws Exception {
@@ -436,9 +567,13 @@ class S17ModelingUpgradePostgresIT {
     }
 
     private void migrate(String changelog, boolean rollback, boolean configured) throws Exception {
+        migrate(new DriverManagerDataSource(PG.getJdbcUrl(), PG.getUsername(), PG.getPassword()), changelog, rollback, configured);
+    }
+
+    private void migrate(DriverManagerDataSource dataSource, String changelog, boolean rollback, boolean configured) throws Exception {
         // Each invocation represents a fresh upgrade process, including one after a rehearsed rollback.
         liquibase.Scope.getCurrentScope().getSingleton(liquibase.changelog.FastCheckService.class).clearCache();
-        try (Connection connection=PG.createConnection(""); var resources=new ClassLoaderResourceAccessor()) {
+        try (Connection connection=dataSource.getConnection(); var resources=new ClassLoaderResourceAccessor()) {
             var database=DatabaseFactory.getInstance().findCorrectDatabaseImplementation(new JdbcConnection(connection));
             try (var liquibase=new Liquibase(changelog,resources,database)) {
                 liquibase.setChangeLogParameter("s17-dbt-config-path", workspace.resolve(configured ? "dbt.json" : "missing.json").toString());

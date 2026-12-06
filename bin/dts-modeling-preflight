@@ -1,5 +1,7 @@
 #!/bin/sh
 # Emit SQL for psql. Use the database account authorized to inspect the upgrade.
+# For source-less legacy observations supply the verified warehouse session settings
+# dts.writer_source, dts.writer_database, dts.writer_schema and dts.s17_legacy_target_key.
 set -eu
 sql_dir=$(CDPATH= cd -- "$(dirname -- "$0")/../source/dts-platform/src/main/resources/config/liquibase/sql" && pwd)
 cat <<'SQL'
@@ -9,6 +11,16 @@ WITH lease_inventory AS (
 SQL
 cat "$sql_dir/20261202_legacy_lease_inventory.sql"
 cat <<'SQL'
+), legacy_deployment_targets AS (
+SQL
+cat "$sql_dir/20261206_s17_legacy_deployment_writer_targets.sql"
+cat <<'SQL'
+), modeling_plan_execution_binding_entry AS (
+ SELECT e.id,e.binding_id,e.model_spec_id,e.tenant_id,e.implementation_revision,e.implementation_checksum,e.target_identifier,
+        coalesce(t.data_source_id,(to_jsonb(e)->>'writer_source')::uuid) writer_source,
+        coalesce(t.database_name,to_jsonb(e)->>'writer_database') writer_database,
+        coalesce(t.schema_name,to_jsonb(e)->>'writer_schema') writer_schema
+ FROM modeling_plan_execution_binding_entry e LEFT JOIN legacy_deployment_targets t ON t.entry_id=e.id
 ), writer_inventory AS (
 SQL
 cat "$sql_dir/20261203_operational_writer_inventory_v2.sql"
