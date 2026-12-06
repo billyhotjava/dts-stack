@@ -15,10 +15,12 @@ export const SubQueryButton: FC<SubQueryButtonProps> = ({ executionId }) => {
   const handleQueryThis = async () => {
     setLoading(true);
     try {
+      const source = useTabStore.getState().tabs.find((tab) => tab.lastExecutionId === executionId);
       const v = await createTempView(executionId);
       const newId = openTab({
-        title: `Query Result · ${executionId.slice(0, 8)}`,
+        title: `结果复查 · ${executionId.slice(0, 8)}`,
         sqlText: `SELECT * FROM ${v.viewName} LIMIT 100`,
+        datasourceId: source?.datasourceId ?? null,
       });
       updateTab(newId, { subqueryViewName: v.viewName });
       void message.success(`已创建临时视图 ${v.viewName}（${v.rowCount} 行）`);
@@ -31,7 +33,7 @@ export const SubQueryButton: FC<SubQueryButtonProps> = ({ executionId }) => {
 
   return (
     <Button size="small" loading={loading} onClick={handleQueryThis}>
-      Query This Result
+      查询此结果
     </Button>
   );
 };

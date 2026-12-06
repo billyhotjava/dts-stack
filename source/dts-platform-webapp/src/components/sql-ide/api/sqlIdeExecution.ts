@@ -8,6 +8,7 @@ export interface SubmitPayload {
   datasource: string | null;
   catalog: string | null;
   schema: string | null;
+  subqueryViewName?: string;
 }
 
 export interface SubmitResponse {
@@ -32,6 +33,7 @@ export async function submitSql(payload: SubmitPayload): Promise<SubmitResponse>
       datasource: payload.datasource,
       catalog: payload.catalog,
       schema: payload.schema,
+      subqueryViewName: payload.subqueryViewName,
     },
   });
 }

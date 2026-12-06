@@ -32,4 +32,10 @@ describe("rowsToTSV", () => {
     const out = rowsToTSV([{ id: 1 }], ["id", "missing"]);
     expect(out).toBe("id\tmissing\n1\t");
   });
+
+  it("retains large JSON numbers and escaped text when copying a result page", () => {
+    const raw = `{\r\n\t"编号": 9007199254740993, "备注": "第一行\\n第二行"\r\n}`;
+    expect(rowsToTSV([{ payload: raw }, { payload: "null" }, { payload: null }], ["payload"]))
+      .toBe('payload\n{   "编号": 9007199254740993, "备注": "第一行\\n第二行"  }\nnull\n');
+  });
 });

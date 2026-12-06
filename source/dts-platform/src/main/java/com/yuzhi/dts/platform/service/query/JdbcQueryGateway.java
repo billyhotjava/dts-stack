@@ -91,6 +91,11 @@ public class JdbcQueryGateway implements QueryGateway {
             Map<String, Object> payload = new LinkedHashMap<>();
             payload.put("headers", headers);
             boolean chunksPrePersisted = executionId != null;
+            if (chunksPrePersisted) {
+                payload.put("columnMeta", result.columns().stream()
+                    .map(c -> new com.yuzhi.dts.platform.service.sql.dto.ColumnMetaDto(c.name(), c.typeName(), c.nullable()))
+                    .toList());
+            }
             // SQL IDE executions pass a tracked executionId, so JdbcSqlExecutor persists chunks
             // directly and the service must not double-write rows. Legacy synchronous callers
             // (asset preview, service API, indicator preview) pass null and need inline rows.

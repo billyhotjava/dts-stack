@@ -1,6 +1,8 @@
 package com.yuzhi.dts.platform.service.sql;
 
 import com.yuzhi.dts.platform.security.SecurityUtils;
+import com.yuzhi.dts.platform.service.governance.QualitySqlScopeValidator;
+import com.yuzhi.dts.platform.service.sql.dto.ColumnMetaDto;
 import com.yuzhi.dts.platform.service.sql.dto.TempViewDto;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -14,11 +16,13 @@ import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import javax.sql.DataSource;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.postgresql.util.PGobject;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.datasource.DataSourceTransactionManager;
@@ -48,7 +52,7 @@ public class SqlSubqueryServiceImpl implements SqlSubqueryService {
      */
     private static final long ORPHAN_SWEEP_FIXED_DELAY_MS = 60L * 60L * 1000L;
 
-    private record ViewState(String ownerLogin, Instant expiresAt) {}
+    private record ViewState(UUID executionId, String ownerLogin, Instant expiresAt) {}
 
     private final DataSource dataSource;
     private final SqlResultStreamService streamService;
@@ -75,109 +79,122 @@ public class SqlSubqueryServiceImpl implements SqlSubqueryService {
 
     @Override
     public TempViewDto createTempView(UUID executionId) {
-        // Fix 3: use full 32-hex UUID — no truncation, no collision risk
-        String name = "sqlide_view_" + executionId.toString().replace("-", "");
+        var meta = streamService.getMeta(executionId);
+        var rows = streamService.streamRange(executionId, 0, MAX_VIEW_ROWS).toList();
+        var columns = SqlJsonCell.withLegacyTypes(meta.columns(), rows);
+        if (columns.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "查询结果没有可复查的列");
+        String name = "sqlide_view_" + UUID.randomUUID().toString().replace("-", "");
         String ownerLogin = currentUser();
-        return txOps.execute(status -> {
-            long count = 0;
+        var created = txOps.execute(status -> {
             Connection conn = DataSourceUtils.getConnection(dataSource);
             try {
-                // Drop existing table with same name first
-                try (PreparedStatement drop = conn.prepareStatement("DROP TABLE IF EXISTS " + name)) {
-                    drop.execute();
-                }
                 // Use UNLOGGED (not TEMP) because Hikari pool means session changes between requests
-                java.util.stream.Stream<java.util.Map<String, Object>> stream;
-                try {
-                    stream = streamService.streamRange(executionId, 0, MAX_VIEW_ROWS);
-                } catch (Exception e) {
-                    // Execution not found (or no chunks) — treat as empty result
-                    stream = java.util.stream.Stream.empty();
-                }
-                var iter = stream.iterator();
-                // Fix 4: empty result — return DTO with rowCount=0, no table created, no map entry
-                if (!iter.hasNext()) {
-                    return new TempViewDto(name, executionId, 0, Instant.now().plus(TTL));
-                }
-                Map<String, Object> firstRow = iter.next();
-                List<String> cols = new ArrayList<>(firstRow.keySet());
                 StringBuilder ddl = new StringBuilder("CREATE UNLOGGED TABLE " + name + " (");
-                for (int i = 0; i < cols.size(); i++) {
+                for (int i = 0; i < columns.size(); i++) {
                     if (i > 0) ddl.append(", ");
-                    ddl.append('"').append(cols.get(i).replace("\"", "")).append("\" text");
+                    var column = columns.get(i);
+                    String type = SqlJsonCell.jsonType(column.dataType());
+                    ddl.append('"').append(column.name().replace("\"", "\"\"")).append("\" ")
+                        .append(type == null ? "text" : type);
                 }
                 ddl.append(")");
                 try (PreparedStatement create = conn.prepareStatement(ddl.toString())) {
                     create.execute();
                 }
                 // Insert rows in batches
-                String placeholders = String.join(",", cols.stream().map(c -> "?").toList());
+                String placeholders = String.join(",", columns.stream().map(c -> "?").toList());
                 String insertSql = "INSERT INTO " + name + " VALUES (" + placeholders + ")";
                 try (PreparedStatement ins = conn.prepareStatement(insertSql)) {
-                    count = insertOne(ins, firstRow, cols);
-                    while (iter.hasNext()) {
-                        count += insertOne(ins, iter.next(), cols);
-                    }
+                    for (var row : rows) insertOne(ins, row, columns);
                     ins.executeBatch();
                 }
                 Instant expiry = Instant.now().plus(TTL);
-                // Fix 1/2: store owner with expiry
-                views.put(name, new ViewState(ownerLogin, expiry));
-                return new TempViewDto(name, executionId, count, expiry);
+                return new TempViewDto(name, executionId, rows.size(), expiry);
             } catch (SQLException e) {
                 throw new RuntimeException("temp view create failed", e);
             } finally {
                 DataSourceUtils.releaseConnection(conn, dataSource);
             }
         });
+        views.put(name, new ViewState(executionId, ownerLogin, created.expiresAt()));
+        return created;
     }
 
-    private long insertOne(PreparedStatement ps, Map<String, Object> row, List<String> cols) throws SQLException {
+    private void insertOne(PreparedStatement ps, Map<String, Object> row, List<ColumnMetaDto> cols) throws SQLException {
         for (int i = 0; i < cols.size(); i++) {
-            Object v = row.get(cols.get(i));
-            ps.setObject(i + 1, v == null ? null : String.valueOf(v));
+            var column = cols.get(i);
+            Object v = row.get(column.name());
+            String type = SqlJsonCell.jsonType(column.dataType());
+            if (type != null) {
+                PGobject value = new PGobject();
+                value.setType(type);
+                value.setValue(SqlJsonCell.text(v, column));
+                ps.setObject(i + 1, value);
+            } else {
+                ps.setString(i + 1, v == null ? null : String.valueOf(v));
+            }
         }
         ps.addBatch();
-        return 1;
+    }
+
+    @Override
+    public UUID sourceExecutionId(String viewName) {
+        return requireOwnedView(viewName, currentUser()).executionId();
+    }
+
+    private ViewState requireOwnedView(String viewName, String ownerLogin) {
+        ViewState state = views.get(viewName);
+        if (state == null || !state.ownerLogin().equals(ownerLogin) || !state.expiresAt().isAfter(Instant.now())) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "临时查询结果不存在或已过期");
+        }
+        return state;
     }
 
     @Override
     public Map<String, Object> executeOnView(String viewName, String sql) {
-        if (!viewName.startsWith("sqlide_view_")) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "view not found or expired");
+        return executeOnView(viewName, sql, currentUser());
+    }
+
+    @Override
+    public Map<String, Object> executeOnView(String viewName, String sql, String ownerLogin) {
+        requireOwnedView(viewName, ownerLogin);
+        Set<String> tables;
+        try {
+            tables = QualitySqlScopeValidator.consumerReadTables(sql);
+        } catch (IllegalArgumentException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage(), ex);
         }
-        // Fix 1/2: ownership check — return 404 to avoid existence leak
-        String currentLogin = currentUser();
-        ViewState state = views.get(viewName);
-        if (state == null) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "view not found or expired");
-        }
-        if (!state.ownerLogin().equals(currentLogin)) {
-            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "view not found or expired");
+        if (!tables.equals(Set.of(viewName))) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "结果复查只允许读取当前临时结果");
         }
         try (Connection conn = dataSource.getConnection()) {
-            // Fix 1: enforce read-only at connection level before any SQL runs
             conn.setReadOnly(true);
+            conn.setAutoCommit(false);
             try (Statement s = conn.createStatement()) {
                 s.execute("SET TRANSACTION READ ONLY");
             }
-            try (PreparedStatement ps = conn.prepareStatement(sql);
-                 ResultSet rs = ps.executeQuery()) {
-                ResultSetMetaData md = rs.getMetaData();
-                int n = md.getColumnCount();
-                List<String> headers = new ArrayList<>(n);
-                for (int i = 1; i <= n; i++) headers.add(md.getColumnLabel(i));
-                List<Map<String, Object>> rows = new ArrayList<>();
-                while (rs.next()) {
-                    Map<String, Object> r = new LinkedHashMap<>();
-                    for (int i = 1; i <= n; i++) r.put(headers.get(i - 1), rs.getObject(i));
-                    rows.add(r);
-                    if (rows.size() >= MAX_VIEW_ROWS) break;
+            try (PreparedStatement ps = conn.prepareStatement(sql)) {
+                ps.setQueryTimeout(30);
+                ps.setMaxRows(MAX_VIEW_ROWS + 1);
+                try (ResultSet rs = ps.executeQuery()) {
+                    ResultSetMetaData md = rs.getMetaData();
+                    int n = md.getColumnCount();
+                    List<ColumnMetaDto> columns = new ArrayList<>(n);
+                    for (int i = 1; i <= n; i++) {
+                        columns.add(new ColumnMetaDto(md.getColumnLabel(i), md.getColumnTypeName(i),
+                            md.isNullable(i) != ResultSetMetaData.columnNoNulls));
+                    }
+                    List<String> headers = columns.stream().map(ColumnMetaDto::name).toList();
+                    List<Map<String, Object>> rows = new ArrayList<>();
+                    while (rows.size() < MAX_VIEW_ROWS && rs.next()) {
+                        Map<String, Object> r = new LinkedHashMap<>();
+                        for (int i = 1; i <= n; i++) r.put(headers.get(i - 1), SqlJsonCell.fromJdbc(JdbcSqlExecutor.readValue(rs, i)));
+                        rows.add(r);
+                    }
+                    boolean truncated = rows.size() == MAX_VIEW_ROWS && rs.next();
+                    return Map.of("columns", headers, "headers", headers, "columnMeta", columns, "rows", rows, "truncated", truncated);
                 }
-                return Map.of("columns", headers, "rows", rows);
             }
-        } catch (ResponseStatusException e) {
-            throw e;
         } catch (SQLException e) {
             throw new RuntimeException("subquery failed: " + e.getMessage(), e);
         }
