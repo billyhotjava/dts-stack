@@ -13,6 +13,8 @@ import { PageHeader } from "@/components/page-header";
 import { type CompactColumns, CompactTable } from "@/components/table";
 import { useActiveDept } from "@/store/contextStore";
 import { useUserInfo } from "@/store/userStore";
+import { DataDomainsPanel } from "./DataDomainsPanel";
+import { ErpSourcesPanel } from "./ErpSourcesPanel";
 
 type OrganizationRow = MasterDataOrganization & { parentName?: string; children?: OrganizationRow[] };
 
@@ -193,12 +195,14 @@ function PeopleDirectory({
 export default function MasterDataPage() {
 	const [searchParams, setSearchParams] = useSearchParams();
 	const queryKey = useMasterDataQueryKey();
-	const tab = searchParams.get("tab") === "people" ? "people" : "organizations";
+	const requestedTab = searchParams.get("tab");
+	const tab =
+		requestedTab === "people" || requestedTab === "domains" || requestedTab === "erp" ? requestedTab : "organizations";
 	const orgId = searchParams.get("orgId")?.trim() || undefined;
 	const organizations = useQuery({
 		queryKey: [...queryKey, "organizations"],
 		queryFn: ({ signal }) => listMasterDataOrganizations(signal),
-		enabled: tab === "organizations" || Boolean(orgId),
+		enabled: tab === "organizations" || (tab === "people" && Boolean(orgId)),
 		gcTime: 0,
 		retry: false,
 	});
@@ -218,8 +222,8 @@ export default function MasterDataPage() {
 					activeKey={tab}
 					onChange={(key) => {
 						const next = new URLSearchParams(searchParams);
-						if (key === "people") next.set("tab", "people");
-						else next.delete("tab");
+						if (key === "organizations") next.delete("tab");
+						else next.set("tab", key);
 						setSearchParams(next);
 					}}
 					items={[
@@ -240,6 +244,8 @@ export default function MasterDataPage() {
 								/>
 							),
 						},
+						{ key: "domains", label: "数据域", children: <DataDomainsPanel /> },
+						{ key: "erp", label: "ERP 来源", children: <ErpSourcesPanel /> },
 					]}
 				/>
 			</Card>
