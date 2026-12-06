@@ -6,8 +6,8 @@ package:
   purpose: EXISTING_IMAGE_IMPORT_TEST
   sourceRevisionPolicy: COMMITTED_WORKTREE_HEAD_RESOLVED_AT_FORMAL_BUILD
 inventory:
-  models: 29
-  modelSpecs: 24
+  models: 30
+  modelSpecs: 25
   technicalModels: 5
   sources: 0
   modelTypes:
@@ -15,13 +15,13 @@ inventory:
     DIMENSION: 6
     FACT: 5
     SUMMARY: 6
-    APPLICATION: 2
+    APPLICATION: 3
   dbtTests: 87
   odsModels: 5
-  modelColumns: 356
+  modelColumns: 359
 reverseModeling:
   domainCodePolicy: BUSINESS_HINT_NO_TARGET_RECORD_IDS
   planningBindingPolicy: OPERATOR_MAPPING_SUBJECT_TO_INSTALLED_RUNTIME_CAPABILITY
   governanceMappingPolicy: EXPLICIT_OPERATOR_CONFIRMATION_NO_INFERENCE
   doesNotExecuteSqlDuringInspection: true
-  modelSpecs: 24
+  modelSpecs: 25

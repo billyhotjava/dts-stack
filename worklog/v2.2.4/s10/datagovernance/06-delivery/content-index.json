@@ -732,6 +732,16 @@
       "sha256": "0c0b33d2216005c710945c8abf6daada18ee3bb50ce1fb2210567d80ff10f4bf"
     },
     {
+      "path": "02-ingestion/finance/ods_finance_research_fund-multi-dept.csv",
+      "kind": "support",
+      "sha256": "b29c47aaf4bb8f1cfc7eff7c2318f838e6d05f8c46fef1fc925c7547b446ed12"
+    },
+    {
+      "path": "02-ingestion/finance/ods_finance_research_fund-multi-dept.xlsx",
+      "kind": "support",
+      "sha256": "57da75a6e2fdce99f37105d7e608bfa834b663164dd0d844660df0acd906d985"
+    },
+    {
       "path": "02-ingestion/finance/ods_finance_research_fund.csv",
       "kind": "support",
       "sha256": "c2dc8329850d9fde62cc78b1f2f7ec241864c122a67efabeb514276d9a53f393"
@@ -1267,6 +1277,11 @@
       "sha256": "5964e61451f9a8b2fb39fa6cfef9b2fca3eda5b8db9c47d28f3b7eae4de0e68f"
     },
     {
+      "path": "03-modeling/finance/dbt/models/ads/biz_ads_research_fund_department.sql",
+      "kind": "source",
+      "sha256": "c34fed11ceeba7e981e8c5be894892a5c129e1be812162ccd6fb792e876abfe6"
+    },
+    {
       "path": "03-modeling/finance/dbt/models/ads/biz_ads_research_fund_status.sql",
       "kind": "source",
       "sha256": "6c84ba77e675f208d5a33775aa5b08e6bd489c87a61d0126a341f8ad7d7b6f71"
@@ -1294,7 +1309,7 @@
     {
       "path": "03-modeling/finance/dbt/models/dwd/biz_dwd_research_fund.sql",
       "kind": "source",
-      "sha256": "01fa00aaee96f2005325127abe4bdde0e90de22fff094b335402b1dbdfe2942f"
+      "sha256": "7c7cdc6d2f2136799304b9710c6cf0913e0ec3a6a2c7fc919a2c9c123196d11d"
     },
     {
       "path": "03-modeling/finance/dbt/models/dwd/dim_balance_direction.sql",
@@ -1359,7 +1374,7 @@
     {
       "path": "03-modeling/finance/dbt/models/fin_ads.yml",
       "kind": "source",
-      "sha256": "1b963369ec1f07b94bc01d3429cd959e1de3f4a011237abf49bcb18469d73c76"
+      "sha256": "1cdb7a49547949247b3913b8e525497c24cbbeff243579d75db3b03c100bb362"
     },
     {
       "path": "03-modeling/finance/dbt/models/fin_dimensions.yml",
@@ -1369,7 +1384,7 @@
     {
       "path": "03-modeling/finance/dbt/models/fin_dwd.yml",
       "kind": "source",
-      "sha256": "1c526a90d7f0b6a44b146d944d50d96db45265bd85fbd7e1f850baffed894f11"
+      "sha256": "d374c38b6e56ac96ca076d11907bb90667c9fc9850661c55dc9ecaf0f6d6f9ed"
     },
     {
       "path": "03-modeling/finance/dbt/models/fin_dws.yml",
@@ -1384,7 +1399,7 @@
     {
       "path": "03-modeling/finance/dbt/models/fin_stg.yml",
       "kind": "source",
-      "sha256": "dbdd155ac3fc0e76d13b26508a81ceb215aeb6d8b60b5f21d6acdaf8a0dd3a2c"
+      "sha256": "aba04da91f22a2bf4650a8da5e8f37cdbafb343ef920f7d202eb67dde58969c1"
     },
     {
       "path": "03-modeling/finance/dbt/models/ods/ods_finance_aux_balance_personal.sql",
@@ -1444,7 +1459,7 @@
     {
       "path": "03-modeling/finance/dbt/models/stg/stg_fin__research_fund.sql",
       "kind": "source",
-      "sha256": "2c694c1f60d4d4b0fbaa223c95ea1d7e78c18d499edc13e2b79d4c2b00ef48d6"
+      "sha256": "1c30461264df1a34561cc6e1c752abf67de5021c7ece57de5e52e5dd7b04e68e"
     },
     {
       "path": "03-modeling/finance/dbt/ods-tables.json",
@@ -1459,7 +1474,7 @@
     {
       "path": "03-modeling/finance/dbt/package-contract.yml",
       "kind": "source",
-      "sha256": "43e9bdaea682a7d84264979294697c88f6abd684a9a6c664888d867739d73365"
+      "sha256": "48918a98ee4f7bdc16a080f1f17634041e0e4c717f1e79151e6fc45417d97324"
     },
     {
       "path": "03-modeling/finance/dbt/tests/assert_fin_cycle_parsing.sql",
@@ -1509,7 +1524,7 @@
     {
       "path": "03-modeling/finance/integrated-model-semantics.json",
       "kind": "source",
-      "sha256": "af76c9494d0bec8d8ecaf75717912c64c6ec424d9889e43dfb9ef16d9fbf3c63"
+      "sha256": "6755135c039b8342996e912ab36a50b086c6e45b4728ba08518d13a75696dba7"
     },
     {
       "path": "03-modeling/finance/source-patches/macros/fin_parse_numeric_safe.sql",
@@ -2499,7 +2514,7 @@
     {
       "path": "05-applications/finance/current/SHA256SUMS",
       "kind": "screen",
-      "sha256": "f7659fa3c900c9e4b67476a328fb93baaa4b5316642919b4808752d48f61206d"
+      "sha256": "0ce416b91ddbb3b74d1c09f9599f64a72190d6c4b3373b252a2afbc05ad035df"
     },
     {
       "path": "05-applications/finance/current/s10-fin-budget-execution.json",
@@ -2524,7 +2539,7 @@
     {
       "path": "05-applications/finance/current/s10-fin-research-fund.json",
       "kind": "screen",
-      "sha256": "d84338403e3087e284fdda37984e88cc2f508eb5e3e821418be53df23ff67837"
+      "sha256": "4ae3479000fd853a4c326ee64c0856eeeec0e87ce9d9beaa8e35d67e76adebb3"
     },
     {
       "path": "05-applications/finance/index.html",

@@ -1,6 +1,6 @@
 {{ config(materialized='table', tags=['finance', 'biz', 'dwd', 'research-fund']) }}
 
--- 科研项目经费明细事实：一行 = 一个科研事业型号。
+-- 科研项目经费明细事实：每笔原始经费记录一行，可关联多个科室。
 -- 剩余经费 = 总经费 − 总支出（可为负，表示超支）；待收经费 = 总经费 − 累计收款，不小于 0；欠拨费用取 Excel 原值。
 -- 研制开始/结束优先取单独字段，为空时从“项目研制周期”文本解析（macros/fin_parse.sql）。
 
@@ -10,10 +10,11 @@ WITH cycle_parts AS (
     {{ fin_cycle_part("t.cycle_raw", "1") }} AS cycle_text_start,
     {{ fin_cycle_part("t.cycle_raw", "2") }} AS cycle_text_end
   FROM {{ ref('stg_fin__research_fund') }} t
+  WHERE t.source_row_id = t.research_fund_id
 )
 
 SELECT
-  s.source_row_id AS research_fund_id,
+  s.research_fund_id,
   s.source_row_id,
   s.source_table,
 
