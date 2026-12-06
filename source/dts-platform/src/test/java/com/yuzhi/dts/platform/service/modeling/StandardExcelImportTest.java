@@ -9,6 +9,7 @@ import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.ArgumentMatchers.isNull;
 import static org.mockito.ArgumentMatchers.nullable;
 import static org.mockito.Mockito.lenient;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -16,7 +17,9 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.platform.domain.modeling.DataSecurityLevel;
 import com.yuzhi.dts.platform.domain.modeling.DataStandard;
 import com.yuzhi.dts.platform.domain.modeling.DataStandardStatus;
+import com.yuzhi.dts.platform.domain.modeling.MetadataStandard;
 import com.yuzhi.dts.platform.domain.modeling.StandardPackageImportRun;
+import com.yuzhi.dts.platform.domain.modeling.StandardPackageImportRunItem;
 import com.yuzhi.dts.platform.repository.governance.StdCodeDirectoryRepository;
 import com.yuzhi.dts.platform.repository.governance.StdCodeValueRepository;
 import com.yuzhi.dts.platform.repository.modeling.DataStandardRepository;
@@ -50,7 +53,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.http.HttpStatus;
 import org.springframework.mock.web.MockMultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 
 @ExtendWith(MockitoExtension.class)
 class StandardExcelImportTest {
@@ -372,6 +377,123 @@ class StandardExcelImportTest {
         assertThat(captor.getValue().getNullable()).isFalse();
         verify(runRepository).save(any(StandardPackageImportRun.class));
         verify(runItemRepository).saveAll(any());
+    }
+
+    @Test
+    @DisplayName("MetadataStandardImportService: archived row throwing 409 is skipped without polluting runItems")
+    void metadataStandardImport_skipsArchivedRowWithoutRecordingRunItems() throws Exception {
+        UUID archivedId = UUID.randomUUID();
+        MetadataStandard archived = new MetadataStandard();
+        archived.setId(archivedId);
+        archived.setFieldNameCn("已归档字段");
+        archived.setFieldNameEn("archived_col");
+        archived.setDomain("交易域");
+        archived.setStatus(DataStandardStatus.ARCHIVED);
+        archived.setVersion(3);
+        when(metadataStandardRepository.findByFieldNameEnIgnoreCaseAndDomainIgnoreCase("archived_col", "交易域"))
+            .thenReturn(Optional.of(archived));
+
+        byte[] archivedOnlyXlsx = buildXlsx(
+            Map.of(
+                "数据元",
+                List.of(
+                    List.of("字段中文名", "字段英文名", "数据类型", "数据长度", "是否可空", "数据域", "说明", "来源系统"),
+                    List.of("已归档字段", "archived_col", "VARCHAR", "32", "否", "交易域", "尝试更新归档行", "OMS")
+                )
+            )
+        );
+        MetadataStandardImportResultDto archivedOnlyResult = metadataStandardImportService.importFile(
+            new MockMultipartFile("file", "archived-only.xlsx", XLSX_MIME, archivedOnlyXlsx)
+        );
+        assertThat(archivedOnlyResult.getTotalRows()).isEqualTo(1);
+        assertThat(archivedOnlyResult.getUpdated()).isZero();
+        assertThat(archivedOnlyResult.getCreated()).isZero();
+        assertThat(archivedOnlyResult.getSkipped()).isEqualTo(1);
+        assertThat(archivedOnlyResult.getErrors()).singleElement().asString().contains("archived_col");
+        verify(metadataStandardService, never()).update(eq(archivedId), any(MetadataStandardUpsertRequest.class));
+        verify(runRepository, never()).save(any());
+        verify(runItemRepository, never()).saveAll(any());
+
+        // Mixed file: archived row + valid active update + valid create -> only valid rows enter runItems, with status captured
+        UUID activeId = UUID.randomUUID();
+        MetadataStandard active = new MetadataStandard();
+        active.setId(activeId);
+        active.setFieldNameCn("旧有效字段");
+        active.setFieldNameEn("active_col");
+        active.setDomain("交易域");
+        active.setDataType("VARCHAR");
+        active.setDataLength(16);
+        active.setStatus(DataStandardStatus.ACTIVE);
+        active.setVersion(2);
+        when(metadataStandardRepository.findByFieldNameEnIgnoreCaseAndDomainIgnoreCase("active_col", "交易域"))
+            .thenReturn(Optional.of(active));
+        when(metadataStandardService.update(eq(activeId), any(MetadataStandardUpsertRequest.class)))
+            .thenReturn(new MetadataStandardDto());
+
+        byte[] mixedXlsx = buildXlsx(
+            Map.of(
+                "数据元",
+                List.of(
+                    List.of("字段中文名", "字段英文名", "数据类型", "数据长度", "是否可空", "数据域", "说明", "来源系统"),
+                    List.of("已归档字段", "archived_col", "VARCHAR", "32", "否", "交易域", "归档跳过", "OMS"),
+                    List.of("新有效字段", "active_col", "VARCHAR", "64", "否", "交易域", "更新有效行", "OMS"),
+                    List.of("新增字段", "new_col", "VARCHAR", "32", "否", "交易域", "新增行", "OMS")
+                )
+            )
+        );
+        MetadataStandardImportResultDto mixedResult = metadataStandardImportService.importFile(
+            new MockMultipartFile("file", "mixed.xlsx", XLSX_MIME, mixedXlsx)
+        );
+        assertThat(mixedResult.getTotalRows()).isEqualTo(3);
+        assertThat(mixedResult.getUpdated()).isEqualTo(1);
+        assertThat(mixedResult.getCreated()).isEqualTo(1);
+        assertThat(mixedResult.getSkipped()).isEqualTo(1);
+
+        @SuppressWarnings("unchecked")
+        ArgumentCaptor<List<StandardPackageImportRunItem>> itemsCaptor = ArgumentCaptor.forClass(List.class);
+        verify(runItemRepository).saveAll(itemsCaptor.capture());
+        List<StandardPackageImportRunItem> savedItems = itemsCaptor.getValue();
+        assertThat(savedItems).hasSize(2);
+        assertThat(savedItems)
+            .extracting(StandardPackageImportRunItem::getEntityId)
+            .doesNotContain(archivedId.toString());
+        assertThat(savedItems.get(0).getEntityId()).isEqualTo(activeId.toString());
+        assertThat(savedItems.get(0).getAction()).isEqualTo("UPDATE");
+        assertThat(savedItems.get(0).getBeforeJson()).contains("\"status\":\"ACTIVE\"").contains("旧有效字段");
+        assertThat(savedItems.get(1).getAction()).isEqualTo("CREATE");
+    }
+
+    @Test
+    @DisplayName("MetadataStandardImportService: catches ResponseStatusException from service.create and preserves valid rows")
+    void metadataStandardImport_catchesRuntimeExceptionAndSkipsFailedRow() throws Exception {
+        when(metadataStandardService.create(any(MetadataStandardUpsertRequest.class)))
+            .thenAnswer(invocation -> {
+                MetadataStandardUpsertRequest req = invocation.getArgument(0);
+                if ("failing_col".equals(req.getFieldNameEn())) {
+                    throw new ResponseStatusException(HttpStatus.CONFLICT, "模拟创建冲突");
+                }
+                MetadataStandardDto dto = new MetadataStandardDto();
+                dto.setId(UUID.randomUUID());
+                return dto;
+            });
+
+        byte[] xlsx = buildXlsx(
+            Map.of(
+                "数据元",
+                List.of(
+                    List.of("字段中文名", "字段英文名", "数据类型", "数据长度", "是否可空", "数据域", "说明", "来源系统"),
+                    List.of("失败字段", "failing_col", "VARCHAR", "32", "否", "交易域", "触发异常", "OMS"),
+                    List.of("正常字段", "valid_col", "VARCHAR", "32", "否", "交易域", "正常新增", "OMS")
+                )
+            )
+        );
+        MetadataStandardImportResultDto result = metadataStandardImportService.importFile(
+            new MockMultipartFile("file", "partial-fail.xlsx", XLSX_MIME, xlsx)
+        );
+        assertThat(result.getTotalRows()).isEqualTo(2);
+        assertThat(result.getCreated()).isEqualTo(1);
+        assertThat(result.getSkipped()).isEqualTo(1);
+        assertThat(result.getErrors()).singleElement().asString().contains("failing_col");
     }
 
     @Test

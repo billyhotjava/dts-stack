@@ -194,7 +194,12 @@ public class DataStandardAttachmentService {
         }
         String actor = SecurityUtils.getCurrentUserLogin().orElse("system");
         boolean relaxed = governanceProperties != null && governanceProperties.isRelaxed();
-        if (!relaxed && StringUtils.hasText(attachment.getSubmittedBy()) && attachment.getSubmittedBy().equalsIgnoreCase(actor)) {
+        if (
+            !relaxed &&
+            StringUtils.hasText(attachment.getSubmittedBy()) &&
+            StringUtils.hasText(actor) &&
+            attachment.getSubmittedBy().trim().equalsIgnoreCase(actor.trim())
+        ) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "严格审批模式下，提交人不能审批本人提交的附件维护申请");
         }
         if ("PENDING_DELETE".equals(status)) {
@@ -242,6 +247,15 @@ public class DataStandardAttachmentService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "该附件当前不是待审批状态：" + status);
         }
         String actor = SecurityUtils.getCurrentUserLogin().orElse("system");
+        boolean relaxed = governanceProperties != null && governanceProperties.isRelaxed();
+        if (
+            !relaxed &&
+            StringUtils.hasText(attachment.getSubmittedBy()) &&
+            StringUtils.hasText(actor) &&
+            attachment.getSubmittedBy().trim().equalsIgnoreCase(actor.trim())
+        ) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "严格审批模式下，提交人不能驳回本人提交的附件维护申请");
+        }
         attachment.setApprovedBy(actor);
         attachment.setApprovedAt(Instant.now());
         attachment.setApprovalComment(StringUtils.hasText(comment) ? comment.trim() : "审批驳回");

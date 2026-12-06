@@ -113,6 +113,16 @@ public class SubjectDomainRepository {
         return count != null && count > 0;
     }
 
+    public boolean hasActiveChildren(String tenantId, UUID parentId) {
+        Integer count = jdbcTemplate.queryForObject(
+            "select count(*) from modeling_subject_domain where tenant_id = ? and parent_id = ? and status <> 'RETIRED'",
+            Integer.class,
+            tenantId,
+            parentId
+        );
+        return count != null && count > 0;
+    }
+
     /** The mart must exist and must not be retired before a subject domain can attach to it. */
     public boolean activeMartExists(String tenantId, UUID martId) {
         Integer count = jdbcTemplate.queryForObject(

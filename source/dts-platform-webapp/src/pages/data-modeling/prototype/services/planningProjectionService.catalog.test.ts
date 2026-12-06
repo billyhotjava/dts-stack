@@ -2,6 +2,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
+	apiGet: vi.fn(),
 	listDataMarts: vi.fn(),
 	listBusinessProcessesApi: vi.fn(),
 	listPlanningCatalogDomains: vi.fn(),
@@ -10,6 +11,7 @@ const mocks = vi.hoisted(() => ({
 	resolveDirectoryUser: vi.fn(),
 }));
 
+vi.mock("@/api/apiClient", () => ({ default: { get: mocks.apiGet } }));
 vi.mock("@/api/dataMartApi", () => ({ listDataMarts: mocks.listDataMarts }));
 vi.mock("@/api/modelSpecApi", () => ({ listModelSpecs: vi.fn() }));
 vi.mock("@/api/services/modelingOverviewFactService", () => ({
@@ -121,19 +123,39 @@ describe("loadPlanningProjection catalog writes", () => {
 		expect(mocks.listDataMarts).toHaveBeenCalledWith({ limit: 100 });
 	});
 
-	it("projects subject domains with their data-mart names", async () => {
-		mocks.listSubjectDomains.mockResolvedValue([
+	it("projects subject domains from /tree with their data-mart names and >100 nested nodes without truncation", async () => {
+		const extraChildren = Array.from({ length: 105 }, (_, index) => ({
+			id: `subject-child-${index + 1}`,
+			code: `CHILD_${index + 1}`,
+			name: `子主题${index + 1}`,
+			purpose: null,
+			martId: "mart-1",
+			parentId: "subject-1",
+			nodeType: "ANALYSIS_SUBJECT",
+			status: "CURRENT",
+			revision: 1,
+			checksum: "c",
+			createdAt: "2026-08-06T12:00:00Z",
+			updatedAt: "2026-08-06T12:00:00Z",
+			depth: 1,
+			children: [],
+		}));
+		mocks.apiGet.mockResolvedValue([
 			{
 				id: "subject-1",
 				code: "BUDGET_COCKPIT",
 				name: "预算驾驶舱",
 				purpose: "预算分析主题",
 				martId: "mart-1",
+				parentId: null,
+				nodeType: "SUBJECT_DOMAIN",
 				status: "CURRENT",
 				revision: 1,
 				checksum: "c",
 				createdAt: "2026-08-06T12:00:00Z",
 				updatedAt: "2026-08-06T12:00:00Z",
+				depth: 0,
+				children: extraChildren,
 			},
 		]);
 		mocks.listDataMarts.mockResolvedValue([
@@ -155,7 +177,14 @@ describe("loadPlanningProjection catalog writes", () => {
 
 		const projection = await loadPlanningProjection("subjects");
 
+		expect(mocks.apiGet).toHaveBeenCalledWith({
+			url: "/modeling/subject-domains/tree",
+			params: undefined,
+			_skipErrorToast: true,
+		});
+		expect(mocks.listSubjectDomains).not.toHaveBeenCalled();
 		expect(projection.headers).toEqual(["主题域编码", "主题域名称", "数据集市", "用途说明", "状态"]);
+		expect(projection.rows).toHaveLength(106);
 		expect(projection.rows[0]?.cells).toEqual([
 			"BUDGET_COCKPIT",
 			"预算驾驶舱",
@@ -163,6 +192,7 @@ describe("loadPlanningProjection catalog writes", () => {
 			"预算分析主题",
 			"已确认",
 		]);
+		expect(projection.rows[105]?.id).toBe("subject-child-105");
 	});
 
 	it("shows data-mart owners by directory name and statuses in Chinese", async () => {

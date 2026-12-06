@@ -69,6 +69,7 @@ import { DataMartForm, SubjectDomainForm } from "./PlanningEditors";
 import { PlanningPage } from "./PlanningPage";
 import {
 	filterValidParentCandidates,
+	flattenSubjectDomainTree,
 	type HierarchicalSubjectDomainView,
 	listSubjectDomainParentCandidates,
 	listSubjectDomainTree,
@@ -155,7 +156,7 @@ describe("SubjectDomain hierarchy helpers", () => {
 		]);
 	});
 
-	it("preserves APIClient `this` binding in listSubjectDomainTree and listSubjectDomainParentCandidates (GAP-30)", async () => {
+	it("preserves APIClient `this` binding in listSubjectDomainTree and flattens nested >100 node trees in listSubjectDomainParentCandidates (T020)", async () => {
 		// Verify our StrictApiClient test double would fail immediately if `get` were detached
 		const detachedGet = mocks.apiClient.get;
 		expect(() => detachedGet({ url: "/modeling/subject-domains/tree" })).toThrow(TypeError);
@@ -165,8 +166,33 @@ describe("SubjectDomain hierarchy helpers", () => {
 			depth: 0,
 			children: [],
 		};
-		const candidate = makeSubject({ id: "c1", code: "ORD", name: "订单对象", nodeType: "BUSINESS_OBJECT" });
-		mocks.apiGet.mockResolvedValueOnce([treeNode]).mockResolvedValueOnce([candidate]);
+		const leafNode = {
+			...makeSubject({ id: "c3", code: "LEAF", name: "分析主题", parentId: "c2", nodeType: "ANALYSIS_SUBJECT" }),
+			depth: 2,
+			children: [],
+		};
+		const midNode = {
+			...makeSubject({ id: "c2", code: "ORD", name: "订单对象", parentId: "c1", nodeType: "BUSINESS_OBJECT" }),
+			depth: 1,
+			children: [leafNode],
+		};
+		const extraLeaves = Array.from({ length: 105 }, (_, idx) => ({
+			...makeSubject({
+				id: `extra-${idx + 1}`,
+				code: `EXTRA_${idx + 1}`,
+				name: `扩展主题${idx + 1}`,
+				parentId: "c1",
+				nodeType: "ANALYSIS_SUBJECT",
+			}),
+			depth: 1,
+			children: [],
+		}));
+		const rootTree = {
+			...makeSubject({ id: "c1", code: "ROOT", name: "根主题域", nodeType: "SUBJECT_DOMAIN" }),
+			depth: 0,
+			children: [midNode, ...extraLeaves],
+		};
+		mocks.apiGet.mockResolvedValueOnce([treeNode]).mockResolvedValueOnce([rootTree]);
 
 		const tree = await listSubjectDomainTree({ martId: "mart-1", status: "CURRENT" });
 		expect(tree).toEqual([treeNode]);
@@ -177,12 +203,20 @@ describe("SubjectDomain hierarchy helpers", () => {
 		});
 
 		const candidates = await listSubjectDomainParentCandidates("mart-1");
-		expect(candidates).toEqual([candidate]);
+		expect(candidates).toHaveLength(108);
+		expect(candidates.slice(0, 3).map((item) => item.id)).toEqual(["c1", "c2", "c3"]);
+		expect(candidates.at(-1)?.id).toBe("extra-105");
 		expect(mocks.apiGet).toHaveBeenNthCalledWith(2, {
-			url: "/modeling/subject-domains",
-			params: { martId: "mart-1", limit: 100 },
+			url: "/modeling/subject-domains/tree",
+			params: { martId: "mart-1" },
 			_skipErrorToast: true,
 		});
+
+		// Cycle-safe flattening
+		const cyclicA: any = { ...makeSubject({ id: "cyc-a", code: "CA", name: "CA" }), depth: 0, children: [] };
+		const cyclicB: any = { ...makeSubject({ id: "cyc-b", code: "CB", name: "CB", parentId: "cyc-a" }), depth: 1, children: [cyclicA] };
+		cyclicA.children.push(cyclicB);
+		expect(flattenSubjectDomainTree([cyclicA]).map((item) => item.id)).toEqual(["cyc-a", "cyc-b"]);
 	});
 });
 
@@ -191,7 +225,13 @@ describe("SubjectDomainForm hierarchy selection", () => {
 		const rootNode = makeSubject({ id: "n1", code: "FIN_DOMAIN", name: "财务主题域", nodeType: "SUBJECT_DOMAIN" });
 		const midNode = makeSubject({ id: "n2", code: "FIN_OBJ", name: "订单对象", parentId: "n1", nodeType: "BUSINESS_OBJECT" });
 		mocks.listDataMarts.mockResolvedValue([{ id: "mart-1", code: "FIN_MART", name: "财务集市", status: "CURRENT" }]);
-		mocks.apiGet.mockResolvedValue([rootNode, midNode]);
+		mocks.apiGet.mockResolvedValue([
+			{
+				...rootNode,
+				depth: 0,
+				children: [{ ...midNode, depth: 1, children: [] }],
+			},
+		]);
 		mocks.createSubjectDomain.mockResolvedValue(makeSubject({ id: "n3", code: "FIN_KPI", name: "收入分析" }));
 		const onDone = vi.fn().mockResolvedValue(undefined);
 
@@ -302,6 +342,13 @@ describe("MartSubjectList and PlanningPage hierarchy rendering", () => {
 			nodeType: "BUSINESS_OBJECT",
 		});
 		mocks.listSubjectDomains.mockResolvedValue([childNode, rootNode]);
+		mocks.apiGet.mockResolvedValue([
+			{
+				...rootNode,
+				depth: 0,
+				children: [{ ...childNode, depth: 1, children: [] }],
+			},
+		]);
 		mocks.listDataMarts.mockResolvedValue([
 			{
 				id: "mart-1",

@@ -3,11 +3,13 @@ package com.yuzhi.dts.platform.service.modeling;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.platform.domain.modeling.DataSecurityLevel;
+import com.yuzhi.dts.platform.domain.modeling.DataStandardStatus;
 import com.yuzhi.dts.platform.domain.modeling.MetadataStandard;
 import com.yuzhi.dts.platform.domain.modeling.ModelingGlossaryTerm;
 import com.yuzhi.dts.platform.domain.modeling.StandardPackageImportRun;
 import com.yuzhi.dts.platform.domain.modeling.StandardPackageImportRunItem;
 import com.yuzhi.dts.platform.repository.modeling.MetadataStandardRepository;
+import com.yuzhi.dts.platform.repository.modeling.MetadataStandardVersionRepository;
 import com.yuzhi.dts.platform.repository.modeling.ModelingGlossaryTermRepository;
 import com.yuzhi.dts.platform.repository.modeling.StandardPackageImportRunItemRepository;
 import com.yuzhi.dts.platform.repository.modeling.StandardPackageImportRunRepository;
@@ -24,6 +26,7 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.stereotype.Service;
@@ -59,6 +62,7 @@ public class StandardPackageApplyService {
     private final GovernanceReferenceCodePackagePort referenceCodes;
     private final ObjectMapper objectMapper;
     private final StandardPackageMeasurementUnitService measurementUnitService;
+    private final MetadataStandardVersionRepository metadataStandardVersionRepository;
 
     public StandardPackageApplyService(
         StandardPackageImportRunRepository runRepository,
@@ -70,6 +74,31 @@ public class StandardPackageApplyService {
         ObjectMapper objectMapper,
         StandardPackageMeasurementUnitService measurementUnitService
     ) {
+        this(
+            runRepository,
+            runItemRepository,
+            glossaryTermRepository,
+            metadataStandardRepository,
+            metadataStandardService,
+            referenceCodes,
+            objectMapper,
+            measurementUnitService,
+            null
+        );
+    }
+
+    @Autowired
+    public StandardPackageApplyService(
+        StandardPackageImportRunRepository runRepository,
+        StandardPackageImportRunItemRepository runItemRepository,
+        ModelingGlossaryTermRepository glossaryTermRepository,
+        MetadataStandardRepository metadataStandardRepository,
+        MetadataStandardService metadataStandardService,
+        GovernanceReferenceCodePackagePort referenceCodes,
+        ObjectMapper objectMapper,
+        StandardPackageMeasurementUnitService measurementUnitService,
+        @Autowired(required = false) MetadataStandardVersionRepository metadataStandardVersionRepository
+    ) {
         this.runRepository = runRepository;
         this.runItemRepository = runItemRepository;
         this.glossaryTermRepository = glossaryTermRepository;
@@ -78,6 +107,7 @@ public class StandardPackageApplyService {
         this.referenceCodes = referenceCodes;
         this.objectMapper = objectMapper;
         this.measurementUnitService = measurementUnitService;
+        this.metadataStandardVersionRepository = metadataStandardVersionRepository;
     }
 
     // ---------- apply ----------
@@ -310,6 +340,9 @@ public class StandardPackageApplyService {
                 case TYPE_ELEMENT -> {
                     UUID id = UUID.fromString(item.getEntityId());
                     if (!metadataStandardRepository.existsById(id)) return false;
+                    if (metadataStandardVersionRepository != null) {
+                        metadataStandardVersionRepository.deleteByStandardId(id);
+                    }
                     metadataStandardRepository.deleteById(id);
                 }
                 case TYPE_CODE_DIRECTORY -> {
@@ -377,9 +410,14 @@ public class StandardPackageApplyService {
                 element.setIsPk(asBoolean(before.get("isPk")));
                 String securityLevel = asString(before.get("securityLevel"));
                 element.setSecurityLevel(StringUtils.hasText(securityLevel) ? DataSecurityLevel.valueOf(securityLevel) : null);
+                String status = asString(before.get("status"));
+                if (StringUtils.hasText(status)) {
+                    element.setStatus(DataStandardStatus.valueOf(status.trim().toUpperCase(Locale.ROOT)));
+                }
                 Integer beforeVersion = asInteger(before.get("version"));
                 element.setVersion(beforeVersion != null ? beforeVersion : element.getVersion());
                 metadataStandardRepository.save(element);
+                metadataStandardService.recordSnapshot(element, "ROLLBACK", "标准包导入回滚还原");
             }
             case TYPE_CODE_DIRECTORY -> {
                 return referenceCodes.rollbackUpdate(EntityType.CODE_DIRECTORY, item.getEntityId(), before);

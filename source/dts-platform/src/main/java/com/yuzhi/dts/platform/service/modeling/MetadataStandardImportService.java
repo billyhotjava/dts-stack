@@ -1,6 +1,7 @@
 package com.yuzhi.dts.platform.service.modeling;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yuzhi.dts.platform.domain.modeling.DataStandardStatus;
 import com.yuzhi.dts.platform.domain.modeling.MetadataStandard;
 import com.yuzhi.dts.platform.domain.modeling.StandardPackageImportRun;
 import com.yuzhi.dts.platform.domain.modeling.StandardPackageImportRunItem;
@@ -12,9 +13,14 @@ import com.yuzhi.dts.platform.service.modeling.dto.MetadataStandardImportResultD
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -30,6 +36,7 @@ public class MetadataStandardImportService {
     private final StandardPackageImportRunRepository runRepository;
     private final StandardPackageImportRunItemRepository runItemRepository;
     private final ObjectMapper objectMapper;
+    private final TransactionTemplate rowTransactionTemplate;
 
     public MetadataStandardImportService(
         MetadataStandardRepository repository,
@@ -38,11 +45,30 @@ public class MetadataStandardImportService {
         StandardPackageImportRunItemRepository runItemRepository,
         ObjectMapper objectMapper
     ) {
+        this(repository, service, runRepository, runItemRepository, objectMapper, null);
+    }
+
+    @Autowired
+    public MetadataStandardImportService(
+        MetadataStandardRepository repository,
+        MetadataStandardService service,
+        StandardPackageImportRunRepository runRepository,
+        StandardPackageImportRunItemRepository runItemRepository,
+        ObjectMapper objectMapper,
+        @Autowired(required = false) PlatformTransactionManager transactionManager
+    ) {
         this.repository = repository;
         this.service = service;
         this.runRepository = runRepository;
         this.runItemRepository = runItemRepository;
         this.objectMapper = objectMapper;
+        if (transactionManager != null) {
+            TransactionTemplate template = new TransactionTemplate(transactionManager);
+            template.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+            this.rowTransactionTemplate = template;
+        } else {
+            this.rowTransactionTemplate = null;
+        }
     }
 
     /**
@@ -98,29 +124,28 @@ public class MetadataStandardImportService {
 
                 MetadataStandardUpsertRequest req = row.request();
                 try {
-                    Optional<MetadataStandard> existing = repository.findByFieldNameEnIgnoreCaseAndDomainIgnoreCase(
-                        req.getFieldNameEn(),
-                        req.getDomain()
+                    RowOutcome outcome = importRowInIsolatedTransaction(req);
+                    if (outcome == null) {
+                        continue;
+                    }
+                    if (outcome.isSkipped()) {
+                        result.addError("第 " + rowNumber + " 行：" + outcome.errorMessage());
+                        result.setSkipped(result.getSkipped() + 1);
+                        continue;
+                    }
+                    runItems.add(
+                        runItem(
+                            runItems.size() + 1,
+                            outcome.entityId(),
+                            outcome.action(),
+                            outcome.beforeImage()
+                        )
                     );
-                    existing.ifPresentOrElse(
-                        standard -> {
-                            runItems.add(
-                                runItem(
-                                    runItems.size() + 1,
-                                    standard.getId().toString(),
-                                    "UPDATE",
-                                    MetadataStandardCsvSupport.elementImage(standard)
-                                )
-                            );
-                            service.update(standard.getId(), req);
-                            result.setUpdated(result.getUpdated() + 1);
-                        },
-                        () -> {
-                            var dto = service.create(req);
-                            runItems.add(runItem(runItems.size() + 1, String.valueOf(dto.getId()), "CREATE", null));
-                            result.setCreated(result.getCreated() + 1);
-                        }
-                    );
+                    if ("UPDATE".equals(outcome.action())) {
+                        result.setUpdated(result.getUpdated() + 1);
+                    } else {
+                        result.setCreated(result.getCreated() + 1);
+                    }
                 } catch (RuntimeException ex) {
                     result.addError("第 " + rowNumber + " 行：" + req.getFieldNameEn() + " 导入失败：" + safeMessage(ex));
                     result.setSkipped(result.getSkipped() + 1);
@@ -177,8 +202,54 @@ public class MetadataStandardImportService {
         return item;
     }
 
+    private RowOutcome importRowInIsolatedTransaction(MetadataStandardUpsertRequest req) {
+        if (rowTransactionTemplate != null) {
+            return rowTransactionTemplate.execute(status -> importSingleRow(req));
+        }
+        return importSingleRow(req);
+    }
+
+    private RowOutcome importSingleRow(MetadataStandardUpsertRequest req) {
+        Optional<MetadataStandard> existing = repository.findByFieldNameEnIgnoreCaseAndDomainIgnoreCase(
+            req.getFieldNameEn(),
+            req.getDomain()
+        );
+        if (existing.isPresent()) {
+            MetadataStandard standard = existing.orElseThrow();
+            DataStandardStatus status = Objects.requireNonNullElse(standard.getStatus(), DataStandardStatus.DRAFT);
+            if (status == DataStandardStatus.ARCHIVED) {
+                return RowOutcome.skipped(
+                    req.getFieldNameEn() + " 导入失败：已归档的字段标准不可直接编辑，请先恢复为草稿后再修订"
+                );
+            }
+            Map<String, Object> beforeImage = MetadataStandardCsvSupport.elementImage(standard);
+            service.update(standard.getId(), req);
+            return RowOutcome.updated(standard.getId().toString(), beforeImage);
+        }
+        var dto = service.create(req);
+        return RowOutcome.created(String.valueOf(dto.getId()));
+    }
+
     private String safeMessage(Exception ex) {
         String msg = ex.getMessage();
         return StringUtils.hasText(msg) ? msg : ex.getClass().getSimpleName();
+    }
+
+    private record RowOutcome(String action, String entityId, Map<String, Object> beforeImage, String errorMessage) {
+        static RowOutcome created(String entityId) {
+            return new RowOutcome("CREATE", entityId, null, null);
+        }
+
+        static RowOutcome updated(String entityId, Map<String, Object> beforeImage) {
+            return new RowOutcome("UPDATE", entityId, beforeImage, null);
+        }
+
+        static RowOutcome skipped(String errorMessage) {
+            return new RowOutcome(null, null, null, errorMessage);
+        }
+
+        boolean isSkipped() {
+            return errorMessage != null;
+        }
     }
 }

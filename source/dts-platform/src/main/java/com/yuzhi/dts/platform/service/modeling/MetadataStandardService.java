@@ -274,7 +274,7 @@ public class MetadataStandardService {
         entity.setSecurityLevel(Objects.requireNonNullElse(level, DataSecurityLevel.INTERNAL));
     }
 
-    private void recordSnapshot(MetadataStandard entity, String actionType, String summary) {
+    public void recordSnapshot(MetadataStandard entity, String actionType, String summary) {
         if (versionRepository == null || entity.getId() == null) {
             return;
         }

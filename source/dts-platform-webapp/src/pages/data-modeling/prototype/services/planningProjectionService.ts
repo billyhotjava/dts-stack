@@ -9,13 +9,13 @@ import {
 import { resolveDirectoryUser } from "@/api/services/userDirectoryService";
 import type { Sprint64BusinessProcess } from "@/api/sprint64GovernanceApi";
 import { listBusinessProcessesApi } from "@/api/sprint64GovernanceApi";
-import { listSubjectDomains } from "@/api/subjectDomainApi";
 import { listWarehouseLayers } from "@/api/warehouseLayerApi";
 import type { DataMartView } from "@/features/modeling/contracts/dataMartContract";
 import type { ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
 import { listPlanningCatalogDomains, type PlanningCatalogDomain } from "./planningCatalogDomainService";
 import {
-	type HierarchicalSubjectDomainView,
+	flattenSubjectDomainTree,
+	listSubjectDomainTree,
 	orderSubjectDomainsHierarchically,
 } from "./subjectDomainHierarchyService";
 
@@ -508,9 +508,10 @@ export async function loadPlanningProjection(
 		};
 	}
 	if (view === "subjects") {
-		const [subjects, marts] = await Promise.all([listSubjectDomains({ limit: 100 }), listDataMarts({ limit: 100 })]);
+		const [tree, marts] = await Promise.all([listSubjectDomainTree(), listDataMarts({ limit: 100 })]);
+		const subjects = flattenSubjectDomainTree(tree);
 		const martNames = new Map(marts.map((mart) => [mart.id, mart.name]));
-		const ordered = orderSubjectDomainsHierarchically(subjects as HierarchicalSubjectDomainView[]);
+		const ordered = orderSubjectDomainsHierarchically(subjects);
 		return {
 			...emptyProjection(),
 			headers: ["主题域编码", "主题域名称", "数据集市", "用途说明", "状态"],

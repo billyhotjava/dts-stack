@@ -15,7 +15,9 @@ import com.yuzhi.dts.platform.security.session.PortalSessionInactivityFilter;
 import com.yuzhi.dts.platform.service.modeling.ModelSpecException;
 import com.yuzhi.dts.platform.service.modeling.SubjectDomainApplicationService;
 import com.yuzhi.dts.platform.service.modeling.SubjectDomainApplicationService.CreateResult;
+import com.yuzhi.dts.platform.service.modeling.SubjectDomainContract.NodeType;
 import com.yuzhi.dts.platform.service.modeling.SubjectDomainContract.Status;
+import com.yuzhi.dts.platform.service.modeling.SubjectDomainContract.TreeNode;
 import com.yuzhi.dts.platform.service.modeling.SubjectDomainContract.View;
 import com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanActorProvider;
 import com.yuzhi.dts.platform.service.modeling.warehouse.WarehousePlanActorProvider.WarehousePlanActor;
@@ -125,6 +127,70 @@ class SubjectDomainResourceTest {
                 .header("If-Match", "\"subject-domain:" + MART + ":1:" + "a".repeat(64) + "\""))
             .andExpect(status().isConflict())
             .andExpect(jsonPath("$.code").value("SUBJECT_DOMAIN_RETIRED_IMMUTABLE"));
+    }
+
+    @Test
+    void mapsActiveChildrenAndRetiredParentConflictsTo409AndTreeExceeds100Nodes() throws Exception {
+        when(actorProvider.currentActor()).thenReturn(new WarehousePlanActor("alice", "department"));
+        org.mockito.Mockito.doThrow(
+            new ModelSpecException(
+                "SUBJECT_DOMAIN_HAS_ACTIVE_CHILDREN",
+                "Retire or reparent active child subject domains before retiring this subject domain",
+                ModelSpecException.Kind.CONFLICT
+            )
+        ).when(service).retire(eq("default"), eq("alice"), any(), any());
+
+        mockMvc
+            .perform(post("/api/modeling/subject-domains/" + MART + "/retire")
+                .header("If-Match", "\"subject-domain:" + MART + ":1:" + "a".repeat(64) + "\""))
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.code").value("SUBJECT_DOMAIN_HAS_ACTIVE_CHILDREN"));
+
+        when(service.create(eq("default"), eq("alice"), any()))
+            .thenThrow(
+                new ModelSpecException(
+                    "SUBJECT_DOMAIN_PARENT_RETIRED",
+                    "Cannot attach to a retired parent subject domain",
+                    ModelSpecException.Kind.CONFLICT
+                )
+            );
+        mockMvc
+            .perform(post("/api/modeling/subject-domains")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"code":"NEW_CHILD","name":"新子节点","martId":"%s","idempotencyKey":"k-ret","parentId":"%s"}
+                    """.formatted(MART, UUID.randomUUID())))
+            .andExpect(status().isConflict())
+            .andExpect(jsonPath("$.code").value("SUBJECT_DOMAIN_PARENT_RETIRED"));
+
+        Instant now = Instant.parse("2026-08-06T12:00:00Z");
+        List<TreeNode> largeTree = java.util.stream.IntStream
+            .rangeClosed(1, 105)
+            .mapToObj(i ->
+                new TreeNode(
+                    UUID.nameUUIDFromBytes(("tree-" + i).getBytes(java.nio.charset.StandardCharsets.UTF_8)),
+                    "NODE_" + i,
+                    "节点" + i,
+                    null,
+                    MART,
+                    null,
+                    NodeType.SUBJECT_DOMAIN,
+                    Status.CURRENT,
+                    1,
+                    "b".repeat(64),
+                    now,
+                    now,
+                    0,
+                    List.of()
+                )
+            )
+            .toList();
+        when(service.tree("default", null, null)).thenReturn(largeTree);
+
+        mockMvc
+            .perform(get("/api/modeling/subject-domains/tree"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.length()").value(105));
     }
 
     private static View view(String code, String name, Status status) {

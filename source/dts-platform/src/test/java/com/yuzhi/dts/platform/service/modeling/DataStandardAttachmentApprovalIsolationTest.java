@@ -145,7 +145,12 @@ class DataStandardAttachmentApprovalIsolationTest {
         DataStandardAttachment repEntity = captor.getValue();
         when(attachmentRepo.findByIdAndStandard(repEntity.getId(), standard)).thenReturn(Optional.of(repEntity));
 
-        // Self-approval by alice must fail with 409 Conflict
+        // Self-approval by alice must fail with 409 Conflict (including whitespace & case-insensitive login)
+        assertThatThrownBy(() -> service.approve(standard.getId(), repEntity.getId(), "ok", "D01"))
+            .isInstanceOf(ResponseStatusException.class)
+            .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode()).isEqualTo(HttpStatus.CONFLICT))
+            .hasMessageContaining("不能审批本人");
+        authenticate(" Alice ", AuthoritiesConstants.INST_DATA_OWNER);
         assertThatThrownBy(() -> service.approve(standard.getId(), repEntity.getId(), "ok", "D01"))
             .isInstanceOf(ResponseStatusException.class)
             .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode()).isEqualTo(HttpStatus.CONFLICT))
@@ -443,6 +448,52 @@ class DataStandardAttachmentApprovalIsolationTest {
         DataStandardAttachmentDto approvedC = service.approve(standard.getId(), repC.getId(), "复核通过", "D01");
         assertThat(approvedC.getApprovalStatus()).isEqualTo("ACTIVE");
         assertThat(activeV1.getApprovalStatus()).isEqualTo("ARCHIVED");
+    }
+
+    @Test
+    void strictModeBlocksSubmitterSelfRejectAcrossPendingTypesAndRelaxedPermits() {
+        DataStandardAttachment pendingCreate = encryptedAttachment("create.pdf", "PENDING_CREATE");
+        pendingCreate.setSubmittedBy("alice");
+        DataStandardAttachment pendingReplace = encryptedAttachment("replace.pdf", "PENDING_REPLACE");
+        pendingReplace.setSubmittedBy("alice");
+        DataStandardAttachment pendingDelete = encryptedAttachment("delete.pdf", "PENDING_DELETE");
+        pendingDelete.setSubmittedBy("alice");
+
+        when(attachmentRepo.findByIdAndStandard(pendingCreate.getId(), standard)).thenReturn(Optional.of(pendingCreate));
+        when(attachmentRepo.findByIdAndStandard(pendingReplace.getId(), standard)).thenReturn(Optional.of(pendingReplace));
+        when(attachmentRepo.findByIdAndStandard(pendingDelete.getId(), standard)).thenReturn(Optional.of(pendingDelete));
+
+        // Strict mode: submitter cannot approve or reject their own request (including trimmed & case-insensitive login)
+        pendingCreate.setSubmittedBy(" alice ");
+        authenticate(" Alice ", AuthoritiesConstants.INST_DATA_OWNER);
+        for (DataStandardAttachment att : List.of(pendingCreate, pendingReplace, pendingDelete)) {
+            assertThatThrownBy(() -> service.approve(standard.getId(), att.getId(), "自审批", "D01"))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode()).isEqualTo(HttpStatus.CONFLICT))
+                .hasMessageContaining("不能审批本人");
+            assertThatThrownBy(() -> service.reject(standard.getId(), att.getId(), "自驳回", "D01"))
+                .isInstanceOf(ResponseStatusException.class)
+                .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode()).isEqualTo(HttpStatus.CONFLICT))
+                .hasMessageContaining("不能驳回本人");
+            assertThat(att.getApprovalStatus()).startsWith("PENDING_");
+            assertThat(att.getApprovedBy()).isNull();
+        }
+
+        // Strict mode: another reviewer CAN reject
+        authenticate("bob", AuthoritiesConstants.INST_DATA_OWNER);
+        DataStandardAttachmentDto rejectedByBob = service.reject(standard.getId(), pendingCreate.getId(), "退回修改", "D01");
+        assertThat(rejectedByBob.getApprovalStatus()).isEqualTo("REJECTED");
+
+        // Relaxed mode: submitter self-reject is permitted
+        GovernanceProperties relaxedProps = new GovernanceProperties();
+        relaxedProps.setRelaxed(true);
+        service.setGovernanceProperties(relaxedProps);
+
+        authenticate("alice", AuthoritiesConstants.DEPT_DATA_OWNER);
+        DataStandardAttachmentDto selfRejectedInRelaxed = service.reject(standard.getId(), pendingReplace.getId(), "宽松模式驳回", "D01");
+        assertThat(selfRejectedInRelaxed.getApprovalStatus()).isEqualTo("REJECTED");
+        DataStandardAttachmentDto selfRejectedDeleteInRelaxed = service.reject(standard.getId(), pendingDelete.getId(), "取消删除", "D01");
+        assertThat(selfRejectedDeleteInRelaxed.getApprovalStatus()).isEqualTo("ACTIVE");
     }
 
     private DataStandardAttachment encryptedAttachment(String fileName, String status) {

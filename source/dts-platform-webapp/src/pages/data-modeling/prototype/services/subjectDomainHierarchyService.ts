@@ -79,15 +79,43 @@ export async function listSubjectDomainTree(params?: {
 	return Array.isArray(result) ? result : [];
 }
 
+export function flattenSubjectDomainTree(nodes: SubjectDomainTreeNode[]): HierarchicalSubjectDomainView[] {
+	if (!Array.isArray(nodes) || nodes.length === 0) return [];
+	const flattened: HierarchicalSubjectDomainView[] = [];
+	const visited = new Set<string>();
+	const visit = (node: SubjectDomainTreeNode) => {
+		if (!node || typeof node.id !== "string" || visited.has(node.id)) return;
+		visited.add(node.id);
+		flattened.push({
+			id: node.id,
+			code: node.code,
+			name: node.name,
+			purpose: node.purpose,
+			martId: node.martId,
+			parentId: node.parentId ?? null,
+			nodeType: node.nodeType ?? null,
+			status: node.status,
+			revision: node.revision,
+			checksum: node.checksum,
+			createdAt: node.createdAt,
+			updatedAt: node.updatedAt,
+		});
+		if (Array.isArray(node.children)) {
+			for (const child of node.children) {
+				visit(child);
+			}
+		}
+	};
+	for (const node of nodes) {
+		visit(node);
+	}
+	return flattened;
+}
+
 export async function listSubjectDomainParentCandidates(martId: string): Promise<HierarchicalSubjectDomainView[]> {
 	if (!martId) return [];
-	if (!api || typeof api.get !== "function") return [];
-	const result = await api.get<HierarchicalSubjectDomainView[]>({
-		url: SUBJECT_DOMAIN_RESOURCE,
-		params: { martId, limit: 100 },
-		_skipErrorToast: true,
-	} as any);
-	return Array.isArray(result) ? result : [];
+	const tree = await listSubjectDomainTree({ martId });
+	return flattenSubjectDomainTree(tree);
 }
 
 /**

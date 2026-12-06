@@ -291,6 +291,89 @@ class SubjectDomainHierarchyTest {
     }
 
     @Test
+    void retireRejectsActiveChildrenWithConflictAndAllowsRetiredChildrenOnly() {
+        StoredSubjectDomain parent = stored(ROOT_ID, "ROOT_NODE", "父主题域", MART_A, null, NodeType.SUBJECT_DOMAIN, Status.CURRENT);
+        when(repository.find("default", ROOT_ID)).thenReturn(Optional.of(parent));
+        when(repository.hasActiveChildren("default", ROOT_ID)).thenReturn(true);
+
+        assertThatThrownBy(() ->
+            service.retire("default", "alice", ROOT_ID, new ExpectedVersion(ROOT_ID, 1, CHECKSUM))
+        ).isInstanceOfSatisfying(ModelSpecException.class, failure -> {
+            assertThat(failure.kind()).isEqualTo(ModelSpecException.Kind.CONFLICT);
+            assertThat(failure.code()).isEqualTo("SUBJECT_DOMAIN_HAS_ACTIVE_CHILDREN");
+        });
+        verify(repository, never()).compareAndSet(anyString(), anyString(), any(), any());
+
+        // When only RETIRED children exist (hasActiveChildren == false), retire succeeds
+        when(repository.hasActiveChildren("default", ROOT_ID)).thenReturn(false);
+        when(repository.compareAndSet(eq("default"), eq("alice"), any(), any())).thenReturn(1);
+        View retired = service.retire("default", "alice", ROOT_ID, new ExpectedVersion(ROOT_ID, 1, CHECKSUM));
+        assertThat(retired.status()).isEqualTo(Status.RETIRED);
+    }
+
+    @Test
+    void rejectsAttachingToRetiredParentOnCreateAndUpdate() {
+        StoredSubjectDomain retiredParent = stored(
+            ROOT_ID,
+            "RETIRED_ROOT",
+            "已退役父主题",
+            MART_A,
+            null,
+            NodeType.SUBJECT_DOMAIN,
+            Status.RETIRED
+        );
+        when(repository.activeMartExists("default", MART_A)).thenReturn(true);
+        when(repository.findByIdempotencyKey("default", "idem-retired-parent")).thenReturn(Optional.empty());
+        when(repository.find("default", ROOT_ID)).thenReturn(Optional.of(retiredParent));
+
+        assertThatThrownBy(() ->
+            service.create(
+                "default",
+                "alice",
+                new CreateCommand("CHILD_UNDER_RET", "挂接退役父节点", null, MART_A, "idem-retired-parent", ROOT_ID, "BUSINESS_OBJECT")
+            )
+        ).isInstanceOfSatisfying(ModelSpecException.class, failure -> {
+            assertThat(failure.kind()).isEqualTo(ModelSpecException.Kind.CONFLICT);
+            assertThat(failure.code()).isEqualTo("SUBJECT_DOMAIN_PARENT_RETIRED");
+        });
+        verify(repository, never()).insert(anyString(), anyString(), any(), any(), anyString());
+
+        StoredSubjectDomain activeChild = stored(MID_ID, "ACTIVE_CHILD", "活跃子节点", MART_A, null, NodeType.BUSINESS_OBJECT, Status.CURRENT);
+        when(repository.find("default", MID_ID)).thenReturn(Optional.of(activeChild));
+
+        assertThatThrownBy(() ->
+            service.update(
+                "default",
+                "alice",
+                MID_ID,
+                new ExpectedVersion(MID_ID, 1, CHECKSUM),
+                new UpdateCommand("活跃子节点", null, MART_A, ROOT_ID, "BUSINESS_OBJECT")
+            )
+        ).isInstanceOfSatisfying(ModelSpecException.class, failure -> {
+            assertThat(failure.kind()).isEqualTo(ModelSpecException.Kind.CONFLICT);
+            assertThat(failure.code()).isEqualTo("SUBJECT_DOMAIN_PARENT_RETIRED");
+        });
+        verify(repository, never()).compareAndSet(anyString(), anyString(), any(), any());
+    }
+
+    @Test
+    void treeReturnsMoreThan100NodesWithoutTruncation() {
+        List<StoredSubjectDomain> rows = new java.util.ArrayList<>();
+        StoredSubjectDomain root = stored(ROOT_ID, "ROOT_OVER_100", "根主题域", MART_A, null, NodeType.SUBJECT_DOMAIN, Status.CURRENT);
+        rows.add(root);
+        for (int i = 1; i <= 120; i++) {
+            UUID childId = UUID.nameUUIDFromBytes(("child-" + i).getBytes(StandardCharsets.UTF_8));
+            rows.add(stored(childId, "CHILD_" + i, "子主题" + i, MART_A, ROOT_ID, NodeType.ANALYSIS_SUBJECT, Status.CURRENT));
+        }
+        when(repository.listAll("default", null, null)).thenReturn(rows);
+
+        List<TreeNode> tree = service.tree("default", null);
+
+        assertThat(tree).hasSize(1);
+        assertThat(tree.getFirst().children()).hasSize(120);
+    }
+
+    @Test
     void rejectsMovingParentWithChildrenToAnotherMart() {
         StoredSubjectDomain root = stored(ROOT_ID, "ROOT_NODE", "根节点", MART_A, null, NodeType.SUBJECT_DOMAIN);
         when(repository.activeMartExists("default", MART_B)).thenReturn(true);
@@ -481,6 +564,18 @@ class SubjectDomainHierarchyTest {
         UUID parentId,
         NodeType nodeType
     ) {
+        return stored(id, code, name, martId, parentId, nodeType, Status.DRAFT);
+    }
+
+    private static StoredSubjectDomain stored(
+        UUID id,
+        String code,
+        String name,
+        UUID martId,
+        UUID parentId,
+        NodeType nodeType,
+        Status status
+    ) {
         return new StoredSubjectDomain(
             id,
             code,
@@ -489,7 +584,7 @@ class SubjectDomainHierarchyTest {
             martId,
             parentId,
             nodeType,
-            Status.DRAFT,
+            status,
             1,
             CHECKSUM,
             "idem-" + code,

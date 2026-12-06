@@ -15,6 +15,9 @@ import static org.mockito.Mockito.when;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.platform.domain.governance.StdCodeDirectory;
 import com.yuzhi.dts.platform.domain.governance.StdCodeValue;
+import com.yuzhi.dts.platform.domain.modeling.DataSecurityLevel;
+import com.yuzhi.dts.platform.domain.modeling.DataStandardStatus;
+import com.yuzhi.dts.platform.domain.modeling.MetadataStandard;
 import com.yuzhi.dts.platform.domain.modeling.ModelingGlossaryTerm;
 import com.yuzhi.dts.platform.domain.modeling.StandardPackageImportRun;
 import com.yuzhi.dts.platform.domain.modeling.StandardPackageImportRunItem;
@@ -22,6 +25,7 @@ import com.yuzhi.dts.platform.repository.governance.StdCodeDirectoryRepository;
 import com.yuzhi.dts.platform.repository.governance.StdCodeMappingRepository;
 import com.yuzhi.dts.platform.repository.governance.StdCodeValueRepository;
 import com.yuzhi.dts.platform.repository.modeling.MetadataStandardRepository;
+import com.yuzhi.dts.platform.repository.modeling.MetadataStandardVersionRepository;
 import com.yuzhi.dts.platform.repository.modeling.ModelingGlossaryTermRepository;
 import com.yuzhi.dts.platform.repository.modeling.StandardPackageImportRunItemRepository;
 import com.yuzhi.dts.platform.repository.modeling.StandardPackageImportRunRepository;
@@ -59,6 +63,9 @@ class StandardPackageApplyServiceTest {
     private MetadataStandardService metadataStandardService;
 
     @Mock
+    private MetadataStandardVersionRepository metadataStandardVersionRepository;
+
+    @Mock
     private StdCodeDirectoryRepository codeDirectoryRepository;
 
     @Mock
@@ -88,7 +95,8 @@ class StandardPackageApplyServiceTest {
                 codeMappingRepository
             ),
             objectMapper,
-            measurementUnitService
+            measurementUnitService,
+            metadataStandardVersionRepository
         );
         lenient().when(measurementUnitService.apply(anyList(), anyString())).thenReturn(List.of());
     }
@@ -324,8 +332,70 @@ class StandardPackageApplyServiceTest {
         Map<String, Object> result = service.rollback(runId, "tester");
 
         assertThat(result.get("deleted")).isEqualTo(1);
-        verify(metadataStandardRepository).deleteById(elementId);
+        var inOrder = org.mockito.Mockito.inOrder(metadataStandardVersionRepository, metadataStandardRepository);
+        inOrder.verify(metadataStandardVersionRepository).deleteByStandardId(elementId);
+        inOrder.verify(metadataStandardRepository).deleteById(elementId);
         verify(metadataStandardService, never()).delete(any(UUID.class));
+    }
+
+    @Test
+    @DisplayName("rollback：更新数据元还原 status 并记录 ROLLBACK 版本快照")
+    void rollback_updatedElement_restoresStatusAndRecordsSnapshot() throws Exception {
+        UUID runId = UUID.randomUUID();
+        StandardPackageImportRun run = previewedRun(runId, "{}");
+        run.setStatus("APPLIED");
+        when(runRepository.findById(runId)).thenReturn(Optional.of(run));
+
+        UUID elementId = UUID.randomUUID();
+        MetadataStandard beforeEntity = new MetadataStandard();
+        beforeEntity.setId(elementId);
+        beforeEntity.setFieldNameCn("旧性别");
+        beforeEntity.setFieldNameEn("gender");
+        beforeEntity.setDataType("VARCHAR");
+        beforeEntity.setDataLength(8);
+        beforeEntity.setNullable(false);
+        beforeEntity.setDomain("人口");
+        beforeEntity.setDescription("旧描述");
+        beforeEntity.setSourceSystem("MDM");
+        beforeEntity.setSecurityLevel(DataSecurityLevel.INTERNAL);
+        beforeEntity.setStatus(DataStandardStatus.ACTIVE);
+        beforeEntity.setVersion(2);
+
+        Map<String, Object> beforeImage = MetadataStandardCsvSupport.elementImage(beforeEntity);
+        assertThat(beforeImage.get("status")).isEqualTo("ACTIVE");
+
+        StandardPackageImportRunItem updateItem = new StandardPackageImportRunItem();
+        updateItem.setRunId(runId);
+        updateItem.setSeq(1);
+        updateItem.setEntityType("ELEMENT");
+        updateItem.setEntityId(elementId.toString());
+        updateItem.setAction("UPDATE");
+        updateItem.setBeforeJson(objectMapper.writeValueAsString(beforeImage));
+
+        MetadataStandard currentEntity = new MetadataStandard();
+        currentEntity.setId(elementId);
+        currentEntity.setFieldNameCn("新性别");
+        currentEntity.setFieldNameEn("gender");
+        currentEntity.setDataType("VARCHAR");
+        currentEntity.setDataLength(16);
+        currentEntity.setNullable(true);
+        currentEntity.setDomain("人口");
+        currentEntity.setDescription("新描述");
+        currentEntity.setStatus(DataStandardStatus.DRAFT);
+        currentEntity.setVersion(3);
+
+        when(runItemRepository.findByRunIdOrderBySeqDesc(runId)).thenReturn(List.of(updateItem));
+        when(metadataStandardRepository.findById(elementId)).thenReturn(Optional.of(currentEntity));
+        when(metadataStandardRepository.save(any(MetadataStandard.class))).thenAnswer(inv -> inv.getArgument(0));
+
+        Map<String, Object> result = service.rollback(runId, "tester");
+
+        assertThat(result.get("restored")).isEqualTo(1);
+        assertThat(currentEntity.getFieldNameCn()).isEqualTo("旧性别");
+        assertThat(currentEntity.getStatus()).isEqualTo(DataStandardStatus.ACTIVE);
+        assertThat(currentEntity.getVersion()).isEqualTo(2);
+        verify(metadataStandardRepository).save(currentEntity);
+        verify(metadataStandardService).recordSnapshot(eq(currentEntity), eq("ROLLBACK"), anyString());
     }
 
     @Test

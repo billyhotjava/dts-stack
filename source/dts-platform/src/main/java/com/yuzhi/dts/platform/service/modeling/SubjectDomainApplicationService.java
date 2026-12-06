@@ -264,6 +264,12 @@ public class SubjectDomainApplicationService {
         if (current.status() == Status.RETIRED || (target == Status.CURRENT && current.status() != Status.DRAFT)) {
             throw conflict("SUBJECT_DOMAIN_STATUS_TRANSITION_INVALID", "Subject domain status transition is not allowed");
         }
+        if (target == Status.RETIRED && repository.hasActiveChildren(tenantId, id)) {
+            throw conflict(
+                "SUBJECT_DOMAIN_HAS_ACTIVE_CHILDREN",
+                "Retire or reparent active child subject domains before retiring this subject domain"
+            );
+        }
         View replacement = withChecksum(
             new View(
                 current.id(),
@@ -357,6 +363,12 @@ public class SubjectDomainApplicationService {
             .orElseThrow(() ->
                 badRequest("SUBJECT_DOMAIN_PARENT_NOT_FOUND", "Parent subject domain does not exist: " + parentId)
             );
+        if (parent.status() == Status.RETIRED) {
+            throw conflict(
+                "SUBJECT_DOMAIN_PARENT_RETIRED",
+                "Cannot attach to a retired parent subject domain: " + parentId
+            );
+        }
         if (!Objects.equals(parent.martId(), martId)) {
             throw badRequest(
                 "SUBJECT_DOMAIN_PARENT_MART_MISMATCH",

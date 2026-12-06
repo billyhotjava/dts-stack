@@ -114,6 +114,7 @@ const VERSION_ACTION_LABELS: Record<string, string> = {
 	DEPRECATE: "停用",
 	ARCHIVE: "归档",
 	RESTORE: "恢复",
+	ROLLBACK: "回滚",
 	BASELINE: "基线快照",
 };
 
@@ -165,12 +166,35 @@ type ElementsPageProps = {
 	embedded?: boolean;
 };
 
+const resolveElementsTab = (tabParam: string | null, embedded: boolean): "fields" | "documents" =>
+	!embedded && String(tabParam || "").trim().toLowerCase() === "documents" ? "documents" : "fields";
+
 export default function ElementsPage({ embedded = false }: ElementsPageProps = {}) {
-	const [activeTab, setActiveTab] = useState("fields");
-	const [createDocGroupSignal, setCreateDocGroupSignal] = useState(0);
-	const navigate = useNavigate();
 	const [searchParams, setSearchParams] = useSearchParams();
 	const searchParamsValue = searchParams.toString();
+	const tabParam = searchParams.get("tab");
+	const [activeTab, setActiveTab] = useState<"fields" | "documents">(() => resolveElementsTab(tabParam, embedded));
+	const [createDocGroupSignal, setCreateDocGroupSignal] = useState(0);
+	const navigate = useNavigate();
+
+	useEffect(() => {
+		setActiveTab(resolveElementsTab(tabParam, embedded));
+	}, [tabParam, embedded]);
+
+	const handleTabChange = (nextKey: string) => {
+		const resolved = resolveElementsTab(nextKey, embedded);
+		setActiveTab(resolved);
+		if (embedded) return;
+		const params = new URLSearchParams(searchParamsValue);
+		if (resolved === "documents") {
+			params.set("tab", "documents");
+		} else {
+			params.delete("tab");
+		}
+		if (params.toString() !== searchParamsValue) {
+			setSearchParams(params, { replace: true });
+		}
+	};
 	const keyword = searchParams.get("keyword") || "";
 	const statusFilter = searchParams.get("status") || "";
 	const standardPackageApplied = searchParams.get("applied") === "1";
@@ -626,7 +650,7 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 			{!embedded ? (
 				<Tabs
 					activeKey={activeTab}
-					onChange={setActiveTab}
+					onChange={handleTabChange}
 					items={[
 						{ key: "fields", label: "字段标准" },
 						{ key: "documents", label: "标准文件" },
@@ -711,6 +735,182 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 						/>
 					)}
 				</Card>
+
+				{activeTab === "fields" && detailOpen && detailElement ? (
+					<Card
+						data-testid="governance-elements-detail-panel"
+						title={`数据元详情：${detailElement.fieldNameCn || detailElement.fieldNameEn || ""}`}
+						extra={
+							<Space wrap>
+								{canManage ? (
+									<>
+										{normalizeStandardStatus(detailElement.status) === "DRAFT" ||
+										normalizeStandardStatus(detailElement.status) === "DEPRECATED" ? (
+											<Button
+												type="primary"
+												data-testid="governance-elements-publish"
+												onClick={() => openLifecycleAction(detailElement, "publish")}
+											>
+												发布
+											</Button>
+										) : null}
+										{normalizeStandardStatus(detailElement.status) === "ACTIVE" ||
+										normalizeStandardStatus(detailElement.status) === "DRAFT" ? (
+											<Button
+												data-testid="governance-elements-deprecate"
+												onClick={() => openLifecycleAction(detailElement, "deprecate")}
+											>
+												停用
+											</Button>
+										) : null}
+										{normalizeStandardStatus(detailElement.status) !== "ARCHIVED" ? (
+											<Button
+												data-testid="governance-elements-archive"
+												onClick={() => openLifecycleAction(detailElement, "archive")}
+											>
+												归档
+											</Button>
+										) : null}
+										{normalizeStandardStatus(detailElement.status) === "DEPRECATED" ||
+										normalizeStandardStatus(detailElement.status) === "ARCHIVED" ? (
+											<Button
+												data-testid="governance-elements-restore"
+												onClick={() => openLifecycleAction(detailElement, "restore")}
+											>
+												恢复
+											</Button>
+										) : null}
+										<Button
+											disabled={normalizeStandardStatus(detailElement.status) === "ARCHIVED"}
+											onClick={() => openModal(detailElement)}
+										>
+											编辑
+										</Button>
+									</>
+								) : null}
+								<Button onClick={() => setDetailOpen(false)}>返回数据元列表</Button>
+							</Space>
+						}
+					>
+					<Descriptions bordered size="small" column={2}>
+						<Descriptions.Item label="数据元名称">{detailElement?.fieldNameCn || "-"}</Descriptions.Item>
+						<Descriptions.Item label="标准字段名">{detailElement?.fieldNameEn || "-"}</Descriptions.Item>
+						<Descriptions.Item label="生命周期状态">{renderStatusTag(detailElement?.status)}</Descriptions.Item>
+						<Descriptions.Item label="当前版本">{`V${detailElement?.version ?? 1}`}</Descriptions.Item>
+						<Descriptions.Item label="标准类型">{detailElement?.dataType || "-"}</Descriptions.Item>
+						<Descriptions.Item label="长度">{detailElement?.dataLength ?? "-"}</Descriptions.Item>
+						<Descriptions.Item label="精度">{detailElement?.dataPrecision ?? "-"}</Descriptions.Item>
+						<Descriptions.Item label="小数位">{detailElement?.dataScale ?? "-"}</Descriptions.Item>
+						<Descriptions.Item label="可空">
+							{detailElement?.nullable == null ? "-" : detailElement?.nullable ? "是" : "否"}
+						</Descriptions.Item>
+						<Descriptions.Item label="主题域">{detailElement?.domain || "-"}</Descriptions.Item>
+						<Descriptions.Item label="来源系统">{detailElement?.sourceSystem || "-"}</Descriptions.Item>
+						<Descriptions.Item label="脱敏等级">{detailElement?.securityLevel || "-"}</Descriptions.Item>
+						<Descriptions.Item label="码表编码">{detailElement?.codeSet || "-"}</Descriptions.Item>
+						<Descriptions.Item label="默认值">{detailElement?.defaultValue || "-"}</Descriptions.Item>
+						<Descriptions.Item label="主键字段">
+							{detailElement?.isPk == null ? "-" : detailElement?.isPk ? "是" : "否"}
+						</Descriptions.Item>
+						<Descriptions.Item label="最近发布">
+							{detailElement?.publishedAt
+								? `${detailElement.publishedBy || "-"} · ${formatShanghaiTimestamp(detailElement.publishedAt)}`
+								: "-"}
+						</Descriptions.Item>
+						<Descriptions.Item label="格式规则" span={2}>
+							{detailElement?.description || "-"}
+						</Descriptions.Item>
+						{detailElement?.statusReason ? (
+							<Descriptions.Item label="状态变更说明" span={2}>
+								{detailElement.statusReason}
+							</Descriptions.Item>
+						) : null}
+					</Descriptions>
+					<Divider />
+					<Text strong>历史版本</Text>
+					<div className="mt-2" data-testid="governance-elements-version-history">
+						{versionsLoading ? (
+							<Spin size="small" />
+						) : versions.length === 0 ? (
+							<Text type="secondary">暂无历史版本记录</Text>
+						) : (
+							<List
+								size="small"
+								bordered
+								dataSource={versions}
+								renderItem={(item) => {
+									const actionLabel =
+										VERSION_ACTION_LABELS[String(item.actionType || "").toUpperCase()] || item.actionType || "变更";
+									return (
+										<List.Item>
+											<List.Item.Meta
+												title={
+													<Space size={6} wrap>
+														<Tag>{`V${item.version ?? 1}`}</Tag>
+														<Tag color="blue">{actionLabel}</Tag>
+														{renderStatusTag(item.status)}
+														<Text type="secondary" className="text-xs">
+															{item.snapshotBy || "-"} · {formatShanghaiTimestamp(item.snapshotAt) || "-"}
+														</Text>
+													</Space>
+												}
+												description={
+													<div className="space-y-1 text-xs">
+														<div>{item.changeSummary || "-"}</div>
+														<div className="text-slate-500">
+															字段：{item.fieldNameCn || "-"} ({item.fieldNameEn || "-"}) · 类型：{item.dataType || "-"}
+															{item.dataLength != null ? `(${item.dataLength})` : ""} · 主题域：{item.domain || "-"} ·
+															密级：{classificationLabel(item.securityLevel)}
+														</div>
+													</div>
+												}
+											/>
+										</List.Item>
+									);
+								}}
+							/>
+						)}
+					</div>
+					<Divider />
+					<Text strong>引用关系</Text>
+					<div className="mt-2">
+						{referenceLoading ? (
+							<Spin size="small" />
+						) : Number(references?.totalReferences || 0) === 0 ? (
+							<Text type="secondary">暂无引用对象</Text>
+						) : (
+							<List
+								size="small"
+								dataSource={references?.items || []}
+								renderItem={(item) => (
+									<List.Item
+										actions={[
+											item.path ? (
+												<Button
+													key="jump"
+													type="link"
+													size="small"
+													onClick={() => {
+														navigate(item.path as string);
+														setDetailOpen(false);
+													}}
+												>
+													跳转
+												</Button>
+											) : null,
+										]}
+									>
+										<List.Item.Meta
+											title={`${item.label || item.type || "引用"} · ${item.name || item.code || item.id || "-"}`}
+											description={item.reason || "-"}
+										/>
+									</List.Item>
+								)}
+							/>
+						)}
+					</div>
+					</Card>
+				) : null}
 			</section>
 
 			<Modal
@@ -811,182 +1011,6 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 				onClose={() => setImportModalOpen(false)}
 				onImported={() => void loadElements()}
 			/>
-
-			{detailOpen && detailElement ? (
-				<Card
-					data-testid="governance-elements-detail-panel"
-					title={`数据元详情：${detailElement.fieldNameCn || detailElement.fieldNameEn || ""}`}
-					extra={
-						<Space wrap>
-							{canManage ? (
-								<>
-									{normalizeStandardStatus(detailElement.status) === "DRAFT" ||
-									normalizeStandardStatus(detailElement.status) === "DEPRECATED" ? (
-										<Button
-											type="primary"
-											data-testid="governance-elements-publish"
-											onClick={() => openLifecycleAction(detailElement, "publish")}
-										>
-											发布
-										</Button>
-									) : null}
-									{normalizeStandardStatus(detailElement.status) === "ACTIVE" ||
-									normalizeStandardStatus(detailElement.status) === "DRAFT" ? (
-										<Button
-											data-testid="governance-elements-deprecate"
-											onClick={() => openLifecycleAction(detailElement, "deprecate")}
-										>
-											停用
-										</Button>
-									) : null}
-									{normalizeStandardStatus(detailElement.status) !== "ARCHIVED" ? (
-										<Button
-											data-testid="governance-elements-archive"
-											onClick={() => openLifecycleAction(detailElement, "archive")}
-										>
-											归档
-										</Button>
-									) : null}
-									{normalizeStandardStatus(detailElement.status) === "DEPRECATED" ||
-									normalizeStandardStatus(detailElement.status) === "ARCHIVED" ? (
-										<Button
-											data-testid="governance-elements-restore"
-											onClick={() => openLifecycleAction(detailElement, "restore")}
-										>
-											恢复
-										</Button>
-									) : null}
-									<Button
-										disabled={normalizeStandardStatus(detailElement.status) === "ARCHIVED"}
-										onClick={() => openModal(detailElement)}
-									>
-										编辑
-									</Button>
-								</>
-							) : null}
-							<Button onClick={() => setDetailOpen(false)}>返回数据元列表</Button>
-						</Space>
-					}
-				>
-				<Descriptions bordered size="small" column={2}>
-					<Descriptions.Item label="数据元名称">{detailElement?.fieldNameCn || "-"}</Descriptions.Item>
-					<Descriptions.Item label="标准字段名">{detailElement?.fieldNameEn || "-"}</Descriptions.Item>
-					<Descriptions.Item label="生命周期状态">{renderStatusTag(detailElement?.status)}</Descriptions.Item>
-					<Descriptions.Item label="当前版本">{`V${detailElement?.version ?? 1}`}</Descriptions.Item>
-					<Descriptions.Item label="标准类型">{detailElement?.dataType || "-"}</Descriptions.Item>
-					<Descriptions.Item label="长度">{detailElement?.dataLength ?? "-"}</Descriptions.Item>
-					<Descriptions.Item label="精度">{detailElement?.dataPrecision ?? "-"}</Descriptions.Item>
-					<Descriptions.Item label="小数位">{detailElement?.dataScale ?? "-"}</Descriptions.Item>
-					<Descriptions.Item label="可空">
-						{detailElement?.nullable == null ? "-" : detailElement?.nullable ? "是" : "否"}
-					</Descriptions.Item>
-					<Descriptions.Item label="主题域">{detailElement?.domain || "-"}</Descriptions.Item>
-					<Descriptions.Item label="来源系统">{detailElement?.sourceSystem || "-"}</Descriptions.Item>
-					<Descriptions.Item label="脱敏等级">{detailElement?.securityLevel || "-"}</Descriptions.Item>
-					<Descriptions.Item label="码表编码">{detailElement?.codeSet || "-"}</Descriptions.Item>
-					<Descriptions.Item label="默认值">{detailElement?.defaultValue || "-"}</Descriptions.Item>
-					<Descriptions.Item label="主键字段">
-						{detailElement?.isPk == null ? "-" : detailElement?.isPk ? "是" : "否"}
-					</Descriptions.Item>
-					<Descriptions.Item label="最近发布">
-						{detailElement?.publishedAt
-							? `${detailElement.publishedBy || "-"} · ${formatShanghaiTimestamp(detailElement.publishedAt)}`
-							: "-"}
-					</Descriptions.Item>
-					<Descriptions.Item label="格式规则" span={2}>
-						{detailElement?.description || "-"}
-					</Descriptions.Item>
-					{detailElement?.statusReason ? (
-						<Descriptions.Item label="状态变更说明" span={2}>
-							{detailElement.statusReason}
-						</Descriptions.Item>
-					) : null}
-				</Descriptions>
-				<Divider />
-				<Text strong>历史版本</Text>
-				<div className="mt-2" data-testid="governance-elements-version-history">
-					{versionsLoading ? (
-						<Spin size="small" />
-					) : versions.length === 0 ? (
-						<Text type="secondary">暂无历史版本记录</Text>
-					) : (
-						<List
-							size="small"
-							bordered
-							dataSource={versions}
-							renderItem={(item) => {
-								const actionLabel =
-									VERSION_ACTION_LABELS[String(item.actionType || "").toUpperCase()] || item.actionType || "变更";
-								return (
-									<List.Item>
-										<List.Item.Meta
-											title={
-												<Space size={6} wrap>
-													<Tag>{`V${item.version ?? 1}`}</Tag>
-													<Tag color="blue">{actionLabel}</Tag>
-													{renderStatusTag(item.status)}
-													<Text type="secondary" className="text-xs">
-														{item.snapshotBy || "-"} · {formatShanghaiTimestamp(item.snapshotAt) || "-"}
-													</Text>
-												</Space>
-											}
-											description={
-												<div className="space-y-1 text-xs">
-													<div>{item.changeSummary || "-"}</div>
-													<div className="text-slate-500">
-														字段：{item.fieldNameCn || "-"} ({item.fieldNameEn || "-"}) · 类型：{item.dataType || "-"}
-														{item.dataLength != null ? `(${item.dataLength})` : ""} · 主题域：{item.domain || "-"} ·
-														密级：{classificationLabel(item.securityLevel)}
-													</div>
-												</div>
-											}
-										/>
-									</List.Item>
-								);
-							}}
-						/>
-					)}
-				</div>
-				<Divider />
-				<Text strong>引用关系</Text>
-				<div className="mt-2">
-					{referenceLoading ? (
-						<Spin size="small" />
-					) : Number(references?.totalReferences || 0) === 0 ? (
-						<Text type="secondary">暂无引用对象</Text>
-					) : (
-						<List
-							size="small"
-							dataSource={references?.items || []}
-							renderItem={(item) => (
-								<List.Item
-									actions={[
-										item.path ? (
-											<Button
-												key="jump"
-												type="link"
-												size="small"
-												onClick={() => {
-													navigate(item.path as string);
-													setDetailOpen(false);
-												}}
-											>
-												跳转
-											</Button>
-										) : null,
-									]}
-								>
-									<List.Item.Meta
-										title={`${item.label || item.type || "引用"} · ${item.name || item.code || item.id || "-"}`}
-										description={item.reason || "-"}
-									/>
-								</List.Item>
-							)}
-						/>
-					)}
-				</div>
-				</Card>
-			) : null}
 
 			<Modal
 				open={Boolean(lifecycleModal)}
