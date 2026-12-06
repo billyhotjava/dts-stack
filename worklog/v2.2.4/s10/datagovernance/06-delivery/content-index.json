@@ -134,7 +134,7 @@
       "currentModelPackage": "06-delivery/packages/eqp/eqp-dbt-model-20261113-r3-integrated.zip"
     },
     "finance": {
-      "sqlModels": 29,
+      "sqlModels": 30,
       "fixtureRows": 92,
       "excel": [
         "02-ingestion/finance/ods_finance_budget.xlsx",
@@ -165,7 +165,7 @@
           "status": "科研采购合同执行情况 (2026-11-09, no Jira issue); site acceptance pending"
         }
       ],
-      "modelPackage": "06-delivery/packages/finance/finance-dbt-model-20261204-r5-integrated.zip",
+      "modelPackage": "06-delivery/packages/finance/finance-dbt-model-20261206-r6-integrated.zip",
       "excelColumnMappings": {
         "ods_finance_budget": {
           "excel": [
@@ -288,8 +288,8 @@
           ]
         }
       },
-      "sourceCommit": "2eb10aeca314abfc0c49bb9f306f8c4d5c47537e",
-      "currentModelPackage": "06-delivery/packages/finance/finance-dbt-model-20261204-r5-integrated.zip"
+      "sourceCommit": "5492b5053cad7547fcc0a5b2c33f87ccce6c7027",
+      "currentModelPackage": "06-delivery/packages/finance/finance-dbt-model-20261206-r6-integrated.zip"
     },
     "patent": {
       "modelPackage": "06-delivery/packages/patent/patent-dbt-model-20261113-r5-integrated.zip",
@@ -469,7 +469,7 @@
     {
       "path": "01-planning/finance/index.html",
       "kind": "support",
-      "sha256": "cc9fdc88ac866bc6ea7d3878f9f92c0e8006068a5c000f8c26ad874ab831e83c"
+      "sha256": "a9228b4116335bb6de2fb4f02e97c6e399865cc6f2aad443f1b5fb6edb28060a"
     },
     {
       "path": "01-planning/finance/model-map.csv",
@@ -494,7 +494,7 @@
     {
       "path": "01-planning/index.html",
       "kind": "support",
-      "sha256": "2df972c5bbd1f9d72164ad259db77ed1f453171004cbf2909df5979606817486"
+      "sha256": "4303f13251bd7e8bdad6ab4fe78cce1d237ed1c1c869949afe007d8db213073b"
     },
     {
       "path": "01-planning/overview.html",
@@ -1519,7 +1519,7 @@
     {
       "path": "03-modeling/finance/index.html",
       "kind": "source",
-      "sha256": "03bbf95455f30450dc05e86fbd281617221790ffbd79850250a9e94224a835e7"
+      "sha256": "e236d2b94edfba429f2c015ab8b2a4f1489f1cd74f90a12f02a90648ee4ac8c1"
     },
     {
       "path": "03-modeling/finance/integrated-model-semantics.json",
@@ -2764,7 +2764,7 @@
     {
       "path": "06-delivery/index.html",
       "kind": "support",
-      "sha256": "83463210d8d2a97c77d38a84a4f8db883e73bee6794bd9a9205de8bf139d12c4"
+      "sha256": "affb5206ab4298515236f0ee5fea9994af3acd4a38b342095a16738a304f36f4"
     },
     {
       "path": "06-delivery/packages/eqp/eqp-dbt-model-20261113-r2-integrated.zip",
@@ -2842,9 +2842,24 @@
       "sha256": "554ddf13c64f1e80433689e21cae8e8c8d21e09cf97702e5331f6b1de4385958"
     },
     {
+      "path": "06-delivery/packages/finance/finance-dbt-model-20261206-r6-integrated.zip",
+      "kind": "model",
+      "sha256": "e50c7c472ea74b86a641338496d6e29ce973fc6f826d9fe77cf86d5eac018e31"
+    },
+    {
+      "path": "06-delivery/packages/finance/finance-dbt-model-20261206-r6-integrated.zip.sha256",
+      "kind": "support",
+      "sha256": "49360484b6f3b8f63b6edadf9f837a23437ab68b2fd16ee3678ac9fb6d17d1af"
+    },
+    {
       "path": "06-delivery/packages/finance/finance-integrated-build-evidence-20261204-r5.json",
       "kind": "support",
       "sha256": "622570f1765b41bba5acddc5a80fea4267c0e39f584dd80bb510da4e7ba3c41c"
+    },
+    {
+      "path": "06-delivery/packages/finance/finance-integrated-build-evidence-20261206-r6.json",
+      "kind": "support",
+      "sha256": "d856bd62bb40abf26de18b57fb1a2737cf5b7fc6579c7733e8a84317476b7f3d"
     },
     {
       "path": "06-delivery/packages/finance/finance-platform-offline-check-20261204-r5.json",
@@ -2860,6 +2875,11 @@
       "path": "06-delivery/packages/finance/finance-integrated-build-evidence-20261113-r3.json",
       "kind": "support",
       "sha256": "5265679945cf384aa488f4e1847b85ff7f57e7001a68cf43d986405f6d95822c"
+    },
+    {
+      "path": "06-delivery/packages/finance/finance-platform-offline-check-20261206-r6.json",
+      "kind": "support",
+      "sha256": "28d68af9abfda5ca9caa5d824d8e06e3a563f42ac60f32dadc4d44c2c43baeb8"
     },
     {
       "path": "06-delivery/packages/patent/patent-dbt-model-20261113-r4-integrated.zip",
@@ -3184,7 +3204,7 @@
     {
       "path": "departments/finance/index.html",
       "kind": "support",
-      "sha256": "1729ae1ac4fa4c0d779073fe3c4d9c1b15102c796879de95153b6454b1d393f0"
+      "sha256": "442853d11685d79d6dce60defefeaa169b9a8013f8f65d23bc11132312f5861c"
     },
     {
       "path": "departments/patent/index.html",
@@ -3204,7 +3224,7 @@
     {
       "path": "guide.html",
       "kind": "support",
-      "sha256": "7a75e76b1972ece12939ff6c39a89f240689ac8d067486392547c2e9cc01d424"
+      "sha256": "fc91a610728103f011ef68fd5e75a4e61d6d1573a59becc8521b18c026d3578d"
     },
     {
       "path": "index.html",
