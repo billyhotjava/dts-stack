@@ -1,23 +1,23 @@
 # Sprint 113 协议补齐与核心能力收口
 
-版本为 `v2.2.5`，源基线为 `fbd17d995`，一轮评审代码为 `a3f9ebb94`，二轮起始审计基线为 `4f6238c41`，全量功能/离线包/16 份交付文档基线为 `b226dfb35` + `5653d35e3`，**当前代码与台账基线为 `origin/v2.2.5 @ 066c2e8b9`**（对应 [protocol-gap-review-2026120.xlsx](../req/protocol-gap-review-2026120.xlsx) 全部 125 条原文、45 条「真实GAP清单」与 144 项 `PG-001`～`PG-144` 矩阵）。Sprint 自 2026-12-02 建立，当前状态为 **阶段 1 主体完成但有未闭合项；25.38 已按同一提交 `066c2e8b9` 部署全部 7 个应用镜像；安装介质、页面全量验收与外部联调未完成**，未闭合项见 [三轮架构与 GAP 复核](review/20261204-v3-architecture-gap-review-9bb2c8bf4.md)。结束日期、剩余容量和验收排期沿用项目安排，现有资料未记录具体承诺。
+版本为 `v2.2.5`，源基线为 `fbd17d995`，一轮评审代码为 `a3f9ebb94`，二轮起始审计基线为 `4f6238c41`，全量功能/离线包/16 份交付文档基线为 `b226dfb35` + `5653d35e3`，**协议复核台账基线为 `origin/v2.2.5 @ 066c2e8b9`**（对应 [protocol-gap-review-2026120.xlsx](../req/protocol-gap-review-2026120.xlsx) 全部 125 条原文、45 条「真实GAP清单」与 144 项 `PG-001`～`PG-144` 矩阵）。Sprint 自 2026-12-02 建立，协议基线的阶段 1 主体已完成。25.38 曾按 `066c2e8b9` 部署全部 7 个应用镜像，安装介质、页面全量验收与外部联调待完成，见 [三轮架构与 GAP 复核](review/20261204-v3-architecture-gap-review-9bb2c8bf4.md)。产品新增范围的实施状态见下表。结束日期、剩余容量和验收排期沿用项目安排，现有资料未记录具体承诺。
 
 ## 本期目标
 
-补齐[技术协议原件](../../../docs/req/dts.pdf)和[真实 GAP 清单](../req/protocol-gap-review-2026120.xlsx)（原 1–29 号保留，二轮新增 30–45 号，共 45 条）登记的功能、执行与交付缺口，同时收口模型工作台、大屏权限、数据集成、部门编码、独立主数据能力以及全套 16 份正式交付文档底稿（[docs/delivery-v2.2.5/README.md](../../../docs/delivery-v2.2.5/README.md)）。
+补齐[技术协议原件](../../../docs/req/dts.pdf)和[真实 GAP 清单](../req/protocol-gap-review-2026120.xlsx)（原 1–29 号保留，二轮新增 30–45 号，共 45 条）登记的功能、执行与交付缺口，同时收口模型工作台、大屏权限、数据集成、部门编码、企业级主数据管理系统以及全套 16 份正式交付文档底稿（[docs/delivery-v2.2.5/README.md](../../../docs/delivery-v2.2.5/README.md)）。
 
 全局硬约束继续适用：**大模块不耦合纯状态拉取通信（State-Pull）、功能先简单满足协议要求、做完一个 Feature/波次才集中测试**。既有极简决策（D-01～D-06）见 [F1](features/F1-协议差距快速补齐与交付/README.md)。
 
 ## Feature 范围与状态
 
-| Feature | 来源 | 范围与规模 | 状态（F1–F6 为 `ab2ab9163` + R6-2 快照，后续见三轮复核） |
+| Feature | 来源 | 范围与规模 | 状态 |
 |---|---|---|---|
 | [F1 协议差距快速补齐与交付](features/F1-协议差距快速补齐与交付/README.md) | 原 Sprint 113 / F1 ← v2.2.4 Sprint 109 / F1 | S0–S12，共 **13 个 Story、52 份 Task**（原 43 份 + 二轮新增 9 份专项 Task） | **STAGE1_DONE（待阶段 2–4 构建部署与现场验收）**：`01d6180f1`→`b226dfb35`（9 轮功能/治理包）、`5653d35e3`（16 份正式交付文档）与 `ab2ab9163`（Batch R6-1 对抗审计 P0/P1 加固：RLS/脱敏/受控写入/Keycloak 安全策略/采集连接器/质量告警清洗/图形编排）及 Batch R6-2 文档校准全部完成，45 条 GAP 本地可交付代码/UI/脚本/7 套离线 dbt 包（`checked=383 missing=0 mismatches=0`）与文档底稿均 100% 就绪 |
 | [F2 模型工作台界面优化与重构](features/F2-模型工作台界面优化与重构/README.md) | 原 Sprint 114 / F2 ← v2.2.4 Sprint 109 / F4，关联 F3 | S1–S4，9 个续作 Task | **STAGE1_DONE（待阶段 2–4 正式包与页面验收）**：`T031` 跨页批量发布按需补拉摘要（`5f8ee964d`）、跨库围栏指引（`d413da9a8`/`b226dfb35`）及图形化加工多源策略与编排加固（`ab2ab9163`）全部完成并通过单元/前端测试 |
 | [F3 大屏数据权限 PJM 对照与存量转换](features/F3-大屏数据权限PJM对照与存量转换/README.md) | 原 Sprint 114 / F3 ← v2.2.4 Sprint 109 / F5/S4/T03 | 承接原 F5/S4/T03 及 TC11、TC12、TC17、TC22 | **STAGE1_DONE（待权威目录核对与实机验收）**：r8 ZIP 与清单已按源码重打包刷新并通过 `PjmR8DeliveryPackageContractTest`（`4cfd63680`）；`ab2ab9163` 进一步加固大屏合规、预热缓存与字段值权限过滤；待权威部门目录核对与真实目标屏验收 |
 | [F4 数据集成可靠性与用友 ERP 引擎收口](features/F4-数据集成可靠性与用友ERP引擎收口/README.md) | 原 Sprint 114 / F4 ← v2.2.4 Sprint 109 / F2、Sprint 110 / F9 | 原 F2/S1、S10、S14，F9/H06、H07 与凭据工具 | **STAGE1_DONE（待真实源与用友 ERP 账套联调）**：`GAP-10/31` 实时微批有界回看 Upsert、无主键 PG `ctid` 排空与非 PG 显式报错（`96d1e7b9a`）、API/Kafka Upsert+SSL（`d413da9a8`）、连接器注册表（`b226dfb35`）及直采文件/API 快照/前端表单对抗加固（`ab2ab9163`）全部通过单测；待真实 ERP/外部库联调 |
 | [F5 全平台统一部门编码](features/F5-全平台统一部门编码/README.md) | 原 Sprint 115 / F5 ← v2.2.4 Sprint 110 / F10 | S1–S4 | **STAGE1_DONE（待阶段 2–4 升级演练与验收）**：预演零写入事务代理、严格校验模式与跨服务只读 `audit-summary`/`audit-all` 均已完成并通过 PG 17.6 实库测试 |
-| [F6 独立主数据模块](features/F6-独立主数据模块/README.md) | 原 Sprint 115 / F6 ← v2.2.4 Sprint 112 / F1，2026-12-06 用户确认平台端查询 | S1–S5，新增 [S6 平台主数据查询](features/F6-独立主数据模块/stories/S6-平台主数据查询/README.md)（3 个 Task） | **IN_PROGRESS**。独立后端已纳入正式交付，25.38 已完成构建、建库和容器验证。影子迁移、数据源切换与真实一体化联调（`GAP-07`）待执行。S6 首期交付「数据治理 → 主数据管理」及组织机构、人员目录查询。 |
+| [F6 企业级主数据管理系统](features/F6-独立主数据模块/README.md) | 原 Sprint 115 / F6 ← v2.2.4 Sprint 112 / F1，2026-12-06 用户明确完整 MDM 产品范围 | S1–S7 建立服务、目录查询与来源视图基础。新增 S8–S13 共 6 个 Story、23 个 Task，覆盖对象定义、记录维护与审批、质量、归并、发布订阅与跨域验收 | **IN_PROGRESS**。`dts-platform-webapp` 与 `dts-mdm` 先接通 S8 项目档案定义、审核和发布。组织和人员继续由 `dts-admin` 维护，平台查询。S4/S5 影子迁移、切换和一体化联调（`GAP-07`）独立跟踪。 |
 | [F7 PostgreSQL 计算结果同步到达梦](features/F7-PostgreSQL结果同步达梦/README.md) | 产品新增需求（`V225-F7`） | S1–S3，10 个 Task | **DRAFT**。现有 Addax 作业配置检查通过。达梦实际写入、事务发布和正式交付待执行。 |
 | [F8 模型变更联动与独立试算](features/F8-模型变更联动与独立试算/README.md) | 迁自 `v2.2.4` Sprint 109 `F3/S18`（`V225-F8`） | S1–S3，9 个 Task | **DRAFT**（第五版，已吸收 2026-12-05 源码评审：补齐公共维表/S17 写方解耦、临时 Schema 隔离编译、执行构建失败阻断调度、正式离线包与轻量 `.sql` 双通道导入、Airflow 动态拉包与互斥排队及与 F7 的 State-Pull 状态契约）；待 6 项决策确认、现网盘点与实施。 |
 | [F9 OpenMetadata 与 DTS 分工落地](features/F9-OpenMetadata与DTS分工落地/README.md) | 产品新增需求（`V225-F9`，2026-12-05 架构讨论） | S1–S5，19 个 Task | **IN_PROGRESS**。D1–D8 和 25.38 只读基线已记录。元数据定时同步、采集状态和字段探查展示已接入，待现场令牌与真实数据联调。字段血缘是否接入取决于对比评估。 |

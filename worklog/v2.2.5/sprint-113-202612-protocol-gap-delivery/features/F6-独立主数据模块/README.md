@@ -1,17 +1,23 @@
-# F6 独立主数据模块（V225-F6）
+# F6 企业级主数据管理系统（V225-F6）
 
-> 独立后端 `dts-mdm` 已纳入正式交付（R3-07），25.38 已验证构建、建库和容器健康。主数据仍由 `dts-admin` 提供，影子迁移、对账和数据源切换待实施。2026-12-06 用户确认在平台端新增「主数据管理」，首期做组织机构和人员的只读查询，纳入 [S6](stories/S6-平台主数据查询/README.md)。
+> 2026-12-06 用户明确 F6 的产品范围为完整主数据管理系统。以既有 `dts-mdm` 完善后端，在 `dts-platform-webapp` 提供完整的业务主数据工作台。当前 `dts-mdm` 已纳入正式交付，S6/S7 提供组织人员和目录、来源查询，新增业务管理能力由 S8–S13 承接。
 
 - **稳定标识**：`V225-F6`（承接 `v2.2.4/sprint-112/F1` `DTS-MASTER-DATA-MODULE` S1–S5）
 - **归属**：[Sprint 113](../../README.md)
 - **分支**：`v2.2.5`
-- **架构原则**：纯状态拉取解耦（State-Pull）、最小依赖（仅依赖 `dts-common` 与自有 `dts_mdm` 库）、零破坏兼容（消费方默认平滑回退旧路径）、严守 `imgversion.conf` 与正式构建红线。
+- **设计与验收依据**：[企业级主数据管理系统设计](assets/master-data-management-design.md)，涵盖 `MDM-01` 至 `MDM-07`、服务分工、模型、生命周期、权限及联合验收。
+- **状态**：基础能力已实施，完整系统从 S8 项目档案定义开始建设。后续业务记录和分发由 S9–S13 承接，交付窗口以实际容量与外部依赖为准。
 
-## 平台端首期范围
+## 完整目标与范围
 
-获准读取目录的用户从平台端「数据治理 → 主数据管理」查阅组织机构和人员目录。该入口沿用现有数据治理菜单分组。首期读取 `dts-admin` 的组织机构和权威人员快照，按平台授权展示业务字段。组织人员的维护、院方同步和调部门审批由现有管理端流程负责。独立后端的数据源切换由 S4/S5 在现场影子迁移和对账后实施。
+在现有「数据治理 → 主数据管理」支持**定义对象、治理来源、维护记录、审核发布、订阅分发和追溯对账**。业务域管理员可配置对象、字段、关系、业务键和质量规则。维护人员可在线更正、批量导入、处理重复或冲突。审核、发布和运维人员可追踪审批、有效版本、历史、来源及下游消费结果。
 
-## 交付资产总览
+- **前台**由 `dts-platform-webapp` 承载。组织机构、人员目录、数据域和 ERP 来源继续作为查询入口。业务对象、主数据台账、来源与批次、质量与匹配、审核发布、订阅与运行集中在主数据工作台。
+- **后端**在 `dts-mdm` 建立业务主数据对象与版本、记录和来源映射、审批发布、变更日志及订阅。`dts-platform` 提供同源入口与可信用户上下文，`dts-ingestion` 和 `dts-dataservice` 分别复用已有接入和对外共享能力。
+- **组织与人员**的管理入口、账号和现有审批归 `dts-admin`，平台只读查询。S4/S5 延续原有影子迁移、对账、单一写入方切换方案和 v1 对外兼容。
+- **跨域实施**覆盖项目、财务及选定 ERP 对象。建议以项目档案跑通首条链路。对象范围、权威源、业务键、归口和权限逐项确认，供应商、物料、合同等已有口径作为业务候选。
+
+## 已有基础与在途工作（S1–S7）
 
 | Story | 承接内容 | 本轮代码/文档交付 | 状态（阶段 1：源码与测试） |
 |---|---|---|---|
@@ -20,9 +26,29 @@
 | **S3 组织与人员维护迁入** | 组织与人员 CRUD、全局大小写不敏感唯一 `dept_code`、`LOCAL` `DTS-` 前缀、`person_code` 与 `account` 分离、院方 MDM 批量同步与维护权守卫、`mdm_person_import_detail`、`mdm_change_log` 单调序号 | [MdmOrganizationService.java](../../../../../source/dts-mdm/src/main/java/com/yuzhi/dts/mdm/service/MdmOrganizationService.java)、[MdmPersonService.java](../../../../../source/dts-mdm/src/main/java/com/yuzhi/dts/mdm/service/MdmPersonService.java)、[MdmInstitutionalSyncService.java](../../../../../source/dts-mdm/src/main/java/com/yuzhi/dts/mdm/service/MdmInstitutionalSyncService.java)、[MaintenanceAuthorityGuard.java](../../../../../source/dts-mdm/src/main/java/com/yuzhi/dts/mdm/domain/MaintenanceAuthorityGuard.java) | **核心域服务与内部 API 完成（现有页面转调待后续联调切换）** |
 | **S4 消费方切换** | Open-MDM v1 字节级契约导出（`/api/internal/open-mdm/v1/depts\|users\|changes`）；`dts-dataservice` 新增可选 `dts.mdm.base-url` 开关（默认空值 100% 保持原 `dts-admin` 路径） | [OpenMdmExportResource.java](../../../../../source/dts-mdm/src/main/java/com/yuzhi/dts/mdm/web/OpenMdmExportResource.java)、[AdminOpenMdmClient.java](../../../../../source/dts-dataservice/src/main/java/com/yuzhi/dts/dataservice/mdm/AdminOpenMdmClient.java)、[MdmClientProperties.java](../../../../../source/dts-dataservice/src/main/java/com/yuzhi/dts/dataservice/config/MdmClientProperties.java) | **`dts-dataservice` 切换能力与契约测试完成；其余业务消费方切换见 M-6 过渡路线** |
 | **S5 存量搬迁与升级验收** | 存量搬迁（含 `dryRun` 与全局编码冲突阻断）、字段级对账、按行安全回退（自动跳过业务已修改行）、CLI 包装脚本 | [MdmStockMigrationService.java](../../../../../source/dts-mdm/src/main/java/com/yuzhi/dts/mdm/service/MdmStockMigrationService.java)、[MdmMigrationResource.java](../../../../../source/dts-mdm/src/main/java/com/yuzhi/dts/mdm/web/MdmMigrationResource.java)、[bin/dts-mdm-migrate.sh](../../../../../bin/dts-mdm-migrate.sh) | **搬迁引擎、CLI 与本机 PostgreSQL 17.6 演练通过；现场影子迁移、对账与切换待实施** |
-| [**S6 平台主数据查询**](stories/S6-平台主数据查询/README.md) | 平台端导航入口、组织机构和人员只读查询 | 3 个 Task，覆盖目录接口与权限、页面路由与导航、回归及验收 | **本机实现与验证通过，正式制品和现场验收待执行** |
+| [**S6 平台主数据查询**](stories/S6-平台主数据查询/README.md) | 平台端导航入口、组织机构和人员只读查询 | 3 个 Task，覆盖目录接口与权限、页面路由与导航、回归及验收 | **本机验证通过，25.38 已运行首期页面，完整现场验收待执行** |
+| [**S7 业务数据域与 ERP 来源**](stories/S7-业务数据域与ERP来源/README.md) | 数据域浏览、域内资产入口和 ERP 来源查看 | 沿用现有目录可见性、来源选择接口和资产目录 | **本机实现及兼容验证通过，正式制品和现场验收待执行** |
 
-## 四阶段验证状态（按 `AGENTS.md` 分阶段汇报）
+## 完整系统实施计划（S8–S13）
+
+| Story | 用户可验收的结果 | Task 数量 | 状态 |
+|---|---|---:|---|
+| [S8 定义并发布首个主数据对象](stories/S8-定义并发布首个主数据对象/README.md) | 管理员能够配置项目档案字段、业务键、关联与版本，完成审核和发布。 | 4 | **IN_PROGRESS**，代码和本机验证完成，待正式构建和现场验收 |
+| [S9 维护并审核生效主数据](stories/S9-维护并审核生效主数据/README.md) | 维护人完成一条记录的编辑、审核、发布和历史追溯，正式查询读取当前有效版本。 | 4 | **DRAFT** |
+| [S10 接入来源并处置质量问题](stories/S10-接入来源并处置质量问题/README.md) | 来源数据形成可追溯批次，完成映射、校验、问题修正和重放，合格记录进入同一变更流程。 | 4 | **DRAFT** |
+| [S11 识别并归并重复主数据](stories/S11-识别并归并重复主数据/README.md) | 治理人员核对重复候选和字段冲突，经审批归并并可追溯订正。 | 3 | **DRAFT** |
+| [S12 分发主数据与订阅对账](stories/S12-分发主数据与订阅对账/README.md) | 消费方按对象与授权范围读取正式快照和增量。运行方可检查回执、对账并重放。 | 4 | **DRAFT** |
+| [S13 跨业务域上线与运行验收](stories/S13-跨业务域上线与运行验收/README.md) | 真实财务、项目和 ERP 对象按同一机制落地，完成权限、兼容、容量、发布和恢复验证。 | 4 | **DRAFT** |
+
+首个可交付切片为 S8、S9 和 S12 的最小只读分发，验收一类业务对象从定义、维护、审核到授权消费的闭环。随后完成批量治理、重复处置、增量重放与对账，并通过 S13 接入约定业务域。新增范围共 6 个 Story、23 个 Task。
+
+## 完成标准
+
+- 项目、财务及选定 ERP 对象按实际来源接入，分别核验记录维护、质量处置、审核发布、消费对账和历史追溯。受限数据的验证覆盖界面、接口与导出三条路径。
+- 对象版本和业务数据版本均可追溯。重复导入、并发审批或发布、跨域访问、断线重放、归并撤销及备份恢复有可复现的预期结果和测试证据。
+- 既有组织、人员接口和管理端流程通过回归。正式制品使用同一目标提交和 `imgversion.conf`，分别记录本机测试、ARM64 构建、服务部署、Chrome 95 页面和业务验收结果。
+
+## 已实施基础的四阶段验证记录
 
 1. **阶段 1：源码与本机测试**
    - `TESTCONTAINERS_RYUK_DISABLED=true mvn -f source/dts-mdm/pom.xml -B test verify`：
@@ -34,12 +60,13 @@
    - S6 的平台接口、PostgreSQL、菜单权限和审计回归共 141 项通过。前端兼容构建、组件和源码检查及本机 Chromium 95 烟测通过。[S6 本机验证](stories/S6-平台主数据查询/T03-验证平台查询与现有管理流程.md)
 2. **阶段 2：正式构建 / 交付包**
    - 25.38 已按 `409761173` 构建 ARM64 `dts-mdm:1.0.0`，并打入 2026-12-04 补丁包。[构建记录](../../review/20261204-2538-r308-mdm-deploy-409761173.md)
-   - S6 的正式构建与制品验收待执行。
+   - S6 的正式构建清单和制品验收记录待核对。
 3. **阶段 3：容器部署**
    - 25.38 已通过 2026-12-04 补丁创建 `dts_mdm` 库并启动容器。`DTS_MDM_BASE_URL` 保持留空。[部署记录](../../review/20261204-2538-r308-mdm-deploy-409761173.md)
-   - S6 容器部署、S4/S5 现场影子迁移和切换另按正式流程安排。
+   - 25.38 已运行 S6 的 `dts-admin`、`dts-platform` 和 `dts-platform-webapp`，容器镜像修订均为 `83c86a724`。S4/S5 现场影子迁移和切换按正式流程安排。
 4. **阶段 4：真实页面与业务验收（待执行）**
-   - S6 按组织、人员、授权和目录一致性用例走查；S4/S5 按证书登录、现有调部门审批、大屏/资产/采集/对外查询一致性及真实一体化平台对账走查。
+   - 用户截图已核实 S6 的组织机构页。人员、授权和目录一致性仍按 S6 用例走查。
+   - S4/S5 按证书登录、现有调部门审批、大屏、资产、采集及对外查询一致性、真实一体化平台对账走查。
 
 ## 补充：S3/S4 可选 State-Pull 消费与写路由收口（`4f6238c41` 已落地）
 
@@ -49,4 +76,4 @@
 
 ## 剩余工作与验收
 
-S6 完成平台端查询及页面验收。S4/S5 在 25.38 完成影子迁移、对账及经确认的切换/回退演练，联动 `F1/S12/T02` 完成真实一体化平台及第三方对账（`GAP-07`）。 [Sprint 113 剩余工作](../../remaining-work.md)
+S4/S5 跟踪组织人员影子迁移、对账及经确认的切换和回退演练，联动 `F1/S12/T02` 完成真实一体化平台及第三方对账（`GAP-07`）。S8–S13 按完整系统的设计、实现和分阶段验收单独记录结果。[Sprint 113 剩余工作](../../remaining-work.md)

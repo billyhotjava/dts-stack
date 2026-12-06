@@ -22,3 +22,14 @@ test("master data uses one authorized data governance menu and its translated ti
 		assert.doesNotMatch(readSource(`../../routes/sections/dashboard/${file}`), /governance\/master-data/);
 	}
 });
+
+test("read-only master data tabs use existing directory and source selection readers", () => {
+	const page = readSource("./MasterDataPage.tsx");
+	assert.match(page, /<DataDomainsPanel\s*\/>/);
+	assert.match(page, /<ErpSourcesPanel\s*\/>/);
+	assert.match(readSource("./DataDomainsPanel.tsx"), /\bgetDomainTree\(\)/);
+	assert.match(
+		readSource("./ErpSourcesPanel.tsx"),
+		/dataSourcesService\.selections\(\{ capability: "INGESTION_SOURCE" \}\)/,
+	);
+});
