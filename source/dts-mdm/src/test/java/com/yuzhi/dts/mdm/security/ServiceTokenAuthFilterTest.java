@@ -76,6 +76,21 @@ class ServiceTokenAuthFilterTest {
         assertThat(call(scopedFilter, "POST", "/api/internal/mdm/v1/migration/import", "dts-mdm-cli", "cli")).isEqualTo(200);
     }
 
+    @Test
+    void grantsOnlyThePlatformServiceAccessToTheProjectDefinitionPaths() throws Exception {
+        MdmProperties properties = new MdmProperties();
+        properties.setServiceTokens(Map.of("dts-platform", "platform-token", "dts-admin", "admin-token"));
+        ServiceTokenAuthFilter scopedFilter = new ServiceTokenAuthFilter(properties, new ObjectMapper());
+        String project = ServiceTokenAuthFilter.PROJECT_DEFINITION_PATH;
+
+        assertThat(call(scopedFilter, "GET", project, "dts-platform", "platform-token")).isEqualTo(200);
+        assertThat(call(scopedFilter, "POST", project + "/versions/1/approve", "dts-platform", "platform-token")).isEqualTo(200);
+        assertThat(call(scopedFilter, "GET", project, "dts-admin", "admin-token")).isEqualTo(403);
+        assertThat(call(scopedFilter, "GET", project, "dts-platform", "admin-token")).isEqualTo(401);
+        assertThat(call(scopedFilter, "GET", project + "-other", "dts-platform", "platform-token")).isEqualTo(403);
+        assertThat(call(scopedFilter, "POST", "/api/internal/mdm/v1/orgs", "dts-platform", "platform-token")).isEqualTo(403);
+    }
+
     private int call(ServiceTokenAuthFilter filter, String method, String path, String service, String token) throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest(method, path);
         request.addHeader(ServiceTokenAuthFilter.SERVICE_HEADER, service);

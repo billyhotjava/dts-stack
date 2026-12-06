@@ -15,6 +15,7 @@ import { useActiveDept } from "@/store/contextStore";
 import { useUserInfo } from "@/store/userStore";
 import { DataDomainsPanel } from "./DataDomainsPanel";
 import { ErpSourcesPanel } from "./ErpSourcesPanel";
+import { ProjectArchiveDefinitionsPanel } from "./ProjectArchiveDefinitionsPanel";
 
 type OrganizationRow = MasterDataOrganization & { parentName?: string; children?: OrganizationRow[] };
 
@@ -197,7 +198,9 @@ export default function MasterDataPage() {
 	const queryKey = useMasterDataQueryKey();
 	const requestedTab = searchParams.get("tab");
 	const tab =
-		requestedTab === "people" || requestedTab === "domains" || requestedTab === "erp" ? requestedTab : "organizations";
+		requestedTab === "people" || requestedTab === "domains" || requestedTab === "erp" || requestedTab === "objects"
+			? requestedTab
+			: "organizations";
 	const orgId = searchParams.get("orgId")?.trim() || undefined;
 	const organizations = useQuery({
 		queryKey: [...queryKey, "organizations"],
@@ -245,6 +248,13 @@ export default function MasterDataPage() {
 							),
 						},
 						{ key: "domains", label: "数据域", children: <DataDomainsPanel /> },
+						{
+							key: "objects",
+							label: "业务对象",
+							children: tab === "objects" && (
+								<ProjectArchiveDefinitionsPanel key={JSON.stringify(queryKey)} queryKey={queryKey} />
+							),
+						},
 						{ key: "erp", label: "ERP 来源", children: <ErpSourcesPanel /> },
 					]}
 				/>

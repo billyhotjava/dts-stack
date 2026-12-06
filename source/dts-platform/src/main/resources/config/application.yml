@@ -255,6 +255,9 @@ info:
   display-ribbon-on-profiles: 'dev'
 
 dts:
+  mdm:
+    project-base-url: ${DTS_MDM_PROJECT_BASE_URL:}
+    project-service-token: ${DTS_MDM_TOKEN_PLATFORM:}
   modeling:
     release:
       review: ${DTS_MODELING_RELEASE_REVIEW:NONE}

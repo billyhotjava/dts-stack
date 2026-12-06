@@ -28,6 +28,7 @@ public class ServiceTokenAuthFilter extends OncePerRequestFilter {
     public static final String SERVICE_HEADER = "X-DTS-Service";
     public static final String TOKEN_HEADER = "X-DTS-Service-Token";
     public static final String CALLER_SERVICE_ATTR = "dts.mdm.callerService";
+    public static final String PROJECT_DEFINITION_PATH = "/api/internal/mdm/v2/object-definitions/project-archive";
 
     private static final Logger log = LoggerFactory.getLogger(ServiceTokenAuthFilter.class);
 
@@ -74,6 +75,8 @@ public class ServiceTokenAuthFilter extends OncePerRequestFilter {
             permitted = HttpMethod.GET.matches(request.getMethod());
         } else if (path.startsWith("/api/internal/mdm/v1/migration/")) {
             permitted = "dts-mdm-cli".equalsIgnoreCase(canonical);
+        } else if (path.equals(PROJECT_DEFINITION_PATH) || path.startsWith(PROJECT_DEFINITION_PATH + "/")) {
+            permitted = "dts-platform".equalsIgnoreCase(canonical);
         } else {
             permitted = path.startsWith("/api/internal/mdm/v1/") && "dts-admin".equalsIgnoreCase(canonical);
         }

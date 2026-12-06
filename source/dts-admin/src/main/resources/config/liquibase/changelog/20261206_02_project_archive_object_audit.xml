@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+    <changeSet id="20261206-02-project-archive-object-audit" author="dts">
+        <sql><![CDATA[
+INSERT INTO audit_resource_dictionary(resource_key,display_name,category,enabled,order_value,updated_at) VALUES
+('mdm.project-archive-definition','项目档案主数据对象','平台业务',TRUE,500,CURRENT_TIMESTAMP)
+ON CONFLICT(resource_key) DO NOTHING;
+
+INSERT INTO audit_action_catalog(source_system,action_code,module_key,module_name,operation_code,operation_name,operation_kind,resource_type,allow_empty_targets,enabled,version,updated_at) VALUES
+('platform','PLATFORM_MDM_PROJECT_DEFINITION_VIEW','governance.master-data','主数据管理','PLATFORM_MDM_PROJECT_DEFINITION_VIEW','查看项目档案对象版本','QUERY','mdm.project-archive-definition',TRUE,TRUE,'platform-mdm-project-20261206',CURRENT_TIMESTAMP),
+('platform','PLATFORM_MDM_PROJECT_TEMPLATE_VIEW','governance.master-data','主数据管理','PLATFORM_MDM_PROJECT_TEMPLATE_VIEW','查看项目档案对象模板','QUERY','mdm.project-archive-definition',TRUE,TRUE,'platform-mdm-project-20261206',CURRENT_TIMESTAMP),
+('platform','PLATFORM_MDM_PROJECT_DRAFT_CREATE','governance.master-data','主数据管理','PLATFORM_MDM_PROJECT_DRAFT_CREATE','创建项目档案对象草稿','CREATE','mdm.project-archive-definition',TRUE,TRUE,'platform-mdm-project-20261206',CURRENT_TIMESTAMP),
+('platform','PLATFORM_MDM_PROJECT_DRAFT_UPDATE','governance.master-data','主数据管理','PLATFORM_MDM_PROJECT_DRAFT_UPDATE','修改项目档案对象草稿','UPDATE','mdm.project-archive-definition',FALSE,TRUE,'platform-mdm-project-20261206',CURRENT_TIMESTAMP),
+('platform','PLATFORM_MDM_PROJECT_SUBMIT','governance.master-data','主数据管理','PLATFORM_MDM_PROJECT_SUBMIT','提交项目档案对象审批','UPDATE','mdm.project-archive-definition',FALSE,TRUE,'platform-mdm-project-20261206',CURRENT_TIMESTAMP),
+('platform','PLATFORM_MDM_PROJECT_APPROVE','governance.master-data','主数据管理','PLATFORM_MDM_PROJECT_APPROVE','通过项目档案对象审批','APPROVE','mdm.project-archive-definition',FALSE,TRUE,'platform-mdm-project-20261206',CURRENT_TIMESTAMP),
+('platform','PLATFORM_MDM_PROJECT_REJECT','governance.master-data','主数据管理','PLATFORM_MDM_PROJECT_REJECT','驳回项目档案对象审批','REJECT','mdm.project-archive-definition',FALSE,TRUE,'platform-mdm-project-20261206',CURRENT_TIMESTAMP),
+('platform','PLATFORM_MDM_PROJECT_PUBLISH','governance.master-data','主数据管理','PLATFORM_MDM_PROJECT_PUBLISH','发布项目档案对象版本','PUBLISH','mdm.project-archive-definition',FALSE,TRUE,'platform-mdm-project-20261206',CURRENT_TIMESTAMP)
+ON CONFLICT(source_system,action_code) DO NOTHING;
+        ]]></sql>
+        <rollback><sql>SELECT 1;</sql></rollback>
+    </changeSet>
+</databaseChangeLog>
