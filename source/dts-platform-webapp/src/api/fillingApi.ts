@@ -186,15 +186,55 @@ export const reviewFillSubmission = (id: string, payload: { approved: boolean; c
 		data: payload,
 	});
 
-export const getFillSummary = (params?: { formId?: string; taskId?: string }) =>
-	apiClient.get<FillSummary>({ url: "/filling/summary", params });
+export const getFillSummary = (params?: {
+	formId?: string;
+	taskId?: string;
+	period?: string;
+	periodKey?: string;
+	dept?: string;
+	keyword?: string;
+}) => {
+	const effectivePeriod = params?.period?.trim() || params?.periodKey?.trim() || undefined;
+	const queryParams = params
+		? {
+				...(params.formId ? { formId: params.formId } : {}),
+				...(params.taskId ? { taskId: params.taskId } : {}),
+				...(effectivePeriod ? { period: effectivePeriod } : {}),
+				...(params.dept?.trim() ? { dept: params.dept.trim() } : {}),
+				...(params.keyword?.trim() ? { keyword: params.keyword.trim() } : {}),
+			}
+		: undefined;
+	return apiClient.get<FillSummary>({
+		url: "/filling/summary",
+		params: queryParams && Object.keys(queryParams).length > 0 ? queryParams : undefined,
+	});
+};
 
 export const queryFillRecords = (params?: {
 	formId?: string;
 	periodKey?: string;
+	period?: string;
 	submitter?: string;
+	dept?: string;
+	keyword?: string;
 	limit?: number;
-}) => apiClient.get<Record<string, unknown>[]>({ url: "/filling/records", params });
+}) => {
+	const effectivePeriod = params?.periodKey?.trim() || params?.period?.trim() || undefined;
+	const queryParams = params
+		? {
+				...(params.formId ? { formId: params.formId } : {}),
+				...(effectivePeriod ? { periodKey: effectivePeriod } : {}),
+				...(params.submitter?.trim() ? { submitter: params.submitter.trim() } : {}),
+				...(params.dept?.trim() ? { dept: params.dept.trim() } : {}),
+				...(params.keyword?.trim() ? { keyword: params.keyword.trim() } : {}),
+				...(params.limit !== undefined ? { limit: params.limit } : {}),
+			}
+		: undefined;
+	return apiClient.get<Record<string, unknown>[]>({
+		url: "/filling/records",
+		params: queryParams && Object.keys(queryParams).length > 0 ? queryParams : undefined,
+	});
+};
 
 export const downloadFillTemplate = (formId: string) =>
 	apiClient.get<Blob>({
@@ -220,32 +260,35 @@ export const importFillExcel = (taskId: string, file: File) => {
 
 export const importFillFile = importFillExcel;
 
-export const exportFillRecords = (formId: string, periodKey?: string) =>
+type FillRecordExportFilter =
+	| string
+	| { periodKey?: string; period?: string; dept?: string; keyword?: string };
+
+function buildExportFilterParams(params?: FillRecordExportFilter) {
+	if (!params) return undefined;
+	if (typeof params === "string") {
+		const trimmed = params.trim();
+		return trimmed ? { periodKey: trimmed } : undefined;
+	}
+	const effectivePeriod = params.periodKey?.trim() || params.period?.trim() || "";
+	const queryParams = {
+		...(effectivePeriod ? { periodKey: effectivePeriod } : {}),
+		...(params.dept?.trim() ? { dept: params.dept.trim() } : {}),
+		...(params.keyword?.trim() ? { keyword: params.keyword.trim() } : {}),
+	};
+	return Object.keys(queryParams).length > 0 ? queryParams : undefined;
+}
+
+export const exportFillRecords = (formId: string, params?: FillRecordExportFilter) =>
 	apiClient.get<Blob>({
 		url: `/filling/forms/${encodeURIComponent(formId)}/export.xlsx`,
-		params: periodKey?.trim() ? { periodKey: periodKey.trim() } : undefined,
+		params: buildExportFilterParams(params),
 		responseType: "blob",
 	});
 
-export const exportFillRecordsCsv = (
-	formId: string,
-	params?: string | { periodKey?: string; dept?: string; keyword?: string },
-) => {
-	const queryParams =
-		typeof params === "string"
-			? params.trim()
-				? { periodKey: params.trim() }
-				: undefined
-			: params
-				? {
-						...(params.periodKey?.trim() ? { periodKey: params.periodKey.trim() } : {}),
-						...(params.dept?.trim() ? { dept: params.dept.trim() } : {}),
-						...(params.keyword?.trim() ? { keyword: params.keyword.trim() } : {}),
-					}
-				: undefined;
-	return apiClient.get<Blob>({
+export const exportFillRecordsCsv = (formId: string, params?: FillRecordExportFilter) =>
+	apiClient.get<Blob>({
 		url: `/filling/forms/${encodeURIComponent(formId)}/export.csv`,
-		params: queryParams && Object.keys(queryParams).length > 0 ? queryParams : undefined,
+		params: buildExportFilterParams(params),
 		responseType: "blob",
 	});
-};

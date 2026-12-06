@@ -18,6 +18,7 @@ import com.yuzhi.dts.platform.repository.filling.FillTaskRepository;
 import com.yuzhi.dts.platform.security.AuthoritiesConstants;
 import com.yuzhi.dts.platform.service.audit.AuditService;
 import java.io.ByteArrayOutputStream;
+import java.nio.charset.Charset;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
@@ -407,6 +408,107 @@ class DataFillingServiceTest {
         assertThatThrownBy(() -> service.importFile(task.getId(), emptyFile, "alice", "D01"))
             .isInstanceOf(ResponseStatusException.class)
             .hasMessageContaining("不能为空");
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void importsGb18030CsvWithoutBomFromWindowsExcel() {
+        when(submissionRepo.findFirstByTaskIdAndSubmitterLoginIgnoreCaseOrderByUpdatedAtDesc(task.getId(), "alice"))
+            .thenReturn(Optional.empty());
+
+        Charset gb18030 = Charset.forName("GB18030");
+        String csvBody =
+            "项目名称,预算金额,填报日期,是否重点,类别\r\n" +
+            "\"研发部,年度\"\"重点\"\"预算\r\n第二行\",2580.75,2026-12-06,是,研发\r\n" +
+            "采购专项资金,640,2026/12/07,否,采购\r\n";
+
+        MockMultipartFile csvFile = new MockMultipartFile(
+            "file",
+            "windows-excel.csv",
+            "text/csv",
+            csvBody.getBytes(gb18030)
+        );
+        Map<String, Object> result = service.importFile(task.getId(), csvFile, "alice", "D01");
+
+        assertThat(result.get("saved")).isEqualTo(true);
+        assertThat(result.get("importedCount")).isEqualTo(2);
+        assertThat(result.get("errorCount")).isEqualTo(0);
+        List<Map<String, Object>> rows = (List<Map<String, Object>>) result.get("rows");
+        assertThat(rows).hasSize(2);
+        assertThat(rows.get(0).get("project_name")).isEqualTo("研发部,年度\"重点\"预算\r\n第二行");
+        assertThat(rows.get(0).get("budget_amount")).isEqualTo("2580.75");
+        assertThat(rows.get(0).get("is_key")).isEqualTo("是");
+        assertThat(rows.get(1).get("project_name")).isEqualTo("采购专项资金");
+        assertThat(rows.get(1).get("category")).isEqualTo("采购");
+        verify(submissionRepo).save(any(FillSubmission.class));
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void importsPureAsciiAndUtf8WithoutBomCsv() {
+        when(submissionRepo.findFirstByTaskIdAndSubmitterLoginIgnoreCaseOrderByUpdatedAtDesc(task.getId(), "alice"))
+            .thenReturn(Optional.empty());
+
+        String csvBody =
+            "project_name,budget_amount,report_date,is_key,category\n" +
+            "Alpha Project,100,2026-12-01,true,研发\n";
+        MockMultipartFile csvFile = new MockMultipartFile(
+            "file",
+            "utf8-nobom.csv",
+            "text/csv",
+            csvBody.getBytes(StandardCharsets.UTF_8)
+        );
+        Map<String, Object> result = service.importFile(task.getId(), csvFile, "alice", "D01");
+
+        assertThat(result.get("saved")).isEqualTo(true);
+        assertThat(result.get("importedCount")).isEqualTo(1);
+        List<Map<String, Object>> rows = (List<Map<String, Object>>) result.get("rows");
+        assertThat(rows.get(0).get("project_name")).isEqualTo("Alpha Project");
+        assertThat(rows.get(0).get("category")).isEqualTo("研发");
+    }
+
+    @Test
+    void rejectsUtf8BomWithInvalidUtf8TailCorruptBytesAndBomOnlyCsv() {
+        byte[] bomPlusGb18030 = mergeBytes(
+            new byte[] { (byte) 0xEF, (byte) 0xBB, (byte) 0xBF },
+            "项目名称,预算金额\n测试,100\n".getBytes(Charset.forName("GB18030"))
+        );
+        MockMultipartFile bomCorruptFile = new MockMultipartFile("file", "bom-corrupt.csv", "text/csv", bomPlusGb18030);
+        assertThatThrownBy(() -> service.importFile(task.getId(), bomCorruptFile, "alice", "D01"))
+            .isInstanceOf(ResponseStatusException.class)
+            .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode().value()).isEqualTo(400));
+
+        byte[] utf16LeBytes = mergeBytes(
+            new byte[] { (byte) 0xFF, (byte) 0xFE },
+            "项目名称,预算金额\n测试,100\n".getBytes(StandardCharsets.UTF_16LE)
+        );
+        MockMultipartFile utf16File = new MockMultipartFile("file", "utf16.csv", "text/csv", utf16LeBytes);
+        assertThatThrownBy(() -> service.importFile(task.getId(), utf16File, "alice", "D01"))
+            .isInstanceOf(ResponseStatusException.class)
+            .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode().value()).isEqualTo(400));
+
+        byte[] invalidBytes = new byte[] { (byte) 0xFF, (byte) 0x80, (byte) 0xFE, (byte) 0xFF };
+        MockMultipartFile corruptFile = new MockMultipartFile("file", "corrupt.csv", "text/csv", invalidBytes);
+        assertThatThrownBy(() -> service.importFile(task.getId(), corruptFile, "alice", "D01"))
+            .isInstanceOf(ResponseStatusException.class)
+            .satisfies(ex -> assertThat(((ResponseStatusException) ex).getStatusCode().value()).isEqualTo(400));
+
+        MockMultipartFile bomOnlyFile = new MockMultipartFile(
+            "file",
+            "bom-only.csv",
+            "text/csv",
+            new byte[] { (byte) 0xEF, (byte) 0xBB, (byte) 0xBF }
+        );
+        assertThatThrownBy(() -> service.importFile(task.getId(), bomOnlyFile, "alice", "D01"))
+            .isInstanceOf(ResponseStatusException.class)
+            .hasMessageContaining("CSV 文件为空");
+    }
+
+    private static byte[] mergeBytes(byte[] first, byte[] second) {
+        byte[] out = new byte[first.length + second.length];
+        System.arraycopy(first, 0, out, 0, first.length);
+        System.arraycopy(second, 0, out, first.length, second.length);
+        return out;
     }
 
     private byte[] buildWorkbook(List<String> headers, List<List<String>> rows) throws Exception {

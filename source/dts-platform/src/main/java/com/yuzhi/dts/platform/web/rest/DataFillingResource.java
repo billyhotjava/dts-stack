@@ -166,9 +166,11 @@ public class DataFillingResource {
         @RequestParam(required = false) UUID taskId,
         @RequestParam(required = false) String dept,
         @RequestParam(required = false) String period,
+        @RequestParam(required = false) String periodKey,
         @RequestParam(required = false) String keyword
     ) {
-        return ApiResponses.ok(fillingService.summary(formId, taskId, dept, period, keyword));
+        String effectivePeriod = period != null && !period.isBlank() ? period : periodKey;
+        return ApiResponses.ok(fillingService.summary(formId, taskId, dept, effectivePeriod, keyword));
     }
 
     @GetMapping("/records")

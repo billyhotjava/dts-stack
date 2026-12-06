@@ -17,6 +17,11 @@ import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.InputStream;
+import java.nio.ByteBuffer;
+import java.nio.charset.CharacterCodingException;
+import java.nio.charset.Charset;
+import java.nio.charset.CharsetDecoder;
+import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
 import java.sql.Timestamp;
 import java.time.Instant;
@@ -900,7 +905,7 @@ public class DataFillingService {
     }
 
     private List<Map<String, Object>> parseCsvImportRows(byte[] content, Map<String, FieldSpec> byHeader) {
-        String text = new String(content, StandardCharsets.UTF_8);
+        String text = decodeCsvContent(content);
         if (!text.isEmpty() && text.charAt(0) == '\uFEFF') {
             text = text.substring(1);
         }
@@ -951,6 +956,69 @@ public class DataFillingService {
             }
         }
         return parsedRows;
+    }
+
+    private static String decodeCsvContent(byte[] content) {
+        if (hasUtf8Bom(content)) {
+            try {
+                return decodeStrict(content, StandardCharsets.UTF_8);
+            } catch (CharacterCodingException ex) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "CSV 文件 UTF-8 编码无效，请检查文件内容");
+            }
+        }
+        if (hasUtf16Bom(content) || containsNulByte(content)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "CSV 文件编码不支持，请使用 UTF-8 或 GBK/GB18030 编码保存");
+        }
+        try {
+            return decodeStrict(content, StandardCharsets.UTF_8);
+        } catch (CharacterCodingException utf8Ex) {
+            try {
+                return decodeStrict(content, Charset.forName("GB18030"));
+            } catch (CharacterCodingException gbEx) {
+                throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "CSV 文件编码不支持，请使用 UTF-8 或 GBK/GB18030 编码保存"
+                );
+            }
+        }
+    }
+
+    private static boolean hasUtf8Bom(byte[] content) {
+        return (
+            content != null &&
+            content.length >= 3 &&
+            (content[0] & 0xFF) == 0xEF &&
+            (content[1] & 0xFF) == 0xBB &&
+            (content[2] & 0xFF) == 0xBF
+        );
+    }
+
+    private static boolean hasUtf16Bom(byte[] content) {
+        if (content == null || content.length < 2) {
+            return false;
+        }
+        int b0 = content[0] & 0xFF;
+        int b1 = content[1] & 0xFF;
+        return (b0 == 0xFF && b1 == 0xFE) || (b0 == 0xFE && b1 == 0xFF);
+    }
+
+    private static boolean containsNulByte(byte[] content) {
+        if (content == null) {
+            return false;
+        }
+        for (byte b : content) {
+            if (b == 0x00) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    private static String decodeStrict(byte[] content, Charset charset) throws CharacterCodingException {
+        CharsetDecoder decoder = charset.newDecoder();
+        decoder.onMalformedInput(CodingErrorAction.REPORT);
+        decoder.onUnmappableCharacter(CodingErrorAction.REPORT);
+        return decoder.decode(ByteBuffer.wrap(content)).toString();
     }
 
     private static List<List<String>> parseRfc4180Csv(String content) {

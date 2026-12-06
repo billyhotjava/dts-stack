@@ -13,6 +13,7 @@ import com.yuzhi.dts.platform.repository.filling.FillSubmissionRepository;
 import com.yuzhi.dts.platform.repository.filling.FillTaskRepository;
 import com.yuzhi.dts.platform.security.AuthoritiesConstants;
 import com.yuzhi.dts.platform.service.audit.AuditService;
+import com.yuzhi.dts.platform.web.rest.DataFillingResource;
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
 import java.nio.charset.StandardCharsets;
@@ -35,6 +36,10 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationToken;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockMvcRequestBuilders;
+import org.springframework.test.web.servlet.result.MockMvcResultMatchers;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 import org.springframework.web.server.ResponseStatusException;
 
 class DataFillingClosureTest {
@@ -213,7 +218,7 @@ class DataFillingClosureTest {
 
     @Test
     @SuppressWarnings("unchecked")
-    void enforcesDeptScopeDraftIsolationSummaryByDepartmentAndBomCsvExport() {
+    void enforcesDeptScopeDraftIsolationSummaryByDepartmentAndBomCsvExport() throws Exception {
         FillForm form = sampleForm("ownerAdmin");
         when(formRepo.findById(form.getId())).thenReturn(Optional.of(form));
         when(formRepo.findAll()).thenReturn(List.of(form));
@@ -288,9 +293,51 @@ class DataFillingClosureTest {
         assertThat(filteredD02).hasSize(1);
         assertThat(filteredD02.get(0).get("_dept")).isEqualTo("D02");
 
+        Map<String, Object> d02Summary = service.summary(form.getId(), null, "D02", "2026-11", "D02");
+        assertThat(d02Summary.get("totalTasks")).isEqualTo(1);
+        assertThat(d02Summary.get("submittedCount")).isEqualTo(1L);
+        assertThat(d02Summary.get("approvedCount")).isEqualTo(0L);
+        assertThat(d02Summary.get("approvedRows")).isEqualTo(0L);
+        List<Map<String, Object>> d02SummaryDepts = (List<Map<String, Object>>) d02Summary.get("byDepartment");
+        assertThat(d02SummaryDepts).hasSize(1);
+        assertThat(d02SummaryDepts.get(0).get("deptCode")).isEqualTo("D02");
+
+        byte[] d02Csv = service.exportRecordsCsv(form.getId(), "2026-11", "D02", "D02_VALUE");
+        String d02CsvText = new String(d02Csv, 3, d02Csv.length - 3, StandardCharsets.UTF_8);
+        assertThat(d02CsvText).contains("D02_VALUE");
+        assertThat(d02CsvText).doesNotContain("hello");
+
+        try (XSSFWorkbook wb = new XSSFWorkbook(new ByteArrayInputStream(service.exportRecordsXlsx(form.getId(), "2026-11", "D02", "D02_VALUE")))) {
+            var sheet = wb.getSheetAt(0);
+            assertThat(sheet.getLastRowNum()).isEqualTo(1);
+            assertThat(sheet.getRow(1).getCell(0).getStringCellValue()).isEqualTo("D02_VALUE");
+            assertThat(sheet.getRow(1).getCell(2).getStringCellValue()).isEqualTo("D02");
+        }
+
         List<Map<String, Object>> adminAllRecords = service.queryRecords(form.getId(), null, null, 100);
         assertThat(adminAllRecords).hasSize(2);
         assertThat(adminAllRecords).noneMatch(r -> "DRAFT".equals(r.get("_status")));
+    }
+
+    @Test
+    void summaryEndpointAcceptsPeriodKeyAliasAlongsidePeriodDeptAndKeyword() throws Exception {
+        DataFillingService mockService = mock(DataFillingService.class);
+        UUID formId = UUID.randomUUID();
+        when(mockService.summary(formId, null, "D02", "2026-11", "预算")).thenReturn(Map.of("totalTasks", 3));
+        MockMvc mvc = MockMvcBuilders.standaloneSetup(new DataFillingResource(mockService)).build();
+
+        mvc
+            .perform(
+                MockMvcRequestBuilders.get("/api/filling/summary")
+                    .param("formId", formId.toString())
+                    .param("periodKey", "2026-11")
+                    .param("dept", "D02")
+                    .param("keyword", "预算")
+            )
+            .andExpect(MockMvcResultMatchers.status().isOk())
+            .andExpect(MockMvcResultMatchers.jsonPath("$.data.totalTasks").value(3));
+
+        verify(mockService).summary(formId, null, "D02", "2026-11", "预算");
     }
 
     @Test

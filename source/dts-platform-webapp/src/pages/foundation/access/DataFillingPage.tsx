@@ -184,6 +184,8 @@ export default function DataFillingPage() {
 	// ── Tab 4: Summary & Export ──
 	const [summaryFormId, setSummaryFormId] = useState<string | undefined>();
 	const [summaryPeriodKey, setSummaryPeriodKey] = useState("");
+	const [summaryDept, setSummaryDept] = useState("");
+	const [summaryKeyword, setSummaryKeyword] = useState("");
 	const [summaryData, setSummaryData] = useState<FillSummary | null>(null);
 	const [summaryRecords, setSummaryRecords] = useState<Record<string, unknown>[]>([]);
 	const [summaryLoading, setSummaryLoading] = useState(false);
@@ -248,11 +250,21 @@ export default function DataFillingPage() {
 	const loadSummaryAndRecords = useCallback(async () => {
 		setSummaryLoading(true);
 		try {
+			const period = summaryPeriodKey.trim() || undefined;
+			const dept = summaryDept.trim() || undefined;
+			const keyword = summaryKeyword.trim() || undefined;
 			const [sum, recs] = await Promise.all([
-				getFillSummary({ formId: summaryFormId }),
+				getFillSummary({
+					formId: summaryFormId,
+					period,
+					dept,
+					keyword,
+				}),
 				queryFillRecords({
 					formId: summaryFormId,
-					periodKey: summaryPeriodKey.trim() || undefined,
+					periodKey: period,
+					dept,
+					keyword,
 					limit: 200,
 				}),
 			]);
@@ -263,7 +275,7 @@ export default function DataFillingPage() {
 		} finally {
 			setSummaryLoading(false);
 		}
-	}, [summaryFormId, summaryPeriodKey]);
+	}, [summaryFormId, summaryPeriodKey, summaryDept, summaryKeyword]);
 
 	useEffect(() => {
 		void loadForms();
@@ -608,6 +620,22 @@ export default function DataFillingPage() {
 	};
 
 	// ── Tab 4 Handlers ──
+	const buildSummaryExportParams = () => ({
+		periodKey: summaryPeriodKey.trim() || undefined,
+		dept: summaryDept.trim() || undefined,
+		keyword: summaryKeyword.trim() || undefined,
+	});
+
+	const handleResetSummaryFilters = () => {
+		const hadFilters = Boolean(summaryPeriodKey || summaryDept || summaryKeyword);
+		setSummaryPeriodKey("");
+		setSummaryDept("");
+		setSummaryKeyword("");
+		if (!hadFilters) {
+			void loadSummaryAndRecords();
+		}
+	};
+
 	const handleExportSummary = async () => {
 		if (!summaryFormId) {
 			message.warning("请先选择要导出的表单");
@@ -615,7 +643,7 @@ export default function DataFillingPage() {
 		}
 		setExporting(true);
 		try {
-			const blob = await exportFillRecords(summaryFormId, summaryPeriodKey);
+			const blob = await exportFillRecords(summaryFormId, buildSummaryExportParams());
 			const selectedForm = forms.find((f) => f.id === summaryFormId);
 			triggerBlobDownload(blob, `${selectedForm?.code || "filling"}-records.xlsx`);
 		} catch (err) {
@@ -632,7 +660,7 @@ export default function DataFillingPage() {
 		}
 		setExportingCsv(true);
 		try {
-			const blob = await exportFillRecordsCsv(summaryFormId, summaryPeriodKey);
+			const blob = await exportFillRecordsCsv(summaryFormId, buildSummaryExportParams());
 			const selectedForm = forms.find((f) => f.id === summaryFormId);
 			triggerBlobDownload(blob, `${selectedForm?.code || "filling"}-records.csv`);
 		} catch (err) {
@@ -893,6 +921,7 @@ export default function DataFillingPage() {
 		return [
 			...dynamicCols,
 			{ title: "期次", dataIndex: "_periodKey", key: "_periodKey", width: 110, render: (v) => (v ? String(v) : "-") },
+			{ title: "部门", dataIndex: "_dept", key: "_dept", width: 110, render: (v) => (v ? String(v) : "-") },
 			{ title: "填报人", dataIndex: "_submitter", key: "_submitter", width: 110 },
 			{ title: "审核状态", dataIndex: "_status", key: "_status", width: 100, render: (v) => renderStatusTag(String(v || "")) },
 			{
@@ -1273,10 +1302,28 @@ export default function DataFillingPage() {
 											options={forms.map((f) => ({ label: `${f.name} (${f.code})`, value: f.id }))}
 										/>
 										<Input
+											allowClear
 											placeholder="期次筛选（可选，如 2026-12）"
 											value={summaryPeriodKey}
 											onChange={(e) => setSummaryPeriodKey(e.target.value)}
-											style={{ width: 220 }}
+											onPressEnter={() => void loadSummaryAndRecords()}
+											style={{ width: 210 }}
+										/>
+										<Input
+											allowClear
+											placeholder="部门筛选（可选，如 D01）"
+											value={summaryDept}
+											onChange={(e) => setSummaryDept(e.target.value)}
+											onPressEnter={() => void loadSummaryAndRecords()}
+											style={{ width: 180 }}
+										/>
+										<Input
+											allowClear
+											placeholder="关键字筛选（可选）"
+											value={summaryKeyword}
+											onChange={(e) => setSummaryKeyword(e.target.value)}
+											onPressEnter={() => void loadSummaryAndRecords()}
+											style={{ width: 200 }}
 										/>
 										<Button
 											type="primary"
@@ -1286,6 +1333,7 @@ export default function DataFillingPage() {
 										>
 											查询汇总
 										</Button>
+										<Button onClick={handleResetSummaryFilters}>重置</Button>
 										<Button
 											icon={<DownloadOutlined />}
 											loading={exporting}

@@ -73,8 +73,15 @@ class PortalMenuDataFillingUpgradeContractTest {
         String lowerForward = forwardSql.toLowerCase(Locale.ROOT);
 
         assertThat(xml).contains("id=\"20261202-04-portal-menu-data-filling-compat\"");
+        assertThat(xml).contains("<validCheckSum>ANY</validCheckSum>");
         assertThat(forwardSql).contains("pg_get_serial_sequence('portal_menu', 'id')");
         assertThat(forwardSql).contains("portal_menu_seq");
+        assertThat(forwardSql).contains("pg_get_serial_sequence('portal_menu_visibility', 'id')");
+        int insertVisibilityIdx = forwardSql.lastIndexOf("INSERT INTO portal_menu_visibility");
+        int visSeqSyncIdx = forwardSql.indexOf("pg_get_serial_sequence('portal_menu_visibility', 'id')");
+        assertThat(insertVisibilityIdx).isGreaterThan(0);
+        assertThat(visSeqSyncIdx).isGreaterThan(insertVisibilityIdx);
+        assertThat(forwardSql).contains("sequence_generator");
         assertThat(forwardSql).contains("path IN ('resource/data-filling', 'data-filling')");
         assertThat(forwardSql).contains("path = 'resource/data-filling'");
         assertThat(forwardSql).contains("component = '/pages/foundation/access/DataFillingPage'");

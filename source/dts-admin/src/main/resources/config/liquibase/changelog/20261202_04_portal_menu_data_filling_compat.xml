@@ -16,6 +16,7 @@
         (menu_id, role_code, permission_code, data_level) tuple
     -->
     <changeSet id="20261202-04-portal-menu-data-filling-compat" author="dts" dbms="postgresql">
+        <validCheckSum>ANY</validCheckSum>
         <preConditions onFail="MARK_RAN">
             <tableExists tableName="portal_menu"/>
             <tableExists tableName="portal_menu_visibility"/>
@@ -29,6 +30,12 @@
                 v_file_menu_id BIGINT;
                 v_filling_menu_id BIGINT;
                 v_menu_seq TEXT;
+                v_vis_seq TEXT;
+                v_seq_last BIGINT;
+                v_seq_called BOOLEAN;
+                v_seq_inc BIGINT;
+                v_seq_safe_floor BIGINT;
+                v_max_jpa_id BIGINT;
             BEGIN
                 PERFORM pg_advisory_xact_lock(hashtextextended('dts:portal-menu:data-filling-compat:20261202-04', 0));
 
@@ -287,6 +294,40 @@
                                   AND existing.permission_code IS NOT DISTINCT FROM src.permission_code
                                   AND existing.data_level IS NOT DISTINCT FROM src.data_level
                          );
+                    END IF;
+                END IF;
+
+                v_vis_seq := pg_get_serial_sequence('portal_menu_visibility', 'id');
+                IF v_vis_seq IS NOT NULL THEN
+                    PERFORM setval(
+                        v_vis_seq,
+                        GREATEST(COALESCE((SELECT MAX(id) FROM portal_menu_visibility), 1), 1),
+                        true
+                    );
+                END IF;
+
+                IF to_regclass('sequence_generator') IS NOT NULL THEN
+                    SELECT last_value, is_called INTO v_seq_last, v_seq_called FROM sequence_generator;
+                    v_seq_inc := COALESCE(
+                        (
+                            SELECT increment_by
+                              FROM pg_sequences
+                             WHERE schemaname = current_schema()
+                               AND sequencename = 'sequence_generator'
+                             LIMIT 1
+                        ),
+                        50
+                    );
+                    v_seq_safe_floor := CASE
+                        WHEN v_seq_called THEN v_seq_last
+                        ELSE v_seq_last - COALESCE(v_seq_inc, 50)
+                    END;
+                    v_max_jpa_id := GREATEST(
+                        COALESCE((SELECT MAX(id) FROM portal_menu), 0),
+                        COALESCE((SELECT MAX(id) FROM portal_menu_visibility), 0)
+                    );
+                    IF v_max_jpa_id > v_seq_safe_floor THEN
+                        PERFORM setval('sequence_generator', GREATEST(v_max_jpa_id, v_seq_last, 1), true);
                     END IF;
                 END IF;
             END
