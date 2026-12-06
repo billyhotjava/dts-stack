@@ -183,7 +183,8 @@ public class JdbcSqlExecutor {
 
                             Map<String, Object> row = new LinkedHashMap<>();
                             for (int i = 1; i <= colCount; i++) {
-                                row.put(headers.get(i - 1), readValue(rs, i));
+                                Object value = readValue(rs, i);
+                                row.put(headers.get(i - 1), persistChunks ? SqlJsonCell.fromJdbc(value) : value);
                             }
                             if (persistChunks) {
                                 buffer.add(row);

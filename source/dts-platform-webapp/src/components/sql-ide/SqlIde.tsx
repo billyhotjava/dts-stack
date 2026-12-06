@@ -245,6 +245,7 @@ export const SqlIde: FC = () => {
           datasource: activeTab.datasourceId,
           catalog: activeTab.schemaContext,
           schema: null,
+          subqueryViewName: activeTab.subqueryViewName ?? undefined,
         })
         .then((id) => {
           if (!id) return;

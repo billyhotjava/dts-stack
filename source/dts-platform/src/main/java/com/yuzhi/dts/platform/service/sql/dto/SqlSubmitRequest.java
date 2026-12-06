@@ -7,5 +7,11 @@ public record SqlSubmitRequest(
     String schema,
     String clientRequestId,
     Integer fetchSize,
-    Boolean dryRun
-) {}
+    Boolean dryRun,
+    String subqueryViewName
+) {
+    public SqlSubmitRequest(String sqlText, String datasource, String catalog, String schema, String clientRequestId,
+        Integer fetchSize, Boolean dryRun) {
+        this(sqlText, datasource, catalog, schema, clientRequestId, fetchSize, dryRun, null);
+    }
+}

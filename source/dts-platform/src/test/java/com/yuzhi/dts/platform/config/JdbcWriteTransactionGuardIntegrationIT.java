@@ -119,10 +119,14 @@ class JdbcWriteTransactionGuardIntegrationIT {
 
         // 2. SqlSubqueryServiceImpl previously wrote UNLOGGED tables on raw dataSource.getConnection() without commit.
         SqlResultStreamService stubStream = mock(SqlResultStreamService.class);
+        UUID execId = UUID.randomUUID();
+        when(stubStream.getMeta(execId)).thenReturn(new com.yuzhi.dts.platform.service.sql.dto.ResultMetaDto(
+            execId, "SUCCESS", List.of(new com.yuzhi.dts.platform.service.sql.dto.ColumnMetaDto("col_a", "text", true)),
+            2, false, null, null
+        ));
         when(stubStream.streamRange(any(UUID.class), anyLong(), anyLong()))
             .thenReturn(List.<Map<String, Object>>of(Map.of("col_a", "v1"), Map.of("col_a", "v2")).stream());
         SqlSubqueryService subqueryService = new SqlSubqueryServiceImpl(dataSource, stubStream);
-        UUID execId = UUID.randomUUID();
         TempViewDto created = subqueryService.createTempView(execId);
         try {
             assertThat(created.rowCount()).isEqualTo(2);

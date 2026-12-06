@@ -67,6 +67,7 @@ public class SqlExecutionService {
     private final TransactionTemplate persistTransactionTemplate;
     private final InfraDataSourceRepository infraDataSourceRepository;
     private final DataSourceAccessGuard accessGuard;
+    private final SqlSubqueryService subqueryService;
     private final ConcurrentMap<UUID, CompletableFuture<Void>> runningTasks = new ConcurrentHashMap<>();
     private final Set<UUID> cancelRequested = ConcurrentHashMap.newKeySet();
 
@@ -81,7 +82,8 @@ public class SqlExecutionService {
         ObjectMapper objectMapper,
         PlatformTransactionManager transactionManager,
         InfraDataSourceRepository infraDataSourceRepository,
-        DataSourceAccessGuard accessGuard
+        DataSourceAccessGuard accessGuard,
+        SqlSubqueryService subqueryService
     ) {
         this.queryExecutionRepository = queryExecutionRepository;
         this.resultSetRepository = resultSetRepository;
@@ -94,6 +96,7 @@ public class SqlExecutionService {
         this.persistTransactionTemplate = new TransactionTemplate(transactionManager);
         this.infraDataSourceRepository = infraDataSourceRepository;
         this.accessGuard = accessGuard;
+        this.subqueryService = subqueryService;
     }
 
     @Transactional
@@ -103,13 +106,26 @@ public class SqlExecutionService {
 
     @Transactional
     public SqlSubmitResponse submit(SqlSubmitRequest request, Principal principal, String activeDept) {
-        accessGuard.assertReadable(request.datasource(), activeDept);
+        String viewName = request.subqueryViewName();
+        String viewOwner = null;
+        String datasource = request.datasource();
+        UUID datasetId = null;
+        if (StringUtils.hasText(viewName)) {
+            UUID sourceId = subqueryService.sourceExecutionId(viewName);
+            QueryExecution source = queryExecutionRepository.findById(sourceId).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "临时查询结果不存在或已过期"));
+            datasource = source.getDatasource();
+            datasetId = source.getDatasetId();
+            viewOwner = SecurityUtils.getCurrentUserLogin().orElse("anonymous");
+        }
+        accessGuard.assertReadable(datasource, activeDept);
         QueryExecution execution = new QueryExecution();
         // Resolve engine from the actual datasource type; fall back to POSTGRESQL (our only deployed DB).
-        String resolvedDatasource = StringUtils.hasText(request.datasource()) ? request.datasource() : null;
+        String resolvedDatasource = StringUtils.hasText(datasource) ? datasource : null;
         ExecEnums.ExecEngine resolvedEngine = resolveEngine(resolvedDatasource);
         execution.setEngine(resolvedEngine);
         execution.setDatasource(resolvedDatasource);
+        execution.setDatasetId(datasetId);
         execution.setConnection(request.catalog());
         execution.setSqlText(request.sqlText());
         execution.setStatus(ExecEnums.ExecStatus.PENDING);
@@ -120,9 +136,10 @@ public class SqlExecutionService {
         recordSubmitAudit(saved, request);
 
         CompletableFuture<Void> future;
+        String resultOwner = viewOwner;
         try {
             future = CompletableFuture
-                .runAsync(() -> executeQueued(saved.getId(), request, principal))
+                .runAsync(() -> executeQueued(saved.getId(), request, principal, resultOwner))
                 .whenComplete((unused, throwable) -> {
                     runningTasks.remove(saved.getId());
                     cancelRequested.remove(saved.getId());
@@ -296,7 +313,7 @@ public class SqlExecutionService {
         recordCancelAudit(execution, principal);
     }
 
-    private void executeQueued(UUID executionId, SqlSubmitRequest request, Principal principal) {
+    private void executeQueued(UUID executionId, SqlSubmitRequest request, Principal principal, String viewOwner) {
         QueryExecution execution = awaitExecutionVisibility(executionId);
         if (execution == null) {
             LOG.warn("sql execution record not visible for async worker executionId={}", executionId);
@@ -314,7 +331,7 @@ public class SqlExecutionService {
         try {
             SqlValidateRequest validateRequest = new SqlValidateRequest(
                 request.sqlText(),
-                request.datasource(),
+                execution.getDatasource(),
                 request.catalog(),
                 request.schema(),
                 request.clientRequestId()
@@ -344,8 +361,10 @@ public class SqlExecutionService {
             submitPayload.put("actionCode", SqlIdeAuditActions.SQL_EXECUTE_SUBMIT);
             auditService.auditAction("SQL_IDE_EXECUTE_EXECUTE", AuditStage.SUCCESS, execution.getId().toString(), submitPayload);
 
-            UUID datasourceId = parseDatasourceId(request.datasource());
-            Map<String, Object> payload = queryGateway.execute(validation.rewrittenSql(), datasourceId, executionId);
+            UUID datasourceId = parseDatasourceId(execution.getDatasource());
+            Map<String, Object> payload = viewOwner == null
+                ? queryGateway.execute(validation.rewrittenSql(), datasourceId, executionId)
+                : subqueryService.executeOnView(request.subqueryViewName(), validation.rewrittenSql(), viewOwner);
 
             if (cancelRequested.contains(executionId)) {
                 markCanceled(execution, "查询执行过程中被取消");
@@ -411,7 +430,7 @@ public class SqlExecutionService {
                     rs.setColumns(String.join(",", finalHeaders));
                     rs.setRowCount(finalTotalRows);
                     rs.setChunkCount(effectiveChunkCount);
-                    rs.setPreviewColumns(buildStoredResultJson(finalHeaders, previewRows, finalTotalRows));
+                    rs.setPreviewColumns(buildStoredResultJson(finalHeaders, previewRows, finalTotalRows, payload.get("columnMeta")));
                     rs.setTtlDays(7);
                     rs.setExpiresAt(Instant.now().plus(7, ChronoUnit.DAYS));
                     rs = resultSetRepository.save(rs);
@@ -604,11 +623,12 @@ public class SqlExecutionService {
         return rows;
     }
 
-    private String buildStoredResultJson(List<String> headers, List<Map<String, Object>> rows, long rowCount) {
+    private String buildStoredResultJson(List<String> headers, List<Map<String, Object>> rows, long rowCount, Object columnMeta) {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("headers", headers);
         payload.put("rows", rows);
         payload.put("rowCount", rowCount);
+        if (columnMeta != null) payload.put("columnMeta", columnMeta);
         try {
             return objectMapper.writeValueAsString(payload);
         } catch (Exception ex) {

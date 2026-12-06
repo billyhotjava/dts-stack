@@ -3,6 +3,7 @@ import { Empty, Select, Spin } from "antd";
 import EChartsReact from "echarts-for-react";
 import { type FC, useMemo, useState } from "react";
 import { getExecutionMeta, getExecutionPage } from "../api/sqlIdeExecution";
+import { isJsonColumn } from "./jsonCell";
 import {
   type ChartConfig,
   type ChartType,
@@ -35,9 +36,11 @@ export const ResultChart: FC<ResultChartProps> = ({ executionId }) => {
     staleTime: 60_000,
   });
 
-  const initial = useMemo(() => (meta ? recommendChart(meta.columns) : null), [meta]);
+  const columns = useMemo(() => (page?.columns ?? meta?.columns ?? []).filter((c) => !isJsonColumn(c.dataType)), [meta, page]);
+  const initial = useMemo(() => (columns.length > 0 ? recommendChart(columns) : null), [columns]);
   const [config, setConfig] = useState<ChartConfig | null>(null);
-  const effectiveConfig = config ?? initial;
+  const effectiveConfig = config && [config.xAxis, ...config.yAxis].every((name) => columns.some((c) => c.name === name))
+    ? config : initial;
 
   // All hooks MUST run on every render — keep them above early returns.
   // Rules of Hooks violation otherwise ("Rendered more hooks than during previous render").
@@ -46,8 +49,8 @@ export const ResultChart: FC<ResultChartProps> = ({ executionId }) => {
     [effectiveConfig, page],
   );
   const colOptions = useMemo(
-    () => (meta ? meta.columns.map((c) => ({ value: c.name, label: c.name })) : []),
-    [meta],
+    () => columns.map((c) => ({ value: c.name, label: c.name })),
+    [columns],
   );
 
   if (metaLoading || pageLoading) {
@@ -60,6 +63,7 @@ export const ResultChart: FC<ResultChartProps> = ({ executionId }) => {
   if (!meta || !page || meta.columns.length === 0) {
     return <Empty description="无数据" />;
   }
+  if (columns.length === 0) return <Empty description="请在 SQL 中提取 JSON 子字段后绘图" />;
   if (!effectiveConfig || !option) return <Empty description="正在准备图表配置" />;
 
   return (

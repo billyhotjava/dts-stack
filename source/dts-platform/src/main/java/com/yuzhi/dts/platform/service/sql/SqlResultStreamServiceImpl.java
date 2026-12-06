@@ -1,6 +1,7 @@
 package com.yuzhi.dts.platform.service.sql;
 
 import com.fasterxml.jackson.core.type.TypeReference;
+import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.platform.domain.explore.QueryExecution;
 import com.yuzhi.dts.platform.domain.explore.QueryExecutionChunk;
@@ -71,7 +72,7 @@ public class SqlResultStreamServiceImpl implements SqlResultStreamService {
             .findById(exec.getResultSetId())
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "result set not found: " + exec.getResultSetId()));
 
-        List<ColumnMetaDto> columns = parseColumns(rs.getColumns());
+        List<ColumnMetaDto> columns = readColumns(rs);
         long totalRows = rs.getRowCount() != null ? rs.getRowCount() : 0L;
         boolean truncated = exec.getLimitApplied() != null && exec.getLimitApplied();
         String status = exec.getStatus() == null ? null : exec.getStatus().name();
@@ -97,7 +98,8 @@ public class SqlResultStreamServiceImpl implements SqlResultStreamService {
         ResultMetaDto meta = getMeta(executionId);
         List<Map<String, Object>> rows = streamRange(executionId, fromRow, toRow).toList();
 
-        return new ResultPageDto(rows, meta.columns(), safePage, safePageSize, meta.totalRows(), meta.truncated());
+        return new ResultPageDto(rows.stream().map(SqlJsonCell::unwrapLegacyRow).toList(),
+            SqlJsonCell.withLegacyTypes(meta.columns(), rows), safePage, safePageSize, meta.totalRows(), meta.truncated());
     }
 
     @Override
@@ -212,8 +214,10 @@ public class SqlResultStreamServiceImpl implements SqlResultStreamService {
             StringBuilder sb = new StringBuilder();
             for (int i = 0; i < meta.columns().size(); i++) {
                 if (i > 0) sb.append(',');
-                Object v = row.get(meta.columns().get(i).name());
-                sb.append(escapeCsv(v == null ? "" : String.valueOf(v)));
+                var column = meta.columns().get(i);
+                Object v = row.get(column.name());
+                String json = SqlJsonCell.text(v, column);
+                sb.append(escapeCsv(json != null ? json : v == null ? "" : String.valueOf(v)));
             }
             writer.println(sb);
         });
@@ -239,7 +243,9 @@ public class SqlResultStreamServiceImpl implements SqlResultStreamService {
                     for (var col : meta.columns()) {
                         Object v = row.get(col.name());
                         gen.writeFieldName(col.name());
-                        objectMapper.writeValue(gen, v);
+                        String json = SqlJsonCell.text(v, col);
+                        if (json != null) SqlJsonCell.writeJson(objectMapper, gen, json);
+                        else objectMapper.writeValue(gen, v);
                     }
                     gen.writeEndObject();
                 } catch (java.io.IOException e) {
@@ -266,8 +272,13 @@ public class SqlResultStreamServiceImpl implements SqlResultStreamService {
             streamRange(executionId, 0, meta.totalRows()).forEach(row -> {
                 org.apache.poi.ss.usermodel.Row r = sheet.createRow(rowIndex[0]++);
                 for (int c = 0; c < meta.columns().size(); c++) {
-                    Object v = row.get(meta.columns().get(c).name());
-                    if (v == null) {
+                    var column = meta.columns().get(c);
+                    Object v = row.get(column.name());
+                    String json = SqlJsonCell.text(v, column);
+                    if (json != null) {
+                        r.createCell(c).setCellValue(json.length() <= org.apache.poi.ss.SpreadsheetVersion.EXCEL2007.getMaxTextLength()
+                            ? json : "JSON 超出 Excel 单元格长度限制，请导出 JSON 或 CSV 查看完整值");
+                    } else if (v == null) {
                         r.createCell(c).setBlank();
                     } else if (v instanceof Number n) {
                         r.createCell(c).setCellValue(n.doubleValue());
@@ -316,5 +327,21 @@ public class SqlResultStreamServiceImpl implements SqlResultStreamService {
             .filter(s -> !s.isEmpty())
             .map(name -> new ColumnMetaDto(name, "string", true))
             .toList();
+    }
+
+    private List<ColumnMetaDto> readColumns(ResultSet result) {
+        if (StringUtils.hasText(result.getPreviewColumns())) {
+            try {
+                var preview = objectMapper.readTree(result.getPreviewColumns());
+                if (preview != null && preview.path("columnMeta").isArray()) {
+                    return objectMapper.readerForListOf(ColumnMetaDto.class).readValue(preview.path("columnMeta"));
+                }
+            } catch (JsonProcessingException ex) {
+                throw new IllegalStateException("查询结果列信息无法读取", ex);
+            } catch (java.io.IOException ex) {
+                throw new java.io.UncheckedIOException(ex);
+            }
+        }
+        return parseColumns(result.getColumns());
     }
 }
