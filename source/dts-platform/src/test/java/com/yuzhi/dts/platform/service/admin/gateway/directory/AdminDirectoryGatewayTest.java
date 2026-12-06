@@ -226,8 +226,8 @@ class AdminDirectoryGatewayTest {
     void candidateOrganizationTreeRetainsDisabledAncestorAndRealParentIdentity() throws Exception {
         server.expect(requestTo("http://dts-admin.test:8081/api/admin/platform/orgs?availableOnly=true"))
             .andExpect(method(GET)).andRespond(withSuccess("""
-                {"status":"SUCCESS","data":[{"id":1,"deptCode":"OLD","name":"旧部门","disabled":true,
-                  "children":[{"id":2,"parentId":1,"deptCode":"CURRENT","name":"当前部门"}]}]}
+                {"status":"SUCCESS","data":[{"id":1,"deptCode":"OLD","name":"旧部门","shortName":"旧部","disabled":true,
+                  "children":[{"id":2,"parentId":1,"deptCode":"CURRENT","name":"当前部门","shortName":"当前部"}]}]}
                 """, MediaType.APPLICATION_JSON));
 
         org.springframework.test.web.servlet.setup.MockMvcBuilders
@@ -235,7 +235,9 @@ class AdminDirectoryGatewayTest {
             .perform(org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get("/api/directory/orgs"))
             .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.status().isOk())
             .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data[0].disabled").value(true))
-            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data[0].children[0].parentId").value(1));
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data[0].shortName").value("旧部"))
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data[0].children[0].parentId").value(1))
+            .andExpect(org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath("$.data[0].children[0].shortName").value("当前部"));
         server.verify();
     }
 

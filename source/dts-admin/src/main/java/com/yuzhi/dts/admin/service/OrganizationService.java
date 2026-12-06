@@ -158,7 +158,9 @@ public class OrganizationService {
                 node.setParentCode(r.parentCode());
                 node.setMdmParentCode(StringUtils.defaultString(r.parentCode()));
                 node.setName(StringUtils.defaultIfBlank(r.deptName(), r.shortName()));
-                node.setShortName(r.shortName());
+                if (StringUtils.isBlank(node.getShortName()) && StringUtils.isNotBlank(r.shortName())) {
+                    node.setShortName(r.shortName().trim());
+                }
                 node.setStatus(r.status());
                 node.setSortOrder(r.sort());
                 node.setMdmType(r.type());
@@ -199,6 +201,10 @@ public class OrganizationService {
     }
 
     public OrganizationNode create(String name, Long parentId, String description, boolean isRoot) {
+        return create(name, null, parentId, description, isRoot);
+    }
+
+    public OrganizationNode create(String name, String shortName, Long parentId, String description, boolean isRoot) {
         adminKeycloakUserRepository.lockDirectoryWriter();
         OrganizationNode parent = null;
         if (isRoot) {
@@ -215,6 +221,7 @@ public class OrganizationService {
 
         OrganizationNode entity = new OrganizationNode();
         entity.setName(name);
+        entity.setShortName(StringUtils.trimToNull(shortName));
         entity.setDataLevel(determineDataLevel(parent, null));
         entity.setContact(null);
         entity.setPhone(null);
@@ -242,6 +249,22 @@ public class OrganizationService {
     }
 
     public Optional<OrganizationNode> update(Long id, String name, String description, Long parentId, Boolean isRoot) {
+        return updateInternal(id, name, null, false, description, parentId, isRoot);
+    }
+
+    public Optional<OrganizationNode> update(Long id, String name, String shortName, String description, Long parentId, Boolean isRoot) {
+        return updateInternal(id, name, shortName, true, description, parentId, isRoot);
+    }
+
+    private Optional<OrganizationNode> updateInternal(
+        Long id,
+        String name,
+        String shortName,
+        boolean applyShortName,
+        String description,
+        Long parentId,
+        Boolean isRoot
+    ) {
         adminKeycloakUserRepository.lockDirectoryWriter();
         return repository
             .findById(id)
@@ -270,6 +293,9 @@ public class OrganizationService {
                 }
                 entity.setRoot(targetRoot);
                 entity.setName(name);
+                if (applyShortName) {
+                    entity.setShortName(StringUtils.trimToNull(shortName));
+                }
                 OrganizationNode dataLevelParent = targetRoot ? null : entity.getParent();
                 entity.setDataLevel(determineDataLevel(dataLevelParent, entity.getDataLevel()));
                 entity.setContact(null);

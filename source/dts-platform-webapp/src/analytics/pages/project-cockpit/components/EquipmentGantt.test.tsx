@@ -3,6 +3,7 @@ import React, { act } from "react";
 import { createRoot } from "react-dom/client";
 import { renderToStaticMarkup } from "react-dom/server";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ScreenRuntimeProvider } from "../../screens/ScreenRuntimeContext";
 import type { CardData } from "../../screens/types";
 import { BoardHierarchicalGanttWithModal, ProjectDetailGanttModal } from "./ProjectDetailGanttModal";
 import { resolveGanttViewOptions } from "./projectGanttBoard.helpers";
@@ -413,4 +414,42 @@ it("keeps ordinary project sidebar labels unchanged", async () => {
  } finally {
   await act(async () => root.unmount());
  }
+});
+
+it.each(["project", "equipment"] as const)("shows unit short names in the %s board and its details", async (preset) => {
+	const equipment = preset === "equipment";
+	const cols = equipment
+		? ["device_no", "device_name", "milestone_label", "plan_finish_date", "unit_col", "resp_person"]
+		: ["重大项目", "子项目", "任务", "计划日期", "unit_col", "项目经理"];
+	const source = {
+		cols: cols.map((name) => ({ name, base_type: "type/Text" })),
+		rows: [["P1", "子项", "到货", "2026-12-31", "研发管理中心、外协单位", "张三"]],
+	} as CardData;
+	const host = document.body.appendChild(document.createElement("div"));
+	const root = createRoot(host);
+	const aliases = new Map([["研发管理中心", "研发"], ["张三", "勿替换"]]);
+	try {
+		await act(async () => root.render(
+			<ScreenRuntimeProvider orgShortNameMap={aliases}>
+				<BoardHierarchicalGanttWithModal cardData={source}
+					hierarchyMode={equipment ? "equipment" : undefined}
+					fieldOverrides={{ unit: "unit_col" }}
+					detailFields={[{ column: "unit_col", label: "执行单位" }]} />
+			</ScreenRuntimeProvider>,
+		));
+		const row = host.querySelector<HTMLElement>(equipment ? "[data-equipment-id]" : '[role="button"]');
+		expect(row?.textContent).toContain("研发、外协单位 · 张三");
+		await act(async () => row!.click());
+		const modal = document.querySelector(".pgm-modal-window");
+		expect(modal?.querySelector("h2 + span")?.textContent).toContain("研发、外协单位 · 张三");
+		if (equipment) {
+			expect(modal?.querySelector("aside")?.textContent).toContain("责任单位研发、外协单位");
+			expect(modal?.querySelector('[data-detail-field="unit_col"]')?.textContent).toBe("研发、外协单位");
+		} else {
+			expect(modal?.querySelector("aside")?.textContent).toContain("执行单位研发、外协单位");
+		}
+		expect(source.rows[0][4]).toBe("研发管理中心、外协单位");
+	} finally {
+		await act(async () => root.unmount());
+	}
 });

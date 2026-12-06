@@ -1,4 +1,6 @@
 // @ts-nocheck — shared with the existing project gantt presentation.
+import { formatGanttUnit } from "../utils/ganttFields";
+import { useScreenRuntime } from "../../screens/ScreenRuntimeContext";
 import { useContext, useEffect, useMemo, useRef, useState } from "react";
 import { EquipmentDateContext } from "../utils/equipmentDateContext";
 import { GanttRiskLegend } from "./GanttRiskLegend";
@@ -446,6 +448,7 @@ function HierGanttRow({
 	view: GanttViewOptions;
 }) {
 	const today = useContext(EquipmentDateContext);
+	const { orgShortNameMap } = useScreenRuntime();
 	const font = (px: number | undefined, classPx: number) => scaledFontSize(fontScale, px, classPx);
 	// Left grid text: a configured 任务列字号 replaces every built-in size there; unset keeps them.
 	const labelFont = (px: number | undefined, classPx: number) => labelFontSize ?? font(px, classPx);
@@ -593,7 +596,7 @@ function HierGanttRow({
 					className={`truncate text-xs ${dark ? "text-white/85" : "text-[#475569]"}`}
 					style={{ fontSize: labelFont(treeRow ? 16 : undefined, 12), color: view.colors.text }}
 				>
-					{project.responsibleDept ?? ""}
+					{formatGanttUnit(project.responsibleDept, orgShortNameMap)}
 					{project.manager ? ` · ${project.manager}` : ""}
 				</span>
 				<span
