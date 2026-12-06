@@ -2010,6 +2010,7 @@ export type PlatformOrgNode = {
 	disabled?: boolean;
 	id: number | string;
 	name: string;
+	shortName?: string | null;
 	deptCode?: string;
 	parentId?: number | string;
 	children?: PlatformOrgNode[];
@@ -2050,8 +2051,9 @@ export const analyticsApi = {
 		// Platform returns { data: [...] } or raw array
 		return Array.isArray(body) ? body : Array.isArray(body?.data) ? body.data : [];
 	},
-	listPlatformOrgs: async (): Promise<PlatformOrgNode[]> => {
-		const response = await apiFetch("/api/directory/orgs", { method: "GET" }, true);
+	listPlatformOrgs: async (options?: { availableOnly?: boolean }): Promise<PlatformOrgNode[]> => {
+		const query = options?.availableOnly === false ? "?availableOnly=false" : "";
+		const response = await apiFetch(`/api/directory/orgs${query}`, { method: "GET" }, true);
 		if (!response.ok) return [];
 		const body = await response.json();
 		return Array.isArray(body) ? body : Array.isArray(body?.data) ? body.data : [];

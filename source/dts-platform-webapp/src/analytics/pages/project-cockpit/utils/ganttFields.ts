@@ -1,3 +1,5 @@
+import { formatOrgShortName, type OrgShortNameMap } from "../../screens/renderers/shared/orgShortName";
+
 /**
  * Which query column feeds which gantt field (sprint108 F3-T01). The default names are the candidate lists the gantt
  * readers had hard-coded, in the same order; `config.ganttFields` (logical field → column name) comes first.
@@ -239,7 +241,7 @@ export interface ResolvedDetailField {
 	column: string;
 	label: string;
 	/** Time fields are computed from the plan/actual dates and the database day, never read from the row (D19). */
-	kind: "raw" | "deviation" | "delayDays" | "overdueOpen" | "overdueCompleted";
+	kind: "raw" | "unit" | "deviation" | "delayDays" | "overdueOpen" | "overdueCompleted";
 }
 
 export function readGanttDetailFields(config: Record<string, unknown> | undefined): GanttDetailField[] {
@@ -267,7 +269,7 @@ export function resolveDetailFields(
 		if (column === DEVIATION_FIELD) return { column, label: label || "偏差（按今日）", kind: "deviation" };
 		const timeField = runtimeDates ? TIME_FIELDS.find((field) => columns.name[field] === column) : undefined;
 		if (timeField) return { column, label: `${label || column}（按今日）`, kind: timeField };
-		return { column, label: label || column, kind: "raw" };
+		return { column, label: label || column, kind: column === columns.name.unit ? "unit" : "raw" };
 	});
 }
 
@@ -275,4 +277,13 @@ export function formatDetailValue(value: unknown): string {
 	if (value == null || value === "") return "--";
 	if (typeof value === "boolean") return value ? "是" : "否";
 	return String(value);
+}
+
+/** Keep separators and unconfigured units as entered, including external organizations. */
+export function formatGanttUnit(value: string | undefined, names: OrgShortNameMap): string {
+	const text = value ?? "";
+	if (!names.size) return text;
+	const exact = names.get(text.trim());
+	if (exact !== undefined) return exact;
+	return text.replace(/[^、，,；;\r\n]+/g, (unit) => formatOrgShortName(unit, names));
 }

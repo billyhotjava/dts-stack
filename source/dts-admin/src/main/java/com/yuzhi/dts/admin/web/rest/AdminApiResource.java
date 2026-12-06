@@ -1310,6 +1310,7 @@ public class AdminApiResource {
     @PostMapping("/orgs")
     public ResponseEntity<ApiResponse<List<Map<String, Object>>>> createOrg(@RequestBody Map<String, Object> payload, HttpServletRequest request) {
         String name = trimToNull(payload.get("name"));
+        String shortName = trimToNull(payload.get("shortName"));
         Long parentId = payload.get("parentId") == null ? null : Long.valueOf(payload.get("parentId").toString());
         String description = trimToNull(payload.get("description"));
         Boolean isRoot = parseBoolean(payload.get("isRoot"));
@@ -1318,6 +1319,9 @@ public class AdminApiResource {
         String parentRef = parentId == null ? "root" : String.valueOf(parentId);
         Map<String, Object> auditDetail = new LinkedHashMap<>();
         auditDetail.put("name", name);
+        if (StringUtils.hasText(shortName)) {
+            auditDetail.put("shortName", shortName);
+        }
         if (parentId != null) {
             auditDetail.put("parentId", parentId);
         }
@@ -1347,9 +1351,12 @@ public class AdminApiResource {
             return ResponseEntity.badRequest().body(ApiResponse.error("部门名称不能为空"));
         }
         try {
-            OrganizationNode created = orgService.create(name, parentId, description, rootFlag);
+            OrganizationNode created = orgService.create(name, shortName, parentId, description, rootFlag);
             Map<String, Object> detail = new LinkedHashMap<>();
             detail.put("name", created.getName());
+            if (StringUtils.hasText(created.getShortName())) {
+                detail.put("shortName", created.getShortName());
+            }
             if (created.getParent() != null) {
                 detail.put("parentId", created.getParent().getId());
             }
@@ -1418,6 +1425,9 @@ public class AdminApiResource {
         Map<String, Object> beforeView = new LinkedHashMap<>();
         beforeView.put("id", existing.getId());
         beforeView.put("name", existing.getName());
+        if (StringUtils.hasText(existing.getShortName())) {
+            beforeView.put("shortName", existing.getShortName());
+        }
         if (existing.getParent() != null) {
             beforeView.put("parentId", existing.getParent().getId());
         }
@@ -1427,6 +1437,7 @@ public class AdminApiResource {
         beforeView.put("isRoot", existing.isRoot());
 
         String name = payload.containsKey("name") ? trimToNull(payload.get("name")) : existing.getName();
+        String shortName = payload.containsKey("shortName") ? trimToNull(payload.get("shortName")) : existing.getShortName();
         String description = payload.containsKey("description") ? trimToNull(payload.get("description")) : existing.getDescription();
         Long parentId = payload.containsKey("parentId")
             ? (payload.get("parentId") == null ? null : Long.valueOf(payload.get("parentId").toString()))
@@ -1442,6 +1453,9 @@ public class AdminApiResource {
 
         Map<String, Object> requestView = new LinkedHashMap<>();
         requestView.put("name", name);
+        if (StringUtils.hasText(shortName)) {
+            requestView.put("shortName", shortName);
+        }
         if (parentId != null) {
             requestView.put("parentId", parentId);
         }
@@ -1458,7 +1472,7 @@ public class AdminApiResource {
 
         Optional<OrganizationNode> updated;
         try {
-            updated = orgService.update(id, name, description, parentId, isRoot);
+            updated = orgService.update(id, name, shortName, description, parentId, isRoot);
         } catch (IllegalArgumentException ex) {
             Map<String, Object> failure = new LinkedHashMap<>(auditDetail);
             failure.put("error", ex.getMessage());
@@ -1498,6 +1512,9 @@ public class AdminApiResource {
         Map<String, Object> afterView = new LinkedHashMap<>();
         afterView.put("id", updatedNode.getId());
         afterView.put("name", updatedNode.getName());
+        if (StringUtils.hasText(updatedNode.getShortName())) {
+            afterView.put("shortName", updatedNode.getShortName());
+        }
         if (updatedNode.getParent() != null) {
             afterView.put("parentId", updatedNode.getParent().getId());
         }
@@ -2505,6 +2522,9 @@ public class AdminApiResource {
         Map<String, Object> m = new LinkedHashMap<>();
         m.put("id", e.getId());
         m.put("name", e.getName());
+        if (StringUtils.hasText(e.getShortName())) {
+            m.put("shortName", e.getShortName().trim());
+        }
         m.put("parentId", e.getParent() != null ? e.getParent().getId() : null);
         if (StringUtils.hasText(e.getDeptCode())) {
             m.put("deptCode", e.getDeptCode());
@@ -6548,9 +6568,10 @@ public class AdminApiResource {
         Boolean isRoot = parseBoolean(payload.get("isRoot"));
         if ("CREATE".equalsIgnoreCase(action)) {
             String name = Objects.toString(payload.get("name"), null);
+            String shortName = trimToNull(payload.get("shortName"));
             Long parentId = payload.get("parentId") == null ? null : Long.valueOf(payload.get("parentId").toString());
             String description = Objects.toString(payload.get("description"), null);
-            OrganizationNode created = orgService.create(name, parentId, description, Boolean.TRUE.equals(isRoot));
+            OrganizationNode created = orgService.create(name, shortName, parentId, description, Boolean.TRUE.equals(isRoot));
             cr.setResourceId(String.valueOf(created.getId()));
         } else if ("UPDATE".equalsIgnoreCase(action)) {
             Long id = Long.valueOf(cr.getResourceId());
@@ -6558,6 +6579,9 @@ public class AdminApiResource {
                 .findById(id)
                 .ifPresent(entity -> {
                     String nextName = Objects.toString(payload.getOrDefault("name", entity.getName()), entity.getName());
+                    String nextShortName = payload.containsKey("shortName")
+                        ? trimToNull(payload.get("shortName"))
+                        : entity.getShortName();
                     String nextDescription = Objects
                         .toString(payload.getOrDefault("description", entity.getDescription()), entity.getDescription());
                     Long nextParentId;
@@ -6567,7 +6591,7 @@ public class AdminApiResource {
                     } else {
                         nextParentId = entity.getParent() == null ? null : entity.getParent().getId();
                     }
-                    orgService.update(id, nextName, nextDescription, nextParentId, isRoot);
+                    orgService.update(id, nextName, nextShortName, nextDescription, nextParentId, isRoot);
                 });
         } else if ("DELETE".equalsIgnoreCase(action)) {
             Long id = Long.valueOf(cr.getResourceId());

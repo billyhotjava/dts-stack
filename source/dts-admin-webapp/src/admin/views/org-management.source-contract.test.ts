@@ -11,4 +11,11 @@ describe("org management member preview contract", () => {
 		expect(source).toMatch(/\.filter\(\(x\) => x\.username && x\.active\)/);
 		expect(source).toMatch(/if \(!isAccountActive\(u\)\) return false;/);
 	});
+
+	it("exposes shortName in organization detail, search filter, and form submission", () => {
+		expect(source).toMatch(/shortName:\s*values\.shortName \?\? null/);
+		expect(source).toMatch(/includesKeyword\(node\.shortName\)/);
+		expect(source).toMatch(/label="部门简称"/);
+		expect(source).toMatch(/name="shortName"/);
+	});
 });

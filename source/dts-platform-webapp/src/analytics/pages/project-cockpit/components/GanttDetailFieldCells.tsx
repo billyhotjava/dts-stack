@@ -1,6 +1,7 @@
+import { useScreenRuntime } from "../../screens/ScreenRuntimeContext";
 import { type CSSProperties, useContext } from "react";
 import { EquipmentDateContext } from "../utils/equipmentDateContext";
-import { formatDetailValue, type ResolvedDetailField } from "../utils/ganttFields";
+import { formatGanttUnit, formatDetailValue, type ResolvedDetailField } from "../utils/ganttFields";
 import { resolveEquipmentTaskDates } from "./equipmentGanttDates.helpers";
 import type { ProjectGanttTask } from "./ProjectGanttBoard";
 
@@ -28,10 +29,13 @@ export function DetailFieldHeaders({ fields }: { fields: ResolvedDetailField[] }
 }
 
 export function DetailFieldCells({ task, fields }: { task: ProjectGanttTask; fields: ResolvedDetailField[] }) {
+	const { orgShortNameMap } = useScreenRuntime();
 	const dates = resolveEquipmentTaskDates(task, useContext(EquipmentDateContext));
 	const cell: CSSProperties = { fontSize: 14, whiteSpace: "nowrap", color: "#334155" };
 	const shownValue = (field: ResolvedDetailField) => {
 		switch (field.kind) {
+			case "unit":
+				return formatGanttUnit(formatDetailValue(task.raw?.[field.column]), orgShortNameMap);
 			case "deviation":
 				return dates.deviationLabel;
 			case "delayDays":

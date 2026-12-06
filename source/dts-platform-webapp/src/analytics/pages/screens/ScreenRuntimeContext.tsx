@@ -2,6 +2,12 @@ import { createContext, useContext, useEffect, useMemo, useRef, useState, type R
 import type { ScreenViewerScope } from '../../api/analyticsApi';
 import type { ScreenGlobalVariable } from './types';
 import { useDrillView, type DrillViewState } from './hooks/useDrillView';
+import {
+    EMPTY_ORG_SHORT_NAME_MAP,
+    getCachedOrgShortNameMap,
+    loadOrgShortNameMap,
+    type OrgShortNameMap,
+} from './renderers/shared/orgShortName';
 import './ScreenRuntimeShell.css';
 
 const DEPT_VARIABLE_KEYS = new Set([
@@ -101,6 +107,7 @@ interface ScreenRuntimeContextValue {
     values: Record<string, string>;
     panel: RuntimeActionPanelState;
     runtimeMeta?: ScreenRuntimeMeta;
+    orgShortNameMap: OrgShortNameMap;
     drillView: DrillViewState;
     getEvents: () => RuntimeVariableEvent[];
     setVariable: (key: string, value: string, source?: string) => void;
@@ -130,6 +137,7 @@ const emptyValue: ScreenRuntimeContextValue = {
     values: {},
     panel: emptyPanel,
     runtimeMeta: undefined,
+    orgShortNameMap: EMPTY_ORG_SHORT_NAME_MAP,
     drillView: emptyDrillView,
     getEvents: () => [],
     setVariable: () => {},
@@ -173,23 +181,43 @@ function inferEventKindBySource(source?: string): RuntimeEventKind {
 export function ScreenRuntimeProvider({
     definitions,
     runtimeMeta,
+    orgShortNameMap: orgShortNameMapOverride,
     onDrillViewChange,
     children,
 }: {
     definitions?: ScreenGlobalVariable[];
     runtimeMeta?: ScreenRuntimeMeta;
+    orgShortNameMap?: OrgShortNameMap;
     onDrillViewChange?: (viewId: string | null) => void;
     children: ReactNode;
 }) {
     const normalizedDefinitions = useMemo(() => normalizeDefinitions(definitions), [definitions]);
     const [values, setValues] = useState<Record<string, string>>({});
     const [events, setEvents] = useState<RuntimeVariableEvent[]>([]);
+    const [loadedOrgShortNameMap, setLoadedOrgShortNameMap] = useState<OrgShortNameMap>(() =>
+        orgShortNameMapOverride ?? getCachedOrgShortNameMap(),
+    );
+    const orgShortNameMap = orgShortNameMapOverride ?? loadedOrgShortNameMap;
     const rawDrillView = useDrillView();
     const drillValueSnapshotsRef = useRef<Record<string, string>[]>([]);
     const onDrillViewChangeRef = useRef(onDrillViewChange);
     const hasEnteredDrillViewRef = useRef(false);
     onDrillViewChangeRef.current = onDrillViewChange;
     const [panel, setPanel] = useState<RuntimeActionPanelState>(emptyPanel);
+
+    useEffect(() => {
+        if (orgShortNameMapOverride) {
+            return;
+        }
+        let cancelled = false;
+        void loadOrgShortNameMap().then((nextMap) => {
+            if (cancelled) return;
+            setLoadedOrgShortNameMap((prev) => (prev.size === 0 && nextMap.size === 0 ? prev : nextMap));
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [orgShortNameMapOverride]);
 
     // Phase 1.5: use ref for events so context consumers don't re-render on every event
     const eventsRef = useRef(events);
@@ -263,6 +291,7 @@ export function ScreenRuntimeProvider({
         values,
         panel,
         runtimeMeta,
+        orgShortNameMap,
         drillView,
         getEvents: () => eventsRef.current,
         trackEvent: (event) => {
@@ -317,7 +346,7 @@ export function ScreenRuntimeProvider({
         closePanel: () => {
             setPanel(emptyPanel);
         },
-    }), [drillView, normalizedDefinitions, panel, runtimeMeta, values]); // events removed from deps
+    }), [drillView, normalizedDefinitions, orgShortNameMap, panel, runtimeMeta, values]); // events removed from deps
 
     return (
         <ScreenRuntimeContext.Provider value={contextValue}>
