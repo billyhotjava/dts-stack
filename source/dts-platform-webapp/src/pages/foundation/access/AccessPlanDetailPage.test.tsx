@@ -52,6 +52,18 @@ vi.mock("./AccessGovernancePanels", () => ({ AccessQualityPanel: () => null }));
 vi.mock("./useAccessPlanWizard", () => ({
 	safeAccessPlanErrorMessage: (_error: unknown, fallback: string) => fallback,
 }));
+vi.mock("./multiSourceIngestionApi", () => ({
+	getRealtimeTaskStatus: vi.fn(async (taskId: number) => ({
+		taskId,
+		mode: "DB_MICRO_BATCH",
+		status: "IDLE",
+		intervalSeconds: 10,
+		config: {},
+	})),
+	startRealtimeTask: vi.fn(),
+	stopRealtimeTask: vi.fn(),
+	triggerRealtimeTaskOnce: vi.fn(),
+}));
 
 const preparing = { id: 233, taskId: 66, executionId: "preparing-7b8bd18b", status: "PREPARING" };
 const failed = {
@@ -468,4 +480,45 @@ it("exposes per-task 接口诊断 for API tasks, supports ?tab=diagnosis deep-li
 	expect(fixture.diagEvents).toHaveBeenCalledWith(200, "ds-erp-88");
 	expect(host.textContent).toContain("PASS_ALL_CHECKS");
 	expect(host.textContent).toContain("44136fa3");
+});
+
+it("renders RealtimeSyncControlPanel only for database and kafka tasks and hides it for file and api tasks", async () => {
+	fixture.getTask.mockResolvedValue({
+		id: 66,
+		name: "MySQL 实时同步",
+		status: "active",
+		sourceType: "mysqlreader",
+	});
+	await renderDetail();
+	expect(host.textContent).toContain("实时同步控制");
+
+	fixture.taskId = 68;
+	fixture.getTask.mockResolvedValue({
+		id: 68,
+		name: "Kafka 实时流",
+		status: "active",
+		sourceType: "kafka",
+	});
+	await renderDetail();
+	expect(host.textContent).toContain("实时同步控制");
+
+	fixture.taskId = 69;
+	fixture.getTask.mockResolvedValue({
+		id: 69,
+		name: "文件接入",
+		status: "active",
+		sourceType: "txtfilereader",
+	});
+	await renderDetail();
+	expect(host.textContent).not.toContain("实时同步控制");
+
+	fixture.taskId = 70;
+	fixture.getTask.mockResolvedValue({
+		id: 70,
+		name: "API 接入",
+		status: "active",
+		sourceType: "httpreader",
+	});
+	await renderDetail();
+	expect(host.textContent).not.toContain("实时同步控制");
 });

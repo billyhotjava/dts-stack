@@ -5,6 +5,7 @@ import { formatShanghaiTimestamp as formatTimestamp } from "@/utils/format";
 import {
 	getRealtimeTaskStatus,
 	type RealtimeSyncMode,
+	type RealtimeTaskDefaults,
 	type RealtimeTaskState,
 	startRealtimeTask,
 	stopRealtimeTask,
@@ -14,7 +15,18 @@ import {
 type Props = {
 	taskId: number;
 	disabled?: boolean;
+	defaultMode?: RealtimeSyncMode;
+	taskDefaults?: RealtimeTaskDefaults;
 };
+
+const SAFE_COLUMN = /^[A-Za-z_][A-Za-z0-9_]{0,62}$/;
+
+const PRIMARY_KEY_TYPE_OPTIONS = [
+	{ value: "BIGINT", label: "整数 (BIGINT)" },
+	{ value: "NUMERIC", label: "数值 (NUMERIC)" },
+	{ value: "TEXT", label: "文本 (TEXT)" },
+	{ value: "TIMESTAMP", label: "时间戳 (TIMESTAMP)" },
+];
 
 const REALTIME_STATUS_META: Record<string, { color: string; label: string }> = {
 	RUNNING: { color: "success", label: "运行中 (RUNNING)" },
@@ -35,16 +47,30 @@ const extractError = (err: unknown, fallback: string) => {
 	return fallback;
 };
 
-export function RealtimeSyncControlPanel({ taskId, disabled = false }: Props) {
+const textValue = (value: unknown): string => (typeof value === "string" ? value.trim() : "");
+
+const numberValue = (value: unknown, min: number): number | undefined => {
+	if (value === null || value === undefined || value === "") return undefined;
+	const parsed = Number(value);
+	return Number.isFinite(parsed) && parsed >= min ? Math.floor(parsed) : undefined;
+};
+
+export function RealtimeSyncControlPanel({ taskId, disabled = false, defaultMode, taskDefaults }: Props) {
 	const [state, setState] = useState<RealtimeTaskState | null>(null);
 	const [loading, setLoading] = useState(false);
 	const [acting, setActing] = useState<"start" | "stop" | "trigger" | null>(null);
 	const [actionError, setActionError] = useState<string>("");
-	const [mode, setMode] = useState<RealtimeSyncMode>("DB_MICRO_BATCH");
+	const [mode, setMode] = useState<RealtimeSyncMode>(defaultMode || taskDefaults?.mode || "DB_MICRO_BATCH");
 	const [intervalSeconds, setIntervalSeconds] = useState<number>(10);
-	const [targetTable, setTargetTable] = useState("");
-	const [watermarkColumn, setWatermarkColumn] = useState("");
-	const [topic, setTopic] = useState("");
+	const [targetTable, setTargetTable] = useState(taskDefaults?.targetTable || "");
+	const [watermarkColumn, setWatermarkColumn] = useState(taskDefaults?.watermarkColumn || "");
+	const [primaryKeyColumn, setPrimaryKeyColumn] = useState(taskDefaults?.primaryKeyColumn || "");
+	const [primaryKeyColumnType, setPrimaryKeyColumnType] = useState<string | undefined>(undefined);
+	const [lookbackSeconds, setLookbackSeconds] = useState<number | undefined>(taskDefaults?.lookbackSeconds);
+	const [numericLookback, setNumericLookback] = useState(taskDefaults?.numericLookback || "");
+	const [keylessMaxBatchSize, setKeylessMaxBatchSize] = useState<number | undefined>(undefined);
+	const [initialCheckpoint, setInitialCheckpoint] = useState("");
+	const [topic, setTopic] = useState(taskDefaults?.topic || "");
 	const mountedRef = useRef(true);
 
 	const loadStatus = useCallback(
@@ -58,14 +84,57 @@ export function RealtimeSyncControlPanel({ taskId, disabled = false }: Props) {
 					setState(res);
 					if (res.mode === "KAFKA_STREAM" || res.mode === "DB_MICRO_BATCH") {
 						setMode(res.mode);
+					} else if (defaultMode || taskDefaults?.mode) {
+						setMode(defaultMode || taskDefaults?.mode || "DB_MICRO_BATCH");
 					}
 					if (typeof res.intervalSeconds === "number" && res.intervalSeconds >= 2) {
 						setIntervalSeconds(res.intervalSeconds);
 					}
 					const cfg = res.config || {};
-					if (typeof cfg.targetTable === "string" && cfg.targetTable) setTargetTable(cfg.targetTable);
-					if (typeof cfg.watermarkColumn === "string" && cfg.watermarkColumn) setWatermarkColumn(cfg.watermarkColumn);
-					if (typeof cfg.topic === "string" && cfg.topic) setTopic(cfg.topic);
+					const isIdle = String(res.status || "IDLE").toUpperCase() === "IDLE" || Object.keys(cfg).length === 0;
+					const fallback = isIdle ? taskDefaults : undefined;
+
+					const nextTargetTable =
+						textValue(cfg.targetTable) || textValue(cfg.odsTable) || fallback?.targetTable || "";
+					const nextWatermark =
+						textValue(cfg.watermarkColumn) ||
+						textValue(cfg.incrementalColumn) ||
+						textValue(cfg.cursorColumn) ||
+						fallback?.watermarkColumn ||
+						"";
+					const nextPk =
+						textValue(cfg.primaryKeyColumn) ||
+						textValue(cfg.primaryKey) ||
+						textValue(cfg.pkColumn) ||
+						textValue(cfg.tieBreakerColumn) ||
+						(Array.isArray(cfg.primaryKeyColumns)
+							? cfg.primaryKeyColumns.map((v) => String(v ?? "").trim()).filter(Boolean).join(",")
+							: textValue(cfg.primaryKeyColumns)) ||
+						fallback?.primaryKeyColumn ||
+						"";
+					const nextPkType =
+						textValue(cfg.primaryKeyColumnType) || textValue(cfg.pkColumnType) || textValue(cfg.tieBreakerType) || "";
+					const nextLookback =
+						numberValue(cfg.lookbackSeconds, 0) ??
+						numberValue(cfg.watermarkLookbackSeconds, 0) ??
+						fallback?.lookbackSeconds;
+					const nextNumericLookback =
+						textValue(cfg.numericLookback) ||
+						(typeof cfg.numericLookback === "number" ? String(cfg.numericLookback) : "") ||
+						fallback?.numericLookback ||
+						"";
+					const nextMaxBatch =
+						numberValue(cfg.keylessMaxBatchSize, 1) ?? numberValue(cfg.maxBatchSize, 1);
+					const nextTopic = textValue(cfg.topic) || textValue(cfg.topicName) || fallback?.topic || "";
+
+					if (nextTargetTable) setTargetTable(nextTargetTable);
+					if (nextWatermark) setWatermarkColumn(nextWatermark);
+					if (nextPk) setPrimaryKeyColumn(nextPk);
+					if (nextPkType) setPrimaryKeyColumnType(nextPkType);
+					if (nextLookback !== undefined) setLookbackSeconds(nextLookback);
+					if (nextNumericLookback) setNumericLookback(nextNumericLookback);
+					if (nextMaxBatch !== undefined) setKeylessMaxBatchSize(nextMaxBatch);
+					if (nextTopic) setTopic(nextTopic);
 				}
 			} catch {
 				// 实时同步未初始化或测试环境无后端时静默保持未启动态
@@ -73,7 +142,7 @@ export function RealtimeSyncControlPanel({ taskId, disabled = false }: Props) {
 				if (!silent && mountedRef.current) setLoading(false);
 			}
 		},
-		[taskId],
+		[defaultMode, taskDefaults, taskId],
 	);
 
 	useEffect(() => {
@@ -97,22 +166,65 @@ export function RealtimeSyncControlPanel({ taskId, disabled = false }: Props) {
 	const buildConfig = () => {
 		const cfg: Record<string, unknown> = {};
 		if (targetTable.trim()) cfg.targetTable = targetTable.trim();
-		if (mode === "DB_MICRO_BATCH" && watermarkColumn.trim()) {
-			cfg.watermarkColumn = watermarkColumn.trim();
-		}
-		if (mode === "KAFKA_STREAM" && topic.trim()) {
-			cfg.topic = topic.trim();
+		if (mode === "DB_MICRO_BATCH") {
+			if (watermarkColumn.trim()) cfg.watermarkColumn = watermarkColumn.trim();
+			if (primaryKeyColumn.trim()) cfg.primaryKeyColumn = primaryKeyColumn.trim();
+			if (primaryKeyColumnType?.trim()) cfg.primaryKeyColumnType = primaryKeyColumnType.trim();
+			if (typeof lookbackSeconds === "number" && Number.isFinite(lookbackSeconds) && lookbackSeconds >= 0) {
+				cfg.lookbackSeconds = Math.floor(lookbackSeconds);
+			}
+			if (numericLookback.trim()) cfg.numericLookback = numericLookback.trim();
+			if (
+				typeof keylessMaxBatchSize === "number" &&
+				Number.isFinite(keylessMaxBatchSize) &&
+				keylessMaxBatchSize >= 1
+			) {
+				cfg.keylessMaxBatchSize = Math.floor(keylessMaxBatchSize);
+			}
+		} else if (mode === "KAFKA_STREAM") {
+			if (topic.trim()) cfg.topic = topic.trim();
+			if (primaryKeyColumn.trim()) {
+				cfg.primaryKeyColumn = primaryKeyColumn.trim();
+				const cols = primaryKeyColumn
+					.split(/[,;]+/)
+					.map((item) => item.trim())
+					.filter(Boolean);
+				if (cols.length > 0) cfg.primaryKeyColumns = cols;
+			}
+			if (
+				typeof keylessMaxBatchSize === "number" &&
+				Number.isFinite(keylessMaxBatchSize) &&
+				keylessMaxBatchSize >= 1
+			) {
+				cfg.maxBatchSize = Math.floor(keylessMaxBatchSize);
+			}
 		}
 		return Object.keys(cfg).length ? cfg : undefined;
 	};
 
 	const handleStart = async () => {
+		if (mode === "DB_MICRO_BATCH" && primaryKeyColumn.trim() && !SAFE_COLUMN.test(primaryKeyColumn.trim())) {
+			const msg = "主键列名仅支持字母、数字和下划线，且须以字母或下划线开头";
+			setActionError(msg);
+			toast.error(msg);
+			return;
+		}
+		if (mode === "DB_MICRO_BATCH" && numericLookback.trim()) {
+			const parsedNumeric = Number(numericLookback.trim());
+			if (!Number.isFinite(parsedNumeric) || parsedNumeric <= 0) {
+				const msg = "数值回看须为大于 0 的数字";
+				setActionError(msg);
+				toast.error(msg);
+				return;
+			}
+		}
 		setActing("start");
 		setActionError("");
 		try {
 			const res = await startRealtimeTask(taskId, {
 				mode,
 				intervalSeconds: Math.max(2, Math.min(3600, Number(intervalSeconds) || 10)),
+				...(initialCheckpoint.trim() ? { initialCheckpoint: initialCheckpoint.trim() } : {}),
 				config: buildConfig(),
 			});
 			setState(res);
@@ -241,30 +353,133 @@ export function RealtimeSyncControlPanel({ taskId, disabled = false }: Props) {
 						/>
 					</Space>
 					{mode === "DB_MICRO_BATCH" ? (
-						<Space size={6}>
-							<span className="text-xs text-text-secondary">水位列(可选)</span>
-							<Input
-								size="small"
-								placeholder="如 updated_at"
-								value={watermarkColumn}
-								onChange={(e) => setWatermarkColumn(e.target.value)}
-								style={{ width: 140 }}
-								disabled={disabled || isRunning}
-							/>
-						</Space>
+						<>
+							<Space size={6}>
+								<span className="text-xs text-text-secondary">水位列(可选)</span>
+								<Input
+									size="small"
+									placeholder="如 updated_at"
+									value={watermarkColumn}
+									onChange={(e) => setWatermarkColumn(e.target.value)}
+									style={{ width: 140 }}
+									disabled={disabled || isRunning}
+								/>
+							</Space>
+							<Space size={6}>
+								<span className="text-xs text-text-secondary">主键列(可选)</span>
+								<Input
+									size="small"
+									placeholder="如 id"
+									value={primaryKeyColumn}
+									onChange={(e) => setPrimaryKeyColumn(e.target.value)}
+									style={{ width: 120 }}
+									disabled={disabled || isRunning}
+								/>
+							</Space>
+							<Space size={6}>
+								<span className="text-xs text-text-secondary">主键类型(可选)</span>
+								<Select
+									size="small"
+									allowClear
+									placeholder="自动识别"
+									value={primaryKeyColumnType}
+									onChange={(value) => setPrimaryKeyColumnType(value)}
+									options={PRIMARY_KEY_TYPE_OPTIONS}
+									style={{ width: 150 }}
+									disabled={disabled || isRunning}
+								/>
+							</Space>
+							<Space size={6}>
+								<span className="text-xs text-text-secondary">回看秒数(可选)</span>
+								<InputNumber
+									size="small"
+									min={0}
+									max={2592000}
+									precision={0}
+									placeholder="默认 5"
+									value={lookbackSeconds}
+									onChange={(value) => setLookbackSeconds(typeof value === "number" ? value : undefined)}
+									style={{ width: 100 }}
+									disabled={disabled || isRunning}
+								/>
+							</Space>
+							<Space size={6}>
+								<span className="text-xs text-text-secondary">数值回看(可选)</span>
+								<Input
+									size="small"
+									placeholder="仅数值水位"
+									value={numericLookback}
+									onChange={(e) => setNumericLookback(e.target.value)}
+									style={{ width: 110 }}
+									disabled={disabled || isRunning}
+								/>
+							</Space>
+							<Space size={6}>
+								<span className="text-xs text-text-secondary">无主键单批上限</span>
+								<InputNumber
+									size="small"
+									min={1}
+									max={100000}
+									precision={0}
+									placeholder="默认 10000"
+									value={keylessMaxBatchSize}
+									onChange={(value) => setKeylessMaxBatchSize(typeof value === "number" ? value : undefined)}
+									style={{ width: 110 }}
+									disabled={disabled || isRunning}
+								/>
+							</Space>
+						</>
 					) : (
-						<Space size={6}>
-							<span className="text-xs text-text-secondary">Topic(可选)</span>
-							<Input
-								size="small"
-								placeholder="Kafka Topic"
-								value={topic}
-								onChange={(e) => setTopic(e.target.value)}
-								style={{ width: 150 }}
-								disabled={disabled || isRunning}
-							/>
-						</Space>
+						<>
+							<Space size={6}>
+								<span className="text-xs text-text-secondary">Topic(可选)</span>
+								<Input
+									size="small"
+									placeholder="Kafka Topic"
+									value={topic}
+									onChange={(e) => setTopic(e.target.value)}
+									style={{ width: 150 }}
+									disabled={disabled || isRunning}
+								/>
+							</Space>
+							<Space size={6}>
+								<span className="text-xs text-text-secondary">主键列(可选)</span>
+								<Input
+									size="small"
+									placeholder="多列逗号分隔"
+									value={primaryKeyColumn}
+									onChange={(e) => setPrimaryKeyColumn(e.target.value)}
+									style={{ width: 150 }}
+									disabled={disabled || isRunning}
+								/>
+							</Space>
+							<Space size={6}>
+								<span className="text-xs text-text-secondary">单批上限</span>
+								<InputNumber
+									size="small"
+									min={1}
+									max={100000}
+									precision={0}
+									placeholder="默认 500"
+									value={keylessMaxBatchSize}
+									onChange={(value) => setKeylessMaxBatchSize(typeof value === "number" ? value : undefined)}
+									style={{ width: 110 }}
+									disabled={disabled || isRunning}
+								/>
+							</Space>
+						</>
 					)}
+					<Space size={6}>
+						<span className="text-xs text-text-secondary">初始位点(可选)</span>
+						<Input
+							size="small"
+							placeholder="留空沿用当前断点"
+							value={initialCheckpoint}
+							onChange={(e) => setInitialCheckpoint(e.target.value)}
+							style={{ width: 170 }}
+							disabled={disabled || isRunning}
+						/>
+					</Space>
 				</div>
 
 				<Descriptions size="small" column={{ xs: 1, sm: 2, xl: 3 }}>

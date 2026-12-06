@@ -50,6 +50,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
+import org.apache.poi.hssf.usermodel.HSSFWorkbook;
 import org.apache.poi.ss.usermodel.Cell;
 import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.ss.usermodel.DataFormatter;
@@ -123,7 +124,7 @@ public class ExcelImportService {
             : "upload.xlsx";
         String ext = normalizeExt(originalName);
         if (!isSupported(ext)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "仅支持 xlsx / csv 文件");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "仅支持 xlsx / xls / csv 文件");
         }
         cleanupExpired();
 
@@ -135,7 +136,9 @@ public class ExcelImportService {
         } catch (IOException ex) {
             throw new ResponseStatusException(HttpStatus.INTERNAL_SERVER_ERROR, "创建目录失败: " + ex.getMessage());
         }
-        String storedName = "csv".equals(ext) ? "source.csv" : "source.xlsx";
+        String storedName = "csv".equals(ext)
+            ? "source.csv"
+            : ("xls".equals(ext) ? "source.xls" : "source.xlsx");
         Path storedPath = batchDir.resolve(storedName);
         try (InputStream in = file.getInputStream()) {
             Files.copy(in, storedPath, StandardCopyOption.REPLACE_EXISTING);
@@ -230,7 +233,7 @@ public class ExcelImportService {
         }
         String ext = normalizeExt(path.getFileName().toString());
         if (!isSupported(ext)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "仅支持 xlsx / csv 文件");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "仅支持 xlsx / xls / csv 文件");
         }
 
         int headerRow = normalizeInt(request.headerRow(), DEFAULT_HEADER_ROW);
@@ -517,7 +520,8 @@ public class ExcelImportService {
             if (!hasFormula) {
                 return source;
             }
-            Path copy = Files.createTempFile(source.getParent(), "formula-evaluated-", ".xlsx");
+            String suffix = workbook instanceof HSSFWorkbook ? ".xls" : ".xlsx";
+            Path copy = Files.createTempFile(source.getParent(), "formula-evaluated-", suffix);
             try (var out = Files.newOutputStream(copy)) {
                 workbook.write(out);
             }
@@ -611,7 +615,7 @@ public class ExcelImportService {
     }
 
     private boolean isSupported(String ext) {
-        return "xlsx".equals(ext) || "csv".equals(ext);
+        return "xlsx".equals(ext) || "xls".equals(ext) || "csv".equals(ext);
     }
 
     private String checksum(Path file) {

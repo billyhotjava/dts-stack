@@ -723,4 +723,41 @@ describe("ConnectionProfileFormModal compact layout", () => {
 		expect(payload.props?.auth?.tokenHeaderName).toBe("access_token");
 		expect(payload.props?.auth?.loginMethod).toBe("POST");
 	});
+
+	it("accepts .xls alongside .xlsx and .csv in the Excel/CSV parsing modal", async () => {
+		const excelEditing: InfraDataSource = {
+			id: "ds-excel-1",
+			name: "Excel 文件",
+			connectorKey: "excel",
+			type: "excel",
+			props: { readerType: "excelreader" },
+		};
+		await act(async () => {
+			root.render(
+				<ConnectionProfileFormModal
+					open
+					editing={excelEditing}
+					onClose={vi.fn()}
+					onSaved={vi.fn()}
+				/>,
+			);
+		});
+		await flush();
+		await flush();
+
+		const parseBtn = [...document.body.querySelectorAll("button")].find((btn) =>
+			btn.textContent?.includes("上传 Excel/CSV 并解析"),
+		) as HTMLButtonElement | undefined;
+		expect(parseBtn, "expected excel parse trigger button").toBeDefined();
+
+		await act(async () => {
+			parseBtn?.click();
+		});
+		await flush();
+
+		const fileInput = document.body.querySelector<HTMLInputElement>('input[type="file"]');
+		expect(fileInput).not.toBeNull();
+		expect(fileInput?.getAttribute("accept")).toBe(".xlsx,.xls,.csv");
+		expect(document.body.textContent).toContain("支持 .xlsx / .xls / .csv");
+	});
 });

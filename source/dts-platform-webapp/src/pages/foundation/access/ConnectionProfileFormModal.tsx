@@ -1681,7 +1681,7 @@ export default function ConnectionProfileFormModal({
 							multiple={false}
 							maxCount={1}
 							showUploadList={false}
-							accept=".xlsx,.csv"
+							accept=".xlsx,.xls,.csv"
 							customRequest={handleExcelUpload}
 							disabled={excelUploading}
 						>
@@ -1689,7 +1689,7 @@ export default function ConnectionProfileFormModal({
 								<PlusOutlined />
 							</p>
 							<p className="ant-upload-text">点击或拖拽上传 Excel/CSV 文件（≤200MB）</p>
-							<p className="ant-upload-hint">{excelPrepared?.fileName || "支持 .xlsx / .csv"}</p>
+							<p className="ant-upload-hint">{excelPrepared?.fileName || "支持 .xlsx / .xls / .csv"}</p>
 						</Upload>
 
 						{excelPrepared?.sheets?.length ? (

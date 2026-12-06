@@ -387,7 +387,7 @@ public class ConnectorCapabilityService {
                         true,
                         "水位增量追加",
                         List.of("incrementalColumn"),
-                        "支持按单调时间/数值水位列增量追加；无主键表结合 _dts_row_hash 幂等去重，PostgreSQL 支持同水位 ctid 确定性分页排空，其他方言同水位超单批上限时显式转 ERROR。"
+                        "支持按单调时间/数值水位列增量追加；无主键表结合 _dts_row_hash 幂等去重，PostgreSQL 支持同水位服务端游标单快照流式分块排空，其他方言同水位超单批上限时显式转 ERROR。"
                     ),
                     new SyncStrategyCapability(
                         STRATEGY_INCREMENTAL_UPDATE_BOUNDED_REPLAY,

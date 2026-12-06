@@ -18,6 +18,7 @@ import java.time.Instant;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import org.apache.poi.hssf.usermodel.HSSFWorkbook;
 import org.apache.poi.ss.usermodel.CellType;
 import org.apache.poi.ss.usermodel.FormulaError;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
@@ -290,6 +291,72 @@ class ExcelImportServiceTest {
         assertThat(response.columns())
             .extracting(column -> column.name() + ":" + column.classification())
             .containsExactly("col_a:SECRET", "col_b:SECRET");
+    }
+
+    @Test
+    void prepareAndParseShouldSupportLegacyXlsWorkbooksWithAndWithoutFormulas() throws Exception {
+        byte[] xlsBytes;
+        try (HSSFWorkbook workbook = new HSSFWorkbook(); var out = new java.io.ByteArrayOutputStream()) {
+            var sheet = workbook.createSheet("sheet1");
+            var header = sheet.createRow(0);
+            header.createCell(0).setCellValue("col_a");
+            header.createCell(1).setCellValue("col_b");
+            header.createCell(2).setCellValue("calc_value");
+
+            var row = sheet.createRow(1);
+            row.createCell(0).setCellValue(3);
+            row.createCell(1).setCellValue(4);
+            row.createCell(2).setCellFormula("A2+B2");
+            workbook.write(out);
+            xlsBytes = out.toByteArray();
+        }
+
+        UUID fileId = UUID.randomUUID();
+        when(repository.save(org.mockito.ArgumentMatchers.any())).thenAnswer(inv -> {
+            InfraExternalExchangeFile entity = inv.getArgument(0);
+            if (entity.getId() == null) {
+                entity.setId(fileId);
+            }
+            return entity;
+        });
+        com.yuzhi.dts.platform.domain.catalog.CatalogClassificationSnapshot seal =
+            new com.yuzhi.dts.platform.domain.catalog.CatalogClassificationSnapshot();
+        seal.setId(UUID.randomUUID());
+        seal.setEffectiveLevel("INTERNAL");
+        seal.setRecordVersion(1L);
+        seal.setEvidenceChecksum("chk");
+        seal.setSealedAt(Instant.now());
+        when(classificationService.seal(org.mockito.ArgumentMatchers.any())).thenReturn(seal);
+
+        var multipart = new org.springframework.mock.web.MockMultipartFile(
+            "file",
+            "legacy-report.xls",
+            "application/vnd.ms-excel",
+            xlsBytes
+        );
+        var prepared = excelImportService.prepare(multipart, "tester", "信息科", "INTERNAL");
+        assertThat(prepared.fileId()).isEqualTo(fileId);
+        assertThat(prepared.sheets()).extracting(s -> s.name()).containsExactly("sheet1");
+
+        Path storedPath = tempDir.resolve("exchange/excel/" + prepared.batchCode() + "/source.xls");
+        assertThat(Files.exists(storedPath)).isTrue();
+
+        InfraExternalExchangeFile storedEntity = buildFile(fileId, storedPath, "legacy-report.xls");
+        when(repository.findById(fileId)).thenReturn(Optional.of(storedEntity));
+
+        var parsed = excelImportService.parse(parseRequest(fileId, Map.of()), "tester", "信息科", true);
+        assertThat(parsed.rowCount()).isEqualTo(1);
+        assertThat(parsed.errorCount()).isZero();
+        assertThat(Files.readAllLines(Path.of(parsed.csvPath()))).containsExactly("col_a,col_b,calc_value", "3,4,7");
+
+        var unsupported = new org.springframework.mock.web.MockMultipartFile(
+            "file",
+            "notes.txt",
+            "text/plain",
+            "hello".getBytes(java.nio.charset.StandardCharsets.UTF_8)
+        );
+        assertThatThrownBy(() -> excelImportService.prepare(unsupported, "tester", "信息科", "INTERNAL"))
+            .hasMessageContaining("仅支持 xlsx / xls / csv 文件");
     }
 
     private ExcelImportParseRequest parseRequest(UUID fileId, Map<String, String> fieldClassifications) {

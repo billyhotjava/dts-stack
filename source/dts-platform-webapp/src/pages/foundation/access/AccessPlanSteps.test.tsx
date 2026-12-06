@@ -125,8 +125,28 @@ describe("access plan steps", () => {
 		expect(html).toContain("资源路径");
 		expect(html).toContain("分页参数");
 		expect(html).toContain("增量游标");
+		expect(html).toContain("游标类型");
+		expect(html).toContain("初始游标值");
+		expect(html).not.toContain("回看秒数");
 		expect(html).not.toContain("JSON");
 		expect(html).toContain("测试并预览小样本");
+
+		const datetimeHtml = renderInForm(
+			(form) => (
+				<ApiAccessStep
+					form={form}
+					dataSources={[{ ...source, type: "api", connectorCategory: "API" }]}
+					preview={null}
+					previewing={false}
+					onPreview={vi.fn()}
+					onPreviewInputChange={vi.fn()}
+				/>
+			),
+			{ apiCursorType: "datetime", apiCursorInitialValue: "2026-01-01T00:00:00Z", apiCursorLookbackSeconds: 120 },
+		);
+		expect(datetimeHtml).toContain("回看秒数");
+		expect(datetimeHtml).toContain("2026-01-01T00:00:00Z");
+		expect(datetimeHtml).not.toContain("JSON");
 	});
 
 	it("renders the signed POST body, supports read-only POST sample preview table, and hides preview for PUT", () => {

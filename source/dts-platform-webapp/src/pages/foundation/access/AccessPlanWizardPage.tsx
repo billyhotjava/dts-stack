@@ -31,6 +31,7 @@ const initialValues: AccessPlanFormValues = {
 	runNow: false,
 	apiMethod: "GET",
 	apiPageSize: 100,
+	apiCursorType: "field",
 	fileClassification: "INTERNAL",
 	fileStructureMode: "manual",
 	fileLandingMode: "create_new",

@@ -15,6 +15,7 @@ import type {
 	AccessPlanPayloadContext,
 } from "./accessPlan.types";
 import { extractOdsTemplateRef } from "./accessTargetSummary";
+import type { RealtimeTaskDefaults } from "./multiSourceIngestionApi";
 import {
 	FILE_APPEND_RECREATE_CONFLICT,
 	type FileLandingSpec,
@@ -214,13 +215,25 @@ export const buildAccessPlanApiSourceConfig = (values: AccessPlanFormValues): Ac
 		throw new Error("快照替换仅支持全量采集");
 	}
 	const responsePolicy = buildApiResponsePolicy(values);
+	const cursorType: "datetime" | "numeric" | "field" =
+		values.apiCursorType === "datetime" || values.apiCursorType === "numeric" ? values.apiCursorType : "field";
+	const cursorInitialValue = normalizeText(values.apiCursorInitialValue);
+	const cursorLookbackSeconds =
+		cursorType === "datetime" &&
+		typeof values.apiCursorLookbackSeconds === "number" &&
+		Number.isFinite(values.apiCursorLookbackSeconds) &&
+		values.apiCursorLookbackSeconds >= 0
+			? Math.min(2_592_000, Math.floor(values.apiCursorLookbackSeconds))
+			: undefined;
 	const cursor =
 		values.syncMode === "incremental"
 			? {
-					type: "field",
+					type: cursorType,
 					field: cursorField,
 					injectInto: "query",
 					parameterName: normalizeText(values.apiCursorParam) || cursorField,
+					...(cursorInitialValue ? { initialValue: cursorInitialValue } : {}),
+					...(cursorLookbackSeconds !== undefined ? { lookbackSeconds: cursorLookbackSeconds } : {}),
 				}
 			: undefined;
 	const rawConfig: unknown = buildApiReaderConfig({
@@ -672,6 +685,18 @@ export const toAccessPlanFormValues = (task: IngestionTaskDTO): Partial<AccessPl
 		apiPageSize: Number(pagination.pageSize) > 0 ? Number(pagination.pageSize) : undefined,
 		apiCursorField: optionalText(cursor.field),
 		apiCursorParam: optionalText(cursor.parameterName),
+		apiCursorType: (() => {
+			const rawType = optionalText(cursor.type)?.toLowerCase();
+			return rawType === "datetime" || rawType === "numeric" || rawType === "field" ? rawType : undefined;
+		})(),
+		apiCursorLookbackSeconds:
+			cursor.lookbackSeconds != null &&
+			Number.isFinite(Number(cursor.lookbackSeconds)) &&
+			Number(cursor.lookbackSeconds) >= 0
+				? Math.floor(Number(cursor.lookbackSeconds))
+				: undefined,
+		apiCursorInitialValue:
+			cursor.initialValue != null ? optionalText(String(cursor.initialValue)) : undefined,
 		fileTargetTable:
 			fileLanding?.targetTable ||
 			(legacyModelTarget ? `${legacyModelTarget.schemaName}.${legacyModelTarget.tableName}` : undefined) ||
@@ -688,5 +713,43 @@ export const toAccessPlanFormValues = (task: IngestionTaskDTO): Partial<AccessPl
 		fileReferenceTable: fileLanding?.referenceTable,
 		fileRecreateConfirmed: false,
 		fileClassification: extractManagedFileFromTask(task)?.classification || "INTERNAL",
+	};
+};
+
+export const extractRealtimeTaskDefaults = (task?: IngestionTaskDTO | null): RealtimeTaskDefaults => {
+	if (!task) {
+		return { mode: "DB_MICRO_BATCH" };
+	}
+	const kind = inferAccessKind(task);
+	const mode = kind === "kafka" ? "KAFKA_STREAM" : "DB_MICRO_BATCH";
+	const destTable = Array.isArray(task.destinationConfig?.table)
+		? optionalText(task.destinationConfig?.table[0])
+		: optionalText(task.destinationConfig?.table);
+	const targetTable = optionalText(task.tableMapping?.[0]?.target) || destTable;
+	const syncCfg = task.syncConfig;
+	const policy = isUnknownRecord(syncCfg?.incrementalPolicy) ? syncCfg.incrementalPolicy : undefined;
+	const rawKeys = Array.isArray(policy?.keyColumns)
+		? policy.keyColumns.map((item) => normalizeText(typeof item === "string" ? item : String(item ?? ""))).filter(Boolean)
+		: [];
+	const primaryKeyColumn =
+		mode === "KAFKA_STREAM"
+			? rawKeys.join(",") || optionalText(syncCfg?.primaryKeyColumn) || undefined
+			: (rawKeys.length === 1 ? rawKeys[0] : optionalText(syncCfg?.primaryKeyColumn)) || undefined;
+	const rawLookback = policy?.lookbackSeconds ?? syncCfg?.lookbackSeconds;
+	const lookbackSeconds =
+		rawLookback != null && Number.isFinite(Number(rawLookback)) && Number(rawLookback) >= 0
+			? Math.floor(Number(rawLookback))
+			: undefined;
+	const numericLookback =
+		optionalText(typeof policy?.numericLookback === "string" ? policy.numericLookback : policy?.numericLookback != null ? String(policy.numericLookback) : undefined) ||
+		optionalText(typeof syncCfg?.numericLookback === "string" ? syncCfg.numericLookback : syncCfg?.numericLookback != null ? String(syncCfg.numericLookback) : undefined);
+	return {
+		mode,
+		targetTable,
+		watermarkColumn: optionalText(syncCfg?.incrementalColumn),
+		primaryKeyColumn,
+		lookbackSeconds,
+		numericLookback,
+		topic: optionalText(task.sourceConfig?.topic) || optionalText(task.sourceConfig?.topicName),
 	};
 };

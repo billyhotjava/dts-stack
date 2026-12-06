@@ -12,6 +12,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import org.springframework.stereotype.Service;
@@ -474,12 +475,29 @@ public class DataRollbackService {
         throw new IllegalArgumentException("Unknown scope: " + request.scope());
     }
 
+    private static final Set<String> FILE_SOURCE_TYPES = Set.of(
+        "excel",
+        "csv",
+        "txt",
+        "text",
+        "tsv",
+        "json",
+        "log",
+        "file",
+        "excelreader",
+        "txtfilereader",
+        "jsonfilereader",
+        "logfilereader",
+        "jsonreader",
+        "logreader"
+    );
+
     private boolean isFileSourceType(String sourceType) {
         if (sourceType == null) {
             return false;
         }
-        String normalized = sourceType.toLowerCase(Locale.ROOT);
-        return List.of("excel", "csv", "txt", "text", "tsv", "excelreader", "txtfilereader").contains(normalized);
+        String normalized = sourceType.trim().toLowerCase(Locale.ROOT);
+        return FILE_SOURCE_TYPES.contains(normalized);
     }
 
     private String managedFileId(IngestionTask task) {

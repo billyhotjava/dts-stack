@@ -61,4 +61,31 @@ class CursorTrackerTest {
 
         assertThat(start).isEqualTo("2025-12-31T23:59:00Z");
     }
+
+    @Test
+    void startValueAndAdvance_shouldSupportOffsetDatetimeStrings() {
+        CursorTracker tracker = new CursorTracker();
+        Map<String, Object> policy = Map.of(
+            "type",
+            "datetime",
+            "field",
+            "updatedAt",
+            "initialValue",
+            "2026-01-01T08:00:00+08:00",
+            "lookbackSeconds",
+            300
+        );
+
+        String start = tracker.startValue(policy);
+        assertThat(start).isEqualTo("2025-12-31T23:55:00Z");
+
+        String next = tracker.advance(
+            List.of(
+                objectMapper.createObjectNode().put("updatedAt", "2026-01-01T08:01:00+08:00"),
+                objectMapper.createObjectNode().put("updatedAt", "2026-01-01T00:05:00Z")
+            ),
+            policy
+        );
+        assertThat(next).isEqualTo("2026-01-01T00:05:00Z");
+    }
 }

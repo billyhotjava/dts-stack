@@ -167,7 +167,7 @@ public class RealtimeIngestionRunner {
         Instant updatedAt
     ) {}
 
-    @Scheduled(fixedDelayString = "${dts.ingestion.realtime.poll-ms:5000}")
+    @Scheduled(fixedDelayString = "${dts.ingestion.realtime.poll-ms:2000}")
     public void pollRunningTasks() {
         if (!pollActive.compareAndSet(false, true)) {
             return;
@@ -412,8 +412,13 @@ public class RealtimeIngestionRunner {
         }
         String sourceTable = resolveSourceTable(cfg, task);
         String incrementalColumn = resolveIncrementalColumn(cfg, task);
-        String incrementalTypeHint = firstText(cfg, "incrementalColumnType", "checkpointType");
-        String primaryKeyColumn = firstText(cfg, "primaryKeyColumn", "primaryKey", "pkColumn", "tieBreakerColumn");
+        String incrementalTypeHint = firstText(cfg, "incrementalColumnType", "checkpointType", "incrementalType");
+        String primaryKeyColumn = resolvePrimaryKeyColumn(cfg);
+        if (!StringUtils.hasText(primaryKeyColumn) && hasCompositePolicyKeysWithoutSinglePk(cfg)) {
+            throw new IllegalArgumentException(
+                "DB_MICRO_BATCH 实时模式暂仅支持单列主键，请配置单列 primaryKeyColumn 或改用批处理"
+            );
+        }
         String pkTypeHint = firstText(cfg, "primaryKeyColumnType", "pkColumnType", "tieBreakerType");
         String targetTable = resolveTargetTable(cfg, task);
         UUID targetDataSourceId = resolveTargetDataSourceId(cfg, task);
@@ -479,9 +484,9 @@ public class RealtimeIngestionRunner {
                 ? resolveColumnJdbcType(sourceInfo, sourceTable, primaryKeyColumn)
                 : null;
 
-            String quotedSource = quoteQualifiedTable(sourceTable);
-            String quotedInc = quoteIdent(incrementalColumn);
-            String quotedPk = hasDistinctPk ? quoteIdent(primaryKeyColumn) : null;
+            String quotedSource = quoteQualifiedTable(sourceTable, sourceInfo.jdbcUrl());
+            String quotedInc = quoteIdent(incrementalColumn, sourceInfo.jdbcUrl());
+            String quotedPk = hasDistinctPk ? quoteIdent(primaryKeyColumn, sourceInfo.jdbcUrl()) : null;
             String effectivePkLowerBound = null;
             String sql;
             if (hasDistinctPk) {
@@ -827,7 +832,13 @@ public class RealtimeIngestionRunner {
             if (!StringUtils.hasText(incCol) || !SAFE_COLUMN.matcher(incCol).matches()) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "DB_MICRO_BATCH 模式必须配置合法的 incrementalColumn");
             }
-            String pkCol = firstText(effective, "primaryKeyColumn", "primaryKey", "pkColumn", "tieBreakerColumn");
+            String pkCol = resolvePrimaryKeyColumn(effective);
+            if (!StringUtils.hasText(pkCol) && hasCompositePolicyKeysWithoutSinglePk(effective)) {
+                throw new ResponseStatusException(
+                    HttpStatus.BAD_REQUEST,
+                    "DB_MICRO_BATCH 实时模式暂仅支持单列主键，请配置单列 primaryKeyColumn 或改用批处理"
+                );
+            }
             if (StringUtils.hasText(pkCol) && !SAFE_COLUMN.matcher(pkCol).matches()) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "DB_MICRO_BATCH 模式主键字段名无效: " + pkCol);
             }
@@ -845,6 +856,41 @@ public class RealtimeIngestionRunner {
                     }
                 } catch (NumberFormatException ex) {
                     throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "DB_MICRO_BATCH 模式 lookbackSeconds 必须为整数");
+                }
+            }
+            Object rawNumericLookback = effective.get(CONFIG_NUMERIC_LOOKBACK_KEY);
+            if (rawNumericLookback != null && StringUtils.hasText(String.valueOf(rawNumericLookback))) {
+                try {
+                    BigDecimal parsed = new BigDecimal(String.valueOf(rawNumericLookback).trim());
+                    if (parsed.signum() <= 0) {
+                        throw new ResponseStatusException(
+                            HttpStatus.BAD_REQUEST,
+                            "DB_MICRO_BATCH 模式 numericLookback 必须大于 0"
+                        );
+                    }
+                } catch (NumberFormatException ex) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "DB_MICRO_BATCH 模式 numericLookback 必须为数字");
+                }
+            }
+            for (String limitKey : List.of("keylessMaxBatchSize", "maxBatchSize")) {
+                Object rawLimit = effective.get(limitKey);
+                if (rawLimit != null && StringUtils.hasText(String.valueOf(rawLimit))) {
+                    try {
+                        long parsed = rawLimit instanceof Number n
+                            ? n.longValue()
+                            : Long.parseLong(String.valueOf(rawLimit).trim());
+                        if (parsed < 1L || parsed > MAX_CONFIGURABLE_KEYLESS_BATCH_SIZE) {
+                            throw new ResponseStatusException(
+                                HttpStatus.BAD_REQUEST,
+                                "DB_MICRO_BATCH 模式 " + limitKey + " 须在 1~" + MAX_CONFIGURABLE_KEYLESS_BATCH_SIZE + " 之间"
+                            );
+                        }
+                    } catch (NumberFormatException ex) {
+                        throw new ResponseStatusException(
+                            HttpStatus.BAD_REQUEST,
+                            "DB_MICRO_BATCH 模式 " + limitKey + " 必须为整数"
+                        );
+                    }
                 }
             }
         }
@@ -878,16 +924,134 @@ public class RealtimeIngestionRunner {
         return mergeWithTask(jsonNodeToMap(state.getConfigJson()), task);
     }
 
+    private static final Set<String> POLICY_OVERRIDABLE_KEYS = Set.of(
+        "primaryKeyColumn",
+        "primaryKey",
+        "pkColumn",
+        "tieBreakerColumn",
+        "primaryKeyColumns",
+        "primaryKeyColumnType",
+        "pkColumnType",
+        "tieBreakerType",
+        CONFIG_LOOKBACK_SECONDS_KEY,
+        "watermarkLookbackSeconds",
+        CONFIG_NUMERIC_LOOKBACK_KEY,
+        "maxBatchSize",
+        "keylessMaxBatchSize",
+        "batchSize",
+        "incrementalColumn",
+        "cursorColumn",
+        "watermarkColumn",
+        "incrementalColumnType",
+        "checkpointType",
+        "incrementalType",
+        "targetTable",
+        "odsTable",
+        "sourceTable",
+        "table",
+        "topic",
+        "topicName"
+    );
+
     private Map<String, Object> mergeWithTask(Map<String, Object> stateConfig, IngestionTask task) {
         Map<String, Object> merged = new LinkedHashMap<>();
         if (task != null) {
             merged.putAll(jsonNodeToMap(task.getSourceConfig()));
-            merged.putAll(jsonNodeToMap(task.getSyncConfig()));
+            Map<String, Object> syncCfg = jsonNodeToMap(task.getSyncConfig());
+            projectIncrementalPolicyDefaults(merged, syncCfg.get("incrementalPolicy"));
+            overlayConfigMap(merged, syncCfg, false);
         }
         if (stateConfig != null) {
-            merged.putAll(stateConfig);
+            projectIncrementalPolicyDefaults(merged, stateConfig.get("incrementalPolicy"));
+            overlayConfigMap(merged, stateConfig, true);
         }
         return merged;
+    }
+
+    private void projectIncrementalPolicyDefaults(Map<String, Object> target, Object rawPolicy) {
+        if (!(rawPolicy instanceof Map<?, ?> policy)) {
+            return;
+        }
+        List<String> keys = parseStringList(policy.get("keyColumns"));
+        if (keys.size() == 1) {
+            target.put("primaryKeyColumn", keys.get(0));
+        }
+        if (!keys.isEmpty()) {
+            target.put("primaryKeyColumns", keys);
+        }
+        for (String key : List.of(CONFIG_LOOKBACK_SECONDS_KEY, CONFIG_NUMERIC_LOOKBACK_KEY, "maxBatchSize", "keylessMaxBatchSize", "batchSize")) {
+            Object val = policy.get(key);
+            if (hasNonBlankValue(val)) {
+                target.put(key, val);
+            }
+        }
+    }
+
+    private void overlayConfigMap(Map<String, Object> target, Map<String, Object> source, boolean preserveExplicitSslNull) {
+        if (source == null || source.isEmpty()) {
+            return;
+        }
+        for (Map.Entry<String, Object> entry : source.entrySet()) {
+            String key = entry.getKey();
+            Object val = entry.getValue();
+            if (preserveExplicitSslNull && "sslEndpointIdentificationAlgorithm".equals(key)) {
+                target.put(key, val);
+                continue;
+            }
+            if (POLICY_OVERRIDABLE_KEYS.contains(key)) {
+                if (hasNonBlankValue(val)) {
+                    target.put(key, val);
+                }
+                continue;
+            }
+            if ("incrementalPolicy".equals(key)) {
+                if (val != null) {
+                    target.put(key, val);
+                }
+                continue;
+            }
+            target.put(key, val);
+        }
+    }
+
+    private boolean hasNonBlankValue(Object val) {
+        if (val == null) {
+            return false;
+        }
+        if (val instanceof String text) {
+            return StringUtils.hasText(text);
+        }
+        if (val instanceof java.util.Collection<?> col) {
+            return !col.isEmpty();
+        }
+        if (val instanceof Map<?, ?> map) {
+            return !map.isEmpty();
+        }
+        return StringUtils.hasText(String.valueOf(val));
+    }
+
+    private String resolvePrimaryKeyColumn(Map<String, Object> cfg) {
+        String direct = firstText(cfg, "primaryKeyColumn", "primaryKey", "pkColumn", "tieBreakerColumn");
+        if (StringUtils.hasText(direct)) {
+            return direct;
+        }
+        if (cfg != null && cfg.get("incrementalPolicy") instanceof Map<?, ?> policy) {
+            List<String> keys = parseStringList(policy.get("keyColumns"));
+            if (keys.size() == 1) {
+                return keys.get(0);
+            }
+        }
+        return null;
+    }
+
+    private boolean hasCompositePolicyKeysWithoutSinglePk(Map<String, Object> cfg) {
+        if (cfg == null) {
+            return false;
+        }
+        if (cfg.get("incrementalPolicy") instanceof Map<?, ?> policy) {
+            return parseStringList(policy.get("keyColumns")).size() > 1;
+        }
+        return false;
     }
 
     private JdbcMetadataService.JdbcConnectionInfo resolveSourceJdbcInfo(UUID sourceDataSourceId, Map<String, Object> cfg) {
@@ -1173,16 +1337,27 @@ public class RealtimeIngestionRunner {
         return objectMapper.convertValue(node, MAP_TYPE);
     }
 
-    private String quoteQualifiedTable(String table) {
+    private String quoteQualifiedTable(String table, String jdbcUrl) {
         int dot = table.indexOf('.');
         if (dot > 0) {
-            return quoteIdent(table.substring(0, dot)) + "." + quoteIdent(table.substring(dot + 1));
+            return quoteIdent(table.substring(0, dot), jdbcUrl) + "." + quoteIdent(table.substring(dot + 1), jdbcUrl);
         }
-        return quoteIdent(table);
+        return quoteIdent(table, jdbcUrl);
     }
 
-    private String quoteIdent(String ident) {
+    private String quoteIdent(String ident, String jdbcUrl) {
+        if (isMySqlCompatibleJdbcUrl(jdbcUrl)) {
+            return "`" + ident.replace("`", "``") + "`";
+        }
         return "\"" + ident.replace("\"", "\"\"") + "\"";
+    }
+
+    private boolean isMySqlCompatibleJdbcUrl(String jdbcUrl) {
+        if (!StringUtils.hasText(jdbcUrl)) {
+            return false;
+        }
+        String lower = jdbcUrl.trim().toLowerCase(Locale.ROOT);
+        return lower.startsWith("jdbc:mysql:") || lower.startsWith("jdbc:mariadb:");
     }
 
     private int clampInterval(Integer value) {
@@ -1198,10 +1373,16 @@ public class RealtimeIngestionRunner {
 
     private int resolveKeylessHardLimit(Map<String, Object> cfg) {
         Object raw = cfg.get("keylessMaxBatchSize");
-        if (raw == null) {
+        if (!hasNonBlankValue(raw)) {
             raw = cfg.get("maxBatchSize");
         }
-        if (raw == null) {
+        if (!hasNonBlankValue(raw) && cfg.get("incrementalPolicy") instanceof Map<?, ?> policy) {
+            raw = policy.get("keylessMaxBatchSize");
+            if (!hasNonBlankValue(raw)) {
+                raw = policy.get("maxBatchSize");
+            }
+        }
+        if (!hasNonBlankValue(raw)) {
             return maxBatchSize;
         }
         int parsed = parsePositiveInt(raw, maxBatchSize);
@@ -1295,10 +1476,13 @@ public class RealtimeIngestionRunner {
 
     private long resolveLookbackSeconds(Map<String, Object> cfg, long defaultSeconds) {
         Object raw = cfg.get(CONFIG_LOOKBACK_SECONDS_KEY);
-        if (raw == null) {
+        if (!hasNonBlankValue(raw)) {
             raw = cfg.get("watermarkLookbackSeconds");
         }
-        if (raw == null || !StringUtils.hasText(String.valueOf(raw))) {
+        if (!hasNonBlankValue(raw) && cfg.get("incrementalPolicy") instanceof Map<?, ?> policy) {
+            raw = policy.get(CONFIG_LOOKBACK_SECONDS_KEY);
+        }
+        if (!hasNonBlankValue(raw)) {
             return defaultSeconds;
         }
         long parsed = parseNonNegativeLong(raw, defaultSeconds);
@@ -1307,7 +1491,10 @@ public class RealtimeIngestionRunner {
 
     private BigDecimal resolveNumericLookback(Map<String, Object> cfg) {
         Object raw = cfg.get(CONFIG_NUMERIC_LOOKBACK_KEY);
-        if (raw == null || !StringUtils.hasText(String.valueOf(raw))) {
+        if (!hasNonBlankValue(raw) && cfg.get("incrementalPolicy") instanceof Map<?, ?> policy) {
+            raw = policy.get(CONFIG_NUMERIC_LOOKBACK_KEY);
+        }
+        if (!hasNonBlankValue(raw)) {
             return null;
         }
         try {

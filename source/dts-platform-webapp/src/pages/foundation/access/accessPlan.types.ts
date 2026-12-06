@@ -76,6 +76,9 @@ export type AccessPlanFormValues = {
 	apiPageSize?: number;
 	apiCursorField?: string;
 	apiCursorParam?: string;
+	apiCursorType?: "datetime" | "numeric" | "field";
+	apiCursorLookbackSeconds?: number;
+	apiCursorInitialValue?: string;
 	fileClassification: ClassificationLevel;
 	fileTargetTable?: string;
 	fileStructureMode?: FileStructureMode;

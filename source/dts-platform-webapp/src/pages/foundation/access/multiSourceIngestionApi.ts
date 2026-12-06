@@ -157,6 +157,16 @@ export type MqPullResult = {
 
 export type RealtimeSyncMode = "KAFKA_STREAM" | "DB_MICRO_BATCH";
 
+export type RealtimeTaskDefaults = {
+	mode?: RealtimeSyncMode;
+	targetTable?: string;
+	watermarkColumn?: string;
+	primaryKeyColumn?: string;
+	lookbackSeconds?: number;
+	numericLookback?: string;
+	topic?: string;
+};
+
 export type RealtimeStartRequest = {
 	mode: RealtimeSyncMode;
 	intervalSeconds?: number;

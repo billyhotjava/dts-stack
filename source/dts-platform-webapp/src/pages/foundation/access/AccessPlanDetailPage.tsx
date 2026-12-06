@@ -21,7 +21,7 @@ import { AccessStorageApprovalPanel } from "./AccessStorageApprovalPanel";
 import styles from "./AccessPlanDetailPage.module.css";
 import { fileWriteModeLabel } from "./accessManagedFile";
 import { type AccessPlanOperation, runAccessPlanOperation } from "./accessPlanOperations";
-import { inferAccessKind } from "./accessPlanPayload";
+import { extractRealtimeTaskDefaults, inferAccessKind } from "./accessPlanPayload";
 import { resolveAccessRevisionView } from "./accessRevisionView";
 import {
 	acquireOwnedSingleFlight,
@@ -510,6 +510,10 @@ export default function AccessPlanDetailPage() {
 	const returnToFiles = taskBelongsToRoute && task && inferAccessKind(task) === "file";
 	const returnPath = returnToFiles ? "/foundation/data-sources/files" : "/foundation/data-sources";
 	const returnLabel = "返回";
+	const realtimeDefaults = useMemo(
+		() => (taskBelongsToRoute && task ? extractRealtimeTaskDefaults(task) : undefined),
+		[task, taskBelongsToRoute],
+	);
 
 	if ((loading && !task) || !taskBelongsToRoute) {
 		return (
@@ -657,7 +661,14 @@ export default function AccessPlanDetailPage() {
 				onSummaryChange={setStorageApprovalSummary}
 			/>
 
-			<RealtimeSyncControlPanel taskId={taskId} disabled={taskDeleted} />
+			{kind === "database" || kind === "kafka" ? (
+				<RealtimeSyncControlPanel
+					taskId={taskId}
+					disabled={taskDeleted}
+					defaultMode={kind === "kafka" ? "KAFKA_STREAM" : "DB_MICRO_BATCH"}
+					taskDefaults={realtimeDefaults}
+				/>
+			) : null}
 		</div>
 	);
 

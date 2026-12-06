@@ -56,6 +56,7 @@ export function ApiAccessStep({
 	const signature = Form.useWatch("apiOpmBodySignature", { form, preserve: true });
 	const [signing, setSigning] = useState<{ requestBody: string; sourceId: string } | null>(null);
 	const syncMode = Form.useWatch("syncMode", form);
+	const apiCursorType = Form.useWatch("apiCursorType", form) || form.getFieldValue("apiCursorType") || "field";
 	const apiLandingWriteMode = Form.useWatch("apiLandingWriteMode", form) as string | undefined;
 	const [responsePanelKeys, setResponsePanelKeys] = useState<string[]>([]);
 	const manualTargetRef = useRef(false);
@@ -336,6 +337,31 @@ export function ApiAccessStep({
 					<Form.Item name="apiCursorParam" label="请求参数名">
 						<Input placeholder="updatedAfter" onChange={onPreviewInputChange} />
 					</Form.Item>
+					<Form.Item name="apiCursorType" label="游标类型" initialValue="field">
+						<Select
+							options={[
+								{ value: "field", label: "文本/默认 (field)" },
+								{ value: "datetime", label: "日期时间 (datetime)" },
+								{ value: "numeric", label: "数值 (numeric)" },
+							]}
+							onChange={onPreviewInputChange}
+						/>
+					</Form.Item>
+					<Form.Item name="apiCursorInitialValue" label="初始游标值">
+						<Input
+							placeholder={apiCursorType === "datetime" ? "例如 2026-01-01T00:00:00Z" : "首次增量起始值（可选）"}
+							onChange={onPreviewInputChange}
+						/>
+					</Form.Item>
+					{apiCursorType === "datetime" ? (
+						<Form.Item
+							name="apiCursorLookbackSeconds"
+							label="回看秒数"
+							extra="可选：每次增量拉取前向回退的秒数窗口（0 ~ 2592000）"
+						>
+							<InputNumber min={0} max={2592000} precision={0} className="w-full" onChange={onPreviewInputChange} />
+						</Form.Item>
+					) : null}
 				</div>
 			</div>
 			<Collapse

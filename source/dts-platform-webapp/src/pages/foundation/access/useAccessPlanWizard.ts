@@ -422,6 +422,9 @@ const apiPreviewFingerprint = (values: Partial<AccessPlanFormValues>) =>
 		Number(values.apiPageSize) || 0,
 		normalizeText(values.apiCursorField),
 		normalizeText(values.apiCursorParam),
+		values.apiCursorType || "field",
+		Number(values.apiCursorLookbackSeconds) || 0,
+		normalizeText(values.apiCursorInitialValue),
 	]);
 
 const fileFloorMatchesSelection = (file: ManagedFileUploadResult | null, selected: unknown) => {

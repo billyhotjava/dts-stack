@@ -5,6 +5,7 @@ import {
 	buildAccessPlanCreateRequest,
 	buildAccessPlanUpdateDTO,
 	buildManagedApiConnectionTestRequest,
+	extractRealtimeTaskDefaults,
 	inferAccessKind,
 	normalizeAccessKind,
 	requireSafeApiResourcePath,
@@ -1033,5 +1034,123 @@ describe("source-specific sync policies", () => {
 		);
 		expect(request.syncConfig).toBeUndefined();
 		expect(request.sourceConfig?.resource).toHaveProperty("cursor.field", "updatedAt");
+	});
+
+	it("serializes and round-trips API datetime and numeric cursor fields", () => {
+		const dtValues = apiValues({
+			syncMode: "incremental",
+			apiCursorField: "updatedAt",
+			apiCursorParam: "updatedAfter",
+			apiCursorType: "datetime",
+			apiCursorInitialValue: "2026-01-01T08:00:00+08:00",
+			apiCursorLookbackSeconds: 300,
+		});
+		const dtReq = buildAccessPlanCreateRequest(context("api", dtValues));
+		expect(dtReq.source.config.resource).toMatchObject({
+			cursor: {
+				type: "datetime",
+				field: "updatedAt",
+				injectInto: "query",
+				parameterName: "updatedAfter",
+				initialValue: "2026-01-01T08:00:00+08:00",
+				lookbackSeconds: 300,
+			},
+		});
+		const dtTask = buildAccessPlanUpdateDTO({ id: 77 } as IngestionTaskDTO, context("api", dtValues));
+		expect(toAccessPlanFormValues(dtTask)).toMatchObject({
+			apiCursorField: "updatedAt",
+			apiCursorParam: "updatedAfter",
+			apiCursorType: "datetime",
+			apiCursorInitialValue: "2026-01-01T08:00:00+08:00",
+			apiCursorLookbackSeconds: 300,
+		});
+
+		const numValues = apiValues({
+			syncMode: "incremental",
+			apiCursorField: "seqId",
+			apiCursorParam: "sinceSeq",
+			apiCursorType: "numeric",
+			apiCursorInitialValue: "1000",
+			apiCursorLookbackSeconds: 300,
+		});
+		const numTask = buildAccessPlanUpdateDTO({ id: 78 } as IngestionTaskDTO, context("api", numValues));
+		const numCursor = (numTask.sourceConfig?.resource as Record<string, any>)?.cursor;
+		expect(numCursor).toEqual({
+			type: "numeric",
+			field: "seqId",
+			injectInto: "query",
+			parameterName: "sinceSeq",
+			initialValue: "1000",
+		});
+		expect(numCursor).not.toHaveProperty("lookbackSeconds");
+		expect(toAccessPlanFormValues(numTask)).toMatchObject({
+			apiCursorType: "numeric",
+			apiCursorInitialValue: "1000",
+			apiCursorLookbackSeconds: undefined,
+		});
+	});
+
+	it("extracts realtime task defaults cleanly for database and kafka tasks", () => {
+		const dbDefaults = extractRealtimeTaskDefaults({
+			id: 11,
+			name: "orders_sync",
+			sourceType: "mysqlreader",
+			sourceConfig: {},
+			syncMode: "incremental",
+			tableMapping: [{ source: "orders", target: "ods.orders_rt" }],
+			syncConfig: {
+				incrementalColumn: "updated_at",
+				incrementalPolicy: {
+					strategy: "bounded_replay",
+					sourceContractConfirmed: true,
+					keyColumns: ["id"],
+					lookbackSeconds: 120,
+					numericLookback: "10",
+				},
+			},
+		});
+		expect(dbDefaults).toEqual({
+			mode: "DB_MICRO_BATCH",
+			targetTable: "ods.orders_rt",
+			watermarkColumn: "updated_at",
+			primaryKeyColumn: "id",
+			lookbackSeconds: 120,
+			numericLookback: "10",
+			topic: undefined,
+		});
+
+		const compositeDbDefaults = extractRealtimeTaskDefaults({
+			id: 12,
+			name: "composite_sync",
+			sourceType: "postgresreader",
+			sourceConfig: {},
+			syncMode: "incremental",
+			syncConfig: {
+				incrementalColumn: "updated_at",
+				incrementalPolicy: { keyColumns: ["tenant_id", "id"] },
+			},
+		});
+		expect(compositeDbDefaults.primaryKeyColumn).toBeUndefined();
+
+		const kafkaDefaults = extractRealtimeTaskDefaults({
+			id: 13,
+			name: "kafka_sync",
+			sourceType: "kafka",
+			sourceConfig: { topic: "orders.topic" },
+			syncMode: "incremental",
+			tableMapping: [{ source: "orders.topic", target: "ods.kafka_orders" }],
+			syncConfig: {
+				incrementalPolicy: { keyColumns: ["tenant_id", "id"] },
+			},
+		});
+		expect(kafkaDefaults).toEqual({
+			mode: "KAFKA_STREAM",
+			targetTable: "ods.kafka_orders",
+			watermarkColumn: undefined,
+			primaryKeyColumn: "tenant_id,id",
+			lookbackSeconds: undefined,
+			numericLookback: undefined,
+			topic: "orders.topic",
+		});
 	});
 });

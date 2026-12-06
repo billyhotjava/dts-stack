@@ -79,6 +79,13 @@ class ConnectorCapabilityServiceTest {
             ConnectorCapabilityService.STRATEGY_INCREMENTAL_UPDATE_BOUNDED_REPLAY
         );
         Map<String, Object> jdbcStrategies = (Map<String, Object>) jdbc.get("syncStrategies");
+        Map<String, Object> jdbcAppend = (Map<String, Object>) jdbcStrategies.get(
+            ConnectorCapabilityService.STRATEGY_INCREMENTAL_APPEND
+        );
+        assertThat(jdbcAppend).containsEntry("supported", true);
+        assertThat((String) jdbcAppend.get("boundaryNote"))
+            .contains("服务端游标")
+            .doesNotContain("ctid");
         Map<String, Object> jdbcBoundedReplay = (Map<String, Object>) jdbcStrategies.get(
             ConnectorCapabilityService.STRATEGY_INCREMENTAL_UPDATE_BOUNDED_REPLAY
         );

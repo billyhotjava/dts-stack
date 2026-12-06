@@ -1,19 +1,23 @@
 package com.yuzhi.dts.ingestion.service.etl.realtime;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyLong;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.ingestion.domain.IngestionRealtimeState;
+import com.yuzhi.dts.ingestion.domain.IngestionTask;
 import com.yuzhi.dts.ingestion.repository.IngestionRealtimeStateRepository;
 import com.yuzhi.dts.ingestion.repository.IngestionTaskRepository;
 import com.yuzhi.dts.ingestion.service.etl.IngestionSourceResolver;
 import com.yuzhi.dts.ingestion.service.etl.JdbcMetadataService;
 import com.yuzhi.dts.ingestion.service.etl.ManagedOdsTableWriter;
 import com.yuzhi.dts.ingestion.service.etl.mq.KafkaIngestionService;
+import java.lang.reflect.Proxy;
 import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.Statement;
@@ -25,11 +29,13 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Callable;
+import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.web.server.ResponseStatusException;
 import org.testcontainers.containers.PostgreSQLContainer;
 
 class RealtimeIngestionRunnerTest {
@@ -431,6 +437,286 @@ class RealtimeIngestionRunnerTest {
             assertThat(harness.state.get().getLastError())
                 .contains(RealtimeIngestionRunner.KEYLESS_OVERFLOW_ERROR_PREFIX);
             assertThat(ods.tableRows("ods.sensor_events_boundary")).isEmpty();
+        }
+    }
+
+    @Test
+    void incrementalPolicyInheritanceRespectsThreeTierPrecedenceAndPreservesExplicitSslNull() throws Exception {
+        String dbUrl = "jdbc:h2:mem:rt_policy_inherit_" + UUID.randomUUID() + ";MODE=PostgreSQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1";
+        try (Connection conn = DriverManager.getConnection(dbUrl, "sa", "");
+             Statement st = conn.createStatement()) {
+            st.execute("CREATE TABLE seq_events (id BIGINT PRIMARY KEY, seq_no BIGINT NOT NULL, payload VARCHAR(64))");
+            st.execute("INSERT INTO seq_events VALUES (10, 100, 'init_10')");
+            st.execute("INSERT INTO seq_events VALUES (20, 110, 'init_20')");
+
+            IngestionRealtimeStateRepository stateRepo = mock(IngestionRealtimeStateRepository.class);
+            IngestionTaskRepository taskRepo = mock(IngestionTaskRepository.class);
+            KafkaIngestionService kafka = mock(KafkaIngestionService.class);
+            IngestionSourceResolver resolver = mock(IngestionSourceResolver.class);
+            JdbcMetadataService metadata = mock(JdbcMetadataService.class);
+            InMemoryOdsWriter ods = new InMemoryOdsWriter();
+
+            IngestionTask task = new IngestionTask();
+            task.setId(202L);
+            task.setName("policy_task");
+            task.setSourceType("postgresreader");
+            task.setSourceConfig(objectMapper.valueToTree(Map.of(
+                "sourceTable", "seq_events",
+                "sourceJdbcUrl", dbUrl,
+                "sourceUsername", "sa",
+                "sourcePassword", ""
+            )));
+            task.setTableMapping(objectMapper.valueToTree(List.of(Map.of("source", "seq_events", "target", "ods.seq_events_rt"))));
+            task.setSyncConfig(objectMapper.valueToTree(Map.of(
+                "incrementalColumn", "seq_no",
+                "incrementalType", "number",
+                "incrementalPolicy", Map.of(
+                    "strategy", "bounded_replay",
+                    "sourceContractConfirmed", true,
+                    "keyColumns", List.of("id"),
+                    "numericLookback", "5",
+                    "lookbackSeconds", 300
+                )
+            )));
+
+            AtomicReference<IngestionRealtimeState> store = new AtomicReference<>();
+            when(stateRepo.findByTaskId(202L)).thenAnswer(inv -> Optional.ofNullable(store.get()).map(this::cloneState));
+            when(stateRepo.save(any())).thenAnswer(inv -> {
+                IngestionRealtimeState saved = cloneState(inv.getArgument(0));
+                store.set(saved);
+                return cloneState(saved);
+            });
+            when(taskRepo.findById(202L)).thenReturn(Optional.of(task));
+            when(metadata.openConnection(any())).thenAnswer(inv -> DriverManager.getConnection(dbUrl, "sa", ""));
+            when(metadata.getTableColumns(any(), any())).thenReturn(List.of());
+
+            RealtimeIngestionRunner runner = new RealtimeIngestionRunner(
+                stateRepo, taskRepo, kafka, resolver, metadata, ods, objectMapper
+            );
+
+            // Start with blank primaryKeyColumn & null numericLookback in stateConfig -> must NOT clobber incrementalPolicy
+            Map<String, Object> startCfg = new LinkedHashMap<>();
+            startCfg.put("primaryKeyColumn", "   ");
+            startCfg.put("numericLookback", null);
+            runner.startTask(202L, new RealtimeIngestionRunner.RealtimeStartRequest(
+                RealtimeIngestionRunner.MODE_DB_MICRO_BATCH, 2, null, startCfg
+            ));
+
+            runner.triggerOnce(202L);
+            assertThat(ods.tableRows("ods.seq_events_rt")).hasSize(2);
+            assertThat(ods.lastConflictMode).isEqualTo(ManagedOdsTableWriter.ConflictMode.DO_UPDATE);
+            assertThat(ods.lastConflictCols).containsExactly("id");
+            assertThat(store.get().getCheckpointValue()).isEqualTo("110");
+
+            // Insert late lower-PK row at seq_no=106 (within numericLookback=5 of 110 -> >= 105!)
+            st.execute("INSERT INTO seq_events VALUES (5, 106, 'late_106')");
+            runner.triggerOnce(202L);
+            assertThat(ods.tableRows("ods.seq_events_rt")).hasSize(3);
+            assertThat(ods.rowByColumn("ods.seq_events_rt", "id", 5L)).containsEntry("payload", "late_106");
+
+            // Tier 2 (syncConfig top-level) overrides Tier 3 (incrementalPolicy), and Tier 1 (stateConfig) overrides Tier 2
+            task.setSyncConfig(objectMapper.valueToTree(Map.of(
+                "incrementalColumn", "seq_no",
+                "incrementalType", "number",
+                "numericLookback", "1",
+                "incrementalPolicy", Map.of(
+                    "strategy", "bounded_replay",
+                    "sourceContractConfirmed", true,
+                    "keyColumns", List.of("id"),
+                    "numericLookback", "5"
+                )
+            )));
+            st.execute("INSERT INTO seq_events VALUES (3, 107, 'late_107_missed_by_tier2')");
+            runner.triggerOnce(202L);
+            assertThat(ods.tableRows("ods.seq_events_rt")).hasSize(3); // 110 - 1 = 109 > 107
+
+            runner.startTask(202L, new RealtimeIngestionRunner.RealtimeStartRequest(
+                RealtimeIngestionRunner.MODE_DB_MICRO_BATCH, 2, null, Map.of("numericLookback", "5")
+            ));
+            runner.triggerOnce(202L);
+            assertThat(ods.tableRows("ods.seq_events_rt")).hasSize(4); // Tier 1 numericLookback=5 picks up seq_no=107
+
+            // Verify Kafka explicit sslEndpointIdentificationAlgorithm=null is preserved
+            IngestionTask kafkaTask = new IngestionTask();
+            kafkaTask.setId(203L);
+            kafkaTask.setName("kafka_ssl_null");
+            kafkaTask.setSourceType("kafka");
+            kafkaTask.setSourceConfig(objectMapper.valueToTree(Map.of(
+                "bootstrapServers", "localhost:9092",
+                "topic", "orders_topic",
+                "sslEndpointIdentificationAlgorithm", "https"
+            )));
+            kafkaTask.setTableMapping(objectMapper.valueToTree(List.of(Map.of("source", "orders_topic", "target", "ods.kafka_orders"))));
+            IngestionRealtimeState kafkaState = new IngestionRealtimeState();
+            kafkaState.setId(2L);
+            kafkaState.setTaskId(203L);
+            kafkaState.setMode(RealtimeIngestionRunner.MODE_KAFKA_STREAM);
+            kafkaState.setStatus(RealtimeIngestionRunner.STATUS_RUNNING);
+            kafkaState.setIntervalSeconds(2);
+            kafkaState.setProcessedRows(0L);
+            Map<String, Object> kafkaStateCfg = new LinkedHashMap<>();
+            kafkaStateCfg.put("sslEndpointIdentificationAlgorithm", null);
+            kafkaState.setConfigJson(objectMapper.valueToTree(kafkaStateCfg));
+            when(stateRepo.findByTaskId(203L)).thenReturn(Optional.of(kafkaState));
+            when(taskRepo.findById(203L)).thenReturn(Optional.of(kafkaTask));
+            when(kafka.pullBatch(any())).thenReturn(
+                new KafkaIngestionService.KafkaPullResult(true, 203L, "orders_topic", "ods.kafka_orders", 0, 0, 0, Map.of(), 1L, null, null)
+            );
+
+            runner.triggerOnce(203L);
+            ArgumentCaptor<KafkaIngestionService.KafkaPullRequest> kafkaCaptor =
+                ArgumentCaptor.forClass(KafkaIngestionService.KafkaPullRequest.class);
+            verify(kafka).pullBatch(kafkaCaptor.capture());
+            assertThat(kafkaCaptor.getValue().connection().sslEndpointIdentificationAlgorithm()).isNull();
+        }
+    }
+
+    @Test
+    void compositeKeyColumnsRequireExplicitSinglePrimaryKeyAndRejectInvalidNumericOrBatchLimits() {
+        IngestionRealtimeStateRepository stateRepo = mock(IngestionRealtimeStateRepository.class);
+        IngestionTaskRepository taskRepo = mock(IngestionTaskRepository.class);
+        KafkaIngestionService kafka = mock(KafkaIngestionService.class);
+        IngestionSourceResolver resolver = mock(IngestionSourceResolver.class);
+        JdbcMetadataService metadata = mock(JdbcMetadataService.class);
+        InMemoryOdsWriter ods = new InMemoryOdsWriter();
+
+        IngestionTask task = new IngestionTask();
+        task.setId(303L);
+        task.setName("composite_pk_task");
+        task.setSourceType("mysqlreader");
+        task.setSourceConfig(objectMapper.valueToTree(Map.of(
+            "sourceTable", "orders",
+            "sourceJdbcUrl", "jdbc:mysql://localhost:3306/app"
+        )));
+        task.setTableMapping(objectMapper.valueToTree(List.of(Map.of("source", "orders", "target", "ods.orders_rt"))));
+        task.setSyncConfig(objectMapper.valueToTree(Map.of(
+            "incrementalColumn", "updated_at",
+            "incrementalType", "datetime",
+            "incrementalPolicy", Map.of(
+                "strategy", "bounded_replay",
+                "sourceContractConfirmed", true,
+                "keyColumns", List.of("tenant_id", "id"),
+                "lookbackSeconds", 60
+            )
+        )));
+        when(taskRepo.findById(303L)).thenReturn(Optional.of(task));
+        when(stateRepo.findByTaskId(303L)).thenReturn(Optional.empty());
+        when(stateRepo.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        RealtimeIngestionRunner runner = new RealtimeIngestionRunner(
+            stateRepo, taskRepo, kafka, resolver, metadata, ods, objectMapper
+        );
+
+        assertThatThrownBy(() ->
+            runner.startTask(303L, new RealtimeIngestionRunner.RealtimeStartRequest(
+                RealtimeIngestionRunner.MODE_DB_MICRO_BATCH, 2, null, Map.of()
+            ))
+        )
+            .isInstanceOf(ResponseStatusException.class)
+            .hasMessageContaining("仅支持单列主键");
+
+        assertThatThrownBy(() ->
+            runner.startTask(303L, new RealtimeIngestionRunner.RealtimeStartRequest(
+                RealtimeIngestionRunner.MODE_DB_MICRO_BATCH, 2, null,
+                Map.of("primaryKeyColumn", "id", "numericLookback", "-5")
+            ))
+        )
+            .isInstanceOf(ResponseStatusException.class)
+            .hasMessageContaining("numericLookback");
+
+        assertThatThrownBy(() ->
+            runner.startTask(303L, new RealtimeIngestionRunner.RealtimeStartRequest(
+                RealtimeIngestionRunner.MODE_DB_MICRO_BATCH, 2, null,
+                Map.of("primaryKeyColumn", "id", "keylessMaxBatchSize", 200000)
+            ))
+        )
+            .isInstanceOf(ResponseStatusException.class)
+            .hasMessageContaining("keylessMaxBatchSize");
+
+        var started = runner.startTask(303L, new RealtimeIngestionRunner.RealtimeStartRequest(
+            RealtimeIngestionRunner.MODE_DB_MICRO_BATCH, 2, null,
+            Map.of("primaryKeyColumn", "id")
+        ));
+        assertThat(started.status()).isEqualTo(RealtimeIngestionRunner.STATUS_RUNNING);
+    }
+
+    @Test
+    void mysqlJdbcUrlUsesBacktickIdentifierQuotingAndExecutesCleanly() throws Exception {
+        String h2MysqlUrl = "jdbc:h2:mem:rt_mysql_quote_" + UUID.randomUUID() + ";MODE=MySQL;DATABASE_TO_LOWER=TRUE;DB_CLOSE_DELAY=-1";
+        try (Connection conn = DriverManager.getConnection(h2MysqlUrl, "sa", "");
+             Statement st = conn.createStatement()) {
+            st.execute("CREATE TABLE orders (id BIGINT PRIMARY KEY, updated_at TIMESTAMP NOT NULL, amount INT)");
+            st.execute("INSERT INTO orders VALUES (1, TIMESTAMP '2026-10-01 08:00:00', 100)");
+            st.execute("INSERT INTO orders VALUES (2, TIMESTAMP '2026-10-01 08:01:00', 200)");
+
+            List<String> capturedSql = new ArrayList<>();
+            InMemoryOdsWriter ods = new InMemoryOdsWriter();
+            UUID sourceId = UUID.randomUUID();
+
+            IngestionRealtimeStateRepository stateRepo = mock(IngestionRealtimeStateRepository.class);
+            IngestionTaskRepository taskRepo = mock(IngestionTaskRepository.class);
+            KafkaIngestionService kafka = mock(KafkaIngestionService.class);
+            IngestionSourceResolver resolver = mock(IngestionSourceResolver.class);
+            JdbcMetadataService metadata = mock(JdbcMetadataService.class);
+
+            when(resolver.resolveJdbcInfo(sourceId)).thenReturn(
+                new JdbcMetadataService.JdbcConnectionInfo("jdbc:mysql://127.0.0.1:3306/erp", "sa", "", null, null, Map.of())
+            );
+            when(metadata.openConnection(any())).thenAnswer(inv -> {
+                Connection real = DriverManager.getConnection(h2MysqlUrl, "sa", "");
+                return (Connection) Proxy.newProxyInstance(
+                    Connection.class.getClassLoader(),
+                    new Class<?>[] { Connection.class },
+                    (proxy, method, args) -> {
+                        if ("prepareStatement".equals(method.getName()) && args != null && args.length > 0 && args[0] instanceof String sql) {
+                            capturedSql.add(sql);
+                        }
+                        return method.invoke(real, args);
+                    }
+                );
+            });
+            when(metadata.getTableColumns(any(), any())).thenReturn(List.of());
+
+            IngestionRealtimeState initial = new IngestionRealtimeState();
+            initial.setId(9L);
+            initial.setTaskId(404L);
+            initial.setMode(RealtimeIngestionRunner.MODE_DB_MICRO_BATCH);
+            initial.setStatus(RealtimeIngestionRunner.STATUS_RUNNING);
+            initial.setIntervalSeconds(2);
+            initial.setProcessedRows(0L);
+            initial.setConfigJson(objectMapper.valueToTree(Map.of(
+                "sourceDataSourceId", sourceId.toString(),
+                "sourceTable", "orders",
+                "incrementalColumn", "updated_at",
+                "primaryKeyColumn", "id",
+                "targetTable", "ods.orders_mysql",
+                "batchSize", 10
+            )));
+            AtomicReference<IngestionRealtimeState> store = new AtomicReference<>(initial);
+            when(stateRepo.findByTaskId(404L)).thenAnswer(inv -> Optional.of(cloneState(store.get())));
+            when(stateRepo.save(any())).thenAnswer(inv -> {
+                IngestionRealtimeState saved = cloneState(inv.getArgument(0));
+                store.set(saved);
+                return cloneState(saved);
+            });
+            when(taskRepo.findById(anyLong())).thenReturn(Optional.empty());
+
+            RealtimeIngestionRunner runner = new RealtimeIngestionRunner(
+                stateRepo, taskRepo, kafka, resolver, metadata, ods, objectMapper
+            );
+
+            runner.triggerOnce(404L);
+            runner.triggerOnce(404L);
+
+            assertThat(ods.tableRows("ods.orders_mysql")).hasSize(2);
+            assertThat(capturedSql).hasSize(2);
+            assertThat(capturedSql.get(0))
+                .contains("FROM `orders`")
+                .contains("ORDER BY `updated_at` ASC, `id` ASC")
+                .doesNotContain("\"");
+            assertThat(capturedSql.get(1))
+                .contains("FROM `orders` WHERE `updated_at` >= ?")
+                .doesNotContain("\"");
         }
     }
 

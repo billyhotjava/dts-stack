@@ -3,6 +3,7 @@ package com.yuzhi.dts.ingestion.service.etl.api;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.time.OffsetDateTime;
 import java.time.format.DateTimeParseException;
 import java.util.Comparator;
 import java.util.List;
@@ -98,7 +99,11 @@ class CursorTracker {
         try {
             return Instant.parse(value);
         } catch (DateTimeParseException ex) {
-            throw new ApiHttpException("API_RUNTIME_CURSOR", "游标时间值无法解析: " + raw, null, 1, ex);
+            try {
+                return OffsetDateTime.parse(value).toInstant();
+            } catch (DateTimeParseException ignored) {
+                throw new ApiHttpException("API_RUNTIME_CURSOR", "游标时间值无法解析: " + raw, null, 1, ex);
+            }
         }
     }
 

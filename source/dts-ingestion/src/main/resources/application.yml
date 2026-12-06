@@ -62,7 +62,7 @@ dts:
       max-executions-per-run: ${DTS_INGESTION_RETENTION_MAX_EXECUTIONS:100}
       max-upload-files-per-run: ${DTS_INGESTION_RETENTION_MAX_UPLOAD_FILES:500}
     realtime:
-      poll-ms: ${DTS_INGESTION_REALTIME_POLL_MS:5000}
+      poll-ms: ${DTS_INGESTION_REALTIME_POLL_MS:2000}
     # Pairwise credentials are necessary but not sufficient: code-owned service/method/path policy also applies.
     trusted-service-tokens:
       dts-admin: ${DTS_ADMIN_TO_INGESTION_TOKEN:}

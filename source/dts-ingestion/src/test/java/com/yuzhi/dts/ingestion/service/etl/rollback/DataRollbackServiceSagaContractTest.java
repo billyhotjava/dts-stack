@@ -1,5 +1,6 @@
 package com.yuzhi.dts.ingestion.service.etl.rollback;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.inOrder;
@@ -140,13 +141,71 @@ class DataRollbackServiceSagaContractTest {
             .doesNotContain("dbtFullRefreshNeeded");
     }
 
+    @Test
+    void structuredAndGenericFileSourceTypesParticipateInAnalyzeValidationAndFullCascadeCleanup() {
+        UUID sourceId = UUID.fromString("11111111-1111-1111-1111-111111111111");
+        com.fasterxml.jackson.databind.ObjectMapper mapper = new com.fasterxml.jackson.databind.ObjectMapper();
+
+        long taskId = 100L;
+        for (String sourceType : List.of("jsonfilereader", "logfilereader", "json", "log", "file", "jsonreader", "logreader")) {
+            long currentId = taskId++;
+            IngestionTask task = new IngestionTask();
+            task.setId(currentId);
+            task.setStatus("active");
+            task.setSourceDataSourceId(sourceId);
+            task.setSourceType(sourceType);
+            task.setSourceConfig(mapper.createObjectNode().put("_fileId", "file_123").put("_filePath", "/tmp/upload/demo." + sourceType));
+
+            when(taskRepository.findById(currentId)).thenReturn(Optional.of(task));
+            when(tableOperationService.resolveTargetTables(task)).thenReturn(List.of("public.ods_file_demo"));
+            when(executionRepository.countByTaskIdAndStatusesIgnoreCase(any(), any())).thenReturn(1L);
+            when(confirmationPolicy.confirmationType(RollbackLevel.FULL_CASCADE)).thenReturn("TEXT_CONFIRM");
+            when(fileUploadService.cleanupForTask(task)).thenReturn(List.of("/tmp/upload/demo." + sourceType));
+            when(sagaService.begin(any(), any(), any(), any()))
+                .thenReturn(new RollbackSagaService.BeginDecision(true, null));
+            when(sagaService.complete(any(), any(), any(), any(), any()))
+                .thenAnswer(inv -> inv.getArgument(3));
+
+            RollbackRequest analyzeReq = requestForTask(3, true, true, currentId);
+            RollbackImpact impact = service.analyze(analyzeReq);
+            assertThat(impact.uploadFiles()).containsExactly("/tmp/upload/demo." + sourceType);
+            assertThat(impact.warnings()).anyMatch(w -> w.contains("托管上传文件"));
+
+            RollbackResult result = service.execute(requestForTask(3, false, true, currentId), "operator");
+            assertThat(result.success()).isTrue();
+            assertThat(result.actions()).anyMatch(a -> a.startsWith("FILE_DELETED:"));
+            verify(fileUploadService).cleanupForTask(task);
+        }
+
+        IngestionTask missingFileIdTask = new IngestionTask();
+        missingFileIdTask.setId(41L);
+        missingFileIdTask.setStatus("active");
+        missingFileIdTask.setSourceDataSourceId(sourceId);
+        missingFileIdTask.setSourceType("jsonfilereader");
+        missingFileIdTask.setSourceConfig(mapper.createObjectNode());
+        when(taskRepository.findById(41L)).thenReturn(Optional.of(missingFileIdTask));
+        when(tableOperationService.resolveTargetTables(missingFileIdTask)).thenReturn(List.of("public.ods_file_demo"));
+        when(sagaService.begin(any(), any(), any(), any()))
+            .thenReturn(new RollbackSagaService.BeginDecision(true, null));
+        when(sagaService.complete(any(), any(), any(), any(), any()))
+            .thenAnswer(inv -> inv.getArgument(3));
+
+        RollbackResult missingIdResult = service.execute(request(3, false, true), "operator");
+        assertThat(missingIdResult.success()).isFalse();
+        assertThat(missingIdResult.errors()).anyMatch(e -> e.contains("MANAGED_FILE_ID_REQUIRED_FOR_DELETE"));
+    }
+
     private RollbackRequest request(int level, boolean dryRun, boolean fenced) {
+        return requestForTask(level, dryRun, fenced, 41L);
+    }
+
+    private RollbackRequest requestForTask(int level, boolean dryRun, boolean fenced, long taskId) {
         UUID receipt = UUID.fromString("22222222-2222-2222-2222-222222222222");
         UUID source = UUID.fromString("11111111-1111-1111-1111-111111111111");
         return new RollbackRequest(
             level,
             "task",
-            41L,
+            taskId,
             null,
             List.of(),
             dryRun,
