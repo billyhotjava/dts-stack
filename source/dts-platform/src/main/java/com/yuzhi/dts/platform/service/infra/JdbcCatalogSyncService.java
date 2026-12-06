@@ -22,6 +22,7 @@ import com.yuzhi.dts.platform.service.catalog.CatalogAssetGovernancePolicy;
 import com.yuzhi.dts.platform.service.catalog.CatalogAssetKey;
 import com.yuzhi.dts.platform.service.catalog.CatalogClassificationService;
 import com.yuzhi.dts.platform.service.catalog.CatalogMetadataSnapshotPublisher;
+import com.yuzhi.dts.platform.service.catalog.ManagedCopyTagSupport;
 import com.yuzhi.dts.platform.service.catalog.MetadataStagingApprovalService;
 import com.yuzhi.dts.platform.service.etl.IngestionLandingProvenanceResolver;
 import com.yuzhi.dts.platform.service.etl.IngestionLandingProvenanceResolver.IngestionLandingProvenance;
@@ -363,7 +364,8 @@ public class JdbcCatalogSyncService implements CatalogMetadataSnapshotPublisher 
                         continue;
                     }
                     TablePublication published = publishObservedTable(
-                        source, runId, snapshotTime, dbProduct, dbVersion, dataset, observation, false
+                        source, runId, snapshotTime, dbProduct, dbVersion, dataset, observation, false,
+                        landingScope != null || observation.landing() != null
                     );
                     datasetsCreated += published.datasetCreated() ? 1 : 0;
                     datasetsUpdated += published.datasetCreated() ? 0 : 1;
@@ -507,7 +509,7 @@ public class JdbcCatalogSyncService implements CatalogMetadataSnapshotPublisher 
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "目录资产已变化，请重新采集后审批");
             }
             requireNotSuperseded(dataset, observedAt);
-            publishObservedTable(source, null, observedAt, snapshot.databaseProduct(), snapshot.databaseVersion(), dataset, item, true);
+            publishObservedTable(source, null, observedAt, snapshot.databaseProduct(), snapshot.databaseVersion(), dataset, item, true, item.landing() != null);
         }
         for (UUID id : snapshot.staleDatasetIds()) {
             CatalogDataset dataset = datasetRepository.findById(id)
@@ -556,6 +558,9 @@ public class JdbcCatalogSyncService implements CatalogMetadataSnapshotPublisher 
         if (drift.added() > 0 || drift.removed() > 0 || drift.changed() > 0) {
             return true;
         }
+        if (item.landing() != null && !ManagedCopyTagSupport.hasManagedCopyTag(dataset.getTags())) {
+            return true;
+        }
         if (item.landing() != null && item.landing().hasOwner()) {
             CatalogDataset ownership = new CatalogDataset();
             ownership.setOwner(dataset.getOwner());
@@ -600,7 +605,8 @@ public class JdbcCatalogSyncService implements CatalogMetadataSnapshotPublisher 
         String databaseVersion,
         CatalogDataset dataset,
         ObservedTable item,
-        boolean approvedScan
+        boolean approvedScan,
+        boolean managedCopy
     ) {
         String tableName = item.table().tableName();
         boolean datasetCreated = dataset.getId() == null;
@@ -627,6 +633,9 @@ public class JdbcCatalogSyncService implements CatalogMetadataSnapshotPublisher 
         dataset.setExposedBy(defaultIfBlank(dataset.getExposedBy(), DEFAULT_EXPOSED_BY));
         dataset.setLifecycleStatus(CatalogAssetGovernancePolicy.normalizeLifecycle(dataset.getLifecycleStatus()));
         dataset.setHarvestStatus(HARVEST_STATUS_SYNCED);
+        if (managedCopy) {
+            dataset.setTags(ManagedCopyTagSupport.appendManagedTags(dataset.getTags(), objectMapper, false));
+        }
         CatalogDataset savedDataset = datasetRepository.save(dataset);
 
         CatalogTableSchema tableSchema = tableRepository.findFirstByDatasetAndNameIgnoreCase(savedDataset, tableName)

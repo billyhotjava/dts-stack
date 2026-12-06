@@ -6,6 +6,7 @@ import com.fasterxml.jackson.core.JsonGenerator;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.common.audit.AuditStage;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDataset;
+import com.yuzhi.dts.platform.domain.explore.QueryExecution;
 import com.yuzhi.dts.platform.security.SecurityUtils;
 import com.yuzhi.dts.platform.repository.catalog.CatalogDatasetRepository;
 import com.yuzhi.dts.platform.repository.explore.QueryExecutionRepository;
@@ -14,6 +15,7 @@ import com.yuzhi.dts.platform.service.audit.AuditService;
 import com.yuzhi.dts.platform.service.audit.SqlIdeAuditActions;
 import com.yuzhi.dts.platform.service.security.AccessChecker;
 import com.yuzhi.dts.platform.service.security.DatasetRowColumnPolicyEvaluator;
+import com.yuzhi.dts.platform.service.security.SecurityGuardException;
 import com.yuzhi.dts.platform.service.sql.SqlExecutionExportRateLimiter;
 import com.yuzhi.dts.platform.service.sql.SqlResultStreamService;
 import com.yuzhi.dts.platform.service.sql.dto.ColumnMetaDto;
@@ -146,7 +148,9 @@ public class SqlIdeExecutionController {
         @PathVariable UUID id,
         @RequestParam(defaultValue = "csv") String format
     ) {
-        CatalogDataset dataset = requireExportAllowed(id);
+        ExportContext exportContext = requireExportAllowed(id);
+        QueryExecution execution = exportContext.execution();
+        List<CatalogDataset> datasets = exportContext.datasets();
         String user = SecurityUtils.getCurrentUserLogin().orElse("anonymous");
         if (!rateLimiter.tryAcquire(user)) {
             auditService.auditAction(
@@ -175,15 +179,46 @@ public class SqlIdeExecutionController {
             }
         }
         DatasetRowColumnPolicyEvaluator.PolicySnapshot exportPolicy = policyEvaluator != null
-            ? policyEvaluator.evaluate(dataset, null)
+            ? policyEvaluator.mergePolicySnapshots(
+                datasets.stream().map(ds -> policyEvaluator.evaluate(ds, null)).toList()
+            )
             : null;
-        boolean applyExportMasking = exportPolicy != null
+        boolean hasActiveMasking = exportPolicy != null
             && !exportPolicy.bypassed()
             && !exportPolicy.maskingStrategies().isEmpty();
+        final ResultMetaDto preloadedMeta;
+        if (hasActiveMasking) {
+            preloadedMeta = streamService.getMeta(id);
+            List<String> metaHeaders = (preloadedMeta != null && preloadedMeta.columns() != null)
+                ? preloadedMeta.columns().stream().map(ColumnMetaDto::name).toList()
+                : null;
+            try {
+                exportPolicy = policyEvaluator.resolveProjectionPolicy(
+                    execution.getSqlText(),
+                    datasets,
+                    metaHeaders,
+                    null
+                );
+            } catch (SecurityGuardException ex) {
+                auditService.auditAction(
+                    SqlIdeAuditActions.CODE_RESULT_EXPORT,
+                    AuditStage.FAIL,
+                    id.toString(),
+                    Map.of("reason", ex.getMessage())
+                );
+                throw new AccessDeniedException(ex.getMessage(), ex);
+            }
+        } else {
+            preloadedMeta = null;
+        }
+        final DatasetRowColumnPolicyEvaluator.PolicySnapshot finalExportPolicy = exportPolicy;
+        boolean applyExportMasking = finalExportPolicy != null
+            && !finalExportPolicy.bypassed()
+            && !finalExportPolicy.maskingStrategies().isEmpty();
 
         StreamingResponseBody body = out -> {
             if (applyExportMasking) {
-                exportMasked(id, fmt, exportPolicy, out);
+                exportMasked(id, fmt, preloadedMeta, finalExportPolicy, out);
                 return;
             }
             switch (fmt) {
@@ -206,10 +241,11 @@ public class SqlIdeExecutionController {
     private void exportMasked(
         UUID executionId,
         String fmt,
+        @Nullable ResultMetaDto preloadedMeta,
         DatasetRowColumnPolicyEvaluator.PolicySnapshot exportPolicy,
         OutputStream out
     ) throws IOException {
-        ResultMetaDto meta = streamService.getMeta(executionId);
+        ResultMetaDto meta = preloadedMeta != null ? preloadedMeta : streamService.getMeta(executionId);
         if (meta == null || meta.columns() == null || meta.columns().isEmpty()) {
             switch (fmt) {
                 case "json" -> streamService.exportJson(executionId, out);
@@ -335,25 +371,38 @@ public class SqlIdeExecutionController {
         return v;
     }
 
-    private CatalogDataset requireExportAllowed(UUID executionId) {
+    private ExportContext requireExportAllowed(UUID executionId) {
         var execution = executionRepository
             .findById(executionId)
             .orElseThrow(() -> new AccessDeniedException("asset_action_not_allowed:EXPORT"));
-        var dataset = execution.getDatasetId() == null
-            ? null
-            : datasetRepository.findById(execution.getDatasetId()).orElse(null);
-        if (dataset == null && policyEvaluator != null && StringUtils.hasText(execution.getSqlText())) {
+        Map<UUID, CatalogDataset> datasetsById = new LinkedHashMap<>();
+        if (execution.getDatasetId() != null) {
+            CatalogDataset bound = datasetRepository.findById(execution.getDatasetId()).orElse(null);
+            if (bound == null) {
+                auditService.auditAction(
+                    SqlIdeAuditActions.CODE_RESULT_EXPORT,
+                    AuditStage.FAIL,
+                    executionId.toString(),
+                    Map.of("reason", "DATASET_NOT_FOUND", "datasetId", execution.getDatasetId().toString())
+                );
+                throw new AccessDeniedException("asset_action_not_allowed:" + AssetAction.EXPORT.code());
+            }
+            UUID key = bound.getId() != null ? bound.getId() : execution.getDatasetId();
+            datasetsById.put(key, bound);
+        }
+        if (policyEvaluator != null && StringUtils.hasText(execution.getSqlText())) {
             List<CatalogDataset> referenced = policyEvaluator.resolveReferencedDatasets(
                 execution.getSqlText(),
                 parseUuid(execution.getDatasource()),
                 null,
                 datasetRepository
             );
-            if (!referenced.isEmpty()) {
-                dataset = referenced.get(0);
+            for (CatalogDataset ref : referenced) {
+                UUID key = ref.getId() != null ? ref.getId() : UUID.randomUUID();
+                datasetsById.putIfAbsent(key, ref);
             }
         }
-        if (dataset == null || !accessChecker.canPerform(dataset, AssetAction.EXPORT)) {
+        if (datasetsById.isEmpty()) {
             auditService.auditAction(
                 SqlIdeAuditActions.CODE_RESULT_EXPORT,
                 AuditStage.FAIL,
@@ -362,8 +411,21 @@ public class SqlIdeExecutionController {
             );
             throw new AccessDeniedException("asset_action_not_allowed:" + AssetAction.EXPORT.code());
         }
-        return dataset;
+        for (CatalogDataset ds : datasetsById.values()) {
+            if (!accessChecker.canPerform(ds, AssetAction.EXPORT) || !accessChecker.canRead(ds)) {
+                auditService.auditAction(
+                    SqlIdeAuditActions.CODE_RESULT_EXPORT,
+                    AuditStage.FAIL,
+                    executionId.toString(),
+                    Map.of("reason", "ASSET_ACTION_NOT_ALLOWED", "action", AssetAction.EXPORT.code())
+                );
+                throw new AccessDeniedException("asset_action_not_allowed:" + AssetAction.EXPORT.code());
+            }
+        }
+        return new ExportContext(execution, List.copyOf(datasetsById.values()));
     }
+
+    private record ExportContext(QueryExecution execution, List<CatalogDataset> datasets) {}
 
     private UUID parseUuid(String value) {
         if (!StringUtils.hasText(value)) {

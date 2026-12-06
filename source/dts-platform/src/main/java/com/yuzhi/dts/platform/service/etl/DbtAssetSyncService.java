@@ -30,6 +30,7 @@ import com.yuzhi.dts.platform.service.catalog.CatalogColumnSyncService.ColumnSpe
 import com.yuzhi.dts.platform.service.catalog.CatalogPhysicalDatasetObservationAdapter;
 import com.yuzhi.dts.platform.service.catalog.CatalogPhysicalDatasetObservationAdapter.DatasetObservation;
 import com.yuzhi.dts.platform.service.catalog.CatalogPhysicalLocator;
+import com.yuzhi.dts.platform.service.catalog.ManagedCopyTagSupport;
 import com.yuzhi.dts.platform.service.catalog.SchemaDriftDetector;
 import com.yuzhi.dts.platform.service.catalog.CatalogAssetSemanticsContract.AssetRole;
 import com.yuzhi.dts.platform.service.catalog.CatalogAssetSemanticsContract.DiscoveryState;
@@ -717,7 +718,7 @@ public class DbtAssetSyncService {
             dataset.setDescription(defaultIfBlank(meta.description, buildDbtManifestEvidence(meta, layer)));
         }
         if (StringUtils.hasText(tags)) {
-            dataset.setTags(tags);
+            dataset.setTags(ManagedCopyTagSupport.mergeJsonTags(dataset.getTags(), tags, objectMapper));
             dataset.setEnabled(Boolean.TRUE);
             if ("STALE".equalsIgnoreCase(dataset.getLifecycleStatus())) {
                 dataset.setLifecycleStatus(CatalogAssetGovernancePolicy.lifecycleForDiscoveredAsset());
@@ -1022,6 +1023,8 @@ public class DbtAssetSyncService {
         data.put("materializedTruth", true);
         data.put("physicalAssetVerified", true);
         data.put("artifactState", "CURRENT");
+        data.put(ManagedCopyTagSupport.TAG_MANAGED_COPY, true);
+        data.put(ManagedCopyTagSupport.TAG_DBT_MATERIALIZATION, true);
         data.values().removeIf(value -> value == null || !StringUtils.hasText(String.valueOf(value)));
         try {
             return objectMapper.writeValueAsString(data);

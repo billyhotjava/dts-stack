@@ -56,6 +56,6 @@ public class ExternalJdbcCopyDestructionAdapter implements CatalogManagedCopyDes
     }
 
     private boolean managed(CatalogDataset dataset) {
-        return dataset.getTags() != null && dataset.getTags().toLowerCase(Locale.ROOT).contains("dts-managed-copy");
+        return dataset != null && ManagedCopyTagSupport.hasManagedCopyTag(dataset.getTags());
     }
 }

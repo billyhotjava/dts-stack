@@ -18,6 +18,7 @@ import com.yuzhi.dts.platform.service.catalog.CatalogClassificationAdmissionServ
 import com.yuzhi.dts.platform.service.catalog.CatalogClassificationService;
 import com.yuzhi.dts.platform.service.infra.JdbcCatalogSyncService;
 import com.yuzhi.dts.platform.service.catalog.CatalogOwnerDirectory;
+import com.yuzhi.dts.platform.service.catalog.ManagedCopyTagSupport;
 import com.yuzhi.dts.platform.service.catalog.lineage.IngestionLineageWriter;
 import com.yuzhi.dts.platform.service.catalog.CatalogColumnSyncService;
 import com.yuzhi.dts.platform.service.catalog.CatalogColumnSyncService.ColumnSpec;
@@ -563,6 +564,10 @@ public class OdsTableMappingSyncService {
                     owner.department()
                 );
             changed |= provenance.applyOwnershipTo(dataset, technicalAccount(dataset.getSourceId()));
+        }
+        if (targetDataset != null && !ManagedCopyTagSupport.hasManagedCopyTag(targetDataset.getTags())) {
+            targetDataset.setTags(ManagedCopyTagSupport.appendManagedTags(targetDataset.getTags(), objectMapper, false));
+            changed = true;
         }
         if (changed) {
             datasetRepository.save(dataset);

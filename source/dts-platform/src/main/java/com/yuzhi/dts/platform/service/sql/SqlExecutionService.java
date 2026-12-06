@@ -17,6 +17,8 @@ import com.yuzhi.dts.platform.security.SecurityUtils;
 import com.yuzhi.dts.platform.domain.service.InfraDataSource;
 import com.yuzhi.dts.platform.repository.service.InfraDataSourceRepository;
 import com.yuzhi.dts.platform.service.query.QueryGateway;
+import com.yuzhi.dts.platform.service.security.AccessChecker;
+import com.yuzhi.dts.platform.service.security.DatasetDataAccessApprovalService;
 import com.yuzhi.dts.platform.service.security.DatasetRowColumnPolicyEvaluator;
 import com.yuzhi.dts.platform.service.sql.dto.SqlResultPageResponse;
 import com.yuzhi.dts.platform.service.sql.dto.SqlResultPreview;
@@ -77,6 +79,8 @@ public class SqlExecutionService {
     private final DataSourceAccessGuard accessGuard;
     private final CatalogDatasetRepository catalogDatasetRepository;
     private final DatasetRowColumnPolicyEvaluator policyEvaluator;
+    private final AccessChecker accessChecker;
+    private final DatasetDataAccessApprovalService dataAccessApprovalService;
     private final ConcurrentMap<UUID, CompletableFuture<Void>> runningTasks = new ConcurrentHashMap<>();
     private final Set<UUID> cancelRequested = ConcurrentHashMap.newKeySet();
 
@@ -106,6 +110,42 @@ public class SqlExecutionService {
             infraDataSourceRepository,
             accessGuard,
             null,
+            null,
+            null,
+            null
+        );
+    }
+
+    public SqlExecutionService(
+        QueryExecutionRepository queryExecutionRepository,
+        ResultSetRepository resultSetRepository,
+        QueryExecutionChunkRepository chunkRepository,
+        AuditService auditService,
+        QueryGateway queryGateway,
+        JdbcSqlExecutor jdbcSqlExecutor,
+        SqlValidationService validationService,
+        ObjectMapper objectMapper,
+        PlatformTransactionManager transactionManager,
+        InfraDataSourceRepository infraDataSourceRepository,
+        DataSourceAccessGuard accessGuard,
+        @Nullable CatalogDatasetRepository catalogDatasetRepository,
+        @Nullable DatasetRowColumnPolicyEvaluator policyEvaluator
+    ) {
+        this(
+            queryExecutionRepository,
+            resultSetRepository,
+            chunkRepository,
+            auditService,
+            queryGateway,
+            jdbcSqlExecutor,
+            validationService,
+            objectMapper,
+            transactionManager,
+            infraDataSourceRepository,
+            accessGuard,
+            catalogDatasetRepository,
+            policyEvaluator,
+            null,
             null
         );
     }
@@ -124,7 +164,9 @@ public class SqlExecutionService {
         InfraDataSourceRepository infraDataSourceRepository,
         DataSourceAccessGuard accessGuard,
         @Nullable CatalogDatasetRepository catalogDatasetRepository,
-        @Nullable DatasetRowColumnPolicyEvaluator policyEvaluator
+        @Nullable DatasetRowColumnPolicyEvaluator policyEvaluator,
+        @Nullable AccessChecker accessChecker,
+        @Nullable DatasetDataAccessApprovalService dataAccessApprovalService
     ) {
         this.queryExecutionRepository = queryExecutionRepository;
         this.resultSetRepository = resultSetRepository;
@@ -139,6 +181,8 @@ public class SqlExecutionService {
         this.accessGuard = accessGuard;
         this.catalogDatasetRepository = catalogDatasetRepository;
         this.policyEvaluator = policyEvaluator;
+        this.accessChecker = accessChecker;
+        this.dataAccessApprovalService = dataAccessApprovalService;
     }
 
     @Transactional
@@ -417,6 +461,7 @@ public class SqlExecutionService {
 
             UUID datasourceId = parseDatasourceId(request.datasource());
             String effectiveSql = validation.rewrittenSql();
+            String prePolicySql = effectiveSql;
             List<CatalogDataset> governedDatasets = List.of();
             if (policyEvaluator != null && catalogDatasetRepository != null) {
                 governedDatasets = policyEvaluator.resolveReferencedDatasets(
@@ -430,8 +475,25 @@ public class SqlExecutionService {
                         execution.setDatasetId(governedDatasets.get(0).getId());
                     }
                     for (CatalogDataset governed : governedDatasets) {
-                        effectiveSql = policyEvaluator.rewriteSql(effectiveSql, governed, activeDept);
+                        if (accessChecker != null && !accessChecker.canRead(governed)) {
+                            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "无权访问数据集：" + datasetLabel(governed));
+                        }
+                        if (dataAccessApprovalService != null) {
+                            DatasetDataAccessApprovalService.Decision decision = dataAccessApprovalService.checkDataAccess(
+                                governed,
+                                DatasetDataAccessApprovalService.DataAction.QUERY,
+                                activeDept
+                            );
+                            if (!decision.allowed()) {
+                                String reason = StringUtils.hasText(decision.message())
+                                    ? decision.message()
+                                    : "数据集访问尚未获得授权审批";
+                                throw new ResponseStatusException(HttpStatus.FORBIDDEN, reason);
+                            }
+                        }
                     }
+                    policyEvaluator.validateMaskedProjection(prePolicySql, governedDatasets, activeDept);
+                    effectiveSql = policyEvaluator.rewriteSql(effectiveSql, governedDatasets, activeDept);
                 }
             }
 
@@ -478,16 +540,19 @@ public class SqlExecutionService {
             final Integer payloadChunkCount = payload.get("chunkCount") instanceof Integer n ? n : null;
             final boolean chunksPrePersisted = Boolean.TRUE.equals(payload.get("chunksPrePersisted"));
 
-            if (policyEvaluator != null && !finalGovernedDatasets.isEmpty() && !finalRows.isEmpty()) {
-                for (CatalogDataset governed : finalGovernedDatasets) {
-                    policyEvaluator.applyMasking(governed, finalHeaders, finalRows);
-                }
+            final DatasetRowColumnPolicyEvaluator.PolicySnapshot finalProjectionPolicy = (
+                policyEvaluator != null && !finalGovernedDatasets.isEmpty()
+            )
+                ? policyEvaluator.resolveProjectionPolicy(prePolicySql, finalGovernedDatasets, finalHeaders, activeDept)
+                : null;
+            if (finalProjectionPolicy != null && !finalRows.isEmpty()) {
+                policyEvaluator.applyMasking(finalProjectionPolicy, finalHeaders, finalRows);
             }
 
             persistTransactionTemplate.executeWithoutResult(status -> {
                 if (!finalHeaders.isEmpty()) {
                     List<Map<String, Object>> previewSourceRows = finalRows;
-                    if (chunksPrePersisted && policyEvaluator != null && !finalGovernedDatasets.isEmpty()) {
+                    if (chunksPrePersisted && finalProjectionPolicy != null) {
                         List<QueryExecutionChunk> persistedChunks = chunkRepository
                             .findByExecutionIdOrderByChunkIndexAsc(execution.getId());
                         if (persistedChunks != null && !persistedChunks.isEmpty()) {
@@ -495,9 +560,7 @@ public class SqlExecutionService {
                             for (QueryExecutionChunk chunk : persistedChunks) {
                                 List<Map<String, Object>> chunkRows = parseChunkRows(chunk.getRowsJson());
                                 if (!chunkRows.isEmpty()) {
-                                    for (CatalogDataset governed : finalGovernedDatasets) {
-                                        policyEvaluator.applyMasking(governed, finalHeaders, chunkRows);
-                                    }
+                                    policyEvaluator.applyMasking(finalProjectionPolicy, finalHeaders, chunkRows);
                                     try {
                                         chunk.setRowsJson(objectMapper.writeValueAsString(chunkRows));
                                     } catch (Exception ex) {
@@ -804,6 +867,22 @@ public class SqlExecutionService {
             return DEFAULT_PAGE_SIZE;
         }
         return Math.min(pageSize, MAX_PAGE_SIZE);
+    }
+
+    private String datasetLabel(CatalogDataset dataset) {
+        if (dataset == null) {
+            return "unknown";
+        }
+        if (StringUtils.hasText(dataset.getName())) {
+            return dataset.getName().trim();
+        }
+        if (StringUtils.hasText(dataset.getHiveDatabase()) && StringUtils.hasText(dataset.getHiveTable())) {
+            return dataset.getHiveDatabase().trim() + "." + dataset.getHiveTable().trim();
+        }
+        if (StringUtils.hasText(dataset.getHiveTable())) {
+            return dataset.getHiveTable().trim();
+        }
+        return dataset.getId() != null ? dataset.getId().toString() : "unknown";
     }
 
     private UUID parseDatasourceId(String datasource) {

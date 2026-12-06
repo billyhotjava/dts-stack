@@ -7,6 +7,7 @@ import com.yuzhi.dts.platform.repository.modeling.CandidatePublicationEvidenceRe
 import com.yuzhi.dts.platform.service.etl.DbtSqlProjectionParser;
 import com.yuzhi.dts.platform.repository.catalog.CatalogPhysicalDatasetRepository;
 import com.yuzhi.dts.platform.service.catalog.CatalogAssetSemanticConflictException;
+import com.yuzhi.dts.platform.service.catalog.ManagedCopyTagSupport;
 import com.yuzhi.dts.platform.service.modeling.ModelExecutionTargetCatalogResolver.ResolvedCatalogTarget;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.LifecycleEventView;
 import com.yuzhi.dts.platform.service.modeling.ModelReleaseCandidateContract.CandidateView;
@@ -108,7 +109,9 @@ public class CandidatePublicationRepository {
                 Map.entry("artifactState", "CURRENT"),
                 Map.entry("runStatus", "SUCCESS"),
                 Map.entry("runInvocationId", evidence.dbtInvocationId()),
-                Map.entry("publicationState", "UNPUBLISHED")
+                Map.entry("publicationState", "UNPUBLISHED"),
+                Map.entry(ManagedCopyTagSupport.TAG_MANAGED_COPY, true),
+                Map.entry(ManagedCopyTagSupport.TAG_DBT_MATERIALIZATION, true)
             )
         );
         return registerCatalogDataset(
@@ -160,7 +163,9 @@ public class CandidatePublicationRepository {
                 Map.entry("physicalAssetVerified", true),
                 Map.entry("artifactState", "CURRENT"),
                 Map.entry("runStatus", "SUCCESS"),
-                Map.entry("runInvocationId", evidence.dbtInvocationId())
+                Map.entry("runInvocationId", evidence.dbtInvocationId()),
+                Map.entry(ManagedCopyTagSupport.TAG_MANAGED_COPY, true),
+                Map.entry(ManagedCopyTagSupport.TAG_DBT_MATERIALIZATION, true)
             )
         );
         UUID assetId = registerCatalogDataset(

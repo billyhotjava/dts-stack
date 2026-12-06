@@ -417,6 +417,12 @@ class BatchMaskingJobAuthorizationAndIntegrityTest {
             .thenReturn(List.of("id", "phone"));
         when(jdbcTemplate.update(startsWith("INSERT INTO \"masked\".\"customer_append\""))).thenReturn(7);
         when(jdbcTemplate.queryForObject(contains("SELECT count(*)"), eq(Long.class))).thenReturn(107L);
+        SecurityMaskingRun appendPrior = new SecurityMaskingRun();
+        appendPrior.setId(UUID.randomUUID());
+        appendPrior.setJobId(appendJob.getId());
+        appendPrior.setStatus("SUCCESS");
+        appendPrior.setLogText("源数据源=null, 目标表=masked.customer_append\n");
+        when(runRepo.findTop50ByJobIdOrderByStartedAtDesc(appendJob.getId())).thenReturn(List.of(appendPrior));
 
         SecurityMaskingRun appendRun = service.runJob(appendJob.getId(), "alice");
         assertThat(appendRun.getStatus()).isEqualTo("SUCCESS");
@@ -438,12 +444,55 @@ class BatchMaskingJobAuthorizationAndIntegrityTest {
         when(jdbcTemplate.queryForList(anyString(), eq(String.class), eq("dts_masked"), eq("customer_overwrite")))
             .thenReturn(List.of("id", "phone"));
         when(jdbcTemplate.update(startsWith("INSERT INTO \"dts_masked\".\"customer_overwrite\""))).thenReturn(12);
+        SecurityMaskingRun overwritePrior = new SecurityMaskingRun();
+        overwritePrior.setId(UUID.randomUUID());
+        overwritePrior.setJobId(overwriteJob.getId());
+        overwritePrior.setStatus("SUCCESS");
+        overwritePrior.setLogText("源数据源=null, 目标表=dts_masked.customer_overwrite\n");
+        when(runRepo.findTop50ByJobIdOrderByStartedAtDesc(overwriteJob.getId())).thenReturn(List.of(overwritePrior));
 
         SecurityMaskingRun overwriteRun = service.runJob(overwriteJob.getId(), "alice");
         assertThat(overwriteRun.getStatus()).isEqualTo("SUCCESS");
         assertThat(overwriteRun.getRowsProcessed()).isEqualTo(12L);
         verify(jdbcTemplate).execute("TRUNCATE TABLE \"dts_masked\".\"customer_overwrite\"");
         verify(jdbcTemplate, never()).queryForObject(contains("SELECT count(*)"), eq(Long.class));
+    }
+
+    @Test
+    void rejectsUnregisteredExistingTableInDedicatedMaskingSchemaUnlessOwnedByJob() {
+        CatalogDataset sourceDs = dataset("ods", "customer", "D01");
+        when(datasetRepo.findById(sourceDs.getId())).thenReturn(Optional.of(sourceDs));
+        when(accessChecker.canRead(sourceDs)).thenReturn(true);
+        when(accessChecker.departmentAllowedExact(eq(sourceDs), any())).thenReturn(true);
+
+        SecurityMaskingJob job = service.createJob(
+            Map.of(
+                "name", "hijack-dedicated-schema",
+                "sourceDatasetId", sourceDs.getId().toString(),
+                "targetTable", "masked.foreign_existing_table",
+                "writeMode", "OVERWRITE",
+                "columnRules", List.of(Map.of("column", "phone", "strategy", "PHONE_MASK"))
+            ),
+            "alice"
+        );
+        when(jobRepo.findById(job.getId())).thenReturn(Optional.of(job));
+        when(jdbcTemplate.queryForList(anyString(), eq(String.class), eq("ods"), eq("customer")))
+            .thenReturn(List.of("id", "phone"));
+        when(jdbcTemplate.queryForList(anyString(), eq(String.class), eq("masked"), eq("foreign_existing_table")))
+            .thenReturn(List.of("id", "phone"));
+        // Even if the job previously succeeded on a different target, it does not own masked.foreign_existing_table
+        SecurityMaskingRun otherTargetRun = new SecurityMaskingRun();
+        otherTargetRun.setId(UUID.randomUUID());
+        otherTargetRun.setJobId(job.getId());
+        otherTargetRun.setStatus("SUCCESS");
+        otherTargetRun.setLogText("源数据源=null, 目标表=masked.other_table\n");
+        when(runRepo.findTop50ByJobIdOrderByStartedAtDesc(job.getId())).thenReturn(List.of(otherTargetRun));
+
+        SecurityMaskingRun failed = service.runJob(job.getId(), "alice");
+        assertThat(failed.getStatus()).isEqualTo("FAILED");
+        assertThat(failed.getErrorMessage()).contains("目标物理表已存在且未登记为授权脱敏目标");
+        verify(jdbcTemplate, never()).execute(contains("TRUNCATE"));
+        verify(jdbcTemplate, never()).update(anyString());
     }
 
     @Test
@@ -479,8 +528,10 @@ class BatchMaskingJobAuthorizationAndIntegrityTest {
                 "alice"
             );
             when(jobRepo.findById(job.getId())).thenReturn(Optional.of(job));
-            assertThat(service.runJob(job.getId(), "alice").getStatus()).isEqualTo("SUCCESS");
+            SecurityMaskingRun firstRun = service.runJob(job.getId(), "alice");
+            assertThat(firstRun.getStatus()).isEqualTo("SUCCESS");
             assertThat(targetDb.queryForList("SELECT phone FROM masked.customer", String.class)).containsExactly("138****5678");
+            when(runRepo.findTop50ByJobIdOrderByStartedAtDesc(job.getId())).thenReturn(List.of(firstRun));
 
             targetDb.execute("ALTER TABLE masked.customer ADD CHECK (phone <> '139****5678')");
             targetDb.update("UPDATE ods.customer SET phone = '13912345678'");

@@ -161,6 +161,10 @@ class OdsTableMappingSyncServiceTest {
 
         assertThat(result.tables()).isEqualTo(1);
         assertThat(datasetCaptor.getValue().getClassification()).isEqualTo("CONFIDENTIAL");
+        assertThat(datasetCaptor.getValue().getTags()).satisfiesAnyOf(
+            tags -> assertThat(tags).isNull(),
+            tags -> assertThat(tags).doesNotContain("dts-managed-copy")
+        );
     }
 
     @Test
@@ -377,6 +381,7 @@ class OdsTableMappingSyncServiceTest {
         assertThat(saved.getClassification()).isEqualTo("INTERNAL");
         assertThat(saved.getOwner()).isEqualTo("xiezm");
         assertThat(saved.getOwnerDept()).isEqualTo("D-INFO");
+        assertThat(saved.getTags()).contains("dts-managed-copy");
     }
 
     @Test

@@ -226,6 +226,14 @@ class CandidatePublicationRepositoryIT {
                 String.class, harvestedAssetId
             )).isEqualTo("retained");
             assertThat(jdbcTemplate.queryForObject(
+                "select cast(tags as jsonb) ->> 'dts-managed-copy' from catalog_dataset where id = ?",
+                String.class, harvestedAssetId
+            )).isEqualTo("true");
+            assertThat(jdbcTemplate.queryForObject(
+                "select cast(tags as jsonb) ->> 'dbt-materialization' from catalog_dataset where id = ?",
+                String.class, harvestedAssetId
+            )).isEqualTo("true");
+            assertThat(jdbcTemplate.queryForObject(
                 "select version from catalog_dataset where id = ?", Long.class, harvestedAssetId
             )).isEqualTo(maintainedVersion + 1);
             // A stale editor must not be able to overwrite a publication's version.
@@ -234,7 +242,8 @@ class CandidatePublicationRepositoryIT {
                 harvestedAssetId, maintainedVersion
             ))).isZero();
             transaction.executeWithoutResult(status -> jdbcTemplate.update(
-                "update catalog_dataset set owner = null, description = null, version = version + 1 where id = ?",
+                "update catalog_dataset set owner = null, description = null, tags = ?, version = version + 1 where id = ?",
+                "dts-managed-copy,legacy-csv-tag",
                 harvestedAssetId
             ));
             transaction.executeWithoutResult(status -> publications.registerModel(
@@ -242,6 +251,14 @@ class CandidatePublicationRepositoryIT {
             ));
             assertThat(jdbcTemplate.queryForObject("select owner from catalog_dataset where id = ?", String.class, harvestedAssetId)).isNull();
             assertThat(jdbcTemplate.queryForObject("select description from catalog_dataset where id = ?", String.class, harvestedAssetId)).isNull();
+            assertThat(jdbcTemplate.queryForObject(
+                "select cast(tags as jsonb) ->> 'dts-managed-copy' from catalog_dataset where id = ?",
+                String.class, harvestedAssetId
+            )).isEqualTo("true");
+            assertThat(jdbcTemplate.queryForObject(
+                "select cast(tags as jsonb) ->> 'dbt-materialization' from catalog_dataset where id = ?",
+                String.class, harvestedAssetId
+            )).isEqualTo("true");
         } finally {
             transaction.executeWithoutResult(status -> cleanup(scope));
         }

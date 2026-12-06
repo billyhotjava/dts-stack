@@ -11,7 +11,9 @@ import com.yuzhi.dts.platform.IntegrationTest;
 import com.yuzhi.dts.platform.config.JdbcWriteTransactionGuardProperties.Mode;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDataset;
 import com.yuzhi.dts.platform.domain.governance.GovCleansingFunction;
+import com.yuzhi.dts.platform.domain.service.InfraDataSource;
 import com.yuzhi.dts.platform.repository.governance.GovCleansingFunctionRepository;
+import com.yuzhi.dts.platform.repository.service.InfraDataSourceRepository;
 import com.yuzhi.dts.platform.service.catalog.ManagedPostgresCopyDestructionAdapter;
 import com.yuzhi.dts.platform.service.governance.DataCleansingService;
 import com.yuzhi.dts.platform.service.modeling.ModelGovernancePolicyAdministrationService;
@@ -20,12 +22,14 @@ import com.yuzhi.dts.platform.service.sql.SqlResultStreamService;
 import com.yuzhi.dts.platform.service.sql.SqlSubqueryService;
 import com.yuzhi.dts.platform.service.sql.SqlSubqueryServiceImpl;
 import com.yuzhi.dts.platform.service.sql.dto.TempViewDto;
+import java.nio.charset.StandardCharsets;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import javax.sql.DataSource;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.core.env.Environment;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.oauth2.jwt.JwtDecoder;
 import org.springframework.test.context.ActiveProfiles;
@@ -67,6 +71,12 @@ class JdbcWriteTransactionGuardIntegrationIT {
 
     @Autowired
     private GovCleansingFunctionRepository cleansingFunctionRepository;
+
+    @Autowired
+    private InfraDataSourceRepository infraDataSourceRepository;
+
+    @Autowired
+    private Environment environment;
 
     @Test
     void primaryDataSourceIsGuardedAndEnforcesSpringTransactionsWhileLiquibaseBootsCleanly() {
@@ -135,12 +145,35 @@ class JdbcWriteTransactionGuardIntegrationIT {
             jdbcTemplate.queryForObject("SELECT count(*) FROM pg_tables WHERE tablename = ?", Integer.class, created.viewName())
         ).isZero();
 
-        // 3. ManagedPostgresCopyDestructionAdapter previously ran DROP TABLE on raw connection without commit.
+        // 3. ManagedPostgresCopyDestructionAdapter routes to dataset.sourceId and commits explicit transaction; sourceId == null fails closed.
         String copyTable = "tmp_guard_copy_" + UUID.randomUUID().toString().replace("-", "").substring(0, 12);
         tx.executeWithoutResult(status -> jdbcTemplate.execute("CREATE TABLE public." + copyTable + " (id text)"));
+        InfraDataSource boundSource = new InfraDataSource();
+        boundSource.setName("guard-it-pg-" + UUID.randomUUID());
+        boundSource.setType("POSTGRESQL");
+        boundSource.setJdbcUrl(environment.getRequiredProperty("spring.datasource.url"));
+        boundSource.setUsername(environment.getProperty("spring.datasource.username"));
+        String pgPass = environment.getProperty("spring.datasource.password", "");
+        boundSource.setSecureKeyVersion("PLAINTEXT");
+        boundSource.setSecureProps(("{\"password\":\"" + pgPass + "\"}").getBytes(StandardCharsets.UTF_8));
+        boundSource.setStatus("ACTIVE");
+        InfraDataSource savedSource = tx.execute(status -> infraDataSourceRepository.saveAndFlush(boundSource));
         try {
+            CatalogDataset unboundDataset = new CatalogDataset();
+            unboundDataset.setType("postgres");
+            unboundDataset.setTags("dts-managed-copy");
+            unboundDataset.setHiveDatabase("public");
+            unboundDataset.setHiveTable(copyTable);
+            var unboundResult = postgresCopyDestructionAdapter.destroy(unboundDataset, "guard-it-unbound");
+            assertThat(unboundResult.completed()).isFalse();
+            assertThat(unboundResult.failureMessage()).contains("sourceId");
+            assertThat(
+                jdbcTemplate.queryForObject("SELECT count(*) FROM pg_tables WHERE tablename = ?", Integer.class, copyTable)
+            ).isOne();
+
             CatalogDataset dataset = new CatalogDataset();
             dataset.setType("postgres");
+            dataset.setSourceId(savedSource.getId());
             dataset.setTags("dts-managed-copy");
             dataset.setHiveDatabase("public");
             dataset.setHiveTable(copyTable);
@@ -150,7 +183,12 @@ class JdbcWriteTransactionGuardIntegrationIT {
                 jdbcTemplate.queryForObject("SELECT count(*) FROM pg_tables WHERE tablename = ?", Integer.class, copyTable)
             ).isZero();
         } finally {
-            tx.executeWithoutResult(status -> jdbcTemplate.execute("DROP TABLE IF EXISTS public." + copyTable));
+            tx.executeWithoutResult(status -> {
+                jdbcTemplate.execute("DROP TABLE IF EXISTS public." + copyTable);
+                if (savedSource != null && savedSource.getId() != null) {
+                    infraDataSourceRepository.deleteById(savedSource.getId());
+                }
+            });
         }
 
         // 4. DataCleansingService previously ran UPDATE on raw dataSource.getConnection() without commit.

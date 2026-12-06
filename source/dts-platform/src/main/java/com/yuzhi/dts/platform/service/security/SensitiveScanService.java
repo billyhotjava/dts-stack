@@ -402,7 +402,7 @@ public class SensitiveScanService {
         }
         InfraDataSource ds = dsOpt.orElseThrow();
         String qualified = quoteQualifiedTable(schema, table, ds);
-        String sql = "SELECT * FROM " + qualified + " LIMIT " + limit;
+        String sql = buildSampleQuery(schema, table, limit, ds);
         try (Connection conn = jdbcSqlExecutor.getConnection(ds)) {
             try {
                 conn.setReadOnly(true);
@@ -451,9 +451,50 @@ public class SensitiveScanService {
         }
     }
 
+    private static String buildSampleQuery(@Nullable String schema, String table, int limit, @Nullable InfraDataSource ds) {
+        String qualified = quoteQualifiedTable(schema, table, ds);
+        if (isOracleDialect(ds)) {
+            return "SELECT * FROM " + qualified + " FETCH FIRST " + limit + " ROWS ONLY";
+        }
+        if (isSqlServerDialect(ds)) {
+            return "SELECT TOP " + limit + " * FROM " + qualified;
+        }
+        return "SELECT * FROM " + qualified + " LIMIT " + limit;
+    }
+
     private static String quoteQualifiedTable(@Nullable String schema, String table, @Nullable InfraDataSource ds) {
+        if (isSqlServerDialect(ds)) {
+            String quotedTable = "[" + table.replace("]", "]]") + "]";
+            if (schema != null) {
+                return "[" + schema.replace("]", "]]") + "]." + quotedTable;
+            }
+            return quotedTable;
+        }
         String q = isBacktickDialect(ds) ? "`" : "\"";
         return schema != null ? q + schema + q + "." + q + table + q : q + table + q;
+    }
+
+    private static boolean isOracleDialect(@Nullable InfraDataSource ds) {
+        if (ds == null) {
+            return false;
+        }
+        String type = ds.getType() != null ? ds.getType().trim().toLowerCase(Locale.ROOT) : "";
+        String url = ds.getJdbcUrl() != null ? ds.getJdbcUrl().trim().toLowerCase(Locale.ROOT) : "";
+        return type.contains("oracle") || url.startsWith("jdbc:oracle:");
+    }
+
+    private static boolean isSqlServerDialect(@Nullable InfraDataSource ds) {
+        if (ds == null) {
+            return false;
+        }
+        String type = ds.getType() != null ? ds.getType().trim().toLowerCase(Locale.ROOT) : "";
+        String url = ds.getJdbcUrl() != null ? ds.getJdbcUrl().trim().toLowerCase(Locale.ROOT) : "";
+        return (
+            type.contains("sqlserver") ||
+            type.contains("mssql") ||
+            type.contains("sql_server") ||
+            url.startsWith("jdbc:sqlserver:")
+        );
     }
 
     private static boolean isBacktickDialect(@Nullable InfraDataSource ds) {

@@ -195,6 +195,86 @@ class SensitiveScanServiceTest {
         assertThat(result.get("findingsCount")).isEqualTo(1);
     }
 
+    @Test
+    void samplesOracleDataSourceWithFetchFirstSyntax() throws Exception {
+        UUID sourceId = UUID.randomUUID();
+        CatalogDataset dataset = dataset("CRM", "CUSTOMER_INFO", sourceId);
+        InfraDataSource ds = new InfraDataSource();
+        ds.setId(sourceId);
+        ds.setName("crm-oracle");
+        ds.setType("ORACLE");
+        ds.setJdbcUrl("jdbc:oracle:thin:@//oracle-host:1521/ORCL");
+
+        CatalogTableSchema table = tableSchema(dataset, "CUSTOMER_INFO");
+        CatalogColumnSchema col = columnSchema(table, "contact_val");
+        SecuritySensitiveRule phoneRule = rule("PHONE", "手机号", "PII", null, "^1[3-9]\\d{9}$", "PHONE_MASK");
+
+        when(datasetRepo.findById(dataset.getId())).thenReturn(Optional.of(dataset));
+        when(ruleRepo.findByEnabledTrueOrderByCodeAsc()).thenReturn(List.of(phoneRule));
+        when(tableSchemaRepo.findByDataset(dataset)).thenReturn(List.of(table));
+        when(columnSchemaRepo.findByTableIn(List.of(table))).thenReturn(List.of(col));
+        when(infraDataSourceRepo.findById(sourceId)).thenReturn(Optional.of(ds));
+
+        Connection conn = mock(Connection.class);
+        Statement stmt = mock(Statement.class);
+        ResultSet rs = mock(ResultSet.class);
+        ResultSetMetaData meta = mock(ResultSetMetaData.class);
+        when(jdbcSqlExecutor.getConnection(ds)).thenReturn(conn);
+        when(conn.createStatement()).thenReturn(stmt);
+        when(stmt.executeQuery("SELECT * FROM \"CRM\".\"CUSTOMER_INFO\" FETCH FIRST 25 ROWS ONLY")).thenReturn(rs);
+        when(rs.getMetaData()).thenReturn(meta);
+        when(meta.getColumnCount()).thenReturn(1);
+        when(meta.getColumnLabel(1)).thenReturn("contact_val");
+        when(rs.next()).thenReturn(true, false);
+        when(rs.getObject(1)).thenReturn("13812345678");
+
+        Map<String, Object> result = service.scanDataset(dataset.getId(), 25, "secadmin");
+
+        assertThat(result.get("sampleStatus")).isEqualTo("SAMPLED");
+        assertThat(result.get("findingsCount")).isEqualTo(1);
+        verify(stmt).executeQuery("SELECT * FROM \"CRM\".\"CUSTOMER_INFO\" FETCH FIRST 25 ROWS ONLY");
+    }
+
+    @Test
+    void samplesSqlServerDataSourceWithTopSyntax() throws Exception {
+        UUID sourceId = UUID.randomUUID();
+        CatalogDataset dataset = dataset("dbo", "customer_info", sourceId);
+        InfraDataSource ds = new InfraDataSource();
+        ds.setId(sourceId);
+        ds.setName("crm-mssql");
+        ds.setType("SQLSERVER");
+        ds.setJdbcUrl("jdbc:sqlserver://mssql-host:1433;databaseName=crm");
+
+        CatalogTableSchema table = tableSchema(dataset, "customer_info");
+        CatalogColumnSchema col = columnSchema(table, "contact_val");
+        SecuritySensitiveRule phoneRule = rule("PHONE", "手机号", "PII", null, "^1[3-9]\\d{9}$", "PHONE_MASK");
+
+        when(datasetRepo.findById(dataset.getId())).thenReturn(Optional.of(dataset));
+        when(ruleRepo.findByEnabledTrueOrderByCodeAsc()).thenReturn(List.of(phoneRule));
+        when(tableSchemaRepo.findByDataset(dataset)).thenReturn(List.of(table));
+        when(columnSchemaRepo.findByTableIn(List.of(table))).thenReturn(List.of(col));
+        when(infraDataSourceRepo.findById(sourceId)).thenReturn(Optional.of(ds));
+
+        Connection conn = mock(Connection.class);
+        Statement stmt = mock(Statement.class);
+        ResultSet rs = mock(ResultSet.class);
+        ResultSetMetaData meta = mock(ResultSetMetaData.class);
+        when(jdbcSqlExecutor.getConnection(ds)).thenReturn(conn);
+        when(conn.createStatement()).thenReturn(stmt);
+        when(stmt.executeQuery("SELECT TOP 25 * FROM [dbo].[customer_info]")).thenReturn(rs);
+        when(rs.getMetaData()).thenReturn(meta);
+        when(meta.getColumnCount()).thenReturn(1);
+        when(meta.getColumnLabel(1)).thenReturn("contact_val");
+        when(rs.next()).thenReturn(true, false);
+        when(rs.getObject(1)).thenReturn("13987654321");
+
+        Map<String, Object> result = service.scanDataset(dataset.getId(), 25, "secadmin");
+
+        assertThat(result.get("sampleStatus")).isEqualTo("SAMPLED");
+        assertThat(result.get("findingsCount")).isEqualTo(1);
+        verify(stmt).executeQuery("SELECT TOP 25 * FROM [dbo].[customer_info]");
+    }
+
     private CatalogDataset dataset(String schema, String table, UUID sourceId) {
         CatalogDataset ds = new CatalogDataset();
         ds.setId(UUID.randomUUID());

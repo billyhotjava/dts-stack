@@ -783,6 +783,56 @@ class DbtAssetSyncServiceTest {
         assertThat(existing.getWarehouseLayer()).isEqualTo("ADS");
     }
 
+    @Test
+    void syncAutoTagsMaterializedModelAndPreservesExistingBusinessTagsWithoutTaggingSources() throws Exception {
+        java.util.UUID targetSourceId = java.util.UUID.fromString("90000000-0000-0000-0000-000000000001");
+        writeArtifacts(
+            """
+            {"metadata":{"invocation_id":"run-tags","generated_at":"2026-07-24T08:00:00Z","project_name":"dts"},"nodes":{"model.dts.fct_orders":{"resource_type":"model","name":"fct_orders","database":"warehouse","schema":"dwd","identifier":"fct_orders","config":{"materialized":"table","meta":{"layer":"DWD"}},"depends_on":{"nodes":["source.dts.raw_orders"]}}},"sources":{"source.dts.raw_orders":{"resource_type":"source","name":"raw_orders","schema":"ods","identifier":"raw_orders"}}}
+            """,
+            """
+            {"metadata":{"invocation_id":"run-tags","generated_at":"2026-07-24T08:01:00Z"},"results":[{"unique_id":"model.dts.fct_orders","status":"success"}]}
+            """
+        );
+        CatalogDataset existingModel = new CatalogDataset();
+        existingModel.setId(java.util.UUID.randomUUID());
+        existingModel.setSourceId(targetSourceId);
+        existingModel.setHiveDatabase("dwd");
+        existingModel.setHiveTable("fct_orders");
+        existingModel.setTags("{\"businessTag\":\"retained\"}");
+
+        when(datasetRepository.findByHiveDatabaseIgnoreCaseAndHiveTableIgnoreCase("dwd", "fct_orders"))
+            .thenReturn(List.of(existingModel));
+        when(datasetRepository.save(any(CatalogDataset.class))).thenAnswer(inv -> {
+            CatalogDataset ds = inv.getArgument(0);
+            if (ds.getId() == null) {
+                ds.setId(java.util.UUID.randomUUID());
+            }
+            return ds;
+        });
+        when(tableRepository.findFirstByDatasetAndNameIgnoreCase(any(), any())).thenReturn(Optional.empty());
+        when(tableRepository.save(any(CatalogTableSchema.class))).thenAnswer(inv -> {
+            CatalogTableSchema t = inv.getArgument(0);
+            if (t.getId() == null) {
+                t.setId(java.util.UUID.randomUUID());
+            }
+            return t;
+        });
+
+        service(targetSourceId).syncFromManifest(tempDir.toString());
+
+        Map<?, ?> parsed = new ObjectMapper().readValue(existingModel.getTags(), Map.class);
+        assertThat(parsed.get("businessTag")).isEqualTo("retained");
+        assertThat(parsed.get("dts-managed-copy")).isEqualTo(true);
+        assertThat(parsed.get("dbt-materialization")).isEqualTo(true);
+        verify(datasetRepository).save(
+            org.mockito.ArgumentMatchers.argThat(ds ->
+                "raw_orders".equals(ds.getHiveTable()) &&
+                (ds.getTags() == null || !ds.getTags().contains("dts-managed-copy"))
+            )
+        );
+    }
+
     private DbtAssetSyncService service() {
         return service(null);
     }

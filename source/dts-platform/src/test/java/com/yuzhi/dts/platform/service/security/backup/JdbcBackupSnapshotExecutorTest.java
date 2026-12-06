@@ -193,9 +193,10 @@ class JdbcBackupSnapshotExecutorTest {
         Instant t2 = Instant.parse("2026-12-01T04:00:00Z");
 
         InMemoryJdbcFixture fixture = new InMemoryJdbcFixture();
-        fixture.addTable(
+        fixture.addTableWithPk(
             "public",
             "catalog_dataset",
+            "id",
             List.of(
                 col("id", "varchar", Types.VARCHAR),
                 col("name", "varchar", Types.VARCHAR),
@@ -438,6 +439,141 @@ class JdbcBackupSnapshotExecutorTest {
     }
 
     @Test
+    void incrementalForcesFullFallbackForCompositePkAndNoPkTablesWithTimestampAndReplaysDeletesUpdatesWithoutDuplicates(
+        @TempDir Path tempDir
+    ) throws Exception {
+        Instant t0 = Instant.parse("2026-12-01T00:00:00Z");
+        Instant t1 = Instant.parse("2026-12-01T02:00:00Z");
+        Instant t2 = Instant.parse("2026-12-01T04:00:00Z");
+
+        InMemoryJdbcFixture fixture = new InMemoryJdbcFixture();
+        fixture.addTableWithCompositePk(
+            "public",
+            "order_line_items",
+            List.of("tenant_id", "line_id"),
+            List.of(
+                col("tenant_id", "varchar", Types.VARCHAR),
+                col("line_id", "varchar", Types.VARCHAR),
+                col("qty", "varchar", Types.VARCHAR),
+                col("last_modified_date", "timestamptz", Types.TIMESTAMP)
+            ),
+            List.of(
+                row("tenant_id", "t1", "line_id", "l1", "qty", "10", "last_modified_date", Timestamp.from(t0)),
+                row("tenant_id", "t1", "line_id", "l2", "qty", "20", "last_modified_date", Timestamp.from(t0))
+            )
+        );
+        fixture.addTable(
+            "public",
+            "no_pk_events",
+            List.of(
+                col("event_code", "varchar", Types.VARCHAR),
+                col("payload", "varchar", Types.VARCHAR),
+                col("last_modified_date", "timestamptz", Types.TIMESTAMP)
+            ),
+            List.of(
+                row("event_code", "e1", "payload", "v1", "last_modified_date", Timestamp.from(t0)),
+                row("event_code", "e2", "payload", "remove_me", "last_modified_date", Timestamp.from(t0))
+            )
+        );
+
+        JdbcBackupSnapshotExecutor executor = new JdbcBackupSnapshotExecutor(
+            fixture.dataSource(),
+            objectMapper,
+            tempDir.resolve("fallback").toString(),
+            1000
+        );
+
+        UUID planId = UUID.randomUUID();
+        SecurityBackupPlan plan = new SecurityBackupPlan();
+        plan.setId(planId);
+        plan.setTargetKey("platform_pg");
+        plan.setTitle("复合主键与无主键降级演练");
+
+        BackupCommandExecutor.BackupExecutionResult baseRes = executor.execute(
+            new BackupCommandExecutor.BackupExecutionRequest(
+                planId,
+                "platform_pg",
+                "INCREMENTAL",
+                "FULL_DB",
+                tempDir.resolve("base-composite.bak"),
+                30,
+                60
+            )
+        );
+        assertThat(baseRes.succeededProcess()).isTrue();
+        String baseSha = JdbcBackupSnapshotExecutor.computeFileSha256(baseRes.producedArtifactPath());
+        UUID baseRunId = UUID.randomUUID();
+
+        // Mutate both tables: update, delete, insert
+        fixture.updateRow("public", "order_line_items", "line_id", "l1", Map.of("qty", "15", "last_modified_date", Timestamp.from(t2)));
+        fixture.deleteRow("public", "order_line_items", "line_id", "l2");
+        fixture.addRow(
+            "public",
+            "order_line_items",
+            row("tenant_id", "t1", "line_id", "l3", "qty", "30", "last_modified_date", Timestamp.from(t2))
+        );
+        fixture.updateRow("public", "no_pk_events", "event_code", "e1", Map.of("payload", "v2", "last_modified_date", Timestamp.from(t2)));
+        fixture.deleteRow("public", "no_pk_events", "event_code", "e2");
+        fixture.addRow(
+            "public",
+            "no_pk_events",
+            row("event_code", "e3", "payload", "added", "last_modified_date", Timestamp.from(t2))
+        );
+
+        BackupCommandExecutor.BackupExecutionResult incRes = executor.execute(
+            new BackupCommandExecutor.BackupExecutionRequest(
+                planId,
+                "platform_pg",
+                "INCREMENTAL",
+                "FULL_DB",
+                tempDir.resolve("inc-composite.bak"),
+                30,
+                60,
+                baseRunId,
+                baseRes.producedArtifactPath().toAbsolutePath().toString(),
+                baseSha,
+                t1
+            )
+        );
+        assertThat(incRes.succeededProcess()).isTrue();
+
+        JsonNode incJson = readGzipJson(incRes.producedArtifactPath());
+        JsonNode compositeNode = findTableNode(incJson, "order_line_items");
+        assertThat(compositeNode).isNotNull();
+        assertThat(compositeNode.path("filterMode").asText()).isEqualTo("FULL_FALLBACK");
+        assertThat(compositeNode.path("primaryKeyColumn").isNull()).isTrue();
+        assertThat(compositeNode.path("incrementalColumn").isNull()).isTrue();
+        assertThat(compositeNode.path("rows")).hasSize(2);
+
+        JsonNode noPkNode = findTableNode(incJson, "no_pk_events");
+        assertThat(noPkNode).isNotNull();
+        assertThat(noPkNode.path("filterMode").asText()).isEqualTo("FULL_FALLBACK");
+        assertThat(noPkNode.path("primaryKeyColumn").isNull()).isTrue();
+        assertThat(noPkNode.path("incrementalColumn").isNull()).isTrue();
+        assertThat(noPkNode.path("rows")).hasSize(2);
+
+        String incSha = JdbcBackupSnapshotExecutor.computeFileSha256(incRes.producedArtifactPath());
+        SecurityBackupRun baseRun = buildRun(baseRunId, plan, baseRes.producedArtifactPath(), baseSha);
+        SecurityBackupRun incRun = buildRun(UUID.randomUUID(), plan, incRes.producedArtifactPath(), incSha);
+
+        Map<String, Object> report = executor.verifyAndRestore(incRun, List.of(baseRun, incRun), false, "dts_restore_drill_t041");
+        assertThat(report.get("verified")).isEqualTo(Boolean.TRUE);
+        assertThat(report.get("restored")).isEqualTo(Boolean.TRUE);
+
+        List<Map<String, Object>> restoredComposite = fixture.getRows("dts_restore_drill_t041", "order_line_items");
+        assertThat(restoredComposite).hasSize(2);
+        assertThat(restoredComposite)
+            .extracting(r -> r.get("tenant_id") + ":" + r.get("line_id") + ":" + r.get("qty"))
+            .containsExactlyInAnyOrder("t1:l1:15", "t1:l3:30");
+
+        List<Map<String, Object>> restoredNoPk = fixture.getRows("dts_restore_drill_t041", "no_pk_events");
+        assertThat(restoredNoPk).hasSize(2);
+        assertThat(restoredNoPk)
+            .extracting(r -> r.get("event_code") + ":" + r.get("payload"))
+            .containsExactlyInAnyOrder("e1:v2", "e3:added");
+    }
+
+    @Test
     void verifyAndRestoreRejectsProductionOrInvalidTargetSchemas(@TempDir Path tempDir) throws Exception {
         Path externalFile = tempDir.resolve("backup.tar");
         Files.writeString(externalFile, "BINARY-ARCHIVE", StandardCharsets.UTF_8);
@@ -565,12 +701,28 @@ class JdbcBackupSnapshotExecutorTest {
             List<FakeColumn> columns,
             List<Map<String, Object>> rows
         ) {
+            addTableWithCompositePk(
+                schema,
+                table,
+                primaryKeyColumn != null ? List.of(primaryKeyColumn) : List.of(),
+                columns,
+                rows
+            );
+        }
+
+        void addTableWithCompositePk(
+            String schema,
+            String table,
+            List<String> primaryKeyColumns,
+            List<FakeColumn> columns,
+            List<Map<String, Object>> rows
+        ) {
             schemas.add(schema);
             List<Map<String, Object>> copiedRows = new ArrayList<>();
             for (Map<String, Object> r : rows) {
                 copiedRows.add(new LinkedHashMap<>(r));
             }
-            tables.add(new FakeTable(schema, table, primaryKeyColumn, new ArrayList<>(columns), copiedRows));
+            tables.add(new FakeTable(schema, table, List.copyOf(primaryKeyColumns), new ArrayList<>(columns), copiedRows));
         }
 
         void addRow(String schema, String table, Map<String, Object> newRow) {
@@ -693,11 +845,13 @@ class JdbcBackupSnapshotExecutorTest {
                         List<Map<String, Object>> rows = new ArrayList<>();
                         for (FakeTable t : tables) {
                             if (
-                                t.primaryKeyColumn != null &&
+                                !t.primaryKeyColumns.isEmpty() &&
                                 (schema == null || schema.equalsIgnoreCase(t.schema)) &&
                                 (table == null || table.equalsIgnoreCase(t.table))
                             ) {
-                                rows.add(row("COLUMN_NAME", t.primaryKeyColumn));
+                                for (String pkCol : t.primaryKeyColumns) {
+                                    rows.add(row("COLUMN_NAME", pkCol));
+                                }
                             }
                         }
                         yield createResultSet(metaCols, rows);
@@ -774,7 +928,7 @@ class JdbcBackupSnapshotExecutorTest {
                     }
                 }
                 tables.removeIf(t -> t.schema.equalsIgnoreCase(schema) && t.table.equalsIgnoreCase(table));
-                tables.add(new FakeTable(schema, table, pkCol, cols, new ArrayList<>()));
+                tables.add(new FakeTable(schema, table, pkCol != null ? List.of(pkCol) : List.of(), cols, new ArrayList<>()));
                 return 0;
             }
 
@@ -975,7 +1129,7 @@ class JdbcBackupSnapshotExecutorTest {
         private record FakeTable(
             String schema,
             String table,
-            String primaryKeyColumn,
+            List<String> primaryKeyColumns,
             List<FakeColumn> columns,
             List<Map<String, Object>> rows
         ) {}

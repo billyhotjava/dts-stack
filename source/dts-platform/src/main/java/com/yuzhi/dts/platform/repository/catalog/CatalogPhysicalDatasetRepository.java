@@ -1,9 +1,11 @@
 package com.yuzhi.dts.platform.repository.catalog;
 
+import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.common.security.SecurityLevelCatalog;
 import com.yuzhi.dts.platform.service.catalog.CatalogAssetSemanticConflictException;
 import com.yuzhi.dts.platform.service.catalog.CatalogOwnerDirectory;
 import com.yuzhi.dts.platform.service.catalog.CatalogPhysicalLocator;
+import com.yuzhi.dts.platform.service.catalog.ManagedCopyTagSupport;
 import java.sql.Timestamp;
 import java.time.Instant;
 import java.util.List;
@@ -16,6 +18,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 /** Catalog-owned persistence of a physical dataset. The caller supplies the transaction and verified identity. */
 public class CatalogPhysicalDatasetRepository {
+    private static final ObjectMapper OBJECT_MAPPER = new ObjectMapper();
+
     private final JdbcTemplate jdbcTemplate;
     private final CatalogOwnerDirectory ownerDirectory;
 
@@ -129,7 +133,7 @@ public class CatalogPhysicalDatasetRepository {
         }
         UUID assetId = matching.getFirst();
         Map<String, Object> current = jdbcTemplate.queryForMap(
-            "select source_id, classification, lifecycle_status from catalog_dataset where id = ? for update",
+            "select source_id, classification, lifecycle_status, tags from catalog_dataset where id = ? for update",
             assetId
         );
         if (current.get("source_id") == null && !assetId.equals(proposedId)) {
@@ -154,6 +158,8 @@ public class CatalogPhysicalDatasetRepository {
                 : current.get("lifecycle_status").toString(),
             lifecycle
         );
+        String existingTags = current.get("tags") == null ? null : current.get("tags").toString();
+        String mergedTags = ManagedCopyTagSupport.mergeJsonTags(existingTags, tags, OBJECT_MAPPER);
         int assetWrites = jdbcTemplate.update(
             """
             update catalog_dataset
@@ -164,7 +170,7 @@ public class CatalogPhysicalDatasetRepository {
                    classification = ?,
                    hive_database = ?,
                    hive_table = ?,
-                   tags = (coalesce(cast(tags as jsonb), '{}'::jsonb) || cast(? as jsonb))::text,
+                   tags = cast(? as jsonb)::text,
                    version = version + 1,
                    warehouse_layer = ?,
                    enabled = true,
@@ -181,7 +187,7 @@ public class CatalogPhysicalDatasetRepository {
             effectiveClassification,
             dataset.schemaName(),
             dataset.identifier(),
-            tags,
+            mergedTags,
             dataset.layer(),
             effectiveLifecycle,
             Timestamp.from(dataset.observedAt()),

@@ -17,6 +17,8 @@ import com.yuzhi.dts.platform.service.security.DatasetDataAccessApprovalService;
 import com.yuzhi.dts.platform.service.security.DatasetRowColumnPolicyEvaluator;
 import com.yuzhi.dts.platform.service.security.SecurityGuardException;
 import com.yuzhi.dts.platform.security.SecurityUtils;
+import com.yuzhi.dts.platform.security.policy.AssetAction;
+import com.yuzhi.dts.platform.security.policy.PolicyErrorCodes;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import java.time.Instant;
 import java.time.temporal.ChronoUnit;
@@ -149,13 +151,40 @@ public class ExploreExecResource {
 
         List<CatalogDataset> governedDatasets = List.of();
         if (policyEvaluator != null) {
-            governedDatasets = ds != null
-                ? List.of(ds)
-                : policyEvaluator.resolveReferencedDatasets(effective, null, null, datasetRepo);
             try {
-                for (CatalogDataset governed : governedDatasets) {
-                    effective = policyEvaluator.rewriteSql(effective, governed, effDept);
+                if (ds != null) {
+                    policyEvaluator.assertSqlScopedToDataset(effective, ds, datasetRepo);
+                    governedDatasets = List.of(ds);
+                } else {
+                    governedDatasets = policyEvaluator.resolveReferencedDatasets(effective, null, null, datasetRepo);
+                    for (CatalogDataset governed : governedDatasets) {
+                        if (!datasetWithinScope(governed, effDept)) {
+                            audit.auditAction(
+                                "EXPLORE_WORKBENCH_QUERY",
+                                AuditStage.FAIL,
+                                Objects.toString(governed.getId(), "policy"),
+                                null
+                            );
+                            return ApiResponses.error("Access denied for dataset");
+                        }
+                        DatasetDataAccessApprovalService.Decision governedDecision = dataAccessApprovalService.checkDataAccess(
+                            governed,
+                            DatasetDataAccessApprovalService.DataAction.QUERY,
+                            activeDept
+                        );
+                        if (!governedDecision.allowed()) {
+                            audit.auditAction(
+                                "EXPLORE_WORKBENCH_QUERY",
+                                AuditStage.FAIL,
+                                Objects.toString(governed.getId(), "policy"),
+                                null
+                            );
+                            return ApiResponses.error(governedDecision.code(), governedDecision.message());
+                        }
+                    }
                 }
+                policyEvaluator.validateMaskedProjection(effective, governedDatasets, effDept);
+                effective = policyEvaluator.rewriteSql(effective, governedDatasets, effDept);
             } catch (SecurityGuardException ex) {
                 audit.auditAction("EXPLORE_WORKBENCH_QUERY", AuditStage.FAIL, Objects.toString(req.datasetId, "policy"), null);
                 return ApiResponses.error(ex.getMessage());
@@ -186,9 +215,13 @@ public class ExploreExecResource {
             List<String> headers = normalizeHeaders(result != null ? result.get("headers") : null);
             List<Map<String, Object>> rows = normalizeRows(result != null ? result.get("rows") : null);
             if (policyEvaluator != null && !governedDatasets.isEmpty() && !rows.isEmpty()) {
-                for (CatalogDataset governed : governedDatasets) {
-                    policyEvaluator.applyMasking(governed, headers, rows);
-                }
+                DatasetRowColumnPolicyEvaluator.PolicySnapshot projectionPolicy = policyEvaluator.resolveProjectionPolicy(
+                    effective,
+                    governedDatasets,
+                    headers,
+                    effDept
+                );
+                policyEvaluator.applyMasking(projectionPolicy, headers, rows);
                 maskedRows = rows;
             }
             long rowCount = rows.size();
@@ -251,20 +284,97 @@ public class ExploreExecResource {
         var exec = executionRepository.findById(executionId).orElse(null);
         if (exec == null) return ApiResponses.error("Execution not found");
         assertExecutionAccess(exec);
-        CatalogDataset dataset = exec.getDatasetId() != null ? datasetRepo.findById(exec.getDatasetId()).orElse(null) : null;
-        String effDept = resolveActiveDeptContext(activeDept);
-        if (dataset != null && !datasetWithinScope(dataset, effDept)) {
-            audit.auditAction("EXPLORE_RESULTSET_EXPORT", AuditStage.FAIL, executionId.toString(), null);
-            return ApiResponses.error(
-                com.yuzhi.dts.platform.security.policy.PolicyErrorCodes.INVALID_CONTEXT,
-                "Access denied for dataset"
+        UUID datasourceId = parseUuid(exec.getDatasource());
+        Map<UUID, CatalogDataset> datasetsById = new LinkedHashMap<>();
+        if (exec.getDatasetId() != null) {
+            CatalogDataset bound = datasetRepo.findById(exec.getDatasetId()).orElse(null);
+            if (bound == null) {
+                audit.auditAction(
+                    "EXPLORE_RESULTSET_EXPORT",
+                    AuditStage.FAIL,
+                    executionId.toString(),
+                    Map.of("reason", "DATASET_NOT_FOUND", "datasetId", exec.getDatasetId().toString())
+                );
+                return ApiResponses.error(
+                    PolicyErrorCodes.RESOURCE_NOT_VISIBLE,
+                    "Access denied for dataset"
+                );
+            }
+            UUID key = bound.getId() != null ? bound.getId() : exec.getDatasetId();
+            datasetsById.put(key, bound);
+        }
+        if (policyEvaluator != null && StringUtils.hasText(exec.getSqlText())) {
+            List<CatalogDataset> referenced = policyEvaluator.resolveReferencedDatasets(
+                exec.getSqlText(),
+                datasourceId,
+                null,
+                datasetRepo
             );
+            for (CatalogDataset ref : referenced) {
+                UUID key = ref.getId() != null ? ref.getId() : UUID.randomUUID();
+                datasetsById.putIfAbsent(key, ref);
+            }
+        }
+        String effDept = resolveActiveDeptContext(activeDept);
+        if (datasetsById.isEmpty()) {
+            audit.auditAction(
+                "EXPLORE_RESULTSET_EXPORT",
+                AuditStage.FAIL,
+                executionId.toString(),
+                Map.of("reason", "ASSET_ACTION_NOT_ALLOWED", "action", AssetAction.EXPORT.code())
+            );
+            return ApiResponses.error(
+                PolicyErrorCodes.RBAC_DENY,
+                "asset_action_not_allowed:" + AssetAction.EXPORT.code()
+            );
+        }
+        for (CatalogDataset ds : datasetsById.values()) {
+            if (!datasetWithinScope(ds, effDept)) {
+                audit.auditAction("EXPLORE_RESULTSET_EXPORT", AuditStage.FAIL, executionId.toString(), null);
+                return ApiResponses.error(
+                    PolicyErrorCodes.INVALID_CONTEXT,
+                    "Access denied for dataset"
+                );
+            }
+            if (!accessChecker.canPerform(ds, AssetAction.EXPORT)) {
+                audit.auditAction(
+                    "EXPLORE_RESULTSET_EXPORT",
+                    AuditStage.FAIL,
+                    executionId.toString(),
+                    Map.of("reason", "ASSET_ACTION_NOT_ALLOWED", "action", AssetAction.EXPORT.code())
+                );
+                return ApiResponses.error(
+                    PolicyErrorCodes.RBAC_DENY,
+                    "asset_action_not_allowed:" + AssetAction.EXPORT.code()
+                );
+            }
         }
         int ttl = req != null && req.ttlDays != null ? Math.max(1, req.ttlDays) : 7;
 
+        String effectiveSql = exec.getSqlText();
+        if (!StringUtils.hasText(effectiveSql)) {
+            return ApiResponses.error("未获取到查询 SQL，请重新执行查询");
+        }
+        if (policyEvaluator != null) {
+            try {
+                policyEvaluator.validateMaskedProjection(effectiveSql, datasetsById.values(), effDept);
+                effectiveSql = policyEvaluator.rewriteSql(effectiveSql, datasetsById.values(), effDept);
+            } catch (SecurityGuardException ex) {
+                audit.auditAction(
+                    "EXPLORE_RESULTSET_EXPORT",
+                    AuditStage.FAIL,
+                    executionId.toString(),
+                    Map.of("reason", ex.getMessage())
+                );
+                return ApiResponses.error(ex.getMessage());
+            }
+        }
+
         Map<String, Object> preview;
         try {
-            preview = queryGateway.execute(exec.getSqlText());
+            preview = datasourceId != null
+                ? queryGateway.execute(effectiveSql, datasourceId)
+                : queryGateway.execute(effectiveSql);
         } catch (Exception ex) {
             audit.auditAction("EXPLORE_SAVERESULT_ERROR", AuditStage.FAIL, executionId.toString(), null);
             return ApiResponses.error("执行结果预览失败: " + ex.getMessage());
@@ -276,9 +386,28 @@ public class ExploreExecResource {
         }
         String columns = String.join(",", headers);
         Object rowsForPreview = preview.get("rows");
-        if (dataset != null && policyEvaluator != null) {
+        if (policyEvaluator != null && !datasetsById.isEmpty()) {
             List<Map<String, Object>> normalizedRows = normalizeRows(rowsForPreview);
-            policyEvaluator.applyMasking(dataset, headers, normalizedRows);
+            DatasetRowColumnPolicyEvaluator.PolicySnapshot projectionPolicy;
+            try {
+                projectionPolicy = policyEvaluator.resolveProjectionPolicy(
+                    effectiveSql,
+                    datasetsById.values(),
+                    headers,
+                    effDept
+                );
+            } catch (SecurityGuardException ex) {
+                audit.auditAction(
+                    "EXPLORE_RESULTSET_EXPORT",
+                    AuditStage.FAIL,
+                    executionId.toString(),
+                    Map.of("reason", ex.getMessage())
+                );
+                return ApiResponses.error(ex.getMessage());
+            }
+            for (Map<String, Object> row : normalizedRows) {
+                policyEvaluator.applyMaskingIdempotent(projectionPolicy, headers, row);
+            }
             rowsForPreview = normalizedRows;
         }
         String previewJson = buildPreviewJson(headers, rowsForPreview);
@@ -661,5 +790,16 @@ public class ExploreExecResource {
             }
         }
         return cols;
+    }
+
+    private static UUID parseUuid(String value) {
+        if (!StringUtils.hasText(value)) {
+            return null;
+        }
+        try {
+            return UUID.fromString(value.trim());
+        } catch (IllegalArgumentException ex) {
+            return null;
+        }
     }
 }

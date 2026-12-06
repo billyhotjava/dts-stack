@@ -23,6 +23,7 @@ import com.yuzhi.dts.platform.service.security.CatalogMaskingService;
 import com.yuzhi.dts.platform.service.security.DatasetSqlBuilder;
 import com.yuzhi.dts.platform.service.security.DatasetSecurityMetadataResolver;
 import com.yuzhi.dts.platform.service.security.DatasetDataAccessApprovalService;
+import com.yuzhi.dts.platform.service.security.DatasetRowColumnPolicyEvaluator;
 import com.yuzhi.dts.platform.service.security.SecurityGuardException;
 import com.yuzhi.dts.platform.service.security.SecuritySqlRewriter;
 import com.yuzhi.dts.platform.security.policy.DataLevel;
@@ -46,9 +47,11 @@ import java.util.concurrent.ThreadLocalRandom;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.http.HttpStatus;
+import org.springframework.lang.Nullable;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.util.StringUtils;
 import org.springframework.validation.annotation.Validated;
@@ -80,6 +83,7 @@ public class ExploreResource {
     private final SecuritySqlRewriter securitySqlRewriter;
     private final CatalogMaskingService catalogMaskingService;
     private final DatasetDataAccessApprovalService dataAccessApprovalService;
+    private final DatasetRowColumnPolicyEvaluator policyEvaluator;
 
     public ExploreResource(
         ExploreSavedQueryRepository savedRepo,
@@ -96,6 +100,41 @@ public class ExploreResource {
         CatalogMaskingService catalogMaskingService,
         DatasetDataAccessApprovalService dataAccessApprovalService
     ) {
+        this(
+            savedRepo,
+            executionRepo,
+            resultSetRepo,
+            datasetRepo,
+            accessChecker,
+            audit,
+            objectMapper,
+            queryGateway,
+            datasetSqlBuilder,
+            metadataResolver,
+            securitySqlRewriter,
+            catalogMaskingService,
+            dataAccessApprovalService,
+            null
+        );
+    }
+
+    @Autowired
+    public ExploreResource(
+        ExploreSavedQueryRepository savedRepo,
+        QueryExecutionRepository executionRepo,
+        ResultSetRepository resultSetRepo,
+        CatalogDatasetRepository datasetRepo,
+        AccessChecker accessChecker,
+        AuditService audit,
+        ObjectMapper objectMapper,
+        QueryGateway queryGateway,
+        DatasetSqlBuilder datasetSqlBuilder,
+        DatasetSecurityMetadataResolver metadataResolver,
+        SecuritySqlRewriter securitySqlRewriter,
+        CatalogMaskingService catalogMaskingService,
+        DatasetDataAccessApprovalService dataAccessApprovalService,
+        @Nullable DatasetRowColumnPolicyEvaluator policyEvaluator
+    ) {
         this.savedRepo = savedRepo;
         this.executionRepo = executionRepo;
         this.resultSetRepo = resultSetRepo;
@@ -109,6 +148,7 @@ public class ExploreResource {
         this.securitySqlRewriter = securitySqlRewriter;
         this.catalogMaskingService = catalogMaskingService;
         this.dataAccessApprovalService = dataAccessApprovalService;
+        this.policyEvaluator = policyEvaluator;
     }
 
     @PostMapping("/query/preview")
@@ -1160,7 +1200,13 @@ public class ExploreResource {
 
     private Map<String, Object> generateResult(CatalogDataset dataset, String sqlText, boolean persist, String activeDeptHeader) {
         String effectiveSql = prepareSql(sqlText, dataset);
-        effectiveSql = securitySqlRewriter.guard(effectiveSql, dataset, activeDeptHeader);
+        if (policyEvaluator != null && dataset != null) {
+            policyEvaluator.assertSqlScopedToDataset(effectiveSql, dataset, datasetRepo);
+            policyEvaluator.validateMaskedProjection(effectiveSql, List.of(dataset), activeDeptHeader);
+        }
+        effectiveSql = policyEvaluator != null
+            ? policyEvaluator.rewriteSql(effectiveSql, dataset, activeDeptHeader)
+            : securitySqlRewriter.guard(effectiveSql, dataset, activeDeptHeader);
         Map<String, Object> queryResult = queryGateway.execute(effectiveSql);
 
         List<String> headers = extractHeaders(queryResult);
@@ -1175,8 +1221,14 @@ public class ExploreResource {
         applyDataLevelRowFilter(dataset, headers, rows);
         applyDeptRowFilter(dataset, headers, rows, activeDeptHeader);
 
-        CatalogMaskingService.Context maskingContext = catalogMaskingService.resolveContext(dataset, headers);
-        catalogMaskingService.applyMasking(maskingContext, headers, rows);
+        CatalogMaskingService.Context maskingContext = policyEvaluator != null
+            ? policyEvaluator.resolveMaskingContextWithFallback(effectiveSql, dataset, headers)
+            : catalogMaskingService.resolveContext(dataset, headers);
+        if (policyEvaluator != null) {
+            policyEvaluator.applyMasking(maskingContext, headers, rows);
+        } else {
+            catalogMaskingService.applyMasking(maskingContext, headers, rows);
+        }
         Map<String, Object> masking = catalogMaskingService.toMaskingMetadata(maskingContext);
         long connectMillis = numberOrDefault(queryResult.get("connectMillis"), -1L);
         long queryMillis = numberOrDefault(queryResult.get("queryMillis"), -1L);
@@ -1312,7 +1364,6 @@ public class ExploreResource {
         }
         Optional<String> columnOpt = metadataResolver.findDeptColumn(dataset);
         if (columnOpt.isEmpty()) {
-            rows.clear();
             return;
         }
         String deptColumn = columnOpt.orElseThrow();

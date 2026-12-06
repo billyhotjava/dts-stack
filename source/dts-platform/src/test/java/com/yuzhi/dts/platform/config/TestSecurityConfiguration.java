@@ -57,6 +57,11 @@ public class TestSecurityConfiguration {
         return mock(JwtDecoder.class);
     }
 
+    @Bean(name = "modelGovernanceJwtDecoder")
+    JwtDecoder modelGovernanceJwtDecoder() {
+        return mock(JwtDecoder.class);
+    }
+
     @Bean
     OAuth2AuthorizedClientService authorizedClientService(ClientRegistrationRepository clientRegistrationRepository) {
         return new InMemoryOAuth2AuthorizedClientService(clientRegistrationRepository);

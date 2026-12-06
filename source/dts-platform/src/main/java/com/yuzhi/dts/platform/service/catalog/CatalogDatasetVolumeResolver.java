@@ -5,6 +5,7 @@ import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDataset;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -228,7 +229,9 @@ public class CatalogDatasetVolumeResolver {
                        when coalesce(s.n_live_tup, 0) > 0 then s.n_live_tup::bigint
                        when c.reltuples >= 0 then c.reltuples::bigint
                        else null
-                   end as volume
+                   end as volume,
+                   d.type as dataset_type,
+                   d.tags as dataset_tags
               from catalog_dataset d
               left join lateral (
                    select t.name as table_name
@@ -247,10 +250,6 @@ public class CatalogDatasetVolumeResolver {
               left join pg_stat_user_tables s
                 on s.relid = c.oid
              where d.id = ?
-               and (
-                   lower(coalesce(d.type, '')) in ('postgresql', 'postgres', 'pg')
-                   or lower(coalesce(d.tags, '')) like '%dts-managed-copy%'
-               )
              limit 1
             """
             : """
@@ -259,7 +258,9 @@ public class CatalogDatasetVolumeResolver {
                        when coalesce(s.n_live_tup, 0) > 0 then s.n_live_tup::bigint
                        when c.reltuples >= 0 then c.reltuples::bigint
                        else null
-                   end as volume
+                   end as volume,
+                   d.type as dataset_type,
+                   d.tags as dataset_tags
               from catalog_dataset d
               join pg_namespace n
                 on lower(n.nspname) = lower(coalesce(nullif(trim(d.hive_database), ''), 'public'))
@@ -271,13 +272,45 @@ public class CatalogDatasetVolumeResolver {
               left join pg_stat_user_tables s
                 on s.relid = c.oid
              where d.id = ?
-               and (
-                   lower(coalesce(d.type, '')) in ('postgresql', 'postgres', 'pg')
-                   or lower(coalesce(d.tags, '')) like '%dts-managed-copy%'
-               )
              limit 1
             """;
-        return queryFirstNonNegativeLong(sql, datasetId);
+        return queryLocalPostgresStatsVolume(sql, datasetId);
+    }
+
+    private Long queryLocalPostgresStatsVolume(String sql, UUID datasetId) {
+        try {
+            List<LocalPostgresVolumeRow> rows = jdbcTemplate.query(
+                sql,
+                (rs, rowNum) -> {
+                    long value = rs.getLong("volume");
+                    Long volume = rs.wasNull() ? null : value;
+                    return new LocalPostgresVolumeRow(
+                        volume,
+                        rs.getString("dataset_type"),
+                        rs.getString("dataset_tags")
+                    );
+                },
+                datasetId
+            );
+            for (LocalPostgresVolumeRow row : rows) {
+                if (row.volume() != null && row.volume() >= 0L && isPostgresOrManagedCopy(row.type(), row.tags())) {
+                    return row.volume();
+                }
+            }
+        } catch (DataAccessException ex) {
+            LOG.debug("Volume lookup query skipped for dataset {}: {}", datasetId, ex.getMessage());
+        }
+        return null;
+    }
+
+    private boolean isPostgresOrManagedCopy(String type, String tags) {
+        if (StringUtils.hasText(type)) {
+            String normalized = type.trim().toLowerCase(Locale.ROOT);
+            if ("postgresql".equals(normalized) || "postgres".equals(normalized) || "pg".equals(normalized)) {
+                return true;
+            }
+        }
+        return ManagedCopyTagSupport.hasManagedCopyTag(tags);
     }
 
     private Long resolveFromLatestLifecycleEvent(UUID datasetId) {
@@ -393,4 +426,6 @@ public class CatalogDatasetVolumeResolver {
     }
 
     private record ProfilePair(String profileJson, String rawJson) {}
+
+    private record LocalPostgresVolumeRow(Long volume, String type, String tags) {}
 }

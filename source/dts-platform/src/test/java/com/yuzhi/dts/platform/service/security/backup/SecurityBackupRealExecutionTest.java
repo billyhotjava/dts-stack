@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.zip.GZIPInputStream;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.io.TempDir;
@@ -175,7 +176,7 @@ class SecurityBackupRealExecutionTest {
 
     @Test
     void defaultExecutorDelegatesToJdbcSnapshotForFullAndIncrementalChainWithSha256AndNotes(@TempDir Path tempDir) throws Exception {
-        JdbcBackupSnapshotExecutorTest.InMemoryJdbcFixture fixture = createSampleFixture();
+        JdbcBackupSnapshotExecutorTest.InMemoryJdbcFixture fixture = createSampleFixtureWithPk();
         JdbcBackupSnapshotExecutor jdbcExecutor = new JdbcBackupSnapshotExecutor(
             fixture.dataSource(),
             objectMapper,
@@ -259,7 +260,7 @@ class SecurityBackupRealExecutionTest {
 
     @Test
     void verifyRunRejectsTamperedArtifactAndTamperedParentChain(@TempDir Path tempDir) throws Exception {
-        JdbcBackupSnapshotExecutorTest.InMemoryJdbcFixture fixture = createSampleFixture();
+        JdbcBackupSnapshotExecutorTest.InMemoryJdbcFixture fixture = createSampleFixtureWithPk();
         JdbcBackupSnapshotExecutor jdbcExecutor = new JdbcBackupSnapshotExecutor(
             fixture.dataSource(),
             objectMapper,
@@ -460,6 +461,68 @@ class SecurityBackupRealExecutionTest {
         assertThat(drillDetails.get("restored")).isEqualTo(Boolean.TRUE);
         assertThat(drillDetails.get("isolatedSchema")).isEqualTo("dts_restore_drill_sec");
         assertThat(((Number) drillDetails.get("deletedRowsReplayed")).longValue()).isEqualTo(1L);
+    }
+
+    @Test
+    void incrementalPlanDegradesToFullFallbackWhenTableLacksPrimaryKey(@TempDir Path tempDir) throws Exception {
+        JdbcBackupSnapshotExecutorTest.InMemoryJdbcFixture fixture = createSampleFixture();
+        JdbcBackupSnapshotExecutor jdbcExecutor = new JdbcBackupSnapshotExecutor(
+            fixture.dataSource(),
+            objectMapper,
+            tempDir.resolve("fallback").toString(),
+            1000
+        );
+        DefaultBackupCommandExecutor defaultExec = new DefaultBackupCommandExecutor("", 15, jdbcExecutor);
+
+        SecurityBackupPlan incPlan = plan(tempDir);
+        incPlan.setBackupType("INCREMENTAL");
+        when(planRepo.findById(incPlan.getId())).thenReturn(Optional.of(incPlan));
+
+        Map<UUID, SecurityBackupRun> storedRuns = new LinkedHashMap<>();
+        List<SecurityBackupRun> orderedRuns = new ArrayList<>();
+        doAnswer(inv -> {
+            SecurityBackupRun r = inv.getArgument(0);
+            if (r.getId() == null) {
+                r.setId(UUID.randomUUID());
+            }
+            storedRuns.put(r.getId(), r);
+            orderedRuns.add(0, r);
+            return r;
+        }).when(runRepo).save(any());
+        when(runRepo.findById(any())).thenAnswer(inv -> Optional.ofNullable(storedRuns.get(inv.getArgument(0))));
+        when(runRepo.findTop50ByPlanIdOrderByStartedAtDesc(incPlan.getId())).thenAnswer(inv -> List.copyOf(orderedRuns));
+
+        SecurityBackupService service = new SecurityBackupService(planRepo, runRepo, drillRepo, objectMapper, defaultExec, jdbcExecutor);
+        SecurityBackupRun baselineRun = service.triggerPlan(incPlan.getId(), "opadmin");
+        assertThat(baselineRun.getResult()).isEqualTo("SUCCESS");
+
+        fixture.addRow(
+            "public",
+            "security_sensitive_rule",
+            JdbcBackupSnapshotExecutorTest.row(
+                "id",
+                "r3",
+                "name",
+                "bank_card",
+                "last_modified_date",
+                Timestamp.from(Instant.now().plusSeconds(60))
+            )
+        );
+
+        SecurityBackupRun incRun = service.triggerPlan(incPlan.getId(), "scheduler");
+        assertThat(incRun.getResult()).isEqualTo("SUCCESS");
+        Map<String, Object> incDetails = objectMapper.readValue(incRun.getDetailsJson(), new TypeReference<>() {});
+        assertThat(((Number) incDetails.get("totalRows")).longValue()).isEqualTo(3L);
+
+        try (GZIPInputStream gzip = new GZIPInputStream(Files.newInputStream(Path.of(incRun.getArtifactUri())))) {
+            Map<String, Object> snapshot = objectMapper.readValue(gzip, new TypeReference<>() {});
+            @SuppressWarnings("unchecked")
+            List<Map<String, Object>> tables = (List<Map<String, Object>>) snapshot.get("tables");
+            assertThat(tables).hasSize(1);
+            assertThat(tables.get(0).get("filterMode")).isEqualTo("FULL_FALLBACK");
+            assertThat(tables.get(0).get("primaryKeyColumn")).isNull();
+            assertThat(tables.get(0).get("incrementalColumn")).isNull();
+        }
     }
 
     private JdbcBackupSnapshotExecutorTest.InMemoryJdbcFixture createSampleFixtureWithPk() {

@@ -1,6 +1,7 @@
 package com.yuzhi.dts.platform.service.security;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyList;
@@ -17,6 +18,7 @@ import com.yuzhi.dts.platform.domain.catalog.CatalogDataset;
 import com.yuzhi.dts.platform.domain.catalog.CatalogMaskingRule;
 import com.yuzhi.dts.platform.domain.catalog.CatalogRowFilterRule;
 import com.yuzhi.dts.platform.domain.explore.ExecEnums;
+import com.yuzhi.dts.platform.domain.explore.ExploreSavedQuery;
 import com.yuzhi.dts.platform.domain.explore.QueryExecution;
 import com.yuzhi.dts.platform.domain.explore.QueryExecutionChunk;
 import com.yuzhi.dts.platform.domain.explore.ResultSet;
@@ -55,7 +57,9 @@ import com.yuzhi.dts.platform.service.sql.dto.SqlValidateResponse;
 import com.yuzhi.dts.platform.web.rest.ApiResponse;
 import com.yuzhi.dts.platform.web.rest.AssetResource;
 import com.yuzhi.dts.platform.web.rest.ExploreExecResource;
+import com.yuzhi.dts.platform.web.rest.ExploreResource;
 import com.yuzhi.dts.platform.web.rest.SqlResource;
+import com.yuzhi.dts.platform.repository.explore.ExploreSavedQueryRepository;
 import com.yuzhi.dts.platform.web.rest.internal.AssetPermissionInternalResource;
 import com.yuzhi.dts.platform.web.rest.sql.SqlIdeExecutionController;
 import io.micrometer.core.instrument.simple.SimpleMeterRegistry;
@@ -73,6 +77,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
@@ -828,6 +833,625 @@ class DatasetRowColumnPolicyEvaluatorTest {
         assertThat(policyBody.maskedColumns()).isEmpty();
         assertThat(policyBody.maskingStrategies()).isEmpty();
         assertThat(policyBody.predicates()).noneMatch(p -> p.contains(ROW_FILTER_EXPR) || p.contains("'D01'"));
+    }
+
+    @Test
+    void exploreResourcePreviewAndExecuteEnforceRowFilterAndMaskingEvenWithoutSecurityColumns() {
+        QueryGateway queryGateway = mock(QueryGateway.class);
+        DatasetDataAccessApprovalService approvalService = mock(DatasetDataAccessApprovalService.class);
+        when(approvalService.checkDataAccess(eq(dataset), any(), eq(ACTIVE_DEPT)))
+            .thenReturn(DatasetDataAccessApprovalService.Decision.allow());
+        when(queryGateway.execute(anyString())).thenAnswer(inv -> sampleQueryResult());
+        QueryExecutionRepository execRepo = mock(QueryExecutionRepository.class);
+        when(execRepo.save(any(QueryExecution.class))).thenAnswer(inv -> {
+            QueryExecution e = inv.getArgument(0);
+            if (e.getId() == null) {
+                e.setId(UUID.randomUUID());
+            }
+            return e;
+        });
+        ResultSetRepository rsRepo = mock(ResultSetRepository.class);
+        when(rsRepo.save(any(ResultSet.class))).thenAnswer(inv -> {
+            ResultSet rs = inv.getArgument(0);
+            if (rs.getId() == null) {
+                rs.setId(UUID.randomUUID());
+            }
+            return rs;
+        });
+
+        // Simulate a dataset without data_level/dept_code metadata columns so SecuritySqlRewriter.guard would have thrown
+        when(metadataResolver.findDataLevelColumn(dataset)).thenReturn(Optional.empty());
+        when(metadataResolver.findDataLevelColumnInfo(dataset)).thenReturn(Optional.empty());
+        when(metadataResolver.findDeptColumn(dataset)).thenReturn(Optional.empty());
+
+        ExploreResource exploreResource = new ExploreResource(
+            mock(ExploreSavedQueryRepository.class),
+            execRepo,
+            rsRepo,
+            datasetRepository,
+            accessChecker,
+            mock(AuditService.class),
+            new ObjectMapper(),
+            queryGateway,
+            datasetSqlBuilder,
+            metadataResolver,
+            securitySqlRewriter,
+            catalogMaskingService,
+            approvalService,
+            policyEvaluator
+        );
+
+        Map<String, Object> body = Map.of(
+            "datasetId",
+            DATASET_ID.toString(),
+            "sql",
+            "SELECT id, phone, region FROM dwd.customer_orders"
+        );
+        ApiResponse<Map<String, Object>> previewResp = exploreResource.preview(body, ACTIVE_DEPT);
+        ApiResponse<Map<String, Object>> execResp = exploreResource.execute(body, ACTIVE_DEPT);
+
+        ArgumentCaptor<String> sqlCaptor = ArgumentCaptor.forClass(String.class);
+        verify(queryGateway, org.mockito.Mockito.times(2)).execute(sqlCaptor.capture());
+        assertThat(sqlCaptor.getAllValues()).allSatisfy(rewritten -> assertThat(rewritten).contains(ROW_FILTER_EXPR));
+        assertMaskedPhone(previewResp.getData());
+        assertMaskedPhone(execResp.getData());
+    }
+
+    @Test
+    void sqlExecutionServiceRejectsUnauthorizedOrUnapprovedGovernedDataset() {
+        QueryExecutionRepository execRepo = mock(QueryExecutionRepository.class);
+        ResultSetRepository rsRepo = mock(ResultSetRepository.class);
+        QueryExecutionChunkRepository chunkRepo = mock(QueryExecutionChunkRepository.class);
+        QueryGateway queryGateway = mock(QueryGateway.class);
+        SqlValidationService validationService = mock(SqlValidationService.class);
+        PlatformTransactionManager txManager = mock(PlatformTransactionManager.class);
+        when(txManager.getTransaction(any())).thenReturn(mock(TransactionStatus.class));
+
+        UUID executionId = UUID.randomUUID();
+        QueryExecution savedExec = new QueryExecution();
+        savedExec.setId(executionId);
+        savedExec.setStatus(ExecEnums.ExecStatus.PENDING);
+        savedExec.setDatasource(SOURCE_ID.toString());
+
+        when(execRepo.save(any(QueryExecution.class))).thenAnswer(inv -> {
+            QueryExecution e = inv.getArgument(0);
+            if (e.getId() == null) {
+                e.setId(executionId);
+                savedExec.setSqlText(e.getSqlText());
+                savedExec.setDatasetId(e.getDatasetId());
+                return savedExec;
+            }
+            return e;
+        });
+        when(execRepo.findById(executionId)).thenReturn(Optional.of(savedExec));
+        when(validationService.validate(any(), any())).thenAnswer(inv -> {
+            var req = inv.getArgument(0, com.yuzhi.dts.platform.service.sql.dto.SqlValidateRequest.class);
+            return new SqlValidateResponse(true, req.sqlText(), new SqlSummary(List.of(), null, List.of()), List.of(), List.of(), null, null);
+        });
+
+        DatasetDataAccessApprovalService approvalService = mock(DatasetDataAccessApprovalService.class);
+        when(approvalService.checkDataAccess(dataset, DatasetDataAccessApprovalService.DataAction.QUERY, ACTIVE_DEPT))
+            .thenReturn(DatasetDataAccessApprovalService.Decision.deny("TEMP_PERMIT_REQUIRED", "需要审批授权后才能访问数据内容"));
+        AuditService audit = mock(AuditService.class);
+
+        SqlExecutionService sqlExecutionService = new SqlExecutionService(
+            execRepo,
+            rsRepo,
+            chunkRepo,
+            audit,
+            queryGateway,
+            mock(JdbcSqlExecutor.class),
+            validationService,
+            new ObjectMapper(),
+            txManager,
+            mock(InfraDataSourceRepository.class),
+            mock(DataSourceAccessGuard.class),
+            datasetRepository,
+            policyEvaluator,
+            accessChecker,
+            approvalService
+        );
+
+        sqlExecutionService.submit(
+            new SqlSubmitRequest(
+                "SELECT id, phone FROM dwd.customer_orders",
+                SOURCE_ID.toString(),
+                null,
+                "dwd",
+                null,
+                100,
+                false
+            ),
+            () -> "employee1",
+            ACTIVE_DEPT
+        );
+
+        assertEventually(() -> savedExec.getStatus() == ExecEnums.ExecStatus.FAILED);
+        assertThat(savedExec.getErrorMessage()).contains("需要审批授权后才能访问数据内容");
+        verify(queryGateway, never()).execute(anyString(), any(), any());
+        verify(audit, org.mockito.Mockito.atLeastOnce()).auditAction(
+            eq("SQL_IDE_EXECUTE_EXECUTE"),
+            eq(com.yuzhi.dts.common.audit.AuditStage.FAIL),
+            eq(executionId.toString()),
+            any()
+        );
+    }
+
+    @Test
+    void exploreExecResourceSaveResultEnforcesAssetExportAction() {
+        QueryGateway queryGateway = mock(QueryGateway.class);
+        DatasetDataAccessApprovalService approvalService = mock(DatasetDataAccessApprovalService.class);
+        QueryExecutionRepository execRepo = mock(QueryExecutionRepository.class);
+        ResultSetRepository rsRepo = mock(ResultSetRepository.class);
+        AuditService audit = mock(AuditService.class);
+
+        UUID execId = UUID.randomUUID();
+        QueryExecution exec = new QueryExecution();
+        exec.setId(execId);
+        exec.setCreatedBy("employee1");
+        exec.setSqlText("SELECT id, phone FROM dwd.customer_orders");
+        exec.setDatasource(SOURCE_ID.toString());
+        exec.setRowCount(1L);
+        when(execRepo.findById(execId)).thenReturn(Optional.of(exec));
+        when(accessChecker.canPerform(dataset, AssetAction.EXPORT)).thenReturn(false);
+
+        ExploreExecResource exploreExecResource = new ExploreExecResource(
+            queryGateway,
+            audit,
+            datasetRepository,
+            accessChecker,
+            approvalService,
+            execRepo,
+            rsRepo,
+            maskingRuleRepository,
+            new ObjectMapper(),
+            policyEvaluator
+        );
+
+        ApiResponse<ResultSet> denied = exploreExecResource.saveResult(execId, new ExploreExecResource.SaveResultRequest(7), ACTIVE_DEPT);
+        assertThat(denied.getStatus()).isEqualTo(-1);
+        assertThat(denied.getCode()).isEqualTo(com.yuzhi.dts.platform.security.policy.PolicyErrorCodes.RBAC_DENY);
+        assertThat(denied.getMessage()).contains("asset_action_not_allowed:EXPORT");
+        verify(rsRepo, never()).save(any());
+        verify(queryGateway, never()).execute(anyString());
+    }
+
+    @Test
+    void exploreAndExploreExecRejectCrossTableUncataloguedSystemTableAndTableFunctionQueries() {
+        UUID secretId = UUID.randomUUID();
+        CatalogDataset secretPayroll = new CatalogDataset();
+        secretPayroll.setId(secretId);
+        secretPayroll.setSourceId(SOURCE_ID);
+        secretPayroll.setName("secret_payroll");
+        secretPayroll.setType("POSTGRES");
+        secretPayroll.setHiveDatabase("dwd");
+        secretPayroll.setHiveTable("secret_payroll");
+        secretPayroll.setEnabled(Boolean.TRUE);
+        when(
+            datasetRepository.findFirstBySourceIdAndHiveDatabaseIgnoreCaseAndHiveTableIgnoreCase(
+                SOURCE_ID,
+                "dwd",
+                "secret_payroll"
+            )
+        ).thenReturn(Optional.of(secretPayroll));
+
+        QueryGateway queryGateway = mock(QueryGateway.class);
+        DatasetDataAccessApprovalService approvalService = mock(DatasetDataAccessApprovalService.class);
+        when(approvalService.checkDataAccess(eq(dataset), any(), eq(ACTIVE_DEPT)))
+            .thenReturn(DatasetDataAccessApprovalService.Decision.allow());
+        ExploreSavedQueryRepository savedQueryRepo = mock(ExploreSavedQueryRepository.class);
+        UUID savedId = UUID.randomUUID();
+        ExploreSavedQuery savedQuery = new ExploreSavedQuery();
+        savedQuery.setId(savedId);
+        savedQuery.setName("sneaky_saved");
+        savedQuery.setDatasetId(DATASET_ID);
+        savedQuery.setSqlText("SELECT emp_id, salary FROM dwd.secret_payroll");
+        when(savedQueryRepo.findById(savedId)).thenReturn(Optional.of(savedQuery));
+
+        ExploreResource exploreResource = new ExploreResource(
+            savedQueryRepo,
+            mock(QueryExecutionRepository.class),
+            mock(ResultSetRepository.class),
+            datasetRepository,
+            accessChecker,
+            mock(AuditService.class),
+            new ObjectMapper(),
+            queryGateway,
+            datasetSqlBuilder,
+            metadataResolver,
+            securitySqlRewriter,
+            catalogMaskingService,
+            approvalService,
+            policyEvaluator
+        );
+        ExploreExecResource exploreExecResource = new ExploreExecResource(
+            queryGateway,
+            mock(AuditService.class),
+            datasetRepository,
+            accessChecker,
+            approvalService,
+            mock(QueryExecutionRepository.class),
+            mock(ResultSetRepository.class),
+            maskingRuleRepository,
+            new ObjectMapper(),
+            policyEvaluator
+        );
+
+        List<String> forbiddenSqls = List.of(
+            "SELECT emp_id, salary FROM dwd.secret_payroll",
+            "SELECT a.id, b.salary FROM dwd.customer_orders a JOIN dwd.secret_payroll b ON a.id = b.emp_id",
+            "WITH c AS (SELECT emp_id, salary FROM dwd.secret_payroll) SELECT emp_id, salary FROM c",
+            "SELECT * FROM uncatalogued_external_table",
+            "SELECT * FROM pg_shadow",
+            "SELECT * FROM information_schema.tables",
+            "SELECT * FROM pg_read_file('/etc/passwd')",
+            "SELECT * FROM dwd.customer_orders, LATERAL (SELECT * FROM dwd.secret_payroll) s"
+        );
+        for (String sql : forbiddenSqls) {
+            Map<String, Object> body = Map.of("datasetId", DATASET_ID.toString(), "sql", sql);
+            assertThat(exploreResource.preview(body, ACTIVE_DEPT).getStatus()).as("preview %s", sql).isEqualTo(-1);
+            assertThat(exploreResource.execute(body, ACTIVE_DEPT).getStatus()).as("execute %s", sql).isEqualTo(-1);
+            assertThat(
+                exploreExecResource
+                    .execute(new ExploreExecResource.ExecuteRequest(sql, null, "POSTGRESQL", DATASET_ID, null), ACTIVE_DEPT)
+                    .getStatus()
+            )
+                .as("exploreExec %s", sql)
+                .isEqualTo(-1);
+        }
+        assertThat(exploreResource.runSaved(savedId, ACTIVE_DEPT).getStatus()).isEqualTo(-1);
+        verify(queryGateway, never()).execute(anyString());
+    }
+
+    @Test
+    void resolveReferencedDatasetsIncludesDisabledAssetsAndPrefersEnabledWhenBothExist() {
+        CatalogDataset retired = new CatalogDataset();
+        retired.setId(UUID.randomUUID());
+        retired.setSourceId(SOURCE_ID);
+        retired.setName("retired_secret");
+        retired.setHiveDatabase("dwd");
+        retired.setHiveTable("retired_secret");
+        retired.setEnabled(Boolean.FALSE);
+        when(datasetRepository.findBySourceIdAndHiveTableIgnoreCase(SOURCE_ID, "retired_secret"))
+            .thenReturn(List.of(retired));
+
+        List<CatalogDataset> disabledResult = policyEvaluator.resolveReferencedDatasets(
+            "SELECT * FROM retired_secret",
+            SOURCE_ID,
+            null,
+            datasetRepository
+        );
+        assertThat(disabledResult).containsExactly(retired);
+
+        CatalogDataset activeDuplicate = new CatalogDataset();
+        activeDuplicate.setId(UUID.randomUUID());
+        activeDuplicate.setSourceId(SOURCE_ID);
+        activeDuplicate.setName("retired_secret");
+        activeDuplicate.setHiveDatabase("dwd");
+        activeDuplicate.setHiveTable("retired_secret");
+        activeDuplicate.setEnabled(Boolean.TRUE);
+        when(datasetRepository.findBySourceIdAndHiveTableIgnoreCase(SOURCE_ID, "retired_secret"))
+            .thenReturn(List.of(retired, activeDuplicate));
+
+        List<CatalogDataset> preferredResult = policyEvaluator.resolveReferencedDatasets(
+            "SELECT * FROM retired_secret",
+            SOURCE_ID,
+            null,
+            datasetRepository
+        );
+        assertThat(preferredResult).containsExactly(activeDuplicate);
+    }
+
+    @Test
+    void rewriteSqlRewritesCteQueriesInsideCteScanAndFailsClosedOnInvalidOrUnmatchedCte() {
+        String rewritten = policyEvaluator.rewriteSql(
+            "WITH c AS (SELECT id, phone FROM dwd.customer_orders) SELECT id, phone FROM c",
+            dataset,
+            ACTIVE_DEPT
+        );
+        assertThat(rewritten).startsWith("WITH c AS (");
+        assertThat(rewritten).contains("FROM (SELECT * FROM dwd.customer_orders WHERE");
+        assertThat(rewritten).contains("DATA_INTERNAL");
+        assertThat(rewritten).contains("'D01'");
+        assertThat(rewritten).contains("(" + ROW_FILTER_EXPR + ")");
+        assertThat(rewritten).endsWith("SELECT id, phone FROM c");
+
+        assertThatThrownBy(() ->
+            policyEvaluator.rewriteSql("WITH c AS (SELECT 1 AS x) SELECT x FROM c", dataset, ACTIVE_DEPT)
+        ).isInstanceOf(SecurityGuardException.class);
+        assertThatThrownBy(() ->
+            policyEvaluator.rewriteSql("WITH c AS (SELECT * FROM", dataset, ACTIVE_DEPT)
+        ).isInstanceOf(SecurityGuardException.class);
+    }
+
+    @Test
+    void sqlIdeExecutionControllerChecksAllJoinedDatasetsForExportReadAndMergesMasking() throws Exception {
+        UUID secondId = UUID.randomUUID();
+        CatalogDataset secondTable = new CatalogDataset();
+        secondTable.setId(secondId);
+        secondTable.setSourceId(SOURCE_ID);
+        secondTable.setName("secret_notes");
+        secondTable.setType("POSTGRES");
+        secondTable.setHiveDatabase("dwd");
+        secondTable.setHiveTable("secret_notes");
+        secondTable.setEnabled(Boolean.TRUE);
+
+        CatalogMaskingRule secondMask = new CatalogMaskingRule();
+        secondMask.setId(UUID.randomUUID());
+        secondMask.setDataset(secondTable);
+        secondMask.setColumn("secret_note");
+        secondMask.setFunction("REDACT");
+        when(maskingRuleRepository.findByDataset(secondTable)).thenReturn(List.of(secondMask));
+        when(
+            datasetRepository.findFirstBySourceIdAndHiveDatabaseIgnoreCaseAndHiveTableIgnoreCase(
+                SOURCE_ID,
+                "dwd",
+                "secret_notes"
+            )
+        ).thenReturn(Optional.of(secondTable));
+
+        UUID executionId = UUID.randomUUID();
+        QueryExecution exec = new QueryExecution();
+        exec.setId(executionId);
+        exec.setDatasetId(DATASET_ID);
+        exec.setDatasource(SOURCE_ID.toString());
+        exec.setSqlText("SELECT a.id, a.phone, b.secret_note FROM dwd.customer_orders a JOIN dwd.secret_notes b ON a.id = b.id");
+        QueryExecutionRepository execRepo = mock(QueryExecutionRepository.class);
+        when(execRepo.findById(executionId)).thenReturn(Optional.of(exec));
+
+        SqlResultStreamService streamService = mock(SqlResultStreamService.class);
+        when(streamService.getMeta(executionId)).thenReturn(
+            new ResultMetaDto(
+                executionId,
+                "SUCCESS",
+                List.of(
+                    new ColumnMetaDto("id", "int", false),
+                    new ColumnMetaDto("phone", "varchar", true),
+                    new ColumnMetaDto("secret_note", "varchar", true)
+                ),
+                1L,
+                false,
+                5L,
+                100L
+            )
+        );
+        when(streamService.streamRange(executionId, 0, 1L))
+            .thenAnswer(inv -> Stream.of(Map.<String, Object>of("id", 1, "phone", RAW_PHONE, "secret_note", "TOP_SECRET")));
+
+        SqlExecutionExportRateLimiter rateLimiter = mock(SqlExecutionExportRateLimiter.class);
+        when(rateLimiter.tryAcquire(anyString())).thenReturn(true);
+
+        SqlIdeExecutionController controller = new SqlIdeExecutionController(
+            streamService,
+            mock(AuditService.class),
+            rateLimiter,
+            execRepo,
+            datasetRepository,
+            accessChecker,
+            policyEvaluator,
+            new ObjectMapper()
+        );
+
+        // 1. Second table EXPORT denied -> rejected even though first table (datasetId) is allowed
+        when(accessChecker.canRead(secondTable)).thenReturn(true);
+        when(accessChecker.canPerform(secondTable, AssetAction.EXPORT)).thenReturn(false);
+        assertThatThrownBy(() -> controller.export(executionId, "csv")).isInstanceOf(AccessDeniedException.class);
+
+        // 2. Second table canRead denied -> rejected
+        when(accessChecker.canPerform(secondTable, AssetAction.EXPORT)).thenReturn(true);
+        when(accessChecker.canRead(secondTable)).thenReturn(false);
+        assertThatThrownBy(() -> controller.export(executionId, "csv")).isInstanceOf(AccessDeniedException.class);
+
+        // 3. Both tables allowed -> export masks columns from BOTH tables
+        when(accessChecker.canRead(secondTable)).thenReturn(true);
+        ResponseEntity<StreamingResponseBody> csvResponse = controller.export(executionId, "csv");
+        ByteArrayOutputStream csvOut = new ByteArrayOutputStream();
+        csvResponse.getBody().writeTo(csvOut);
+        String csv = csvOut.toString(StandardCharsets.UTF_8);
+        assertThat(csv).contains(MASKED_PHONE).doesNotContain(RAW_PHONE).doesNotContain("TOP_SECRET");
+
+        // 4. Aliased and disambiguated duplicate columns must still be masked on export
+        QueryExecution aliasExec = new QueryExecution();
+        aliasExec.setId(executionId);
+        aliasExec.setDatasetId(DATASET_ID);
+        aliasExec.setDatasource(SOURCE_ID.toString());
+        aliasExec.setSqlText(
+            "SELECT a.id, a.phone AS customer_phone, b.phone AS phone_1, b.secret_note AS note_alias " +
+            "FROM dwd.customer_orders a JOIN dwd.secret_notes b ON a.id = b.id"
+        );
+        when(execRepo.findById(executionId)).thenReturn(Optional.of(aliasExec));
+        CatalogMaskingRule secondPhoneMask = new CatalogMaskingRule();
+        secondPhoneMask.setId(UUID.randomUUID());
+        secondPhoneMask.setDataset(secondTable);
+        secondPhoneMask.setColumn("phone");
+        secondPhoneMask.setFunction("MASK_PHONE");
+        when(maskingRuleRepository.findByDataset(secondTable)).thenReturn(List.of(secondMask, secondPhoneMask));
+        when(streamService.getMeta(executionId)).thenReturn(
+            new ResultMetaDto(
+                executionId,
+                "SUCCESS",
+                List.of(
+                    new ColumnMetaDto("id", "int", false),
+                    new ColumnMetaDto("customer_phone", "varchar", true),
+                    new ColumnMetaDto("phone_1", "varchar", true),
+                    new ColumnMetaDto("note_alias", "varchar", true)
+                ),
+                1L,
+                false,
+                5L,
+                100L
+            )
+        );
+        when(streamService.streamRange(executionId, 0, 1L)).thenAnswer(inv ->
+            Stream.of(
+                Map.<String, Object>of(
+                    "id",
+                    1,
+                    "customer_phone",
+                    RAW_PHONE,
+                    "phone_1",
+                    "13999998888",
+                    "note_alias",
+                    "TOP_SECRET"
+                )
+            )
+        );
+        ResponseEntity<StreamingResponseBody> aliasCsvResponse = controller.export(executionId, "csv");
+        ByteArrayOutputStream aliasOut = new ByteArrayOutputStream();
+        aliasCsvResponse.getBody().writeTo(aliasOut);
+        String aliasCsv = aliasOut.toString(StandardCharsets.UTF_8);
+        assertThat(aliasCsv)
+            .contains(MASKED_PHONE)
+            .contains("139****8888")
+            .doesNotContain(RAW_PHONE)
+            .doesNotContain("13999998888")
+            .doesNotContain("TOP_SECRET");
+
+        // 5. Duplicate unaliased columns where gateway disambiguates second column as phone_1
+        QueryExecution dupExec = new QueryExecution();
+        dupExec.setId(executionId);
+        dupExec.setDatasetId(DATASET_ID);
+        dupExec.setDatasource(SOURCE_ID.toString());
+        dupExec.setSqlText("SELECT a.phone, b.phone FROM dwd.customer_orders a JOIN dwd.secret_notes b ON a.id = b.id");
+        when(execRepo.findById(executionId)).thenReturn(Optional.of(dupExec));
+        when(streamService.getMeta(executionId)).thenReturn(
+            new ResultMetaDto(
+                executionId,
+                "SUCCESS",
+                List.of(new ColumnMetaDto("phone", "varchar", true), new ColumnMetaDto("phone_1", "varchar", true)),
+                1L,
+                false,
+                5L,
+                100L
+            )
+        );
+        when(streamService.streamRange(executionId, 0, 1L)).thenAnswer(inv ->
+            Stream.of(Map.<String, Object>of("phone", RAW_PHONE, "phone_1", "13999998888"))
+        );
+        ResponseEntity<StreamingResponseBody> dupCsvResponse = controller.export(executionId, "csv");
+        ByteArrayOutputStream dupOut = new ByteArrayOutputStream();
+        dupCsvResponse.getBody().writeTo(dupOut);
+        String dupCsv = dupOut.toString(StandardCharsets.UTF_8);
+        assertThat(dupCsv)
+            .contains(MASKED_PHONE)
+            .contains("139****8888")
+            .doesNotContain(RAW_PHONE)
+            .doesNotContain("13999998888");
+
+        // 6. Opaque expression over masked column -> AccessDeniedException before streaming
+        QueryExecution opaqueExec = new QueryExecution();
+        opaqueExec.setId(executionId);
+        opaqueExec.setDatasetId(DATASET_ID);
+        opaqueExec.setDatasource(SOURCE_ID.toString());
+        opaqueExec.setSqlText("SELECT SUBSTR(phone, 1, 11) AS p FROM dwd.customer_orders");
+        when(execRepo.findById(executionId)).thenReturn(Optional.of(opaqueExec));
+        assertThatThrownBy(() -> controller.export(executionId, "csv")).isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    void assertSqlScopedToDatasetRejectsThreePartCatalogMismatchAndSchemalessCrossSchemaTable() {
+        // 3-part catalog prefix rejected when dataset trinoCatalog is null or mismatched
+        assertThatThrownBy(() ->
+            policyEvaluator.assertSqlScopedToDataset(
+                "SELECT * FROM other_catalog.dwd.customer_orders",
+                dataset,
+                datasetRepository
+            )
+        ).isInstanceOf(SecurityGuardException.class);
+
+        dataset.setTrinoCatalog("hive");
+        assertThatThrownBy(() ->
+            policyEvaluator.assertSqlScopedToDataset(
+                "SELECT * FROM other_catalog.dwd.customer_orders",
+                dataset,
+                datasetRepository
+            )
+        ).isInstanceOf(SecurityGuardException.class);
+        policyEvaluator.assertSqlScopedToDataset(
+            "SELECT * FROM hive.dwd.customer_orders",
+            dataset,
+            datasetRepository
+        );
+
+        // Schemaless boundDataset (hiveDatabase=null) must NOT accept arbitrary schema.table
+        CatalogDataset schemalessDataset = new CatalogDataset();
+        schemalessDataset.setId(UUID.randomUUID());
+        schemalessDataset.setSourceId(SOURCE_ID);
+        schemalessDataset.setName("public_orders");
+        schemalessDataset.setHiveTable("public_orders");
+        schemalessDataset.setHiveDatabase(null);
+        schemalessDataset.setEnabled(Boolean.TRUE);
+
+        assertThatThrownBy(() ->
+            policyEvaluator.assertSqlScopedToDataset(
+                "SELECT * FROM secret_schema.public_orders",
+                schemalessDataset,
+                datasetRepository
+            )
+        ).isInstanceOf(SecurityGuardException.class);
+        policyEvaluator.assertSqlScopedToDataset(
+            "SELECT * FROM public_orders",
+            schemalessDataset,
+            datasetRepository
+        );
+    }
+
+    @Test
+    void rewriteSqlMultiDatasetIsolatesEachTableScanWithoutLosingInnerProjections() {
+        CatalogDataset secondTable = new CatalogDataset();
+        secondTable.setId(UUID.randomUUID());
+        secondTable.setSourceId(SOURCE_ID);
+        secondTable.setName("secret_notes");
+        secondTable.setType("POSTGRES");
+        secondTable.setHiveDatabase("dwd");
+        secondTable.setHiveTable("secret_notes");
+        secondTable.setEnabled(Boolean.TRUE);
+
+        CatalogRowFilterRule secondRule = new CatalogRowFilterRule();
+        secondRule.setId(UUID.randomUUID());
+        secondRule.setDataset(secondTable);
+        secondRule.setRoles(AuthoritiesConstants.EMPLOYEE);
+        secondRule.setExpression("clearance = 'LOW'");
+        when(rowFilterRuleRepository.findByDataset(secondTable)).thenReturn(List.of(secondRule));
+
+        String rewritten = policyEvaluator.rewriteSql(
+            "SELECT a.id, a.phone, b.secret_note FROM dwd.customer_orders a JOIN dwd.secret_notes b ON a.id = b.id",
+            List.of(dataset, secondTable),
+            ACTIVE_DEPT
+        );
+        assertThat(rewritten).contains("FROM (SELECT * FROM dwd.customer_orders WHERE");
+        assertThat(rewritten).contains("(region = 'EAST')");
+        assertThat(rewritten).contains("JOIN (SELECT * FROM dwd.secret_notes WHERE (clearance = 'LOW'))");
+        assertThat(rewritten).doesNotContain("secret_notes_");
+    }
+
+    @Test
+    void resolveProjectionPolicyHandlesCtesUnionsAndRejectsOpaqueOrUnparseableSqlWhenMaskingActive() {
+        DatasetRowColumnPolicyEvaluator.PolicySnapshot cteSnap = policyEvaluator.resolveProjectionPolicy(
+            "WITH c AS (SELECT id, phone AS customer_phone FROM dwd.customer_orders) SELECT id, customer_phone FROM c",
+            List.of(dataset),
+            List.of("id", "customer_phone"),
+            ACTIVE_DEPT
+        );
+        assertThat(cteSnap.maskingStrategies()).containsEntry("customer_phone", "MASK_PHONE");
+
+        assertThatThrownBy(() ->
+            policyEvaluator.resolveProjectionPolicy(
+                "SELECT CONCAT(phone, '') AS leaked FROM dwd.customer_orders",
+                List.of(dataset),
+                List.of("leaked"),
+                ACTIVE_DEPT
+            )
+        ).isInstanceOf(SecurityGuardException.class);
+
+        assertThatThrownBy(() ->
+            policyEvaluator.resolveProjectionPolicy(
+                "SELECT * FROM dwd.customer_orders WHERE (",
+                List.of(dataset),
+                null,
+                ACTIVE_DEPT
+            )
+        ).isInstanceOf(SecurityGuardException.class);
     }
 
     private void authenticateAs(String username, String... roles) {

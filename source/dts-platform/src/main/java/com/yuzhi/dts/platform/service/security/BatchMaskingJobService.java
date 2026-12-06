@@ -49,7 +49,6 @@ public class BatchMaskingJobService {
     private static final Pattern SAFE_IDENT = Pattern.compile("^[A-Za-z_][A-Za-z0-9_]*$");
     private static final Set<String> LOCAL_DATASET_TYPES = Set.of("jdbc", "postgres", "postgresql", "pg");
     private static final Set<String> SYSTEM_SCHEMAS = Set.of("pg_catalog", "information_schema", "pg_toast");
-    private static final Set<String> DEDICATED_MASKING_SCHEMAS = Set.of("masked", "masking", "dts_masked");
     private static final Set<String> MANAGED_TARGET_SCHEMAS = Set.of(
         "ods",
         "dwd",
@@ -362,12 +361,8 @@ public class BatchMaskingJobService {
         String quotedTarget = quoteTable(qualifiedTable(targetTable));
 
         boolean targetExists = !fetchTableColumns(targetJdbc, targetTable).isEmpty();
-        if (targetExists && registeredTargets.isEmpty()) {
-            String normTarget = normalizeQualifiedTable(targetTable);
-            String targetSchema = splitQualifiedTable(normTarget)[0];
-            if (!DEDICATED_MASKING_SCHEMAS.contains(targetSchema) && !isOwnedByPriorRunOfJob(job.getId(), scope)) {
-                throw new IllegalStateException("目标物理表已存在且未登记为授权脱敏目标，拒绝覆写或追加");
-            }
+        if (targetExists && registeredTargets.isEmpty() && !isOwnedByPriorRunOfJob(job.getId(), scope)) {
+            throw new IllegalStateException("目标物理表已存在且未登记为授权脱敏目标，拒绝覆写或追加");
         }
 
         long processed;

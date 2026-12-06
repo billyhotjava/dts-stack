@@ -748,7 +748,7 @@ public class JdbcBackupSnapshotExecutor {
     ) throws SQLException, IOException {
         List<ColumnMeta> discoveredColumns = discoverTableColumns(conn, table);
         String primaryKeyColumn = discoverSinglePrimaryKeyColumn(conn, table, discoveredColumns);
-        String incrementalCol = "INCREMENTAL".equals(effectiveMode) && sinceTimestamp != null
+        String incrementalCol = "INCREMENTAL".equals(effectiveMode) && sinceTimestamp != null && primaryKeyColumn != null
             ? findIncrementalTimestampColumn(discoveredColumns)
             : null;
 
@@ -765,7 +765,7 @@ public class JdbcBackupSnapshotExecutor {
                 sql = "SELECT * FROM " + quotedTable + " WHERE \"" + incrementalCol + "\" >= ? ORDER BY \"" + incrementalCol + "\" ASC LIMIT ?";
                 filterMode = "INCREMENTAL";
             } else {
-                // No update timestamp column: fall back to full export so rows are never silently missed
+                // No single primary key or no update timestamp column: fall back to full export so rows are never silently missed
                 sql = "SELECT * FROM " + quotedTable + " LIMIT ?";
                 filterMode = "FULL_FALLBACK";
             }

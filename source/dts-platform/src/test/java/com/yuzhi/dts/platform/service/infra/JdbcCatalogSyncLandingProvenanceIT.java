@@ -183,6 +183,7 @@ class JdbcCatalogSyncLandingProvenanceIT {
         assertThat(dataset.getOwner()).isEqualTo("xiezm");
         assertThat(dataset.getOwnerDept()).isEqualTo("D-INFO");
         assertThat(dataset.getClassification()).isEqualTo("SECRET");
+        assertThat(dataset.getTags()).contains("dts-managed-copy");
 
         ArgumentCaptor<CatalogClassificationService.SealCommand> commands =
             ArgumentCaptor.forClass(CatalogClassificationService.SealCommand.class);
@@ -227,6 +228,10 @@ class JdbcCatalogSyncLandingProvenanceIT {
         assertThat(dataset.getOwner()).isEqualTo("biadmin");
         assertThat(dataset.getOwnerDept()).isNull();
         assertThat(dataset.getClassification()).isNull();
+        assertThat(dataset.getTags()).satisfiesAnyOf(
+            tags -> assertThat(tags).isNull(),
+            tags -> assertThat(tags).doesNotContain("dts-managed-copy")
+        );
     }
 
     @Test
@@ -250,6 +255,7 @@ class JdbcCatalogSyncLandingProvenanceIT {
                     assertThat(dataset.getSourceId()).isEqualTo(lake.getId());
                     assertThat(dataset.getHiveTable()).isEqualTo(tableName);
                     assertThat(dataset.getClassification()).isEqualTo("SECRET");
+                    assertThat(dataset.getTags()).contains("dts-managed-copy");
                 });
                 ArgumentCaptor<CatalogTableSchema> tables = ArgumentCaptor.forClass(CatalogTableSchema.class);
                 org.mockito.Mockito.verify(tableRepository, org.mockito.Mockito.atLeastOnce()).save(tables.capture());

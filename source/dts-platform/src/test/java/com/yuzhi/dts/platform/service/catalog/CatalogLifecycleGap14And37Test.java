@@ -314,6 +314,51 @@ class CatalogLifecycleGap14And37Test {
     }
 
     @Test
+    void localPostgresStatsVolumeResolverUsesStrictManagedCopyTagMatching() {
+        UUID dsId = dataset.getId();
+        List<String> capturedSql = new ArrayList<>();
+        AtomicReference<String> currentTags = new AtomicReference<>("{\"dts-managed-copy\":false}");
+        JdbcTemplate pgStatsJdbc = new JdbcTemplate() {
+            @Override
+            public <T> T queryForObject(String sql, Class<T> requiredType, Object... args) {
+                if (sql.contains("to_regclass")) {
+                    String table = String.valueOf(args[0]);
+                    return requiredType.cast("catalog_dataset".equals(table));
+                }
+                return null;
+            }
+
+            @Override
+            public <T> List<T> query(String sql, RowMapper<T> rowMapper, Object... args) {
+                capturedSql.add(sql);
+                try {
+                    ResultSet rs = mock(ResultSet.class);
+                    when(rs.getLong("volume")).thenReturn(8192L);
+                    when(rs.wasNull()).thenReturn(false);
+                    when(rs.getString("dataset_type")).thenReturn("mysql");
+                    when(rs.getString("dataset_tags")).thenReturn(currentTags.get());
+                    return List.of(rowMapper.mapRow(rs, 0));
+                } catch (SQLException ex) {
+                    throw new IllegalStateException(ex);
+                }
+            }
+        };
+
+        CatalogDatasetVolumeResolver resolver = new CatalogDatasetVolumeResolver(pgStatsJdbc, new ObjectMapper());
+        assertThat(resolver.resolveVolume(dsId)).isNull();
+        assertThat(capturedSql).singleElement().asString().doesNotContain("like '%dts-managed-copy%'");
+
+        currentTags.set("dts-managed-copy-legacy,tier=gold");
+        assertThat(resolver.resolveVolume(dsId)).isNull();
+
+        currentTags.set("tier=gold dts-managed-copy = false");
+        assertThat(resolver.resolveVolume(dsId)).isNull();
+
+        currentTags.set("{\"dts-managed-copy\":true}");
+        assertThat(resolver.resolveVolume(dsId)).isEqualTo(8192L);
+    }
+
+    @Test
     void usageRecorderPersistsResolvedDataVolumeColumn() {
         List<String> capturedSql = new ArrayList<>();
         List<Object[]> capturedArgs = new ArrayList<>();
