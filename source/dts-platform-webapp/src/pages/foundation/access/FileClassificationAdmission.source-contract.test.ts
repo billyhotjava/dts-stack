@@ -30,6 +30,6 @@ test("file task activation follows successful pre-check without a manual admissi
 	assert.doesNotMatch(DETAIL_SOURCE, /runAccessPlanOperation\("admit"/);
 	assert.doesNotMatch(DETAIL_SOURCE, /准入草稿|密级准入|TaskAdmissionBasis/);
 	assert.doesNotMatch(GOVERNANCE_SOURCE, /当前 Revision|准入 Revision/);
-	assert.match(DETAIL_SOURCE, /disabled=\{taskDeleted \|\| !canExecuteActiveRevision \|\| operation !== null\}/);
+	assert.match(DETAIL_SOURCE, /disabled=\{taskDeleted \|\| !canExecuteActiveRevision \|\| storageApprovalBlocked \|\| operation !== null\}/);
 	assert.match(API_SOURCE, /async admitTask\([\s\S]{0,240}url: `\/ingestion\/tasks\/\$\{id\}\/admit`/);
 });

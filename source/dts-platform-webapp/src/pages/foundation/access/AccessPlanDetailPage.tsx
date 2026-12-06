@@ -11,7 +11,7 @@ import {
 	type IngestionTaskRevisionDTO,
 	ingestionTaskAPI,
 } from "@/api/ingestion";
-import { type TaskStorageApprovalSummaryDTO } from "@/api/ingestionStorageApproval";
+import type { TaskStorageApprovalSummaryDTO } from "@/api/ingestionStorageApproval";
 import { PageHeader } from "@/components/page-header";
 import { CompactTable } from "@/components/table";
 import { useParams, useRouter } from "@/routes/hooks";
