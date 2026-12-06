@@ -99,7 +99,8 @@ class S17ModelingUpgradePostgresIT {
         for (String checksum : java.util.List.of(
             "9:c535906498a498c7e59ba4add90d8d0e",
             "9:cb7fda6a70581244c93d365e91e85c21",
-            "9:44d81622e3f0ee17d48a6c948a4bd438")) {
+            "9:44d81622e3f0ee17d48a6c948a4bd438",
+            "9:776c6145e4a8438492a6bcb6a1f34df6")) {
             jdbc.update("update databasechangelog set md5sum=? where id='20261202-s17-03-cutover'", checksum);
             migrate(S17,false,false);
         }

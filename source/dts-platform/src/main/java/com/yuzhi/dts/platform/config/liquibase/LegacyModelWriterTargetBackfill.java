@@ -22,7 +22,7 @@ import liquibase.exception.ValidationErrors;
 import liquibase.resource.ResourceAccessor;
 
 /** Resolves legacy writer targets in the transaction that freezes S17 writer coordinates. */
-public final class S17WriterTargetBackfill implements CustomTaskChange {
+public final class LegacyModelWriterTargetBackfill implements CustomTaskChange {
     private static final String LEGACY_DEPLOYMENT_TARGETS = "/config/liquibase/sql/20261206_s17_legacy_deployment_writer_targets.sql";
 
     @Override
@@ -114,7 +114,7 @@ public final class S17WriterTargetBackfill implements CustomTaskChange {
             apply.setString(1, fallbackTargetKey);
             apply.execute();
         }
-        try (var targets = S17WriterTargetBackfill.class.getResourceAsStream(LEGACY_DEPLOYMENT_TARGETS);
+        try (var targets = LegacyModelWriterTargetBackfill.class.getResourceAsStream(LEGACY_DEPLOYMENT_TARGETS);
              var update = connection.createStatement()) {
             if (targets == null) throw new IOException("Missing migration resource " + LEGACY_DEPLOYMENT_TARGETS);
             String query = new String(targets.readAllBytes(), StandardCharsets.UTF_8);
