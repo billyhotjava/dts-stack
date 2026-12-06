@@ -61,6 +61,7 @@ public class QualityRunService {
     private final GovRuleBindingRepository bindingRepository;
     private final GovQualityRunRepository runRepository;
     private final GovQualityMetricRepository metricRepository;
+    private final CatalogDatasetRepository datasetRepository;
     private final Executor taskExecutor;
     private final QualityDatasetStatementExecutor statementExecutor;
     private final QualityAuditRecorder qualityAuditRecorder;
@@ -94,6 +95,7 @@ public class QualityRunService {
         this.bindingRepository = bindingRepository;
         this.runRepository = runRepository;
         this.metricRepository = metricRepository;
+        this.datasetRepository = datasetRepository;
         this.taskExecutor = taskExecutor;
         this.statementExecutor = statementExecutor;
         this.qualityAuditRecorder = qualityAuditRecorder;
@@ -107,7 +109,7 @@ public class QualityRunService {
             datasetRepository,
             qualityDatasetReadGuard
         );
-        this.runAuditCoordinator = new QualityRunAuditCoordinator(qualityAuditRecorder, issueTicketService);
+        this.runAuditCoordinator = new QualityRunAuditCoordinator(qualityAuditRecorder, issueTicketService, datasetRepository);
         TransactionTemplate template = new TransactionTemplate(transactionManager);
         template.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
         this.runTransactionTemplate = template;
@@ -696,11 +698,19 @@ public class QualityRunService {
         if (!isDryRun(run) && isAlertStatus && ruleActive && alertEnabled) {
             run.setAlertStatus("ALERTED");
             run.setAlertRecoveredAt(null);
+            String owner = null;
             if (rule != null) {
-                String owner = StringUtils.trimToNull(rule.getAlertOwnerLogin());
+                owner = StringUtils.trimToNull(rule.getAlertOwnerLogin());
                 if (owner == null) owner = StringUtils.trimToNull(rule.getOwner());
-                run.setAlertOwnerLogin(owner);
             }
+            if (owner == null && run.getDatasetId() != null && datasetRepository != null) {
+                owner = datasetRepository
+                    .findById(run.getDatasetId())
+                    .map(com.yuzhi.dts.platform.domain.catalog.CatalogDataset::getOwner)
+                    .map(StringUtils::trimToNull)
+                    .orElse(null);
+            }
+            run.setAlertOwnerLogin(owner);
         } else {
             run.setAlertStatus("NONE");
             run.setAlertRecoveredAt(null);

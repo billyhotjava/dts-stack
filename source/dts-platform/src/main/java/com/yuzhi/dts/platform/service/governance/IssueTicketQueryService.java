@@ -1,19 +1,27 @@
 package com.yuzhi.dts.platform.service.governance;
 
+import com.yuzhi.dts.platform.domain.catalog.CatalogDataset;
 import com.yuzhi.dts.platform.domain.governance.GovIssueTicket;
+import com.yuzhi.dts.platform.domain.governance.GovQualityRun;
+import com.yuzhi.dts.platform.domain.governance.GovRule;
+import com.yuzhi.dts.platform.repository.catalog.CatalogDatasetRepository;
 import com.yuzhi.dts.platform.repository.governance.GovIssueTicketRepository;
+import com.yuzhi.dts.platform.repository.governance.GovQualityRunRepository;
 import com.yuzhi.dts.platform.security.AuthoritiesConstants;
 import com.yuzhi.dts.platform.security.DepartmentUtils;
 import com.yuzhi.dts.platform.security.SecurityUtils;
 import com.yuzhi.dts.platform.security.policy.DataLevel;
 import com.yuzhi.dts.platform.service.governance.dto.IssueTicketDto;
+import com.yuzhi.dts.platform.service.governance.dto.QualityRunSummaryDto;
 import com.yuzhi.dts.platform.service.security.AccessChecker;
 import com.yuzhi.dts.platform.service.security.OrganizationVisibilityService;
 import jakarta.persistence.EntityNotFoundException;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -25,6 +33,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
+import org.springframework.lang.Nullable;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.util.CollectionUtils;
 
@@ -41,6 +50,8 @@ final class IssueTicketQueryService {
     private final AccessChecker accessChecker;
     private final OrganizationVisibilityService organizationVisibilityService;
     private final QualityEffectiveDepartmentResolver departmentResolver;
+    private final GovQualityRunRepository runRepository;
+    private final CatalogDatasetRepository datasetRepository;
 
     IssueTicketQueryService(
         GovIssueTicketRepository ticketRepository,
@@ -48,10 +59,23 @@ final class IssueTicketQueryService {
         OrganizationVisibilityService organizationVisibilityService,
         QualityEffectiveDepartmentResolver departmentResolver
     ) {
+        this(ticketRepository, accessChecker, organizationVisibilityService, departmentResolver, null, null);
+    }
+
+    IssueTicketQueryService(
+        GovIssueTicketRepository ticketRepository,
+        AccessChecker accessChecker,
+        OrganizationVisibilityService organizationVisibilityService,
+        QualityEffectiveDepartmentResolver departmentResolver,
+        @Nullable GovQualityRunRepository runRepository,
+        @Nullable CatalogDatasetRepository datasetRepository
+    ) {
         this.ticketRepository = ticketRepository;
         this.accessChecker = accessChecker;
         this.organizationVisibilityService = organizationVisibilityService;
         this.departmentResolver = departmentResolver;
+        this.runRepository = runRepository;
+        this.datasetRepository = datasetRepository;
     }
 
     List<IssueTicketDto> listTickets(
@@ -82,7 +106,8 @@ final class IssueTicketQueryService {
         }
         String normalizedAssigned = normalizePrincipalFilter(assignedTo, actor);
         if (StringUtils.isNotBlank(normalizedAssigned)) {
-            spec = spec.and((root, query, cb) -> cb.equal(root.get("assignedTo"), normalizedAssigned));
+            String targetAssigned = normalizedAssigned.toLowerCase(Locale.ROOT);
+            spec = spec.and((root, query, cb) -> cb.equal(cb.lower(root.get("assignedTo")), targetAssigned));
         }
         String normalizedOwner = normalizePrincipalFilter(owner, actor);
         if (StringUtils.isNotBlank(normalizedOwner)) {
@@ -119,13 +144,15 @@ final class IssueTicketQueryService {
             );
         }
         String effectiveActor = StringUtils.defaultIfBlank(actor, SecurityUtils.getCurrentUserLogin().orElse("anonymous"));
-        return ticketRepository
+        List<IssueTicketDto> dtos = ticketRepository
             .findAll(spec, pageable)
             .getContent()
             .stream()
             .filter(ticket -> canReadTicket(ticket, effectiveActor, activeDeptHeader))
             .map(GovernanceMapper::toDto)
             .toList();
+        enrichDtos(dtos, effectiveActor, activeDeptHeader);
+        return dtos;
     }
 
     IssueTicketDto get(UUID id, String actor, String activeDeptHeader) {
@@ -134,7 +161,7 @@ final class IssueTicketQueryService {
         if (!canReadTicket(ticket, effectiveActor, activeDeptHeader)) {
             throw new AccessDeniedException("无权访问该问题单");
         }
-        return GovernanceMapper.toDto(ticket);
+        return enrich(GovernanceMapper.toDto(ticket), effectiveActor, activeDeptHeader);
     }
 
     Optional<IssueTicketDto> findBySource(String sourceType, UUID sourceRefId, String actor, String activeDeptHeader) {
@@ -152,7 +179,139 @@ final class IssueTicketQueryService {
         if (!canReadTicket(ticket, effectiveActor, activeDeptHeader)) {
             throw new AccessDeniedException("无权访问该问题单");
         }
-        return Optional.of(GovernanceMapper.toDto(ticket));
+        return Optional.of(enrich(GovernanceMapper.toDto(ticket), effectiveActor, activeDeptHeader));
+    }
+
+    IssueTicketDto enrich(IssueTicketDto dto) {
+        String currentActor = SecurityUtils.getCurrentUserLogin().orElse("anonymous");
+        return enrich(dto, currentActor, null);
+    }
+
+    IssueTicketDto enrich(IssueTicketDto dto, String actor, String activeDeptHeader) {
+        if (dto == null) {
+            return null;
+        }
+        enrichDtos(List.of(dto), actor, activeDeptHeader);
+        return dto;
+    }
+
+    private void enrichDtos(List<IssueTicketDto> dtos, String actor, String activeDeptHeader) {
+        if (dtos == null || dtos.isEmpty()) {
+            return;
+        }
+        Map<UUID, GovQualityRun> runsById = new HashMap<>();
+        if (runRepository != null) {
+            Set<UUID> runIds = new LinkedHashSet<>();
+            for (IssueTicketDto dto : dtos) {
+                if (dto != null && "QUALITY_RUN".equalsIgnoreCase(StringUtils.trimToEmpty(dto.getSourceType())) && dto.getSourceId() != null) {
+                    runIds.add(dto.getSourceId());
+                }
+            }
+            if (runIds.size() == 1) {
+                UUID singleId = runIds.iterator().next();
+                runRepository.findById(singleId).ifPresent(run -> runsById.put(singleId, run));
+            } else if (!runIds.isEmpty()) {
+                Iterable<GovQualityRun> loaded = runRepository.findAllById(runIds);
+                if (loaded != null) {
+                    for (GovQualityRun run : loaded) {
+                        if (run != null && run.getId() != null) {
+                            runsById.put(run.getId(), run);
+                        }
+                    }
+                }
+            }
+        }
+        Map<UUID, CatalogDataset> datasetsById = new HashMap<>();
+        Map<UUID, String> datasetNamesById = new HashMap<>();
+        if (datasetRepository != null) {
+            Set<UUID> datasetIds = new LinkedHashSet<>();
+            for (GovQualityRun run : runsById.values()) {
+                if (run.getDatasetId() != null) {
+                    datasetIds.add(run.getDatasetId());
+                }
+            }
+            for (IssueTicketDto dto : dtos) {
+                if (dto != null && dto.getDatasetId() != null) {
+                    datasetIds.add(dto.getDatasetId());
+                }
+            }
+            if (!datasetIds.isEmpty()) {
+                Iterable<CatalogDataset> datasets = datasetRepository.findAllById(datasetIds);
+                if (datasets != null) {
+                    for (CatalogDataset dataset : datasets) {
+                        if (dataset != null && dataset.getId() != null) {
+                            datasetsById.put(dataset.getId(), dataset);
+                            if (StringUtils.isNotBlank(dataset.getName())) {
+                                datasetNamesById.put(dataset.getId(), dataset.getName().trim());
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        for (IssueTicketDto dto : dtos) {
+            if (dto == null) {
+                continue;
+            }
+            GovQualityRun run = "QUALITY_RUN".equalsIgnoreCase(StringUtils.trimToEmpty(dto.getSourceType())) && dto.getSourceId() != null
+                ? runsById.get(dto.getSourceId())
+                : null;
+            if (run != null) {
+                dto.setRunSummary(toRunSummary(run, datasetNamesById));
+            }
+            UUID effectiveDatasetId = dto.getDatasetId() != null ? dto.getDatasetId() : (run != null ? run.getDatasetId() : null);
+            CatalogDataset dataset = effectiveDatasetId != null ? datasetsById.get(effectiveDatasetId) : null;
+            if (dataset != null && StringUtils.isNotBlank(dataset.getOwner())) {
+                dto.setDatasetOwner(dataset.getOwner().trim());
+            }
+            dto.setCanClaim(canSelfClaim(dto, dataset, actor, activeDeptHeader));
+        }
+    }
+
+    private QualityRunSummaryDto toRunSummary(GovQualityRun run, Map<UUID, String> datasetNamesById) {
+        QualityRunSummaryDto summary = new QualityRunSummaryDto();
+        summary.setRunId(run.getId());
+        GovRule rule = run.getRule();
+        if (rule == null && run.getRuleVersion() != null) {
+            rule = run.getRuleVersion().getRule();
+        }
+        if (rule != null) {
+            summary.setRuleId(rule.getId());
+            summary.setRuleName(StringUtils.trimToNull(rule.getName()));
+        }
+        if (run.getBinding() != null) {
+            summary.setBindingId(run.getBinding().getId());
+        }
+        summary.setDatasetId(run.getDatasetId());
+        String datasetName = run.getDatasetId() != null ? datasetNamesById.get(run.getDatasetId()) : null;
+        if (StringUtils.isBlank(datasetName) && run.getBinding() != null) {
+            datasetName = StringUtils.trimToNull(run.getBinding().getDatasetAlias());
+        }
+        summary.setDatasetName(datasetName);
+        summary.setStatus(run.getStatus());
+        summary.setTriggerType(run.getTriggerType());
+        summary.setErrorCategory(run.getErrorCategory());
+        summary.setRowsTotal(run.getRowsTotal());
+        summary.setFailingRowCount(run.getFailingRowCount());
+        QualityExecutionOutcome outcome = QualityExecutionOutcome.read(run);
+        summary.setStatisticsStatus(outcome.statisticsStatus());
+        summary.setExecutionOutcome(outcome.executionOutcome());
+        if ("EXACT".equals(outcome.statisticsStatus()) && "OK".equals(outcome.executionOutcome())) {
+            summary.setPassRate(
+                QualityRunOutcomeSemantics.passRatePercent(
+                    run.getStatus(),
+                    run.getErrorCategory(),
+                    run.getRowsTotal(),
+                    run.getFailingRowCount()
+                )
+            );
+        }
+        summary.setAlertStatus(run.getAlertStatus());
+        summary.setAlertOwnerLogin(run.getAlertOwnerLogin());
+        summary.setStartedAt(run.getStartedAt());
+        summary.setFinishedAt(run.getFinishedAt());
+        summary.setMessage(run.getMessage());
+        return summary;
     }
 
     Map<String, Object> issueSlaMetrics(int days, String actor, String activeDeptHeader) {
@@ -201,7 +360,7 @@ final class IssueTicketQueryService {
         if (!dataLevelAllowed(ticket)) {
             return false;
         }
-        if (isOwnerOrAssignee(ticket, actor) || hasInstituteScope()) {
+        if (isOwnerOrAssignee(ticket, actor) || isDatasetOwner(ticket, actor) || hasInstituteScope()) {
             return true;
         }
         String ownerDept = StringUtils.trimToNull(ticket.getOwnerDept());
@@ -215,6 +374,66 @@ final class IssueTicketQueryService {
         return StringUtils.isNotBlank(activeDept) && DepartmentUtils.matches(ownerDept, activeDept);
     }
 
+    private boolean canSelfClaim(IssueTicketDto dto, @Nullable CatalogDataset dataset, String actor, String activeDeptHeader) {
+        if (dto == null || StringUtils.isBlank(actor)) {
+            return false;
+        }
+        if (StringUtils.isNotBlank(dto.getAssignedTo())) {
+            return false;
+        }
+        String status = normalizeIssueStatusLenient(dto.getStatus());
+        if (STATUS_RESOLVED.equals(status) || STATUS_CLOSED.equals(status)) {
+            return false;
+        }
+        if (isSuperAdmin()) {
+            return true;
+        }
+        if (!dataLevelAllowed(dto.getDataLevel())) {
+            return false;
+        }
+        String normalizedActor = actor.trim();
+        boolean isOwnerOrCreator =
+            StringUtils.equalsIgnoreCase(normalizedActor, dto.getOwner()) ||
+            StringUtils.equalsIgnoreCase(normalizedActor, dto.getCreatedBy());
+        boolean isDsOwner =
+            dataset != null &&
+            StringUtils.isNotBlank(dataset.getOwner()) &&
+            StringUtils.equalsIgnoreCase(normalizedActor, dataset.getOwner().trim());
+        if (isOwnerOrCreator || isDsOwner) {
+            return true;
+        }
+        if (SecurityUtils.hasCurrentUserAnyOfAuthorities(AuthoritiesConstants.GOVERNANCE_MAINTAINERS)) {
+            if (hasInstituteScope()) {
+                return true;
+            }
+            String ownerDept = StringUtils.trimToNull(dto.getOwnerDept());
+            if (ownerDept == null && dataset != null) {
+                ownerDept = StringUtils.trimToNull(dataset.getOwnerDept());
+            }
+            if (StringUtils.isBlank(ownerDept)) {
+                return false;
+            }
+            if (organizationVisibilityService.isRoot(ownerDept)) {
+                return true;
+            }
+            String activeDept = departmentResolver.resolve(activeDeptHeader);
+            return StringUtils.isNotBlank(activeDept) && DepartmentUtils.matches(ownerDept, activeDept);
+        }
+        return false;
+    }
+
+    private boolean isDatasetOwner(GovIssueTicket ticket, String actor) {
+        if (ticket == null || ticket.getDatasetId() == null || datasetRepository == null || StringUtils.isBlank(actor)) {
+            return false;
+        }
+        String datasetOwner = datasetRepository
+            .findById(ticket.getDatasetId())
+            .map(CatalogDataset::getOwner)
+            .map(StringUtils::trimToNull)
+            .orElse(null);
+        return StringUtils.equalsIgnoreCase(actor.trim(), datasetOwner);
+    }
+
     private boolean isOwnerOrAssignee(GovIssueTicket ticket, String actor) {
         if (ticket == null || StringUtils.isBlank(actor)) {
             return false;
@@ -226,10 +445,11 @@ final class IssueTicketQueryService {
     }
 
     private boolean dataLevelAllowed(GovIssueTicket ticket) {
-        if (ticket == null) {
-            return false;
-        }
-        DataLevel required = DataLevel.normalize(ticket.getDataLevel());
+        return ticket != null && dataLevelAllowed(ticket.getDataLevel());
+    }
+
+    private boolean dataLevelAllowed(String dataLevel) {
+        DataLevel required = DataLevel.normalize(dataLevel);
         if (required == null) {
             required = DataLevel.DATA_INTERNAL;
         }

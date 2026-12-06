@@ -672,6 +672,63 @@ class QualityAlertAndIssueHardeningTest {
             .isInstanceOf(AccessDeniedException.class);
     }
 
+    @Test
+    @SuppressWarnings("unchecked")
+    void issueTicketQueryServiceMatchesAssignedToCaseInsensitivelyForAssignedToMe() {
+        SecurityContextHolder.getContext().setAuthentication(
+            new TestingAuthenticationToken("ALICE", "n/a", AuthoritiesConstants.EMPLOYEE)
+        );
+        GovIssueTicketRepository ticketRepo = mock(GovIssueTicketRepository.class);
+        AccessChecker accessChecker = mock(AccessChecker.class);
+        when(accessChecker.resolveHighestDataLevel()).thenReturn(DataLevel.DATA_INTERNAL);
+
+        IssueTicketQueryService queryService = new IssueTicketQueryService(
+            ticketRepo,
+            accessChecker,
+            mock(OrganizationVisibilityService.class),
+            mock(QualityEffectiveDepartmentResolver.class)
+        );
+
+        UUID ticketId = UUID.randomUUID();
+        GovIssueTicket ticket = new GovIssueTicket();
+        ticket.setId(ticketId);
+        ticket.setTitle("大小写登录名工单");
+        ticket.setStatus("OPEN");
+        ticket.setDataLevel("INTERNAL");
+        ticket.setAssignedTo("alice");
+        when(ticketRepo.findAll(any(Specification.class), any(Pageable.class)))
+            .thenReturn(new PageImpl<>(List.of(ticket)));
+
+        List<IssueTicketDto> results = queryService.listTickets(
+            null,
+            null,
+            null,
+            "me",
+            null,
+            null,
+            null,
+            null,
+            20,
+            "ALICE",
+            "D01"
+        );
+        assertThat(results).singleElement().satisfies(dto -> assertThat(dto.getId()).isEqualTo(ticketId));
+
+        jakarta.persistence.criteria.CriteriaBuilder cb = mock(jakarta.persistence.criteria.CriteriaBuilder.class);
+        jakarta.persistence.criteria.Root<GovIssueTicket> root = mock(jakarta.persistence.criteria.Root.class);
+        jakarta.persistence.criteria.CriteriaQuery<?> cq = mock(jakarta.persistence.criteria.CriteriaQuery.class);
+        jakarta.persistence.criteria.Path<Object> path = mock(jakarta.persistence.criteria.Path.class);
+        jakarta.persistence.criteria.Expression<String> lowerExpr = mock(jakarta.persistence.criteria.Expression.class);
+        when(root.get("assignedTo")).thenReturn(path);
+        when(cb.lower(any())).thenReturn(lowerExpr);
+        org.mockito.ArgumentCaptor<Specification<GovIssueTicket>> specCaptor =
+            org.mockito.ArgumentCaptor.forClass(Specification.class);
+        verify(ticketRepo).findAll(specCaptor.capture(), any(Pageable.class));
+        specCaptor.getValue().toPredicate(root, cq, cb);
+        verify(cb).lower(any());
+        verify(cb).equal(lowerExpr, "alice");
+    }
+
     private QualityRunService buildRunService(
         GovQualityRunRepository runRepo,
         Executor taskExecutor,

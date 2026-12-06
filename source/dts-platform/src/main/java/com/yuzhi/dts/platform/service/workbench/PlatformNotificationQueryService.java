@@ -288,7 +288,7 @@ public class PlatformNotificationQueryService {
                     """
                     select r.id, r.status, r.message, r.created_date,
                            r.alert_status,
-                           coalesce(nullif(trim(r.alert_owner_login), ''), nullif(trim(rl.alert_owner_login), ''), nullif(trim(rl.owner), '')) as alert_target_owner,
+                           coalesce(nullif(trim(r.alert_owner_login), ''), nullif(trim(rl.alert_owner_login), ''), nullif(trim(rl.owner), ''), nullif(trim(d.owner), '')) as alert_target_owner,
                            coalesce(rl.name, '质量规则') as rule_name,
                            coalesce(rl.enabled, true) as rule_enabled,
                            coalesce(rl.alert_enabled, true) as rule_alert_enabled,
@@ -299,6 +299,7 @@ public class PlatformNotificationQueryService {
                     """
                       from gov_quality_run r
                       left join gov_rule rl on rl.id = r.rule_id
+                      left join catalog_dataset d on d.id = r.dataset_id
                      where upper(coalesce(r.alert_status, '')) = 'ALERTED'
                        and upper(coalesce(r.status, '')) in ('FAILED', 'WARNING')
                        and upper(coalesce(r.trigger_type, '')) <> 'DRY_RUN'
@@ -320,7 +321,7 @@ public class PlatformNotificationQueryService {
                     sql.append(
                         """
                            and (
-                               lower(coalesce(nullif(trim(r.alert_owner_login), ''), nullif(trim(rl.alert_owner_login), ''), nullif(trim(rl.owner), ''))) = lower(?)
+                               lower(coalesce(nullif(trim(r.alert_owner_login), ''), nullif(trim(rl.alert_owner_login), ''), nullif(trim(rl.owner), ''), nullif(trim(d.owner), ''))) = lower(?)
                                or
                         """
                     );
@@ -363,7 +364,8 @@ public class PlatformNotificationQueryService {
                         m.put("title", "质量告警：" + rs.getString("rule_name"));
                         m.put("summary", nonBlank(rs.getString("message"), rs.getString("status")));
                         m.put("severity", "FAILED".equalsIgnoreCase(rs.getString("status")) ? "ERROR" : "WARNING");
-                        m.put("route", "/governance/quality");
+                        Object runIdObj = rs.getObject("id");
+                        m.put("route", runIdObj != null ? "/governance/rules/runs/" + runIdObj : "/governance/rules/runs");
                         m.put("occurredAt", toInstant(rs.getTimestamp("created_date")));
                         return m;
                     },

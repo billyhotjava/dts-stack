@@ -658,7 +658,9 @@ public class GovernanceResource {
         try {
             QualityRunDto run = qualityRunService.getRun(runId, activeDept);
             // 1. 分页查询 gov_quality_failing_row
-            Pageable pageable = PageRequest.of(page, Math.min(size, 100));
+            int safePage = Math.max(0, page);
+            int safeSize = Math.max(1, Math.min(size, 100));
+            Pageable pageable = PageRequest.of(safePage, safeSize);
             Page<GovQualityFailingRow> rows;
             if (StringUtils.hasText(columnName)) {
                 rows = failingRowRepository.findByRunIdAndColumnName(runId, columnName, pageable);

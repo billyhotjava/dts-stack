@@ -84,6 +84,9 @@ class WorkbenchResourceIT {
 
     private void cleanupFixtures() {
         new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+            jdbcTemplate.update("delete from gov_quality_run where created_by = 't045-it'");
+            jdbcTemplate.update("delete from gov_rule where created_by = 't045-it'");
+            jdbcTemplate.update("delete from gov_issue_ticket where created_by = 't045-it'");
             jdbcTemplate.update("delete from catalog_lifecycle_request where created_by = 't037-it'");
             jdbcTemplate.update("delete from catalog_lifecycle_control_action where created_by = 't037-it'");
             jdbcTemplate.update("delete from ingestion_storage_approval_request where created_by = 't037-it'");
@@ -391,6 +394,169 @@ class WorkbenchResourceIT {
             )
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.data", hasSize(6)));
+    }
+
+    @Test
+    void workbenchTodosPullOpenAssignedQualityIssuesInPostgresPerUser() throws Exception {
+        UUID aliceRunId = UUID.randomUUID();
+        UUID aliceClosedRunId = UUID.randomUUID();
+        UUID aliceIssueId = UUID.randomUUID();
+        UUID bobIssueId = UUID.randomUUID();
+        UUID aliceClosedId = UUID.randomUUID();
+        Instant now = Instant.now();
+
+        new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+            jdbcTemplate.update(
+                """
+                insert into gov_issue_ticket (
+                    id, source_type, source_ref_id, title, summary, status, severity, priority,
+                    data_level, owner_dept, assigned_to, owner, created_by, created_date, last_modified_date
+                ) values (?, 'QUALITY_RUN', ?, 'Alice 空值检查异常', '摘要', 'OPEN', 'HIGH', 'HIGH',
+                          'INTERNAL', 'D01', 'alice', 'alice', 't045-it', ?, ?)
+                """,
+                aliceIssueId,
+                aliceRunId,
+                Timestamp.from(now),
+                Timestamp.from(now)
+            );
+            jdbcTemplate.update(
+                """
+                insert into gov_issue_ticket (
+                    id, source_type, source_ref_id, title, summary, status, severity, priority,
+                    data_level, owner_dept, assigned_to, owner, created_by, created_date, last_modified_date
+                ) values (?, 'QUALITY_RUN', ?, 'Alice 已关闭问题', '摘要', 'CLOSED', 'LOW', 'LOW',
+                          'INTERNAL', 'D01', 'alice', 'alice', 't045-it', ?, ?)
+                """,
+                aliceClosedId,
+                aliceClosedRunId,
+                Timestamp.from(now),
+                Timestamp.from(now)
+            );
+            jdbcTemplate.update(
+                """
+                insert into gov_issue_ticket (
+                    id, source_type, source_ref_id, title, summary, status, severity, priority,
+                    data_level, owner_dept, assigned_to, owner, created_by, created_date, last_modified_date
+                ) values (?, 'MANUAL', null, 'Bob 专属质量工单', '摘要', 'IN_PROGRESS', 'MEDIUM', 'MEDIUM',
+                          'INTERNAL', 'D02', 'bob', 'bob', 't045-it', ?, ?)
+                """,
+                bobIssueId,
+                Timestamp.from(now),
+                Timestamp.from(now)
+            );
+        });
+
+        Authentication aliceAuth = auth("ALICE", AuthoritiesConstants.EMPLOYEE, "D01");
+        mockMvc
+            .perform(get("/api/workbench/todos").with(authentication(aliceAuth)).header("X-Active-Dept", "D01"))
+            .andExpect(status().isOk())
+            .andExpect(
+                jsonPath(
+                    "$.data[?(@.type=='QUALITY_ISSUE')].id",
+                    containsInAnyOrder(aliceIssueId.toString())
+                )
+            )
+            .andExpect(
+                jsonPath(
+                    "$.data[?(@.type=='QUALITY_ISSUE')].route",
+                    containsInAnyOrder("/governance/rules/runs/" + aliceRunId + "?issueId=" + aliceIssueId)
+                )
+            )
+            .andExpect(jsonPath("$.data[?(@.type=='QUALITY_ISSUE')].id", not(hasItem(bobIssueId.toString()))))
+            .andExpect(jsonPath("$.data[?(@.type=='QUALITY_ISSUE')].id", not(hasItem(aliceClosedId.toString()))));
+
+        Authentication bobAuth = auth("bob", AuthoritiesConstants.EMPLOYEE, "D02");
+        mockMvc
+            .perform(get("/api/workbench/todos").with(authentication(bobAuth)).header("X-Active-Dept", "D02"))
+            .andExpect(status().isOk())
+            .andExpect(
+                jsonPath(
+                    "$.data[?(@.type=='QUALITY_ISSUE')].id",
+                    containsInAnyOrder(bobIssueId.toString())
+                )
+            )
+            .andExpect(
+                jsonPath(
+                    "$.data[?(@.type=='QUALITY_ISSUE')].route",
+                    containsInAnyOrder("/governance/rules/runs?tab=issues&issueId=" + bobIssueId)
+                )
+            );
+    }
+
+    @Test
+    void notificationsQualityAlertUsesCatalogDatasetOwnerFallbackAndRunDetailRouteInPostgres() throws Exception {
+        UUID ruleId = UUID.randomUUID();
+        UUID runId = UUID.randomUUID();
+        Instant now = Instant.now();
+
+        new TransactionTemplate(transactionManager).executeWithoutResult(status -> {
+            CatalogDataset dataset = new CatalogDataset();
+            dataset.setName("t045_pg_alert_dataset");
+            dataset.setOwner("ds_alert_owner");
+            dataset.setOwnerDept("D01");
+            dataset.setClassification("INTERNAL");
+            dataset.setEnabled(true);
+            dataset.setLifecycleStatus("IN_USE");
+            dataset.setCreatedBy("t037-it");
+            dataset = datasetRepository.saveAndFlush(dataset);
+
+            jdbcTemplate.update(
+                """
+                insert into gov_rule (
+                    id, code, name, type, dataset_id, enabled, alert_enabled,
+                    owner, alert_owner_login, created_by, created_date, last_modified_date
+                ) values (?, ?, '数据集负责人回退告警规则', 'COMPLETENESS', ?, true, true,
+                          null, null, 't045-it', ?, ?)
+                """,
+                ruleId,
+                "t045-it-" + ruleId,
+                dataset.getId(),
+                Timestamp.from(now),
+                Timestamp.from(now)
+            );
+            jdbcTemplate.update(
+                """
+                insert into gov_quality_run (
+                    id, rule_id, dataset_id, trigger_type, status, alert_status,
+                    alert_owner_login, message, created_by, created_date, last_modified_date
+                ) values (?, ?, ?, 'MANUAL', 'FAILED', 'ALERTED',
+                          null, '触发数据集负责人回退告警', 't045-it', ?, ?)
+                """,
+                runId,
+                ruleId,
+                dataset.getId(),
+                Timestamp.from(now),
+                Timestamp.from(now)
+            );
+        });
+
+        Authentication dsOwnerAuth = auth("ds_alert_owner", AuthoritiesConstants.EMPLOYEE, "D01");
+        mockMvc
+            .perform(
+                get("/api/notifications")
+                    .param("sourceType", "QUALITY_ALERT")
+                    .with(authentication(dsOwnerAuth))
+                    .header("X-Active-Dept", "D01")
+            )
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data[?(@.sourceId=='" + runId + "')].sourceType", containsInAnyOrder("QUALITY_ALERT")))
+            .andExpect(
+                jsonPath(
+                    "$.data[?(@.sourceId=='" + runId + "')].route",
+                    containsInAnyOrder("/governance/rules/runs/" + runId)
+                )
+            );
+
+        Authentication unrelatedAuth = auth("unrelated_emp", AuthoritiesConstants.EMPLOYEE, "D01");
+        mockMvc
+            .perform(
+                get("/api/notifications")
+                    .param("sourceType", "QUALITY_ALERT")
+                    .with(authentication(unrelatedAuth))
+                    .header("X-Active-Dept", "D01")
+            )
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data[*].sourceId", not(hasItem(runId.toString()))));
     }
 
     private static Authentication auth(String login, String role, String deptCode) {

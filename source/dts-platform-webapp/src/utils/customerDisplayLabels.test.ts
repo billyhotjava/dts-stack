@@ -69,6 +69,8 @@ describe("customer display labels", () => {
 		["MANUAL", "手动执行"],
 		["DRY_RUN", "试跑"],
 		["COMPLETENESS", "完整性"],
+		["VALIDITY", "有效性"],
+		["STANDARD_DERIVED", "标准校验"],
 		["MEDIUM", "中"],
 		["CRITICAL", "严重"],
 		["SQL_EXECUTION_FAILED", "检测语句执行失败"],

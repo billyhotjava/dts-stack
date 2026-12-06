@@ -293,3 +293,35 @@ it("renders LIFECYCLE_APPROVAL todos with SECOND_APPROVAL_PENDING label and navi
 	await act(async () => approveBtn!.click());
 	expect(mocks.push).toHaveBeenCalledWith("/catalog/assets");
 });
+
+it("routes QUALITY and QUALITY_ISSUE todos via record.route even without catalog menu grant", async () => {
+	mocks.todos.mockResolvedValue([
+		{
+			id: "run-99",
+			type: "QUALITY",
+			title: "订单号非空检查",
+			status: "FAILED",
+			route: "/governance/rules/runs/run-99",
+		},
+		{
+			id: "issue-1",
+			type: "QUALITY_ISSUE",
+			title: "修复订单号空值",
+			status: "OPEN",
+			route: "/governance/rules/runs/run-99?issueId=issue-1",
+		},
+	]);
+
+	await act(async () => root.render(<Page />));
+	await flush();
+
+	const viewQualityBtn = button("查看质量");
+	expect(viewQualityBtn).toBeDefined();
+	await act(async () => viewQualityBtn!.click());
+	expect(mocks.push).toHaveBeenCalledWith("/governance/rules/runs/run-99");
+
+	const handleIssueBtn = button("前往处理");
+	expect(handleIssueBtn).toBeDefined();
+	await act(async () => handleIssueBtn!.click());
+	expect(mocks.push).toHaveBeenCalledWith("/governance/rules/runs/run-99?issueId=issue-1");
+});

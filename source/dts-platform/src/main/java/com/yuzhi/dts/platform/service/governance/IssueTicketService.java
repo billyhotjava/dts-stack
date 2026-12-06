@@ -7,10 +7,12 @@ import com.yuzhi.dts.platform.domain.governance.GovComplianceBatch;
 import com.yuzhi.dts.platform.domain.governance.GovIssueAction;
 import com.yuzhi.dts.platform.domain.governance.GovIssueTicket;
 import com.yuzhi.dts.platform.domain.governance.GovQualityRun;
+import com.yuzhi.dts.platform.domain.governance.GovRule;
 import com.yuzhi.dts.platform.repository.catalog.CatalogDatasetRepository;
 import com.yuzhi.dts.platform.repository.governance.GovComplianceBatchRepository;
 import com.yuzhi.dts.platform.repository.governance.GovIssueActionRepository;
 import com.yuzhi.dts.platform.repository.governance.GovIssueTicketRepository;
+import com.yuzhi.dts.platform.repository.governance.GovQualityRunRepository;
 import com.yuzhi.dts.platform.security.AuthoritiesConstants;
 import com.yuzhi.dts.platform.security.DepartmentUtils;
 import com.yuzhi.dts.platform.security.SecurityUtils;
@@ -22,6 +24,7 @@ import com.yuzhi.dts.platform.service.governance.request.IssueTicketUpsertReques
 import jakarta.persistence.EntityNotFoundException;
 import java.time.Duration;
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
@@ -32,6 +35,10 @@ import java.util.UUID;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.lang.Nullable;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -66,6 +73,7 @@ public class IssueTicketService {
     private final QualityEffectiveDepartmentResolver departmentResolver;
     private final QualityDatasetReadGuard datasetReadGuard;
     private final IssueSourcePolicy issueSourcePolicy;
+    private final GovQualityRunRepository runRepository;
     private final IssueTicketQueryService queryService;
     private final ThreadLocal<Boolean> suppressAutomaticAudit = ThreadLocal.withInitial(() -> Boolean.FALSE);
 
@@ -82,6 +90,37 @@ public class IssueTicketService {
         QualityDatasetReadGuard datasetReadGuard,
         IssueSourcePolicy issueSourcePolicy
     ) {
+        this(
+            ticketRepository,
+            actionRepository,
+            batchRepository,
+            datasetRepository,
+            accessChecker,
+            organizationVisibilityService,
+            properties,
+            qualityAuditRecorder,
+            departmentResolver,
+            datasetReadGuard,
+            issueSourcePolicy,
+            null
+        );
+    }
+
+    @Autowired
+    public IssueTicketService(
+        GovIssueTicketRepository ticketRepository,
+        GovIssueActionRepository actionRepository,
+        GovComplianceBatchRepository batchRepository,
+        CatalogDatasetRepository datasetRepository,
+        com.yuzhi.dts.platform.service.security.AccessChecker accessChecker,
+        com.yuzhi.dts.platform.service.security.OrganizationVisibilityService organizationVisibilityService,
+        GovernanceProperties properties,
+        QualityAuditRecorder qualityAuditRecorder,
+        QualityEffectiveDepartmentResolver departmentResolver,
+        QualityDatasetReadGuard datasetReadGuard,
+        IssueSourcePolicy issueSourcePolicy,
+        @Nullable GovQualityRunRepository runRepository
+    ) {
         this.ticketRepository = ticketRepository;
         this.actionRepository = actionRepository;
         this.batchRepository = batchRepository;
@@ -93,11 +132,14 @@ public class IssueTicketService {
         this.departmentResolver = departmentResolver;
         this.datasetReadGuard = datasetReadGuard;
         this.issueSourcePolicy = issueSourcePolicy;
+        this.runRepository = runRepository;
         this.queryService = new IssueTicketQueryService(
             ticketRepository,
             accessChecker,
             organizationVisibilityService,
-            departmentResolver
+            departmentResolver,
+            runRepository,
+            datasetRepository
         );
     }
 
@@ -165,8 +207,17 @@ public class IssueTicketService {
                         .findFirstBySourceTypeIgnoreCaseAndSourceRefIdOrderByCreatedDateDesc("QUALITY_RUN", sourceRefId)
                         .orElse(null);
                     if (direct != null) {
-                        if (isOwnerOrAssignee(direct, effectiveActor) && dataLevelAllowed(direct)) {
-                            IssueTicketDto result = GovernanceMapper.toDto(direct);
+                        if (
+                            dataLevelAllowed(direct) &&
+                            (isOwnerOrAssignee(direct, effectiveActor) ||
+                                isDatasetOwner(direct, effectiveActor) ||
+                                isDeptOwnerForTicket(direct, activeDeptHeader))
+                        ) {
+                            IssueTicketDto result = queryService.enrich(
+                                GovernanceMapper.toDto(direct),
+                                effectiveActor,
+                                activeDeptHeader
+                            );
                             result.setSourceId(sourceRefId);
                             return Optional.of(result);
                         }
@@ -369,14 +420,17 @@ public class IssueTicketService {
                         ticketRepository.save(existing);
                         ticketRepository.flush();
                     }
-                    if (StringUtils.isNotBlank(note)) {
+                    String effectiveNote = StringUtils.isNotBlank(note)
+                        ? note
+                        : (reopened ? "系统自动重开：后续质量验证再次未通过" : null);
+                    if (StringUtils.isNotBlank(effectiveNote)) {
                         if (suppressBuiltInAudit) {
-                            appendAutomaticAction(existing, "AUTO_NOTE", note, actor);
+                            appendAutomaticAction(existing, "AUTO_NOTE", effectiveNote, actor);
                         } else {
                             IssueActionRequest action = new IssueActionRequest();
                             action.setActionType("AUTO_NOTE");
-                            action.setNotes(note);
-                            appendAction(existing.getId(), action, actor, activeDeptHeader);
+                            action.setNotes(effectiveNote);
+                            appendActionWithAudit(existing.getId(), action, actor, activeDeptHeader);
                         }
                     }
                     return new CreateOrTouchResult(GovernanceMapper.toDto(existing), CreateOrTouchDisposition.TOUCHED);
@@ -403,7 +457,7 @@ public class IssueTicketService {
                     IssueActionRequest action = new IssueActionRequest();
                     action.setActionType("AUTO_NOTE");
                     action.setNotes(note);
-                    appendAction(created.getId(), action, actor, activeDeptHeader);
+                    appendActionWithAudit(created.getId(), action, actor, activeDeptHeader);
                 }
             }
             return new CreateOrTouchResult(created, CreateOrTouchDisposition.CREATED);
@@ -422,8 +476,16 @@ public class IssueTicketService {
         action.setActionType(actionType);
         action.setActor(StringUtils.defaultIfBlank(actor, "quality-workflow"));
         action.setNotes(StringUtils.trimToNull(note));
+        if (action.getCreatedDate() == null) {
+            action.setCreatedDate(Instant.now());
+        }
         actionRepository.save(action);
         actionRepository.flush();
+        if (ticket.getActions() != null) {
+            try {
+                ticket.getActions().add(action);
+            } catch (RuntimeException ignored) {}
+        }
     }
 
     List<UUID> resolveQualityProblems(GovQualityRun run, String actor) {
@@ -431,7 +493,7 @@ public class IssueTicketService {
         List<GovIssueTicket> tickets = ticketRepository
             .findByProblemKeyStartingWithAndStatusInOrderByCreatedDateDesc(
                 problemPrefix,
-                List.of(STATUS_OPEN, STATUS_IN_PROGRESS)
+                List.of(STATUS_OPEN, STATUS_IN_PROGRESS, STATUS_RESOLVED)
             );
         if (tickets == null || tickets.isEmpty()) {
             return List.of();
@@ -439,16 +501,25 @@ public class IssueTicketService {
         Instant recoveredAt = run.getFinishedAt() != null ? run.getFinishedAt() : Instant.now();
         String effectiveActor = StringUtils.defaultIfBlank(actor, "quality-workflow");
         for (GovIssueTicket ticket : tickets) {
-            ticket.setStatus(STATUS_RESOLVED);
-            ticket.setResolution("后续质量验证已通过，问题自动转为已恢复");
-            ticket.setResolvedAt(recoveredAt);
+            boolean alreadyResolved = STATUS_RESOLVED.equals(normalizeIssueStatusLenient(ticket.getStatus()));
+            if (alreadyResolved) {
+                ticket.setStatus(STATUS_CLOSED);
+                if (StringUtils.isBlank(ticket.getResolution())) {
+                    ticket.setResolution("后续质量验证已通过，问题单自动关闭");
+                }
+                ticket.setResolvedAt(recoveredAt);
+            } else {
+                ticket.setStatus(STATUS_RESOLVED);
+                ticket.setResolution("后续质量验证已通过，问题自动转为已恢复");
+                ticket.setResolvedAt(recoveredAt);
+            }
             ticketRepository.save(ticket);
 
             GovIssueAction action = new GovIssueAction();
             action.setTicket(ticket);
             action.setActionType("AUTO_RECOVERY");
             action.setActor(effectiveActor);
-            action.setNotes(recoveryNote(run));
+            action.setNotes(alreadyResolved ? "后续质量验证已通过，问题单自动关闭" : recoveryNote(run));
             actionRepository.save(action);
         }
         ticketRepository.flush();
@@ -509,10 +580,10 @@ public class IssueTicketService {
                 ticket.setDueAt(request.getDueAt());
             }
         } else {
-            enforceNonMaintainerUpdateWhitelist(ticket, request, effectiveActor);
+            enforceNonMaintainerUpdateWhitelist(ticket, request, effectiveActor, activeDeptHeader);
             if (
                 StringUtils.isBlank(ticket.getAssignedTo()) &&
-                isAllowedSelfClaim(ticket, request, effectiveActor)
+                isAllowedSelfClaim(ticket, request, effectiveActor, activeDeptHeader)
             ) {
                 ticket.setAssignedTo(effectiveActor.trim());
                 if (ticket.getAssignedAt() == null) {
@@ -526,6 +597,9 @@ public class IssueTicketService {
         String requestedStatus = normalizeIssueStatus(request.getStatus());
         if (requestedStatus != null) {
             ensureStatusTransition(previousStatus, requestedStatus);
+            if (STATUS_CLOSED.equals(requestedStatus) && !STATUS_CLOSED.equals(previousStatus)) {
+                ensureCloseAuthorized(ticket);
+            }
             ticket.setStatus(requestedStatus);
             if (STATUS_RESOLVED.equals(requestedStatus) && ticket.getResolvedAt() == null) {
                 ticket.setResolvedAt(Instant.now());
@@ -577,6 +651,7 @@ public class IssueTicketService {
         GovIssueTicket ticket = ticketRepository.findById(id).orElseThrow(EntityNotFoundException::new);
         ensureWritable(ticket, effectiveActor, activeDeptHeader);
         ensureStatusTransition(normalizeIssueStatus(ticket.getStatus()), STATUS_CLOSED);
+        ensureCloseAuthorized(ticket);
         if (StringUtils.isBlank(resolution)) {
             throw new IllegalArgumentException("关闭问题单必须填写处理结论");
         }
@@ -598,20 +673,52 @@ public class IssueTicketService {
 
     public IssueActionDto appendAction(UUID ticketId, IssueActionRequest request, String actor, String activeDeptHeader) {
         try {
-            return appendActionInternal(ticketId, request, actor, activeDeptHeader);
+            return appendActionInternal(ticketId, request, actor, activeDeptHeader, false);
         } catch (RuntimeException ex) {
             recordIssueFailure("GOV_ISSUE_ACTION_APPEND", resourceId(ticketId), "追加问题单处理记录失败", ex);
             throw ex;
         }
     }
 
-    private IssueActionDto appendActionInternal(UUID ticketId, IssueActionRequest request, String actor, String activeDeptHeader) {
+    private IssueActionDto appendActionWithAudit(
+        UUID ticketId,
+        IssueActionRequest request,
+        String actor,
+        String activeDeptHeader
+    ) {
+        try {
+            return appendActionInternal(ticketId, request, actor, activeDeptHeader, true);
+        } catch (RuntimeException ex) {
+            recordIssueFailure("GOV_ISSUE_ACTION_APPEND", resourceId(ticketId), "追加问题单处理记录失败", ex);
+            throw ex;
+        }
+    }
+
+    private IssueActionDto appendActionInternal(
+        UUID ticketId,
+        IssueActionRequest request,
+        String actor,
+        String activeDeptHeader,
+        boolean allowSystemAction
+    ) {
+        if (request == null) {
+            throw new IllegalArgumentException("请求不能为空");
+        }
         String effectiveActor = StringUtils.defaultIfBlank(actor, SecurityUtils.getCurrentUserLogin().orElse("anonymous"));
         GovIssueTicket ticket = ticketRepository.findById(ticketId).orElseThrow(EntityNotFoundException::new);
         ensureWritable(ticket, effectiveActor, activeDeptHeader);
+        String requestedActionType = StringUtils.defaultIfBlank(StringUtils.trimToNull(request.getActionType()), "NOTE");
+        if (!allowSystemAction) {
+            if ("AUTO_RECOVERY".equalsIgnoreCase(requestedActionType)) {
+                throw new AccessDeniedException("系统自动恢复动作仅由质量复检流程自动记录，禁止手动写入");
+            }
+            if (!isGovernanceMaintainer() && isReservedSystemActionType(requestedActionType)) {
+                throw new AccessDeniedException("非治理维护者禁止写入系统保留动作类型");
+            }
+        }
         GovIssueAction action = new GovIssueAction();
         action.setTicket(ticket);
-        action.setActionType(StringUtils.defaultIfBlank(request.getActionType(), "NOTE"));
+        action.setActionType(requestedActionType);
         action.setActor(effectiveActor);
         action.setNotes(StringUtils.trimToNull(request.getNotes()));
         action.setAttachmentsJson(GovernanceMapper.writeJsonList(request.getAttachments()));
@@ -854,10 +961,10 @@ public class IssueTicketService {
             if (hasInstituteScope()) {
                 return;
             }
-            if (isOwnerOrAssignee(ticket, actor)) {
+            if (isOwnerOrAssignee(ticket, actor) || isDatasetOwner(ticket, actor)) {
                 return;
             }
-            String ownerDept = StringUtils.trimToNull(ticket.getOwnerDept());
+            String ownerDept = resolveTicketOwnerDept(ticket);
             String activeDept = departmentResolver.resolve(activeDeptHeader);
             if (StringUtils.isBlank(ownerDept) || StringUtils.isBlank(activeDept)) {
                 throw new AccessDeniedException("无权限维护该问题单");
@@ -867,7 +974,7 @@ public class IssueTicketService {
             }
             throw new AccessDeniedException("无权限维护该问题单");
         }
-        if (isOwnerOrAssignee(ticket, actor)) {
+        if (isOwnerOrAssignee(ticket, actor) || (StringUtils.isBlank(ticket.getAssignedTo()) && isDatasetOwner(ticket, actor))) {
             return;
         }
         throw new AccessDeniedException("无权限维护该问题单");
@@ -876,7 +983,8 @@ public class IssueTicketService {
     private void enforceNonMaintainerUpdateWhitelist(
         GovIssueTicket ticket,
         IssueTicketUpsertRequest request,
-        String actor
+        String actor,
+        String activeDeptHeader
     ) {
         if (request.getSourceType() != null && !sameTextIgnoreCase(request.getSourceType(), ticket.getSourceType())) {
             throw new AccessDeniedException("非治理维护人员无权修改问题单来源类型");
@@ -911,7 +1019,7 @@ public class IssueTicketService {
         if (
             request.getAssignedTo() != null &&
             !sameTextIgnoreCase(request.getAssignedTo(), ticket.getAssignedTo()) &&
-            !isAllowedSelfClaim(ticket, request, actor)
+            !isAllowedSelfClaim(ticket, request, actor, activeDeptHeader)
         ) {
             throw new AccessDeniedException("非治理维护人员无权修改问题单指派人");
         }
@@ -923,7 +1031,12 @@ public class IssueTicketService {
         }
     }
 
-    private boolean isAllowedSelfClaim(GovIssueTicket ticket, IssueTicketUpsertRequest request, String actor) {
+    private boolean isAllowedSelfClaim(
+        GovIssueTicket ticket,
+        IssueTicketUpsertRequest request,
+        String actor,
+        String activeDeptHeader
+    ) {
         if (ticket == null || request == null || StringUtils.isBlank(actor)) {
             return false;
         }
@@ -932,10 +1045,12 @@ public class IssueTicketService {
             return false;
         }
         String normalizedActor = actor.trim();
-        boolean actorIsOwnerOrCreator =
+        boolean actorIsEligible =
             sameTextIgnoreCase(normalizedActor, ticket.getOwner()) ||
-            sameTextIgnoreCase(normalizedActor, ticket.getCreatedBy());
-        if (!actorIsOwnerOrCreator) {
+            sameTextIgnoreCase(normalizedActor, ticket.getCreatedBy()) ||
+            isDatasetOwner(ticket, normalizedActor) ||
+            isDeptOwnerForTicket(ticket, activeDeptHeader);
+        if (!actorIsEligible) {
             return false;
         }
         String currentAssignee = StringUtils.trimToNull(ticket.getAssignedTo());
@@ -948,6 +1063,176 @@ public class IssueTicketService {
             return true;
         }
         return STATUS_IN_PROGRESS.equals(normalizeIssueStatus(request.getStatus()));
+    }
+
+    private void ensureCloseAuthorized(GovIssueTicket ticket) {
+        if (isGovernanceMaintainer() || hasVerifiedQualityRetestPass(ticket)) {
+            return;
+        }
+        throw new AccessDeniedException("仅治理维护者或复检通过后可关闭问题单，请先标记为已解决");
+    }
+
+    private boolean hasVerifiedQualityRetestPass(GovIssueTicket ticket) {
+        if (ticket == null) {
+            return false;
+        }
+        Instant since = ticket.getCreatedDate();
+        Instant latestAutoRecoveryAt = null;
+        if (ticket.getActions() != null) {
+            for (GovIssueAction action : ticket.getActions()) {
+                if (action == null) {
+                    continue;
+                }
+                String actionType = StringUtils.trimToEmpty(action.getActionType()).toUpperCase(Locale.ROOT);
+                Instant actionTs = action.getCreatedDate();
+                if (actionTs == null) {
+                    continue;
+                }
+                if ("AUTO_NOTE".equals(actionType) || "REOPENED".equals(actionType) || "AUTO_REOPEN".equals(actionType)) {
+                    if (since == null || actionTs.isAfter(since)) {
+                        since = actionTs;
+                    }
+                } else if ("AUTO_RECOVERY".equals(actionType)) {
+                    if (latestAutoRecoveryAt == null || actionTs.isAfter(latestAutoRecoveryAt)) {
+                        latestAutoRecoveryAt = actionTs;
+                    }
+                }
+            }
+        }
+        if (
+            runRepository != null &&
+            "QUALITY_RUN".equalsIgnoreCase(StringUtils.trimToEmpty(ticket.getSourceType())) &&
+            ticket.getSourceRefId() != null
+        ) {
+            GovQualityRun sourceRun = runRepository.findById(ticket.getSourceRefId()).orElse(null);
+            if (sourceRun != null) {
+                if (since == null) {
+                    since = effectiveRunTimestamp(sourceRun);
+                }
+                GovRule rule = sourceRun.getRule();
+                if (rule == null && sourceRun.getRuleVersion() != null) {
+                    rule = sourceRun.getRuleVersion().getRule();
+                }
+                UUID datasetId = sourceRun.getDatasetId() != null ? sourceRun.getDatasetId() : ticket.getDatasetId();
+                if (rule != null && rule.getId() != null) {
+                    List<GovQualityRun> candidates = runRepository.findByRuleId(
+                        rule.getId(),
+                        PageRequest.of(0, 50, Sort.Direction.DESC, "createdDate")
+                    );
+                    GovQualityRun latestCompleted = findLatestCompletedNonDryRun(candidates, datasetId);
+                    if (latestCompleted != null) {
+                        Instant latestTs = effectiveRunTimestamp(latestCompleted);
+                        if (isFailedRunStatus(latestCompleted.getStatus())) {
+                            if (latestAutoRecoveryAt == null || (latestTs != null && latestTs.isAfter(latestAutoRecoveryAt))) {
+                                return false;
+                            }
+                        } else if (isPassedRunStatus(latestCompleted.getStatus())) {
+                            if (since == null || (latestTs != null && latestTs.isAfter(since))) {
+                                return true;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        return latestAutoRecoveryAt != null && (since == null || latestAutoRecoveryAt.isAfter(since));
+    }
+
+    private static boolean isReservedSystemActionType(String actionType) {
+        String normalized = StringUtils.trimToEmpty(actionType).toUpperCase(Locale.ROOT);
+        return normalized.startsWith("AUTO_") || "REOPENED".equals(normalized) || "SYSTEM".equals(normalized);
+    }
+
+    private static GovQualityRun findLatestCompletedNonDryRun(List<GovQualityRun> candidates, UUID datasetId) {
+        if (candidates == null || candidates.isEmpty()) {
+            return null;
+        }
+        return candidates
+            .stream()
+            .filter(Objects::nonNull)
+            .filter(candidate -> !"DRY_RUN".equalsIgnoreCase(StringUtils.trimToEmpty(candidate.getTriggerType())))
+            .filter(candidate -> Objects.equals(datasetId, candidate.getDatasetId()))
+            .filter(candidate -> isPassedRunStatus(candidate.getStatus()) || isFailedRunStatus(candidate.getStatus()))
+            .sorted(
+                Comparator.comparing(
+                    IssueTicketService::effectiveRunTimestamp,
+                    Comparator.nullsLast(Comparator.reverseOrder())
+                ).thenComparing(
+                    GovQualityRun::getCreatedDate,
+                    Comparator.nullsLast(Comparator.reverseOrder())
+                )
+            )
+            .findFirst()
+            .orElse(null);
+    }
+
+    private static Instant effectiveRunTimestamp(GovQualityRun run) {
+        if (run == null) {
+            return null;
+        }
+        return run.getFinishedAt() != null ? run.getFinishedAt() : run.getCreatedDate();
+    }
+
+    private static boolean isPassedRunStatus(String status) {
+        String normalized = StringUtils.trimToEmpty(status).toUpperCase(Locale.ROOT);
+        return "SUCCEEDED".equals(normalized) ||
+            "SUCCESS".equals(normalized) ||
+            "PASSED".equals(normalized) ||
+            "COMPLETED".equals(normalized);
+    }
+
+    private static boolean isFailedRunStatus(String status) {
+        String normalized = StringUtils.trimToEmpty(status).toUpperCase(Locale.ROOT);
+        return "FAILED".equals(normalized) ||
+            "ERROR".equals(normalized) ||
+            "ABORTED".equals(normalized) ||
+            "BLOCKED".equals(normalized) ||
+            "TIMED_OUT".equals(normalized);
+    }
+
+    private boolean isDatasetOwner(GovIssueTicket ticket, String actor) {
+        if (ticket == null || ticket.getDatasetId() == null || datasetRepository == null || StringUtils.isBlank(actor)) {
+            return false;
+        }
+        String datasetOwner = datasetRepository
+            .findById(ticket.getDatasetId())
+            .map(CatalogDataset::getOwner)
+            .map(StringUtils::trimToNull)
+            .orElse(null);
+        return sameTextIgnoreCase(actor, datasetOwner);
+    }
+
+    private String resolveTicketOwnerDept(GovIssueTicket ticket) {
+        if (ticket == null) {
+            return null;
+        }
+        String ownerDept = StringUtils.trimToNull(ticket.getOwnerDept());
+        if (ownerDept != null || ticket.getDatasetId() == null || datasetRepository == null) {
+            return ownerDept;
+        }
+        return datasetRepository
+            .findById(ticket.getDatasetId())
+            .map(CatalogDataset::getOwnerDept)
+            .map(StringUtils::trimToNull)
+            .orElse(null);
+    }
+
+    private boolean isDeptOwnerForTicket(GovIssueTicket ticket, String activeDeptHeader) {
+        if (
+            ticket == null ||
+            !SecurityUtils.hasCurrentUserAnyOfAuthorities(AuthoritiesConstants.DEPT_DATA_OWNER, AuthoritiesConstants.DEPT_LEADER)
+        ) {
+            return false;
+        }
+        String ownerDept = resolveTicketOwnerDept(ticket);
+        if (StringUtils.isBlank(ownerDept)) {
+            return false;
+        }
+        if (organizationVisibilityService.isRoot(ownerDept)) {
+            return true;
+        }
+        String activeDept = departmentResolver.resolve(activeDeptHeader);
+        return StringUtils.isNotBlank(activeDept) && DepartmentUtils.matches(ownerDept, activeDept);
     }
 
     private boolean isGovernanceMaintainer() {

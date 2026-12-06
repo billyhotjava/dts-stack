@@ -32,6 +32,9 @@ public class IssueTicketDto {
     private Instant lastModifiedDate;
     private String lastModifiedBy;
     private List<IssueActionDto> actions;
+    private QualityRunSummaryDto runSummary;
+    private String datasetOwner;
+    private Boolean canClaim;
 
     public UUID getId() {
         return id;
@@ -239,5 +242,29 @@ public class IssueTicketDto {
 
     public void setActions(List<IssueActionDto> actions) {
         this.actions = actions;
+    }
+
+    public QualityRunSummaryDto getRunSummary() {
+        return runSummary;
+    }
+
+    public void setRunSummary(QualityRunSummaryDto runSummary) {
+        this.runSummary = runSummary;
+    }
+
+    public String getDatasetOwner() {
+        return datasetOwner;
+    }
+
+    public void setDatasetOwner(String datasetOwner) {
+        this.datasetOwner = datasetOwner;
+    }
+
+    public Boolean getCanClaim() {
+        return canClaim;
+    }
+
+    public void setCanClaim(Boolean canClaim) {
+        this.canClaim = canClaim;
     }
 }

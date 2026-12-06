@@ -11,6 +11,8 @@ import com.yuzhi.dts.platform.service.governance.dto.QualityScoreResult.TrendPoi
 import com.yuzhi.dts.platform.service.security.AccessChecker;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -22,6 +24,7 @@ import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -37,7 +40,11 @@ public class QualityReportExportService {
         "CONSISTENCY", "一致性",
         "ACCURACY", "准确性",
         "UNIQUENESS", "唯一性",
-        "TIMELINESS", "及时性"
+        "TIMELINESS", "及时性",
+        "VALIDITY", "有效性",
+        "STANDARD_DERIVED", "标准校验",
+        "CONFORMITY", "规范性",
+        "OTHER", "其他"
     );
 
     private final QualityScoreService qualityScoreService;
@@ -144,7 +151,11 @@ public class QualityReportExportService {
                 row.createCell(3).setCellValue(status != null ? status : "");
                 row.createCell(4).setCellValue(formatPassRate(latestRun));
                 var outcome = QualityExecutionOutcome.read(latestRun);
-                if ("EXACT".equals(outcome.statisticsStatus()) && latestRun.getFailingRowCount() != null) {
+                if (
+                    "EXACT".equals(outcome.statisticsStatus()) &&
+                    "OK".equals(outcome.executionOutcome()) &&
+                    latestRun.getFailingRowCount() != null
+                ) {
                     row.createCell(5).setCellValue(Math.max(0, latestRun.getFailingRowCount()));
                 } else {
                     row.createCell(5).setCellValue("-");
@@ -169,13 +180,13 @@ public class QualityReportExportService {
         }
         var outcome = QualityExecutionOutcome.read(run);
         if (!"EXACT".equals(outcome.statisticsStatus()) || !"OK".equals(outcome.executionOutcome())) return "-";
-        Integer passRate = QualityRunOutcomeSemantics.passRate(
+        BigDecimal passRate = QualityRunOutcomeSemantics.passRatePercent(
             run.getStatus(),
             run.getErrorCategory(),
             run.getRowsTotal(),
             run.getFailingRowCount()
         );
-        return passRate != null ? String.format(java.util.Locale.ROOT, "%.2f%%", passRate.doubleValue()) : "-";
+        return passRate != null ? passRate.setScale(2, RoundingMode.HALF_UP).toPlainString() + "%" : "-";
     }
 
     private void buildTrendSheet(XSSFWorkbook workbook, QualityScoreResult scoreResult) {
@@ -194,9 +205,12 @@ public class QualityReportExportService {
     }
 
     private Map<UUID, GovQualityRun> findLatestRunPerRule(UUID datasetId) {
-        List<GovQualityRun> runs = runRepository.findByDatasetId(datasetId, PageRequest.of(0, 5000));
+        List<GovQualityRun> runs = runRepository.findByDatasetId(
+            datasetId,
+            PageRequest.of(0, 5000, Sort.by(Sort.Direction.DESC, "createdDate"))
+        );
         return runs.stream()
-            .filter(r -> r.getRule() != null && !"DRY_RUN".equalsIgnoreCase(r.getTriggerType()))
+            .filter(r -> r.getRule() != null && r.getRule().getId() != null && !"DRY_RUN".equalsIgnoreCase(r.getTriggerType()))
             .collect(Collectors.toMap(
                 r -> r.getRule().getId(),
                 r -> r,

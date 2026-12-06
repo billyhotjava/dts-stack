@@ -1,5 +1,6 @@
 package com.yuzhi.dts.platform.service.workbench;
 
+import com.yuzhi.dts.platform.domain.catalog.CatalogDataset;
 import com.yuzhi.dts.platform.domain.catalog.CatalogSchemaDriftEvent;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDatasetAccessRequest;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDatasetAccessTask;
@@ -176,7 +177,7 @@ public class WorkbenchService {
             row.put("createdAt", run.getCreatedDate());
             row.put("datasetId", run.getDatasetId());
             row.put("message", run.getMessage());
-            row.put("route", "/governance/quality");
+            row.put("route", run.getId() != null ? "/governance/rules/runs/" + run.getId() : "/governance/rules/runs");
             items.add(row);
             if (items.size() >= 50) break;
         }
@@ -433,6 +434,47 @@ public class WorkbenchService {
                 if (r != null) items.add(r);
             }
         });
+
+        // 7. Quality issue tickets assigned to current user
+        if (StringUtils.hasText(currentUser)) {
+            String normalizedCurrentUser = currentUser.trim();
+            safePull(() -> {
+                List<Map<String, Object>> rows = jdbcTemplate.query(
+                    """
+                    select id, title, status, severity, priority, dataset_id, source_type, source_ref_id, due_at, created_date
+                      from gov_issue_ticket
+                     where upper(coalesce(status, '')) in ('OPEN', 'IN_PROGRESS', 'NEW', 'PROCESSING', 'REOPENED')
+                       and nullif(trim(assigned_to), '') is not null
+                       and lower(trim(assigned_to)) = lower(?)
+                     order by coalesce(last_modified_date, created_date) desc nulls last
+                     limit 30
+                    """,
+                    (rs, n) -> {
+                        String idStr = String.valueOf(rs.getObject("id"));
+                        String sourceType = rs.getString("source_type");
+                        Object sourceRefId = rs.getObject("source_ref_id");
+                        String route =
+                            "QUALITY_RUN".equalsIgnoreCase(sourceType != null ? sourceType.trim() : "") && sourceRefId != null
+                                ? "/governance/rules/runs/" + sourceRefId + "?issueId=" + idStr
+                                : "/governance/rules/runs?tab=issues&issueId=" + idStr;
+                        Map<String, Object> row = new LinkedHashMap<>();
+                        row.put("type", "QUALITY_ISSUE");
+                        row.put("id", idStr);
+                        row.put("title", nonNull(rs.getString("title"), "质量问题工单"));
+                        row.put("status", rs.getString("status"));
+                        row.put("severity", rs.getString("severity"));
+                        row.put("priority", rs.getString("priority"));
+                        row.put("datasetId", rs.getObject("dataset_id"));
+                        row.put("dueAt", toInstant(rs.getTimestamp("due_at")));
+                        row.put("createdAt", toInstant(rs.getTimestamp("created_date")));
+                        row.put("route", route);
+                        return row;
+                    },
+                    normalizedCurrentUser
+                );
+                items.addAll(rows);
+            });
+        }
     }
 
     private Map<String, Object> toLifecycleTodoRow(PendingLifecycleRequestView view, boolean hasInfraAccess) {
@@ -533,6 +575,17 @@ public class WorkbenchService {
             }
             if (StringUtils.hasText(rule.getOwner())) {
                 return rule.getOwner().trim();
+            }
+        }
+        if (run.getDatasetId() != null && datasetRepository != null) {
+            String datasetOwner = datasetRepository
+                .findById(run.getDatasetId())
+                .map(CatalogDataset::getOwner)
+                .map(String::trim)
+                .filter(StringUtils::hasText)
+                .orElse(null);
+            if (StringUtils.hasText(datasetOwner)) {
+                return datasetOwner;
             }
         }
         return null;

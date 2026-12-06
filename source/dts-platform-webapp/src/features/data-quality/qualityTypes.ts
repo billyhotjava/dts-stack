@@ -1,5 +1,5 @@
 import type { QualityOutcome } from "./qualityExecutionContract";
-import { qualityLabel } from "@/utils/customerDisplayLabels";
+import { qualityLabel } from "../../utils/customerDisplayLabels.ts";
 
 export type QualityDataset = {
 	id: string;

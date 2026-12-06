@@ -31,4 +31,17 @@ class QualityRunOutcomeSemanticsTest {
         assertThat(QualityRunOutcomeSemantics.dominantFailureCategory(List.of(violation)))
             .isEqualTo(QualityRunOutcomeSemantics.QUALITY_VIOLATION);
     }
+
+    @Test
+    void passRatePercentPreservesTwoDecimalsAndRejectsPendingZeroOrExecutionFailure() {
+        assertThat(QualityRunOutcomeSemantics.passRatePercent("SUCCEEDED", null, 100_000, 100))
+            .isEqualByComparingTo("99.90");
+        assertThat(QualityRunOutcomeSemantics.passRatePercent("FAILED", "QUALITY_VIOLATION", 20, 5))
+            .isEqualByComparingTo("75.00");
+        assertThat(QualityRunOutcomeSemantics.passRatePercent("SUCCEEDED", null, 0, 0)).isNull();
+        assertThat(QualityRunOutcomeSemantics.passRatePercent("QUEUED", null, 100, 0)).isNull();
+        assertThat(QualityRunOutcomeSemantics.passRatePercent("RUNNING", null, 100, 0)).isNull();
+        assertThat(QualityRunOutcomeSemantics.passRatePercent("SKIPPED", null, 100, 0)).isNull();
+        assertThat(QualityRunOutcomeSemantics.passRatePercent("FAILED", "SQL_EXECUTION_FAILED", 100, 0)).isNull();
+    }
 }

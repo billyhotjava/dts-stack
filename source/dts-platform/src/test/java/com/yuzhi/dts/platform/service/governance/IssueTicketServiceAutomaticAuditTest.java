@@ -15,11 +15,13 @@ import com.yuzhi.dts.platform.domain.catalog.CatalogDataset;
 import com.yuzhi.dts.platform.domain.governance.GovIssueAction;
 import com.yuzhi.dts.platform.domain.governance.GovIssueTicket;
 import com.yuzhi.dts.platform.domain.governance.GovQualityRun;
+import com.yuzhi.dts.platform.domain.governance.GovRule;
 import com.yuzhi.dts.platform.domain.governance.GovRuleBinding;
 import com.yuzhi.dts.platform.repository.catalog.CatalogDatasetRepository;
 import com.yuzhi.dts.platform.repository.governance.GovComplianceBatchRepository;
 import com.yuzhi.dts.platform.repository.governance.GovIssueActionRepository;
 import com.yuzhi.dts.platform.repository.governance.GovIssueTicketRepository;
+import com.yuzhi.dts.platform.repository.governance.GovQualityRunRepository;
 import com.yuzhi.dts.platform.security.AuthoritiesConstants;
 import com.yuzhi.dts.platform.service.governance.request.IssueActionRequest;
 import com.yuzhi.dts.platform.service.governance.request.IssueTicketUpsertRequest;
@@ -57,6 +59,7 @@ class IssueTicketServiceAutomaticAuditTest {
     @Mock private QualityEffectiveDepartmentResolver departmentResolver;
     @Mock private QualityDatasetReadGuard datasetReadGuard;
     @Mock private IssueSourcePolicy issueSourcePolicy;
+    @Mock private GovQualityRunRepository runRepository;
 
     private IssueTicketService service;
 
@@ -74,7 +77,8 @@ class IssueTicketServiceAutomaticAuditTest {
             qualityAuditRecorder,
             departmentResolver,
             datasetReadGuard,
-            issueSourcePolicy
+            issueSourcePolicy,
+            runRepository
         );
     }
 
@@ -151,7 +155,7 @@ class IssueTicketServiceAutomaticAuditTest {
         open.setStatus("OPEN");
         when(ticketRepository.findByProblemKeyStartingWithAndStatusInOrderByCreatedDateDesc(
             QualityIssueIdentity.problemPrefix(run),
-            List.of("OPEN", "IN_PROGRESS")
+            List.of("OPEN", "IN_PROGRESS", "RESOLVED")
         )).thenReturn(List.of(open));
 
         List<UUID> resolved = service.resolveQualityProblems(run, "quality-workflow");
@@ -160,6 +164,37 @@ class IssueTicketServiceAutomaticAuditTest {
         assertThat(open.getStatus()).isEqualTo("RESOLVED");
         assertThat(open.getResolution()).contains("自动转为已恢复");
         verify(actionRepository).save(any(GovIssueAction.class));
+    }
+
+    @Test
+    void successfulRunClosesAlreadyResolvedProblemsWithAutoRecoveryAction() {
+        UUID datasetId = UUID.fromString("30000000-0000-0000-0000-000000000081");
+        UUID bindingId = UUID.fromString("40000000-0000-0000-0000-000000000081");
+        GovRuleBinding binding = new GovRuleBinding();
+        binding.setId(bindingId);
+        GovQualityRun run = new GovQualityRun();
+        run.setId(SOURCE_ID);
+        run.setDatasetId(datasetId);
+        run.setBinding(binding);
+        GovIssueTicket resolvedTicket = new GovIssueTicket();
+        resolvedTicket.setId(TICKET_ID);
+        resolvedTicket.setStatus("RESOLVED");
+        resolvedTicket.setResolution("研发已修复源表空值");
+        when(ticketRepository.findByProblemKeyStartingWithAndStatusInOrderByCreatedDateDesc(
+            QualityIssueIdentity.problemPrefix(run),
+            List.of("OPEN", "IN_PROGRESS", "RESOLVED")
+        )).thenReturn(List.of(resolvedTicket));
+
+        List<UUID> closed = service.resolveQualityProblems(run, "quality-workflow");
+
+        assertThat(closed).containsExactly(TICKET_ID);
+        assertThat(resolvedTicket.getStatus()).isEqualTo("CLOSED");
+        assertThat(resolvedTicket.getResolution()).isEqualTo("研发已修复源表空值");
+        org.mockito.ArgumentCaptor<GovIssueAction> actionCaptor =
+            org.mockito.ArgumentCaptor.forClass(GovIssueAction.class);
+        verify(actionRepository).save(actionCaptor.capture());
+        assertThat(actionCaptor.getValue().getActionType()).isEqualTo("AUTO_RECOVERY");
+        assertThat(actionCaptor.getValue().getNotes()).isEqualTo("后续质量验证已通过，问题单自动关闭");
     }
 
     @Test
@@ -391,10 +426,94 @@ class IssueTicketServiceAutomaticAuditTest {
         assertThat(resolved.getResolution()).isEqualTo("已修复 2500 条异常记录");
         assertThat(resolved.getResolvedAt()).isNotNull();
 
-        // 4) Close resolved issue
-        var closed = service.close(TICKET_ID, "复检通过并关闭", "bob", "dept-b");
+        // 4) Close gate blocks ordinary assignee without maintainer role or verified re-test pass
+        assertThatThrownBy(() -> service.close(TICKET_ID, "尝试直接关闭", "bob", "dept-b"))
+            .isInstanceOf(AccessDeniedException.class);
+        IssueTicketUpsertRequest directCloseUpdate = new IssueTicketUpsertRequest();
+        directCloseUpdate.setStatus("CLOSED");
+        directCloseUpdate.setResolution("尝试通过更新直接关闭");
+        assertThatThrownBy(() -> service.update(TICKET_ID, directCloseUpdate, "bob", "dept-b"))
+            .isInstanceOf(AccessDeniedException.class);
+
+        // 5) Once maintainer closes or re-test AUTO_RECOVERY passes, close succeeds
+        SecurityContextHolder.getContext().setAuthentication(
+            new TestingAuthenticationToken("maintainer", "n/a", AuthoritiesConstants.INST_DATA_OWNER)
+        );
+        var closed = service.close(TICKET_ID, "复检通过并关闭", "maintainer", "D01");
         assertThat(closed.getStatus()).isEqualTo("CLOSED");
         assertThat(closed.getResolution()).isEqualTo("复检通过并关闭");
+    }
+
+    @Test
+    void populatesSafeRunSummaryOnQualityRunTicketWithoutExposingSqlOrRows() {
+        UUID datasetId = UUID.fromString("40000000-0000-0000-0000-000000000099");
+        UUID ruleId = UUID.fromString("50000000-0000-0000-0000-000000000099");
+        UUID bindingId = UUID.fromString("60000000-0000-0000-0000-000000000099");
+        GovRule rule = new GovRule();
+        rule.setId(ruleId);
+        rule.setName("订单号非空检查");
+        GovRuleBinding binding = new GovRuleBinding();
+        binding.setId(bindingId);
+        GovQualityRun run = new GovQualityRun();
+        run.setId(SOURCE_ID);
+        run.setRule(rule);
+        run.setBinding(binding);
+        run.setDatasetId(datasetId);
+        run.setStatus("FAILED");
+        run.setTriggerType("MANUAL");
+        run.setErrorCategory(QualityRunOutcomeSemantics.QUALITY_VIOLATION);
+        run.setRowsTotal(1000);
+        run.setFailingRowCount(1);
+        run.setAlertStatus("ALERTED");
+        run.setAlertOwnerLogin("bob");
+        run.setMessage("发现 1 条违规");
+        CatalogDataset dataset = new CatalogDataset();
+        dataset.setId(datasetId);
+        dataset.setName("核心订单表");
+        GovIssueTicket ticket = sampleTicket(datasetId, Instant.parse("2026-12-10T00:00:00Z"));
+        when(ticketRepository.findById(TICKET_ID)).thenReturn(Optional.of(ticket));
+        when(accessChecker.resolveHighestDataLevel()).thenReturn(DataLevel.DATA_INTERNAL);
+        when(runRepository.findById(SOURCE_ID)).thenReturn(Optional.of(run));
+        when(datasetRepository.findAllById(any())).thenReturn(List.of(dataset));
+
+        var dto = service.get(TICKET_ID, "bob", "D01");
+
+        assertThat(dto.getRunSummary()).isNotNull();
+        assertThat(dto.getRunSummary().getRunId()).isEqualTo(SOURCE_ID);
+        assertThat(dto.getRunSummary().getRuleId()).isEqualTo(ruleId);
+        assertThat(dto.getRunSummary().getRuleName()).isEqualTo("订单号非空检查");
+        assertThat(dto.getRunSummary().getBindingId()).isEqualTo(bindingId);
+        assertThat(dto.getRunSummary().getDatasetName()).isEqualTo("核心订单表");
+        assertThat(dto.getRunSummary().getPassRate()).isEqualByComparingTo("99.90");
+        assertThat(dto.getRunSummary().getStatisticsStatus()).isEqualTo("EXACT");
+        assertThat(dto.getRunSummary().getExecutionOutcome()).isEqualTo("OK");
+    }
+
+    @Test
+    void datasetOwnerCanSelfClaimUnassignedIssueTicket() {
+        SecurityContextHolder.getContext().setAuthentication(
+            new TestingAuthenticationToken("ds_owner", "n/a", AuthoritiesConstants.EMPLOYEE)
+        );
+        UUID datasetId = UUID.fromString("40000000-0000-0000-0000-000000000098");
+        GovIssueTicket ticket = sampleTicket(datasetId, Instant.parse("2026-12-10T00:00:00Z"));
+        ticket.setOwner(null);
+        ticket.setAssignedTo(null);
+        ticket.setCreatedBy("system");
+        CatalogDataset dataset = new CatalogDataset();
+        dataset.setId(datasetId);
+        dataset.setOwner("ds_owner");
+        when(ticketRepository.findById(TICKET_ID)).thenReturn(Optional.of(ticket));
+        when(accessChecker.resolveHighestDataLevel()).thenReturn(DataLevel.DATA_INTERNAL);
+        when(datasetRepository.findById(datasetId)).thenReturn(Optional.of(dataset));
+        when(ticketRepository.save(any(GovIssueTicket.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        IssueTicketUpsertRequest claimReq = new IssueTicketUpsertRequest();
+        claimReq.setStatus("IN_PROGRESS");
+        claimReq.setAssignedTo("ds_owner");
+        var claimed = service.update(TICKET_ID, claimReq, "ds_owner", "D01");
+
+        assertThat(claimed.getStatus()).isEqualTo("IN_PROGRESS");
+        assertThat(claimed.getAssignedTo()).isEqualTo("ds_owner");
     }
 
     @Test
@@ -525,6 +644,184 @@ class IssueTicketServiceAutomaticAuditTest {
         assertThat(updated.getSeverity()).isEqualTo("CRITICAL");
         assertThat(updated.getAssignedTo()).isEqualTo("charlie");
         assertThat(updated.getStatus()).isEqualTo("IN_PROGRESS");
+    }
+
+    @Test
+    void nonMaintainerCannotForgeSystemRecoveryActionToBypassCloseGate() {
+        SecurityContextHolder.getContext().setAuthentication(
+            new TestingAuthenticationToken("bob", "n/a", AuthoritiesConstants.EMPLOYEE)
+        );
+        UUID datasetId = UUID.fromString("40000000-0000-0000-0000-000000000096");
+        GovIssueTicket ticket = sampleTicket(datasetId, Instant.parse("2026-12-10T00:00:00Z"));
+        ticket.setStatus("RESOLVED");
+        ticket.setResolution("研发自称已修复");
+        when(ticketRepository.findById(TICKET_ID)).thenReturn(Optional.of(ticket));
+        when(accessChecker.resolveHighestDataLevel()).thenReturn(DataLevel.DATA_INTERNAL);
+
+        IssueActionRequest forgedRecovery = new IssueActionRequest();
+        forgedRecovery.setActionType("AUTO_RECOVERY");
+        forgedRecovery.setNotes("伪造系统自动恢复");
+        assertThatThrownBy(() -> service.appendAction(TICKET_ID, forgedRecovery, "bob", "D01"))
+            .isInstanceOf(AccessDeniedException.class);
+
+        IssueActionRequest forgedNote = new IssueActionRequest();
+        forgedNote.setActionType("AUTO_NOTE");
+        forgedNote.setNotes("伪造系统备注");
+        assertThatThrownBy(() -> service.appendAction(TICKET_ID, forgedNote, "bob", "D01"))
+            .isInstanceOf(AccessDeniedException.class);
+
+        verify(actionRepository, never()).save(any(GovIssueAction.class));
+        assertThatThrownBy(() -> service.close(TICKET_ID, "尝试直接关闭", "bob", "D01"))
+            .isInstanceOf(AccessDeniedException.class);
+        IssueTicketUpsertRequest closeUpdate = new IssueTicketUpsertRequest();
+        closeUpdate.setStatus("CLOSED");
+        closeUpdate.setResolution("尝试更新为已关闭");
+        assertThatThrownBy(() -> service.update(TICKET_ID, closeUpdate, "bob", "D01"))
+            .isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    void reopenedTicketWithHistoricalAutoRecoveryCannotBeClosedWithoutNewPassingRetest() {
+        SecurityContextHolder.getContext().setAuthentication(
+            new TestingAuthenticationToken("bob", "n/a", AuthoritiesConstants.EMPLOYEE)
+        );
+        UUID datasetId = UUID.fromString("40000000-0000-0000-0000-000000000097");
+        UUID ruleId = UUID.fromString("50000000-0000-0000-0000-000000000097");
+        Instant t0 = Instant.now().minusSeconds(600);
+        Instant t1Recovery = t0.plusSeconds(120);
+        Instant t2Reopen = t1Recovery.plusSeconds(120);
+
+        GovIssueTicket ticket = sampleTicket(datasetId, Instant.now().plusSeconds(3600));
+        ticket.setCreatedDate(t0);
+        ticket.setStatus("RESOLVED");
+        ticket.setResolution("重开后再次自称修复");
+
+        GovIssueAction oldRecovery = new GovIssueAction();
+        oldRecovery.setActionType("AUTO_RECOVERY");
+        oldRecovery.setCreatedDate(t1Recovery);
+        GovIssueAction reopenNote = new GovIssueAction();
+        reopenNote.setActionType("AUTO_NOTE");
+        reopenNote.setCreatedDate(t2Reopen);
+        ticket.getActions().add(oldRecovery);
+        ticket.getActions().add(reopenNote);
+
+        GovRule rule = new GovRule();
+        rule.setId(ruleId);
+        GovQualityRun sourceRun = new GovQualityRun();
+        sourceRun.setId(SOURCE_ID);
+        sourceRun.setRule(rule);
+        sourceRun.setDatasetId(datasetId);
+        sourceRun.setStatus("FAILED");
+        sourceRun.setCreatedDate(t0);
+
+        GovQualityRun oldPass = new GovQualityRun();
+        oldPass.setId(UUID.randomUUID());
+        oldPass.setRule(rule);
+        oldPass.setDatasetId(datasetId);
+        oldPass.setStatus("SUCCEEDED");
+        oldPass.setTriggerType("MANUAL");
+        oldPass.setCreatedDate(t1Recovery);
+        oldPass.setFinishedAt(t1Recovery);
+
+        GovQualityRun reopenFail = new GovQualityRun();
+        reopenFail.setId(UUID.randomUUID());
+        reopenFail.setRule(rule);
+        reopenFail.setDatasetId(datasetId);
+        reopenFail.setStatus("FAILED");
+        reopenFail.setTriggerType("MANUAL");
+        reopenFail.setCreatedDate(t2Reopen);
+        reopenFail.setFinishedAt(t2Reopen);
+
+        when(ticketRepository.findById(TICKET_ID)).thenReturn(Optional.of(ticket));
+        when(accessChecker.resolveHighestDataLevel()).thenReturn(DataLevel.DATA_INTERNAL);
+        when(runRepository.findById(SOURCE_ID)).thenReturn(Optional.of(sourceRun));
+        when(runRepository.findByRuleId(eq(ruleId), any())).thenReturn(List.of(reopenFail, oldPass, sourceRun));
+
+        assertThatThrownBy(() -> service.close(TICKET_ID, "尝试借助历史自动恢复关单", "bob", "D01"))
+            .isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    void olderSucceededRunFollowedByNewerFailedRunBlocksNonMaintainerClose() {
+        SecurityContextHolder.getContext().setAuthentication(
+            new TestingAuthenticationToken("bob", "n/a", AuthoritiesConstants.EMPLOYEE)
+        );
+        UUID datasetId = UUID.fromString("40000000-0000-0000-0000-000000000098");
+        UUID ruleId = UUID.fromString("50000000-0000-0000-0000-000000000098");
+        Instant t0 = Instant.now().minusSeconds(600);
+        Instant t1Pass = t0.plusSeconds(120);
+        Instant t2Fail = t1Pass.plusSeconds(120);
+
+        GovIssueTicket ticket = sampleTicket(datasetId, Instant.now().plusSeconds(3600));
+        ticket.setCreatedDate(t0);
+        ticket.setStatus("RESOLVED");
+        ticket.setResolution("声称已修复");
+
+        GovRule rule = new GovRule();
+        rule.setId(ruleId);
+        GovQualityRun sourceRun = new GovQualityRun();
+        sourceRun.setId(SOURCE_ID);
+        sourceRun.setRule(rule);
+        sourceRun.setDatasetId(datasetId);
+        sourceRun.setStatus("FAILED");
+        sourceRun.setCreatedDate(t0);
+
+        GovQualityRun passT1 = new GovQualityRun();
+        passT1.setId(UUID.randomUUID());
+        passT1.setRule(rule);
+        passT1.setDatasetId(datasetId);
+        passT1.setStatus("SUCCEEDED");
+        passT1.setTriggerType("MANUAL");
+        passT1.setCreatedDate(t1Pass);
+        passT1.setFinishedAt(t1Pass);
+
+        GovQualityRun failT2 = new GovQualityRun();
+        failT2.setId(UUID.randomUUID());
+        failT2.setRule(rule);
+        failT2.setDatasetId(datasetId);
+        failT2.setStatus("FAILED");
+        failT2.setTriggerType("MANUAL");
+        failT2.setCreatedDate(t2Fail);
+        failT2.setFinishedAt(t2Fail);
+
+        when(ticketRepository.findById(TICKET_ID)).thenReturn(Optional.of(ticket));
+        when(accessChecker.resolveHighestDataLevel()).thenReturn(DataLevel.DATA_INTERNAL);
+        when(runRepository.findById(SOURCE_ID)).thenReturn(Optional.of(sourceRun));
+        // Even if returned unsorted, latest completed run T2 (FAILED) must block closing
+        when(runRepository.findByRuleId(eq(ruleId), any())).thenReturn(List.of(passT1, failT2, sourceRun));
+
+        assertThatThrownBy(() -> service.close(TICKET_ID, "尝试利用旧通过运行关单", "bob", "D01"))
+            .isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    void findBySourceFallbackAllowsDatasetOwnerAndPopulatesCanClaimOnUnassignedTicket() {
+        SecurityContextHolder.getContext().setAuthentication(
+            new TestingAuthenticationToken("ds_owner", "n/a", AuthoritiesConstants.EMPLOYEE)
+        );
+        UUID datasetId = UUID.fromString("40000000-0000-0000-0000-000000000099");
+        GovIssueTicket ticket = sampleTicket(datasetId, Instant.now().plusSeconds(3600));
+        ticket.setOwner(null);
+        ticket.setAssignedTo(null);
+        ticket.setCreatedBy("system");
+        CatalogDataset dataset = new CatalogDataset();
+        dataset.setId(datasetId);
+        dataset.setName("核心账务表");
+        dataset.setOwner("ds_owner");
+
+        when(issueSourcePolicy.requireReadableQualityRun(SOURCE_ID, "D01"))
+            .thenThrow(new AccessDeniedException("no run read permission"));
+        when(ticketRepository.findFirstBySourceTypeIgnoreCaseAndSourceRefIdOrderByCreatedDateDesc("QUALITY_RUN", SOURCE_ID))
+            .thenReturn(Optional.of(ticket));
+        when(accessChecker.resolveHighestDataLevel()).thenReturn(DataLevel.DATA_INTERNAL);
+        when(datasetRepository.findById(datasetId)).thenReturn(Optional.of(dataset));
+        when(datasetRepository.findAllById(any())).thenReturn(List.of(dataset));
+
+        var found = service.findBySource("QUALITY_RUN", SOURCE_ID, "ds_owner", "D01");
+
+        assertThat(found).isPresent();
+        assertThat(found.orElseThrow().getDatasetOwner()).isEqualTo("ds_owner");
+        assertThat(found.orElseThrow().getCanClaim()).isTrue();
     }
 
     private GovIssueTicket sampleTicket(UUID datasetId, Instant dueAt) {

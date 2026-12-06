@@ -1108,11 +1108,24 @@ export interface QualityDashboard {
 	recentFailedRuns: { ruleName: string; dataset: string; time: string; status: string }[];
 }
 
+export interface QualityScoreRuleLatestRun {
+	ruleId: string;
+	latestRunId?: string | null;
+	status?: string | null;
+	passRate?: number | null;
+	failingRowCount?: number | null;
+	rowsTotal?: number | null;
+	statisticsStatus?: string | null;
+	executionOutcome?: string | null;
+	finishedAt?: string | null;
+}
+
 export interface QualityScoreResult {
 	overall: number;
 	overallDelta: number | null;
 	dimensions: { type: string; score: number; delta: number | null }[];
 	trend: { date: string; overall: number }[];
+	ruleLatestRuns?: QualityScoreRuleLatestRun[];
 }
 
 export interface QualityDatasetOption {
@@ -1144,6 +1157,14 @@ export const listQualityDatasetOptions = () => api.get<QualityDatasetOption[]>({
 
 export const getQualityScore = (datasetId: string, periodDays?: number) =>
 	api.get<QualityScoreResult>({ url: "/governance/quality/score", params: { datasetId, periodDays } });
+
+export const exportQualityReport = (datasetId: string, periodDays?: number) =>
+	api.get<Blob>({
+		url: "/governance/quality/report/export",
+		params: { datasetId, periodDays },
+		responseType: "blob",
+		headers: { Accept: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" },
+	});
 
 export const getRuleHistory = (ruleId: string, limit?: number) =>
 	api.get<RuleRunHistory[]>({ url: `/governance/quality/rules/${ruleId}/history`, params: { limit } });
@@ -1185,7 +1206,11 @@ export const toggleQualityRule = (id: string, enabled: boolean) =>
 export const triggerQualityRun = (data: any) => api.post({ url: "/governance/quality/runs", data });
 export const triggerQualityDryRun = (data: any) => api.post({ url: "/governance/quality/runs/dry-run", data });
 export const listQualityRuns = (params: any = {}) => api.get({ url: "/governance/quality/runs", params });
-export const getQualityRun = (id: string) => api.get({ url: `/governance/quality/runs/${id}` });
+export const getQualityRun = (id: string, options?: { silent?: boolean }) =>
+	api.get({
+		url: `/governance/quality/runs/${id}`,
+		...(options?.silent ? { _skipErrorToast: true } : {}),
+	} as any);
 
 // Quality templates
 export const listQualityTemplates = () => api.get({ url: "/governance/quality/templates" });

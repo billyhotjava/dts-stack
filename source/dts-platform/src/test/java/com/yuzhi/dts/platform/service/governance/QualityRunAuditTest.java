@@ -424,6 +424,41 @@ class QualityRunAuditTest {
         assertThat(requests.get(3).getAssignedTo()).isNull();
     }
 
+    @Test
+    void coordinatorAndRunAlertStateFallbackToCatalogDatasetOwnerAsFourthLevel() {
+        UUID datasetId = UUID.fromString("30000000-0000-0000-0000-000000000059");
+        com.yuzhi.dts.platform.domain.catalog.CatalogDataset dataset = new com.yuzhi.dts.platform.domain.catalog.CatalogDataset();
+        dataset.setId(datasetId);
+        dataset.setOwner("dataset_owner");
+        when(datasetRepository.findById(datasetId)).thenReturn(Optional.of(dataset));
+
+        var coordinator = new QualityRunAuditCoordinator(qualityAuditRecorder, issueTicketService, datasetRepository);
+        IssueTicketDto createdDto = new IssueTicketDto();
+        createdDto.setId(UUID.fromString("80000000-0000-0000-0000-000000000059"));
+        when(issueTicketService.createOrTouchQualityProblem(any(), eq(RUN_ID), any(), any(), any()))
+            .thenReturn(new IssueTicketService.CreateOrTouchResult(createdDto, IssueTicketService.CreateOrTouchDisposition.CREATED));
+
+        GovQualityRun run = executableRun("MANUAL", "alice");
+        run.setStatus("FAILED");
+        run.setDatasetId(datasetId);
+        run.setAlertOwnerLogin(null);
+        run.getRule().setAlertOwnerLogin(null);
+        run.getRule().setOwner(" ");
+
+        ReflectionTestUtils.invokeMethod(service, "applyRunAlertState", run);
+        assertThat(run.getAlertStatus()).isEqualTo("ALERTED");
+        assertThat(run.getAlertOwnerLogin()).isEqualTo("dataset_owner");
+
+        run.setAlertOwnerLogin(null);
+        coordinator.createIssueForFailedRun(run, List.of(), "alice");
+
+        org.mockito.ArgumentCaptor<IssueTicketUpsertRequest> captor =
+            org.mockito.ArgumentCaptor.forClass(IssueTicketUpsertRequest.class);
+        verify(issueTicketService).createOrTouchQualityProblem(any(), eq(RUN_ID), captor.capture(), eq("alice"), any());
+        assertThat(captor.getValue().getOwner()).isEqualTo("dataset_owner");
+        assertThat(captor.getValue().getAssignedTo()).isEqualTo("dataset_owner");
+    }
+
     private GovQualityRun executableRun(String triggerType, String triggerRef) {
         GovRule rule = new GovRule();
         rule.setId(UUID.fromString("20000000-0000-0000-0000-000000000051"));

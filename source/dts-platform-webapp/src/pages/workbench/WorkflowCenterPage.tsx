@@ -68,6 +68,7 @@ const TYPE_OPTIONS = [
 	{ label: "元数据审批", value: "METADATA_APPROVAL" },
 	{ label: "生命周期审批", value: "LIFECYCLE_APPROVAL" },
 	{ label: "质量工单", value: "QUALITY" },
+	{ label: "质量问题工单", value: "QUALITY_ISSUE" },
 	{ label: "结构漂移", value: "SCHEMA_DRIFT" },
 	{ label: "数据填报", value: "FILL_TASK" },
 	{ label: "需求反馈", value: "REQUIREMENT_FEEDBACK" },
@@ -84,6 +85,7 @@ const TODO_COLORS: Record<string, string> = {
 	METADATA_APPROVAL: "purple",
 	LIFECYCLE_APPROVAL: "magenta",
 	QUALITY: "blue",
+	QUALITY_ISSUE: "blue",
 	SCHEMA_DRIFT: "green",
 	FILL_TASK: "cyan",
 	REQUIREMENT_FEEDBACK: "geekblue",
@@ -581,8 +583,12 @@ export default function Page() {
 					{
 						key: "quality",
 						label: "查看质量",
-						hidden: record.type !== "QUALITY" || !canAccess("/governance/rules/catalog"),
-						onClick: () => push("/governance/rules/catalog"),
+						hidden: record.type !== "QUALITY" || (!safeRoute && !canAccess("/governance/rules/catalog")),
+						onClick: () =>
+							push(
+								safeRoute ||
+									(canAccess("/governance/rules/catalog") ? "/governance/rules/catalog" : "/governance/rules/runs"),
+							),
 					},
 					{
 						key: "drift",

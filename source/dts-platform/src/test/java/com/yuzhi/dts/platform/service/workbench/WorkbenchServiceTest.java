@@ -3,12 +3,16 @@ package com.yuzhi.dts.platform.service.workbench;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.anyInt;
 import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import com.yuzhi.dts.platform.domain.catalog.CatalogDataset;
 import com.yuzhi.dts.platform.domain.catalog.CatalogSchemaDriftEvent;
+import com.yuzhi.dts.platform.domain.governance.GovQualityRun;
+import com.yuzhi.dts.platform.domain.governance.GovRule;
 import com.yuzhi.dts.platform.repository.catalog.CatalogDatasetAccessRequestRepository;
 import com.yuzhi.dts.platform.repository.catalog.CatalogDatasetRepository;
 import com.yuzhi.dts.platform.repository.catalog.CatalogSchemaDriftEventRepository;
@@ -263,6 +267,82 @@ class WorkbenchServiceTest {
             accessRequestRepository
         );
         assertThat(legacyService.todoItems("D01")).isEmpty();
+    }
+
+    @Test
+    void qualityAlertTodoRoutesToRunDetailAndFallsBackToDatasetOwnerAndPullsAssignedIssueTickets() {
+        UUID datasetId = UUID.randomUUID();
+        UUID runId = UUID.randomUUID();
+        UUID issueId = UUID.randomUUID();
+        GovRule rule = new GovRule();
+        rule.setId(UUID.randomUUID());
+        rule.setName("客户手机号格式");
+        rule.setEnabled(Boolean.TRUE);
+        rule.setAlertEnabled(Boolean.TRUE);
+        GovQualityRun alertedRun = new GovQualityRun();
+        alertedRun.setId(runId);
+        alertedRun.setRule(rule);
+        alertedRun.setDatasetId(datasetId);
+        alertedRun.setStatus("FAILED");
+        alertedRun.setAlertStatus("ALERTED");
+        alertedRun.setTriggerType("MANUAL");
+
+        CatalogDataset dataset = new CatalogDataset();
+        dataset.setId(datasetId);
+        dataset.setOwner("alice");
+        when(datasetRepository.findById(datasetId)).thenReturn(java.util.Optional.of(dataset));
+        when(qualityRunRepository.findTop100ByStatusOrderByCreatedDateDesc("FAILED")).thenReturn(List.of(alertedRun));
+        when(qualityRunRepository.findTop100ByStatusOrderByCreatedDateDesc("WARNING")).thenReturn(List.of());
+
+        org.springframework.jdbc.core.JdbcTemplate jdbcTemplate = mock(org.springframework.jdbc.core.JdbcTemplate.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(workbenchService, "jdbcTemplate", jdbcTemplate);
+        when(jdbcTemplate.queryForObject(anyString(), eq(Long.class), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
+            .thenReturn(0L);
+        when(jdbcTemplate.query(anyString(), org.mockito.ArgumentMatchers.<org.springframework.jdbc.core.RowMapper<Map<String, Object>>>any(), org.mockito.ArgumentMatchers.any(Object[].class)))
+            .thenAnswer(inv -> {
+                String sql = inv.getArgument(0);
+                if (sql.contains("gov_issue_ticket")) {
+                    return List.of(
+                        Map.of(
+                            "type", "QUALITY_ISSUE",
+                            "id", issueId.toString(),
+                            "title", "修复客户手机号空值",
+                            "status", "OPEN",
+                            "route", "/governance/rules/runs/" + runId + "?issueId=" + issueId
+                        )
+                    );
+                }
+                return List.of();
+            });
+
+        SecurityContextHolder.getContext().setAuthentication(
+            new UsernamePasswordAuthenticationToken(
+                "ALICE",
+                "n/a",
+                AuthorityUtils.createAuthorityList(AuthoritiesConstants.EMPLOYEE)
+            )
+        );
+
+        List<Map<String, Object>> todos = workbenchService.todoItems("D01");
+
+        assertThat(todos)
+            .filteredOn(item -> "QUALITY".equals(item.get("type")))
+            .singleElement()
+            .satisfies(item -> {
+                assertThat(item.get("alertOwnerLogin")).isEqualTo("alice");
+                assertThat(item.get("route")).isEqualTo("/governance/rules/runs/" + runId);
+            });
+        assertThat(todos)
+            .filteredOn(item -> "QUALITY_ISSUE".equals(item.get("type")))
+            .singleElement()
+            .satisfies(item -> {
+                assertThat(item.get("id")).isEqualTo(issueId.toString());
+                assertThat(item.get("route")).isEqualTo("/governance/rules/runs/" + runId + "?issueId=" + issueId);
+            });
+    }
+
+    private static UUID eqNullUuid() {
+        return org.mockito.ArgumentMatchers.isNull();
     }
 
     private static String eqNull() {

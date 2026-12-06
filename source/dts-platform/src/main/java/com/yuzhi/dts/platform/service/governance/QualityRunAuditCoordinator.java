@@ -1,9 +1,11 @@
 package com.yuzhi.dts.platform.service.governance;
 
 import com.yuzhi.dts.common.audit.AuditStage;
+import com.yuzhi.dts.platform.domain.catalog.CatalogDataset;
 import com.yuzhi.dts.platform.domain.governance.GovQualityRun;
 import com.yuzhi.dts.platform.domain.governance.GovRule;
 import com.yuzhi.dts.platform.domain.governance.GovRuleVersion;
+import com.yuzhi.dts.platform.repository.catalog.CatalogDatasetRepository;
 import com.yuzhi.dts.platform.service.governance.dto.IssueTicketDto;
 import com.yuzhi.dts.platform.service.governance.request.IssueTicketUpsertRequest;
 import com.yuzhi.dts.platform.service.security.dto.StatementExecutionResult;
@@ -16,6 +18,7 @@ import java.util.UUID;
 import org.apache.commons.lang3.StringUtils;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.lang.Nullable;
 
 /** Coordinates quality-run completion audit and automatic issue lifecycle. */
 final class QualityRunAuditCoordinator {
@@ -24,10 +27,20 @@ final class QualityRunAuditCoordinator {
 
     private final QualityAuditRecorder auditRecorder;
     private final IssueTicketService issueTicketService;
+    private final CatalogDatasetRepository datasetRepository;
 
     QualityRunAuditCoordinator(QualityAuditRecorder auditRecorder, IssueTicketService issueTicketService) {
+        this(auditRecorder, issueTicketService, null);
+    }
+
+    QualityRunAuditCoordinator(
+        QualityAuditRecorder auditRecorder,
+        IssueTicketService issueTicketService,
+        @Nullable CatalogDatasetRepository datasetRepository
+    ) {
         this.auditRecorder = auditRecorder;
         this.issueTicketService = issueTicketService;
+        this.datasetRepository = datasetRepository;
     }
 
     void createIssueForFailedRun(GovQualityRun run, List<StatementExecutionResult> results, String actor) {
@@ -57,7 +70,8 @@ final class QualityRunAuditCoordinator {
         String responsible = firstNonBlank(
             run.getAlertOwnerLogin(),
             rule != null ? rule.getAlertOwnerLogin() : null,
-            rule != null ? rule.getOwner() : null
+            rule != null ? rule.getOwner() : null,
+            resolveDatasetOwner(run.getDatasetId())
         );
         request.setOwner(responsible);
         request.setAssignedTo(responsible);
@@ -345,6 +359,17 @@ final class QualityRunAuditCoordinator {
         }
         GovRuleVersion version = run.getRuleVersion();
         return version != null ? version.getRule() : null;
+    }
+
+    private String resolveDatasetOwner(UUID datasetId) {
+        if (datasetId == null || datasetRepository == null) {
+            return null;
+        }
+        return datasetRepository
+            .findById(datasetId)
+            .map(CatalogDataset::getOwner)
+            .map(StringUtils::trimToNull)
+            .orElse(null);
     }
 
     private static String firstNonBlank(String... values) {

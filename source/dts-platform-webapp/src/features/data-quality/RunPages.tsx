@@ -1,6 +1,6 @@
 import { qualityDiagnosticText } from "./qualityExecutionContract";
 import { SearchOutlined } from "@ant-design/icons";
-import { Alert, Button, Card, Descriptions, Input, Progress, Select, Space, Tabs, Tag } from "antd";
+import { Alert, Button, Card, Descriptions, Input, Progress, Radio, Select, Space, Tabs, Tag } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
@@ -11,6 +11,7 @@ import {
 	getQualityWorkflow,
 	listCleansingFunctions,
 	listFailingRows,
+	listIssues,
 	listQualityRules,
 	listQualityRuns,
 	listQualityWorkflows,
@@ -47,9 +48,20 @@ import {
 	selectWorkflowAlertRun,
 	toList,
 } from "./qualityTypes";
+import type { RunIssue } from "./runIssueDisposition";
 import { RunIssueDisposition } from "./RunIssueDisposition";
 import { useDefaultLakeDatasets } from "./useDefaultLakeDatasets";
 import { useQualityMaintainerAccess } from "./useQualityAccess";
+
+type RunListView = "workflow" | "legacy" | "issues" | "cleansing";
+
+function resolveRunListView(tabParam: string | null, canManage: boolean): RunListView {
+	if (tabParam === "cleansing") return "cleansing";
+	if (tabParam === "issues" || tabParam === "my-issues") return "issues";
+	if (tabParam === "legacy") return "legacy";
+	if (tabParam === "workflow") return "workflow";
+	return canManage ? "workflow" : "issues";
+}
 
 export function RunListPage() {
 	const navigate = useNavigate();
@@ -59,39 +71,57 @@ export function RunListPage() {
 	const [runs, setRuns] = useState<QualityRun[]>([]);
 	const [workflows, setWorkflows] = useState<QualityWorkflowRun[]>([]);
 	const [rules, setRules] = useState<QualityRule[]>([]);
+	const [issues, setIssues] = useState<RunIssue[]>([]);
+	const [issuesError, setIssuesError] = useState("");
+	const [issueScope, setIssueScope] = useState<"mine" | "all">("mine");
+	const [issueStatusFilter, setIssueStatusFilter] = useState<string>();
 	const [selectedWorkflow, setSelectedWorkflow] = useState<QualityWorkflowRun>();
 	const [workflowLoading, setWorkflowLoading] = useState(false);
 	const [actingId, setActingId] = useState("");
 	const [loading, setLoading] = useState(true);
 	const [status, setStatus] = useState<string>();
 	const [keyword, setKeyword] = useState("");
-	const [view, setView] = useState<"workflow" | "legacy" | "cleansing">(() =>
-		searchParams.get("tab") === "cleansing" ? "cleansing" : "workflow",
-	);
+	const [view, setView] = useState<RunListView>(() => resolveRunListView(searchParams.get("tab"), canManage));
 	const [cleansingFunctions, setCleansingFunctions] = useState<QualityCleansingFunction[]>([]);
 	const [cleansingRunId, setCleansingRunId] = useState<string>("");
 
-	const load = useCallback(async (silent = false) => {
-		if (!silent) setLoading(true);
-		try {
-			const [workflowResponse, runResponse, ruleResponse, cleansingResponse] = await Promise.all([
-				listQualityWorkflows({ limit: 200 }),
-				listQualityRuns({ limit: 300 }),
-				listQualityRules(),
-				listCleansingFunctions().catch(() => []),
-			]);
-			setWorkflows(toList<QualityWorkflowRun>(workflowResponse));
-			const loadedRuns = toList<QualityRun>(runResponse);
-			setRuns(loadedRuns);
-			setRules(toList<QualityRule>(ruleResponse));
-			setCleansingFunctions(toList<QualityCleansingFunction>(cleansingResponse));
-			setCleansingRunId((prev) => prev || loadedRuns[0]?.id || "");
-		} catch (error) {
-			if (!silent) toast.error(error instanceof Error ? error.message : "运行记录加载失败");
-		} finally {
-			if (!silent) setLoading(false);
-		}
-	}, []);
+	const load = useCallback(
+		async (silent = false) => {
+			if (!silent) setLoading(true);
+			setIssuesError("");
+			try {
+				const issueParams: Record<string, unknown> = {
+					assignedTo: canManage && issueScope === "all" ? undefined : "me",
+					limit: 100,
+				};
+				if (issueStatusFilter) {
+					issueParams.status = issueStatusFilter;
+				}
+				const [workflowResponse, runResponse, ruleResponse, cleansingResponse, issueResponse] = await Promise.all([
+					canManage ? listQualityWorkflows({ limit: 200 }).catch(() => []) : Promise.resolve([]),
+					canManage ? listQualityRuns({ limit: 300 }) : Promise.resolve([]),
+					listQualityRules().catch(() => []),
+					listCleansingFunctions().catch(() => []),
+					listIssues(issueParams).catch((err) => {
+						setIssuesError(err instanceof Error ? err.message : "问题工单加载失败");
+						return [];
+					}),
+				]);
+				setWorkflows(toList<QualityWorkflowRun>(workflowResponse));
+				const loadedRuns = toList<QualityRun>(runResponse);
+				setRuns(loadedRuns);
+				setRules(toList<QualityRule>(ruleResponse));
+				setCleansingFunctions(toList<QualityCleansingFunction>(cleansingResponse));
+				setIssues(toList<RunIssue>(issueResponse));
+				setCleansingRunId((prev) => prev || loadedRuns[0]?.id || "");
+			} catch (error) {
+				if (!silent && canManage) toast.error(error instanceof Error ? error.message : "运行记录加载失败");
+			} finally {
+				if (!silent) setLoading(false);
+			}
+		},
+		[canManage, issueScope, issueStatusFilter],
+	);
 
 	useEffect(() => {
 		void load();
@@ -147,6 +177,25 @@ export function RunListPage() {
 					),
 			);
 	}, [datasetNames, keyword, status, workflows]);
+	const filteredIssues = useMemo(() => {
+		const query = keyword.trim().toLowerCase();
+		return issues.filter(
+			(item) =>
+				!query ||
+				[
+					item.title,
+					item.summary,
+					item.assignedTo,
+					item.runSummary?.ruleName,
+					item.runSummary?.datasetName,
+					datasetNames.get(String(item.datasetId)),
+				].some((value) =>
+					String(value || "")
+						.toLowerCase()
+						.includes(query),
+				),
+		);
+	}, [datasetNames, issues, keyword]);
 
 	const openWorkflow = useCallback(async (workflowId: string, silent = false) => {
 		if (!silent) setWorkflowLoading(true);
@@ -336,6 +385,91 @@ export function RunListPage() {
 		),
 	];
 
+	const issueColumns: ColumnsType<RunIssue> = [
+		{
+			title: "工单标题",
+			dataIndex: "title",
+			minWidth: 220,
+			ellipsis: true,
+			render: (value, row) => {
+				const isQualityRunSource = String(row.sourceType || "").toUpperCase() === "QUALITY_RUN" && Boolean(row.sourceId);
+				return isQualityRunSource && row.sourceId ? (
+					<Button type="link" onClick={() => navigate(qualityPath("run-detail", { runId: row.sourceId as string }))}>
+						{value || row.id}
+					</Button>
+				) : (
+					value || row.id
+				);
+			},
+		},
+		{
+			title: "状态",
+			dataIndex: "status",
+			width: 110,
+			render: (value) => <QualityStatus status={value} />,
+		},
+		{
+			title: "优先级 / 严重性",
+			key: "priority",
+			width: 160,
+			render: (_, row) => (
+				<Space size={4}>
+					<Tag>{displayName(row.priority)}</Tag>
+					<Tag>{displayName(row.severity)}</Tag>
+				</Space>
+			),
+		},
+		{
+			title: "规则 / 数据资产",
+			key: "summary",
+			minWidth: 200,
+			ellipsis: true,
+			render: (_, row) => {
+				const ruleLabel = row.runSummary?.ruleName || "-";
+				const dsLabel =
+					row.runSummary?.datasetName ||
+					datasetNames.get(String(row.datasetId)) ||
+					displayName(row.datasetId);
+				return `${ruleLabel} / ${dsLabel}`;
+			},
+		},
+		{
+			title: "责任人",
+			dataIndex: "assignedTo",
+			width: 120,
+			render: (value) => value || "待认领",
+		},
+		{
+			title: "处置时限",
+			dataIndex: "dueAt",
+			width: 210,
+			render: (value, row) => (
+				<Space size={4}>
+					<Tag color={row.overdue ? "red" : "green"}>{row.overdue ? "已逾期" : "未逾期"}</Tag>
+					<span>{formatTime(value)}</span>
+				</Space>
+			),
+		},
+		actionColumn<RunIssue>(
+			(row) => {
+				const isQualityRunSource = String(row.sourceType || "").toUpperCase() === "QUALITY_RUN" && Boolean(row.sourceId);
+				return [
+					{
+						key: "dispose",
+						label: "查看与处置",
+						hidden: !isQualityRunSource,
+						onClick: () => {
+							if (isQualityRunSource && row.sourceId) {
+								navigate(qualityPath("run-detail", { runId: row.sourceId }));
+							}
+						},
+					},
+				];
+			},
+			{ width: 130, fixed: false },
+		),
+	];
+
 	const selectedCleansingRun = useMemo(
 		() => runs.find((item) => String(item.id) === cleansingRunId),
 		[cleansingRunId, runs],
@@ -382,38 +516,77 @@ export function RunListPage() {
 								<Input
 									prefix={<SearchOutlined />}
 									allowClear
-									placeholder="搜索运行、规则或数据资产"
+									placeholder={view === "issues" ? "搜索工单标题、规则或数据资产" : "搜索运行、规则或数据资产"}
 									value={keyword}
 									onChange={(event) => setKeyword(event.target.value)}
 									style={{ width: 360 }}
 								/>
-								<Select
-									allowClear
-									placeholder="全部状态"
-									value={status}
-									onChange={setStatus}
-									style={{ width: 160 }}
-									options={["QUEUED", "RUNNING", "PASSED", "SUCCEEDED", "FAILED", "BLOCKED", "CANCELLED", "SKIPPED"].map(
-										(value) => ({
-											value,
-											label: displayName(value),
-										}),
-									)}
-								/>
+								{view === "issues" ? (
+									<>
+										<Select
+											allowClear
+											placeholder="全部工单状态"
+											value={issueStatusFilter}
+											onChange={setIssueStatusFilter}
+											style={{ width: 160 }}
+											options={["OPEN", "IN_PROGRESS", "RESOLVED", "CLOSED"].map((value) => ({
+												value,
+												label: displayName(value),
+											}))}
+										/>
+										{canManage ? (
+											<Radio.Group
+												optionType="button"
+												buttonStyle="solid"
+												value={issueScope}
+												onChange={(event) => setIssueScope(event.target.value)}
+												options={[
+													{ label: "指派给我的", value: "mine" },
+													{ label: "全部工单", value: "all" },
+												]}
+											/>
+										) : null}
+									</>
+								) : (
+									<Select
+										allowClear
+										placeholder="全部状态"
+										value={status}
+										onChange={setStatus}
+										style={{ width: 160 }}
+										options={["QUEUED", "RUNNING", "PASSED", "SUCCEEDED", "FAILED", "BLOCKED", "CANCELLED", "SKIPPED"].map(
+											(value) => ({
+												value,
+												label: displayName(value),
+											}),
+										)}
+									/>
+								)}
 							</Space>
 						</Card>
 					) : null}
 					<Tabs
 						activeKey={view}
 						onChange={(key) => {
-							setView(key as "workflow" | "legacy" | "cleansing");
+							const nextView = key as RunListView;
+							setView(nextView);
 							setStatus(undefined);
+							const next = new URLSearchParams(searchParams);
+							next.set("tab", nextView);
+							setSearchParams(next, { replace: true });
 						}}
 						items={[
 							{
 								key: "workflow",
 								label: `验证工作流（${workflows.length}）`,
-								children: (
+								children: !canManage ? (
+									<Alert
+										showIcon
+										type="info"
+										message="当前角色仅开放「我的问题工单」处置视图"
+										description="完整质量验证工作流记录需治理维护者权限。"
+									/>
+								) : (
 									<CompactTable
 										rowKey="id"
 										loading={loading}
@@ -426,7 +599,14 @@ export function RunListPage() {
 							{
 								key: "legacy",
 								label: `历史规则运行（${runs.filter((run) => !run.jobId).length}）`,
-								children: (
+								children: !canManage ? (
+									<Alert
+										showIcon
+										type="info"
+										message="当前角色仅开放「我的问题工单」处置视图"
+										description="历史规则运行明细需治理维护者权限。"
+									/>
+								) : (
 									<CompactTable
 										rowKey="id"
 										loading={loading}
@@ -437,9 +617,37 @@ export function RunListPage() {
 								),
 							},
 							{
+								key: "issues",
+								label: `我的问题工单（${filteredIssues.length}）`,
+								children: issuesError ? (
+									<Alert
+										showIcon
+										type="error"
+										message="问题工单加载失败"
+										description={issuesError}
+										action={<Button onClick={() => void load()}>重试</Button>}
+									/>
+								) : (
+									<CompactTable<RunIssue>
+										rowKey="id"
+										loading={loading}
+										columns={issueColumns}
+										dataSource={filteredIssues}
+										pagination={{ pageSize: 10 }}
+									/>
+								),
+							},
+							{
 								key: "cleansing",
 								label: `规则清洗工作台（${cleansingFunctions.length} 个清洗模型）`,
-								children: (
+								children: !canManage ? (
+									<Alert
+										showIcon
+										type="info"
+										message="当前角色仅开放「我的问题工单」处置视图"
+										description="数据清洗执行工作台需治理维护者权限。"
+									/>
+								) : (
 									<Space direction="vertical" size={16} style={{ width: "100%" }}>
 										<Card
 											size="small"
@@ -531,7 +739,13 @@ export function RunDetailPage() {
 	const canManage = useQualityMaintainerAccess();
 	const { datasets } = useDefaultLakeDatasets();
 	const [run, setRun] = useState<QualityRun>();
+	const [fallbackIssue, setFallbackIssue] = useState<RunIssue>();
+	const [forbiddenRunAccess, setForbiddenRunAccess] = useState(false);
 	const [failingRows, setFailingRows] = useState<Array<Record<string, unknown>>>([]);
+	const [failingPage, setFailingPage] = useState(1);
+	const [failingPageSize, setFailingPageSize] = useState(20);
+	const [failingTotal, setFailingTotal] = useState(0);
+	const [failingLoading, setFailingLoading] = useState(false);
 	const [loading, setLoading] = useState(true);
 	const [loadError, setLoadError] = useState("");
 	const [cleansingOpen, setCleansingOpen] = useState(false);
@@ -539,35 +753,68 @@ export function RunDetailPage() {
 	const activeRunId = useRef(runId);
 	activeRunId.current = runId;
 
+	const loadFailingPage = useCallback(
+		async (requestedRunId: string, page: number, pageSize: number, detailFallback?: QualityRun) => {
+			const sequence = loadSequence.current;
+			setFailingLoading(true);
+			try {
+				const response = await listFailingRows(requestedRunId, { page: page - 1, size: pageSize });
+				if (sequence !== loadSequence.current || activeRunId.current !== requestedRunId) return;
+				const content = toList<Record<string, unknown>>(response);
+				const rawTotal =
+					response && typeof response === "object" && !Array.isArray(response)
+						? Number((response as { totalElements?: unknown }).totalElements)
+						: NaN;
+				const nextTotal = Number.isFinite(rawTotal) && rawTotal >= 0 ? rawTotal : content.length;
+				setFailingRows(content);
+				setFailingTotal(nextTotal);
+				setFailingPage(page);
+				setFailingPageSize(pageSize);
+			} catch {
+				if (sequence !== loadSequence.current || activeRunId.current !== requestedRunId) return;
+				const fallbackSample = detailFallback?.failingRowsSample || [];
+				setFailingRows(fallbackSample);
+				setFailingTotal(fallbackSample.length);
+			} finally {
+				if (sequence === loadSequence.current && activeRunId.current === requestedRunId) {
+					setFailingLoading(false);
+				}
+			}
+		},
+		[],
+	);
+
 	const load = useCallback(async () => {
 		const requestedRunId = runId;
 		const sequence = ++loadSequence.current;
 		setLoading(true);
 		setLoadError("");
+		setForbiddenRunAccess(false);
 		setRun(undefined);
+		setFallbackIssue(undefined);
 		setFailingRows([]);
+		setFailingPage(1);
+		setFailingTotal(0);
 		try {
-			const detail = (await getQualityRun(requestedRunId)) as QualityRun;
+			const detail = (await getQualityRun(requestedRunId, !canManage ? { silent: true } : undefined)) as QualityRun;
 			if (!detail?.id || String(detail.id) !== requestedRunId) throw new Error("未找到该质量运行");
-			let nextFailingRows: Array<Record<string, unknown>>;
-			try {
-				nextFailingRows = toList<Record<string, unknown>>(
-					await listFailingRows(requestedRunId, { page: 0, size: 100 }),
-				);
-			} catch {
-				nextFailingRows = detail?.failingRowsSample || [];
-			}
 			if (sequence !== loadSequence.current || activeRunId.current !== requestedRunId) return;
 			setRun(detail);
-			setFailingRows(nextFailingRows);
+			await loadFailingPage(requestedRunId, 1, failingPageSize, detail);
 		} catch (error) {
 			if (sequence !== loadSequence.current || activeRunId.current !== requestedRunId) return;
 			const message = error instanceof Error ? error.message : "运行详情加载失败";
-			setLoadError(message);
+			const statusCode = (error as { response?: { status?: number } })?.response?.status;
+			if (!canManage || statusCode === 403 || /无权|权限|403|forbidden/i.test(message)) {
+				setForbiddenRunAccess(true);
+				setLoadError("");
+			} else {
+				setLoadError(message);
+			}
 		} finally {
 			if (sequence === loadSequence.current && activeRunId.current === requestedRunId) setLoading(false);
 		}
-	}, [runId]);
+	}, [canManage, failingPageSize, loadFailingPage, runId]);
 
 	useEffect(() => {
 		void load();
@@ -609,11 +856,72 @@ export function RunDetailPage() {
 		];
 	}, [failingRows]);
 
+	if (!loading && forbiddenRunAccess) {
+		const summary = fallbackIssue?.runSummary;
+		return (
+			<div className="dq-page">
+				<QualityPageHeading
+					title="质量问题处置"
+					actions={[
+						<Button key="back" onClick={() => navigate(`${qualityPath("run-records")}?tab=issues`)}>
+							返回我的问题工单
+						</Button>,
+						<Button key="reload" loading={loading} onClick={() => void load()}>
+							刷新
+						</Button>,
+					]}
+				/>
+				<Alert
+					showIcon
+					type="info"
+					message="当前账号仅具备质量问题工单处置权限"
+					description="出于数据权限隔离要求，暂不展示完整 SQL 与样本行明细；您可基于受控运行摘要完成认领、记录处理结论及状态流转。"
+				/>
+				{summary ? (
+					<Card title="受限运行摘要（来自问题工单）" size="small">
+						<Descriptions column={{ xs: 1, md: 3 }} size="small">
+							<Descriptions.Item label="规则名称">
+								{summary.ruleName || displayName(summary.ruleId)}
+							</Descriptions.Item>
+							<Descriptions.Item label="数据资产">
+								{summary.datasetName || displayName(summary.datasetId)}
+							</Descriptions.Item>
+							<Descriptions.Item label="运行状态">
+								<QualityStatus status={summary.status} />
+							</Descriptions.Item>
+							<Descriptions.Item label="扫描行数">
+								{summary.rowsTotal != null ? Number(summary.rowsTotal).toLocaleString() : "暂无统计"}
+							</Descriptions.Item>
+							<Descriptions.Item label="失败行数">
+								{summary.failingRowCount != null ? Number(summary.failingRowCount).toLocaleString() : "暂无统计"}
+							</Descriptions.Item>
+							<Descriptions.Item label="通过率">
+								{summary.statisticsStatus === "EXACT" &&
+								summary.executionOutcome === "OK" &&
+								summary.passRate != null
+									? `${Number(summary.passRate).toFixed(2)}%`
+									: "暂无统计"}
+							</Descriptions.Item>
+							<Descriptions.Item label="告警状态">
+								<QualityAlertStatus
+									alertStatus={summary.alertStatus}
+									alertOwnerLogin={summary.alertOwnerLogin}
+								/>
+							</Descriptions.Item>
+							<Descriptions.Item label="完成时间">{formatTime(summary.finishedAt)}</Descriptions.Item>
+						</Descriptions>
+					</Card>
+				) : null}
+				<RunIssueDisposition runId={runId} existingOnly onIssueLoaded={setFallbackIssue} />
+			</div>
+		);
+	}
+
 	if (!loading && loadError) {
 		return (
 			<div className="dq-page">
 				<QualityEmpty description={`运行详情加载失败：${loadError}`} />
-				<RunIssueDisposition runId={runId} existingOnly />
+				<RunIssueDisposition runId={runId} existingOnly onIssueLoaded={setFallbackIssue} />
 			</div>
 		);
 	}
@@ -722,7 +1030,24 @@ export function RunDetailPage() {
 					<pre className="dq-code-block">{run.executedSql}</pre>
 				</Card>
 			) : null}
-			{run && <RunIssueDisposition runId={runId} datasetId={run.datasetId} runStatus={run.status} />}
+			{run && (
+				<RunIssueDisposition
+					runId={runId}
+					datasetId={run.datasetId}
+					ruleId={run.ruleId}
+					bindingId={run.bindingId}
+					runStatus={run.status}
+					defaultAssignee={run.alertOwnerLogin}
+					onIssueLoaded={setFallbackIssue}
+					onRetestTriggered={(workflowId) =>
+						navigate(
+							workflowId
+								? `${qualityPath("run-records")}?workflowId=${encodeURIComponent(workflowId)}`
+								: qualityPath("run-records"),
+						)
+					}
+				/>
+			)}
 			<Card
 				title={
 					<Space>
@@ -755,12 +1080,28 @@ export function RunDetailPage() {
 				onClose={() => setCleansingOpen(false)}
 				onExecuted={() => void load()}
 			/>
-			<Card title={`失败样本（${failingRows.length}）`}>
+			<Card
+				title={
+					hasStatistics && failed > failingTotal
+						? `失败样本（已采样 ${failingTotal.toLocaleString()} 条，总违规 ${failed.toLocaleString()} 行）`
+						: `失败样本（${failingTotal.toLocaleString()}）`
+				}
+			>
 				<CompactTable
 					rowKey={(row, index) => String(row.id || row.rowId || index)}
+					loading={failingLoading}
 					columns={sampleColumns}
 					dataSource={failingRows}
-					pagination={{ pageSize: 20 }}
+					pagination={{
+						current: failingPage,
+						pageSize: failingPageSize,
+						total: failingTotal,
+						showSizeChanger: true,
+						pageSizeOptions: [10, 20, 50, 100],
+						onChange: (nextPage, nextSize) => {
+							void loadFailingPage(runId, nextPage, nextSize || failingPageSize, run);
+						},
+					}}
 				/>
 			</Card>
 		</div>

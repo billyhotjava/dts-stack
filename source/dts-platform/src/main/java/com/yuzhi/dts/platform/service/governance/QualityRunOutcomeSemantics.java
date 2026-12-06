@@ -1,6 +1,8 @@
 package com.yuzhi.dts.platform.service.governance;
 
 import com.yuzhi.dts.platform.service.security.dto.StatementExecutionResult;
+import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.List;
 import java.util.Locale;
 import org.springframework.util.StringUtils;
@@ -36,6 +38,33 @@ public final class QualityRunOutcomeSemantics {
             return 0;
         }
         return null;
+    }
+
+    public static BigDecimal passRatePercent(
+        String status,
+        String errorCategory,
+        Integer rowsTotal,
+        Integer failingRowCount
+    ) {
+        String normalizedStatus = normalize(status);
+        if ("SKIPPED".equals(normalizedStatus) || "QUEUED".equals(normalizedStatus) || "RUNNING".equals(normalizedStatus)) {
+            return null;
+        }
+        if (isExecutionFailure(status, errorCategory, failingRowCount) || rowsTotal == null || rowsTotal <= 0 || failingRowCount == null) {
+            return null;
+        }
+        int failing = Math.min(rowsTotal, Math.max(0, failingRowCount));
+        int passed = rowsTotal - failing;
+        BigDecimal rate = BigDecimal.valueOf(passed)
+            .multiply(BigDecimal.valueOf(100))
+            .divide(BigDecimal.valueOf(rowsTotal), 2, RoundingMode.HALF_UP);
+        if (rate.compareTo(BigDecimal.ZERO) < 0) {
+            return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
+        }
+        if (rate.compareTo(BigDecimal.valueOf(100)) > 0) {
+            return BigDecimal.valueOf(100).setScale(2, RoundingMode.HALF_UP);
+        }
+        return rate;
     }
 
     public static boolean isExecutionFailure(String status, String errorCategory, Integer failingRowCount) {

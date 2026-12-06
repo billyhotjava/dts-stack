@@ -4,9 +4,16 @@ import type { ColumnsType } from "antd/es/table";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { toast } from "sonner";
-import { getQualityScore, listQualityRules, type QualityScoreResult } from "@/api/platformApi";
+import {
+	exportQualityReport,
+	getQualityScore,
+	listQualityRules,
+	type QualityScoreResult,
+	type QualityScoreRuleLatestRun,
+} from "@/api/platformApi";
 import { Chart } from "@/components/chart/chart";
 import { CompactTable } from "@/components/table";
+import { formatTime } from "@/utils/textUtils";
 import { QualityMetric, QualityPageHeading, QualityStatus, UnavailableCapability } from "./QualityShared";
 import { qualityPath } from "./qualityRoutes";
 import { displayName, hasEffectiveQualityScore, qualityRuleNameLabel, type QualityRule, toList } from "./qualityTypes";
@@ -27,6 +34,7 @@ function LiveQualityReport({ preview = false }: { preview?: boolean }) {
 	const [score, setScore] = useState<QualityScoreResult>();
 	const [rules, setRules] = useState<QualityRule[]>([]);
 	const [loading, setLoading] = useState(false);
+	const [exporting, setExporting] = useState(false);
 	const [loadError, setLoadError] = useState("");
 	const loadSequence = useRef(0);
 	const activeDatasetId = useRef(datasetId);
@@ -87,6 +95,15 @@ function LiveQualityReport({ preview = false }: { preview?: boolean }) {
 	}, [load]);
 
 	const reportRules = useMemo(() => rules.filter((rule) => String(rule.datasetId) === datasetId), [datasetId, rules]);
+	const latestRunByRule = useMemo(() => {
+		const map = new Map<string, QualityScoreRuleLatestRun>();
+		for (const item of score?.ruleLatestRuns || []) {
+			if (item?.ruleId) {
+				map.set(String(item.ruleId), item);
+			}
+		}
+		return map;
+	}, [score?.ruleLatestRuns]);
 	const selectedDataset = datasets.find((item) => item.id === datasetId);
 	const hasEffectiveRuns = hasEffectiveQualityScore(score);
 	const trendOption = useMemo(
@@ -112,13 +129,24 @@ function LiveQualityReport({ preview = false }: { preview?: boolean }) {
 		[score],
 	);
 
-	const exportReport = () => {
-		if (!datasetId) return;
-		window.open(
-			`/api/governance/quality/report/export?datasetId=${encodeURIComponent(datasetId)}&periodDays=${periodDays}`,
-			"_blank",
-			"noopener,noreferrer",
-		);
+	const exportReport = async () => {
+		if (!datasetId || exporting) return;
+		setExporting(true);
+		try {
+			const blob = await exportQualityReport(datasetId, periodDays);
+			const url = URL.createObjectURL(blob);
+			const link = document.createElement("a");
+			link.href = url;
+			link.download = `quality-report-${datasetId}-${new Date().toISOString().slice(0, 10)}.xlsx`;
+			document.body.appendChild(link);
+			link.click();
+			link.remove();
+			URL.revokeObjectURL(url);
+		} catch (error) {
+			toast.error(error instanceof Error ? error.message : "导出质量报告失败");
+		} finally {
+			setExporting(false);
+		}
 	};
 
 	const ruleColumns: ColumnsType<QualityRule> = [
@@ -145,6 +173,50 @@ function LiveQualityReport({ preview = false }: { preview?: boolean }) {
 					<QualityStatus status={row.latestVersion?.status} />
 				</Space>
 			),
+		},
+		{
+			title: "最近状态",
+			key: "latestStatus",
+			width: 110,
+			render: (_, row) => {
+				const latest = latestRunByRule.get(String(row.id));
+				return latest?.status ? <QualityStatus status={latest.status} /> : "-";
+			},
+		},
+		{
+			title: "通过率",
+			key: "passRate",
+			width: 110,
+			render: (_, row) => {
+				const latest = latestRunByRule.get(String(row.id));
+				return latest?.statisticsStatus === "EXACT" &&
+					latest?.executionOutcome === "OK" &&
+					latest?.passRate != null
+					? `${Number(latest.passRate).toFixed(2)}%`
+					: "-";
+			},
+		},
+		{
+			title: "失败行数",
+			key: "failingRowCount",
+			width: 110,
+			render: (_, row) => {
+				const latest = latestRunByRule.get(String(row.id));
+				return latest?.statisticsStatus === "EXACT" &&
+					latest?.executionOutcome === "OK" &&
+					latest?.failingRowCount != null
+					? Number(latest.failingRowCount).toLocaleString()
+					: "-";
+			},
+		},
+		{
+			title: "最近运行时间",
+			key: "finishedAt",
+			width: 180,
+			render: (_, row) => {
+				const latest = latestRunByRule.get(String(row.id));
+				return latest?.finishedAt ? formatTime(latest.finishedAt) : "-";
+			},
 		},
 	];
 
@@ -198,7 +270,7 @@ function LiveQualityReport({ preview = false }: { preview?: boolean }) {
 					<Button loading={loading} disabled={!datasetId} onClick={() => void load()}>
 						刷新
 					</Button>
-					<Button disabled={!datasetId} onClick={exportReport}>
+					<Button loading={exporting} disabled={!datasetId} onClick={() => void exportReport()}>
 						导出 Excel
 					</Button>
 				</Space>
@@ -227,7 +299,7 @@ function LiveQualityReport({ preview = false }: { preview?: boolean }) {
 							value={hasEffectiveRuns ? score?.overall : "-"}
 							note={hasEffectiveRuns ? selectedDataset?.name || "请选择资产" : "暂无有效检测结果"}
 						/>
-						{(hasEffectiveRuns ? score?.dimensions || [] : []).slice(0, 3).map((item) => (
+						{(hasEffectiveRuns ? score?.dimensions || [] : []).map((item) => (
 							<QualityMetric
 								key={item.type}
 								label={displayName(item.type)}

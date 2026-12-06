@@ -5,21 +5,28 @@ import com.yuzhi.dts.platform.domain.governance.GovRule;
 import com.yuzhi.dts.platform.repository.governance.GovQualityRunRepository;
 import com.yuzhi.dts.platform.service.governance.dto.QualityScoreResult;
 import com.yuzhi.dts.platform.service.governance.dto.QualityScoreResult.DimensionScore;
+import com.yuzhi.dts.platform.service.governance.dto.QualityScoreResult.RuleLatestRunSummaryDto;
 import com.yuzhi.dts.platform.service.governance.dto.QualityScoreResult.TrendPoint;
+import java.math.BigDecimal;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.util.StringUtils;
 
 @Service
 @Transactional(readOnly = true)
@@ -85,9 +92,10 @@ public class QualityScoreService {
         List<GovQualityRun> previousRuns = effectiveRuns.stream()
             .filter(r -> r.getFinishedAt() != null && r.getFinishedAt().isBefore(periodStart))
             .toList();
+        List<RuleLatestRunSummaryDto> ruleLatestRuns = buildRuleLatestRuns(datasetId, allRuns);
 
         if (currentRuns.isEmpty()) {
-            return new QualityScoreResult(0, null, List.of(), List.of());
+            return new QualityScoreResult(0, null, List.of(), List.of(), ruleLatestRuns);
         }
 
         Map<String, DimensionCalc> currentDimensions = computeDimensions(currentRuns);
@@ -104,7 +112,7 @@ public class QualityScoreService {
         List<DimensionScore> dimensions = buildDimensionScores(currentDimensions, previousDimensions);
         List<TrendPoint> trend = computeTrend(currentRuns, periodStart, now);
 
-        return new QualityScoreResult(currentOverall, overallDelta, dimensions, trend);
+        return new QualityScoreResult(currentOverall, overallDelta, dimensions, trend, ruleLatestRuns);
     }
 
     // -- internal helpers --
@@ -213,10 +221,71 @@ public class QualityScoreService {
         );
     }
 
+    private List<RuleLatestRunSummaryDto> buildRuleLatestRuns(UUID datasetId, List<GovQualityRun> periodRunsFallback) {
+        List<GovQualityRun> candidateRuns = runRepository.findByDatasetId(
+            datasetId,
+            PageRequest.of(0, 5000, Sort.by(Sort.Direction.DESC, "createdDate"))
+        );
+        if ((candidateRuns == null || candidateRuns.isEmpty()) && periodRunsFallback != null && !periodRunsFallback.isEmpty()) {
+            candidateRuns = periodRunsFallback;
+        }
+        if (candidateRuns == null || candidateRuns.isEmpty()) {
+            return List.of();
+        }
+        Map<UUID, GovQualityRun> latestByRule = new LinkedHashMap<>();
+        candidateRuns
+            .stream()
+            .filter(r -> r != null && r.getRule() != null && r.getRule().getId() != null)
+            .filter(r -> !"DRY_RUN".equalsIgnoreCase(r.getTriggerType()))
+            .sorted(
+                Comparator.comparing(
+                    (GovQualityRun r) -> r.getCreatedDate() != null ? r.getCreatedDate() : r.getFinishedAt(),
+                    Comparator.nullsLast(Comparator.reverseOrder())
+                ).thenComparing(
+                    GovQualityRun::getFinishedAt,
+                    Comparator.nullsLast(Comparator.reverseOrder())
+                )
+            )
+            .forEach(run -> latestByRule.putIfAbsent(run.getRule().getId(), run));
+
+        List<RuleLatestRunSummaryDto> summaries = new ArrayList<>(latestByRule.size());
+        for (Map.Entry<UUID, GovQualityRun> entry : latestByRule.entrySet()) {
+            GovQualityRun run = entry.getValue();
+            QualityExecutionOutcome outcome = QualityExecutionOutcome.read(run);
+            boolean exactOk = "EXACT".equals(outcome.statisticsStatus()) && "OK".equals(outcome.executionOutcome());
+            BigDecimal passRate = exactOk
+                ? QualityRunOutcomeSemantics.passRatePercent(
+                    run.getStatus(),
+                    run.getErrorCategory(),
+                    run.getRowsTotal(),
+                    run.getFailingRowCount()
+                )
+                : null;
+            Integer failingRowCount = exactOk && run.getFailingRowCount() != null
+                ? Math.max(0, run.getFailingRowCount())
+                : null;
+            Instant finishedAt = run.getFinishedAt() != null ? run.getFinishedAt() : run.getCreatedDate();
+            summaries.add(
+                new RuleLatestRunSummaryDto(
+                    entry.getKey(),
+                    run.getId(),
+                    run.getStatus(),
+                    passRate,
+                    failingRowCount,
+                    run.getRowsTotal(),
+                    outcome.statisticsStatus(),
+                    outcome.executionOutcome(),
+                    finishedAt
+                )
+            );
+        }
+        return summaries;
+    }
+
     private String resolveType(GovQualityRun run) {
         GovRule rule = run.getRule();
-        if (rule != null && rule.getType() != null) {
-            return rule.getType().toUpperCase(java.util.Locale.ROOT);
+        if (rule != null && StringUtils.hasText(rule.getType())) {
+            return rule.getType().trim().toUpperCase(Locale.ROOT);
         }
         return UNKNOWN_DIMENSION;
     }

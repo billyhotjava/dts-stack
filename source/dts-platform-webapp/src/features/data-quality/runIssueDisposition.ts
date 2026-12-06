@@ -6,6 +6,28 @@ export type RunIssueAction = {
 	createdDate?: string;
 };
 
+export type RunIssueSummary = {
+	runId?: string;
+	ruleId?: string;
+	ruleName?: string;
+	bindingId?: string;
+	datasetId?: string;
+	datasetName?: string;
+	status?: string;
+	triggerType?: string;
+	errorCategory?: string;
+	rowsTotal?: number | null;
+	failingRowCount?: number | null;
+	passRate?: number | null;
+	alertStatus?: string;
+	alertOwnerLogin?: string;
+	statisticsStatus?: string;
+	executionOutcome?: string;
+	startedAt?: string;
+	finishedAt?: string;
+	message?: string;
+};
+
 export type RunIssue = {
 	id: string;
 	sourceType?: string;
@@ -20,12 +42,16 @@ export type RunIssue = {
 	owner?: string;
 	assignedTo?: string;
 	createdBy?: string;
+	createdDate?: string;
 	dueAt?: string;
 	resolution?: string;
 	tags?: string[];
 	overdue?: boolean;
 	ownerDept?: string;
+	datasetOwner?: string;
+	canClaim?: boolean;
 	actions?: RunIssueAction[];
+	runSummary?: RunIssueSummary;
 };
 
 export type CurrentUserIdentity = {
@@ -65,6 +91,16 @@ export const isIssueAssigneeOrOwner = (
 		.map((item) => String(item || "").trim().toLowerCase())
 		.filter(Boolean);
 	return targets.some((target) => userIdentifiers.has(target));
+};
+
+export const isIssueDatasetOwner = (
+	issue?: Pick<RunIssue, "assignedTo" | "datasetOwner">,
+	user?: CurrentUserIdentity | Record<string, unknown>,
+): boolean => {
+	if (!issue || String(issue.assignedTo || "").trim()) return false;
+	const datasetOwner = String(issue.datasetOwner || "").trim().toLowerCase();
+	if (!datasetOwner) return false;
+	return collectUserIdentifiers(user).some((item) => item.toLowerCase() === datasetOwner);
 };
 
 export const resolveClaimAssignee = (

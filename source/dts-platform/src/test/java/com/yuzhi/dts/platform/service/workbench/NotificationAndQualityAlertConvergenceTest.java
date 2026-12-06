@@ -163,6 +163,7 @@ class NotificationAndQualityAlertConvergenceTest {
             "ALICE", "D01", List.of(AuthoritiesConstants.EMPLOYEE), "QUALITY_ALERT", false, 50
         );
         assertThat(aliceAlerts).extracting(m -> m.get("sourceId")).containsExactly("run-1");
+        assertThat(aliceAlerts).extracting(m -> m.get("route")).containsExactly("/governance/rules/runs/run-1");
 
         // 2) Non-owner regular user bob sees ZERO quality alerts
         List<Map<String, Object>> bobAlerts = service.list(
@@ -415,6 +416,8 @@ class NotificationAndQualityAlertConvergenceTest {
                 .contains("alert_status")
                 .contains("ALERTED")
                 .contains("rl.enabled")
+                .contains("catalog_dataset")
+                .contains("d.owner")
                 .contains("gov_issue_ticket")
                 .contains("assigned_to");
             List<Map<String, Object>> out = new ArrayList<>();

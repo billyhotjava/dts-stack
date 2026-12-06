@@ -8,6 +8,7 @@ import java.util.UUID;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.EntityGraph;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
 import org.springframework.stereotype.Repository;
 
 @Repository
@@ -22,6 +23,9 @@ public interface GovQualityRunRepository extends JpaRepository<GovQualityRun, UU
     long countByRuleIdAndCreatedDateAfter(UUID ruleId, Instant since);
 
     List<GovQualityRun> findTop100ByStatusOrderByCreatedDateDesc(String status);
+
+    @Query("select r from GovQualityRun r where upper(coalesce(r.triggerType, '')) <> 'DRY_RUN' order by r.createdDate desc")
+    List<GovQualityRun> findLatestNonDryRuns(Pageable pageable);
 
     long countByDatasetIdNotIn(java.util.Collection<UUID> datasetIds);
 
