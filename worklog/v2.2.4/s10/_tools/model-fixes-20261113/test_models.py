@@ -327,6 +327,8 @@ class AmountAndStateTest(unittest.TestCase):
 
         result = Project("finance", {"ods_finance_research_fund": rows}).run(model)
         self.assertEqual(len(result), 3)
+        self.assertEqual({r["project_model"]: r["dept_name"] for r in result if r["channel"] == "渠道甲"},
+                         {"P1": "科室A、科室B、科室C", "P2": "科室A组"})
         departments = Project("finance", {"ods_finance_research_fund": rows}).run(department_model)
         self.assertEqual(len(departments), 4)
         self.assertEqual({r["dept_name"] for r in departments}, {"科室A", "科室B", "科室C", "科室A组"})
@@ -335,6 +337,41 @@ class AmountAndStateTest(unittest.TestCase):
         summary = Project("finance", {"ods_finance_research_fund": rows}).run("biz_dws_research_fund_by_channel")
         self.assertEqual(sum(r["project_count"] for r in summary), 3)
         self.assertEqual(sum(r["total_fund"] for r in summary), 300)
+
+        # Verify screen year filter binds filterDept and cascades reset on department changes.
+        screen_doc = json.loads(screen.read_text())
+        year_filter = next(c for c in screen_doc["components"] if c["id"] == "fr-filter-filterYear")
+        self.assertEqual(year_filter["dataSource"]["sqlConfig"]["parameterBindings"],
+                         [{"name": "filterDept", "variableKey": "filterDept"}])
+        year_var = next(v for v in screen_doc["globalVariables"] if v["key"] == "filterYear")
+        self.assertEqual(year_var.get("dependsOn"), "filterDept")
+
+        # Verify biz_ads_research_fund_department derives from materialized biz_dwd_research_fund (no STG/ODS drift).
+        dept_sql = (ROOT / "finance/dbt/models/ads/biz_ads_research_fund_department.sql").read_text()
+        self.assertIn("ref('biz_dwd_research_fund')", dept_sql)
+        self.assertNotIn("stg_fin__research_fund", dept_sql)
+
+    def test_research_fund_deduplicates_after_cleaning_formatting_differences(self):
+        year = date.today().year
+        rows = batch([
+            dict(project_model="P1", channel="渠道甲", dept_name=None, client_unit="甲方A",
+                 cycle=f"{year - 1}.01-{year + 1}.12", cycle_start="", total_fund="100",
+                 received_fund="50", arrears_fund="0", total_spent="40", is_major_project="是"),
+            dict(project_model="P1 ", channel="渠道甲", dept_name="科室B", client_unit="甲方A ",
+                 cycle=f"{year - 1}.01-{year + 1}.12 ", cycle_start=None, total_fund="100.00",
+                 received_fund="50万元", arrears_fund="0.0", total_spent="40.00", is_major_project="重大"),
+            dict(project_model="P1", channel="渠道甲", dept_name="科室A", client_unit="甲方A",
+                 cycle=f"{year - 1}.01-{year + 1}.12", cycle_start="-", total_fund="1,000,000元",
+                 received_fund="50.0", arrears_fund="-0", total_spent="40", is_major_project="true"),
+        ], "fmt", "2026-12-06")
+        project = Project("finance", {"ods_finance_research_fund": rows})
+        facts = project.run("biz_ads_research_fund_status")
+        self.assertEqual(len(facts), 1)
+        self.assertEqual(facts[0]["total_fund"], 100)
+        self.assertEqual(facts[0]["dept_name"], "科室A、科室B")
+        depts = project.run("biz_ads_research_fund_department")
+        self.assertEqual({r["dept_name"] for r in depts}, {"科室A", "科室B"})
+        self.assertEqual({r["research_fund_id"] for r in depts}, {facts[0]["research_fund_id"]})
 
 if __name__ == "__main__":
     unittest.main()

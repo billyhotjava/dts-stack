@@ -86,8 +86,12 @@ models:
     description: 来源 ODS 表名
     data_type: text
   - name: research_fund_id
-    description: 同批次非科室业务字段相同的来源行共享的经费记录键
+    description: 同批次清洗后非科室业务字段相同的来源行共享的经费记录键
     data_type: bigint
+    tests:
+    - not_null:
+        config:
+          severity: warn
   - name: imported_at
     description: 接入时间
     data_type: timestamp

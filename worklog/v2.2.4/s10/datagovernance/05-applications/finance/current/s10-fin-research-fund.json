@@ -118,7 +118,12 @@
           "query": "SELECT y::text AS label, y::text AS value FROM (SELECT DISTINCT GENERATE_SERIES(EXTRACT(YEAR FROM d.cycle_start_date)::int, EXTRACT(YEAR FROM d.cycle_end_date)::int) AS y FROM public.biz_ads_research_fund_status d WHERE d.cycle_start_date IS NOT NULL AND d.cycle_end_date IS NOT NULL [[ AND EXISTS (SELECT 1 FROM public.biz_ads_research_fund_department dept WHERE dept.research_fund_id = d.research_fund_id AND dept.dept_name = {{filterDept}}) ]]) years ORDER BY y DESC",
           "queryTimeoutSeconds": 30,
           "maxRows": 200,
-          "parameterBindings": []
+          "parameterBindings": [
+            {
+              "name": "filterDept",
+              "variableKey": "filterDept"
+            }
+          ]
         },
         "sourceType": "sql"
       }
@@ -876,7 +881,7 @@
     {
       "id": "fr-channel-panel",
       "type": "shape",
-      "name": "经费渠道雷达图（总经费占比，%）背景",
+      "name": "各渠道总经费与已到账金额背景",
       "x": 20,
       "y": 268,
       "width": 520,
@@ -895,7 +900,7 @@
     {
       "id": "fr-channel-title",
       "type": "title",
-      "name": "经费渠道雷达图（总经费占比，%）标题",
+      "name": "各渠道总经费与已到账金额标题",
       "x": 40,
       "y": 282,
       "width": 480,
@@ -914,7 +919,7 @@
     {
       "id": "fr-chart-channel",
       "type": "radar-chart",
-      "name": "各渠道总经费占比",
+      "name": "各渠道总经费与已到账金额",
       "x": 36,
       "y": 320,
       "width": 488,
@@ -1300,7 +1305,7 @@
             "source": "研究室",
             "alias": "研究室",
             "align": "left",
-            "width": 90
+            "width": 150
           },
           {
             "source": "渠道",
@@ -1383,7 +1388,8 @@
       "key": "filterYear",
       "label": "研制周期",
       "type": "string",
-      "defaultValue": ""
+      "defaultValue": "",
+      "dependsOn": "filterDept"
     },
     {
       "key": "filterDept",
