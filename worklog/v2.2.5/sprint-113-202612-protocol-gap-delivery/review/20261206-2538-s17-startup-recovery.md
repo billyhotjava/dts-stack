@@ -15,3 +15,21 @@
 ## 本机回归
 
 在隔离 PostgreSQL 17.6 中验证了真实 `LEGACY_RELEASE` 绑定。无活动草稿时，缺少核验记录或核验模式与配置不符仍会阻止切换，同一目标的两条等价核验可回填并完成切换，旧核验的空数据源字段保留。现有升级和运行写方的另外五项用例通过，覆盖跨模型写冲突、旧运行快照、锁超时及回滚保护。
+
+## 正式 ARM64 构建
+
+在 25.38 的 `/opt/s10-stack/v2.2.5` 将远程工作区快进到本机已推送的 `5bf4b730836807eac01e2f10bfd103e0b0bf9725`。核对干净工作区后，用正式 `./builds/dts-build.sh --image dts-platform --legacy --opmanager-output <包路径>` 构建，35 项预检通过。
+
+| 核对项 | 结果 |
+| --- | --- |
+| 正式标签和架构 | `dts-platform:1.0.0`、`linux/arm64` |
+| 镜像 ID | `sha256:d09641a40e18b708f12cbabe839dc4aaf8917db198296b7f18b825c6eec9c491` |
+| 构建清单 | `builds/legacy-dist/build-manifest-20261206112336.conf` |
+| 镜像归档 | `builds/legacy-dist/dts-platform_1.0.0-20261206112336.tar` |
+| 镜像归档 SHA-256 | `e09d822acb0ba195af9ef486fe016b151311b46ac837731af278fbd0d6e3ab56` |
+| 正式交付包 | `builds/opmanager-legacy-dist/dts-opmanager-upgrade-s17-5bf4b7308.tar.gz` |
+| 交付包 SHA-256 | `0697a2990aa1aae4c4e24370c65e58e0615e0529e9165b321108821cb9dc3011` |
+
+包内有一个 DTS 镜像归档，清单的源码、镜像 ID、标签、架构及归档 SHA-256 已核对。JAR 内含新增迁移 SQL 和配置参数。构建日志为 `/var/tmp/dts-s17-platform-20261206112336-5bf4b7308.log`。
+
+按用户确认暂缓部署。部署容器仍引用原镜像 `44b87c0dbca1`。平台库备份、切换容器、现场 Liquibase 执行和页面验收待下一次部署。
