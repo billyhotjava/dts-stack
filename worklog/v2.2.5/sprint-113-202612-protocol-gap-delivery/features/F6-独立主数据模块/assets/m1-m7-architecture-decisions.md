@@ -1,7 +1,7 @@
 # V225-F6：M-1～M-7 架构决策记录（ADR）与分阶段切换回退方案
 
 - **范围**：承接 Sprint 112 F1/S1（T01–T04），明确独立主数据模块 `dts-mdm` 的服务边界、数据归属、State-Pull 接口契约及零停机切换/按行回退策略。
-- **状态**：代码骨架与契约实现已完成（阶段 1）；正式发布配置（`imgversion.conf` / Compose / 升级入口）待用户确认后合入。
+- **状态**：独立服务已纳入正式发布并验证容器启动。2026-12-06 根据用户确认更新 M-7，平台首期查询由 S6 交付。
 
 ---
 
@@ -15,7 +15,7 @@
 | **M-4** | 服务间交互（纯 State-Pull） | 零跨库读写、零新增消息中间件；`dts-mdm` 维护全局单调递增 `change_seq`（`mdm_change_log`），消费方通过版本化 HTTP 接口按快照或 `afterSeq` 游标增量拉取并在本地缓存快照 | 提供方短暂不可用时，各消费方继续服务最后一份校验通过的本地快照（`dts-dataservice` 与各业务目录客户端互不阻塞）。 |
 | **M-5** | 对外导出数据源 | `/api/internal/open-mdm/v1/depts` 与 `/api/internal/open-mdm/v1/users` 保持与 `dts-admin` **字节级一致**的 JSON 结构、字段顺序、密级映射、祖先 `orgCode` 继承与时区格式（`Asia/Shanghai`），严禁输出 `identityCard`（ADR-7） | `dts-dataservice` 通过可选配置 `dts.mdm.base-url`（环境变量 `DTS_MDM_BASE_URL`）平滑切换，默认空值保持 `dts-admin` 路径零破坏。 |
 | **M-6** | 业务服务读目录 | 过渡期：业务服务（`dts-platform` / `dts-analytics` / `dts-ingestion`）可保持先经 `dts-admin` 兼容代理或按 F5 收拢的统一目录客户端逐步切向 `dts-mdm`；账号/角色/权限仍读 `dts-admin` | 当 `dts-mdm` 停机时：已建立会话按本地缓存与 JWT 声明继续有效；登录链路不因 `dts-mdm` 不可用失败。 |
-| **M-7** | 审批与界面 | 现有组织机构、用户管理页面菜单/入口/操作位置保持不变；手工调部门等变更继续走 `dts-admin` 审批中心，审批通过后调用 `dts-mdm` 内部写接口，随后由 `dts-admin` 消费 `change_seq` 同步 Keycloak | 不新增菜单、不改变三员分工与信息架构。 |
+| **M-7** | 审批与界面 | 管理端的组织机构、用户管理和调部门审批继续沿用现有入口与流程。经 S4/S5 启用写路由后，审批通过调用 `dts-mdm` 内部写接口，由 `dts-admin` 消费 `change_seq` 同步 Keycloak。平台端在现有「数据治理」分组下新增「主数据管理」，首期提供组织机构和人员目录查询。 | 2026-12-06 用户确认平台入口。S6 读取现行 `dts-admin` 组织和人员目录，按授权提供只读查询，继续沿用三员职责和管理端权限。[S6](../stories/S6-平台主数据查询/README.md) |
 
 ---
 

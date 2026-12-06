@@ -366,6 +366,12 @@
     "requiredRoles": []
   },
   {
+    "code": "sys.nav.portal.governanceMasterData",
+    "title": "主数据管理",
+    "route": "/governance/master-data",
+    "requiredRoles": []
+  },
+  {
     "code": "sys.nav.portal.biDashboards",
     "title": "分析看板",
     "route": "/bi/dashboards",

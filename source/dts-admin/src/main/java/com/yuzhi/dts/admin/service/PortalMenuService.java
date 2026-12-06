@@ -76,6 +76,13 @@ public class PortalMenuService {
     private static final Set<String> WRITE_SECTIONS = Set.of("studio", "governance");
     private static final Set<String> FOUNDATION_SECTIONS = Set.of("resource", "ops");
     private static final Set<String> IAM_SECTIONS = Set.of();
+    private static final String MASTER_DATA_COMPONENT = "/pages/master-data/MasterDataPage";
+    private static final Set<String> MASTER_DATA_ROLES = Set.of(
+        AuthoritiesConstants.ADMIN,
+        AuthoritiesConstants.OP_ADMIN,
+        AuthoritiesConstants.INST_DATA_OWNER,
+        AuthoritiesConstants.INST_LEADER
+    );
     private static final Map<String, String> MENU_COMPONENTS = Map.ofEntries(
         Map.entry("workbench.overview", "/pages/workbench"),
         Map.entry("workbench.todo", "/pages/workbench/WorkflowCenterPage"),
@@ -106,6 +113,7 @@ public class PortalMenuService {
         Map.entry("governance.qualityRules", "/pages/governance/QualityRulesPage"),
         Map.entry("governance.qualityReport", "/pages/catalog/QualityPage"),
         Map.entry("governance.classification", "/pages/security/data-security"),
+        Map.entry("governance.master-data", MASTER_DATA_COMPONENT),
         Map.entry("portal.map", "/pages/catalog/DatasetsPage"),
         Map.entry("portal.search", "/pages/catalog/DataSearchPage"),
         Map.entry("portal.detail", "/pages/catalog/AssetDetailPage"),
@@ -327,8 +335,14 @@ public class PortalMenuService {
             return false;
         }
 
+        boolean masterData = MASTER_DATA_COMPONENT.equals(menu.getComponent());
         for (PortalMenuVisibility visibility : visibilities) {
-            if (!matchesRole(visibility, roleCodes)) {
+            if (masterData) {
+                String role = masterDataRole(visibility);
+                if (role == null || roleCodes == null || !roleCodes.contains(role)) {
+                    continue;
+                }
+            } else if (!matchesRole(visibility, roleCodes)) {
                 continue;
             }
             if (!matchesPermission(visibility, permissionCodes)) {
@@ -340,6 +354,11 @@ public class PortalMenuService {
             return true;
         }
         return false;
+    }
+
+    private String masterDataRole(PortalMenuVisibility visibility) {
+        String role = normalizeRoleCode(visibility.getRoleCode());
+        return role != null && MASTER_DATA_ROLES.contains(role) ? role : null;
     }
 
     private boolean matchesRole(PortalMenuVisibility visibility, Set<String> roleCodes) {
@@ -1075,8 +1094,12 @@ public class PortalMenuService {
         if (inheritedSources.isEmpty()) {
             return false;
         }
+        boolean masterData = MASTER_DATA_COMPONENT.equals(menu.getComponent());
         boolean dirty = false;
         for (PortalMenuVisibility visibility : inheritedSources) {
+            if (masterData && masterDataRole(visibility) == null) {
+                continue;
+            }
             PortalMenuVisibility inherited = copyVisibility(menu, visibility);
             if (inherited != null) {
                 menu.addVisibility(inherited);

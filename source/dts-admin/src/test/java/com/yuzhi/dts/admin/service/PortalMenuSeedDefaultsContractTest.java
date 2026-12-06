@@ -86,6 +86,43 @@ class PortalMenuSeedDefaultsContractTest {
     }
 
     @Test
+    void masterDataMenuRequiresAnExplicitOrInheritedInstituteRoleBinding() throws Exception {
+        PortalMenuRepository repository = mock(PortalMenuRepository.class);
+        PortalMenuService service = new PortalMenuService(repository, null, mock(SystemConfigRepository.class), objectMapper, noOpTransactionManager());
+        PortalMenu governance = menuWithVisibility(10L, "{\"key\":\"governance\",\"sectionKey\":\"governance\"}");
+        governance.setPath("governance");
+        for (String role : List.of("ROLE_ADMIN", "ROLE_INST_DATA_OWNER", "ROLE_INST_LEADER", "ROLE_DEPT_DATA_OWNER")) {
+            PortalMenuVisibility visibility = new PortalMenuVisibility();
+            visibility.setRoleCode(role);
+            governance.addVisibility(visibility);
+        }
+        when(repository.findByParentIdOrderBySortOrderAscIdAsc(10L)).thenReturn(List.of());
+        Method synchronize = PortalMenuService.class.getDeclaredMethod("ensureChildrenFromSeed", PortalMenu.class, List.class, int.class, String.class, String.class);
+        synchronize.setAccessible(true);
+        Object seed = menuNode("master-data", "master-data", "database", "sys.nav.portal.governanceMasterData", "主数据管理", "/governance/master-data", List.of());
+        synchronize.invoke(service, governance, List.of(seed), 5, "governance", "governance");
+
+        ArgumentCaptor<PortalMenu> saved = ArgumentCaptor.forClass(PortalMenu.class);
+        verify(repository).save(saved.capture());
+        PortalMenu menu = saved.getValue();
+        assertEquals("governance/master-data", menu.getPath());
+        assertEquals("/pages/master-data/MasterDataPage", menu.getComponent());
+        Set<String> instituteRoles = Set.of("ROLE_ADMIN", "ROLE_OP_ADMIN", "ROLE_INST_DATA_OWNER", "ROLE_INST_LEADER");
+        assertEquals(instituteRoles, Set.copyOf(menu.getVisibilities().stream().map(PortalMenuVisibility::getRoleCode).toList()));
+
+        Method isMenuVisible = PortalMenuService.class.getDeclaredMethod("isMenuVisible", PortalMenu.class, Set.class, Set.class, String.class);
+        isMenuVisible.setAccessible(true);
+        for (String role : instituteRoles) {
+            assertTrue((boolean) isMenuVisible.invoke(service, menu, Set.of(role), Set.of(), null), role);
+        }
+        for (String role : List.of("ROLE_DEPT_DATA_OWNER", "ROLE_EMPLOYEE", "ROLE_SYS_ADMIN", "ROLE_AUTH_ADMIN", "ROLE_SECURITY_AUDITOR")) {
+            assertFalse((boolean) isMenuVisible.invoke(service, menu, Set.of(role), Set.of(), null), role);
+        }
+        menu.getVisibilities().removeIf(visibility -> "ROLE_OP_ADMIN".equals(visibility.getRoleCode()));
+        assertFalse((boolean) isMenuVisible.invoke(service, menu, Set.of("ROLE_OP_ADMIN", "ROLE_SYS_ADMIN"), Set.of(), null));
+    }
+
+    @Test
     void portalMenuSeedPlacesAnalyticsUnderDataAnalysisServicesWithoutChangingRoleDefaults() throws Exception {
         ClassPathResource seedResource = new ClassPathResource("config/data/portal-menu-seed.json");
         assertTrue(seedResource.exists(), "portal-menu-seed.json must exist");

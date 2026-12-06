@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+    <changeSet id="20261206-01-platform-master-data-audit" author="dts">
+        <sql><![CDATA[
+INSERT INTO audit_module_catalog(source_system,module_key,module_name,owner,enabled,order_value,version,updated_at) VALUES
+('platform','governance.master-data','主数据管理','platform',TRUE,100,'platform-master-data-20261206',CURRENT_TIMESTAMP)
+ON CONFLICT(source_system,module_key) DO NOTHING;
+
+INSERT INTO audit_resource_dictionary(resource_key,display_name,category,enabled,order_value,updated_at) VALUES
+('directory.organization','组织机构','平台业务',TRUE,500,CURRENT_TIMESTAMP)
+ON CONFLICT(resource_key) DO NOTHING;
+
+INSERT INTO audit_action_catalog(source_system,action_code,module_key,module_name,operation_code,operation_name,operation_kind,resource_type,allow_empty_targets,enabled,version,updated_at) VALUES
+('platform','PLATFORM_MASTER_DATA_ORGANIZATIONS','governance.master-data','主数据管理','PLATFORM_MASTER_DATA_ORGANIZATIONS','查看组织机构主数据','QUERY','directory.organization',TRUE,TRUE,'platform-master-data-20261206',CURRENT_TIMESTAMP),
+('platform','PLATFORM_MASTER_DATA_PEOPLE','governance.master-data','主数据管理','PLATFORM_MASTER_DATA_PEOPLE','查看人员主数据','QUERY','directory.user',TRUE,TRUE,'platform-master-data-20261206',CURRENT_TIMESTAMP)
+ON CONFLICT(source_system,action_code) DO NOTHING;
+        ]]></sql>
+        <rollback><sql>SELECT 1;</sql></rollback>
+    </changeSet>
+</databaseChangeLog>

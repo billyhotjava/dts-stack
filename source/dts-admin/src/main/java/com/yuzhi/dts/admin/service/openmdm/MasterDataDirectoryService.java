@@ -1,0 +1,140 @@
+package com.yuzhi.dts.admin.service.openmdm;
+
+import com.yuzhi.dts.admin.domain.AdminKeycloakUser;
+import com.yuzhi.dts.admin.domain.OrganizationNode;
+import com.yuzhi.dts.admin.repository.AdminKeycloakUserRepository;
+import com.yuzhi.dts.admin.repository.OrganizationRepository;
+import com.yuzhi.dts.admin.security.TriadAccountRegistry;
+import com.yuzhi.dts.admin.service.dept.DepartmentAuthorityResolver;
+import com.yuzhi.dts.admin.service.dept.DepartmentCodePolicy;
+import jakarta.persistence.criteria.Predicate;
+import java.util.ArrayList;
+import java.util.HashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Sort;
+import org.springframework.data.jpa.domain.Specification;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+/** Read-only projection of the current organization and personnel records owned by dts-admin. */
+@Service
+@Transactional(readOnly = true)
+public class MasterDataDirectoryService {
+
+    private static final Sort BY_ID = Sort.by("id");
+    private final OrganizationRepository organizations;
+    private final AdminKeycloakUserRepository users;
+    private final TriadAccountRegistry triadAccounts;
+
+    public MasterDataDirectoryService(OrganizationRepository organizations, AdminKeycloakUserRepository users, TriadAccountRegistry triadAccounts) {
+        this.organizations = organizations;
+        this.users = users;
+        this.triadAccounts = triadAccounts;
+    }
+
+    public List<Organization> organizations() {
+        return organizations.findAll(BY_ID).stream().map(node -> new Organization(
+            node.getId().toString(),
+            node.getParent() == null ? null : node.getParent().getId().toString(),
+            DepartmentCodePolicy.normalize(node.getDeptCode()),
+            node.getName(),
+            DepartmentCodePolicy.isEnabledOrgStatus(node.getStatus())
+        )).toList();
+    }
+
+    public PeoplePage people(String keyword, Long orgId, int page, int size) {
+        var directory = new OrganizationIndex(organizations.findAll());
+        List<String> departmentKeys = orgId == null ? List.of() : directory.keysFor(orgId);
+        if (orgId != null && departmentKeys.isEmpty()) {
+            return new PeoplePage(List.of(), 0);
+        }
+        var matches = users.findAll(personnelMatching(keyword, departmentKeys), PageRequest.of(page, size, BY_ID));
+        return new PeoplePage(matches.stream().map(user -> person(user, directory)).toList(), matches.getTotalElements());
+    }
+
+    private Specification<AdminKeycloakUser> personnelMatching(String keyword, List<String> departmentKeys) {
+        String query = keyword.trim().toLowerCase(Locale.ROOT);
+        var protectedUsernames = triadAccounts.protectedUsernames();
+        return (root, criteria, builder) -> {
+            var username = builder.trim(root.<String>get("username"));
+            var code = builder.trim(root.<String>get("personCode"));
+            List<Predicate> filters = new ArrayList<>();
+            filters.add(builder.notEqual(username, ""));
+            if (!protectedUsernames.isEmpty()) {
+                filters.add(builder.not(builder.lower(username).in(protectedUsernames)));
+            }
+            if (!query.isEmpty()) {
+                var displayCode = builder.coalesce(builder.nullif(code, ""), username);
+                filters.add(builder.or(
+                    builder.gt(builder.locate(builder.lower(displayCode), query), 0),
+                    builder.gt(builder.locate(builder.lower(root.<String>get("fullName")), query), 0)
+                ));
+            }
+            if (!departmentKeys.isEmpty()) {
+                filters.add(builder.lower(builder.trim(root.<String>get("deptCode"))).in(departmentKeys));
+            }
+            return builder.and(filters.toArray(Predicate[]::new));
+        };
+    }
+
+    private static Person person(AdminKeycloakUser user, OrganizationIndex directory) {
+        String code = DepartmentCodePolicy.normalize(user.getPersonCode());
+        OrganizationNode department = directory.resolve(user.getDeptCode());
+        return new Person(
+            user.getId().toString(),
+            code == null ? user.getUsername().trim() : code,
+            user.getFullName(),
+            department == null ? null : DepartmentCodePolicy.normalize(department.getDeptCode()),
+            department == null ? null : department.getName(),
+            user.getMdmEnabled() != 0
+        );
+    }
+
+    private static final class OrganizationIndex {
+        private final Map<Long, OrganizationNode> byId = new HashMap<>();
+        private final Map<String, List<OrganizationNode>> byCode = new HashMap<>();
+
+        OrganizationIndex(List<OrganizationNode> nodes) {
+            for (var node : nodes) {
+                byId.put(node.getId(), node);
+                String key = DepartmentCodePolicy.canonicalKey(node.getDeptCode());
+                if (key != null) {
+                    byCode.computeIfAbsent(key, ignored -> new ArrayList<>()).add(node);
+                }
+            }
+        }
+
+        OrganizationNode resolve(String code) {
+            // Historical directory reads accept unambiguous legacy IDs, including for inactive organizations.
+            var result = DepartmentAuthorityResolver.resolveWithIndex(code, byCode, byId, false, false);
+            return result.isResolved() ? result.organization() : null;
+        }
+
+        List<String> keysFor(Long id) {
+            OrganizationNode node = byId.get(id);
+            if (node == null) {
+                return List.of();
+            }
+            var candidates = new LinkedHashSet<String>();
+            candidates.add(DepartmentCodePolicy.canonicalKey(node.getDeptCode()));
+            for (String legacyId = id.toString(); DepartmentCodePolicy.isNumericId(legacyId); legacyId = "0" + legacyId) {
+                candidates.add(legacyId);
+            }
+            return candidates.stream()
+                .filter(Objects::nonNull)
+                .filter(key -> resolve(key) == node)
+                .toList();
+        }
+    }
+
+    public record Organization(String id, String parentId, String code, String name, boolean enabled) {}
+
+    public record Person(String id, String personCode, String name, String deptCode, String organizationName, boolean enabled) {}
+
+    public record PeoplePage(List<Person> items, long total) {}
+}

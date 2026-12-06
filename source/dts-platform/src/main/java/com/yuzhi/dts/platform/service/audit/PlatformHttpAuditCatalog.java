@@ -108,6 +108,8 @@ public final class PlatformHttpAuditCatalog {
         route("GET", "/api/catalog/sync/config", "PLATFORM_CATALOG_SYNC_CONFIGURATION", "查看元数据采集配置", "QUERY", "catalog.metadata", "元数据采集与维护", "catalog.sync"),
         route("GET", "/api/infra/jdbc-drivers", "PLATFORM_JDBC_DRIVER_LIST", "查看数据库驱动", "QUERY", "foundation.dataSources", "数据源", "jdbc_driver"),
         route("GET", "/api/directory/users/resolve", "PLATFORM_DIRECTORY_USER_RESOLVE", "查询用户信息", "QUERY", "directory.users", "用户目录", "directory.user"),
+        route("GET", "/api/master-data/organizations", "PLATFORM_MASTER_DATA_ORGANIZATIONS", "查看组织机构主数据", "QUERY", "governance.master-data", "主数据管理", "directory.organization"),
+        route("GET", "/api/master-data/people", "PLATFORM_MASTER_DATA_PEOPLE", "查看人员主数据", "QUERY", "governance.master-data", "主数据管理", "directory.user"),
         route("GET", "/api/modeling/model-specs", "PLATFORM_MODEL_SPEC_LIST", "查看模型列表", "QUERY", "modeling.models", "模型工作台", "model_spec"),
         route("GET", "/api/modeling/model-specs/creation-context", "PLATFORM_MODEL_CONTEXT_VIEW", "查看建模上下文", "QUERY", "modeling.models", "模型工作台", "model_spec"),
         route("POST", "/api/modeling/model-specs/workbench-summaries", "PLATFORM_MODEL_SUMMARY_QUERY", "查询模型工作台摘要", "QUERY", "modeling.models", "模型工作台", "model_spec"),

@@ -566,6 +566,14 @@
           "titleKey": "sys.nav.portal.governanceQualityReport",
           "title": "质量报告",
           "externalLink": "/governance/quality"
+        },
+        {
+          "key": "master-data",
+          "path": "master-data",
+          "icon": "local:ic-management",
+          "titleKey": "sys.nav.portal.governanceMasterData",
+          "title": "主数据管理",
+          "externalLink": "/governance/master-data"
         }
       ]
     },

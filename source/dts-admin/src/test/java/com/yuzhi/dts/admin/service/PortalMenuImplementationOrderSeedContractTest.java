@@ -40,6 +40,16 @@ class PortalMenuImplementationOrderSeedContractTest {
         "          \"title\": \"数据填报\",\n" +
         "          \"externalLink\": \"/foundation/data-sources/filling\"\n" +
         "        },\n";
+    private static final String V225_MASTER_DATA_ENTRY =
+        ",\n" +
+        "        {\n" +
+        "          \"key\": \"master-data\",\n" +
+        "          \"path\": \"master-data\",\n" +
+        "          \"icon\": \"local:ic-management\",\n" +
+        "          \"titleKey\": \"sys.nav.portal.governanceMasterData\",\n" +
+        "          \"title\": \"主数据管理\",\n" +
+        "          \"externalLink\": \"/governance/master-data\"\n" +
+        "        }";
     private static final String CHANGELOG =
         "config/liquibase/changelog/20260916_03_portal_menu_implementation_order.xml";
 
@@ -90,8 +100,12 @@ class PortalMenuImplementationOrderSeedContractTest {
         );
         assertThat(keys(children(child(modeling, "modeling-graphs"))))
             .containsExactly("graphs-models", "graphs-standards", "graphs-metrics");
-        assertThat(keys(children(child(roots, "governance"))))
-            .containsExactly("assets", "classification", "qualityRules", "qualityReport");
+        List<Map<String, Object>> governance = children(child(roots, "governance"));
+        assertThat(keys(governance)).containsExactly("assets", "classification", "qualityRules", "qualityReport", "master-data");
+        assertThat(child(governance, "master-data"))
+            .containsEntry("titleKey", "sys.nav.portal.governanceMasterData")
+            .containsEntry("title", "主数据管理")
+            .containsEntry("externalLink", "/governance/master-data");
         assertThat(keys(children(child(roots, "consumption")))).containsExactly("services", "bi-apps");
         assertThat(keys(children(child(roots, "data-architecture")))).containsExactly(
             "architecture-business-domains",
@@ -110,13 +124,14 @@ class PortalMenuImplementationOrderSeedContractTest {
         assertThat(matcher.find()).isTrue();
         // The published order migration keeps its original checksum. Reconstruct its seed bytes by
         // reversing later intentional seed evolutions: S10DC-199 screen title rename, 20261118 data push
-        // removal, c6b73fd64 business-domains title shortening, and v2.2.5 D-01 dataFilling addition;
+        // removal, c6b73fd64 business-domains title shortening, and v2.2.5 data filling and master data additions;
         // all other unexpected seed changes still fail this contract.
         String historicalSeed = new ClassPathResource(SEED)
             .getContentAsString(StandardCharsets.UTF_8)
             .replace("\"title\": \"数据大屏\"", "\"title\": \"大屏管理\"")
             .replace("\"title\": \"数据域\"", "\"title\": \"业务分类与数据域\"")
             .replace(V225_DATA_FILLING_ENTRY, "")
+            .replace(V225_MASTER_DATA_ENTRY, "")
             .replace(DATA_PRODUCTS_ENTRY_END, DATA_PRODUCTS_ENTRY_END + RETIRED_DATA_PUSH_ENTRY);
         assertThat(matcher.group(1))
             .isEqualTo(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(historicalSeed.getBytes(StandardCharsets.UTF_8))));

@@ -94,20 +94,21 @@ Chrome 95 已完成本轮告警、日志预览、大屏导出和第二页重试�
 | 序号 | 事项 | 当前状态 | 阻塞 / 前置条件与退出标准 |
 |---|---|---|---|
 | 1 | **旧鲲鹏 `116.204.25.38` 连通性与源码同步** | `d9b617551` 已同步、构建并部署 | 后续构建时确认 `/opt/s10-stack/v2.2.5` 分支与干净工作区，快速前移到已推送的交付 SHA 并核对。 |
-| 2 | **ARM64 正式镜像构建、离线 dbt 包核验与双套光盘介质导出** | **PENDING（已有服务子集补丁，整套正式包未产出）** | 严格按仓库根目录已提交的 `imgversion.conf`（禁止临时重打 tag）通过仓库正式入口构建全部 `IMAGE_DTS_*` 与自有运行时镜像；逐项核对源码 SHA、镜像 ID/Digest、构建清单与 SHA-256；复核 7 套离线 dbt 包（含 `pjm` r8、`procurement` r1）在 ARM64 环境一致性；若纳入 F6 `dts-mdm` 正式镜像，须先经用户书面确认更新 `imgversion.conf`。产出含源码与补丁的两套正式安装介质（`PG-106`）。 |
+| 2 | **ARM64 正式镜像构建、离线 dbt 包核验与双套光盘介质导出** | **PENDING（已有服务子集补丁，整套正式包未产出）** | 严格按仓库根目录已提交的 `imgversion.conf`（含 F6 `dts-mdm:1.0.0`）通过仓库正式入口构建全部 `IMAGE_DTS_*` 与自有运行时镜像；逐项核对源码 SHA、镜像 ID/Digest、构建清单与 SHA-256；复核 7 套离线 dbt 包（含 `pjm` r8、`procurement` r1）在 ARM64 环境一致性。产出含源码与补丁的两套正式安装介质（`PG-106`）。 |
 
 ### 2.2 G4（阶段 3）：纯部署目录 `/data/dts-stack` 容器部署与升级演练（**补丁已部署；整套正式包升级未执行，须经用户确认**）
 
 | 序号 | 事项 | 当前状态 | 前置条件与退出标准 |
 |---|---|---|---|
 | 1 | **正式交付包升级部署与 Keycloak `S10` realm 基线加固** | **PENDING（须经用户确认）** | 仅通过阶段 2 正式交付包升级 `116.204.25.38:/data/dts-stack`（及现场测试/正式双环境 `PG-067`）；执行 `bin/dts-keycloak-apply-security-policy.sh` 完成存量 `S10` realm 口令/防爆破加固；执行 `bin/dts-upgrade` / `upgrade.sh check`、Liquibase `20261202_01`～`20261202_19` 迁移核验与回滚演练（`PG-070/132/135`）。 |
-| 2 | **F5 部门编码升级演练 & F6 独立主数据正式切换确认** | **PENDING（须经用户确认）** | 在备份副本演练 `bin/dts-dept-code-unify.sh audit-all/migrate/rollback/complete`；F6 `dts-mdm` 按 `docker-compose.mdm.yml` + `bin/dts-mdm-migrate.sh` 演练影子迁移与对账，生产切换前须经用户确认。 |
+| 2 | **F5 部门编码升级演练 & F6 独立主数据正式切换确认** | **PENDING（须经用户确认）** | 在备份副本演练 `bin/dts-dept-code-unify.sh audit-all/migrate/rollback/complete`；F6 按 [部署手册 §5.2](../../../docs/delivery-v2.2.5/03-deployment-ops-backup-and-migration.md#52-独立主数据模块部署与-state-pull-平滑切换dts-mdm--v225-f6) 使用 `bin/dts-mdm-migrate.sh` 演练影子迁移与对账，生产切换前须经用户确认。 |
 
 ### 2.3 G4（阶段 4）：真机页面验收、真机/真库/外部系统联调、实机压测、甲方确认与第三方测评签收（**部分页面已验收，其余待执行**）
 
 | 归属 | 对应 GAP / PG | 阶段 4 现场验收与外部签收退出条件 |
 |---|---|---|
 | **真实浏览器与全模块页面验收** | `GAP-02/08～23/30～44`、`F2`～`F6`、`PG-071/072/077/078` | 在 `116.204.25.38` 及指定信创 CPU/OS、Chrome 95 / 360 极速（78+）/ 奇安信浏览器逐项实机回归（覆盖 45 条 GAP、F2 跨页批量发布、F3 PJM 目标屏 TC11/12/17/22、F5/F6 权限与目录核对、`bin/dts-backup --restore` 隔离恢复演练等），补齐实机截图。 |
+| **平台主数据查询首期验收** | [F6/S6](features/F6-独立主数据模块/stories/S6-平台主数据查询/README.md) | 通过「数据治理 → 主数据管理」验证组织机构和人员目录查询，核对真实目录、权限正反用例和读取故障表现，回归管理端入口。现场使用现有目录源即可验收。 |
 | **真机性能压测与异常故障演练** | `GAP-45`（`PG-081～085`、`PG-134`） | 基于 ARM64 正式包运行 `docs/delivery-v2.2.5/scripts/benchmark-dts-api.sh`，实测并归档 1,000 在线 / 200 并发 / 单表 ≤3s / 复杂 ≤6s / `mixed_core` 5 分钟 ≥500 QPS 稳态原始日志与异常故障演练记录，填回 [14-internal-test-plan-and-report.md](../../../docs/delivery-v2.2.5/14-internal-test-plan-and-report.md)。 |
 | **外部业务系统与信创四库真机联调** | `GAP-02/04/07/24`（`PG-066, 073～074, 107～112, 136`） | 待甲方提供真实环境完成：用友 ERP 账套（OPM）、PLM、QMIS、线下业务数据、一体化平台人员组织主数据、第三方 OpenAPI 消费、多系统 SSO、PKI/CA USBKey 真机登录，以及达梦/Oracle/MySQL/SQL Server 四库接入分析实测并签字。 |
 | **采购/项目/财务等业务域真实源对账** | `GAP-01/05/06/28/29`（`PG-100～105, 140`） | 接入甲方真实业务源完成采购域 3 主题（计划执行/供应商履约/合同签订进度，12 模型 + 16 质量规则 + 3 大屏）及 PJM/财务等既有域 ODS→指标→驾驶舱三方对账，取得指定驾驶舱清单与治理成果签收。 |
