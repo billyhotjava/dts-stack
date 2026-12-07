@@ -5,9 +5,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.mdm.domain.MdmBusinessRecord.Actor;
+import com.yuzhi.dts.mdm.config.MdmApprovalProperties;
+import com.yuzhi.dts.mdm.config.MdmProperties;
+import com.yuzhi.dts.mdm.repository.MdmApprovalTicketRepository;
 import com.yuzhi.dts.mdm.repository.MdmBusinessRecordRepository;
 import com.yuzhi.dts.mdm.repository.MdmObjectDefinitionRepository;
 import com.yuzhi.dts.mdm.service.MdmApiException;
+import com.yuzhi.dts.mdm.service.MdmApprovalTickets;
 import com.yuzhi.dts.mdm.service.MdmBusinessRecordService;
 import com.yuzhi.dts.mdm.service.MdmObjectDefinitionService;
 import com.yuzhi.dts.mdm.service.MdmObjectDefinitionService.Scope;
@@ -37,6 +41,8 @@ class MdmObjectDomainRequiredPostgresIT {
     static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6");
 
     private static final String MASTER = "config/liquibase/master.xml";
+    /** Change sets up to and including 0011; 0012 introduces approval tickets. */
+    private static final int BEFORE_APPROVAL_TICKETS = 14;
 
     private DriverManagerDataSource dataSource;
     private JdbcTemplate jdbc;
@@ -96,7 +102,7 @@ class MdmObjectDomainRequiredPostgresIT {
         jdbc.update("UPDATE mdm_object_definition SET domain_id = ? WHERE object_code = 'PROJECT_ARCHIVE'", domainId);
         upgrade();
         assertThat(nullable("domain_id")).isFalse();
-        var definitions = new MdmObjectDefinitionService(new MdmObjectDefinitionRepository(jdbc, new ObjectMapper()));
+        var definitions = new MdmObjectDefinitionService(new MdmObjectDefinitionRepository(jdbc, new ObjectMapper()), tickets());
         assertThat(definitions.catalog(new Scope(domainId, "PROJECT_ARCHIVE"), true).versions()).hasSize(1);
         assertThat(definitions.list(UUID.randomUUID(), true)).isEmpty();
     }
@@ -136,7 +142,7 @@ class MdmObjectDomainRequiredPostgresIT {
 
         var mapper = new ObjectMapper();
         var service = new MdmBusinessRecordService(new MdmBusinessRecordRepository(new NamedParameterJdbcTemplate(jdbc), mapper),
-            new MdmObjectDefinitionRepository(jdbc, mapper));
+            new MdmObjectDefinitionRepository(jdbc, mapper), tickets());
         var reader = new Actor("reader", false, false, false, "SECRET", "D1", false);
         assertThat(service.list(domainId, "PROJECT_ARCHIVE", reader, 0, 10, null).total()).isEqualTo(1);
         assertThat(service.detail(domainId, "PROJECT_ARCHIVE", recordId, reader).versions()).singleElement()
@@ -154,6 +160,55 @@ class MdmObjectDomainRequiredPostgresIT {
         assertProjectIsPreserved();
         assertThat(jdbc.queryForObject("SELECT domain_code FROM mdm_object_definition WHERE object_code = 'PROJECT_ARCHIVE'", String.class))
             .isEqualTo("OTHER_DOMAIN");
+    }
+
+    @Test
+    void backfillsApprovalTicketsForSubmittedVersionsSoPendingReviewsCanStillBeDecided() throws Exception {
+        applyChangeSets(BEFORE_APPROVAL_TICKETS);
+        UUID domainId = UUID.randomUUID();
+        UUID recordId = UUID.randomUUID();
+        jdbc.update("INSERT INTO mdm_object_definition (object_code, domain_id) VALUES ('LEGACY_ITEM', ?)", domainId);
+        String definition = "'{\"name\":\"存量对象\",\"businessKey\":\"item_no\",\"fields\":[{\"code\":\"item_no\",\"dataType\":\"STRING\"}]}'::jsonb";
+        jdbc.update("INSERT INTO mdm_object_definition_version (object_code, version, status, definition, author_id, reviewer_id, "
+            + "publisher_id, submitted_at, reviewed_at, published_at) VALUES ('LEGACY_ITEM', 1, 'PUBLISHED', " + definition
+            + ", 'author', 'reviewer', 'publisher', now(), now(), now())");
+        jdbc.update("INSERT INTO mdm_object_definition_version (object_code, version, based_on_version, status, definition, author_id, "
+            + "reviewer_id, review_comment, submitted_at, reviewed_at) VALUES ('LEGACY_ITEM', 2, 1, 'REJECTED', " + definition
+            + ", 'author', 'reviewer', '退回', now(), now())");
+        jdbc.update("INSERT INTO mdm_object_definition_version (object_code, version, based_on_version, status, definition, author_id, "
+            + "submitted_at) VALUES ('LEGACY_ITEM', 3, 1, 'IN_REVIEW', " + definition + ", 'author', now())");
+        jdbc.update("INSERT INTO mdm_object_definition_version (object_code, version, based_on_version, status, definition, author_id) "
+            + "VALUES ('LEGACY_ITEM', 4, 1, 'DRAFT', " + definition + ", 'author')");
+        jdbc.update("INSERT INTO mdm_business_record (id, object_code, business_key, owner_department_code) VALUES (?, 'LEGACY_ITEM', 'I-1', 'D1')",
+            recordId);
+        jdbc.update("""
+            INSERT INTO mdm_business_record_version
+                (record_id, object_code, version, definition_version, request_id, request_fingerprint, status, change_kind,
+                 record_data, classification, author_id, submitted_at)
+            VALUES (?, 'LEGACY_ITEM', 1, 1, ?, 'fingerprint', 'IN_REVIEW', 'UPSERT', '{"item_no":"I-1"}'::jsonb, 1, 'author', now())
+            """, recordId, UUID.randomUUID());
+
+        upgrade();
+
+        assertThat(jdbc.queryForList("""
+            SELECT subject_type || ':' || version || ':' || status || ':' || provider || ':' || coalesce(decided_by, '-')
+              FROM mdm_approval_ticket WHERE domain_id = ? ORDER BY subject_type, version
+            """, String.class, domainId)).containsExactly(
+            "DEFINITION:1:APPROVED:BUILTIN:reviewer", "DEFINITION:2:REJECTED:BUILTIN:reviewer", "DEFINITION:3:PENDING:BUILTIN:-",
+            "RECORD:1:PENDING:BUILTIN:-"
+        );
+        var service = new MdmBusinessRecordService(new MdmBusinessRecordRepository(new NamedParameterJdbcTemplate(jdbc), new ObjectMapper()),
+            new MdmObjectDefinitionRepository(jdbc, new ObjectMapper()), tickets());
+        var reviewer = new Actor("reviewer", false, true, false, "INTERNAL", "D1", false);
+        assertThat(service.approve(domainId, "LEGACY_ITEM", recordId, 1, 1, null, reviewer).reviewerId()).isEqualTo("reviewer");
+        assertThat(jdbc.queryForObject("SELECT status FROM mdm_approval_ticket WHERE record_id = ?", String.class, recordId))
+            .isEqualTo("APPROVED");
+    }
+
+    private MdmApprovalTickets tickets() {
+        return new MdmApprovalTickets(
+            new MdmApprovalTicketRepository(new NamedParameterJdbcTemplate(jdbc)), new MdmApprovalProperties(), new MdmProperties()
+        );
     }
 
     private void assertUpgradeBlocked() {
@@ -175,10 +230,14 @@ class MdmObjectDomainRequiredPostgresIT {
     }
 
     private void startFromPreviousSchema() throws Exception {
+        applyChangeSets(8);
+    }
+
+    private void applyChangeSets(int count) throws Exception {
         try (Connection connection = dataSource.getConnection()) {
             var database = DatabaseFactory.getInstance().findCorrectDatabaseImplementation(new JdbcConnection(connection));
             try (var liquibase = new Liquibase(MASTER, new ClassLoaderResourceAccessor(), database)) {
-                liquibase.update(8, new Contexts(), new LabelExpression());
+                liquibase.update(count, new Contexts(), new LabelExpression());
             }
         }
     }

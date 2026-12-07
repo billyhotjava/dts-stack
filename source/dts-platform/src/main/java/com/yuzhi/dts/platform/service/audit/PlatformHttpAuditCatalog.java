@@ -118,6 +118,7 @@ public final class PlatformHttpAuditCatalog {
         route("GET", "/api/master-data/organizations", "PLATFORM_MASTER_DATA_ORGANIZATIONS", "查看组织机构主数据", "QUERY", "governance.master-data", "主数据管理", "directory.organization"),
         route("GET", "/api/master-data/people", "PLATFORM_MASTER_DATA_PEOPLE", "查看人员主数据", "QUERY", "governance.master-data", "主数据管理", "directory.user"),
         route("GET", MDM_DOMAINS, "PLATFORM_MDM_DOMAINS", "查看业务主数据可用数据域", "QUERY", "governance.master-data", "主数据管理", "mdm.domain"),
+        route("GET", MDM_DOMAINS + "/approvals", "PLATFORM_MDM_APPROVALS", "查看主数据审批任务", "QUERY", "governance.master-data", "主数据管理", "mdm.approval"),
         route("GET", MDM_OBJECTS, "PLATFORM_MDM_OBJECTS", "查看主数据对象", "QUERY", "governance.master-data", "主数据管理", "mdm.business-definition"),
         route("POST", MDM_OBJECTS, "PLATFORM_MDM_OBJECT_CREATE", "创建主数据对象", "CREATE", "governance.master-data", "主数据管理", "mdm.business-definition"),
         route("GET", MDM_DEFINITION, "PLATFORM_MDM_DEFINITION_VIEW", "查看主数据对象定义", "QUERY", "governance.master-data", "主数据管理", "mdm.business-definition"),

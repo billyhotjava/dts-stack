@@ -384,6 +384,36 @@
     "requiredRoles": []
   },
   {
+    "code": "sys.nav.portal.governanceMasterDataRecords",
+    "title": "业务记录",
+    "route": "/governance/master-data/records",
+    "requiredRoles": []
+  },
+  {
+    "code": "sys.nav.portal.governanceMasterDataObjects",
+    "title": "业务对象",
+    "route": "/governance/master-data/objects",
+    "requiredRoles": []
+  },
+  {
+    "code": "sys.nav.portal.governanceMasterDataApprovals",
+    "title": "审批任务",
+    "route": "/governance/master-data/approvals",
+    "requiredRoles": []
+  },
+  {
+    "code": "sys.nav.portal.governanceMasterDataDirectory",
+    "title": "组织人员",
+    "route": "/governance/master-data/directory",
+    "requiredRoles": []
+  },
+  {
+    "code": "sys.nav.portal.governanceMasterDataSources",
+    "title": "数据域与来源",
+    "route": "/governance/master-data/sources",
+    "requiredRoles": []
+  },
+  {
     "code": "sys.nav.portal.biDashboards",
     "title": "分析看板",
     "route": "/bi/dashboards",

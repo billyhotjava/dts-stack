@@ -16,6 +16,10 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.yuzhi.dts.common.security.SecurityLevelCatalog.DataSecurityLevel;
+import com.yuzhi.dts.mdm.domain.MdmApproval.Decision;
+import com.yuzhi.dts.mdm.domain.MdmApproval.Provider;
+import com.yuzhi.dts.mdm.domain.MdmApproval.Subject;
+import com.yuzhi.dts.mdm.domain.MdmApproval.Ticket;
 import com.yuzhi.dts.mdm.domain.MdmBusinessRecord;
 import com.yuzhi.dts.mdm.domain.MdmBusinessRecord.Actor;
 import com.yuzhi.dts.mdm.domain.MdmBusinessRecord.Operation;
@@ -34,6 +38,8 @@ import com.yuzhi.dts.mdm.service.BusinessRecordValues.Validated;
 import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
+import java.util.Arrays;
+import java.util.Comparator;
 import java.util.HexFormat;
 import java.util.List;
 import java.util.Locale;
@@ -44,19 +50,27 @@ import java.util.UUID;
 import java.util.regex.Pattern;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Isolation;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class MdmBusinessRecordService {
 
     private static final Pattern OBJECT_CODE = Pattern.compile("[A-Z][A-Z0-9_]{0,63}");
+    /** The external approval system is the authority for tickets routed to it; DTS does not hold its approvers' clearance. */
+    private static final String EXTERNAL_CLEARANCE = Arrays.stream(DataSecurityLevel.values())
+        .max(Comparator.comparingInt(DataSecurityLevel::number)).orElseThrow().code();
 
     private final MdmBusinessRecordRepository records;
     private final MdmObjectDefinitionRepository definitions;
+    private final MdmApprovalTickets tickets;
 
-    public MdmBusinessRecordService(MdmBusinessRecordRepository records, MdmObjectDefinitionRepository definitions) {
+    public MdmBusinessRecordService(
+        MdmBusinessRecordRepository records, MdmObjectDefinitionRepository definitions, MdmApprovalTickets tickets
+    ) {
         this.records = records;
         this.definitions = definitions;
+        this.tickets = tickets;
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
@@ -192,21 +206,33 @@ public class MdmBusinessRecordService {
         Validated input = validate(model, values, current.classification(), scope);
         requireUnchangedIdentity(identity, model, input);
         if (current.operation() != RETIRE) requireUniqueValues(model, objectCode, recordId, input);
-        return records.submit(current, values, model.version(), note);
+        Version submitted = records.submit(current, values, model.version(), note);
+        tickets.open(Subject.record(domainId, objectCode, recordId, submitted.version()), submitted.revision(), actor.id());
+        return submitted;
     }
 
     @Transactional
     public Version approve(
         UUID domainId, String objectCode, UUID recordId, int version, long revision, String comment, Actor actor
     ) {
-        return review(domainId, objectCode, recordId, version, revision, comment, actor, APPROVED);
+        return review(domainId, objectCode, recordId, version, revision, comment, actor, APPROVED, Provider.BUILTIN, null);
     }
 
     @Transactional
     public Version reject(
         UUID domainId, String objectCode, UUID recordId, int version, long revision, String comment, Actor actor
     ) {
-        return review(domainId, objectCode, recordId, version, revision, comment, actor, REJECTED);
+        return review(domainId, objectCode, recordId, version, revision, comment, actor, REJECTED, Provider.BUILTIN, null);
+    }
+
+    /** Applies a decision delivered by the external approval system to the version its ticket was opened for. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    Version decideExternally(Ticket ticket, Decision decision, String approverId, String comment, String externalRef) {
+        var approver = new Actor(approverId, false, true, false, EXTERNAL_CLEARANCE, null, true);
+        return review(
+            ticket.domainId(), ticket.objectCode(), ticket.recordId(), ticket.version(), ticket.submittedRevision(), comment, approver,
+            decision == Decision.APPROVE ? APPROVED : REJECTED, Provider.EXTERNAL, externalRef
+        );
     }
 
     @Transactional(isolation = Isolation.READ_COMMITTED)
@@ -285,7 +311,8 @@ public class MdmBusinessRecordService {
     }
 
     private Version review(
-        UUID domainId, String objectCode, UUID recordId, int version, long revision, String comment, Actor actor, Status target
+        UUID domainId, String objectCode, UUID recordId, int version, long revision, String comment, Actor actor, Status target,
+        Provider channel, String externalRef
     ) {
         Scope scope = scope(actor);
         requirePermission(actor.review());
@@ -304,7 +331,10 @@ public class MdmBusinessRecordService {
         requireRevision(current, revision);
         requireState(current, IN_REVIEW);
         requireCurrentBase(identity, current.baseVersion());
-        return records.review(current, target, actor.id(), note);
+        Ticket ticket = tickets.requireChannel(Subject.record(domainId, objectCode, recordId, version), channel);
+        Version reviewed = records.review(current, target, actor.id(), note);
+        tickets.close(ticket, target == APPROVED ? Decision.APPROVE : Decision.REJECT, actor.id(), note, externalRef);
+        return reviewed;
     }
 
     private MdmObjectDefinition.Version publishedDefinition(UUID domainId, String objectCode, boolean forWrite) {

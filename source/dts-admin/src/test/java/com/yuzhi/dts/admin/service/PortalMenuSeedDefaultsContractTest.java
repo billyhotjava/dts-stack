@@ -162,27 +162,86 @@ class PortalMenuSeedDefaultsContractTest {
         when(repository.findByParentIdOrderBySortOrderAscIdAsc(10L)).thenReturn(List.of());
         Method synchronize = PortalMenuService.class.getDeclaredMethod("ensureChildrenFromSeed", PortalMenu.class, List.class, int.class, String.class, String.class);
         synchronize.setAccessible(true);
-        Object seed = menuNode("master-data", "master-data", "database", "sys.nav.portal.governanceMasterData", "主数据管理", "/governance/master-data", List.of());
-        synchronize.invoke(service, governance, List.of(seed), 5, "governance", "governance");
+        synchronize.invoke(service, governance, List.of(masterDataSeed()), 5, "governance", "governance");
 
         ArgumentCaptor<PortalMenu> saved = ArgumentCaptor.forClass(PortalMenu.class);
         verify(repository).save(saved.capture());
-        PortalMenu menu = saved.getValue();
-        assertEquals("governance/master-data", menu.getPath());
-        assertEquals("/pages/master-data/MasterDataPage", menu.getComponent());
+        PortalMenu group = saved.getValue();
+        assertEquals("governance/master-data", group.getPath());
+        assertEquals(null, group.getComponent());
+        assertEquals(
+            List.of("/pages/master-data/MasterDataRecordsPage", "/pages/master-data/MasterDataObjectsPage",
+                "/pages/master-data/MasterDataApprovalsPage", "/pages/master-data/MasterDataDirectoryPage",
+                "/pages/master-data/MasterDataSourcesPage"),
+            group.getChildren().stream().map(PortalMenu::getComponent).toList()
+        );
+        assertEquals("governance/master-data/approvals", group.getChildren().get(2).getPath());
         Set<String> instituteRoles = Set.of("ROLE_ADMIN", "ROLE_OP_ADMIN", "ROLE_INST_DATA_OWNER", "ROLE_INST_LEADER");
-        assertEquals(instituteRoles, Set.copyOf(menu.getVisibilities().stream().map(PortalMenuVisibility::getRoleCode).toList()));
-
         Method isMenuVisible = PortalMenuService.class.getDeclaredMethod("isMenuVisible", PortalMenu.class, Set.class, Set.class, String.class);
         isMenuVisible.setAccessible(true);
-        for (String role : instituteRoles) {
-            assertTrue((boolean) isMenuVisible.invoke(service, menu, Set.of(role), Set.of(), null), role);
+        for (PortalMenu menu : concat(group, group.getChildren())) {
+            assertEquals(instituteRoles, Set.copyOf(menu.getVisibilities().stream().map(PortalMenuVisibility::getRoleCode).toList()));
+            for (String role : instituteRoles) {
+                assertTrue((boolean) isMenuVisible.invoke(service, menu, Set.of(role), Set.of(), null), role);
+            }
+            for (String role : List.of("ROLE_DEPT_DATA_OWNER", "ROLE_EMPLOYEE", "ROLE_SYS_ADMIN", "ROLE_AUTH_ADMIN", "ROLE_SECURITY_AUDITOR")) {
+                assertFalse((boolean) isMenuVisible.invoke(service, menu, Set.of(role), Set.of(), null), role);
+            }
         }
-        for (String role : List.of("ROLE_DEPT_DATA_OWNER", "ROLE_EMPLOYEE", "ROLE_SYS_ADMIN", "ROLE_AUTH_ADMIN", "ROLE_SECURITY_AUDITOR")) {
-            assertFalse((boolean) isMenuVisible.invoke(service, menu, Set.of(role), Set.of(), null), role);
+        PortalMenu records = group.getChildren().getFirst();
+        records.getVisibilities().removeIf(visibility -> "ROLE_OP_ADMIN".equals(visibility.getRoleCode()));
+        assertFalse((boolean) isMenuVisible.invoke(service, records, Set.of("ROLE_OP_ADMIN", "ROLE_SYS_ADMIN"), Set.of(), null));
+    }
+
+    @Test
+    void upgradedMasterDataEntryGainsSubmenusThatKeepTheInstituteRoleLimit() throws Exception {
+        PortalMenuRepository repository = mock(PortalMenuRepository.class);
+        PortalMenuService service = new PortalMenuService(repository, null, mock(SystemConfigRepository.class), objectMapper, noOpTransactionManager());
+        PortalMenu governance = menuWithVisibility(10L, "{\"key\":\"governance\",\"sectionKey\":\"governance\"}");
+        governance.setPath("governance");
+        PortalMenu existing = menuWithVisibility(11L,
+            "{\"key\":\"master-data\",\"sectionKey\":\"governance\",\"entryKey\":\"master-data\"}");
+        existing.setPath("governance/master-data");
+        existing.setComponent("/pages/master-data/MasterDataPage");
+        existing.setParent(governance);
+        existing.getVisibilities().clear();
+        for (String role : List.of("ROLE_INST_LEADER", "ROLE_DEPT_DATA_OWNER")) {
+            PortalMenuVisibility visibility = new PortalMenuVisibility();
+            visibility.setRoleCode(role);
+            existing.addVisibility(visibility);
         }
-        menu.getVisibilities().removeIf(visibility -> "ROLE_OP_ADMIN".equals(visibility.getRoleCode()));
-        assertFalse((boolean) isMenuVisible.invoke(service, menu, Set.of("ROLE_OP_ADMIN", "ROLE_SYS_ADMIN"), Set.of(), null));
+        when(repository.findByParentIdOrderBySortOrderAscIdAsc(10L)).thenReturn(List.of(existing));
+        when(repository.findByParentIdOrderBySortOrderAscIdAsc(11L)).thenReturn(List.of());
+        Method synchronize = PortalMenuService.class.getDeclaredMethod("ensureChildrenFromSeed", PortalMenu.class, List.class, int.class, String.class, String.class);
+        synchronize.setAccessible(true);
+        synchronize.invoke(service, governance, List.of(masterDataSeed()), 5, "governance", "governance");
+
+        ArgumentCaptor<PortalMenu> saved = ArgumentCaptor.forClass(PortalMenu.class);
+        verify(repository, org.mockito.Mockito.atLeast(5)).save(saved.capture());
+        List<PortalMenu> created = saved.getAllValues().stream().filter(menu -> menu != existing).toList();
+        assertEquals(5, created.size());
+        for (PortalMenu child : created) {
+            assertEquals(Set.of("ROLE_INST_LEADER"), Set.copyOf(child.getVisibilities().stream().map(PortalMenuVisibility::getRoleCode).toList()));
+        }
+        Method isMenuVisible = PortalMenuService.class.getDeclaredMethod("isMenuVisible", PortalMenu.class, Set.class, Set.class, String.class);
+        isMenuVisible.setAccessible(true);
+        assertFalse((boolean) isMenuVisible.invoke(service, existing, Set.of("ROLE_DEPT_DATA_OWNER"), Set.of(), null));
+        assertTrue((boolean) isMenuVisible.invoke(service, existing, Set.of("ROLE_INST_LEADER"), Set.of(), null));
+    }
+
+    private Object masterDataSeed() throws Exception {
+        List<Object> children = new ArrayList<>();
+        for (String key : List.of("records", "objects", "approvals", "directory", "sources")) {
+            children.add(menuNode(key, key, "database", "sys.nav.portal.governanceMasterData" + key, key, "/governance/master-data/" + key, List.of()));
+        }
+        return menuNode("master-data", "master-data", "database", "sys.nav.portal.governanceMasterData", "主数据管理", null, children);
+    }
+
+    private static List<PortalMenu> concat(PortalMenu first, List<PortalMenu> rest) {
+        List<PortalMenu> all = new ArrayList<>();
+        all.add(first);
+        all.addAll(rest);
+        return all;
     }
 
     @Test

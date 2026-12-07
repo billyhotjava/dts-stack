@@ -118,19 +118,22 @@ export function BusinessRecordPanel({
 	domain,
 	object,
 	queryKey,
+	initialRecord,
 }: {
 	scope: BusinessObjectScope;
 	domain: BusinessDomain;
 	object: BusinessObject & { definition: ObjectDefinition };
 	queryKey: readonly unknown[];
+	/** Opens this record (and version) on arrival, e.g. from the approval list. */
+	initialRecord?: { id: string; version?: number };
 }) {
 	const client = useQueryClient();
 	const listKey = [...queryKey, "business-records", scope.domainId, scope.objectCode];
 	const [keyword, setKeyword] = useState("");
 	const [page, setPage] = useState(1);
 	const [size, setSize] = useState(10);
-	const [recordId, setRecordId] = useState<string>();
-	const [selectedVersion, setSelectedVersion] = useState<number>();
+	const [recordId, setRecordId] = useState(initialRecord?.id);
+	const [selectedVersion, setSelectedVersion] = useState(initialRecord?.version);
 	const [editor, setEditor] = useState<Editor>();
 	const [operation, setOperation] = useState<Operation>();
 	const [notice, setNotice] = useState<string>();

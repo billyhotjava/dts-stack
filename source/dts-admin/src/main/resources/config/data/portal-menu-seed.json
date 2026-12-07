@@ -589,7 +589,48 @@
           "icon": "local:ic-management",
           "titleKey": "sys.nav.portal.governanceMasterData",
           "title": "主数据管理",
-          "externalLink": "/governance/master-data"
+          "children": [
+            {
+              "key": "records",
+              "path": "records",
+              "icon": "solar:document-text-bold-duotone",
+              "titleKey": "sys.nav.portal.governanceMasterDataRecords",
+              "title": "业务记录",
+              "externalLink": "/governance/master-data/records"
+            },
+            {
+              "key": "objects",
+              "path": "objects",
+              "icon": "solar:widget-3-bold-duotone",
+              "titleKey": "sys.nav.portal.governanceMasterDataObjects",
+              "title": "业务对象",
+              "externalLink": "/governance/master-data/objects"
+            },
+            {
+              "key": "approvals",
+              "path": "approvals",
+              "icon": "solar:checklist-bold-duotone",
+              "titleKey": "sys.nav.portal.governanceMasterDataApprovals",
+              "title": "审批任务",
+              "externalLink": "/governance/master-data/approvals"
+            },
+            {
+              "key": "directory",
+              "path": "directory",
+              "icon": "solar:structure-bold-duotone",
+              "titleKey": "sys.nav.portal.governanceMasterDataDirectory",
+              "title": "组织人员",
+              "externalLink": "/governance/master-data/directory"
+            },
+            {
+              "key": "sources",
+              "path": "sources",
+              "icon": "solar:database-bold-duotone",
+              "titleKey": "sys.nav.portal.governanceMasterDataSources",
+              "title": "数据域与来源",
+              "externalLink": "/governance/master-data/sources"
+            }
+          ]
         }
       ]
     },

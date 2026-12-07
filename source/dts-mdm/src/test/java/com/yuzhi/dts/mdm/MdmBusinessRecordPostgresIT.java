@@ -91,7 +91,7 @@ class MdmBusinessRecordPostgresIT {
 
     @BeforeEach
     void prepare() {
-        jdbc.execute("TRUNCATE mdm_business_record_version, mdm_business_record");
+        jdbc.execute("TRUNCATE mdm_approval_ticket, mdm_business_record_version, mdm_business_record");
         jdbc.update("DELETE FROM mdm_object_definition_version");
         jdbc.update("DELETE FROM mdm_object_definition");
         registerReleasedObject(PROGRAM_SCOPE, "PROGRAM", programDefinition());

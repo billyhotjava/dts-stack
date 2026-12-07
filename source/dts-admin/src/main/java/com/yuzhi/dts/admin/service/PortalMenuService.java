@@ -80,7 +80,8 @@ public class PortalMenuService {
         "sys.nav.portal.dataPortalUnstructuredAssets", "sys.nav.portal.dataPortalMetadataManagement",
         "sys.nav.portal.opsBackupRecovery", "sys.nav.portal.governanceClassification"
     );
-    private static final String MASTER_DATA_COMPONENT = "/pages/master-data/MasterDataPage";
+    /** Master-data pages; earlier installs keep the group's former single-page component, which now redirects. */
+    private static final String MASTER_DATA_COMPONENTS = "/pages/master-data/";
     private static final Set<String> MASTER_DATA_ROLES = Set.of(
         AuthoritiesConstants.ADMIN,
         AuthoritiesConstants.OP_ADMIN,
@@ -119,7 +120,11 @@ public class PortalMenuService {
         Map.entry("governance.qualityReport", "/pages/catalog/QualityPage"),
         Map.entry("governance.classification", "/pages/security/data-security"),
         Map.entry("governance.assets.unstructured-assets", "/pages/catalog/UnstructuredAssetsPage"),
-        Map.entry("governance.master-data", MASTER_DATA_COMPONENT),
+        Map.entry("governance.master-data.records", MASTER_DATA_COMPONENTS + "MasterDataRecordsPage"),
+        Map.entry("governance.master-data.objects", MASTER_DATA_COMPONENTS + "MasterDataObjectsPage"),
+        Map.entry("governance.master-data.approvals", MASTER_DATA_COMPONENTS + "MasterDataApprovalsPage"),
+        Map.entry("governance.master-data.directory", MASTER_DATA_COMPONENTS + "MasterDataDirectoryPage"),
+        Map.entry("governance.master-data.sources", MASTER_DATA_COMPONENTS + "MasterDataSourcesPage"),
         Map.entry("portal.map", "/pages/catalog/DatasetsPage"),
         Map.entry("portal.search", "/pages/catalog/DataSearchPage"),
         Map.entry("portal.detail", "/pages/catalog/AssetDetailPage"),
@@ -341,7 +346,7 @@ public class PortalMenuService {
             return false;
         }
 
-        boolean masterData = MASTER_DATA_COMPONENT.equals(menu.getComponent());
+        boolean masterData = isMasterDataMenu(menu);
         for (PortalMenuVisibility visibility : visibilities) {
             if (masterData) {
                 String role = masterDataRole(visibility);
@@ -360,6 +365,15 @@ public class PortalMenuService {
             return true;
         }
         return false;
+    }
+
+    /** The master-data group and its pages are limited to the master-data roles whatever the section grants. */
+    private boolean isMasterDataMenu(PortalMenu menu) {
+        String component = menu.getComponent();
+        if (component != null && component.startsWith(MASTER_DATA_COMPONENTS)) {
+            return true;
+        }
+        return "governance".equals(extractSectionKey(menu)) && "master-data".equals(extractEntryKey(menu));
     }
 
     private String masterDataRole(PortalMenuVisibility visibility) {
@@ -1101,7 +1115,7 @@ public class PortalMenuService {
         if (inheritedSources.isEmpty()) {
             return false;
         }
-        boolean masterData = MASTER_DATA_COMPONENT.equals(menu.getComponent());
+        boolean masterData = isMasterDataMenu(menu);
         boolean dirty = false;
         for (PortalMenuVisibility visibility : inheritedSources) {
             if (masterData && masterDataRole(visibility) == null) {

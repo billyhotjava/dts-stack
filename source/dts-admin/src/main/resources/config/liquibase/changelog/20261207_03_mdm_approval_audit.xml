@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+    <changeSet id="20261207-03-mdm-approval-audit" author="dts">
+        <sql><![CDATA[
+INSERT INTO audit_resource_dictionary(resource_key,display_name,category,enabled,order_value,updated_at) VALUES
+('mdm.approval','主数据审批任务','平台业务',TRUE,500,CURRENT_TIMESTAMP)
+ON CONFLICT(resource_key) DO NOTHING;
+
+INSERT INTO audit_action_catalog(source_system,action_code,module_key,module_name,operation_code,operation_name,operation_kind,resource_type,allow_empty_targets,enabled,version,updated_at) VALUES
+('platform','PLATFORM_MDM_APPROVALS','governance.master-data','主数据管理','PLATFORM_MDM_APPROVALS','查看主数据审批任务','QUERY','mdm.approval',TRUE,TRUE,'platform-mdm-approvals-20261207',CURRENT_TIMESTAMP)
+ON CONFLICT(source_system,action_code) DO NOTHING;
+        ]]></sql>
+        <rollback><sql>DELETE FROM audit_action_catalog WHERE source_system = 'platform' AND action_code = 'PLATFORM_MDM_APPROVALS';</sql></rollback>
+    </changeSet>
+</databaseChangeLog>

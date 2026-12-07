@@ -48,7 +48,48 @@ class PortalMenuImplementationOrderSeedContractTest {
         "          \"icon\": \"local:ic-management\",\n" +
         "          \"titleKey\": \"sys.nav.portal.governanceMasterData\",\n" +
         "          \"title\": \"主数据管理\",\n" +
-        "          \"externalLink\": \"/governance/master-data\"\n" +
+        "          \"children\": [\n" +
+        "            {\n" +
+        "              \"key\": \"records\",\n" +
+        "              \"path\": \"records\",\n" +
+        "              \"icon\": \"solar:document-text-bold-duotone\",\n" +
+        "              \"titleKey\": \"sys.nav.portal.governanceMasterDataRecords\",\n" +
+        "              \"title\": \"业务记录\",\n" +
+        "              \"externalLink\": \"/governance/master-data/records\"\n" +
+        "            },\n" +
+        "            {\n" +
+        "              \"key\": \"objects\",\n" +
+        "              \"path\": \"objects\",\n" +
+        "              \"icon\": \"solar:widget-3-bold-duotone\",\n" +
+        "              \"titleKey\": \"sys.nav.portal.governanceMasterDataObjects\",\n" +
+        "              \"title\": \"业务对象\",\n" +
+        "              \"externalLink\": \"/governance/master-data/objects\"\n" +
+        "            },\n" +
+        "            {\n" +
+        "              \"key\": \"approvals\",\n" +
+        "              \"path\": \"approvals\",\n" +
+        "              \"icon\": \"solar:checklist-bold-duotone\",\n" +
+        "              \"titleKey\": \"sys.nav.portal.governanceMasterDataApprovals\",\n" +
+        "              \"title\": \"审批任务\",\n" +
+        "              \"externalLink\": \"/governance/master-data/approvals\"\n" +
+        "            },\n" +
+        "            {\n" +
+        "              \"key\": \"directory\",\n" +
+        "              \"path\": \"directory\",\n" +
+        "              \"icon\": \"solar:structure-bold-duotone\",\n" +
+        "              \"titleKey\": \"sys.nav.portal.governanceMasterDataDirectory\",\n" +
+        "              \"title\": \"组织人员\",\n" +
+        "              \"externalLink\": \"/governance/master-data/directory\"\n" +
+        "            },\n" +
+        "            {\n" +
+        "              \"key\": \"sources\",\n" +
+        "              \"path\": \"sources\",\n" +
+        "              \"icon\": \"solar:database-bold-duotone\",\n" +
+        "              \"titleKey\": \"sys.nav.portal.governanceMasterDataSources\",\n" +
+        "              \"title\": \"数据域与来源\",\n" +
+        "              \"externalLink\": \"/governance/master-data/sources\"\n" +
+        "            }\n" +
+        "          ]\n" +
         "        }";
     private static final String V225_BACKUP_RECOVERY_ENTRY =
         ",\n" +
@@ -125,7 +166,14 @@ class PortalMenuImplementationOrderSeedContractTest {
         assertThat(child(governance, "master-data"))
             .containsEntry("titleKey", "sys.nav.portal.governanceMasterData")
             .containsEntry("title", "主数据管理")
-            .containsEntry("externalLink", "/governance/master-data");
+            .doesNotContainKey("externalLink");
+        assertThat(children(child(governance, "master-data"))).extracting(entry -> entry.get("externalLink")).containsExactly(
+            "/governance/master-data/records",
+            "/governance/master-data/objects",
+            "/governance/master-data/approvals",
+            "/governance/master-data/directory",
+            "/governance/master-data/sources"
+        );
         assertThat(keys(children(child(roots, "consumption")))).containsExactly("services", "bi-apps");
         assertThat(keys(children(child(roots, "data-architecture")))).containsExactly(
             "architecture-business-domains",

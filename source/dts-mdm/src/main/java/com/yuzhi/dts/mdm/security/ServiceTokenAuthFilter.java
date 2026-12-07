@@ -1,6 +1,7 @@
 package com.yuzhi.dts.mdm.security;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yuzhi.dts.mdm.config.MdmApprovalProperties;
 import com.yuzhi.dts.mdm.config.MdmProperties;
 import com.yuzhi.dts.mdm.web.ApiEnvelope;
 import jakarta.servlet.FilterChain;
@@ -29,6 +30,7 @@ public class ServiceTokenAuthFilter extends OncePerRequestFilter {
     public static final String TOKEN_HEADER = "X-DTS-Service-Token";
     public static final String CALLER_SERVICE_ATTR = "dts.mdm.callerService";
     public static final String BUSINESS_DOMAINS_PATH = "/api/internal/mdm/v2/business-domains";
+    public static final String APPROVALS_PATH = "/api/internal/mdm/v2/approvals";
 
     private static final Logger log = LoggerFactory.getLogger(ServiceTokenAuthFilter.class);
 
@@ -77,6 +79,8 @@ public class ServiceTokenAuthFilter extends OncePerRequestFilter {
             permitted = "dts-mdm-cli".equalsIgnoreCase(canonical);
         } else if (path.startsWith(BUSINESS_DOMAINS_PATH + "/")) {
             permitted = "dts-platform".equalsIgnoreCase(canonical);
+        } else if (path.equals(APPROVALS_PATH) || path.startsWith(APPROVALS_PATH + "/")) {
+            permitted = MdmApprovalProperties.GATEWAY_SERVICE.equalsIgnoreCase(canonical);
         } else {
             permitted = path.startsWith("/api/internal/mdm/v1/") && "dts-admin".equalsIgnoreCase(canonical);
         }

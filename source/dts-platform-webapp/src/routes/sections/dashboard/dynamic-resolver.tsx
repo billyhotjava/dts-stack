@@ -144,6 +144,11 @@ const PATH_COMPONENT_OVERRIDES: Record<string, string> = {
 	"/ops/backfill": "/pages/ops/OpsBackfillPage",
 	"/ops/backup-recovery": "/pages/ops/OpsBackupRecoveryPage",
 	"/catalog/datasets/:id": "/pages/catalog/DatasetDetailPage",
+	// The former single master data page now forwards its tab links to the matching submenu.
+	"/governance/master-data": "/pages/master-data/MasterDataPage",
+	"/governance/master-data/objects/new": "/pages/master-data/MasterDataObjectCreatePage",
+	"/governance/master-data/objects/:domainId/:objectCode": "/pages/master-data/MasterDataObjectDetailPage",
+	"/governance/master-data/objects/:domainId/:objectCode/edit": "/pages/master-data/MasterDataObjectEditPage",
 	// Analytics pages are statically registered in static-routes.tsx — no overrides needed.
 };
 
@@ -183,6 +188,7 @@ const isWithinBase = (pathname: string, normalizedBase?: string) => {
 
 const directOverrideParentPath = (pathname: string) => {
 	if (pathname.startsWith("/catalog/datasets/")) return "/catalog/assets";
+	if (pathname.startsWith("/governance/master-data/objects/")) return "/governance/master-data/objects";
 	// Opened from the asset directory and metric pages; without a host it falls back to the /governance group page.
 	if (pathname === "/governance/indicators/dictionary") return "/data-modeling/metrics/atomic";
 	if (STANDARD_PACKAGE_SOURCE_BY_PATH[pathname]) return "/governance";

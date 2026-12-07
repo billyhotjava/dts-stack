@@ -89,6 +89,31 @@ export interface BusinessRecordInput {
 	classification: string;
 }
 
+export type ApprovalSubjectType = "DEFINITION" | "RECORD";
+export type ApprovalProvider = "BUILTIN" | "EXTERNAL";
+export type ApprovalStatus = "PENDING" | "APPROVED" | "REJECTED";
+export type ApprovalListScope = "review" | "mine";
+
+export interface ApprovalTicket {
+	id: string;
+	subjectType: ApprovalSubjectType;
+	domainId: string;
+	domainName: string;
+	objectCode: string;
+	objectName: string;
+	recordId: string | null;
+	businessKey: string | null;
+	version: number;
+	provider: ApprovalProvider;
+	status: ApprovalStatus;
+	submitterId: string;
+	decidedBy: string | null;
+	decisionComment: string | null;
+	externalRef: string | null;
+	createdAt: string;
+	decidedAt: string | null;
+}
+
 const base = "/master-data/business-domains";
 const inlineErrors = { _skipErrorToast: true };
 const objectListPath = (domainId: string) => `${base}/${encodeURIComponent(domainId)}/objects`;
@@ -98,6 +123,9 @@ const recordPath = (scope: BusinessObjectScope, id: string) => `${objectPath(sco
 
 export const listMasterDataBusinessDomains = (signal: AbortSignal) =>
 	apiClient.get<BusinessDomain[]>({ url: base, signal, ...inlineErrors });
+
+export const listMasterDataApprovals = (scope: ApprovalListScope, signal: AbortSignal) =>
+	apiClient.get<ApprovalTicket[]>({ url: `${base}/approvals`, params: { scope }, signal, ...inlineErrors });
 
 export const listMasterDataBusinessObjects = (domainId: string, signal: AbortSignal) =>
 	apiClient.get<BusinessObject[]>({ url: objectListPath(domainId), signal, ...inlineErrors });

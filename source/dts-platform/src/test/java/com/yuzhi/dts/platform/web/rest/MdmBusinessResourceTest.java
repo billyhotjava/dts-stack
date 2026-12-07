@@ -196,6 +196,32 @@ class MdmBusinessResourceTest {
         assertThat(audit.metadata).containsEntry("actionCode", "PLATFORM_MDM_RECORD_APPROVE");
     }
 
+    @Test
+    void aggregatesApprovalTicketsOnlyFromDomainsWhereTheActorMayReview() throws Exception {
+        var finance = domain(FINANCE_ID, "FINANCE", "财务域", CatalogDomainLifecycleStatus.ACTIVE);
+        var project = domain(PROJECT_ID, "PROJECT", "项目域", CatalogDomainLifecycleStatus.ACTIVE);
+        when(visibility.findAllVisible()).thenReturn(List.of(finance, project));
+        when(visibility.canRead(finance)).thenReturn(true);
+        when(visibility.canRead(project)).thenReturn(false);
+        authenticate(AuthoritiesConstants.INST_LEADER, "ROLE_SECRET");
+        Scope scope = new Scope(FINANCE_ID, ACTOR, "READ,MODEL_REVIEW,RECORD_REVIEW", "SECRET", "DTS-FIN", true);
+        var later = JsonNodeFactory.instance.objectNode().put("id", "t2").put("createdAt", "2026-12-02T00:00:00Z");
+        var earlier = JsonNodeFactory.instance.objectNode().put("id", "t1").put("createdAt", "2026-12-01T00:00:00Z");
+        when(client.approvals(scope, "review")).thenReturn(JsonNodeFactory.instance.arrayNode().add(later).add(earlier));
+
+        mvc.perform(get(BASE + "/approvals")).andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.length()").value(2))
+            .andExpect(jsonPath("$.data[0].id").value("t1"))
+            .andExpect(jsonPath("$.data[0].domainName").value("财务域"));
+        mvc.perform(get(BASE + "/approvals").param("scope", "mine")).andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.length()").value(0));
+        mvc.perform(get(BASE + "/approvals").param("scope", "all")).andExpect(status().isBadRequest());
+
+        var audit = new AuditForwarderService.PendingAuditEvent();
+        assertThat(PlatformHttpAuditCatalog.apply("GET", BASE + "/approvals", audit)).isTrue();
+        assertThat(audit.metadata).containsEntry("actionCode", "PLATFORM_MDM_APPROVALS");
+    }
+
     private static CatalogDomain domain(UUID id, String code, String name, CatalogDomainLifecycleStatus status) {
         var domain = new CatalogDomain();
         domain.setId(id);

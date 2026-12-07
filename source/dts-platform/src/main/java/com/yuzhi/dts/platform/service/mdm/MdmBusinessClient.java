@@ -28,8 +28,9 @@ import tech.jhipster.web.rest.errors.ProblemDetailWithCause.ProblemDetailWithCau
 public class MdmBusinessClient {
 
     private static final String BUSINESS_PATH = "/api/internal/mdm/v2/business-domains/{domainId}/objects";
+    private static final String APPROVALS_PATH = "/api/internal/mdm/v2/business-domains/{domainId}/approvals";
     private static final String UNAVAILABLE = "主数据服务暂不可用，请稍后重试";
-    private static final Pattern BUSINESS_ERROR = Pattern.compile("MDM_(BUSINESS|RECORD|OBJECT|DOMAIN)_[A-Z_]{1,48}");
+    private static final Pattern BUSINESS_ERROR = Pattern.compile("MDM_(BUSINESS|RECORD|OBJECT|DOMAIN|APPROVAL)_[A-Z_]{1,48}");
     private static final Pattern FIELD_CODE = Pattern.compile("[a-z][a-z0-9_]{0,63}");
     private static final Map<String, BusinessError> BUSINESS_ERRORS = Map.of(
         "PARAM_INVALID", new BusinessError(HttpStatus.BAD_REQUEST, "主数据对象请求参数无效"),
@@ -40,7 +41,8 @@ public class MdmBusinessClient {
         "MDM_OBJECT_INVALID_STATE", new BusinessError(HttpStatus.CONFLICT, "当前版本状态无法执行该操作"),
         "MDM_OBJECT_INCOMPATIBLE_DEFINITION", new BusinessError(HttpStatus.CONFLICT, "对象定义与当前发布版本不兼容"),
         "MDM_OBJECT_AUTHOR_REQUIRED", new BusinessError(HttpStatus.FORBIDDEN, "只有版本维护人可以执行该操作"),
-        "MDM_OBJECT_SELF_REVIEW", new BusinessError(HttpStatus.FORBIDDEN, "版本维护人不能审批自己的变更")
+        "MDM_OBJECT_SELF_REVIEW", new BusinessError(HttpStatus.FORBIDDEN, "版本维护人不能审批自己的变更"),
+        "MDM_APPROVAL_CHANNEL_MISMATCH", new BusinessError(HttpStatus.CONFLICT, "该版本由外部审批系统审批，请在外部系统处理")
     );
 
     private final RestClient restClient;
@@ -78,6 +80,13 @@ public class MdmBusinessClient {
             variables.put(name, value);
         });
         return exchange(method, uri.encode().buildAndExpand(variables).toUri(), scope, body);
+    }
+
+    /** Approval tickets of one domain: {@code review} lists tickets awaiting this actor, {@code mine} lists the actor's submissions. */
+    public JsonNode approvals(Scope scope, String listScope) {
+        var uri = UriComponentsBuilder.fromPath(APPROVALS_PATH).queryParam("scope", "{scope}").encode()
+            .buildAndExpand(Map.of("domainId", scope.domainId(), "scope", listScope)).toUri();
+        return exchange(HttpMethod.GET, uri, scope, null);
     }
 
     private JsonNode exchange(HttpMethod method, URI path, Scope scope, Object body) {

@@ -9,9 +9,13 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.yuzhi.dts.mdm.domain.MdmBusinessRecord.Actor;
 import com.yuzhi.dts.mdm.domain.MdmBusinessRecord.Version;
 import com.yuzhi.dts.mdm.domain.MdmObjectDefinition.Definition;
+import com.yuzhi.dts.mdm.config.MdmApprovalProperties;
+import com.yuzhi.dts.mdm.config.MdmProperties;
+import com.yuzhi.dts.mdm.repository.MdmApprovalTicketRepository;
 import com.yuzhi.dts.mdm.repository.MdmBusinessRecordRepository;
 import com.yuzhi.dts.mdm.repository.MdmObjectDefinitionRepository;
 import com.yuzhi.dts.mdm.service.MdmApiException;
+import com.yuzhi.dts.mdm.service.MdmApprovalTickets;
 import com.yuzhi.dts.mdm.service.MdmBusinessRecordService;
 import java.sql.Connection;
 import java.util.UUID;
@@ -158,7 +162,8 @@ class MdmDefinitionRoleFieldsPostgresIT {
         assertThat(load(jdbc, CONTRACT, modernVersion.version())).isEqualTo(modernDefinition);
 
         var records = new MdmBusinessRecordRepository(new NamedParameterJdbcTemplate(dataSource), mapper);
-        var service = new MdmBusinessRecordService(records, definitions);
+        var service = new MdmBusinessRecordService(records, definitions, new MdmApprovalTickets(
+            new MdmApprovalTicketRepository(new NamedParameterJdbcTemplate(dataSource)), new MdmApprovalProperties(), new MdmProperties()));
         var transaction = new TransactionTemplate(new DataSourceTransactionManager(dataSource));
         publishFixture(jdbc, 1);
         assertRejectedField(transaction, service, contractInput("SS-SIGNED"), "contract_no");

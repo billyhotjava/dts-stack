@@ -23,6 +23,8 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Pattern;
 import jakarta.validation.constraints.Positive;
 import jakarta.validation.constraints.Size;
+import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -84,6 +86,31 @@ public class MdmBusinessResource {
                     actorId, maxDataLevel);
             })
             .toList());
+    }
+
+    /**
+     * Approval tickets across the visible active domains. {@code review} queries only domains where the actor may review,
+     * {@code mine} only domains where the actor may submit; each ticket carries its domain name for the approval list.
+     */
+    @GetMapping("/approvals")
+    public ApiResponse<List<JsonNode>> approvals(@RequestParam(defaultValue = "review") @Pattern(regexp = "review|mine") String scope) {
+        String actorId = MdmWorkflowAccess.currentActorId();
+        boolean review = "review".equals(scope);
+        String level = explicitLevel();
+        List<JsonNode> tickets = new ArrayList<>();
+        for (CatalogDomain domain : visibility.findAllVisible()) {
+            if (!active(domain)) continue;
+            MdmWorkflowAccess access = MdmWorkflowAccess.forDomain(actorId, domain, visibility);
+            boolean relevant = review
+                ? access.allows(Capability.MODEL_REVIEW) || access.allows(Capability.RECORD_REVIEW)
+                : access.allows(Capability.MODEL_EDIT) || access.allows(Capability.RECORD_EDIT);
+            if (!relevant) continue;
+            for (JsonNode ticket : mdm.approvals(scope(domain, actorId, access, level, true), scope)) {
+                tickets.add(((ObjectNode) ticket).put("domainName", domain.getName()));
+            }
+        }
+        tickets.sort(Comparator.comparing(ticket -> ticket.path("createdAt").asText()));
+        return ApiResponses.ok(tickets);
     }
 
     @GetMapping("/{domainId}/objects")
@@ -225,12 +252,15 @@ public class MdmBusinessResource {
         if (records && required != Capability.READ && level == null) {
             throw new AccessDeniedException("维护主数据记录要求有效的密级授权");
         }
+        return new DomainAccess(code(domain), scope(domain, actorId, access, level, records));
+    }
+
+    private Scope scope(CatalogDomain domain, String actorId, MdmWorkflowAccess access, String level, boolean records) {
         String department = records ? departments.resolveCurrentUserDept().filter(DEPARTMENT.asMatchPredicate()).orElse(null) : null;
         boolean instituteWide = records && SecurityUtils.hasCurrentUserAnyOfAuthorities(
             AuthoritiesConstants.INST_DATA_OWNER, AuthoritiesConstants.INST_LEADER);
-        Scope scope = new Scope(domainId, actorId, access.capabilities(), level == null ? DataSecurityLevel.PUBLIC.code() : level,
+        return new Scope(domain.getId(), actorId, access.capabilities(), level == null ? DataSecurityLevel.PUBLIC.code() : level,
             department, instituteWide);
-        return new DomainAccess(code(domain), scope);
     }
 
     private String explicitLevel() {

@@ -7,6 +7,10 @@ import static com.yuzhi.dts.mdm.domain.MdmObjectDefinition.Status.PUBLISHED;
 import static com.yuzhi.dts.mdm.domain.MdmObjectDefinition.Status.REJECTED;
 
 import com.fasterxml.jackson.databind.node.TextNode;
+import com.yuzhi.dts.mdm.domain.MdmApproval.Decision;
+import com.yuzhi.dts.mdm.domain.MdmApproval.Provider;
+import com.yuzhi.dts.mdm.domain.MdmApproval.Subject;
+import com.yuzhi.dts.mdm.domain.MdmApproval.Ticket;
 import com.yuzhi.dts.mdm.domain.MdmObjectDefinition.Catalog;
 import com.yuzhi.dts.mdm.domain.MdmObjectDefinition.Definition;
 import com.yuzhi.dts.mdm.domain.MdmObjectDefinition.ObjectSummary;
@@ -22,6 +26,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 
 @Service
@@ -35,9 +40,11 @@ public class MdmObjectDefinitionService {
     );
 
     private final MdmObjectDefinitionRepository repository;
+    private final MdmApprovalTickets tickets;
 
-    public MdmObjectDefinitionService(MdmObjectDefinitionRepository repository) {
+    public MdmObjectDefinitionService(MdmObjectDefinitionRepository repository, MdmApprovalTickets tickets) {
         this.repository = repository;
+        this.tickets = tickets;
     }
 
     static boolean isDirectoryCode(String objectCode) {
@@ -121,17 +128,28 @@ public class MdmObjectDefinitionService {
         requireAuthor(stored.version(), actorId);
         ObjectDefinitionValidator.validate(stored.version().definition());
         requireCurrentBase(stored, repository.published(scope.objectCode()));
-        return repository.submit(scope.objectCode(), stored.version(), note);
+        Version submitted = repository.submit(scope.objectCode(), stored.version(), note);
+        tickets.open(subject(scope, submitted.version()), submitted.revision(), actorId);
+        return submitted;
     }
 
     @Transactional
     public Version approve(Scope scope, int version, long revision, String comment, String actorId) {
-        return review(scope, version, revision, comment, actorId, APPROVED);
+        return review(scope, version, revision, comment, actorId, APPROVED, Provider.BUILTIN, null);
     }
 
     @Transactional
     public Version reject(Scope scope, int version, long revision, String comment, String actorId) {
-        return review(scope, version, revision, comment, actorId, REJECTED);
+        return review(scope, version, revision, comment, actorId, REJECTED, Provider.BUILTIN, null);
+    }
+
+    /** Applies a decision delivered by the external approval system to the version its ticket was opened for. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    Version decideExternally(Ticket ticket, Decision decision, String approverId, String comment, String externalRef) {
+        return review(
+            new Scope(ticket.domainId(), ticket.objectCode()), ticket.version(), ticket.submittedRevision(), comment, approverId,
+            decision == Decision.APPROVE ? APPROVED : REJECTED, Provider.EXTERNAL, externalRef
+        );
     }
 
     @Transactional
@@ -170,7 +188,9 @@ public class MdmObjectDefinitionService {
         }
     }
 
-    private Version review(Scope scope, int version, long revision, String comment, String actorId, Status status) {
+    private Version review(
+        Scope scope, int version, long revision, String comment, String actorId, Status status, Provider channel, String externalRef
+    ) {
         requireActor(actorId);
         String note = ObjectDefinitionValidator.optionalText(comment, 1000, "审核意见");
         if (status == REJECTED && note == null) {
@@ -185,7 +205,14 @@ public class MdmObjectDefinitionService {
         if (status == APPROVED) {
             requireCurrentBase(stored, repository.published(scope.objectCode()));
         }
-        return repository.review(scope.objectCode(), current, status, actorId, note);
+        Ticket ticket = tickets.requireChannel(subject(scope, current.version()), channel);
+        Version reviewed = repository.review(scope.objectCode(), current, status, actorId, note);
+        tickets.close(ticket, status == APPROVED ? Decision.APPROVE : Decision.REJECT, actorId, note, externalRef);
+        return reviewed;
+    }
+
+    private static Subject subject(Scope scope, int version) {
+        return Subject.definition(scope.domainId(), scope.objectCode(), version);
     }
 
     private ObjectIdentity requireScope(Scope scope) {

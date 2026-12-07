@@ -1,22 +1,19 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
-import { Alert, Button, Drawer, Form, Input, Modal, Select, Spin, Tag } from "antd";
+import { Alert, Button, Form, Input, Modal, Select, Spin, Tag } from "antd";
 import { useState } from "react";
 import {
 	type BusinessObjectScope,
-	createBusinessObjectDefinitionVersion,
 	getBusinessObjectDefinitions,
 	transitionBusinessObjectDefinition,
-	updateBusinessObjectDefinitionVersion,
 } from "@/api/services/masterDataBusinessService";
 import type {
 	DefinitionAction,
 	DefinitionStatus,
 	DefinitionVersion,
-	ObjectDefinition,
+	ObjectDefinitionCatalog,
 } from "@/api/services/masterDataDefinitionService";
 import { type CompactColumns, CompactTable } from "@/components/table";
 import { classificationLabel } from "@/utils/customerDisplayLabels";
-import { ObjectDefinitionEditor } from "./ObjectDefinitionEditor";
 import { ObjectDefinitionRequestError } from "./ObjectDefinitionRequestError";
 import { ObjectDefinitionVersionDetails, versionTime } from "./ObjectDefinitionVersionDetails";
 
@@ -29,7 +26,7 @@ const statuses: Record<DefinitionStatus, { label: string; color?: string }> = {
 	SUPERSEDED: { label: "历史版本" },
 };
 
-function StatusTag({ status }: { status: DefinitionStatus }) {
+export function StatusTag({ status }: { status: DefinitionStatus }) {
 	const { label, color } = statuses[status];
 	return <Tag color={color}>{label}</Tag>;
 }
@@ -42,7 +39,8 @@ const actions = {
 } satisfies Record<DefinitionAction, { label: string; question: string }>;
 
 type PendingAction = { action: DefinitionAction; version: DefinitionVersion };
-type Editor = { kind: "new"; definition: ObjectDefinition } | { kind: "copy" | "edit"; version: DefinitionVersion };
+/** Where the edit page starts: an existing draft (`version`), a copy of a version (`from`), or the current version. */
+export type DraftTarget = { version?: number; from?: number };
 
 function WorkflowDialog({
 	pending,
@@ -100,48 +98,56 @@ function WorkflowDialog({
 	);
 }
 
-export function ObjectDefinitionsPanel({
-	queryKey,
-	scope,
-	name,
-	domainName,
-}: {
-	queryKey: readonly unknown[];
-	scope: BusinessObjectScope;
-	name: string;
-	domainName: string;
-}) {
-	const queryClient = useQueryClient();
-	const definitionKey = [...queryKey, "object-definition", scope.domainId, scope.objectCode];
-	const [open, setOpen] = useState(false);
-	const [selectedVersion, setSelectedVersion] = useState<number>();
-	const [compareVersion, setCompareVersion] = useState<number | null>();
-	const [editor, setEditor] = useState<Editor | null>(null);
-	const [pending, setPending] = useState<PendingAction | null>(null);
-	const [notice, setNotice] = useState<string>();
-	const catalog = useQuery({
-		queryKey: definitionKey,
+export const objectDefinitionKey = (queryKey: readonly unknown[], scope: BusinessObjectScope) => [
+	...queryKey,
+	"object-definition",
+	scope.domainId,
+	scope.objectCode,
+];
+
+export const useObjectDefinitionCatalog = (queryKey: readonly unknown[], scope: BusinessObjectScope) =>
+	useQuery({
+		queryKey: objectDefinitionKey(queryKey, scope),
 		queryFn: ({ signal }) => getBusinessObjectDefinitions(scope, signal),
 		gcTime: 0,
 		retry: false,
 		refetchOnWindowFocus: false,
 	});
+
+export const sortedVersions = (catalog?: ObjectDefinitionCatalog) =>
+	[...(catalog?.versions ?? [])].sort((left, right) => right.version - left.version);
+
+/** The newest draft the signed-in maintainer may continue editing. */
+export const ownDraft = (catalog?: ObjectDefinitionCatalog) =>
+	catalog?.permissions.edit
+		? sortedVersions(catalog).find((version) => version.status === "DRAFT" && version.authorId === catalog.actorId)
+		: undefined;
+
+export function ObjectDefinitionsPanel({
+	queryKey,
+	scope,
+	name,
+	selectedVersion,
+	onSelectVersion,
+	onEdit,
+}: {
+	queryKey: readonly unknown[];
+	scope: BusinessObjectScope;
+	name: string;
+	selectedVersion?: number;
+	onSelectVersion: (version: number) => void;
+	onEdit: (target: DraftTarget) => void;
+}) {
+	const queryClient = useQueryClient();
+	const definitionKey = objectDefinitionKey(queryKey, scope);
+	const [compareVersion, setCompareVersion] = useState<number | null>();
+	const [pending, setPending] = useState<PendingAction | null>(null);
+	const [notice, setNotice] = useState<string>();
+	const catalog = useObjectDefinitionCatalog(queryKey, scope);
 	const selectVersion = (version: number) => {
-		setSelectedVersion(version);
+		onSelectVersion(version);
 		setCompareVersion(undefined);
 	};
-	const save = useMutation({
-		mutationFn: (definition: ObjectDefinition) =>
-			editor?.kind === "edit"
-				? updateBusinessObjectDefinitionVersion(scope, editor.version, definition)
-				: createBusinessObjectDefinitionVersion(scope, definition),
-		onSuccess: async ({ version }) => {
-			setEditor(null);
-			selectVersion(version);
-			setNotice(`V${version} 草稿已保存`);
-			await queryClient.invalidateQueries({ queryKey: definitionKey });
-		},
-	});
 	const workflow = useMutation({
 		mutationFn: ({ action, version, comment }: PendingAction & { comment?: string }) =>
 			transitionBusinessObjectDefinition(scope, version, action, comment),
@@ -164,10 +170,10 @@ export function ObjectDefinitionsPanel({
 			/>
 		);
 	}
-	if (catalog.isPending) return <Spin />;
+	if (!catalog.data) return <Spin />;
 	const data = catalog.data;
-	const versions = [...(data?.versions ?? [])].sort((left, right) => right.version - left.version);
-	const current = versions.find(({ version }) => version === data?.currentVersion);
+	const versions = sortedVersions(data);
+	const current = versions.find(({ version }) => version === data.currentVersion);
 	const selected = versions.find(({ version }) => version === selectedVersion) ?? current ?? versions[0];
 	const defaultComparison =
 		current && selected && current.version < selected.version
@@ -177,38 +183,18 @@ export function ObjectDefinitionsPanel({
 	const baseline = versions.find(({ version }) => version === comparison);
 	const minimum = selected?.definition.minimumClassification ?? "INTERNAL";
 	const previousMinimum = baseline?.definition.minimumClassification ?? "INTERNAL";
-	const editorDefinition = editor?.kind === "new" ? editor.definition : editor?.version.definition;
-	const busy = save.isPending || workflow.isPending || catalog.isFetching;
-	const permissions = data?.permissions;
-	const editable = permissions?.edit
-		? versions.filter((version) => version.status === "DRAFT" && version.authorId === data?.actorId)
+	const busy = workflow.isPending || catalog.isFetching;
+	const permissions = data.permissions;
+	const draft = ownDraft(data);
+	const reviewable = permissions.review
+		? versions.filter((version) => version.status === "IN_REVIEW" && version.authorId !== data.actorId)
 		: [];
-	const reviewable = permissions?.review
-		? versions.filter((version) => version.status === "IN_REVIEW" && version.authorId !== data?.actorId)
-		: [];
-	const publishable = permissions?.publish ? versions.filter((version) => version.status === "APPROVED") : [];
-	const [draft] = editable;
+	const publishable = permissions.publish ? versions.filter((version) => version.status === "APPROVED") : [];
 	const [reviewVersion] = reviewable;
 	const [publishVersion] = publishable;
-	const canEdit = selected && editable.includes(selected);
+	const canEdit = selected && selected === draft;
 	const canReview = selected && reviewable.includes(selected);
 	const canPublish = selected && publishable.includes(selected);
-	const openVersion = (version: number) => {
-		selectVersion(version);
-		setOpen(true);
-	};
-	const startEditor = (next: Editor) => {
-		setNotice(undefined);
-		save.reset();
-		if (next.kind === "edit") selectVersion(next.version.version);
-		setOpen(true);
-		setEditor(next);
-	};
-	const draftSource = current ?? versions[0];
-	const startNewDraft = () => {
-		if (draftSource) startEditor({ kind: "copy", version: draftSource });
-		else startEditor({ kind: "new", definition: { name, businessKey: "", fields: [] } });
-	};
 	const startWorkflow = (action: DefinitionAction, version: DefinitionVersion) => {
 		setNotice(undefined);
 		workflow.reset();
@@ -242,199 +228,111 @@ export function ObjectDefinitionsPanel({
 		},
 	];
 	return (
-		<>
-			{data && (
-				<div className="mb-4 flex flex-wrap items-center justify-between gap-2">
-					<h2 className="m-0 text-base font-semibold">{name}定义</h2>
-					<div className="flex flex-wrap items-center gap-2">
-						{permissions?.edit && (
-							<Button type="primary" disabled={busy} onClick={startNewDraft}>
-								新建草稿
-							</Button>
-						)}
-						{draft && (
-							<Button disabled={busy} onClick={() => startEditor({ kind: "edit", version: draft })}>
+		<div className="space-y-4">
+			{notice && <Alert type="success" showIcon message={notice} />}
+			<div className="flex flex-wrap items-center justify-between gap-2">
+				<h2 className="m-0 text-base font-semibold">版本历史</h2>
+				<div className="flex flex-wrap items-center gap-2">
+					<Button disabled={busy} loading={catalog.isFetching} onClick={() => void catalog.refetch()}>
+						刷新版本
+					</Button>
+					{permissions.edit &&
+						(draft ? (
+							<Button type="primary" disabled={busy} onClick={() => onEdit({ version: draft.version })}>
 								编辑草稿
 							</Button>
-						)}
-						{permissions?.review && (
-							<Button
-								type={permissions.edit ? "default" : "primary"}
-								disabled={busy || !reviewVersion}
-								onClick={() => reviewVersion && openVersion(reviewVersion.version)}
-							>
-								待审核（{reviewable.length}）
+						) : (
+							<Button type="primary" disabled={busy} onClick={() => onEdit({})}>
+								新建草稿
 							</Button>
-						)}
-						{permissions?.publish && (
-							<Button
-								disabled={busy || !publishVersion}
-								onClick={() => publishVersion && openVersion(publishVersion.version)}
-							>
-								待发布（{publishable.length}）
-							</Button>
-						)}
-						{!permissions?.edit && !permissions?.review && !permissions?.publish && (
-							<span className="text-sm text-gray-500">当前账号可查看已发布版本。</span>
-						)}
-					</div>
-				</div>
-			)}
-			<CompactTable
-				rowKey="objectCode"
-				columns={[
-					{ title: "对象名称", key: "name", width: 180, render: () => current?.definition.name ?? name },
-					{ title: "对象编码", dataIndex: "objectCode", width: 155 },
-					{ title: "数据域", key: "domain", width: 145, render: () => domainName },
-					{
-						title: "正式版本",
-						dataIndex: "currentVersion",
-						width: 110,
-						render: (value: number | null) => (value == null ? "尚未发布" : <Tag color="green">V{value}</Tag>),
-					},
-					{
-						title: "操作",
-						key: "open",
-						width: 120,
-						render: () => (
-							<Button type="link" onClick={() => setOpen(true)}>
-								查看定义
-							</Button>
-						),
-					},
-				]}
-				dataSource={data ? [data] : []}
-				autoSort={false}
-				loading={catalog.isFetching}
-				pagination={false}
-				scroll={{ x: 710 }}
-				locale={{ emptyText: "暂无可查看的业务对象" }}
-			/>
-			<Drawer
-				open={open}
-				title={`${name}定义`}
-				width="min(1120px, 100vw)"
-				closable={!editor && !busy}
-				maskClosable={!editor && !busy}
-				keyboard={!editor && !busy}
-				onClose={() => setOpen(false)}
-			>
-				<div className="space-y-4">
-					{notice && <Alert type="success" showIcon message={notice} />}
-					{editor ? (
-						<>
-							<h3 className="m-0 text-base font-semibold">
-								{editor.kind === "edit" ? `编辑 V${editor.version.version} 草稿` : `新建${name}草稿`}
-							</h3>
-							{save.error && (
-								<ObjectDefinitionRequestError
-									operation="保存草稿"
-									error={save.error}
-									onRefresh={() => {
-										setEditor(null);
-										void catalog.refetch();
-									}}
-								/>
-							)}
-							{editorDefinition && (
-								<ObjectDefinitionEditor
-									definition={editorDefinition}
-									saving={save.isPending}
-									onSave={(definition) => save.mutate(definition)}
-									onCancel={() => setEditor(null)}
-								/>
-							)}
-						</>
-					) : (
-						<>
-							<div className="flex flex-wrap items-center justify-between gap-2">
-								<h3 className="m-0 text-base font-semibold">版本历史</h3>
-								<div className="flex flex-wrap gap-2">
-									<Button disabled={busy} loading={catalog.isFetching} onClick={() => void catalog.refetch()}>
-										刷新版本
-									</Button>
-									{permissions?.edit && (
-										<Button type="primary" disabled={busy} onClick={startNewDraft}>
-											新建草稿
-										</Button>
-									)}
-								</div>
-							</div>
-							<CompactTable
-								rowKey="version"
-								columns={versionColumns}
-								dataSource={versions}
-								autoSort={false}
-								loading={catalog.isFetching}
-								pagination={versions.length > 6 ? { defaultPageSize: 6 } : false}
-								scroll={{ x: 620 }}
-								locale={{ emptyText: "暂无可查看的版本" }}
-							/>
-							{selected && (
-								<>
-									<div className="flex flex-wrap items-center justify-between gap-2">
-										<div className="flex flex-wrap items-center gap-2">
-											<h3 className="m-0 text-base font-semibold">V{selected.version} 字段定义</h3>
-											<StatusTag status={selected.status} />
-											{versions.length > 1 && (
-												<Select
-													aria-label="对比版本"
-													className="min-w-36"
-													value={baseline?.version ?? null}
-													options={[
-														{ value: null, label: "不对比" },
-														...versions
-															.filter(({ version }) => version !== selected.version)
-															.map(({ version }) => ({ value: version, label: `对比 V${version}` })),
-													]}
-													onChange={setCompareVersion}
-												/>
-											)}
-										</div>
-										<div className="flex flex-wrap items-center gap-2">
-											{canEdit && (
-												<>
-													<Button disabled={busy} onClick={() => startEditor({ kind: "edit", version: selected })}>
-														编辑草稿
-													</Button>
-													<Button disabled={busy} onClick={() => startWorkflow("submit", selected)}>
-														提交审核
-													</Button>
-												</>
-											)}
-											{canReview && (
-												<>
-													<Button disabled={busy} onClick={() => startWorkflow("approve", selected)}>
-														审核通过
-													</Button>
-													<Button danger disabled={busy} onClick={() => startWorkflow("reject", selected)}>
-														驳回
-													</Button>
-												</>
-											)}
-											{canPublish && (
-												<Button type="primary" disabled={busy} onClick={() => startWorkflow("publish", selected)}>
-													发布
-												</Button>
-											)}
-											{selected.status === "REJECTED" && permissions?.edit && (
-												<Button disabled={busy} onClick={() => startEditor({ kind: "copy", version: selected })}>
-													复制为草稿
-												</Button>
-											)}
-										</div>
-									</div>
-									<p className="m-0 text-sm">
-										最低数据密级：{classificationLabel(minimum)}
-										{baseline && previousMinimum !== minimum && `（原值 ${classificationLabel(previousMinimum)}）`}
-									</p>
-									<ObjectDefinitionVersionDetails version={selected} baseline={baseline} />
-								</>
-							)}
-						</>
+						))}
+					{permissions.review && (
+						<Button
+							disabled={busy || !reviewVersion}
+							onClick={() => reviewVersion && selectVersion(reviewVersion.version)}
+						>
+							待审核（{reviewable.length}）
+						</Button>
+					)}
+					{permissions.publish && (
+						<Button
+							disabled={busy || !publishVersion}
+							onClick={() => publishVersion && selectVersion(publishVersion.version)}
+						>
+							待发布（{publishable.length}）
+						</Button>
+					)}
+					{!permissions.edit && !permissions.review && !permissions.publish && (
+						<span className="text-sm text-gray-500">当前账号可查看已发布版本。</span>
 					)}
 				</div>
-			</Drawer>
+			</div>
+			<CompactTable
+				rowKey="version"
+				columns={versionColumns}
+				dataSource={versions}
+				autoSort={false}
+				loading={catalog.isFetching}
+				pagination={versions.length > 6 ? { defaultPageSize: 6 } : false}
+				scroll={{ x: 620 }}
+				locale={{ emptyText: "暂无可查看的版本" }}
+			/>
+			{selected && (
+				<section className="space-y-4" aria-label={`${name} V${selected.version} 字段定义`}>
+					<div className="flex flex-wrap items-center justify-between gap-2">
+						<div className="flex flex-wrap items-center gap-2">
+							<h2 className="m-0 text-base font-semibold">V{selected.version} 字段定义</h2>
+							<StatusTag status={selected.status} />
+							{versions.length > 1 && (
+								<Select
+									aria-label="对比版本"
+									className="min-w-36"
+									value={baseline?.version ?? null}
+									options={[
+										{ value: null, label: "不对比" },
+										...versions
+											.filter(({ version }) => version !== selected.version)
+											.map(({ version }) => ({ value: version, label: `对比 V${version}` })),
+									]}
+									onChange={setCompareVersion}
+								/>
+							)}
+						</div>
+						<div className="flex flex-wrap items-center gap-2">
+							{canEdit && (
+								<Button disabled={busy} onClick={() => startWorkflow("submit", selected)}>
+									提交审核
+								</Button>
+							)}
+							{canReview && (
+								<>
+									<Button disabled={busy} onClick={() => startWorkflow("approve", selected)}>
+										审核通过
+									</Button>
+									<Button danger disabled={busy} onClick={() => startWorkflow("reject", selected)}>
+										驳回
+									</Button>
+								</>
+							)}
+							{canPublish && (
+								<Button type="primary" disabled={busy} onClick={() => startWorkflow("publish", selected)}>
+									发布
+								</Button>
+							)}
+							{selected.status === "REJECTED" && permissions.edit && (
+								<Button disabled={busy} onClick={() => onEdit({ from: selected.version })}>
+									复制为草稿
+								</Button>
+							)}
+						</div>
+					</div>
+					<p className="m-0 text-sm">
+						最低数据密级：{classificationLabel(minimum)}
+						{baseline && previousMinimum !== minimum && `（原值 ${classificationLabel(previousMinimum)}）`}
+					</p>
+					<ObjectDefinitionVersionDetails version={selected} baseline={baseline} />
+				</section>
+			)}
 			{pending && (
 				<WorkflowDialog
 					pending={pending}
@@ -451,6 +349,6 @@ export function ObjectDefinitionsPanel({
 					}}
 				/>
 			)}
-		</>
+		</div>
 	);
 }

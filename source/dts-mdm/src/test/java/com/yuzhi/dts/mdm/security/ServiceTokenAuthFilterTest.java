@@ -92,6 +92,21 @@ class ServiceTokenAuthFilterTest {
         assertThat(call(scopedFilter, "POST", "/api/internal/mdm/v1/orgs", "dts-platform", "platform-token")).isEqualTo(403);
     }
 
+    @Test
+    void grantsOnlyTheApprovalGatewayAccessToExternalApprovals() throws Exception {
+        MdmProperties properties = new MdmProperties();
+        properties.setServiceTokens(Map.of("dts-approval-gateway", "gateway-token", "dts-platform", "platform-token"));
+        ServiceTokenAuthFilter scopedFilter = new ServiceTokenAuthFilter(properties, new ObjectMapper());
+        String decision = ServiceTokenAuthFilter.APPROVALS_PATH + "/502df440-f35f-4e3f-ad87-a099c831f9aa/decision";
+
+        assertThat(call(scopedFilter, "GET", ServiceTokenAuthFilter.APPROVALS_PATH, "dts-approval-gateway", "gateway-token")).isEqualTo(200);
+        assertThat(call(scopedFilter, "POST", decision, "dts-approval-gateway", "gateway-token")).isEqualTo(200);
+        assertThat(call(scopedFilter, "POST", decision, "dts-platform", "platform-token")).isEqualTo(403);
+        String businessPath = ServiceTokenAuthFilter.BUSINESS_DOMAINS_PATH + "/502df440-f35f-4e3f-ad87-a099c831f9aa/approvals";
+        assertThat(call(scopedFilter, "GET", businessPath, "dts-approval-gateway", "gateway-token")).isEqualTo(403);
+        assertThat(call(scopedFilter, "GET", "/api/internal/mdm/v1/orgs", "dts-approval-gateway", "gateway-token")).isEqualTo(403);
+    }
+
     private int call(ServiceTokenAuthFilter filter, String method, String path, String service, String token) throws Exception {
         MockHttpServletRequest request = new MockHttpServletRequest(method, path);
         request.addHeader(ServiceTokenAuthFilter.SERVICE_HEADER, service);
