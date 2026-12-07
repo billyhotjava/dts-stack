@@ -1,0 +1,2458 @@
+{
+  "schemaVersion": 1,
+  "id": "s10-om-work-overview-light-metrics-demo",
+  "name": "运维工作大屏（白色版指标评审）",
+  "description": "白色评审稿，所有数据均为静态示例。包含运维总览及系统建设、信息安全、运维与技术支撑、队伍人员四个专题入口。",
+  "width": 1920,
+  "height": 1080,
+  "backgroundColor": "#EEF3F9",
+  "theme": "glacier",
+  "classification": "INTERNAL",
+  "globalVariables": [],
+  "components": [
+    {
+      "id": "om-header",
+      "type": "shape",
+      "name": "标题栏背景",
+      "x": 32,
+      "y": 20,
+      "width": 1856,
+      "height": 82,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(90deg, #2F6FD6 0%, #4A90F0 60%, #5AA0F7 100%)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 18
+      }
+    },
+    {
+      "id": "om-name",
+      "type": "title",
+      "name": "运维工作大屏",
+      "x": 58,
+      "y": 30,
+      "width": 553,
+      "height": 61,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "运维工作大屏",
+        "fontSize": 40,
+        "fontWeight": "700",
+        "color": "#FFFFFF",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "om-scope",
+      "type": "title",
+      "name": "系统建设　/　信息安全　/　系统运维",
+      "x": 571,
+      "y": 38,
+      "width": 670,
+      "height": 46,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "系统建设   /   信息安全   /   运维与技术支撑",
+        "fontSize": 19,
+        "fontWeight": "500",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "om-example-label-bg",
+      "type": "shape",
+      "name": "示例数据标识",
+      "x": 1478,
+      "y": 42,
+      "width": 99,
+      "height": 36,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#EAF3FF",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 8
+      }
+    },
+    {
+      "id": "om-example-label",
+      "type": "title",
+      "name": "示例数据",
+      "x": 1478,
+      "y": 42,
+      "width": 99,
+      "height": 36,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "示例数据",
+        "fontSize": 16,
+        "color": "#174877",
+        "fontWeight": "700",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "om-example-date",
+      "type": "title",
+      "name": "数据截至 2026-12-06",
+      "x": 1595,
+      "y": 42,
+      "width": 259,
+      "height": 36,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "数据截至 2026-12-06",
+        "fontSize": 17,
+        "color": "#FFFFFF",
+        "fontWeight": "600",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "om-created",
+      "type": "number-card",
+      "name": "近30天新增",
+      "x": 32,
+      "y": 116,
+      "width": 449,
+      "height": 85,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "近30天新增",
+        "suffix": " 单",
+        "precision": 0,
+        "titleFontSize": 18,
+        "valueFontSize": 33,
+        "titleColor": "#5A6878",
+        "valueColor": "#2F6FD6",
+        "backgroundColor": "#FFFFFF",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "近30天新增",
+          "definition": "快照日期及前29日内创建的工单，包含已取消工单",
+          "unit": "单",
+          "frequency": "示例数据"
+        },
+        "valueSourceMode": "manual",
+        "value": 73
+      }
+    },
+    {
+      "id": "om-closed",
+      "type": "number-card",
+      "name": "近30天办结",
+      "x": 501,
+      "y": 116,
+      "width": 449,
+      "height": 85,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "近30天办结",
+        "suffix": " 单",
+        "precision": 0,
+        "titleFontSize": 18,
+        "valueFontSize": 33,
+        "titleColor": "#5A6878",
+        "valueColor": "#13827B",
+        "backgroundColor": "#FFFFFF",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "近30天办结",
+          "definition": "快照日期及前29日内办结的工单，含已解决和已关闭",
+          "unit": "单",
+          "frequency": "示例数据"
+        },
+        "valueSourceMode": "manual",
+        "value": 41
+      }
+    },
+    {
+      "id": "om-open",
+      "type": "number-card",
+      "name": "当前待办",
+      "x": 970,
+      "y": 116,
+      "width": 449,
+      "height": 85,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "当前待办",
+        "suffix": " 单",
+        "precision": 0,
+        "titleFontSize": 18,
+        "valueFontSize": 33,
+        "titleColor": "#5A6878",
+        "valueColor": "#1E2833",
+        "backgroundColor": "#FFFFFF",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "当前待办",
+          "definition": "快照内状态为待处理或处理中的工单",
+          "unit": "单",
+          "frequency": "示例数据"
+        },
+        "valueSourceMode": "manual",
+        "value": 33
+      }
+    },
+    {
+      "id": "om-overdue",
+      "type": "number-card",
+      "name": "当前逾期",
+      "x": 1439,
+      "y": 116,
+      "width": 449,
+      "height": 85,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "当前逾期",
+        "suffix": " 单",
+        "precision": 0,
+        "titleFontSize": 18,
+        "valueFontSize": 33,
+        "titleColor": "#5A6878",
+        "valueColor": "#BB4548",
+        "backgroundColor": "#FFFFFF",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "当前逾期",
+          "definition": "截止日期早于快照日期的待办工单",
+          "unit": "单",
+          "frequency": "示例数据"
+        },
+        "valueSourceMode": "manual",
+        "value": 11
+      }
+    },
+    {
+      "id": "build-panel",
+      "type": "shape",
+      "name": "系统建设",
+      "x": 32,
+      "y": 214,
+      "width": 604,
+      "height": 338,
+      "zIndex": 0,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#D7E3F1",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "build-accent",
+      "type": "shape",
+      "name": "系统建设标记",
+      "x": 55,
+      "y": 232,
+      "width": 20,
+      "height": 22,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(to right, #235FBA 5px, transparent 5px)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 0
+      }
+    },
+    {
+      "id": "build-title",
+      "type": "title",
+      "name": "系统建设",
+      "x": 70,
+      "y": 219,
+      "width": 444,
+      "height": 38,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "系统建设",
+        "fontSize": 24,
+        "color": "#1E2833",
+        "fontWeight": "700",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "build-detail-bg",
+      "type": "shape",
+      "name": "系统建设详情背景",
+      "x": 518,
+      "y": 228,
+      "width": 94,
+      "height": 32,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#F1F6FD",
+        "borderColor": "#C9DAEF",
+        "borderWidth": 1,
+        "radius": 7
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "系统建设详情",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:系统建设详情（运维评审）"
+        }
+      ]
+    },
+    {
+      "id": "build-detail",
+      "type": "title",
+      "name": "系统建设详情",
+      "x": 518,
+      "y": 228,
+      "width": 94,
+      "height": 32,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "查看详情 ›",
+        "fontSize": 14,
+        "color": "#235FBA",
+        "fontWeight": "600",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "系统建设详情",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:系统建设详情（运维评审）"
+        }
+      ]
+    },
+    {
+      "id": "build-on-time-bg",
+      "type": "shape",
+      "name": "关键节点按期验收",
+      "x": 56,
+      "y": 269,
+      "width": 268,
+      "height": 74,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#F1F6FD",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 8
+      }
+    },
+    {
+      "id": "build-on-time-label",
+      "type": "title",
+      "name": "关键节点按期验收",
+      "x": 68,
+      "y": 275,
+      "width": 244,
+      "height": 20,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "关键节点按期验收",
+        "fontSize": 14,
+        "color": "#526478",
+        "fontWeight": "600",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "build-on-time-value",
+      "type": "title",
+      "name": "80%",
+      "x": 68,
+      "y": 294,
+      "width": 244,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "80%",
+        "fontSize": 27,
+        "color": "#235FBA",
+        "fontWeight": "700",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "build-on-time-note",
+      "type": "title",
+      "name": "按期 8 / 到期 10",
+      "x": 68,
+      "y": 323,
+      "width": 244,
+      "height": 20,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "按期 8 / 到期 10",
+        "fontSize": 13,
+        "color": "#526478",
+        "fontWeight": "500",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "build-late-bg",
+      "type": "shape",
+      "name": "延期未验收",
+      "x": 340,
+      "y": 269,
+      "width": 272,
+      "height": 74,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FDF1F1",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 8
+      }
+    },
+    {
+      "id": "build-late-label",
+      "type": "title",
+      "name": "延期未验收",
+      "x": 352,
+      "y": 275,
+      "width": 248,
+      "height": 20,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "延期未验收",
+        "fontSize": 14,
+        "color": "#526478",
+        "fontWeight": "600",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "build-late-value",
+      "type": "title",
+      "name": "1 项",
+      "x": 352,
+      "y": 294,
+      "width": 248,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "1 项",
+        "fontSize": 27,
+        "color": "#AE393E",
+        "fontWeight": "700",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "build-late-note",
+      "type": "title",
+      "name": "PLM二期接口联调",
+      "x": 352,
+      "y": 323,
+      "width": 248,
+      "height": 20,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "PLM二期接口联调",
+        "fontSize": 13,
+        "color": "#526478",
+        "fontWeight": "500",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "build-tickets-label",
+      "type": "title",
+      "name": "建设工单办理",
+      "x": 56,
+      "y": 348,
+      "width": 230,
+      "height": 24,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "建设工单办理",
+        "fontSize": 15,
+        "color": "#526478",
+        "fontWeight": "600",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "build-achieved",
+      "type": "title",
+      "name": "本期验收里程碑 9 项",
+      "x": 320,
+      "y": 348,
+      "width": 292,
+      "height": 24,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "本期验收里程碑 9 项",
+        "fontSize": 15,
+        "color": "#235FBA",
+        "fontWeight": "600",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "om-build-projects",
+      "type": "table",
+      "name": "项目工单完成情况",
+      "x": 56,
+      "y": 372,
+      "width": 556,
+      "height": 156,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "freezeHeader": true,
+        "enableSort": false,
+        "enablePagination": false,
+        "fontSize": 14,
+        "headerFontSize": 14,
+        "minColumnWidth": 60,
+        "headerBackground": "#DCE6F2",
+        "headerColor": "#1E2833",
+        "bodyColor": "#2B3746",
+        "backgroundColor": "#FFFFFF",
+        "bodyBackground": "#FFFFFF",
+        "oddRowBackground": "#FFFFFF",
+        "evenRowBackground": "#F5F8FC",
+        "rowHoverBackground": "#EAF1FC",
+        "borderColor": "#E2E7EE",
+        "columns": [
+          {
+            "source": "project",
+            "alias": "项目",
+            "width": 188,
+            "widthUnit": "px",
+            "align": "left"
+          },
+          {
+            "source": "closed",
+            "alias": "已办结",
+            "width": 112,
+            "widthUnit": "px",
+            "align": "right"
+          },
+          {
+            "source": "pending",
+            "alias": "待办",
+            "width": 108,
+            "widthUnit": "px",
+            "align": "right"
+          },
+          {
+            "source": "completion",
+            "alias": "完成率",
+            "width": 148,
+            "widthUnit": "px",
+            "align": "right"
+          }
+        ],
+        "header": [
+          "project",
+          "closed",
+          "pending",
+          "completion"
+        ],
+        "data": [
+          [
+            "ERP三期",
+            5,
+            3,
+            "62.5%"
+          ],
+          [
+            "PLM二期",
+            3,
+            5,
+            "37.5%"
+          ],
+          [
+            "BI系统建设",
+            6,
+            3,
+            "66.7%"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "build-next",
+      "type": "title",
+      "name": "下一节点   12-10 ERP三期用户验收",
+      "x": 56,
+      "y": 528,
+      "width": 552,
+      "height": 20,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "下一节点   12-10 ERP三期用户验收",
+        "fontSize": 15,
+        "color": "#235FBA",
+        "fontWeight": "600",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "security-panel",
+      "type": "shape",
+      "name": "信息安全",
+      "x": 658,
+      "y": 214,
+      "width": 604,
+      "height": 338,
+      "zIndex": 0,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#D7E3F1",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "security-accent",
+      "type": "shape",
+      "name": "信息安全标记",
+      "x": 681,
+      "y": 232,
+      "width": 20,
+      "height": 22,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(to right, #14756D 5px, transparent 5px)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 0
+      }
+    },
+    {
+      "id": "security-title",
+      "type": "title",
+      "name": "信息安全",
+      "x": 696,
+      "y": 219,
+      "width": 444,
+      "height": 38,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "信息安全",
+        "fontSize": 24,
+        "color": "#1E2833",
+        "fontWeight": "700",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "security-detail-bg",
+      "type": "shape",
+      "name": "信息安全详情背景",
+      "x": 1144,
+      "y": 228,
+      "width": 94,
+      "height": 32,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#F1F6FD",
+        "borderColor": "#C9DAEF",
+        "borderWidth": 1,
+        "radius": 7
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "信息安全详情",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:信息安全详情（运维评审）"
+        }
+      ]
+    },
+    {
+      "id": "security-detail",
+      "type": "title",
+      "name": "信息安全详情",
+      "x": 1144,
+      "y": 228,
+      "width": 94,
+      "height": 32,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "查看详情 ›",
+        "fontSize": 14,
+        "color": "#235FBA",
+        "fontWeight": "600",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "信息安全详情",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:信息安全详情（运维评审）"
+        }
+      ]
+    },
+    {
+      "id": "security-high-open-bg",
+      "type": "shape",
+      "name": "未关闭高风险",
+      "x": 682,
+      "y": 269,
+      "width": 268,
+      "height": 74,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#EDF8F6",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 8
+      }
+    },
+    {
+      "id": "security-high-open-label",
+      "type": "title",
+      "name": "未关闭高风险",
+      "x": 694,
+      "y": 275,
+      "width": 244,
+      "height": 20,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "未关闭高风险",
+        "fontSize": 14,
+        "color": "#526478",
+        "fontWeight": "600",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "security-high-open-value",
+      "type": "title",
+      "name": "3 件",
+      "x": 694,
+      "y": 294,
+      "width": 244,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "3 件",
+        "fontSize": 27,
+        "color": "#14756D",
+        "fontWeight": "700",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "security-high-open-note",
+      "type": "title",
+      "name": "按安全风险项去重",
+      "x": 694,
+      "y": 323,
+      "width": 244,
+      "height": 20,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "按安全风险项去重",
+        "fontSize": 13,
+        "color": "#526478",
+        "fontWeight": "500",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "security-high-late-bg",
+      "type": "shape",
+      "name": "其中逾期",
+      "x": 966,
+      "y": 269,
+      "width": 272,
+      "height": 74,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FDF1F1",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 8
+      }
+    },
+    {
+      "id": "security-high-late-label",
+      "type": "title",
+      "name": "其中逾期",
+      "x": 978,
+      "y": 275,
+      "width": 248,
+      "height": 20,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "其中逾期",
+        "fontSize": 14,
+        "color": "#526478",
+        "fontWeight": "600",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "security-high-late-value",
+      "type": "title",
+      "name": "1 件",
+      "x": 978,
+      "y": 294,
+      "width": 248,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "1 件",
+        "fontSize": 27,
+        "color": "#AE393E",
+        "fontWeight": "700",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "security-high-late-note",
+      "type": "title",
+      "name": "BI分享权限复核",
+      "x": 978,
+      "y": 323,
+      "width": 248,
+      "height": 20,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "BI分享权限复核",
+        "fontSize": 13,
+        "color": "#526478",
+        "fontWeight": "500",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "security-workload",
+      "type": "title",
+      "name": "工单待办 11    高优 7    逾期 4",
+      "x": 682,
+      "y": 352,
+      "width": 550,
+      "height": 25,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "工单待办 11    高优 7    逾期 4",
+        "fontSize": 16,
+        "color": "#526478",
+        "fontWeight": "600",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "security-categories",
+      "type": "title",
+      "name": "安全待办按类型",
+      "x": 682,
+      "y": 382,
+      "width": 548,
+      "height": 24,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "安全待办按类型",
+        "fontSize": 15,
+        "color": "#1E2833",
+        "fontWeight": "600",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "om-security-types",
+      "type": "bar-chart",
+      "name": "安全待办按类型",
+      "x": 684,
+      "y": 407,
+      "width": 550,
+      "height": 130,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "xAxisField": "item",
+        "xAxisData": [],
+        "series": [
+          {
+            "name": "待办工单",
+            "field": "pending"
+          }
+        ],
+        "seriesColors": [
+          "#13827B"
+        ],
+        "horizontal": true,
+        "legendDisplay": "hide",
+        "axisLabelColor": "#5A6878",
+        "axisFontSize": 15,
+        "chartPaddingTop": 10,
+        "chartPaddingRight": 30,
+        "chartPaddingBottom": 14,
+        "chartPaddingLeft": 10,
+        "seriesLabelPosition": "outside",
+        "animation": false,
+        "header": [
+          "item",
+          "pending"
+        ],
+        "data": [
+          [
+            "整改",
+            7
+          ],
+          [
+            "检查",
+            4
+          ]
+        ]
+      }
+    },
+    {
+      "id": "ops-panel",
+      "type": "shape",
+      "name": "运维与技术支撑",
+      "x": 1284,
+      "y": 214,
+      "width": 604,
+      "height": 338,
+      "zIndex": 0,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#D7E3F1",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "ops-accent",
+      "type": "shape",
+      "name": "运维与技术支撑标记",
+      "x": 1307,
+      "y": 232,
+      "width": 20,
+      "height": 22,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(to right, #945B1C 5px, transparent 5px)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 0
+      }
+    },
+    {
+      "id": "ops-title",
+      "type": "title",
+      "name": "运维与技术支撑",
+      "x": 1322,
+      "y": 219,
+      "width": 444,
+      "height": 38,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "运维与技术支撑",
+        "fontSize": 24,
+        "color": "#1E2833",
+        "fontWeight": "700",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ops-detail-bg",
+      "type": "shape",
+      "name": "运维与技术支撑详情背景",
+      "x": 1770,
+      "y": 228,
+      "width": 94,
+      "height": 32,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#F1F6FD",
+        "borderColor": "#C9DAEF",
+        "borderWidth": 1,
+        "radius": 7
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "运维与技术支撑详情",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与技术支撑详情（运维评审）"
+        }
+      ]
+    },
+    {
+      "id": "ops-detail",
+      "type": "title",
+      "name": "运维与技术支撑详情",
+      "x": 1770,
+      "y": 228,
+      "width": 94,
+      "height": 32,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "查看详情 ›",
+        "fontSize": 14,
+        "color": "#235FBA",
+        "fontWeight": "600",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "运维与技术支撑详情",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与技术支撑详情（运维评审）"
+        }
+      ]
+    },
+    {
+      "id": "ops-major-bg",
+      "type": "shape",
+      "name": "重大故障",
+      "x": 1308,
+      "y": 269,
+      "width": 174,
+      "height": 74,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FAF5EB",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 8
+      }
+    },
+    {
+      "id": "ops-major-label",
+      "type": "title",
+      "name": "重大故障",
+      "x": 1320,
+      "y": 275,
+      "width": 150,
+      "height": 20,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "重大故障",
+        "fontSize": 14,
+        "color": "#526478",
+        "fontWeight": "600",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ops-major-value",
+      "type": "title",
+      "name": "2 起",
+      "x": 1320,
+      "y": 294,
+      "width": 150,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "2 起",
+        "fontSize": 27,
+        "color": "#945B1C",
+        "fontWeight": "700",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ops-major-note",
+      "type": "title",
+      "name": "按故障事件去重",
+      "x": 1320,
+      "y": 323,
+      "width": 150,
+      "height": 20,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "按故障事件去重",
+        "fontSize": 13,
+        "color": "#526478",
+        "fontWeight": "500",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ops-impact-bg",
+      "type": "shape",
+      "name": "业务影响",
+      "x": 1497,
+      "y": 269,
+      "width": 174,
+      "height": 74,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FDF1F1",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 8
+      }
+    },
+    {
+      "id": "ops-impact-label",
+      "type": "title",
+      "name": "业务影响",
+      "x": 1509,
+      "y": 275,
+      "width": 150,
+      "height": 20,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "业务影响",
+        "fontSize": 14,
+        "color": "#526478",
+        "fontWeight": "600",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ops-impact-value",
+      "type": "title",
+      "name": "75 分钟",
+      "x": 1509,
+      "y": 294,
+      "width": 150,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "75 分钟",
+        "fontSize": 27,
+        "color": "#AE393E",
+        "fontWeight": "700",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ops-impact-note",
+      "type": "title",
+      "name": "ERP 45 / PLM 30",
+      "x": 1509,
+      "y": 323,
+      "width": 150,
+      "height": 20,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "ERP 45 / PLM 30",
+        "fontSize": 13,
+        "color": "#526478",
+        "fontWeight": "500",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ops-ontime-bg",
+      "type": "shape",
+      "name": "按期办结",
+      "x": 1686,
+      "y": 269,
+      "width": 178,
+      "height": 74,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#EDF8F6",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 8
+      }
+    },
+    {
+      "id": "ops-ontime-label",
+      "type": "title",
+      "name": "按期办结",
+      "x": 1698,
+      "y": 275,
+      "width": 154,
+      "height": 20,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "按期办结",
+        "fontSize": 14,
+        "color": "#526478",
+        "fontWeight": "600",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ops-ontime-value",
+      "type": "title",
+      "name": "81.8%",
+      "x": 1698,
+      "y": 294,
+      "width": 154,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "81.8%",
+        "fontSize": 27,
+        "color": "#14756D",
+        "fontWeight": "700",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ops-ontime-note",
+      "type": "title",
+      "name": "按期 18 / 到期 22",
+      "x": 1698,
+      "y": 323,
+      "width": 154,
+      "height": 20,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "按期 18 / 到期 22",
+        "fontSize": 13,
+        "color": "#526478",
+        "fontWeight": "500",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ops-workload",
+      "type": "title",
+      "name": "运维待办 11    高优 6    逾期 4（较上期少 2）",
+      "x": 1308,
+      "y": 352,
+      "width": 550,
+      "height": 25,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "运维待办 11    高优 6    逾期 4（较上期少 2）",
+        "fontSize": 16,
+        "color": "#526478",
+        "fontWeight": "600",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ops-installs",
+      "type": "title",
+      "name": "完成装机 23 台   /   26 台次",
+      "x": 1308,
+      "y": 381,
+      "width": 350,
+      "height": 23,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "完成装机 23 台   /   26 台次",
+        "fontSize": 15,
+        "color": "#945B1C",
+        "fontWeight": "600",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ops-categories",
+      "type": "title",
+      "name": "运维待办按类型",
+      "x": 1308,
+      "y": 406,
+      "width": 544,
+      "height": 20,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "运维待办按类型",
+        "fontSize": 14,
+        "color": "#1E2833",
+        "fontWeight": "600",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "om-ops-types",
+      "type": "bar-chart",
+      "name": "运维待办按类型",
+      "x": 1310,
+      "y": 427,
+      "width": 550,
+      "height": 111,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "xAxisField": "item",
+        "xAxisData": [],
+        "series": [
+          {
+            "name": "待办工单",
+            "field": "pending"
+          }
+        ],
+        "seriesColors": [
+          "#9E6013"
+        ],
+        "horizontal": true,
+        "legendDisplay": "hide",
+        "axisLabelColor": "#5A6878",
+        "axisFontSize": 14,
+        "chartPaddingTop": 8,
+        "chartPaddingRight": 30,
+        "chartPaddingBottom": 14,
+        "chartPaddingLeft": 10,
+        "seriesLabelPosition": "outside",
+        "animation": false,
+        "header": [
+          "item",
+          "pending"
+        ],
+        "data": [
+          [
+            "例行维护",
+            3
+          ],
+          [
+            "服务请求",
+            4
+          ],
+          [
+            "故障",
+            4
+          ]
+        ]
+      }
+    },
+    {
+      "id": "team-panel",
+      "type": "shape",
+      "name": "队伍人员",
+      "x": 32,
+      "y": 565,
+      "width": 734,
+      "height": 190,
+      "zIndex": 0,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#D7E3F1",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "team-accent",
+      "type": "shape",
+      "name": "队伍人员标记",
+      "x": 55,
+      "y": 583,
+      "width": 20,
+      "height": 22,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(to right, #235FBA 5px, transparent 5px)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 0
+      }
+    },
+    {
+      "id": "team-title",
+      "type": "title",
+      "name": "队伍人员",
+      "x": 70,
+      "y": 570,
+      "width": 574,
+      "height": 38,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "队伍人员",
+        "fontSize": 24,
+        "color": "#1E2833",
+        "fontWeight": "700",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "team-detail-bg",
+      "type": "shape",
+      "name": "队伍人员详情背景",
+      "x": 648,
+      "y": 579,
+      "width": 94,
+      "height": 32,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#F1F6FD",
+        "borderColor": "#C9DAEF",
+        "borderWidth": 1,
+        "radius": 7
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "队伍人员详情",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:队伍人员详情（运维评审）"
+        }
+      ]
+    },
+    {
+      "id": "team-detail",
+      "type": "title",
+      "name": "队伍人员详情",
+      "x": 648,
+      "y": 579,
+      "width": 94,
+      "height": 32,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "查看详情 ›",
+        "fontSize": 14,
+        "color": "#235FBA",
+        "fontWeight": "600",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "队伍人员详情",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:队伍人员详情（运维评审）"
+        }
+      ]
+    },
+    {
+      "id": "team-total-bg",
+      "type": "shape",
+      "name": "实有人数",
+      "x": 56,
+      "y": 620,
+      "width": 216,
+      "height": 74,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#F1F6FD",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 8
+      }
+    },
+    {
+      "id": "team-total-label",
+      "type": "title",
+      "name": "实有人数",
+      "x": 68,
+      "y": 626,
+      "width": 192,
+      "height": 20,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "实有人数",
+        "fontSize": 14,
+        "color": "#526478",
+        "fontWeight": "600",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "team-total-value",
+      "type": "title",
+      "name": "18 人",
+      "x": 68,
+      "y": 645,
+      "width": 192,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "18 人",
+        "fontSize": 27,
+        "color": "#235FBA",
+        "fontWeight": "700",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "team-total-note",
+      "type": "title",
+      "name": "统计日 2026-12-06",
+      "x": 68,
+      "y": 674,
+      "width": 192,
+      "height": 20,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "统计日 2026-12-06",
+        "fontSize": 13,
+        "color": "#526478",
+        "fontWeight": "500",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "team-year-bg",
+      "type": "shape",
+      "name": "较去年同期",
+      "x": 284,
+      "y": 620,
+      "width": 216,
+      "height": 74,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FAF5EB",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 8
+      }
+    },
+    {
+      "id": "team-year-label",
+      "type": "title",
+      "name": "较去年同期",
+      "x": 296,
+      "y": 626,
+      "width": 192,
+      "height": 20,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "较去年同期",
+        "fontSize": 14,
+        "color": "#526478",
+        "fontWeight": "600",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "team-year-value",
+      "type": "title",
+      "name": "减少 3 人",
+      "x": 296,
+      "y": 645,
+      "width": 192,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "减少 3 人",
+        "fontSize": 27,
+        "color": "#945B1C",
+        "fontWeight": "700",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "team-year-note",
+      "type": "title",
+      "name": "去年同期 21 人",
+      "x": 296,
+      "y": 674,
+      "width": 192,
+      "height": 20,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "去年同期 21 人",
+        "fontSize": 13,
+        "color": "#526478",
+        "fontWeight": "500",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "team-coverage-bg",
+      "type": "shape",
+      "name": "关键系统主备覆盖",
+      "x": 512,
+      "y": 620,
+      "width": 230,
+      "height": 74,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#EDF8F6",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 8
+      }
+    },
+    {
+      "id": "team-coverage-label",
+      "type": "title",
+      "name": "关键系统主备覆盖",
+      "x": 524,
+      "y": 626,
+      "width": 206,
+      "height": 20,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "关键系统主备覆盖",
+        "fontSize": 14,
+        "color": "#526478",
+        "fontWeight": "600",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "team-coverage-value",
+      "type": "title",
+      "name": "4 / 5",
+      "x": 524,
+      "y": 645,
+      "width": 206,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "4 / 5",
+        "fontSize": 27,
+        "color": "#14756D",
+        "fontWeight": "700",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "team-coverage-note",
+      "type": "title",
+      "name": "备份平台缺备岗",
+      "x": 524,
+      "y": 674,
+      "width": 206,
+      "height": 20,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "备份平台缺备岗",
+        "fontSize": 13,
+        "color": "#526478",
+        "fontWeight": "500",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "team-groups",
+      "type": "title",
+      "name": "应用建设组 6 人     /     信息安全组 4 人     /     运维技术支撑组 8 人",
+      "x": 56,
+      "y": 707,
+      "width": 686,
+      "height": 28,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "应用建设组 6 人     /     信息安全组 4 人     /     运维技术支撑组 8 人",
+        "fontSize": 16,
+        "color": "#526478",
+        "fontWeight": "600",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "coordination-panel",
+      "type": "shape",
+      "name": "需协调事项",
+      "x": 786,
+      "y": 565,
+      "width": 1102,
+      "height": 190,
+      "zIndex": 0,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#D7E3F1",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "coordination-accent",
+      "type": "shape",
+      "name": "需协调事项标记",
+      "x": 809,
+      "y": 583,
+      "width": 20,
+      "height": 22,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(to right, #AE393E 5px, transparent 5px)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 0
+      }
+    },
+    {
+      "id": "coordination-title",
+      "type": "title",
+      "name": "需协调事项",
+      "x": 824,
+      "y": 570,
+      "width": 942,
+      "height": 38,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "需协调事项",
+        "fontSize": 24,
+        "color": "#1E2833",
+        "fontWeight": "700",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "coordination-items",
+      "type": "table",
+      "name": "需协调事项",
+      "x": 810,
+      "y": 604,
+      "width": 1054,
+      "height": 149,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "freezeHeader": true,
+        "enableSort": false,
+        "enablePagination": false,
+        "fontSize": 13,
+        "headerFontSize": 13,
+        "minColumnWidth": 60,
+        "headerBackground": "#DCE6F2",
+        "headerColor": "#1E2833",
+        "bodyColor": "#2B3746",
+        "backgroundColor": "#FFFFFF",
+        "bodyBackground": "#FFFFFF",
+        "oddRowBackground": "#FFFFFF",
+        "evenRowBackground": "#F5F8FC",
+        "rowHoverBackground": "#EAF1FC",
+        "borderColor": "#E2E7EE",
+        "columns": [
+          {
+            "source": "request",
+            "alias": "事项",
+            "width": 192,
+            "widthUnit": "px",
+            "align": "left"
+          },
+          {
+            "source": "effect",
+            "alias": "业务影响",
+            "width": 260,
+            "widthUnit": "px",
+            "align": "left"
+          },
+          {
+            "source": "owner",
+            "alias": "责任组",
+            "width": 164,
+            "widthUnit": "px",
+            "align": "left"
+          },
+          {
+            "source": "follow_up",
+            "alias": "下一步",
+            "width": 321,
+            "widthUnit": "px",
+            "align": "left"
+          },
+          {
+            "source": "due",
+            "alias": "期限",
+            "width": 117,
+            "widthUnit": "px",
+            "align": "left"
+          }
+        ],
+        "header": [
+          "request",
+          "effect",
+          "owner",
+          "follow_up",
+          "due"
+        ],
+        "data": [
+          [
+            "PLM二期接口联调",
+            "影响下一轮集成验收",
+            "应用建设组",
+            "协调接口方确认字段并补联调窗口",
+            "12-08"
+          ],
+          [
+            "BI分享权限复核",
+            "权限整改尚待复核",
+            "信息安全组",
+            "协调业务负责人确认分享范围",
+            "12-08"
+          ],
+          [
+            "备份平台缺备岗",
+            "恢复处置依赖单岗",
+            "运维技术支撑组",
+            "指定备岗并完成恢复流程交接",
+            "12-12"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "trend-panel",
+      "type": "shape",
+      "name": "近30天工单趋势",
+      "x": 32,
+      "y": 765,
+      "width": 906,
+      "height": 292,
+      "zIndex": 0,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#D7E3F1",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "trend-accent",
+      "type": "shape",
+      "name": "近30天工单趋势标记",
+      "x": 55,
+      "y": 783,
+      "width": 20,
+      "height": 22,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(to right, #235FBA 5px, transparent 5px)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 0
+      }
+    },
+    {
+      "id": "trend-title",
+      "type": "title",
+      "name": "近30天工单趋势",
+      "x": 70,
+      "y": 770,
+      "width": 746,
+      "height": 38,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "近30天工单趋势",
+        "fontSize": 24,
+        "color": "#1E2833",
+        "fontWeight": "700",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "om-trend-lines",
+      "type": "line-chart",
+      "name": "近30天新增与办结",
+      "x": 57,
+      "y": 811,
+      "width": 853,
+      "height": 225,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "xAxisData": [],
+        "xAxisField": "report_day",
+        "series": [
+          {
+            "name": "新增",
+            "field": "created"
+          },
+          {
+            "name": "办结",
+            "field": "closed"
+          }
+        ],
+        "seriesColors": [
+          "#2F6FD6",
+          "#13827B"
+        ],
+        "lineSmooth": false,
+        "animation": false,
+        "showArea": false,
+        "legend": {
+          "show": true,
+          "color": "#5A6878",
+          "position": "top"
+        },
+        "axisLabelColor": "#5A6878",
+        "axisFontSize": 14,
+        "legendFontSize": 16,
+        "seriesLabelPosition": "none",
+        "chartPaddingTop": 36,
+        "chartPaddingRight": 20,
+        "chartPaddingBottom": 28,
+        "chartPaddingLeft": 14,
+        "xAxisLabelRotate": 0,
+        "header": [
+          "report_day",
+          "created",
+          "closed"
+        ],
+        "data": [
+          [
+            "11-07",
+            3,
+            2
+          ],
+          [
+            "11-08",
+            2,
+            0
+          ],
+          [
+            "11-09",
+            2,
+            3
+          ],
+          [
+            "11-10",
+            2,
+            1
+          ],
+          [
+            "11-11",
+            2,
+            0
+          ],
+          [
+            "11-12",
+            2,
+            1
+          ],
+          [
+            "11-13",
+            1,
+            1
+          ],
+          [
+            "11-14",
+            2,
+            0
+          ],
+          [
+            "11-15",
+            3,
+            0
+          ],
+          [
+            "11-16",
+            2,
+            1
+          ],
+          [
+            "11-17",
+            3,
+            3
+          ],
+          [
+            "11-18",
+            2,
+            2
+          ],
+          [
+            "11-19",
+            3,
+            4
+          ],
+          [
+            "11-20",
+            2,
+            0
+          ],
+          [
+            "11-21",
+            2,
+            1
+          ],
+          [
+            "11-22",
+            3,
+            1
+          ],
+          [
+            "11-23",
+            2,
+            0
+          ],
+          [
+            "11-24",
+            3,
+            1
+          ],
+          [
+            "11-25",
+            2,
+            2
+          ],
+          [
+            "11-26",
+            2,
+            3
+          ],
+          [
+            "11-27",
+            2,
+            2
+          ],
+          [
+            "11-28",
+            3,
+            0
+          ],
+          [
+            "11-29",
+            1,
+            0
+          ],
+          [
+            "11-30",
+            2,
+            1
+          ],
+          [
+            "12-01",
+            3,
+            1
+          ],
+          [
+            "12-02",
+            3,
+            3
+          ],
+          [
+            "12-03",
+            4,
+            2
+          ],
+          [
+            "12-04",
+            3,
+            1
+          ],
+          [
+            "12-05",
+            3,
+            3
+          ],
+          [
+            "12-06",
+            4,
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "id": "attention-panel",
+      "type": "shape",
+      "name": "优先待办",
+      "x": 958,
+      "y": 765,
+      "width": 930,
+      "height": 292,
+      "zIndex": 0,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#D7E3F1",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "attention-accent",
+      "type": "shape",
+      "name": "优先待办标记",
+      "x": 981,
+      "y": 783,
+      "width": 20,
+      "height": 22,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(to right, #AE393E 5px, transparent 5px)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 0
+      }
+    },
+    {
+      "id": "attention-title",
+      "type": "title",
+      "name": "优先待办",
+      "x": 996,
+      "y": 770,
+      "width": 770,
+      "height": 38,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "优先待办",
+        "fontSize": 24,
+        "color": "#1E2833",
+        "fontWeight": "700",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "attention-rule",
+      "type": "title",
+      "name": "逾期优先 · 共 6 张，可滚动",
+      "x": 1580,
+      "y": 770,
+      "width": 258,
+      "height": 36,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "逾期优先 · 共 6 张，可滚动",
+        "fontSize": 14,
+        "color": "#526478",
+        "fontWeight": "500",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "om-attention-tickets",
+      "type": "table",
+      "name": "逾期或高优待办工单",
+      "x": 984,
+      "y": 808,
+      "width": 846,
+      "height": 234,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "freezeHeader": true,
+        "enableSort": false,
+        "enablePagination": false,
+        "fontSize": 14,
+        "headerFontSize": 14,
+        "minColumnWidth": 60,
+        "headerBackground": "#DCE6F2",
+        "headerColor": "#1E2833",
+        "bodyColor": "#2B3746",
+        "backgroundColor": "#FFFFFF",
+        "bodyBackground": "#FFFFFF",
+        "oddRowBackground": "#FFFFFF",
+        "evenRowBackground": "#F5F8FC",
+        "rowHoverBackground": "#EAF1FC",
+        "borderColor": "#E2E7EE",
+        "columns": [
+          {
+            "source": "ticket_no",
+            "alias": "工单号",
+            "width": 122,
+            "widthUnit": "px",
+            "align": "left"
+          },
+          {
+            "source": "title",
+            "alias": "工单标题",
+            "width": 250,
+            "widthUnit": "px",
+            "align": "left"
+          },
+          {
+            "source": "workstream",
+            "alias": "职责",
+            "width": 94,
+            "widthUnit": "px",
+            "align": "left"
+          },
+          {
+            "source": "system",
+            "alias": "系统",
+            "width": 86,
+            "widthUnit": "px",
+            "align": "left"
+          },
+          {
+            "source": "priority",
+            "alias": "优先级",
+            "width": 78,
+            "widthUnit": "px",
+            "align": "center"
+          },
+          {
+            "source": "due",
+            "alias": "截止日期",
+            "width": 106,
+            "widthUnit": "px",
+            "align": "center"
+          },
+          {
+            "source": "attention",
+            "alias": "关注项",
+            "width": 110,
+            "widthUnit": "px",
+            "align": "center"
+          }
+        ],
+        "header": [
+          "ticket_no",
+          "title",
+          "workstream",
+          "system",
+          "priority",
+          "due",
+          "attention"
+        ],
+        "data": [
+          [
+            "OM-261104",
+            "期初库存迁移演练与差异核对",
+            "系统建设",
+            "ERP",
+            "P1",
+            "2026-12-03",
+            "逾期 3 天"
+          ],
+          [
+            "OM-261141",
+            "BI 分享链接访问控制整改",
+            "信息安全",
+            "BI",
+            "P1",
+            "2026-12-05",
+            "逾期 1 天"
+          ],
+          [
+            "OM-261176",
+            "研发工单附件上传超时",
+            "系统运维",
+            "PLM",
+            "P1",
+            "2026-12-05",
+            "逾期 1 天"
+          ],
+          [
+            "OM-261053",
+            "历史批处理偶发挂起跟踪",
+            "系统运维",
+            "ERP",
+            "P2",
+            "2026-11-05",
+            "逾期 31 天"
+          ],
+          [
+            "OM-261133",
+            "备份平台恢复操作权限分离",
+            "信息安全",
+            "备份平台",
+            "P2",
+            "2026-11-30",
+            "逾期 6 天"
+          ],
+          [
+            "OM-261136",
+            "ERP 历史服务账号权限整改",
+            "信息安全",
+            "ERP",
+            "P2",
+            "2026-12-02",
+            "逾期 4 天"
+          ]
+        ]
+      }
+    }
+  ]
+}
