@@ -8,7 +8,7 @@
   "globalVariables": [],
   "id": "s10-om-light-ops-detail",
   "name": "运维与技术支撑详情（运维评审）",
-  "description": "白色版运维工作大屏年度专题评审，全部为静态示例数据。",
+  "description": "运维与技术支撑年度已完成工作，以及设备借还、配置变更和登录 Key 借还台账成果，使用静态示例。",
   "components": [
     {
       "id": "header",
@@ -51,7 +51,7 @@
     {
       "id": "period",
       "type": "title",
-      "name": "示例数据   ·   2026 年 1–12 月   ·   截至 2026 年 12 月",
+      "name": "示例数据   ·   2026 年 1–12 月",
       "x": 726,
       "y": 49,
       "width": 710,
@@ -60,7 +60,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "示例数据   ·   2026 年 1–12 月   ·   截至 2026 年 12 月",
+        "text": "示例数据   ·   2026 年 1–12 月",
         "fontSize": 18,
         "fontWeight": "500",
         "color": "#FFFFFF",
@@ -122,13 +122,13 @@
       ]
     },
     {
-      "id": "metric-0",
+      "id": "tickets-panel",
       "type": "shape",
-      "name": "metric-0",
+      "name": "年度办结运维工单",
       "x": 32,
-      "y": 136,
+      "y": 133,
       "width": 452,
-      "height": 132,
+      "height": 105,
       "zIndex": 1,
       "locked": false,
       "visible": true,
@@ -141,715 +141,70 @@
       }
     },
     {
-      "id": "metric-0-accent",
-      "type": "shape",
-      "name": "metric-0-accent",
-      "x": 51,
-      "y": 154,
-      "width": 20,
-      "height": 25,
-      "zIndex": 3,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "linear-gradient(90deg, #B53A41 0 4px, transparent 4px)",
-        "borderColor": "transparent",
-        "borderWidth": 0,
-        "radius": 1
-      }
-    },
-    {
-      "id": "metric-0-caption",
+      "id": "tickets-label",
       "type": "title",
-      "name": "全年重大故障",
-      "x": 65,
-      "y": 149,
-      "width": 401,
-      "height": 32,
-      "zIndex": 10,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "全年重大故障",
-        "fontSize": 19,
-        "fontWeight": "600",
-        "color": "#19365C",
-        "textAlign": "flex-start"
-      }
-    },
-    {
-      "id": "metric-0-value",
-      "type": "title",
-      "name": "8 起",
-      "x": 55,
-      "y": 181,
-      "width": 407,
-      "height": 47,
-      "zIndex": 10,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "8 起",
-        "fontSize": 37,
-        "fontWeight": "700",
-        "color": "#B53A41",
-        "textAlign": "flex-start"
-      }
-    },
-    {
-      "id": "metric-0-note-bg",
-      "type": "shape",
-      "name": "metric-0-note-bg",
-      "x": 55,
-      "y": 230,
-      "width": 407,
-      "height": 26,
-      "zIndex": 3,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#FFF2F2",
-        "borderColor": "transparent",
-        "borderWidth": 0,
-        "radius": 5
-      }
-    },
-    {
-      "id": "metric-0-note",
-      "type": "title",
-      "name": "全年涉及 4 个系统，均已恢复",
-      "x": 63,
-      "y": 231,
-      "width": 391,
-      "height": 24,
-      "zIndex": 10,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "全年涉及 4 个系统，均已恢复",
-        "fontSize": 15,
-        "fontWeight": "500",
-        "color": "#516882",
-        "textAlign": "flex-start"
-      }
-    },
-    {
-      "id": "metric-1",
-      "type": "shape",
-      "name": "metric-1",
-      "x": 500,
-      "y": 136,
-      "width": 452,
-      "height": 132,
-      "zIndex": 1,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#FFFFFF",
-        "borderColor": "#D8E4F1",
-        "borderWidth": 1,
-        "radius": 14
-      }
-    },
-    {
-      "id": "metric-1-accent",
-      "type": "shape",
-      "name": "metric-1-accent",
-      "x": 519,
-      "y": 154,
-      "width": 20,
-      "height": 25,
-      "zIndex": 3,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "linear-gradient(90deg, #955A12 0 4px, transparent 4px)",
-        "borderColor": "transparent",
-        "borderWidth": 0,
-        "radius": 1
-      }
-    },
-    {
-      "id": "metric-1-caption",
-      "type": "title",
-      "name": "全年累计业务影响",
-      "x": 533,
-      "y": 149,
-      "width": 401,
-      "height": 32,
-      "zIndex": 10,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "全年累计业务影响",
-        "fontSize": 19,
-        "fontWeight": "600",
-        "color": "#19365C",
-        "textAlign": "flex-start"
-      }
-    },
-    {
-      "id": "metric-1-value",
-      "type": "title",
-      "name": "290 系统·分钟",
-      "x": 523,
-      "y": 181,
-      "width": 407,
-      "height": 47,
-      "zIndex": 10,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "290 系统·分钟",
-        "fontSize": 37,
-        "fontWeight": "700",
-        "color": "#955A12",
-        "textAlign": "flex-start"
-      }
-    },
-    {
-      "id": "metric-1-note-bg",
-      "type": "shape",
-      "name": "metric-1-note-bg",
-      "x": 523,
-      "y": 230,
-      "width": 407,
-      "height": 26,
-      "zIndex": 3,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#FFF6E7",
-        "borderColor": "transparent",
-        "borderWidth": 0,
-        "radius": 5
-      }
-    },
-    {
-      "id": "metric-1-note",
-      "type": "title",
-      "name": "12 月影响 75 系统·分钟",
-      "x": 531,
-      "y": 231,
-      "width": 391,
-      "height": 24,
-      "zIndex": 10,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "12 月影响 75 系统·分钟",
-        "fontSize": 15,
-        "fontWeight": "500",
-        "color": "#516882",
-        "textAlign": "flex-start"
-      }
-    },
-    {
-      "id": "metric-2",
-      "type": "shape",
-      "name": "metric-2",
-      "x": 968,
-      "y": 136,
-      "width": 452,
-      "height": 132,
-      "zIndex": 1,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#FFFFFF",
-        "borderColor": "#D8E4F1",
-        "borderWidth": 1,
-        "radius": 14
-      }
-    },
-    {
-      "id": "metric-2-accent",
-      "type": "shape",
-      "name": "metric-2-accent",
-      "x": 987,
-      "y": 154,
-      "width": 20,
-      "height": 25,
-      "zIndex": 3,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "linear-gradient(90deg, #227A6D 0 4px, transparent 4px)",
-        "borderColor": "transparent",
-        "borderWidth": 0,
-        "radius": 1
-      }
-    },
-    {
-      "id": "metric-2-caption",
-      "type": "title",
-      "name": "全年技术支撑按期办结率",
-      "x": 1001,
-      "y": 149,
-      "width": 401,
-      "height": 32,
-      "zIndex": 10,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "全年技术支撑按期办结率",
-        "fontSize": 19,
-        "fontWeight": "600",
-        "color": "#19365C",
-        "textAlign": "flex-start"
-      }
-    },
-    {
-      "id": "metric-2-value",
-      "type": "title",
-      "name": "88.7%",
-      "x": 991,
-      "y": 181,
-      "width": 407,
-      "height": 47,
-      "zIndex": 10,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "88.7%",
-        "fontSize": 37,
-        "fontWeight": "700",
-        "color": "#227A6D",
-        "textAlign": "flex-start"
-      }
-    },
-    {
-      "id": "metric-2-note-bg",
-      "type": "shape",
-      "name": "metric-2-note-bg",
-      "x": 991,
-      "y": 230,
-      "width": 407,
-      "height": 26,
-      "zIndex": 3,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#EEF8F6",
-        "borderColor": "transparent",
-        "borderWidth": 0,
-        "radius": 5
-      }
-    },
-    {
-      "id": "metric-2-note",
-      "type": "title",
-      "name": "按期 220 / 全年到期 248",
-      "x": 999,
-      "y": 231,
-      "width": 391,
-      "height": 24,
-      "zIndex": 10,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "按期 220 / 全年到期 248",
-        "fontSize": 15,
-        "fontWeight": "500",
-        "color": "#516882",
-        "textAlign": "flex-start"
-      }
-    },
-    {
-      "id": "metric-3",
-      "type": "shape",
-      "name": "metric-3",
-      "x": 1436,
-      "y": 136,
-      "width": 452,
-      "height": 132,
-      "zIndex": 1,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#FFFFFF",
-        "borderColor": "#D8E4F1",
-        "borderWidth": 1,
-        "radius": 14
-      }
-    },
-    {
-      "id": "metric-3-accent",
-      "type": "shape",
-      "name": "metric-3-accent",
-      "x": 1455,
-      "y": 154,
-      "width": 20,
-      "height": 25,
-      "zIndex": 3,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "linear-gradient(90deg, #2D6AC3 0 4px, transparent 4px)",
-        "borderColor": "transparent",
-        "borderWidth": 0,
-        "radius": 1
-      }
-    },
-    {
-      "id": "metric-3-caption",
-      "type": "title",
-      "name": "全年完成装机",
-      "x": 1469,
-      "y": 149,
-      "width": 401,
-      "height": 32,
-      "zIndex": 10,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "全年完成装机",
-        "fontSize": 19,
-        "fontWeight": "600",
-        "color": "#19365C",
-        "textAlign": "flex-start"
-      }
-    },
-    {
-      "id": "metric-3-value",
-      "type": "title",
-      "name": "246 台",
-      "x": 1459,
-      "y": 181,
-      "width": 407,
-      "height": 47,
-      "zIndex": 10,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "246 台",
-        "fontSize": 37,
-        "fontWeight": "700",
-        "color": "#2D6AC3",
-        "textAlign": "flex-start"
-      }
-    },
-    {
-      "id": "metric-3-note-bg",
-      "type": "shape",
-      "name": "metric-3-note-bg",
-      "x": 1459,
-      "y": 230,
-      "width": 407,
-      "height": 26,
-      "zIndex": 3,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#EDF4FF",
-        "borderColor": "transparent",
-        "borderWidth": 0,
-        "radius": 5
-      }
-    },
-    {
-      "id": "metric-3-note",
-      "type": "title",
-      "name": "共 268 台次，新装 190、重装 78",
-      "x": 1467,
-      "y": 231,
-      "width": 391,
-      "height": 24,
-      "zIndex": 10,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "共 268 台次，新装 190、重装 78",
-        "fontSize": 15,
-        "fontWeight": "500",
-        "color": "#516882",
-        "textAlign": "flex-start"
-      }
-    },
-    {
-      "id": "incidents-panel",
-      "type": "shape",
-      "name": "incidents-panel",
-      "x": 32,
-      "y": 289,
-      "width": 1000,
-      "height": 314,
-      "zIndex": 1,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#FFFFFF",
-        "borderColor": "#D8E4F1",
-        "borderWidth": 1,
-        "radius": 14
-      }
-    },
-    {
-      "id": "incidents-accent",
-      "type": "shape",
-      "name": "incidents-accent",
+      "name": "年度办结运维工单",
       "x": 54,
-      "y": 312,
-      "width": 20,
+      "y": 141,
+      "width": 410,
       "height": 24,
-      "zIndex": 3,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "linear-gradient(90deg, #B53A41 0 4px, transparent 4px)",
-        "borderColor": "transparent",
-        "borderWidth": 0,
-        "radius": 1
-      }
-    },
-    {
-      "id": "incidents-heading",
-      "type": "title",
-      "name": "重大故障与恢复 · 全年 8 起",
-      "x": 70,
-      "y": 302,
-      "width": 938,
-      "height": 44,
       "zIndex": 10,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "重大故障与恢复 · 全年 8 起",
-        "fontSize": 24,
-        "fontWeight": "700",
-        "color": "#19365C",
-        "textAlign": "flex-start"
-      }
-    },
-    {
-      "id": "incidents-table",
-      "type": "table",
-      "name": "重大故障明细",
-      "x": 54,
-      "y": 350,
-      "width": 956,
-      "height": 142,
-      "zIndex": 10,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "title": "",
-        "freezeHeader": true,
-        "enableSort": false,
-        "enablePagination": false,
-        "fontSize": 17,
-        "headerFontSize": 16,
-        "minColumnWidth": 56,
-        "headerBackground": "#DDEBFD",
-        "headerColor": "#244E83",
-        "bodyColor": "#19365C",
-        "backgroundColor": "#FFFFFF",
-        "bodyBackground": "#FFFFFF",
-        "oddRowBackground": "#FFFFFF",
-        "evenRowBackground": "#F5F8FC",
-        "rowHoverBackground": "#EAF1FC",
-        "borderColor": "#D6E6FA",
-        "header": [
-          "系统",
-          "故障与业务影响",
-          "发生月份",
-          "时长",
-          "恢复情况"
-        ],
-        "data": [
-          [
-            "ERP",
-            "月结凭证提交中断",
-            "12 月",
-            "45 分钟",
-            "已恢复"
-          ],
-          [
-            "PLM",
-            "图纸上传服务不可用",
-            "12 月",
-            "30 分钟",
-            "已恢复"
-          ],
-          [
-            "PLM",
-            "零部件查询中断",
-            "10 月",
-            "30 分钟",
-            "已恢复"
-          ],
-          [
-            "ERP",
-            "采购单提交失败",
-            "9 月",
-            "35 分钟",
-            "已恢复"
-          ],
-          [
-            "IAM",
-            "统一身份认证中断",
-            "8 月",
-            "30 分钟",
-            "已恢复"
-          ],
-          [
-            "BI",
-            "指标报表无法查询",
-            "6 月",
-            "55 分钟",
-            "已恢复"
-          ],
-          [
-            "PLM",
-            "物料数据同步中断",
-            "4 月",
-            "25 分钟",
-            "已恢复"
-          ],
-          [
-            "ERP",
-            "报销审批提交中断",
-            "3 月",
-            "40 分钟",
-            "已恢复"
-          ]
-        ],
-        "columns": [
-          {
-            "source": "系统",
-            "alias": "系统",
-            "width": 92,
-            "widthUnit": "px",
-            "align": "left"
-          },
-          {
-            "source": "故障与业务影响",
-            "alias": "故障与业务影响",
-            "width": 432,
-            "widthUnit": "px",
-            "align": "left"
-          },
-          {
-            "source": "发生月份",
-            "alias": "发生月份",
-            "width": 155,
-            "widthUnit": "px",
-            "align": "left"
-          },
-          {
-            "source": "时长",
-            "alias": "时长",
-            "width": 95,
-            "widthUnit": "px",
-            "align": "center"
-          },
-          {
-            "source": "恢复情况",
-            "alias": "恢复情况",
-            "width": 182,
-            "widthUnit": "px",
-            "align": "center"
-          }
-        ]
-      }
-    },
-    {
-      "id": "recovery-strip",
-      "type": "shape",
-      "name": "recovery-strip",
-      "x": 54,
-      "y": 510,
-      "width": 956,
-      "height": 61,
-      "zIndex": 3,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#F3F7FC",
-        "borderColor": "transparent",
-        "borderWidth": 0,
-        "radius": 8
-      }
-    },
-    {
-      "id": "recovery-subtitle",
-      "type": "title",
-      "name": "恢复耗时中位数",
-      "x": 71,
-      "y": 523,
-      "width": 190,
-      "height": 34,
-      "zIndex": 10,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "恢复耗时中位数",
+        "text": "年度办结运维工单",
         "fontSize": 18,
+        "color": "#506788",
         "fontWeight": "600",
-        "color": "#19365C",
         "textAlign": "flex-start"
       }
     },
     {
-      "id": "recovery-median",
+      "id": "tickets-value",
       "type": "title",
-      "name": "32.5 分钟",
-      "x": 261,
-      "y": 520,
-      "width": 169,
-      "height": 42,
-      "zIndex": 10,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "32.5 分钟",
-        "fontSize": 26,
-        "fontWeight": "700",
-        "color": "#227A6D",
-        "textAlign": "flex-start"
-      }
-    },
-    {
-      "id": "recovery-count",
-      "type": "title",
-      "name": "全年样本 8 起，故障明细可滚动查看。",
-      "x": 463,
-      "y": 521,
-      "width": 522,
+      "name": "585 单",
+      "x": 54,
+      "y": 166,
+      "width": 410,
       "height": 40,
       "zIndex": 10,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "全年样本 8 起，故障明细可滚动查看。",
-        "fontSize": 17,
-        "fontWeight": "500",
-        "color": "#516882",
+        "text": "585 单",
+        "fontSize": 35,
+        "color": "#2467C4",
+        "fontWeight": "700",
         "textAlign": "flex-start"
       }
     },
     {
-      "id": "requests-panel",
+      "id": "tickets-note",
+      "type": "title",
+      "name": "故障处理、技术支撑、巡检维护",
+      "x": 54,
+      "y": 207,
+      "width": 410,
+      "height": 23,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "故障处理、技术支撑、巡检维护",
+        "fontSize": 15,
+        "color": "#506788",
+        "fontWeight": "500",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "devices-panel",
       "type": "shape",
-      "name": "requests-panel",
-      "x": 1048,
-      "y": 289,
-      "width": 840,
-      "height": 314,
+      "name": "已完成装机",
+      "x": 500,
+      "y": 133,
+      "width": 452,
+      "height": 105,
       "zIndex": 1,
       "locked": false,
       "visible": true,
@@ -862,131 +217,222 @@
       }
     },
     {
-      "id": "requests-accent",
-      "type": "shape",
-      "name": "requests-accent",
-      "x": 1070,
-      "y": 312,
-      "width": 20,
-      "height": 24,
-      "zIndex": 3,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "linear-gradient(90deg, #227A6D 0 4px, transparent 4px)",
-        "borderColor": "transparent",
-        "borderWidth": 0,
-        "radius": 1
-      }
-    },
-    {
-      "id": "requests-heading",
+      "id": "devices-label",
       "type": "title",
-      "name": "服务台与桌面支撑 · 年末待办",
-      "x": 1086,
-      "y": 302,
-      "width": 778,
-      "height": 44,
+      "name": "已完成装机",
+      "x": 522,
+      "y": 141,
+      "width": 410,
+      "height": 24,
       "zIndex": 10,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "服务台与桌面支撑 · 年末待办",
-        "fontSize": 24,
-        "fontWeight": "700",
-        "color": "#19365C",
+        "text": "已完成装机",
+        "fontSize": 18,
+        "color": "#506788",
+        "fontWeight": "600",
         "textAlign": "flex-start"
       }
     },
     {
-      "id": "requests-table",
-      "type": "table",
-      "name": "支撑工单待办分类",
-      "x": 1070,
-      "y": 350,
-      "width": 796,
-      "height": 235,
+      "id": "devices-value",
+      "type": "title",
+      "name": "246 台",
+      "x": 522,
+      "y": 166,
+      "width": 410,
+      "height": 40,
       "zIndex": 10,
       "locked": false,
       "visible": true,
       "config": {
-        "title": "",
-        "freezeHeader": true,
-        "enableSort": false,
-        "enablePagination": false,
-        "fontSize": 17,
-        "headerFontSize": 16,
-        "minColumnWidth": 56,
-        "headerBackground": "#DDEBFD",
-        "headerColor": "#244E83",
-        "bodyColor": "#19365C",
-        "backgroundColor": "#FFFFFF",
-        "bodyBackground": "#FFFFFF",
-        "oddRowBackground": "#FFFFFF",
-        "evenRowBackground": "#F5F8FC",
-        "rowHoverBackground": "#EAF1FC",
-        "borderColor": "#D6E6FA",
-        "header": [
-          "年末待办分类",
-          "工单数",
-          "典型工作"
-        ],
-        "data": [
-          [
-            "系统故障",
-            "4 单",
-            "业务访问异常、网络连通问题"
-          ],
-          [
-            "服务请求",
-            "4 单",
-            "桌面终端、账号、办公软件支持"
-          ],
-          [
-            "例行维护",
-            "3 单",
-            "巡检、版本更新、补丁维护"
-          ],
-          [
-            "运维待办合计",
-            "11 单",
-            "高优 6 单，逾期 4 单（较上年末少 2 单）"
-          ]
-        ],
-        "columns": [
-          {
-            "source": "年末待办分类",
-            "alias": "年末待办分类",
-            "width": 214,
-            "widthUnit": "px",
-            "align": "left"
-          },
-          {
-            "source": "工单数",
-            "alias": "工单数",
-            "width": 116,
-            "widthUnit": "px",
-            "align": "center"
-          },
-          {
-            "source": "典型工作",
-            "alias": "典型工作",
-            "width": 466,
-            "widthUnit": "px",
-            "align": "left"
-          }
-        ]
+        "text": "246 台",
+        "fontSize": 35,
+        "color": "#6549AE",
+        "fontWeight": "700",
+        "textAlign": "flex-start"
       }
     },
     {
-      "id": "availability-panel",
+      "id": "devices-note",
+      "type": "title",
+      "name": "按设备去重",
+      "x": 522,
+      "y": 207,
+      "width": 410,
+      "height": 23,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "按设备去重",
+        "fontSize": 15,
+        "color": "#506788",
+        "fontWeight": "500",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "installations-panel",
       "type": "shape",
-      "name": "availability-panel",
+      "name": "已完成装机作业",
+      "x": 968,
+      "y": 133,
+      "width": 452,
+      "height": 105,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#D8E4F1",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "installations-label",
+      "type": "title",
+      "name": "已完成装机作业",
+      "x": 990,
+      "y": 141,
+      "width": 410,
+      "height": 24,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "已完成装机作业",
+        "fontSize": 18,
+        "color": "#506788",
+        "fontWeight": "600",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "installations-value",
+      "type": "title",
+      "name": "268 台次",
+      "x": 990,
+      "y": 166,
+      "width": 410,
+      "height": 40,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "268 台次",
+        "fontSize": 35,
+        "color": "#6549AE",
+        "fontWeight": "700",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "installations-note",
+      "type": "title",
+      "name": "新装 190 台次 · 重装 78 台次",
+      "x": 990,
+      "y": 207,
+      "width": 410,
+      "height": 23,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "新装 190 台次 · 重装 78 台次",
+        "fontSize": 15,
+        "color": "#506788",
+        "fontWeight": "500",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "recoveries-panel",
+      "type": "shape",
+      "name": "重大故障已恢复",
+      "x": 1436,
+      "y": 133,
+      "width": 452,
+      "height": 105,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#D8E4F1",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "recoveries-label",
+      "type": "title",
+      "name": "重大故障已恢复",
+      "x": 1458,
+      "y": 141,
+      "width": 410,
+      "height": 24,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "重大故障已恢复",
+        "fontSize": 18,
+        "color": "#506788",
+        "fontWeight": "600",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "recoveries-value",
+      "type": "title",
+      "name": "8 起",
+      "x": 1458,
+      "y": 166,
+      "width": 410,
+      "height": 40,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "8 起",
+        "fontSize": 35,
+        "color": "#13734F",
+        "fontWeight": "700",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "recoveries-note",
+      "type": "title",
+      "name": "覆盖 ERP、PLM、BI、IAM",
+      "x": 1458,
+      "y": 207,
+      "width": 410,
+      "height": 23,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "覆盖 ERP、PLM、BI、IAM",
+        "fontSize": 15,
+        "color": "#506788",
+        "fontWeight": "500",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "types-panel",
+      "type": "shape",
+      "name": "已办结工单类型（单）",
       "x": 32,
-      "y": 624,
-      "width": 949,
-      "height": 422,
+      "y": 252,
+      "width": 516,
+      "height": 278,
       "zIndex": 1,
       "locked": false,
       "visible": true,
@@ -999,342 +445,961 @@
       }
     },
     {
-      "id": "availability-accent",
-      "type": "shape",
-      "name": "availability-accent",
-      "x": 54,
-      "y": 647,
-      "width": 20,
-      "height": 24,
-      "zIndex": 3,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "linear-gradient(90deg, #2D6AC3 0 4px, transparent 4px)",
-        "borderColor": "transparent",
-        "borderWidth": 0,
-        "radius": 1
-      }
-    },
-    {
-      "id": "availability-heading",
+      "id": "types-heading",
       "type": "title",
-      "name": "关键系统全年可用率与监测覆盖",
-      "x": 70,
-      "y": 637,
-      "width": 887,
-      "height": 44,
+      "name": "已办结工单类型（单）",
+      "x": 54,
+      "y": 263,
+      "width": 472,
+      "height": 36,
       "zIndex": 10,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "关键系统全年可用率与监测覆盖",
-        "fontSize": 24,
-        "fontWeight": "700",
+        "text": "已办结工单类型（单）",
+        "fontSize": 23,
         "color": "#19365C",
+        "fontWeight": "700",
         "textAlign": "flex-start"
       }
     },
     {
-      "id": "availability-table",
-      "type": "table",
-      "name": "系统可用率与监测覆盖明细",
+      "id": "ticket-types",
+      "type": "bar-chart",
+      "name": "办结工单数",
       "x": 54,
-      "y": 684,
-      "width": 905,
-      "height": 309,
+      "y": 307,
+      "width": 471,
+      "height": 197,
       "zIndex": 10,
       "locked": false,
       "visible": true,
       "config": {
         "title": "",
-        "freezeHeader": true,
-        "enableSort": false,
-        "enablePagination": false,
-        "fontSize": 17,
-        "headerFontSize": 16,
-        "minColumnWidth": 56,
-        "headerBackground": "#DDEBFD",
-        "headerColor": "#244E83",
-        "bodyColor": "#19365C",
-        "backgroundColor": "#FFFFFF",
-        "bodyBackground": "#FFFFFF",
-        "oddRowBackground": "#FFFFFF",
-        "evenRowBackground": "#F5F8FC",
-        "rowHoverBackground": "#EAF1FC",
-        "borderColor": "#D6E6FA",
+        "titleFontSize": 0,
+        "xAxisField": "category",
+        "xAxisData": [],
+        "series": [
+          {
+            "name": "办结工单数",
+            "field": "completed"
+          }
+        ],
+        "seriesColors": [
+          "#2467C4"
+        ],
+        "horizontal": true,
+        "legendDisplay": "hide",
+        "axisLabelColor": "#506788",
+        "axisFontSize": 16,
+        "seriesLabelFontSize": 16,
+        "animation": false,
+        "seriesLabelPosition": "outside",
+        "chartPaddingTop": 18,
+        "chartPaddingRight": 42,
+        "chartPaddingBottom": 20,
+        "chartPaddingLeft": 14,
         "header": [
-          "关键系统",
-          "全年可用率",
-          "全年监测覆盖率",
-          "备注"
+          "category",
+          "completed"
         ],
         "data": [
           [
-            "ERP",
-            "99.98%",
-            "100.0%",
-            "不可用 120 分钟"
+            "故障处理",
+            96
           ],
           [
-            "PLM",
-            "99.98%",
-            "100.0%",
-            "不可用 85 分钟"
+            "巡检维护",
+            183
           ],
           [
-            "BI",
-            "99.99%",
-            "100.0%",
-            "不可用 55 分钟"
-          ],
-          [
-            "IAM",
-            "99.99%",
-            "100.0%",
-            "不可用 30 分钟"
-          ],
-          [
-            "备份平台",
-            "100.00%",
-            "99.6%",
-            "存在监测缺口"
+            "技术支撑",
+            306
           ]
+        ]
+      }
+    },
+    {
+      "id": "install-mix-panel",
+      "type": "shape",
+      "name": "已完成装机结构（台次）",
+      "x": 1260,
+      "y": 252,
+      "width": 628,
+      "height": 278,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#D8E4F1",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "install-mix-heading",
+      "type": "title",
+      "name": "已完成装机结构（台次）",
+      "x": 1282,
+      "y": 263,
+      "width": 584,
+      "height": 36,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "已完成装机结构（台次）",
+        "fontSize": 23,
+        "color": "#19365C",
+        "fontWeight": "700",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "install-donut",
+      "type": "pie-chart",
+      "name": "已完成装机结构",
+      "x": 1282,
+      "y": 306,
+      "width": 269,
+      "height": 195,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "legendDisplay": "hide",
+        "seriesLabelPosition": "none",
+        "animation": false,
+        "seriesColors": [
+          "#6549AE",
+          "#B8A1EE"
         ],
-        "columns": [
+        "data": [
           {
-            "source": "关键系统",
-            "alias": "关键系统",
-            "width": 175,
-            "widthUnit": "px",
-            "align": "left"
+            "name": "新装",
+            "value": 190
           },
           {
-            "source": "全年可用率",
-            "alias": "全年可用率",
-            "width": 165,
-            "widthUnit": "px",
-            "align": "center"
-          },
-          {
-            "source": "全年监测覆盖率",
-            "alias": "全年监测覆盖率",
-            "width": 178,
-            "widthUnit": "px",
-            "align": "center"
-          },
-          {
-            "source": "备注",
-            "alias": "备注",
-            "width": 387,
-            "widthUnit": "px",
-            "align": "left"
+            "name": "重装",
+            "value": 78
           }
         ]
       }
     },
     {
-      "id": "availability-note",
+      "id": "install-new-panel",
+      "type": "shape",
+      "name": "新装",
+      "x": 1571,
+      "y": 327,
+      "width": 284,
+      "height": 69,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#F3EEFB",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 9
+      }
+    },
+    {
+      "id": "install-new-label",
       "type": "title",
-      "name": "全年可用率按有效监测时间统计。",
-      "x": 54,
-      "y": 1003,
-      "width": 905,
-      "height": 28,
+      "name": "新装",
+      "x": 1588,
+      "y": 334,
+      "width": 246,
+      "height": 22,
       "zIndex": 10,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "全年可用率按有效监测时间统计。",
+        "text": "新装",
+        "fontSize": 17,
+        "color": "#506788",
+        "fontWeight": "600",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "install-new-value",
+      "type": "title",
+      "name": "190 台次",
+      "x": 1588,
+      "y": 352,
+      "width": 246,
+      "height": 35,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "190 台次",
+        "fontSize": 28,
+        "color": "#6549AE",
+        "fontWeight": "700",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "install-renew-panel",
+      "type": "shape",
+      "name": "重装",
+      "x": 1571,
+      "y": 409,
+      "width": 284,
+      "height": 69,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#EFF6FD",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 9
+      }
+    },
+    {
+      "id": "install-renew-label",
+      "type": "title",
+      "name": "重装",
+      "x": 1588,
+      "y": 416,
+      "width": 246,
+      "height": 22,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "重装",
+        "fontSize": 17,
+        "color": "#506788",
+        "fontWeight": "600",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "install-renew-value",
+      "type": "title",
+      "name": "78 台次",
+      "x": 1588,
+      "y": 434,
+      "width": 246,
+      "height": 35,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "78 台次",
+        "fontSize": 28,
+        "color": "#2467C4",
+        "fontWeight": "700",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "month-recovery-panel",
+      "type": "shape",
+      "name": "重大故障恢复月度趋势（起）",
+      "x": 564,
+      "y": 252,
+      "width": 680,
+      "height": 278,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#D8E4F1",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "month-recovery-heading",
+      "type": "title",
+      "name": "重大故障恢复（月度）",
+      "x": 586,
+      "y": 263,
+      "width": 636,
+      "height": 36,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "重大故障恢复（月度）",
+        "fontSize": 23,
+        "color": "#19365C",
+        "fontWeight": "700",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "recovery-monthly",
+      "type": "bar-chart",
+      "name": "恢复事件数",
+      "x": 584,
+      "y": 306,
+      "width": 636,
+      "height": 167,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "xAxisField": "category",
+        "xAxisData": [],
+        "series": [
+          {
+            "name": "恢复事件数",
+            "field": "completed"
+          }
+        ],
+        "seriesColors": [
+          "#13734F"
+        ],
+        "horizontal": false,
+        "legendDisplay": "hide",
+        "axisLabelColor": "#506788",
+        "axisFontSize": 15,
+        "seriesLabelFontSize": 16,
+        "animation": false,
+        "seriesLabelPosition": "none",
+        "chartPaddingTop": 18,
+        "chartPaddingRight": 19,
+        "chartPaddingBottom": 21,
+        "chartPaddingLeft": 14,
+        "header": [
+          "category",
+          "completed"
+        ],
+        "data": [
+          [
+            "1月",
+            0
+          ],
+          [
+            "2月",
+            0
+          ],
+          [
+            "3月",
+            1
+          ],
+          [
+            "4月",
+            1
+          ],
+          [
+            "5月",
+            0
+          ],
+          [
+            "6月",
+            1
+          ],
+          [
+            "7月",
+            0
+          ],
+          [
+            "8月",
+            1
+          ],
+          [
+            "9月",
+            1
+          ],
+          [
+            "10月",
+            1
+          ],
+          [
+            "11月",
+            0
+          ],
+          [
+            "12月",
+            2
+          ]
+        ]
+      }
+    },
+    {
+      "id": "ops-production-summary",
+      "type": "shape",
+      "name": "生产保障",
+      "x": 585,
+      "y": 478,
+      "width": 638,
+      "height": 34,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#F1F6FC",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 12
+      }
+    },
+    {
+      "id": "ops-release-summary",
+      "type": "title",
+      "name": "成功生产发布 21 次",
+      "x": 598,
+      "y": 482,
+      "width": 278,
+      "height": 26,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "成功生产发布 21 次",
         "fontSize": 16,
-        "fontWeight": "500",
-        "color": "#516882",
+        "color": "#2467C4",
+        "fontWeight": "650",
         "textAlign": "flex-start"
       }
     },
     {
-      "id": "resilience-panel",
+      "id": "ops-backup-summary",
+      "type": "title",
+      "name": "成功备份任务 118 个",
+      "x": 910,
+      "y": 482,
+      "width": 296,
+      "height": 26,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "成功备份任务 118 个",
+        "fontSize": 16,
+        "color": "#6549AE",
+        "fontWeight": "650",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "registers-panel",
       "type": "shape",
-      "name": "resilience-panel",
-      "x": 997,
-      "y": 624,
-      "width": 891,
-      "height": 422,
+      "name": "设备、配置与登录 Key 台账",
+      "x": 32,
+      "y": 547,
+      "width": 1856,
+      "height": 500,
       "zIndex": 1,
       "locked": false,
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#FFFFFF",
-        "borderColor": "#D8E4F1",
+        "fillColor": "#ECF3FC",
+        "borderColor": "#D4E3F3",
         "borderWidth": 1,
-        "radius": 14
+        "radius": 12
       }
     },
     {
-      "id": "resilience-accent",
-      "type": "shape",
-      "name": "resilience-accent",
-      "x": 1019,
-      "y": 647,
-      "width": 20,
-      "height": 24,
-      "zIndex": 3,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "linear-gradient(90deg, #227A6D 0 4px, transparent 4px)",
-        "borderColor": "transparent",
-        "borderWidth": 0,
-        "radius": 1
-      }
-    },
-    {
-      "id": "resilience-heading",
+      "id": "registers-heading",
       "type": "title",
-      "name": "全年变更与备份 · 最近恢复演练",
-      "x": 1035,
-      "y": 637,
-      "width": 829,
-      "height": 44,
+      "name": "设备、配置与登录 Key 台账",
+      "x": 54,
+      "y": 555,
+      "width": 606,
+      "height": 38,
       "zIndex": 10,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "全年变更与备份 · 最近恢复演练",
+        "text": "设备、配置与登录 Key 台账",
         "fontSize": 24,
+        "color": "#132A46",
         "fontWeight": "700",
-        "color": "#19365C",
         "textAlign": "flex-start"
       }
     },
     {
-      "id": "resilience-table",
-      "type": "table",
-      "name": "运行保障明细",
-      "x": 1019,
-      "y": 684,
-      "width": 847,
-      "height": 253,
-      "zIndex": 10,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "title": "",
-        "freezeHeader": true,
-        "enableSort": false,
-        "enablePagination": false,
-        "fontSize": 17,
-        "headerFontSize": 16,
-        "minColumnWidth": 56,
-        "headerBackground": "#DDEBFD",
-        "headerColor": "#244E83",
-        "bodyColor": "#19365C",
-        "backgroundColor": "#FFFFFF",
-        "bodyBackground": "#FFFFFF",
-        "oddRowBackground": "#FFFFFF",
-        "evenRowBackground": "#F5F8FC",
-        "rowHoverBackground": "#EAF1FC",
-        "borderColor": "#D6E6FA",
-        "header": [
-          "工程指标",
-          "结果",
-          "核算依据"
-        ],
-        "data": [
-          [
-            "生产发布失败率",
-            "12.5%",
-            "全年 24 次生产发布，3 次需紧急回退"
-          ],
-          [
-            "例行巡检完成率",
-            "97.2%",
-            "全年计划 360 次，按期完成 350 次"
-          ],
-          [
-            "备份任务成功率",
-            "98.3%",
-            "全年计划 120 个任务，118 个成功"
-          ],
-          [
-            "最近恢复演练",
-            "未通过",
-            "12 月备份平台恢复用时 68 分钟"
-          ]
-        ],
-        "columns": [
-          {
-            "source": "工程指标",
-            "alias": "工程指标",
-            "width": 232,
-            "widthUnit": "px",
-            "align": "left"
-          },
-          {
-            "source": "结果",
-            "alias": "结果",
-            "width": 149,
-            "widthUnit": "px",
-            "align": "center"
-          },
-          {
-            "source": "核算依据",
-            "alias": "核算依据",
-            "width": 466,
-            "widthUnit": "px",
-            "align": "left"
-          }
-        ],
-        "conditionalRules": [
-          {
-            "columnTitle": "结果",
-            "operator": "=",
-            "value": "未通过",
-            "color": "#B53A41",
-            "fontWeight": 700,
-            "background": "#FFF2F2"
-          }
-        ]
-      }
-    },
-    {
-      "id": "exercise-strip",
-      "type": "shape",
-      "name": "exercise-strip",
-      "x": 1019,
-      "y": 949,
-      "width": 847,
-      "height": 70,
-      "zIndex": 3,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#FFF2F2",
-        "borderColor": "transparent",
-        "borderWidth": 0,
-        "radius": 8
-      }
-    },
-    {
-      "id": "exercise-note",
+      "id": "registers-scope",
       "type": "title",
-      "name": "演练目标 60 分钟，需复核恢复流程并复演。",
-      "x": 1036,
-      "y": 967,
-      "width": 805,
+      "name": "工单按工单号统计，台账按完成记录单列。",
+      "x": 975,
+      "y": 560,
+      "width": 868,
       "height": 32,
       "zIndex": 10,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "演练目标 60 分钟，需复核恢复流程并复演。",
-        "fontSize": 17,
-        "fontWeight": "600",
-        "color": "#B53A41",
+        "text": "工单按工单号统计，台账按完成记录单列。",
+        "fontSize": 16,
+        "color": "#506788",
+        "fontWeight": "500",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "loans-panel",
+      "type": "shape",
+      "name": "设备借还",
+      "x": 54,
+      "y": 600,
+      "width": 592,
+      "height": 424,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#D8E4F1",
+        "borderWidth": 1,
+        "radius": 12
+      }
+    },
+    {
+      "id": "loans-heading",
+      "type": "title",
+      "name": "设备借还",
+      "x": 74,
+      "y": 609,
+      "width": 548,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "设备借还",
+        "fontSize": 20,
+        "color": "#132A46",
+        "fontWeight": "700",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "changes-panel",
+      "type": "shape",
+      "name": "系统配置变更",
+      "x": 664,
+      "y": 600,
+      "width": 592,
+      "height": 424,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#D8E4F1",
+        "borderWidth": 1,
+        "radius": 12
+      }
+    },
+    {
+      "id": "changes-heading",
+      "type": "title",
+      "name": "系统配置变更",
+      "x": 684,
+      "y": 609,
+      "width": 548,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "系统配置变更",
+        "fontSize": 20,
+        "color": "#132A46",
+        "fontWeight": "700",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "keys-panel",
+      "type": "shape",
+      "name": "登录 Key 借还",
+      "x": 1274,
+      "y": 600,
+      "width": 592,
+      "height": 424,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#D8E4F1",
+        "borderWidth": 1,
+        "radius": 12
+      }
+    },
+    {
+      "id": "keys-heading",
+      "type": "title",
+      "name": "登录 Key 借还",
+      "x": 1294,
+      "y": 609,
+      "width": 548,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "登录 Key 借还",
+        "fontSize": 20,
+        "color": "#132A46",
+        "fontWeight": "700",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "loans-borrow-kpi",
+      "type": "title",
+      "name": "已借出 120 台次",
+      "x": 74,
+      "y": 645,
+      "width": 255,
+      "height": 35,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "已借出 120 台次",
+        "fontSize": 23,
+        "color": "#2467C4",
+        "fontWeight": "700",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "loans-return-kpi",
+      "type": "title",
+      "name": "已归还 108 台次",
+      "x": 341,
+      "y": 645,
+      "width": 282,
+      "height": 35,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "已归还 108 台次",
+        "fontSize": 23,
+        "color": "#6549AE",
+        "fontWeight": "700",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "loans-by-type",
+      "type": "bar-chart",
+      "name": "设备借还按种类（台次）",
+      "x": 70,
+      "y": 687,
+      "width": 555,
+      "height": 282,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "header": [
+          "category",
+          "borrowed",
+          "returned"
+        ],
+        "data": [
+          [
+            "台式机",
+            30,
+            26
+          ],
+          [
+            "光驱",
+            18,
+            16
+          ],
+          [
+            "笔记本",
+            72,
+            66
+          ]
+        ],
+        "xAxisField": "category",
+        "xAxisData": [],
+        "series": [
+          {
+            "name": "借出",
+            "field": "borrowed"
+          },
+          {
+            "name": "归还",
+            "field": "returned"
+          }
+        ],
+        "seriesColors": [
+          "#2467C4",
+          "#6549AE"
+        ],
+        "horizontal": true,
+        "stackMode": "off",
+        "axisSeriesLabelStrategy": "all",
+        "legend": {
+          "show": true,
+          "color": "#506788",
+          "position": "top"
+        },
+        "legendFontSize": 15,
+        "axisLabelColor": "#506788",
+        "axisFontSize": 16,
+        "seriesLabelFontSize": 15,
+        "seriesLabelPosition": "outside",
+        "chartPaddingTop": 40,
+        "chartPaddingRight": 49,
+        "chartPaddingBottom": 24,
+        "chartPaddingLeft": 12,
+        "animation": false
+      }
+    },
+    {
+      "id": "loans-note",
+      "type": "title",
+      "name": "按设备种类汇总，借出和归还分别按签收月份统计。",
+      "x": 75,
+      "y": 978,
+      "width": 549,
+      "height": 29,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "按设备种类汇总，借出和归还分别按签收月份统计。",
+        "fontSize": 15,
+        "color": "#506788",
+        "fontWeight": "500",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "changes-kpi",
+      "type": "title",
+      "name": "已完成 36 单",
+      "x": 684,
+      "y": 645,
+      "width": 540,
+      "height": 35,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "已完成 36 单",
+        "fontSize": 23,
+        "color": "#2467C4",
+        "fontWeight": "700",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "changes-by-type",
+      "type": "pie-chart",
+      "name": "已完成变更构成",
+      "x": 680,
+      "y": 688,
+      "width": 554,
+      "height": 274,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "legendDisplay": "hide",
+        "seriesLabelPosition": "outside",
+        "seriesLabelFontSize": 15,
+        "seriesColors": [
+          "#2467C4",
+          "#6549AE",
+          "#8066BF"
+        ],
+        "chartPaddingTop": 11,
+        "chartPaddingBottom": 12,
+        "animation": false,
+        "data": [
+          {
+            "name": "应用参数",
+            "value": 18
+          },
+          {
+            "name": "运行环境",
+            "value": 12
+          },
+          {
+            "name": "调度配置",
+            "value": 6
+          }
+        ]
+      }
+    },
+    {
+      "id": "changes-note",
+      "type": "title",
+      "name": "应用参数 18 单 · 运行环境 12 单 · 调度配置 6 单",
+      "x": 685,
+      "y": 978,
+      "width": 548,
+      "height": 29,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "应用参数 18 单 · 运行环境 12 单 · 调度配置 6 单",
+        "fontSize": 15,
+        "color": "#506788",
+        "fontWeight": "500",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "keys-borrow-kpi",
+      "type": "title",
+      "name": "已借出 48 件次",
+      "x": 1294,
+      "y": 645,
+      "width": 255,
+      "height": 35,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "已借出 48 件次",
+        "fontSize": 23,
+        "color": "#2467C4",
+        "fontWeight": "700",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "keys-return-kpi",
+      "type": "title",
+      "name": "已归还 44 件次",
+      "x": 1561,
+      "y": 645,
+      "width": 282,
+      "height": 35,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "已归还 44 件次",
+        "fontSize": 23,
+        "color": "#6549AE",
+        "fontWeight": "700",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "keys-by-quarter",
+      "type": "bar-chart",
+      "name": "登录 Key 季度借还（件次）",
+      "x": 1290,
+      "y": 687,
+      "width": 555,
+      "height": 282,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "header": [
+          "quarter",
+          "borrowed",
+          "returned"
+        ],
+        "data": [
+          [
+            "第一季度",
+            9,
+            8
+          ],
+          [
+            "第二季度",
+            11,
+            10
+          ],
+          [
+            "第三季度",
+            12,
+            11
+          ],
+          [
+            "第四季度",
+            16,
+            15
+          ]
+        ],
+        "xAxisField": "quarter",
+        "xAxisData": [],
+        "series": [
+          {
+            "name": "借出",
+            "field": "borrowed"
+          },
+          {
+            "name": "归还",
+            "field": "returned"
+          }
+        ],
+        "seriesColors": [
+          "#2467C4",
+          "#6549AE"
+        ],
+        "horizontal": false,
+        "stackMode": "off",
+        "axisSeriesLabelStrategy": "all",
+        "legend": {
+          "show": true,
+          "color": "#506788",
+          "position": "top"
+        },
+        "legendFontSize": 15,
+        "axisLabelColor": "#506788",
+        "axisFontSize": 16,
+        "seriesLabelFontSize": 15,
+        "seriesLabelPosition": "outside",
+        "chartPaddingTop": 40,
+        "chartPaddingRight": 49,
+        "chartPaddingBottom": 24,
+        "chartPaddingLeft": 12,
+        "animation": false
+      }
+    },
+    {
+      "id": "keys-note",
+      "type": "title",
+      "name": "按签收月份归入季度，只汇总办理次数。",
+      "x": 1295,
+      "y": 978,
+      "width": 548,
+      "height": 29,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "按签收月份归入季度，只汇总办理次数。",
+        "fontSize": 15,
+        "color": "#506788",
+        "fontWeight": "500",
         "textAlign": "flex-start"
       }
     }
