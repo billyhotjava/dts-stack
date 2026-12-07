@@ -122,12 +122,26 @@ const LEGACY_DATA_MODELING_EXACT = new Set([
 
 const isUnder = (path: string, prefix: string) => path === prefix || path.startsWith(`${prefix}/`);
 
+export const resolveMovedMenuTab = (route: string): string | undefined => {
+	const path = normalizeRoutePath(route);
+	if (path !== "/catalog/metadata-management" && path !== "/security/data-security") return;
+	const { searchParams, hash } = new URL(route, "http://dts.local");
+	const tabParam = path === "/catalog/metadata-management" ? "view" : "tab";
+	const oldTab = tabParam === "view" ? "unstructured" : "backup";
+	if (searchParams.get(tabParam) !== oldTab) return;
+	searchParams.delete(tabParam);
+	const target = tabParam === "view" ? "/catalog/unstructured-assets" : "/ops/backup-recovery";
+	const search = searchParams.toString();
+	return `${target}${search ? `?${search}` : ""}${hash}`;
+};
+
 /**
- * Legacy routes that static-routes.tsx maps to LegacyDataModelingRedirect only redirect, so they are
- * authorized as the page they redirect to; otherwise the guard would reject a bookmark or a stored
- * detailRoute before the redirect could run. Paths rendered by DynamicMenuResolver are not listed.
+ * Authorize old tab links and legacy modeling redirects as their destination pages so the guard
+ * can accept authorized bookmarks before the redirect runs.
  */
 export const resolveRedirectedRoute = (route: string): string => {
+	const movedTab = resolveMovedMenuTab(route);
+	if (movedTab) return movedTab;
 	const [pathAndSearch] = route.split("#", 1);
 	const queryIndex = pathAndSearch.indexOf("?");
 	const search = queryIndex >= 0 ? pathAndSearch.slice(queryIndex) : "";

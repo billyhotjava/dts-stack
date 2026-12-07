@@ -20,6 +20,7 @@ const StandardPackagePage = lazy(() => import("@/pages/foundation/StandardPackag
 const AssetOverviewPage = lazy(() => import("@/pages/catalog/AssetOverviewPage"));
 const LegacyAssetLedgerRedirect = lazy(() => import("@/pages/catalog/LegacyAssetLedgerRedirect"));
 const MetadataManagementPage = lazy(() => import("@/pages/catalog/MetadataManagementPage"));
+const UnstructuredAssetsPage = lazy(() => import("@/pages/catalog/UnstructuredAssetsPage"));
 const AssetOwnershipPage = lazy(() => import("@/pages/governance/AssetOwnershipPage"));
 const AssetGrantPage = lazy(() => import("@/pages/governance/AssetGrantPage"));
 const MyGrantsPage = lazy(() => import("@/pages/governance/MyGrantsPage"));
@@ -32,6 +33,7 @@ const OpsOverviewPage = lazy(() => import("@/pages/ops/OpsOverviewPage"));
 const OpsInstancesPage = lazy(() => import("@/pages/ops/OpsInstancesPage"));
 const OpsAlertLogPage = lazy(() => import("@/pages/ops/OpsAlertLogPage"));
 const OpsBackfillPage = lazy(() => import("@/pages/ops/OpsBackfillPage"));
+const OpsBackupRecoveryPage = lazy(() => import("@/pages/ops/OpsBackupRecoveryPage"));
 const WorkflowCenterPage = lazy(() => import("@/pages/workbench/WorkflowCenterPage"));
 const DataArchitecturePage = lazy(() => import("@/pages/data-architecture/DataArchitecturePage"));
 const DataModelingPage = lazy(() => import("@/pages/data-modeling/DataModelingPage"));
@@ -288,6 +290,14 @@ export const STATIC_DASHBOARD_ROUTES: RouteObject[] = [
 		),
 	},
 	{
+		path: "catalog/unstructured-assets",
+		element: (
+			<S>
+				<UnstructuredAssetsPage />
+			</S>
+		),
+	},
+	{
 		path: "settings/profile",
 		element: (
 			<S>
@@ -464,6 +474,14 @@ export const STATIC_DASHBOARD_ROUTES: RouteObject[] = [
 		element: (
 			<S>
 				<OpsBackfillPage />
+			</S>
+		),
+	},
+	{
+		path: "ops/backup-recovery",
+		element: (
+			<S>
+				<OpsBackupRecoveryPage />
 			</S>
 		),
 	},

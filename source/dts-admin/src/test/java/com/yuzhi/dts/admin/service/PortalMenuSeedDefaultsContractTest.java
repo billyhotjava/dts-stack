@@ -4,6 +4,7 @@ import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertInstanceOf;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.assertNull;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
@@ -28,6 +29,8 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.core.io.ClassPathResource;
 import org.springframework.transaction.PlatformTransactionManager;
@@ -38,6 +41,66 @@ import org.springframework.transaction.support.SimpleTransactionStatus;
 class PortalMenuSeedDefaultsContractTest {
 
     private final ObjectMapper objectMapper = new ObjectMapper();
+
+    @ParameterizedTest
+    @CsvSource({
+        "governance/assets,unstructured-assets,sys.nav.portal.dataPortalUnstructuredAssets,sys.nav.portal.dataPortalMetadataManagement,/catalog/unstructured-assets,/pages/catalog/UnstructuredAssetsPage,true",
+        "governance/assets,unstructured-assets,sys.nav.portal.dataPortalUnstructuredAssets,sys.nav.portal.dataPortalMetadataManagement,/catalog/unstructured-assets,/pages/catalog/UnstructuredAssetsPage,false",
+        "studio/ops-center,backup-recovery,sys.nav.portal.opsBackupRecovery,sys.nav.portal.governanceClassification,/ops/backup-recovery,/pages/ops/OpsBackupRecoveryPage,true",
+        "studio/ops-center,backup-recovery,sys.nav.portal.opsBackupRecovery,sys.nav.portal.governanceClassification,/ops/backup-recovery,/pages/ops/OpsBackupRecoveryPage,false"
+    })
+    void splitMenuCopiesOnlyTheOriginalBindingOnCreation(
+        String parentPath, String key, String titleKey, String originalTitleKey, String route, String component, boolean originalBound
+    ) throws Exception {
+        PortalMenuRepository repository = mock(PortalMenuRepository.class);
+        PortalMenuService service = new PortalMenuService(repository, null, mock(SystemConfigRepository.class), objectMapper, noOpTransactionManager());
+        PortalMenu original = menuWithVisibility(10L, "{}");
+        original.setName(originalTitleKey);
+        original.setSecurityLevel("IMPORTANT");
+        PortalMenuVisibility originalBinding = original.getVisibilities().getFirst();
+        originalBinding.setRoleCode("ROLE_INST_DATA_OWNER");
+        originalBinding.setPermissionCode("source-permission");
+        originalBinding.setDataLevel("SECRET");
+        if (!originalBound) {
+            original.getVisibilities().clear();
+        }
+        PortalMenu parent = menuWithVisibility(11L, "{}");
+        parent.setPath(parentPath);
+        when(repository.findAllByOrderBySortOrderAscIdAsc()).thenReturn(List.of(original));
+
+        Method synchronize = PortalMenuService.class.getDeclaredMethod("ensureChildrenFromSeed", PortalMenu.class, List.class, int.class, String.class, String.class);
+        synchronize.setAccessible(true);
+        Object seed = menuNode(key, key, "local:file", titleKey, key, route, List.of());
+        String sectionKey = parentPath.substring(0, parentPath.indexOf('/'));
+        String compositeKey = parentPath.replace('/', '.');
+        synchronize.invoke(service, parent, List.of(seed), 1, compositeKey, sectionKey);
+
+        ArgumentCaptor<PortalMenu> saved = ArgumentCaptor.forClass(PortalMenu.class);
+        verify(repository).save(saved.capture());
+        PortalMenu created = saved.getValue();
+        assertEquals(parentPath + "/" + key, created.getPath());
+        assertEquals(component, created.getComponent());
+        assertEquals(original.getSecurityLevel(), created.getSecurityLevel());
+        assertEquals(originalBound ? 1 : 0, created.getVisibilities().size());
+        if (originalBound) {
+            PortalMenuVisibility copied = created.getVisibilities().getFirst();
+            assertNull(copied.getId());
+            assertEquals(created, copied.getMenu());
+            assertEquals(originalBinding.getRoleCode(), copied.getRoleCode());
+            assertEquals(originalBinding.getPermissionCode(), copied.getPermissionCode());
+            assertEquals(originalBinding.getDataLevel(), copied.getDataLevel());
+        }
+
+        created.setId(12L);
+        created.setSecurityLevel("CORE");
+        when(repository.findById(created.getId())).thenReturn(Optional.of(created));
+        service.replaceVisibilities(created, List.of());
+        assertTrue(created.getVisibilities().isEmpty(), "clearing the new menu binding must not restore the original binding");
+        when(repository.findByParentIdOrderBySortOrderAscIdAsc(parent.getId())).thenReturn(List.of(created));
+        synchronize.invoke(service, parent, List.of(seed), 1, compositeKey, sectionKey);
+        assertTrue(created.getVisibilities().isEmpty(), "seed maintenance must respect removal of the new menu binding");
+        assertEquals("CORE", created.getSecurityLevel());
+    }
 
     @Test
     void existingUnboundMenuDoesNotAcquireParentOrSiblingRolesOnRead() throws Exception {

@@ -73,6 +73,7 @@ const PATH_COMPONENT_OVERRIDES: Record<string, string> = {
 	"/catalog/asset-detail": "/pages/catalog/LegacyAssetDetailRedirect",
 	"/catalog/search": "/pages/catalog/DataSearchPage",
 	"/catalog/metadata-management": "/pages/catalog/MetadataManagementPage",
+	"/catalog/unstructured-assets": "/pages/catalog/UnstructuredAssetsPage",
 	"/catalog/metadata": "/pages/catalog/MetadataPage",
 	"/catalog/lineage": "/pages/catalog/LineagePage",
 	"/catalog/lineage/impact": "/pages/catalog/LineageImpactPage",
@@ -141,6 +142,7 @@ const PATH_COMPONENT_OVERRIDES: Record<string, string> = {
 	"/ops/instances": "/pages/ops/OpsInstancesPage",
 	"/ops/alerts": "/pages/ops/OpsAlertLogPage",
 	"/ops/backfill": "/pages/ops/OpsBackfillPage",
+	"/ops/backup-recovery": "/pages/ops/OpsBackupRecoveryPage",
 	"/catalog/datasets/:id": "/pages/catalog/DatasetDetailPage",
 	// Analytics pages are statically registered in static-routes.tsx — no overrides needed.
 };

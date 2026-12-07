@@ -55,6 +55,18 @@ describe("granted menu route collection", () => {
 });
 
 describe("pages opened from a granted menu", () => {
+	it("redirects only moved tab links and preserves the remaining URL", () => {
+		expect(resolveRedirectedRoute("/catalog/metadata-management?view=unstructured#files")).toBe(
+			"/catalog/unstructured-assets#files",
+		);
+		expect(resolveRedirectedRoute("/security/data-security/?tab=backup&datasetId=42")).toBe(
+			"/ops/backup-recovery?datasetId=42",
+		);
+		expect(resolveRedirectedRoute("/catalog/metadata-management?view=metamodel")).toBe(
+			"/catalog/metadata-management?view=metamodel",
+		);
+		expect(resolveRedirectedRoute("/security/data-security?tab=baseline")).toBe("/security/data-security?tab=baseline");
+	});
 	it("authorizes a legacy model route as the modeling workbench it redirects to", () => {
 		expect(resolveRedirectedRoute("/modeling/models/m-1")).toBe("/data-modeling/dimensions/workbench?modelSpecId=m-1");
 		expect(isPathInMenuTree(new Set(["/data-modeling/dimensions/workbench"]), "/modeling/models/m-1")).toBe(true);

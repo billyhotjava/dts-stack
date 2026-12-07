@@ -24,7 +24,6 @@ import {
 	upsertDatasetSecurityMapping,
 } from "@/api/platformApi";
 import { AssetActionMatrixPanel } from "./AssetActionMatrixPanel";
-import { BackupRecoveryTabPanel } from "./BackupRecoveryTabPanel";
 import { BatchMaskingJobsPanel } from "./BatchMaskingJobsPanel";
 import { SecurityBaselineTabPanel } from "./SecurityBaselineTabPanel";
 import { SensitiveFieldDetectionPanel } from "./SensitiveFieldDetectionPanel";
@@ -658,11 +657,6 @@ export default function Page() {
 							key: "actionMatrix",
 							label: "操作权限矩阵",
 							children: <AssetActionMatrixPanel datasets={datasets} initialDatasetId={selectedDataset} />,
-						},
-						{
-							key: "backup",
-							label: "备份与恢复",
-							children: <BackupRecoveryTabPanel />,
 						},
 						{
 							key: "baseline",

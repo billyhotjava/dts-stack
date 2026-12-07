@@ -12,6 +12,7 @@ import {
 	collectMenuPaths,
 	isPathInMenuTree,
 	resolveMenuAuthorizationPath,
+	resolveMovedMenuTab,
 	resolveRedirectedRoute,
 } from "@/utils/menuRouteAccess";
 import {
@@ -92,12 +93,13 @@ const Main = () => {
 	const menus = useMenuStore((s) => s.menus);
 	const loaded = useMenuStore((s) => s.loaded);
 
-	const { pathname, search } = useLocation();
+	const { pathname, search, hash } = useLocation();
+	const movedTab = resolveMovedMenuTab(pathname + search + hash);
 	const menuPaths = useMemo(() => collectMenuPaths(menus), [menus]);
 	// Legacy routes are guarded as the page they redirect to.
 	const guardPath = useMemo(
-		() => resolveMenuAuthorizationPath(menuPaths, resolveRedirectedRoute(pathname + search)),
-		[menuPaths, pathname, search],
+		() => resolveMenuAuthorizationPath(menuPaths, movedTab ?? resolveRedirectedRoute(pathname + search)),
+		[menuPaths, movedTab, pathname, search],
 	);
 	const authIndex = useMemo(() => buildAuthIndex(menus), [menus]);
 	const currentNavAuth = useMemo(() => resolveAuthForPath(authIndex, guardPath), [authIndex, guardPath]);
@@ -138,7 +140,7 @@ const Main = () => {
 				)}
 			>
 				<Suspense fallback={<LineLoading />}>
-					<Outlet />
+					{movedTab ? <Navigate to={movedTab} replace /> : <Outlet />}
 					<ScrollRestoration />
 				</Suspense>
 			</main>

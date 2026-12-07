@@ -51,8 +51,10 @@ test("resolves the most specific route topic across legacy and newly added works
 	assert.equal(resolveHelpTopic("/foundation/data-sources/filling").id, "data-filling");
 	assert.equal(resolveHelpTopic("/explore/etl/scripts").id, "visual-pipeline-sandbox");
 	assert.equal(resolveHelpTopic("/catalog/metadata-management").id, "metadata-unstructured");
+	assert.equal(resolveHelpTopic("/catalog/unstructured-assets").id, "metadata-unstructured");
 	assert.equal(resolveHelpTopic("/catalog/search").id, "assets");
 	assert.equal(resolveHelpTopic("/security/data-security").id, "data-security-backup");
+	assert.equal(resolveHelpTopic("/ops/backup-recovery").id, "data-security-backup");
 	assert.equal(resolveHelpTopic("/catalog/lineage").id, "quality-security-lineage");
 	assert.equal(resolveHelpTopic("/governance/rules/catalog").id, "quality-security-lineage");
 	assert.equal(resolveHelpTopic("/bi/screens").id, "metrics-bi");

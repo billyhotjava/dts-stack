@@ -40,7 +40,6 @@ import {
 	publishCatalogDataset,
 } from "./MetadataChangeApprovalDrawer";
 import { AssetCustomAttributesDrawer, MetamodelManagementPanel } from "./MetamodelManagementPanel";
-import { UnstructuredAssetPanel } from "./UnstructuredAssetPanel";
 
 type MetadataAssetRow = {
 	id: string;
@@ -143,7 +142,6 @@ export default function MetadataManagementPage() {
 	const [activeTab, setActiveTab] = useState<string>(() => {
 		const view = searchParams.get("view");
 		if (view === "metamodel") return "metamodel";
-		if (view === "unstructured") return "unstructured";
 		if (view === "approvals") return "approvals";
 		return "assets";
 	});
@@ -498,14 +496,13 @@ export default function MetadataManagementPage() {
 				onChange={(key) => {
 					setActiveTab(key);
 					const params = new URLSearchParams(searchParams);
-					if (key === "metamodel" || key === "unstructured" || key === "approvals") params.set("view", key);
+					if (key === "metamodel" || key === "approvals") params.set("view", key);
 					else params.delete("view");
 					setSearchParams(params, { replace: true });
 				}}
 				items={[
 					{ key: "assets", label: "元数据资产台账" },
 					{ key: "metamodel", label: "元模型管理" },
-					{ key: "unstructured", label: "非结构化文件资产" },
 					...(canManage
 						? [{ key: "approvals", label: `变更审批${pendingApprovalCount > 0 ? ` (${pendingApprovalCount})` : ""}` }]
 						: []),
@@ -513,8 +510,6 @@ export default function MetadataManagementPage() {
 			/>
 			{activeTab === "metamodel" ? (
 				<MetamodelManagementPanel canManage={canManage} />
-			) : activeTab === "unstructured" ? (
-				<UnstructuredAssetPanel canManage={canManage} />
 			) : activeTab === "approvals" ? (
 				<MetadataChangeApprovalDrawer
 					open

@@ -53,6 +53,22 @@ test("data asset portal separates source structure collection from metadata mana
 	assert.match(ROLE_DEFAULTS, /"title": "元数据管理"/);
 });
 
+test("unstructured file assets have an independent data map and assets menu", () => {
+	const governance = MENU.portalNavSections.find((item) => item.key === "governance");
+	const assets = governance?.children?.find((item) => item.key === "assets");
+	const unstructuredAssets = assets?.children?.find((item) => item.externalLink === "/catalog/unstructured-assets");
+	assert.equal(unstructuredAssets?.title, "非结构化文件资产");
+	assert.equal(unstructuredAssets?.titleKey, "sys.nav.portal.dataPortalUnstructuredAssets");
+	assert.equal([...MENU_SEED.matchAll(/"externalLink": "\/catalog\/unstructured-assets"/g)].length, 1);
+	assert.equal([...ROLE_DEFAULTS.matchAll(/"route": "\/catalog\/unstructured-assets"/g)].length, 1);
+
+	const standalonePage = readFileSync(new URL("./UnstructuredAssetsPage.tsx", import.meta.url), "utf8");
+	const metadataPage = readFileSync(new URL("./MetadataManagementPage.tsx", import.meta.url), "utf8");
+	assert.match(standalonePage, /useCatalogMaintainerAccess\(\)/);
+	assert.match(standalonePage, /<UnstructuredAssetPanel canManage={canManage} \/>/);
+	assert.doesNotMatch(metadataPage, /UnstructuredAssetPanel|key:\s*"unstructured"/);
+});
+
 test("data tags reuse the data asset page and do not create another menu entry", () => {
 	const governance = MENU.portalNavSections.find((item) => item.key === "governance");
 	const assets = governance?.children?.find((item) => item.key === "assets");

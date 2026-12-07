@@ -519,10 +519,11 @@ export const HELP_TOPICS: HelpTopic[] = [
 			"业务文件",
 			"文档库",
 		],
-		routePrefixes: ["/catalog/metadata-management", "/catalog/metadata"],
+		routePrefixes: ["/catalog/metadata-management", "/catalog/metadata", "/catalog/unstructured-assets"],
 		quickLinks: [
 			{ label: "元数据管理与元模型", to: "/catalog/metadata-management" },
 			{ label: "数据源结构采集", to: "/catalog/metadata" },
+			{ label: "非结构化文件资产", to: "/catalog/unstructured-assets" },
 		],
 		prerequisites: [
 			"已完成基础数据源配置（结构化元数据采集）或准备好待归档的业务文件",
@@ -531,7 +532,7 @@ export const HELP_TOPICS: HelpTopic[] = [
 		steps: [
 			"在“数据源结构采集”定期拉取关系型与信创数据库的库、表、字段及注释元数据，核对表映射状态。",
 			"切换至“元数据管理 → 元模型管理”页签，自定义元模型实体类型、扩展属性（文本/数值/枚举/布尔）及关联关系，并在具体资产详情中维护扩展属性值。",
-			"切换至“元数据管理 → 非结构化文件资产”页签，上传并登记文档、图纸、报告、音视频等业务文件，补充数据域、密级、业务标签、责任部门与版本说明。",
+			"打开“数据治理 → 数据地图与资产 → 非结构化文件资产”，上传并登记文档、图纸、报告、音视频等业务文件，补充数据域、密级、业务标签、责任部门与版本说明。",
 			"对已纳管文件资产执行在线预览、受控下载、新版本替换、归档或下线治理，所有访问均纳入安全分级与审计留痕。",
 		],
 		blockers: [
@@ -596,19 +597,26 @@ export const HELP_TOPICS: HelpTopic[] = [
 			"隔离Schema",
 			"授权",
 		],
-		routePrefixes: ["/security", "/governance/asset-grants", "/my/asset-grants", "/governance/permission-audit"],
+		routePrefixes: [
+			"/security",
+			"/governance/asset-grants",
+			"/my/asset-grants",
+			"/governance/permission-audit",
+			"/ops/backup-recovery",
+		],
 		quickLinks: [
 			{ label: "数据安全中心", to: "/security/data-security" },
 			{ label: "访问审批管理", to: "/security/dataset-access-approval" },
 			{ label: "资产授权管理", to: "/governance/asset-grants" },
 			{ label: "权限审计", to: "/governance/permission-audit" },
+			{ label: "备份与恢复", to: "/ops/backup-recovery" },
 		],
 		prerequisites: ["目标数据集已登记元数据与分类分级信息", "账号具备安全管理员或对应审批权限"],
 		steps: [
 			"在数据安全中心维护数据集密级映射、安全字段（如部门范围 resp_dept_code）与列级脱敏策略（HASH、PARTIAL、PHONE_MASK、ID_CARD_MASK、EMAIL_MASK、NULLIFY、REDACT），由统一策略引擎跨 SQL IDE、BI、大屏、API、预览与导出 6 类通道一致生效。",
 			"在“敏感字段扫描”绑定真实数据源执行采样识别，复核命中字段后一键纳管并生成脱敏规则。",
 			"在“批量脱敏任务”选择源数据集、脱敏算法与已授权写入的目标表，执行离线脱敏并核对实际写入行数与任务日志。",
-			"在“备份与恢复”定期执行数据库、元数据及应用数据备份快照，按需通过隔离 Schema 执行恢复演练与完整性校验，不影响线上业务库。",
+			"打开“数据开发与运维 → 运维中心 → 备份与恢复”，定期执行数据库、元数据及应用数据备份快照，按需通过隔离 Schema 执行恢复演练与完整性校验。",
 		],
 		blockers: [
 			{ problem: "用户无法查看敏感字段或跨部门数据", action: "检查人员密级、部门编码范围与有效授权审批是否匹配，必要时提交数据集访问申请。" },

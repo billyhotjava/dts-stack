@@ -288,6 +288,12 @@
     "requiredRoles": []
   },
   {
+    "code": "sys.nav.portal.opsBackupRecovery",
+    "title": "备份与恢复",
+    "route": "/ops/backup-recovery",
+    "requiredRoles": []
+  },
+  {
     "code": "sys.nav.portal.dataPortalMap",
     "title": "资产地图",
     "route": "/catalog/assets",
@@ -303,6 +309,12 @@
     "code": "sys.nav.portal.dataPortalMetadataManagement",
     "title": "元数据管理",
     "route": "/catalog/metadata-management",
+    "requiredRoles": []
+  },
+  {
+    "code": "sys.nav.portal.dataPortalUnstructuredAssets",
+    "title": "非结构化文件资产",
+    "route": "/catalog/unstructured-assets",
     "requiredRoles": []
   },
   {

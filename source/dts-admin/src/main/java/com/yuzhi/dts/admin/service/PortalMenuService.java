@@ -76,6 +76,10 @@ public class PortalMenuService {
     private static final Set<String> WRITE_SECTIONS = Set.of("studio", "governance");
     private static final Set<String> FOUNDATION_SECTIONS = Set.of("resource", "ops");
     private static final Set<String> IAM_SECTIONS = Set.of();
+    private static final Map<String, String> SPLIT_MENU_VISIBILITY_SOURCES = Map.of(
+        "sys.nav.portal.dataPortalUnstructuredAssets", "sys.nav.portal.dataPortalMetadataManagement",
+        "sys.nav.portal.opsBackupRecovery", "sys.nav.portal.governanceClassification"
+    );
     private static final String MASTER_DATA_COMPONENT = "/pages/master-data/MasterDataPage";
     private static final Set<String> MASTER_DATA_ROLES = Set.of(
         AuthoritiesConstants.ADMIN,
@@ -104,6 +108,7 @@ public class PortalMenuService {
         Map.entry("studio.orchestration", "/pages/foundation/access/LegacyOrchestrationRedirect"),
         Map.entry("studio.adhoc", "/pages/explore/SqlIdePage"),
         Map.entry("studio.dbt-files", "/pages/modeling/ModelingCompatibilityPage"),
+        Map.entry("studio.ops-center.backup-recovery", "/pages/ops/OpsBackupRecoveryPage"),
         Map.entry("governance.subjects", "/pages/governance/SubjectAreasPage"),
         Map.entry("governance.standards.glossary", "/pages/governance/GlossaryPage"),
         Map.entry("governance.standards.elements", "/pages/governance/ElementsPage"),
@@ -113,6 +118,7 @@ public class PortalMenuService {
         Map.entry("governance.qualityRules", "/pages/governance/QualityRulesPage"),
         Map.entry("governance.qualityReport", "/pages/catalog/QualityPage"),
         Map.entry("governance.classification", "/pages/security/data-security"),
+        Map.entry("governance.assets.unstructured-assets", "/pages/catalog/UnstructuredAssetsPage"),
         Map.entry("governance.master-data", MASTER_DATA_COMPONENT),
         Map.entry("portal.map", "/pages/catalog/DatasetsPage"),
         Map.entry("portal.search", "/pages/catalog/DataSearchPage"),
@@ -635,6 +641,7 @@ public class PortalMenuService {
         for (PortalMenuVisibility visibility : defaultVisibilities(menu)) {
             menu.addVisibility(visibility);
         }
+        copySplitMenuVisibilities(menu);
         return menu;
     }
 
@@ -1084,7 +1091,7 @@ public class PortalMenuService {
         if (menu == null || parent == null) {
             return false;
         }
-        if (isExplicitlyUnboundAccessDefaults(menu)) {
+        if (isExplicitlyUnboundAccessDefaults(menu) || SPLIT_MENU_VISIBILITY_SOURCES.containsKey(Objects.toString(menu.getName(), ""))) {
             return false;
         }
         if (menu.getVisibilities() != null && !menu.getVisibilities().isEmpty()) {
@@ -1565,6 +1572,35 @@ public class PortalMenuService {
 
     private List<PortalMenuVisibility> defaultVisibilities(PortalMenu menu) {
         return new ArrayList<>();
+    }
+
+    private void copySplitMenuVisibilities(PortalMenu menu) {
+        String sourceTitleKey = SPLIT_MENU_VISIBILITY_SOURCES.get(Objects.toString(menu.getName(), ""));
+        if (sourceTitleKey == null) {
+            return;
+        }
+        PortalMenu source = menuRepo.findAllByOrderBySortOrderAscIdAsc()
+            .stream()
+            .filter(candidate -> sourceTitleKey.equals(candidate.getName()) || sourceTitleKey.equals(extractTitleKey(candidate)))
+            .filter(this::isActiveMenuBranch)
+            .findFirst()
+            .orElse(null);
+        if (source == null) {
+            return;
+        }
+        menu.setSecurityLevel(source.getSecurityLevel());
+        for (PortalMenuVisibility visibility : source.getVisibilities()) {
+            menu.addVisibility(copyVisibility(menu, visibility));
+        }
+    }
+
+    private boolean isActiveMenuBranch(PortalMenu menu) {
+        for (PortalMenu node = menu; node != null; node = node.getParent()) {
+            if (node.isDeleted() || isDisabledMenu(node)) {
+                return false;
+            }
+        }
+        return true;
     }
 
     private PortalMenuVisibility copyVisibility(PortalMenu targetMenu, PortalMenuVisibility source) {

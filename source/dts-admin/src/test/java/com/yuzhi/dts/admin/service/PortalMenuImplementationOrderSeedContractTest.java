@@ -50,6 +50,26 @@ class PortalMenuImplementationOrderSeedContractTest {
         "          \"title\": \"主数据管理\",\n" +
         "          \"externalLink\": \"/governance/master-data\"\n" +
         "        }";
+    private static final String V225_BACKUP_RECOVERY_ENTRY =
+        ",\n" +
+        "            {\n" +
+        "              \"key\": \"backup-recovery\",\n" +
+        "              \"path\": \"backup-recovery\",\n" +
+        "              \"icon\": \"local:file-zip\",\n" +
+        "              \"titleKey\": \"sys.nav.portal.opsBackupRecovery\",\n" +
+        "              \"title\": \"备份与恢复\",\n" +
+        "              \"externalLink\": \"/ops/backup-recovery\"\n" +
+        "            }";
+    private static final String V225_UNSTRUCTURED_ASSETS_ENTRY =
+        ",\n" +
+        "            {\n" +
+        "              \"key\": \"unstructured-assets\",\n" +
+        "              \"path\": \"unstructured-assets\",\n" +
+        "              \"icon\": \"local:file\",\n" +
+        "              \"titleKey\": \"sys.nav.portal.dataPortalUnstructuredAssets\",\n" +
+        "              \"title\": \"非结构化文件资产\",\n" +
+        "              \"externalLink\": \"/catalog/unstructured-assets\"\n" +
+        "            }";
     private static final String CHANGELOG =
         "config/liquibase/changelog/20260916_03_portal_menu_implementation_order.xml";
 
@@ -117,21 +137,35 @@ class PortalMenuImplementationOrderSeedContractTest {
     }
 
     @Test
+    void splitPagesAreIndependentMenusUnderTheirRequestedGroups() throws Exception {
+        List<Map<String, Object>> roots = roots();
+        Map<String, Object> assets = child(children(child(roots, "governance")), "assets");
+        Map<String, Object> operations = child(children(child(roots, "studio")), "ops-center");
+
+        assertThat(child(children(assets), "unstructured-assets"))
+            .containsEntry("title", "非结构化文件资产")
+            .containsEntry("externalLink", "/catalog/unstructured-assets");
+        assertThat(child(children(operations), "backup-recovery"))
+            .containsEntry("title", "备份与恢复")
+            .containsEntry("externalLink", "/ops/backup-recovery");
+    }
+
+    @Test
     void migrationSeedHashMatchesSeedFileBytes() throws Exception {
         String xml = new ClassPathResource(CHANGELOG).getContentAsString(StandardCharsets.UTF_8);
         Matcher matcher = Pattern.compile("seed_hash CONSTANT TEXT := '([0-9a-f]{64})'").matcher(xml);
 
         assertThat(matcher.find()).isTrue();
         // The published order migration keeps its original checksum. Reconstruct its seed bytes by
-        // reversing later intentional seed evolutions: S10DC-199 screen title rename, 20261118 data push
-        // removal, c6b73fd64 business-domains title shortening, and v2.2.5 data filling and master data additions;
-        // all other unexpected seed changes still fail this contract.
+        // reversing the intentional seed updates below. Other unexpected seed changes still fail this contract.
         String historicalSeed = new ClassPathResource(SEED)
             .getContentAsString(StandardCharsets.UTF_8)
             .replace("\"title\": \"数据大屏\"", "\"title\": \"大屏管理\"")
             .replace("\"title\": \"数据域\"", "\"title\": \"业务分类与数据域\"")
             .replace(V225_DATA_FILLING_ENTRY, "")
             .replace(V225_MASTER_DATA_ENTRY, "")
+            .replace(V225_BACKUP_RECOVERY_ENTRY, "")
+            .replace(V225_UNSTRUCTURED_ASSETS_ENTRY, "")
             .replace(DATA_PRODUCTS_ENTRY_END, DATA_PRODUCTS_ENTRY_END + RETIRED_DATA_PUSH_ENTRY);
         assertThat(matcher.group(1))
             .isEqualTo(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(historicalSeed.getBytes(StandardCharsets.UTF_8))));

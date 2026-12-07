@@ -52,6 +52,10 @@ const render = async (entry = "/security/dataset-access-approval") => {
 				<Routes>
 					<Route element={<Main />}>
 						<Route path="security/dataset-access-approval" element={<Child />} />
+						<Route path="security/data-security" element={<div>classification-page</div>} />
+						<Route path="catalog/metadata-management" element={<div>metadata-page</div>} />
+						<Route path="ops/backup-recovery" element={<Child />} />
+						<Route path="catalog/unstructured-assets" element={<Child />} />
 						<Route path="workbench" element={<Child />} />
 						<Route path="dashboard/workbench" element={<Child />} />
 						<Route path="bi/screens" element={<div>granted-screens</div>} />
@@ -69,6 +73,24 @@ it("does not mount protected content while menu grants are loading", async () =>
 it("does not mount a directly entered ungranted page", async () => {
 	useMenuStore.getState().setMenus([menu("/workbench")]);
 	await render();
+	expect(container.textContent).toContain("menu-denied");
+	expect(read).not.toHaveBeenCalled();
+});
+it.each([
+	["/security/data-security?tab=backup", "/ops/backup-recovery"],
+	["/catalog/metadata-management?view=unstructured", "/catalog/unstructured-assets"],
+])("opens the moved page from %s when its new menu is granted", async (entry, target) => {
+	useMenuStore.getState().setMenus([menu(target)]);
+	await render(entry);
+	expect(container.textContent).toContain("protected-page");
+	expect(read).toHaveBeenCalledTimes(1);
+});
+it.each([
+	["/security/data-security?tab=backup", "/security/data-security"],
+	["/catalog/metadata-management?view=unstructured", "/catalog/metadata-management"],
+])("denies the moved page from %s when only the old menu is granted", async (entry, oldMenu) => {
+	useMenuStore.getState().setMenus([menu(oldMenu)]);
+	await render(entry);
 	expect(container.textContent).toContain("menu-denied");
 	expect(read).not.toHaveBeenCalled();
 });
