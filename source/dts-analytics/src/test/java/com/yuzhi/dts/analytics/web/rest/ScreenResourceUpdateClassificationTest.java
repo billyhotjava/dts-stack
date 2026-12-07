@@ -105,6 +105,57 @@ class ScreenResourceUpdateClassificationTest {
     }
 
     @Test
+    void managerCanSetAndClearDisplayOrderWithoutEditingDraftOrPublishing() {
+        when(screens.updateDisplayOrder(eq(3L), any())).thenReturn(1);
+        assertThat(resource.updateDisplayOrder(3L, mapper.createObjectNode().put("displayOrder", 10), request)
+            .getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        verify(screens).updateDisplayOrder(3L, 10);
+        assertThat(resource.updateDisplayOrder(3L, mapper.createObjectNode().putNull("displayOrder"), request)
+            .getStatusCode()).isEqualTo(HttpStatus.NO_CONTENT);
+        verify(screens).updateDisplayOrder(3L, null);
+        verify(screens, never()).findByIdForUpdate(anyLong());
+        verify(audit, org.mockito.Mockito.times(2)).log(eq(3L), eq(7L), eq("screen.display_order.update"), any(), any(), any());
+        verifyNoInteractions(versions, client);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"{}", "{\"displayOrder\":0}", "{\"displayOrder\":1.5}", "{\"displayOrder\":2147483648}"})
+    void invalidDisplayOrderIsRejected(String json) throws Exception {
+        assertThat(resource.updateDisplayOrder(3L, mapper.readTree(json), request).getStatusCode())
+            .isEqualTo(HttpStatus.BAD_REQUEST);
+        verify(screens, never()).findByIdForUpdate(anyLong());
+        verify(screens, never()).updateDisplayOrder(anyLong(), any());
+        verifyNoInteractions(audit);
+    }
+
+    @Test
+    void nullDisplayOrderBodyIsRejected() {
+        assertThat(resource.updateDisplayOrder(3L, null, request).getStatusCode())
+            .isEqualTo(HttpStatus.BAD_REQUEST);
+        verify(screens, never()).updateDisplayOrder(anyLong(), any());
+        verifyNoInteractions(audit);
+    }
+
+    @Test
+    void viewerCannotChangeDisplayOrder() {
+        when(permissions.snapshot(eq(screen), any(), any(PlatformContext.class))).thenReturn(
+            new ScreenPermissionService.PermissionSnapshot(true, false, false, false));
+        assertThat(resource.updateDisplayOrder(3L, mapper.createObjectNode().put("displayOrder", 1), request)
+            .getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN);
+        verify(screens, never()).findByIdForUpdate(anyLong());
+        verify(screens, never()).updateDisplayOrder(anyLong(), any());
+        verifyNoInteractions(audit);
+    }
+
+    @Test
+    void updateDisplayOrderReturnsNotFoundWhenRowDisappearedConcurrently() {
+        when(screens.updateDisplayOrder(3L, 5)).thenReturn(0);
+        assertThat(resource.updateDisplayOrder(3L, mapper.createObjectNode().put("displayOrder", 5), request)
+            .getStatusCode()).isEqualTo(HttpStatus.NOT_FOUND);
+        verifyNoInteractions(audit);
+    }
+
+    @Test
     void ownerCanRaiseUnboundSqlDraftAndPublishWhileExportStaysBlocked() throws Exception {
         when(versions.save(any())).thenAnswer(invocation -> invocation.getArgument(0));
         var response = resource.updateClassification(3L, mapper.createObjectNode().put("classification", "CONFIDENTIAL"), request);

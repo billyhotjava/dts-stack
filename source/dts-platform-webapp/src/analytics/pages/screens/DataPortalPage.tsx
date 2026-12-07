@@ -1,293 +1,186 @@
+import { Button, Input, Spin } from "antd";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { Button, Input, Spin, Tag, Tree } from "antd";
-import { Link, useNavigate, useParams } from "react-router";
-import {
-	analyticsApi,
-	type DashboardListItem,
-	type DataPortalSnapshot,
-	type ScreenListItem,
-} from "../../api/analyticsApi";
+import { Link, Navigate, useLocation, useParams, useSearchParams } from "react-router";
+import { useMenuRouteAccess } from "@/hooks/useMenuRouteAccess";
+import { CompactTable } from "@/components/table";
+import { analyticsApi, type ScreenListItem } from "../../api/analyticsApi";
 import { PageContainer } from "../../components/PageContainer/PageContainer";
 import { resolveRouteForOpen } from "../../helpers/resolveAnalyticsUrl";
-import DashboardDetailPage from "../DashboardDetailPage";
 import { ClassificationTag } from "./components/ClassificationTag";
-import { DataPortalEditorDrawer } from "./DataPortalEditorDrawer";
-import {
-	buildDataPortalTree,
-	countContentLeaves,
-	findContentNode,
-	findContentNodeByBinding,
-	type DataPortalTreeNode,
-} from "./dataPortalTree";
-
 import { PortalPreviewFrame } from "./PortalPreviewFrame";
-
-const EMPTY_PORTAL: DataPortalSnapshot = { can_write: false, directories: [], items: [] };
-
-function branchKeys(nodes: DataPortalTreeNode[]): string[] {
-	const keys: string[] = [];
-	for (const node of nodes) {
-		if (node.nodeType === "DIRECTORY") keys.push(node.key);
-		if (node.children) keys.push(...branchKeys(node.children));
-	}
-	return keys;
-}
-
-function findNodeByKey(nodes: DataPortalTreeNode[], key: string): DataPortalTreeNode | null {
-	for (const node of nodes) {
-		if (node.key === key) return node;
-		const child = node.children ? findNodeByKey(node.children, key) : null;
-		if (child) return child;
-	}
-	return null;
-}
-
-function directoryPathToKey(
-	nodes: DataPortalTreeNode[],
-	targetKey: string,
-	path: string[] = [],
-): string[] | null {
-	for (const node of nodes) {
-		const nextPath = node.nodeType === "DIRECTORY" ? [...path, node.key] : path;
-		if (node.key === targetKey) return nextPath;
-		const child = node.children ? directoryPathToKey(node.children, targetKey, nextPath) : null;
-		if (child) return child;
-	}
-	return null;
-}
-
-function isPublishedDashboard(dashboard: DashboardListItem): boolean {
-	return dashboard.lifecycle_status === "PUBLISHED"
-		&& dashboard.published_revision_id != null
-		&& dashboard.registration_status === "AVAILABLE";
-}
+import { filterScreenList, ScreenDomainSelect, ScreenDomainSidebar, useScreenDomains } from "./screenDomains";
+import { portalScreenColumns } from "./screenListColumns";
 
 export default function DataPortalPage() {
-	const { contentType, contentId, screenId, bindingId } = useParams<{
-		contentType?: string;
-		contentId?: string;
-		screenId?: string;
-		bindingId?: string;
-	}>();
-	const navigate = useNavigate();
-	const [portal, setPortal] = useState<DataPortalSnapshot>(EMPTY_PORTAL);
+	const { contentType, contentId, screenId, bindingId } = useParams();
+	const { search } = useLocation();
+	const canOpen = useMenuRouteAccess();
+	const [params, setParams] = useSearchParams();
+	const [revision, setRevision] = useState(0);
 	const [screens, setScreens] = useState<ScreenListItem[]>([]);
-	const [dashboards, setDashboards] = useState<DashboardListItem[]>([]);
-	const [searchKeyword, setSearchKeyword] = useState("");
-	const [expandedKeys, setExpandedKeys] = useState<React.Key[]>([]);
+	const [legacyTarget, setLegacyTarget] = useState<{ bindingId: string; path: string } | null>(null);
 	const [loading, setLoading] = useState(true);
-	const [directoryError, setDirectoryError] = useState<string | null>(null);
-	const [catalogWarning, setCatalogWarning] = useState<string | null>(null);
-	const [editorOpen, setEditorOpen] = useState(false);
-
-	const loadPortal = useCallback(async (showLoading = true) => {
-		if (showLoading) setLoading(true);
-		setDirectoryError(null);
-		setCatalogWarning(null);
-		const [portalResult, screenResult, dashboardResult] = await Promise.allSettled([
-			analyticsApi.getDataPortal(),
-			analyticsApi.listScreens({ publishedOnly: true }),
-			analyticsApi.listDashboards(),
-		]);
-
-		if (portalResult.status === "rejected") {
-			setPortal(EMPTY_PORTAL);
-			setDirectoryError("门户菜单加载失败，请稍后重试。");
-		} else {
-			setPortal(portalResult.value);
-		}
-		if (screenResult.status === "rejected") {
-			setScreens([]);
-			setCatalogWarning("部分大屏暂时无法加载，门户仍可浏览其他可用内容。");
-		} else {
-			setScreens(screenResult.value.filter((screen) => Number(screen.publishedVersionNo ?? 0) > 0));
-		}
-		if (dashboardResult.status === "rejected") {
-			setDashboards([]);
-			setCatalogWarning("部分看板暂时无法加载，门户仍可浏览其他可用内容。");
-		} else {
-			setDashboards(dashboardResult.value.filter(isPublishedDashboard));
-		}
-		setLoading(false);
-	}, []);
-
+	const [failed, setFailed] = useState(false);
+	const [pageSize, setPageSize] = useState(10);
+	const selectedDomain = params.get("domain") || undefined;
+	const keyword = params.get("q") || "";
+	const page = Math.max(1, Math.trunc(Number(params.get("page"))) || 1);
+	const updateFilter = useCallback(
+		(key: string, value?: string) => {
+			setParams(
+				(current) => {
+					const next = new URLSearchParams(current);
+					if (value) next.set(key, value);
+					else next.delete(key);
+					if (key !== "page") next.delete("page");
+					return next;
+				},
+				{ replace: true },
+			);
+		},
+		[setParams],
+	);
+	const setDomain = useCallback((value?: string) => updateFilter("domain", value), [updateFilter]);
+	const domains = useScreenDomains(selectedDomain, setDomain, revision);
 	useEffect(() => {
-		void loadPortal();
-	}, [loadPortal]);
-
-	const fullTree = useMemo(
-		() => buildDataPortalTree(portal.directories, portal.items, screens, dashboards),
-		[dashboards, portal.directories, portal.items, screens],
-	);
-	const treeData = useMemo(
-		() => buildDataPortalTree(portal.directories, portal.items, screens, dashboards, searchKeyword),
-		[dashboards, portal.directories, portal.items, screens, searchKeyword],
-	);
-	const routeType = (contentType ?? (screenId ? "SCREEN" : "")).toUpperCase();
-	const routeId = contentId ?? screenId;
-	const selectedContent = useMemo(
-		() => bindingId
-			? findContentNodeByBinding(fullTree, bindingId)
-			: findContentNode(fullTree, routeType, routeId),
-		[bindingId, fullTree, routeId, routeType],
-	);
-	const selectionRequested = Boolean(bindingId || routeId);
-
-	useEffect(() => {
-		if (searchKeyword.trim()) setExpandedKeys(branchKeys(treeData));
-	}, [searchKeyword, treeData]);
-
-	useEffect(() => {
-		if (!selectedContent) return;
-		const path = directoryPathToKey(fullTree, selectedContent.key);
-		if (!path) return;
-		setExpandedKeys((current) => Array.from(new Set([...current.map(String), ...path])));
-	}, [fullTree, selectedContent]);
-
-	const selectedScreen = selectedContent?.screen ?? null;
-	const selectedDashboard = selectedContent?.dashboard ?? null;
-	const screenRuntimeUrl = selectedScreen
-		? resolveRouteForOpen(
-				`/bi/screens/${encodeURIComponent(String(selectedScreen.id))}/preview?mode=published&fallbackDraft=false&embed=1&scaleMode=fit`,
-			)
-		: null;
-
-	const handleTreeSelect = (_keys: React.Key[], info: { node: { key: React.Key } }) => {
-		const key = String(info.node.key);
-		const node = findNodeByKey(treeData, key);
-		if (!node) return;
-		if (node.nodeType === "DIRECTORY") {
-			setExpandedKeys((current) => current.includes(key) ? current.filter((item) => item !== key) : [...current, key]);
-			return;
+		let active = true;
+		setLoading(true);
+		setFailed(false);
+		async function load() {
+			if (bindingId) {
+				const portal = await analyticsApi.getDataPortal();
+				const item = portal.items.find((binding) => String(binding.id) === bindingId);
+				if (active && item) {
+					const path = item.content_type === "SCREEN" ? `/bi/portal/${item.content_id}` : "/bi/portal";
+					setLegacyTarget({ bindingId, path });
+				} else if (active) setLegacyTarget(null);
+				return;
+			}
+			const rows = await analyticsApi.listScreens({ publishedOnly: true });
+			if (active) setScreens(rows.filter((row) => Number(row.publishedVersionNo) > 0 && row.canRead !== false));
 		}
-		if (node.availability === "AVAILABLE" && node.bindingId != null) {
-			navigate(`/bi/portal/item/${encodeURIComponent(String(node.bindingId))}`);
-		}
-	};
+		void load()
+			.catch(() => {
+				if (active) setFailed(true);
+			})
+			.finally(() => {
+				if (active) setLoading(false);
+			});
+		return () => {
+			active = false;
+		};
+	}, [bindingId, revision]);
 
-	const editor = (
-		<DataPortalEditorDrawer
-			open={editorOpen}
-			onClose={() => setEditorOpen(false)}
-			directories={portal.directories}
-			bindings={portal.items}
-			screens={screens}
-			dashboards={dashboards}
-			onChanged={() => loadPortal(false)}
-		/>
-	);
+	const rows = useMemo(() => filterScreenList(screens, domains, keyword, "published"), [screens, domains, keyword]);
+	const id = contentId ?? screenId;
+	const selected = id && screens.find((row) => String(row.id) === id);
+	const listPath = `/bi/portal${search}`;
+	const refresh = () => setRevision((value) => value + 1);
+	if (contentType?.toUpperCase() === "DASHBOARD") return <Navigate replace to={listPath} />;
+	if (bindingId && legacyTarget?.bindingId === bindingId && !failed)
+		return <Navigate replace to={legacyTarget.path + search} />;
 
 	return (
 		<PageContainer padding="md">
-			<div data-testid="data-portal-page" className="flex min-h-[680px] min-w-0 flex-col gap-4">
-				<header className="flex flex-wrap items-center justify-between gap-3">
-					<h1 className="m-0 text-2xl font-semibold text-text-primary">数据门户</h1>
-					<div className="flex flex-wrap items-center gap-2">
-						<Button onClick={() => void loadPortal()}>刷新</Button>
-						{portal.can_write ? <Button type="primary" onClick={() => setEditorOpen(true)}>门户编排</Button> : null}
-						<Link to="/bi/dashboards" className="inline-flex min-h-8 items-center rounded-md border border-solid border-border px-3 text-sm text-text-primary no-underline">
-							看板管理
-						</Link>
-						<Link to="/bi/screens" className="inline-flex min-h-8 items-center rounded-md border border-solid border-brand px-3 text-sm text-brand no-underline">
-							大屏管理
-						</Link>
+			<div data-testid="data-portal-page" className="space-y-4">
+				<header className="flex items-center justify-between gap-3">
+					<h1 className="m-0 text-xl font-semibold">数据门户</h1>
+					<div className="flex items-center gap-2">
+						<Button onClick={refresh}>刷新</Button>
+						{canOpen("/bi/screens") && (
+							<Link
+								to="/bi/screens"
+								className="inline-flex min-h-8 items-center rounded-md border border-solid border-brand px-3 text-sm text-brand no-underline"
+							>
+								大屏管理
+							</Link>
+						)}
 					</div>
 				</header>
-
-				{loading ? (
-					<div data-testid="data-portal-loading" className="flex min-h-[520px] items-center justify-center rounded-xl border border-solid border-border bg-bg-container">
-						<Spin tip="正在加载门户菜单" size="large" />
+				{failed ? (
+					<div role="alert" data-testid="data-portal-error">
+						大屏加载失败。<Button onClick={refresh}>重新加载</Button>
 					</div>
-				) : directoryError ? (
-					<div data-testid="data-portal-error" className="flex min-h-[420px] flex-col items-center justify-center gap-3 rounded-xl border border-solid border-border bg-bg-container p-8 text-center">
-						<h2 className="m-0 text-lg font-semibold text-text-primary">数据门户暂不可用</h2>
-						<p className="m-0 text-sm text-text-secondary">{directoryError}</p>
-						<Button type="primary" onClick={() => void loadPortal()}>重新加载</Button>
+				) : loading ? (
+					<div data-testid="data-portal-loading">
+						<Spin /> 正在加载大屏
 					</div>
-				) : portal.directories.length === 0 ? (
-					<div data-testid="data-portal-empty" className="flex min-h-[420px] flex-col items-center justify-center gap-3 rounded-xl border border-dashed border-border bg-bg-container p-8 text-center">
-						<h2 className="m-0 text-lg font-semibold text-text-primary">门户尚未编排</h2>
-						{portal.can_write ? <Button type="primary" onClick={() => setEditorOpen(true)}>开始编排门户</Button> : <span className="text-sm text-text-secondary">请联系数据管理员完成门户编排。</span>}
+				) : bindingId || id ? (
+					<div className="space-y-3">
+						<Link
+							to={listPath}
+							className="inline-flex min-h-8 items-center rounded-md border border-solid border-border px-3 text-sm text-text-primary no-underline"
+						>
+							返回大屏列表
+						</Link>
+						{selected && (!contentType || contentType.toUpperCase() === "SCREEN") ? (
+							<PortalPreviewFrame available dark>
+								<div className="flex h-full min-h-[680px] flex-col">
+									<div className="flex flex-wrap items-center justify-between gap-2 border-0 border-b border-solid border-white/10 bg-[#101c2d] px-4 py-2 text-white">
+										<div className="min-w-0 truncate font-medium">
+											{selected.name || "未命名大屏"} · 已发布 v{selected.publishedVersionNo}
+										</div>
+										<ClassificationTag value={selected.classification} size="small" />
+									</div>
+									<iframe
+										data-testid="data-portal-runtime"
+										title={`${selected.name || "数据大屏"}运行页`}
+										src={resolveRouteForOpen(
+											`/bi/screens/${encodeURIComponent(String(selected.id))}/preview?mode=published&fallbackDraft=false&embed=1&scaleMode=fit`,
+										)}
+										className="min-h-[620px] w-full flex-1 border-0 bg-[#08121f]"
+									/>
+								</div>
+							</PortalPreviewFrame>
+						) : (
+							<p role="status">该大屏当前不可用，可能已下线或没有查看权限。</p>
+						)}
 					</div>
 				) : (
-					<>
-						{catalogWarning ? <div className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-800">{catalogWarning}</div> : null}
-						<div className="flex min-h-0 flex-1 flex-col gap-4 lg:flex-row">
-							<aside className="w-full shrink-0 rounded-xl border border-solid border-border bg-bg-container p-3 lg:w-[300px]">
+					<div className="flex min-h-[620px] gap-4 overflow-hidden">
+						<ScreenDomainSidebar {...domains} />
+						<div className="min-w-0 flex-1 space-y-4">
+							<div className="flex flex-wrap items-center gap-3 rounded-lg border border-border-default bg-surface-card px-4 py-3">
+								<ScreenDomainSelect {...domains} />
 								<Input.Search
+									className="w-full max-w-sm"
+									placeholder="搜索大屏名称或描述"
 									allowClear
-									placeholder="搜索目录、大屏或看板"
-									value={searchKeyword}
-									onChange={(event) => setSearchKeyword(event.target.value)}
+									value={keyword}
+									onChange={(e) => updateFilter("q", e.target.value)}
 								/>
-								<div className="mb-2 mt-3 flex items-center justify-between text-xs text-text-secondary">
-									<span>门户菜单</span>
-									<span>{countContentLeaves(fullTree)} 项可用内容</span>
-								</div>
-								{treeData.length > 0 ? (
-									<Tree
-										blockNode
-										showLine={{ showLeafIcon: false }}
-										treeData={treeData}
-										expandedKeys={expandedKeys}
-										selectedKeys={selectedContent ? [selectedContent.key] : []}
-										onExpand={setExpandedKeys}
-										onSelect={handleTreeSelect}
-										titleRender={(node) => {
-											const portalNode = node as DataPortalTreeNode;
-											return (
-												<span className="inline-flex min-w-0 items-center">
-													<span className="truncate">{portalNode.title}</span>
-													{portalNode.nodeType === "CONTENT" ? <Tag className="ml-2 shrink-0" color={portalNode.contentType === "SCREEN" ? "blue" : "purple"}>{portalNode.contentType === "SCREEN" ? "大屏" : "看板"}</Tag> : null}
-												</span>
-											);
-										}}
-									/>
-								) : (
-									<div className="py-10 text-center text-sm text-text-secondary">未找到匹配的目录或内容</div>
-								)}
-							</aside>
-
-							<PortalPreviewFrame dark={Boolean(selectedScreen)} available={Boolean(selectedScreen || selectedDashboard)}>
-								{screenRuntimeUrl && selectedScreen ? (
-									<div className="flex h-full min-h-[680px] flex-col">
-										<div className="flex flex-wrap items-center justify-between gap-2 border-0 border-b border-solid border-white/10 bg-[#101c2d] px-4 py-2 text-white">
-											<div className="min-w-0">
-												<div className="truncate font-medium">{selectedScreen.name || `大屏 ${String(selectedScreen.id)}`}</div>
-												<div className="mt-0.5 text-xs text-white/55">已发布大屏 · v{selectedScreen.publishedVersionNo}</div>
-											</div>
-											<ClassificationTag value={selectedScreen.classification} size="small" />
-										</div>
-										<iframe
-											data-testid="data-portal-runtime"
-											title={`${selectedScreen.name || "数据大屏"}运行页`}
-											src={screenRuntimeUrl}
-											className="min-h-[620px] w-full flex-1 border-0 bg-[#08121f]"
-										/>
-									</div>
-								) : selectedDashboard ? (
-									<div data-testid="data-portal-runtime" className="min-h-[680px] p-4">
-										<div className="mb-3 flex items-center justify-between border-0 border-b border-solid border-border pb-3">
-											<div>
-												<div className="font-medium text-text-primary">{selectedDashboard.name || `看板 ${selectedDashboard.id}`}</div>
-												<div className="mt-0.5 text-xs text-text-secondary">已发布看板</div>
-											</div>
-											<Tag color="purple">看板</Tag>
-										</div>
-										<DashboardDetailPage key={String(selectedDashboard.id)} dashboardId={String(selectedDashboard.id)} embedded />
-									</div>
-								) : (
-									<div data-testid={selectionRequested ? "data-portal-error" : "data-portal-selection-empty"} className="flex min-h-[520px] flex-col items-center justify-center gap-2 p-8 text-center">
-										<h2 className="m-0 text-lg font-semibold text-text-primary">{selectionRequested ? "该门户内容当前不可用" : "从左侧选择大屏或看板"}</h2>
-										{selectionRequested ? <p className="m-0 text-sm text-text-secondary">内容可能已下线、尚未发布，或当前账号没有访问权限。</p> : null}
-									</div>
-								)}
-							</PortalPreviewFrame>
+								<span>共 {rows.length} 个大屏</span>
+							</div>
+							{rows.length ? (
+								<CompactTable<ScreenListItem>
+									autoSort={false}
+									rowKey="id"
+									tableLayout="fixed"
+									scroll={{ x: "100%" }}
+									dataSource={rows}
+									columns={portalScreenColumns((row) => (
+										<Link to={`/bi/portal/${encodeURIComponent(String(row.id))}${search}`}>
+											{row.name || "未命名大屏"}
+										</Link>
+									))}
+									pagination={{
+										current: Math.min(page, Math.ceil(rows.length / pageSize)),
+										pageSize,
+										total: rows.length,
+										showSizeChanger: true,
+										onChange: (next, size) => {
+											setPageSize(size);
+											updateFilter("page", String(size === pageSize ? next : 1));
+										},
+									}}
+								/>
+							) : (
+								<p data-testid="data-portal-empty">{keyword ? "未找到匹配的大屏" : "该数据域暂无可查看的已发布大屏"}</p>
+							)}
 						</div>
-					</>
+					</div>
 				)}
 			</div>
-			{editor}
 		</PageContainer>
 	);
 }

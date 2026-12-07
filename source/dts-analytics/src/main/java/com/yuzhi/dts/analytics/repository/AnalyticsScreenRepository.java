@@ -43,6 +43,10 @@ public interface AnalyticsScreenRepository extends JpaRepository<AnalyticsScreen
         @Param("evidence") String evidence
     );
 
+    @Modifying
+    @Query(value = "UPDATE analytics_screen SET display_order = :displayOrder WHERE id = :id AND archived = false", nativeQuery = true)
+    int updateDisplayOrder(@Param("id") long id, @Param("displayOrder") Integer displayOrder);
+
     List<AnalyticsScreen> findAllByArchivedFalseOrderByIdDesc();
 
     List<AnalyticsScreen> findAllByIdInAndArchivedFalse(List<Long> ids);

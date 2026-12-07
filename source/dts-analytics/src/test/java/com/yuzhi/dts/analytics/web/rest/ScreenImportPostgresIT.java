@@ -3,6 +3,7 @@ package com.yuzhi.dts.analytics.web.rest;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import com.fasterxml.jackson.databind.JsonNode;
@@ -66,6 +67,29 @@ class ScreenImportPostgresIT {
 
     @Autowired
     private TransactionTemplate transactions;
+
+    @Test
+    void displayOrderPersistsIndependentlyOfDraftAndAppearsInTheList() throws Exception {
+        Cookie owner = authenticate("order-owner@example.com");
+        long id = createFromFile(owner);
+        AnalyticsScreen before = screenRepository.findById(id).orElseThrow();
+        assertThat(before.getDisplayOrder()).isNull();
+        mockMvc.perform(patch("/api/screens/" + id + "/display-order").cookie(owner)
+            .contentType(MediaType.APPLICATION_JSON).content("{\"displayOrder\":12}")).andExpect(status().isNoContent());
+        AnalyticsScreen after = screenRepository.findById(id).orElseThrow();
+        assertThat(after.getUpdatedAt()).isEqualTo(before.getUpdatedAt());
+        assertThat(after.getDisplayOrder()).isEqualTo(12);
+        JsonNode list = read(mockMvc.perform(get("/api/screens").cookie(owner))
+            .andExpect(status().isOk()).andReturn().getResponse().getContentAsString());
+        assertThat(list).anySatisfy(row -> {
+            assertThat(row.path("id").asLong()).isEqualTo(id);
+            assertThat(row.path("displayOrder").asInt()).isEqualTo(12);
+            assertThat(row.path("publishedVersionNo").isNull()).isTrue();
+        });
+        mockMvc.perform(patch("/api/screens/" + id + "/display-order").cookie(owner)
+            .contentType(MediaType.APPLICATION_JSON).content("{\"displayOrder\":null}")).andExpect(status().isNoContent());
+        assertThat(screenRepository.findById(id).orElseThrow().getDisplayOrder()).isNull();
+    }
 
     @Test
     void migrationCreatesTheImportTable() {

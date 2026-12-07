@@ -1801,6 +1801,43 @@ public class ScreenResource {
     }
 
     /**
+     * 大屏显示顺序独立修改入口。仅修改 display_order，不影响草稿内容、updated_at 与已发布版本，仅 owner/manager 可调并写审计。
+     */
+    @PatchMapping(path = "/{id}/display-order", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<?> updateDisplayOrder(
+            @PathVariable("id") long id,
+            @RequestBody(required = false) JsonNode body,
+            HttpServletRequest request) {
+        Optional<AnalyticsUser> user = MetabaseAuth.currentUser(sessionService, request);
+        if (user.isEmpty()) return unauthorized();
+        JsonNode order = body == null ? null : body.path("displayOrder");
+        if (order == null || (!order.isNull() && !(order.isIntegralNumber() && order.canConvertToInt() && order.intValue() > 0))) {
+            return ResponseEntity.badRequest().body(Map.of("error", "显示顺序须为正整数，传入 null 可清空"));
+        }
+        AnalyticsScreen screen = screenRepository.findById(id).orElse(null);
+        if (screen == null || screen.isArchived()) return ResponseEntity.notFound().build();
+        if (!screenPermissionService.snapshot(screen, user.orElseThrow(), PlatformContext.from(request)).isOwner()) {
+            return forbidden();
+        }
+        Integer beforeOrder = screen.getDisplayOrder();
+        Integer nextOrder = order.isNull() ? null : order.intValue();
+        int updated = screenRepository.updateDisplayOrder(id, nextOrder);
+        if (updated == 0) return ResponseEntity.notFound().build();
+        Map<String, Object> auditBefore = new LinkedHashMap<>();
+        auditBefore.put("displayOrder", beforeOrder);
+        Map<String, Object> auditAfter = new LinkedHashMap<>();
+        auditAfter.put("displayOrder", nextOrder);
+        screenAuditService.log(
+                screen.getId(),
+                user.orElseThrow().getId(),
+                "screen.display_order.update",
+                auditBefore,
+                auditAfter,
+                requestIdFrom(request));
+        return ResponseEntity.noContent().build();
+    }
+
+    /**
      * 大屏密级独立修改入口。
      *
      * <p>大屏 PUT /{id} 只接受 ScreenWritePayload（结构 / 主题 / 组件等），不含
@@ -2058,6 +2095,7 @@ public class ScreenResource {
         node.putPOJO("updatedAt", screen.getUpdatedAt());
         node.put("canRead", permissions.canRead());
         node.put("canEdit", permissions.canEdit());
+        node.put("displayOrder", screen.getDisplayOrder());
         node.put("canPublish", permissions.canEdit());
         node.put("canManage", permissions.isOwner());
         node.put("canDelete", permissions.isOwner());

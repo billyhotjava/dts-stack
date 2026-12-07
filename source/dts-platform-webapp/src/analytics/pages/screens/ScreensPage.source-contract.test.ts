@@ -88,7 +88,7 @@ test("ScreensPage unclassified audit gate accepts all governance roles", async (
 });
 
 test("ScreensPage classifies screens by governance domain tree with an uncategorized bucket", async () => {
-	const source = await readFile(screensPagePath, "utf8");
+	const source = await readFile(new URL("./screenDomains.tsx", import.meta.url), "utf8");
 
 	assert.match(source, /getDomainTree/);
 	assert.match(source, /UNASSIGNED_DOMAIN_KEY\s*=\s*['"]__UNASSIGNED__['"]/);
@@ -147,11 +147,12 @@ test("ScreensPage uses the shared responsive table instead of a page-private pix
 });
 
 test("ScreensPage keeps the domain filter available without consuming table width on common monitors", async () => {
-	const source = await readFile(screensPagePath, "utf8");
+	const domains = await readFile(new URL("./screenDomains.tsx", import.meta.url), "utf8");
+	const source = await readFile(new URL("./screenListColumns.tsx", import.meta.url), "utf8");
 
-	assert.match(source, /data-testid="analytics-screen-domain-select"/);
-	assert.match(source, /className="[^"]*2xl:hidden[^"]*"/);
-	assert.match(source, /<aside className="hidden [^"]*2xl:block[^"]*"/);
+	assert.match(domains, /data-testid="analytics-screen-domain-select"/);
+	assert.match(domains, /className="[^"]*2xl:hidden[^"]*"/);
+	assert.match(domains, /<aside className="hidden [^"]*2xl:block[^"]*"/);
 	// 列顺序按用户要求：名称、有效密级、状态、描述、创建者、更新时间、操作。
 	assert.match(
 		source,
@@ -177,7 +178,7 @@ test("ScreensPage limits the fixed action area and moves secondary actions into 
 
 test("ScreensPage shows the screen creator returned by the list contract", async () => {
 	const [source, apiSource] = await Promise.all([
-		readFile(screensPagePath, "utf8"),
+		readFile(new URL("./screenListColumns.tsx", import.meta.url), "utf8"),
 		readFile(analyticsApiPath, "utf8"),
 	]);
 
@@ -191,7 +192,7 @@ test("ScreensPage shows the screen creator returned by the list contract", async
 });
 
 test("ScreensPage prioritizes long screen names and descriptions in the management table", async () => {
-	const source = await readFile(screensPagePath, "utf8");
+	const source = await readFile(new URL("./screenListColumns.tsx", import.meta.url), "utf8");
 
 	assert.equal(source.includes("{screen.width || 1920} × {screen.height || 1080}"), false);
 	assert.match(source, /title:\s*"名称"[\s\S]*dataIndex:\s*"name"[\s\S]*ellipsis:/);

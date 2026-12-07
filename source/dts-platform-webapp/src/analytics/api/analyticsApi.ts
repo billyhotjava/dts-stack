@@ -698,6 +698,7 @@ export type ScreenListItem = {
 	classificationSnapshotVersion?: number | null;
 	classificationDerivedAt?: string | null;
 	classificationEvidence?: Record<string, unknown> | null;
+	displayOrder?: number | null;
 	domainId?: string | null;
 	ownerDeptCode?: string | null;
 };
@@ -2573,6 +2574,8 @@ export const analyticsApi = {
 		fetchJson<Array<{ screenId: number; screenName: string; revision?: string | null; importedAt: string }>>(
 			`/bi/api/screens/import-sources/${encodeURIComponent(sourceKey)}`,
 		),
+	updateScreenDisplayOrder: (id: string | number, displayOrder: number | null) =>
+		requestJson<void>(`/bi/api/screens/${encodeURIComponent(String(id))}/display-order`, "PATCH", { displayOrder }),
 	updateScreenDomain: (id: string | number, domainId?: string | null, description?: string | null) =>
 		requestJson<ScreenDetail>(`/bi/api/screens/${encodeURIComponent(String(id))}`, "PUT", {
 			domainId: domainId || null,

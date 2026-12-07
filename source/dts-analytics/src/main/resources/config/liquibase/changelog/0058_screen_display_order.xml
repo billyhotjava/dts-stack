@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+
+    <changeSet id="0058-screen-display-order" author="dts">
+        <preConditions onFail="MARK_RAN">
+            <and>
+                <tableExists tableName="analytics_screen"/>
+                <not>
+                    <columnExists tableName="analytics_screen" columnName="display_order"/>
+                </not>
+            </and>
+        </preConditions>
+        <addColumn tableName="analytics_screen">
+            <column name="display_order" type="integer"/>
+        </addColumn>
+        <rollback>
+            <dropColumn tableName="analytics_screen" columnName="display_order"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>
