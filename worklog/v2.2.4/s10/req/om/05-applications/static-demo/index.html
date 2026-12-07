@@ -1,0 +1,662 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>运维工作大屏</title>
+<style>
+  :root {
+    color-scheme: dark;
+    --background: #08121f;
+    --panel: #101e2f;
+    --text: #eaf2fd;
+    --muted: #9eb1c9;
+    --line: #2b3e56;
+    --blue: #78aaff;
+    --amber: #ffb976;
+    --teal: #55d8ca;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    color: var(--text);
+    background: radial-gradient(ellipse at 50% 0, #162942, transparent 50%), var(--background);
+    font: 15px/1.45 "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+  }
+  button, input { font: inherit; }
+  main { width: min(100%, 1920px); margin: 0 auto; padding: 0 34px 22px; }
+  .masthead {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 20px;
+    min-height: 112px;
+    padding: 14px 0;
+    border-bottom: 1px solid var(--line);
+    margin-bottom: 20px;
+  }
+  h1, h2, p { margin: 0; }
+  h1 { font-size: clamp(31px, 3.2vw, 52px); line-height: 1.15; font-weight: 730; }
+  h2 { font-size: 21px; line-height: 1.2; }
+  .caption, .kpi-label, .footnote, th { color: var(--muted); }
+  .caption { font-size: 14px; }
+  .masthead h1 + p { margin-top: 8px; }
+  .toolbar { display: flex; gap: 12px; align-items: center; flex-wrap: wrap; justify-content: flex-end; }
+  .toolbar button, .toolbar label, select {
+    border: 1px solid #425e80;
+    border-radius: 5px;
+    padding: 8px 12px;
+    color: var(--text);
+    background: #172943;
+    cursor: pointer;
+  }
+  .toolbar label { background: #223f66; border-color: #5079a9; }
+  :focus-visible, .toolbar input:focus-visible + label { outline: 2px solid var(--blue); outline-offset: 3px; }
+  .file-input {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip: rect(0, 0, 0, 0);
+  }
+  #load-result {
+    margin: -8px 0 12px;
+    padding: 8px 12px;
+    background: #3a241e;
+    color: #ffd0ad;
+    border: 1px solid #875b43;
+    border-radius: 6px;
+  }
+  .grid { display: grid; gap: 16px; margin-bottom: 16px; }
+  .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .workstreams { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+  .detail { grid-template-columns: minmax(0, .92fr) minmax(0, 1.08fr); }
+  .panel, .kpi {
+    background: linear-gradient(150deg, #142438, var(--panel) 55%);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    min-width: 0;
+  }
+  .panel { padding: 19px 20px; }
+  .kpi { padding: 14px 19px 15px; }
+  .kpi-value { display: block; color: var(--accent, var(--text)); font-weight: 720; font-size: 45px; line-height: 1.1; margin-top: 5px; }
+  .kpi-label { font-size: 15px; }
+  .build, .blue { --accent: var(--blue); }
+  .security, .amber { --accent: var(--amber); }
+  .ops, .teal { --accent: var(--teal); }
+  .workstream {
+    border-top: 3px solid var(--accent);
+    min-height: 248px;
+  }
+  .workstream h2 { color: var(--accent); }
+  .panel-head { margin-bottom: 14px; display: flex; gap: 8px 12px; align-items: baseline; justify-content: space-between; flex-wrap: wrap; }
+  .totals { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; margin-bottom: 14px; }
+  .total { background: #172841; padding: 9px 10px; border-radius: 5px; }
+  .total span { color: var(--muted); font-size: 13px; }
+  .total strong { display: block; font-size: 25px; color: var(--accent); line-height: 1.15; margin-top: 3px; }
+  .bars { display: grid; gap: 9px; margin: 0; padding: 0; list-style: none; }
+  .bars li { display: grid; grid-template-columns: 70px 1fr 30px; gap: 9px; align-items: center; }
+  .track { height: 7px; background: #25364b; border-radius: 3px; overflow: hidden; }
+  .track span { display: block; height: 100%; background: var(--accent); border-radius: inherit; }
+  .bars strong { text-align: right; }
+  .scroll-table { overflow: auto; }
+  table { width: 100%; border-collapse: collapse; text-align: left; }
+  th, td { border-bottom: 1px solid var(--line); padding: 8px 7px; }
+  th:first-child, td:first-child { padding-left: 0; }
+  th:last-child, td:last-child { padding-right: 0; }
+  th { font-size: 13px; font-weight: 500; white-space: nowrap; }
+  .numeric, .kpi-value, .total strong, .bars strong, time { font-variant-numeric: tabular-nums; }
+  .numeric { text-align: right; }
+  .build td { white-space: nowrap; }
+  .build th, .build td { padding-top: 6px; padding-bottom: 6px; }
+  .build .scroll-table { max-height: 190px; }
+  td.empty { padding: 16px 0; text-align: center; color: var(--muted); white-space: normal; }
+  .rate { color: var(--blue); font-weight: 700; }
+  .legend { display: flex; gap: 15px; }
+  .legend span { display: flex; gap: 6px; align-items: center; }
+  .legend i { width: 10px; height: 10px; border-radius: 2px; background: var(--accent); }
+  .trend-panel { display: flex; flex-direction: column; }
+  .chart {
+    display: grid;
+    flex: 1;
+    grid-template-columns: 28px minmax(0, 1fr);
+    grid-template-rows: minmax(172px, 1fr) auto;
+    gap: 6px;
+    padding-top: 12px;
+  }
+  .axis { display: flex; flex-direction: column; justify-content: space-between; align-items: flex-end; font-size: 12px; color: var(--muted); line-height: 1; }
+  .columns {
+    display: grid;
+    grid-template-columns: repeat(30, minmax(0, 1fr));
+    gap: 3px;
+    background: repeating-linear-gradient(to top, var(--line) 0 1px, transparent 1px 25%);
+    border-bottom: 1px solid var(--line);
+  }
+  .day { display: flex; align-items: flex-end; justify-content: center; gap: 2px; }
+  .day i { width: 38%; border-radius: 2px 2px 0 0; background: var(--accent); }
+  .chart-dates { grid-column: 2; display: flex; justify-content: space-between; color: var(--muted); font-size: 13px; }
+  .priority { color: var(--amber); font-weight: 700; }
+  #focus-table th, #focus-table td { padding-top: 5px; padding-bottom: 5px; }
+  .task-title { display: block; line-height: 1.25; }
+  .task-number { color: var(--muted); font-size: 12px; }
+  .deadline { white-space: nowrap; font-size: 13px; }
+  .overdue { color: var(--amber); }
+  .footnote { font-size: 13px; }
+  select { padding: 5px 8px; }
+  @media (min-width: 1500px) {
+    .masthead { min-height: 126px; }
+    .kpi { padding: 18px 22px; }
+    .kpi-value { font-size: 54px; }
+    .workstream { min-height: 263px; }
+  }
+  @media (min-width: 1151px) and (max-height: 850px) {
+    main { padding: 0 24px 8px; }
+    .masthead { min-height: 74px; padding: 6px 0; margin-bottom: 10px; }
+    h1 { font-size: 36px; }
+    h2 { font-size: 19px; }
+    .masthead h1 + p { margin-top: 4px; }
+    .grid { gap: 12px; margin-bottom: 10px; }
+    .kpi { padding: 9px 14px; }
+    .kpi-value { font-size: 36px; margin-top: 2px; }
+    .panel { padding: 10px 14px; }
+    .panel-head { margin-bottom: 8px; }
+    .workstream { min-height: 188px; }
+    .totals { margin-bottom: 8px; }
+    .total { padding: 6px 9px; }
+    .total strong { font-size: 21px; }
+    .bars { gap: 4px; }
+    .build .scroll-table { max-height: 153px; }
+    #focus-table th, #focus-table td { padding-top: 1px; padding-bottom: 1px; }
+  }
+  @media (max-width: 1150px) {
+    main { padding-left: 20px; padding-right: 20px; }
+    .panel { padding: 16px 14px; }
+    .detail { grid-template-columns: 1fr; }
+  }
+  @media (max-width: 820px) {
+    .masthead { align-items: flex-start; flex-direction: column; }
+    .toolbar { justify-content: flex-start; }
+    .workstreams { grid-template-columns: 1fr; }
+    .workstream { min-height: 0; }
+  }
+  @media (max-width: 520px) {
+    main { padding-left: 12px; padding-right: 12px; }
+    .kpis { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+    .kpi { padding: 12px; }
+    .kpi-value { font-size: 36px; }
+    .columns { gap: 1px; }
+    .day { gap: 1px; }
+    #focus-table { min-width: 490px; }
+  }
+</style>
+</head>
+<body>
+<main>
+  <header class="masthead">
+    <div>
+      <h1>运维工作大屏</h1>
+      <p class="caption"><span id="source">示例数据</span> · 数据截至 <time id="snapshot">—</time></p>
+    </div>
+    <div class="toolbar">
+      <input class="file-input" type="file" id="file" accept=".csv,text/csv">
+      <label for="file">导入工单 CSV</label>
+      <button type="button" id="reset" hidden>恢复示例</button>
+    </div>
+  </header>
+
+  <p id="load-result" role="alert" hidden></p>
+
+  <section class="grid kpis" aria-label="工单总览">
+    <div class="kpi blue"><span class="kpi-label">近 30 天新增</span><strong class="kpi-value numeric" id="created">—</strong></div>
+    <div class="kpi teal"><span class="kpi-label">近 30 天办结</span><strong class="kpi-value numeric" id="closed">—</strong></div>
+    <div class="kpi"><span class="kpi-label">当前待办</span><strong class="kpi-value numeric" id="open">—</strong></div>
+    <div class="kpi amber"><span class="kpi-label">逾期待办</span><strong class="kpi-value numeric" id="overdue">—</strong></div>
+  </section>
+
+  <div class="grid workstreams">
+    <section class="panel workstream build" aria-labelledby="build-heading">
+      <div class="panel-head"><h2 id="build-heading">系统建设</h2><span class="caption">项目工单完成情况</span></div>
+      <div class="scroll-table">
+        <table>
+          <thead><tr><th scope="col">建设项目</th><th class="numeric" scope="col">已办结</th><th class="numeric" scope="col">待办</th><th class="numeric" scope="col">工单完成率</th></tr></thead>
+          <tbody id="projects"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="panel workstream security" aria-labelledby="security-heading">
+      <div class="panel-head"><h2 id="security-heading">信息安全</h2><span class="caption">待办工单</span></div>
+      <div class="totals">
+        <div class="total"><span>待办</span><strong id="security-open">—</strong></div>
+        <div class="total"><span>高优待办</span><strong id="security-high">—</strong></div>
+        <div class="total"><span>逾期待办</span><strong id="security-overdue">—</strong></div>
+      </div>
+      <ul class="bars" id="security-types"></ul>
+    </section>
+
+    <section class="panel workstream ops" aria-labelledby="ops-heading">
+      <div class="panel-head"><h2 id="ops-heading">系统运维</h2><span class="caption">待办工单</span></div>
+      <div class="totals">
+        <div class="total"><span>待办</span><strong id="ops-open">—</strong></div>
+        <div class="total"><span>高优待办</span><strong id="ops-high">—</strong></div>
+        <div class="total"><span>逾期待办</span><strong id="ops-overdue">—</strong></div>
+      </div>
+      <ul class="bars" id="ops-types"></ul>
+    </section>
+  </div>
+
+  <div class="grid detail">
+    <section class="panel trend-panel" aria-labelledby="trend-heading">
+      <div class="panel-head">
+        <h2 id="trend-heading">近 30 天工单趋势</h2>
+        <div class="legend caption"><span><i class="blue"></i>新增</span><span><i class="teal"></i>办结</span></div>
+      </div>
+      <div class="chart" id="chart" role="img">
+        <div class="axis" id="axis" aria-hidden="true"></div>
+        <div class="columns" id="columns" aria-hidden="true"></div>
+        <div class="chart-dates"><span id="trend-start"></span><span id="trend-middle"></span><span id="trend-end"></span></div>
+      </div>
+    </section>
+
+    <section class="panel" aria-labelledby="focus-heading">
+      <div class="panel-head">
+        <h2 id="focus-heading">优先关注待办</h2>
+        <select id="workstream" aria-label="按职责筛选待办">
+          <option value="">全部职责</option>
+          <option value="BUILD">系统建设</option>
+          <option value="SECURITY">信息安全</option>
+          <option value="OPS">系统运维</option>
+        </select>
+      </div>
+      <div class="scroll-table">
+        <table id="focus-table">
+          <thead><tr><th scope="col">工单</th><th scope="col">所属系统</th><th scope="col">优先级</th><th scope="col">状态</th><th scope="col">截止日期</th></tr></thead>
+          <tbody id="focus"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <p class="footnote">新增按创建日、办结按办结日统计。待办为待处理或处理中，逾期指截止日早于快照日的待办，高优指 P1 / P2。建设完成率按未取消工单计算。</p>
+</main>
+<script type="text/plain" id="example-csv">
+snapshot_date,ticket_no,title,workstream_code,system_code,system_name,project_code,project_name,ticket_type_code,priority_code,status_code,owner_team,created_date,due_date,closed_date
+2026-12-06,OM-260901,采购申请与合同关联规则确认,BUILD,ERP,ERP,ERP3,ERP三期,REQUIREMENT,P2,CLOSED,应用建设组,2026-09-21,2026-10-15,2026-10-14
+2026-12-06,OM-261002,物料基础资料字段映射评审,BUILD,ERP,ERP,ERP3,ERP三期,REQUIREMENT,P2,CLOSED,应用建设组,2026-10-08,2026-11-08,2026-11-09
+2026-12-06,OM-261103,费用报销预算校验联调,BUILD,ERP,ERP,ERP3,ERP三期,DELIVERY,P2,RESOLVED,应用建设组,2026-11-07,2026-11-20,2026-11-19
+2026-12-06,OM-261104,期初库存迁移演练与差异核对,BUILD,ERP,ERP,ERP3,ERP三期,DELIVERY,P1,IN_PROGRESS,应用建设组,2026-11-12,2026-12-03,
+2026-12-06,OM-261105,采购退货冲销场景验收,BUILD,ERP,ERP,ERP3,ERP三期,DELIVERY,P3,CLOSED,应用建设组,2026-11-15,2026-11-25,2026-11-25
+2026-12-06,OM-261106,供应商主档审批流配置,BUILD,ERP,ERP,ERP3,ERP三期,DELIVERY,P3,RESOLVED,应用建设组,2026-11-22,2026-12-05,2026-12-06
+2026-12-06,OM-261107,应收与总账对账口径补充,BUILD,ERP,ERP,ERP3,ERP三期,REQUIREMENT,P3,OPEN,应用建设组,2026-11-28,2026-12-12,
+2026-12-06,OM-261208,订单批量校验提示改版,BUILD,ERP,ERP,ERP3,ERP三期,REQUIREMENT,P4,CANCELLED,应用建设组,2026-12-01,2026-12-04,
+2026-12-06,OM-261209,月结流程试运行问题确认,BUILD,ERP,ERP,ERP3,ERP三期,DELIVERY,P2,IN_PROGRESS,应用建设组,2026-12-04,2026-12-06,
+2026-12-06,OM-261010,研发物料分类与编码规范确认,BUILD,PLM,PLM,PLM2,PLM二期,REQUIREMENT,P2,CLOSED,研发应用组,2026-10-17,2026-11-04,2026-11-04
+2026-12-06,OM-261111,BOM 版本比对场景梳理,BUILD,PLM,PLM,PLM2,PLM二期,REQUIREMENT,P3,CLOSED,研发应用组,2026-11-06,2026-11-11,2026-11-07
+2026-12-06,OM-261112,工程变更流程与角色联调,BUILD,PLM,PLM,PLM2,PLM二期,DELIVERY,P2,IN_PROGRESS,研发应用组,2026-11-10,2026-12-05,
+2026-12-06,OM-261113,图纸签审与归档规则配置,BUILD,PLM,PLM,PLM2,PLM二期,DELIVERY,P2,RESOLVED,研发应用组,2026-11-16,2026-11-30,2026-11-30
+2026-12-06,OM-261114,在研产品结构批量迁移与抽检,BUILD,PLM,PLM,PLM2,PLM二期,DELIVERY,P1,IN_PROGRESS,研发应用组,2026-11-20,2026-12-10,
+2026-12-06,OM-261115,研发物料同步 ERP 联合验收,BUILD,PLM,PLM,PLM2,PLM二期,DELIVERY,P2,OPEN,研发应用组,2026-11-23,2026-12-14,
+2026-12-06,OM-261116,工艺路线导入校验补充,BUILD,PLM,PLM,PLM2,PLM二期,REQUIREMENT,P3,OPEN,研发应用组,2026-11-26,,
+2026-12-06,OM-261217,废止临时图纸模板调整项,BUILD,PLM,PLM,PLM2,PLM二期,REQUIREMENT,P4,CANCELLED,研发应用组,2026-12-02,2026-12-10,
+2026-12-06,OM-261218,发布前配置基线复核,BUILD,PLM,PLM,PLM2,PLM二期,DELIVERY,P3,IN_PROGRESS,研发应用组,2026-12-06,2026-12-08,
+2026-12-06,OM-261019,经营分析首批指标定义确认,BUILD,BI,BI,BI,BI系统建设,REQUIREMENT,P2,CLOSED,数据应用组,2026-10-19,2026-10-30,2026-10-29
+2026-12-06,OM-261120,采购执行主题数据对账,BUILD,BI,BI,BI,BI系统建设,DELIVERY,P2,CLOSED,数据应用组,2026-11-08,2026-11-17,2026-11-17
+2026-12-06,OM-261121,经营周报部门口径变更,BUILD,BI,BI,BI,BI系统建设,REQUIREMENT,P3,CLOSED,数据应用组,2026-11-11,2026-11-20,2026-11-19
+2026-12-06,OM-261122,库存主题日汇总及看板联调,BUILD,BI,BI,BI,BI系统建设,DELIVERY,P2,RESOLVED,数据应用组,2026-11-17,2026-11-28,2026-11-27
+2026-12-06,OM-261123,经营分析首页验收,BUILD,BI,BI,BI,BI系统建设,DELIVERY,P2,CLOSED,数据应用组,2026-11-19,2026-12-02,2026-12-02
+2026-12-06,OM-261124,用户行为报表试用反馈归档,BUILD,BI,BI,BI,BI系统建设,REQUIREMENT,P3,RESOLVED,数据应用组,2026-11-24,2026-12-04,2026-12-05
+2026-12-06,OM-261125,制造费用期间对比报表建设,BUILD,BI,BI,BI,BI系统建设,DELIVERY,P2,IN_PROGRESS,数据应用组,2026-11-29,2026-12-04,
+2026-12-06,OM-261226,预算分析部门权限场景验收,BUILD,BI,BI,BI,BI系统建设,DELIVERY,P3,OPEN,数据应用组,2026-12-03,2026-12-15,
+2026-12-06,OM-261227,数据导出审批规则补充,BUILD,BI,BI,BI,BI系统建设,REQUIREMENT,P4,OPEN,数据应用组,2026-12-06,,
+2026-12-06,OM-261028,边界访问策略季度复核,SECURITY,NETWORK,网络基础设施,,,INSPECTION,P2,CLOSED,信息安全组,2026-10-16,2026-10-31,2026-10-30
+2026-12-06,OM-261029,研发共享目录历史权限清理,SECURITY,PLM,PLM,,,REMEDIATION,P3,IN_PROGRESS,信息安全组,2026-10-26,2026-11-29,
+2026-12-06,OM-261130,ERP 管理角色授权复核,SECURITY,ERP,ERP,,,INSPECTION,P2,RESOLVED,信息安全组,2026-11-05,2026-11-09,2026-11-09
+2026-12-06,OM-261131,报表敏感字段展示范围抽查,SECURITY,BI,BI,,,INSPECTION,P3,CLOSED,信息安全组,2026-11-07,2026-11-14,2026-11-13
+2026-12-06,OM-261132,办公云盘离岗账号权限清理,SECURITY,OA,办公平台,,,REMEDIATION,P2,CLOSED,信息安全组,2026-11-09,2026-11-17,2026-11-18
+2026-12-06,OM-261133,备份平台恢复操作权限分离,SECURITY,BACKUP,备份平台,,,REMEDIATION,P2,IN_PROGRESS,基础设施组,2026-11-12,2026-11-30,
+2026-12-06,OM-261134,核心服务器安全审计抽查,SECURITY,HOST,主机平台,,,INSPECTION,P3,RESOLVED,信息安全组,2026-11-14,2026-11-22,2026-11-22
+2026-12-06,OM-261135,统一身份认证异常登录核查,SECURITY,IAM,统一身份认证,,,INSPECTION,P1,CLOSED,信息安全组,2026-11-15,2026-11-18,2026-11-17
+2026-12-06,OM-261136,ERP 历史服务账号权限整改,SECURITY,ERP,ERP,,,REMEDIATION,P2,OPEN,信息安全组,2026-11-17,2026-12-02,
+2026-12-06,OM-261137,企业邮件外发审计规则检查,SECURITY,MAIL,企业邮件,,,INSPECTION,P3,CLOSED,信息安全组,2026-11-18,2026-11-25,2026-11-26
+2026-12-06,OM-261138,测试环境口令策略复核,SECURITY,IAM,统一身份认证,,,INSPECTION,P4,CANCELLED,信息安全组,2026-11-19,2026-11-26,
+2026-12-06,OM-261139,PLM 服务访问授权复核,SECURITY,PLM,PLM,,,INSPECTION,P2,RESOLVED,信息安全组,2026-11-20,2026-11-30,2026-12-01
+2026-12-06,OM-261140,业务日志留存策略整改,SECURITY,ERP,ERP,,,REMEDIATION,P2,IN_PROGRESS,信息安全组,2026-11-21,2026-12-09,
+2026-12-06,OM-261141,BI 分享链接访问控制整改,SECURITY,BI,BI,,,REMEDIATION,P1,IN_PROGRESS,信息安全组,2026-11-22,2026-12-05,
+2026-12-06,OM-261142,办公终端防护策略覆盖抽查,SECURITY,HOST,主机平台,,,INSPECTION,P3,CLOSED,信息安全组,2026-11-24,2026-12-02,2026-12-02
+2026-12-06,OM-261143,网络设备账号台账核对,SECURITY,NETWORK,网络基础设施,,,INSPECTION,P3,CLOSED,基础设施组,2026-11-25,2026-12-04,2026-12-03
+2026-12-06,OM-261144,外包临时账号到期回收,SECURITY,IAM,统一身份认证,,,REMEDIATION,P2,RESOLVED,信息安全组,2026-11-27,2026-12-06,2026-12-05
+2026-12-06,OM-261145,项目资料访客权限整改,SECURITY,PLM,PLM,,,REMEDIATION,P3,OPEN,信息安全组,2026-11-28,2026-12-13,
+2026-12-06,OM-261146,受控报表外发流程排查,SECURITY,BI,BI,,,INSPECTION,P2,OPEN,信息安全组,2026-11-30,2026-12-06,
+2026-12-06,OM-261247,核心交换设备配置备份核验,SECURITY,NETWORK,网络基础设施,,,INSPECTION,P3,IN_PROGRESS,基础设施组,2026-12-01,,
+2026-12-06,OM-261248,办公系统历史权限整改回访,SECURITY,OA,办公平台,,,REMEDIATION,P3,CLOSED,信息安全组,2026-12-02,2026-12-05,2026-12-04
+2026-12-06,OM-261249,主机补丁合规记录补齐,SECURITY,HOST,主机平台,,,REMEDIATION,P2,OPEN,基础设施组,2026-12-03,2026-12-12,
+2026-12-06,OM-261250,群组邮件外部成员审核,SECURITY,MAIL,企业邮件,,,INSPECTION,P3,OPEN,信息安全组,2026-12-04,2026-12-15,
+2026-12-06,OM-261251,重复的备份访问复核工单,SECURITY,BACKUP,备份平台,,,INSPECTION,P1,CANCELLED,信息安全组,2026-12-05,2026-12-05,
+2026-12-06,OM-261252,统一身份平台高权限账号月度复核,SECURITY,IAM,统一身份认证,,,INSPECTION,P2,OPEN,信息安全组,2026-12-06,2026-12-14,
+2026-12-06,OM-261053,历史批处理偶发挂起跟踪,OPS,ERP,ERP,,,INCIDENT,P2,IN_PROGRESS,应用运维组,2026-10-21,2026-11-05,
+2026-12-06,OM-261054,研发项目历史空间扩容,OPS,PLM,PLM,,,REQUEST,P3,CLOSED,应用运维组,2026-10-22,2026-11-08,2026-11-07
+2026-12-06,OM-261155,报表定时刷新延迟排查,OPS,BI,BI,,,INCIDENT,P2,CLOSED,数据应用组,2026-11-06,2026-11-08,2026-11-06
+2026-12-06,OM-261156,ERP 中间件日志轮转检查,OPS,ERP,ERP,,,MAINTENANCE,P4,CLOSED,应用运维组,2026-11-07,2026-11-12,2026-11-10
+2026-12-06,OM-261157,办公门户单点登录偶发失败,OPS,OA,办公平台,,,INCIDENT,P2,RESOLVED,应用运维组,2026-11-08,2026-11-09,2026-11-09
+2026-12-06,OM-261158,主机性能月度巡检,OPS,HOST,主机平台,,,MAINTENANCE,P3,CLOSED,基础设施组,2026-11-09,2026-11-18,2026-11-16
+2026-12-06,OM-261159,研发文档批量预览访问异常,OPS,PLM,PLM,,,INCIDENT,P2,RESOLVED,研发应用组,2026-11-10,2026-11-12,2026-11-12
+2026-12-06,OM-261160,新增成本分析报表订阅组,OPS,BI,BI,,,REQUEST,P3,CLOSED,数据应用组,2026-11-11,2026-11-18,2026-11-17
+2026-12-06,OM-261161,网络链路时延巡检记录归档,OPS,NETWORK,网络基础设施,,,MAINTENANCE,P4,CLOSED,基础设施组,2026-11-13,2026-11-22,2026-11-21
+2026-12-06,OM-261162,邮件退信原因排查与验证,OPS,MAIL,企业邮件,,,INCIDENT,P2,CLOSED,基础设施组,2026-11-14,2026-11-17,2026-11-18
+2026-12-06,OM-261163,研发新增成员权限申请单,OPS,PLM,PLM,,,REQUEST,P3,CLOSED,研发应用组,2026-11-15,2026-11-20,2026-11-19
+2026-12-06,OM-261164,ERP 月度归档演练,OPS,ERP,ERP,,,MAINTENANCE,P3,RESOLVED,应用运维组,2026-11-16,2026-11-27,2026-11-26
+2026-12-06,OM-261165,报表历史分区容量巡检,OPS,BI,BI,,,MAINTENANCE,P4,CANCELLED,数据应用组,2026-11-17,2026-11-28,
+2026-12-06,OM-261166,共享目录备份恢复抽测,OPS,BACKUP,备份平台,,,MAINTENANCE,P3,CLOSED,基础设施组,2026-11-18,2026-11-24,2026-11-24
+2026-12-06,OM-261167,销售订单接口积压处理,OPS,ERP,ERP,,,INCIDENT,P1,RESOLVED,应用运维组,2026-11-19,2026-11-19,2026-11-19
+2026-12-06,OM-261168,申请新建经营数据只读角色,OPS,BI,BI,,,REQUEST,P3,CLOSED,数据应用组,2026-11-21,2026-11-27,2026-11-27
+2026-12-06,OM-261169,移动办公审批消息补发,OPS,OA,办公平台,,,INCIDENT,P2,RESOLVED,应用运维组,2026-11-22,2026-11-24,2026-11-25
+2026-12-06,OM-261170,采购岗位新员工权限开通,OPS,ERP,ERP,,,REQUEST,P3,CLOSED,应用运维组,2026-11-23,2026-11-28,2026-11-26
+2026-12-06,OM-261171,主机归档目录容量调优,OPS,HOST,主机平台,,,MAINTENANCE,P2,IN_PROGRESS,基础设施组,2026-11-24,2026-12-03,
+2026-12-06,OM-261172,研发图纸预览节点升级,OPS,PLM,PLM,,,MAINTENANCE,P3,CLOSED,研发应用组,2026-11-25,2026-12-03,2026-12-02
+2026-12-06,OM-261173,跨部门仪表盘订阅权限申请,OPS,BI,BI,,,REQUEST,P4,OPEN,数据应用组,2026-11-26,,
+2026-12-06,OM-261174,统一认证同步通道例行检查,OPS,IAM,统一身份认证,,,MAINTENANCE,P3,CLOSED,基础设施组,2026-11-27,2026-12-03,2026-12-03
+2026-12-06,OM-261175,经营日报历史数据重跑,OPS,BI,BI,,,REQUEST,P2,IN_PROGRESS,数据应用组,2026-11-28,2026-12-04,
+2026-12-06,OM-261176,研发工单附件上传超时,OPS,PLM,PLM,,,INCIDENT,P1,OPEN,研发应用组,2026-11-30,2026-12-05,
+2026-12-06,OM-261277,生产网络接入端口调整,OPS,NETWORK,网络基础设施,,,REQUEST,P3,CLOSED,基础设施组,2026-12-01,2026-12-05,2026-12-05
+2026-12-06,OM-261278,备份链路月初回归巡检,OPS,BACKUP,备份平台,,,MAINTENANCE,P3,IN_PROGRESS,基础设施组,2026-12-02,2026-12-08,
+2026-12-06,OM-261279,ERP 发运单打印失败处理,OPS,ERP,ERP,,,INCIDENT,P2,RESOLVED,应用运维组,2026-12-03,2026-12-06,2026-12-06
+2026-12-06,OM-261280,经营看板显示口径咨询,OPS,BI,BI,,,REQUEST,P4,OPEN,数据应用组,2026-12-03,2026-12-11,
+2026-12-06,OM-261281,企业邮件发送队列拥塞,OPS,MAIL,企业邮件,,,INCIDENT,P2,IN_PROGRESS,基础设施组,2026-12-04,2026-12-06,
+2026-12-06,OM-261282,仓库作业账号批量授权,OPS,ERP,ERP,,,REQUEST,P3,OPEN,应用运维组,2026-12-05,2026-12-12,
+2026-12-06,OM-261283,主机备份策略月度核验,OPS,HOST,主机平台,,,MAINTENANCE,P3,OPEN,基础设施组,2026-12-05,2026-12-09,
+2026-12-06,OM-261284,财务分析看板刷新失败,OPS,BI,BI,,,INCIDENT,P1,OPEN,数据应用组,2026-12-06,2026-12-06,
+</script>
+<script>
+  const fields = "snapshot_date,ticket_no,title,workstream_code,system_code,system_name,project_code,project_name,ticket_type_code,priority_code,status_code,owner_team,created_date,due_date,closed_date".split(",");
+  const types = {
+    BUILD: { REQUIREMENT: "需求", DELIVERY: "交付" },
+    SECURITY: { INSPECTION: "检查", REMEDIATION: "整改" },
+    OPS: { INCIDENT: "故障", REQUEST: "服务请求", MAINTENANCE: "例行维护" }
+  };
+  const statuses = {
+    OPEN: "待处理", IN_PROGRESS: "处理中", RESOLVED: "已解决", CLOSED: "已关闭", CANCELLED: "已取消"
+  };
+  const dayLength = 24 * 60 * 60 * 1000;
+  const byId = id => document.getElementById(id);
+  const number = value => value.toLocaleString("zh-CN");
+  let current;
+
+  function parseCsv(text) {
+    const rows = [];
+    let row = [];
+    let value = "";
+    let quoted = false;
+    let afterQuote = false;
+    const content = text.replace(/^\uFEFF/, "").replace(/\r\n?/g, "\n") + "\n";
+    for (let index = 0; index < content.length; index++) {
+      const character = content[index];
+      if (quoted) {
+        if (character !== '"') {
+          value += character;
+        } else if (content[index + 1] === '"') {
+          value += '"';
+          index++;
+        } else {
+          quoted = false;
+          afterQuote = true;
+        }
+      } else if (character === "," || character === "\n") {
+        row.push(value.trim());
+        value = "";
+        afterQuote = false;
+        if (character === "\n") {
+          if (row.length > 1 || row[0]) rows.push(row);
+          row = [];
+        }
+      } else if (character === '"' && !value && !afterQuote) {
+        quoted = true;
+      } else if (character === '"' || afterQuote) {
+        throw new Error("CSV 引号格式有误。");
+      } else {
+        value += character;
+      }
+    }
+    if (quoted) throw new Error("CSV 中存在未闭合的引号。");
+    return rows;
+  }
+
+  function readSnapshot(text) {
+    const [header, ...rows] = parseCsv(text);
+    if (!header || header.length !== fields.length || fields.some((key, index) => header[index] !== key)) {
+      throw new Error("CSV 表头与工单模板不一致。");
+    }
+    if (!rows.length) throw new Error("CSV 需要至少一张工单。");
+
+    const ticketNumbers = new Set();
+    const systems = new Map();
+    const projects = new Map();
+    const snapshotDate = rows[0][0];
+    const code = /^[A-Z0-9][A-Z0-9_-]*$/;
+    const tickets = rows.map((values, index) => {
+      const fail = detail => { throw new Error(`第 ${index + 1} 条工单：${detail}`); };
+      if (values.length !== fields.length) fail("列数与 CSV 表头不一致。");
+      const ticket = Object.fromEntries(fields.map((key, fieldIndex) => [key, values[fieldIndex]]));
+      if (!ticket.ticket_no || !ticket.title || !ticket.owner_team || !ticket.system_name) fail("工单号、标题、处理组和系统名称均必填。");
+      ticket.ticket_no = ticket.ticket_no.toUpperCase();
+      if (ticketNumbers.has(ticket.ticket_no)) fail(`工单号 ${ticket.ticket_no} 重复。`);
+      ticketNumbers.add(ticket.ticket_no);
+
+      if (ticket.snapshot_date !== snapshotDate) fail("同一批数据须使用同一个快照日期。");
+      for (const key of ["snapshot_date", "created_date", "due_date", "closed_date"]) {
+        const date = ticket[key];
+        if (!date && (key === "due_date" || key === "closed_date")) continue;
+        if (!/^\d{4}-\d{2}-\d{2}$/.test(date) || date.startsWith("0000") ||
+            new Date(Date.parse(date) || 0).toISOString().slice(0, 10) !== date) {
+          fail(`${key} 须使用有效的 YYYY-MM-DD 日期。`);
+        }
+      }
+
+      const workTypes = Object.prototype.hasOwnProperty.call(types, ticket.workstream_code) && types[ticket.workstream_code];
+      if (!workTypes || !Object.prototype.hasOwnProperty.call(workTypes, ticket.ticket_type_code)) fail("职责分类或工单类型不符合模板。");
+      if (!Object.prototype.hasOwnProperty.call(statuses, ticket.status_code) || !/^P[1-4]$/.test(ticket.priority_code)) fail("状态或优先级不符合模板。");
+      if (!code.test(ticket.system_code)) fail("所属系统编码须使用大写英文字母、数字、连字符或下划线。");
+      if (systems.has(ticket.system_code) && systems.get(ticket.system_code) !== ticket.system_name) fail("同一系统编码须使用同一个系统名称。");
+      systems.set(ticket.system_code, ticket.system_name);
+      if (ticket.project_code || ticket.project_name) {
+        if (ticket.workstream_code !== "BUILD" || !code.test(ticket.project_code) || !ticket.project_name) fail("项目编码和名称仅适用于系统建设，且须成对填写。");
+        if (projects.has(ticket.project_code) && projects.get(ticket.project_code) !== ticket.project_name) fail("同一项目编码须使用同一个项目名称。");
+        projects.set(ticket.project_code, ticket.project_name);
+      }
+
+      ticket.open = ["OPEN", "IN_PROGRESS"].includes(ticket.status_code);
+      ticket.closed = ["RESOLVED", "CLOSED"].includes(ticket.status_code);
+      if (ticket.closed !== Boolean(ticket.closed_date)) fail("已解决或已关闭工单须填写办结日期，其余状态留空。");
+      if (ticket.created_date > snapshotDate ||
+          (ticket.closed && (ticket.closed_date < ticket.created_date || ticket.closed_date > snapshotDate)) ||
+          (ticket.due_date && ticket.due_date < ticket.created_date)) fail("创建、截止或办结日期顺序有误。");
+      ticket.overdue = ticket.open && Boolean(ticket.due_date) && ticket.due_date < snapshotDate;
+      ticket.high = ["P1", "P2"].includes(ticket.priority_code);
+      return ticket;
+    });
+    return { snapshotDate, tickets };
+  }
+
+  function addRow(body, values) {
+    const row = body.insertRow();
+    for (const [text, className] of values) {
+      const cell = row.insertCell();
+      cell.textContent = text;
+      if (className) cell.className = className;
+    }
+    return row;
+  }
+
+  function emptyTable(body, columns, message) {
+    const row = addRow(body, [[message, "empty"]]);
+    row.cells[0].colSpan = columns;
+  }
+
+  function renderProjects(tickets) {
+    const projects = new Map();
+    for (const ticket of tickets) {
+      if (ticket.workstream_code !== "BUILD") continue;
+      const key = ticket.project_code;
+      if (!projects.has(key)) projects.set(key, { name: ticket.project_name || "未填项目", closed: 0, open: 0 });
+      const project = projects.get(key);
+      project.open += Number(ticket.open);
+      project.closed += Number(ticket.closed);
+    }
+    const order = { ERP3: 0, PLM2: 1, BI: 2, "": 4 };
+    const entries = [...projects].sort(([left], [right]) => {
+      return (order[left] ?? 3) - (order[right] ?? 3) || left.localeCompare(right);
+    });
+    const body = byId("projects");
+    body.replaceChildren();
+    for (const [, project] of entries) {
+      const total = project.open + project.closed;
+      const rate = total ? (project.closed / total * 100).toFixed(1) + "%" : "—";
+      addRow(body, [[project.name], [number(project.closed), "numeric"], [number(project.open), "numeric"], [rate, "numeric rate"]]);
+    }
+    if (!entries.length) emptyTable(body, 4, "暂无建设工单");
+  }
+
+  function renderWorkstream(tickets, workstream, key) {
+    const openTickets = tickets.filter(ticket => ticket.open && ticket.workstream_code === workstream);
+    byId(key + "-open").textContent = number(openTickets.length);
+    byId(key + "-high").textContent = number(openTickets.filter(ticket => ticket.high).length);
+    byId(key + "-overdue").textContent = number(openTickets.filter(ticket => ticket.overdue).length);
+
+    const list = byId(key + "-types");
+    const counts = Object.entries(types[workstream]).map(([code, label]) =>
+      [label, openTickets.filter(ticket => ticket.ticket_type_code === code).length]);
+    const maximum = Math.max(1, ...counts.map(([, count]) => count));
+    list.replaceChildren();
+    for (const [label, count] of counts) {
+      const item = document.createElement("li");
+      const name = document.createElement("span");
+      const track = document.createElement("span");
+      const fill = document.createElement("span");
+      const value = document.createElement("strong");
+      name.textContent = label;
+      value.textContent = number(count);
+      track.className = "track";
+      track.setAttribute("aria-hidden", "true");
+      fill.style.width = `${100 * count / maximum}%`;
+      track.append(fill);
+      item.append(name, track, value);
+      list.append(item);
+    }
+  }
+
+  function renderTrend(snapshotDate, tickets) {
+    const start = Date.parse(snapshotDate) - 29 * dayLength;
+    const buckets = new Map();
+    for (let day = 0; day < 30; day++) {
+      const key = new Date(start + day * dayLength).toISOString().slice(0, 10);
+      buckets.set(key, { created: 0, closed: 0 });
+    }
+    for (const ticket of tickets) {
+      if (buckets.has(ticket.created_date)) buckets.get(ticket.created_date).created++;
+      if (ticket.closed && buckets.has(ticket.closed_date)) buckets.get(ticket.closed_date).closed++;
+    }
+    const values = [...buckets.values()];
+    const maximum = Math.max(1, ...values.flatMap(bucket => [bucket.created, bucket.closed]));
+    const step = Math.ceil(maximum / 4);
+    const upper = step * 4;
+    const axis = byId("axis");
+    const columns = byId("columns");
+    axis.replaceChildren();
+    columns.replaceChildren();
+    for (let tick = upper; tick >= 0; tick -= step) {
+      const label = document.createElement("span");
+      label.textContent = tick;
+      axis.append(label);
+    }
+    for (const [date, bucket] of buckets) {
+      const group = document.createElement("div");
+      group.className = "day";
+      group.title = `${date} · 新增 ${bucket.created} · 办结 ${bucket.closed}`;
+      for (const [color, value] of [["blue", bucket.created], ["teal", bucket.closed]]) {
+        const bar = document.createElement("i");
+        bar.className = color;
+        bar.style.height = `${value / upper * 100}%`;
+        group.append(bar);
+      }
+      columns.append(group);
+    }
+    for (const [id, offset] of [["trend-start", 0], ["trend-middle", 14], ["trend-end", 29]]) {
+      byId(id).textContent = new Date(start + offset * dayLength).toISOString().slice(5, 10);
+    }
+    const created = values.reduce((sum, value) => sum + value.created, 0);
+    const closed = values.reduce((sum, value) => sum + value.closed, 0);
+    byId("chart").setAttribute("aria-label", `近 30 天新增 ${created} 单，办结 ${closed} 单`);
+    byId("created").textContent = number(created);
+    byId("closed").textContent = number(closed);
+  }
+
+  function renderFocus() {
+    const area = byId("workstream").value;
+    const body = byId("focus");
+    const ranked = current.tickets.filter(ticket =>
+      ticket.open && (ticket.overdue || ticket.high) && (!area || ticket.workstream_code === area));
+    ranked.sort((left, right) =>
+      Number(right.overdue) - Number(left.overdue) ||
+      left.priority_code.localeCompare(right.priority_code) ||
+      (left.due_date || "9999").localeCompare(right.due_date || "9999") ||
+      left.created_date.localeCompare(right.created_date) ||
+      left.ticket_no.localeCompare(right.ticket_no));
+    body.replaceChildren();
+    for (const ticket of ranked.slice(0, 6)) {
+      const row = addRow(body, [
+        [""], [ticket.system_name], [ticket.priority_code, ticket.high ? "priority" : ""],
+        [statuses[ticket.status_code]], [ticket.due_date || "—", ticket.overdue ? "deadline overdue" : "deadline"]
+      ]);
+      const title = document.createElement("strong");
+      const ticketNumber = document.createElement("span");
+      title.className = "task-title";
+      ticketNumber.className = "task-number";
+      title.textContent = ticket.title;
+      ticketNumber.textContent = ticket.ticket_no + " · " + ticket.owner_team;
+      row.cells[0].append(title, ticketNumber);
+    }
+    if (!ranked.length) emptyTable(body, 5, "暂无逾期或高优待办");
+  }
+
+  function display(snapshot, source, usingExample) {
+    current = snapshot;
+    byId("snapshot").dateTime = snapshot.snapshotDate;
+    byId("snapshot").textContent = snapshot.snapshotDate;
+    byId("source").textContent = source;
+    byId("reset").hidden = usingExample;
+    byId("load-result").hidden = true;
+    byId("open").textContent = number(snapshot.tickets.filter(ticket => ticket.open).length);
+    byId("overdue").textContent = number(snapshot.tickets.filter(ticket => ticket.overdue).length);
+    renderProjects(snapshot.tickets);
+    renderWorkstream(snapshot.tickets, "SECURITY", "security");
+    renderWorkstream(snapshot.tickets, "OPS", "ops");
+    renderTrend(snapshot.snapshotDate, snapshot.tickets);
+    renderFocus();
+  }
+
+  const sample = readSnapshot(byId("example-csv").textContent);
+  display(sample, "离线工单 · 示例数据", true);
+
+  byId("workstream").addEventListener("change", renderFocus);
+  byId("reset").addEventListener("click", () => display(sample, "离线工单 · 示例数据", true));
+  byId("file").addEventListener("change", async event => {
+    const input = event.currentTarget;
+    const file = input.files[0];
+    if (!file) return;
+    input.disabled = true;
+    let snapshot;
+    try {
+      snapshot = readSnapshot(await file.text());
+    } catch (error) {
+      byId("load-result").textContent = `导入失败，仍显示上次快照。${error.message}`;
+      byId("load-result").hidden = false;
+      return;
+    } finally {
+      input.value = "";
+      input.disabled = false;
+    }
+    display(snapshot, "离线工单 · " + file.name, false);
+  });
+</script>
+</body>
+</html>

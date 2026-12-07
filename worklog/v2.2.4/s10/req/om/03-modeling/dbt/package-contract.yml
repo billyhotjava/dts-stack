@@ -1,0 +1,61 @@
+version: 1
+package:
+  name: om-dbt-model-local-validation
+  dbtProject: om_work_analytics
+  dbtProjectVersion: 1.0.0
+  deliveryMode: SOURCE_AND_OFFLINE_ARTIFACTS
+  rootEntry: dbt_project.yml
+  purpose: DOMAIN_SEPARATED_INTEGRATED_IMPORT
+  sourceRevisionPolicy: LOCAL_WORKTREE_INPUT_HASHES_RECORDED
+inventory:
+  models: 8
+  modelColumns: 109
+  sources: 0
+  dbtTests: 39
+  technicalNodes:
+    total: 1
+  businessModels:
+    dimensions: 3
+    facts: 1
+    summaries: 1
+    applications: 1
+    total: 6
+requiredEntries:
+- dbt_project.yml
+- models/
+- macros/
+- tests/
+- package-contract.yml
+- ods-tables.json
+- file-ods-contract.json
+- docs/metric-handbook.md
+- docs/metric-registry.json
+- source-provenance.json
+- target/manifest.json
+- target/catalog.json
+forbiddenEntries:
+- profiles.yml
+- .env
+- logs/
+- dbt_packages/
+- target/compiled/
+- target/run/
+- target/graph.gpickle
+- target/graph_summary.json
+- target/perf_info.json
+- target/semantic_manifest.json
+- target/index.html
+- target/run_results.json
+- target/partial_parse.msgpack
+reverseModeling:
+  domainCodePolicy: BUSINESS_HINT_NO_TARGET_RECORD_IDS
+  planningBindingPolicy: OPERATOR_MAPPING_SUBJECT_TO_INSTALLED_RUNTIME_CAPABILITY
+  governanceMappingPolicy: EXPLICIT_OPERATOR_CONFIRMATION_NO_INFERENCE
+  doesNotExecuteSqlDuringInspection: true
+  modelSpecs: 7
+  technicalNodes: 1
+indicators:
+  catalogEntry: docs/metric-handbook.md
+  registryEntry: docs/metric-registry.json
+  creationMode: MANUAL_AFTER_MODEL_ONLINE
+  autoCreatedByReverseModeling: false

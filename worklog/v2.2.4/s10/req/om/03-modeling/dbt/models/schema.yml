@@ -1,0 +1,707 @@
+version: 2
+models:
+- name: ods_om_ticket
+  description: 运维工单离线快照原始表
+  config:
+    meta:
+      dts:
+        domainCode: OM
+        layer: ODS
+        technicalOnly: false
+        modelType: SOURCE
+        grain:
+          statement: 每行一条文件接入记录
+          keys:
+          - id
+        fieldRoles:
+          id: KEY
+          snapshot_date: ATTRIBUTE
+          ticket_no: ATTRIBUTE
+          title: ATTRIBUTE
+          workstream_code: ATTRIBUTE
+          system_code: ATTRIBUTE
+          system_name: ATTRIBUTE
+          project_code: ATTRIBUTE
+          project_name: ATTRIBUTE
+          ticket_type_code: ATTRIBUTE
+          priority_code: ATTRIBUTE
+          status_code: ATTRIBUTE
+          owner_team: ATTRIBUTE
+          created_date: ATTRIBUTE
+          due_date: ATTRIBUTE
+          closed_date: ATTRIBUTE
+          _dts_source_system: ATTRIBUTE
+          _dts_source_table: ATTRIBUTE
+          _dts_import_time: ATTRIBUTE
+          _dts_batch_id: ATTRIBUTE
+          _dts_execution_id: ATTRIBUTE
+          _dts_task_id: ATTRIBUTE
+          _dts_source_file: ATTRIBUTE
+          _dts_source_sheet: ATTRIBUTE
+          _dts_file_hash: ATTRIBUTE
+          _dts_row_number: ATTRIBUTE
+  columns:
+  - name: id
+    data_type: bigint
+    description: ODS自增主键
+    data_tests:
+    - not_null
+    - unique
+  - name: snapshot_date
+    data_type: text
+    description: 快照统计日期
+  - name: ticket_no
+    data_type: text
+    description: 工单编号
+  - name: title
+    data_type: text
+    description: 适合大屏显示的工单标题
+  - name: workstream_code
+    data_type: text
+    description: 运维职责类型编码
+  - name: system_code
+    data_type: text
+    description: 业务系统编码
+  - name: system_name
+    data_type: text
+    description: 业务系统名称
+  - name: project_code
+    data_type: text
+    description: 系统建设项目编码
+  - name: project_name
+    data_type: text
+    description: 系统建设项目名称
+  - name: ticket_type_code
+    data_type: text
+    description: 工单类别编码
+  - name: priority_code
+    data_type: text
+    description: 工单优先级编码
+  - name: status_code
+    data_type: text
+    description: 工单状态编码
+  - name: owner_team
+    data_type: text
+    description: 工单负责团队
+  - name: created_date
+    data_type: text
+    description: 工单创建日期
+  - name: due_date
+    data_type: text
+    description: 工单要求完成日期
+  - name: closed_date
+    data_type: text
+    description: 工单办结日期
+  - name: _dts_source_system
+    data_type: varchar(200)
+    description: DTS接入技术字段：数据来源系统
+  - name: _dts_source_table
+    data_type: varchar(300)
+    description: DTS接入技术字段：来源表或来源文件名
+  - name: _dts_import_time
+    data_type: timestamp
+    description: DTS接入技术字段：数据接入时间戳
+  - name: _dts_batch_id
+    data_type: varchar(128)
+    description: DTS接入技术字段：接入批次编号
+  - name: _dts_execution_id
+    data_type: varchar(128)
+    description: DTS接入技术字段：接入执行实例编号
+  - name: _dts_task_id
+    data_type: varchar(64)
+    description: DTS接入技术字段：接入任务编号
+  - name: _dts_source_file
+    data_type: varchar(500)
+    description: DTS接入技术字段：来源原始文件名称
+  - name: _dts_source_sheet
+    data_type: varchar(200)
+    description: DTS接入技术字段：来源工作表名称
+  - name: _dts_file_hash
+    data_type: varchar(128)
+    description: DTS接入技术字段：来源文件SHA256校验和
+  - name: _dts_row_number
+    data_type: integer
+    description: DTS接入技术字段：来源文件数据行号
+- name: stg_om__ticket
+  description: 取最近一次完整工单快照并清洗原始文本
+  config:
+    meta:
+      dts:
+        domainCode: OM
+        layer: STG
+        technicalOnly: true
+  columns:
+  - name: ods_id
+    data_type: bigint
+    description: ODS 入库行号
+  - name: snapshot_date
+    data_type: date
+    description: 快照统计日期
+    data_tests:
+    - not_null
+  - name: ticket_no
+    data_type: text
+    description: 工单编号
+    data_tests:
+    - not_null
+    - unique
+  - name: title
+    data_type: text
+    description: 适合大屏显示的工单标题
+    data_tests:
+    - not_null
+  - name: workstream_code
+    data_type: text
+    description: 运维职责类型编码
+    data_tests:
+    - not_null
+  - name: system_code
+    data_type: text
+    description: 业务系统编码
+    data_tests:
+    - not_null
+  - name: system_name
+    data_type: text
+    description: 业务系统名称
+    data_tests:
+    - not_null
+  - name: project_code
+    data_type: text
+    description: 系统建设项目编码
+  - name: project_name
+    data_type: text
+    description: 系统建设项目名称
+  - name: ticket_type_code
+    data_type: text
+    description: 工单类别编码
+    data_tests:
+    - not_null
+  - name: priority_code
+    data_type: text
+    description: 工单优先级编码
+    data_tests:
+    - not_null
+  - name: status_code
+    data_type: text
+    description: 工单状态编码
+    data_tests:
+    - not_null
+  - name: owner_team
+    data_type: text
+    description: 工单负责团队
+    data_tests:
+    - not_null
+  - name: created_date
+    data_type: date
+    description: 工单创建日期
+    data_tests:
+    - not_null
+  - name: due_date
+    data_type: date
+    description: 工单要求完成日期
+  - name: closed_date
+    data_type: date
+    description: 工单办结日期
+- name: dim_om_workstream
+  description: 运维职责
+  config:
+    meta:
+      dts:
+        domainCode: OM
+        layer: DWD
+        technicalOnly: false
+        modelType: DIMENSION
+        grain:
+          statement: 每个运维职责编码一行
+          keys:
+          - workstream_code
+        fieldRoles:
+          workstream_code: KEY
+          workstream_name: ATTRIBUTE
+        dimensionStrategy: STATIC_VALUES
+        dimensionDefinitionCode: dim_fb5e5e83eca45fd0b99050cdd91b91cb
+        dimensionDefinition:
+          name: 运维职责
+          abbreviation: 运维职责
+          definition: 运维职责的标准编码和大屏展示属性
+          attributes:
+          - code: WORKSTREAM_CODE
+            name: 运维职责类型编码
+            definition: 运维职责类型编码
+            primaryKey: true
+            order: 1
+          - code: WORKSTREAM_NAME
+            name: 运维职责名称
+            definition: 运维职责名称
+            primaryKey: false
+            order: 2
+  columns:
+  - name: workstream_code
+    data_type: text
+    description: 运维职责类型编码
+    data_tests:
+    - not_null
+    - unique
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: WORKSTREAM_CODE
+  - name: workstream_name
+    data_type: text
+    description: 运维职责名称
+    data_tests:
+    - not_null
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: WORKSTREAM_NAME
+- name: dim_om_ticket_status
+  description: 工单状态
+  config:
+    meta:
+      dts:
+        domainCode: OM
+        layer: DWD
+        technicalOnly: false
+        modelType: DIMENSION
+        grain:
+          statement: 每个工单状态编码一行
+          keys:
+          - status_code
+        fieldRoles:
+          status_code: KEY
+          status_name: ATTRIBUTE
+          is_open: ATTRIBUTE
+          is_closed: ATTRIBUTE
+        dimensionStrategy: STATIC_VALUES
+        dimensionDefinitionCode: dim_e9902989b6b9551a8458deb902c0d326
+        dimensionDefinition:
+          name: 工单状态
+          abbreviation: 工单状态
+          definition: 工单状态的标准编码和大屏展示属性
+          attributes:
+          - code: STATUS_CODE
+            name: 工单状态编码
+            definition: 工单状态编码
+            primaryKey: true
+            order: 1
+          - code: STATUS_NAME
+            name: 工单状态名称
+            definition: 工单状态名称
+            primaryKey: false
+            order: 2
+          - code: IS_OPEN
+            name: 是否待办
+            definition: 是否待办
+            primaryKey: false
+            order: 3
+          - code: IS_CLOSED
+            name: 是否办结
+            definition: 是否办结
+            primaryKey: false
+            order: 4
+  columns:
+  - name: status_code
+    data_type: text
+    description: 工单状态编码
+    data_tests:
+    - not_null
+    - unique
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: STATUS_CODE
+  - name: status_name
+    data_type: text
+    description: 工单状态名称
+    data_tests:
+    - not_null
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: STATUS_NAME
+  - name: is_open
+    data_type: boolean
+    description: 是否待办
+    data_tests:
+    - not_null
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: IS_OPEN
+  - name: is_closed
+    data_type: boolean
+    description: 是否办结
+    data_tests:
+    - not_null
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: IS_CLOSED
+- name: dim_om_ticket_type
+  description: 工单类别
+  config:
+    meta:
+      dts:
+        domainCode: OM
+        layer: DWD
+        technicalOnly: false
+        modelType: DIMENSION
+        grain:
+          statement: 每个工单类别编码一行
+          keys:
+          - ticket_type_code
+        fieldRoles:
+          ticket_type_code: KEY
+          ticket_type_name: ATTRIBUTE
+          workstream_code: ATTRIBUTE
+        dimensionStrategy: STATIC_VALUES
+        dimensionDefinitionCode: dim_5ba38eaf774e5d19a03c2c8a94a54bc7
+        dimensionDefinition:
+          name: 工单类别
+          abbreviation: 工单类别
+          definition: 工单类别的标准编码和大屏展示属性
+          attributes:
+          - code: TICKET_TYPE_CODE
+            name: 工单类别编码
+            definition: 工单类别编码
+            primaryKey: true
+            order: 1
+          - code: TICKET_TYPE_NAME
+            name: 工单类别名称
+            definition: 工单类别名称
+            primaryKey: false
+            order: 2
+          - code: WORKSTREAM_CODE
+            name: 运维职责类型编码
+            definition: 运维职责类型编码
+            primaryKey: false
+            order: 3
+  columns:
+  - name: ticket_type_code
+    data_type: text
+    description: 工单类别编码
+    data_tests:
+    - not_null
+    - unique
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: TICKET_TYPE_CODE
+  - name: ticket_type_name
+    data_type: text
+    description: 工单类别名称
+    data_tests:
+    - not_null
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: TICKET_TYPE_NAME
+  - name: workstream_code
+    data_type: text
+    description: 运维职责类型编码
+    data_tests:
+    - not_null
+    config:
+      meta:
+        dts:
+          dimensionAttributeCode: WORKSTREAM_CODE
+- name: biz_dwd_om_ticket
+  description: 运维工单明细及待办、办结、逾期标记
+  config:
+    meta:
+      dts:
+        domainCode: OM
+        layer: DWD
+        technicalOnly: false
+        modelType: FACT
+        grain:
+          statement: 最新快照内每个工单一行
+          keys:
+          - ticket_no
+        fieldRoles:
+          snapshot_date: ATTRIBUTE
+          ticket_no: KEY
+          title: ATTRIBUTE
+          workstream_code: ATTRIBUTE
+          system_code: ATTRIBUTE
+          system_name: ATTRIBUTE
+          project_code: ATTRIBUTE
+          project_name: ATTRIBUTE
+          ticket_type_code: ATTRIBUTE
+          priority_code: ATTRIBUTE
+          status_code: ATTRIBUTE
+          owner_team: ATTRIBUTE
+          created_date: ATTRIBUTE
+          due_date: ATTRIBUTE
+          closed_date: ATTRIBUTE
+          workstream_name: ATTRIBUTE
+          status_name: ATTRIBUTE
+          ticket_type_name: ATTRIBUTE
+          is_open: ATTRIBUTE
+          is_closed: ATTRIBUTE
+          is_overdue: ATTRIBUTE
+          is_high_priority: ATTRIBUTE
+          is_created_last_30_days: ATTRIBUTE
+          is_closed_last_30_days: ATTRIBUTE
+  columns:
+  - name: snapshot_date
+    data_type: date
+    description: 快照统计日期
+  - name: ticket_no
+    data_type: text
+    description: 工单编号
+  - name: title
+    data_type: text
+    description: 适合大屏显示的工单标题
+  - name: workstream_code
+    data_type: text
+    description: 运维职责类型编码
+  - name: system_code
+    data_type: text
+    description: 业务系统编码
+  - name: system_name
+    data_type: text
+    description: 业务系统名称
+  - name: project_code
+    data_type: text
+    description: 系统建设项目编码
+  - name: project_name
+    data_type: text
+    description: 系统建设项目名称
+  - name: ticket_type_code
+    data_type: text
+    description: 工单类别编码
+  - name: priority_code
+    data_type: text
+    description: 工单优先级编码
+  - name: status_code
+    data_type: text
+    description: 工单状态编码
+  - name: owner_team
+    data_type: text
+    description: 工单负责团队
+  - name: created_date
+    data_type: date
+    description: 工单创建日期
+  - name: due_date
+    data_type: date
+    description: 工单要求完成日期
+  - name: closed_date
+    data_type: date
+    description: 工单办结日期
+  - name: workstream_name
+    data_type: text
+    description: 运维职责名称
+    data_tests:
+    - not_null
+  - name: status_name
+    data_type: text
+    description: 工单状态名称
+    data_tests:
+    - not_null
+  - name: ticket_type_name
+    data_type: text
+    description: 工单类别名称
+    data_tests:
+    - not_null
+  - name: is_open
+    data_type: boolean
+    description: 是否待办
+    data_tests:
+    - not_null
+  - name: is_closed
+    data_type: boolean
+    description: 是否办结
+    data_tests:
+    - not_null
+  - name: is_overdue
+    data_type: boolean
+    description: 是否为逾期待办
+    data_tests:
+    - not_null
+  - name: is_high_priority
+    data_type: boolean
+    description: 是否为 P1 或 P2
+    data_tests:
+    - not_null
+  - name: is_created_last_30_days
+    data_type: boolean
+    description: 是否在快照日期及之前 29 天新建
+    data_tests:
+    - not_null
+  - name: is_closed_last_30_days
+    data_type: boolean
+    description: 是否在快照日期及之前 29 天办结
+    data_tests:
+    - not_null
+- name: biz_dws_om_system_workstream
+  description: 按业务系统与运维职责汇总的工单量
+  config:
+    meta:
+      dts:
+        domainCode: OM
+        layer: DWS
+        technicalOnly: false
+        modelType: SUMMARY
+        grain:
+          statement: 每个快照日期、职责和业务系统组合一行
+          keys:
+          - snapshot_date
+          - workstream_code
+          - system_code
+        fieldRoles:
+          snapshot_date: KEY
+          workstream_code: KEY
+          system_code: KEY
+          ticket_count: MEASURE
+          open_count: MEASURE
+          closed_count: MEASURE
+          overdue_count: MEASURE
+          open_high_priority_count: MEASURE
+          created_30d_count: MEASURE
+          closed_30d_count: MEASURE
+  columns:
+  - name: snapshot_date
+    data_type: date
+    description: 快照统计日期
+  - name: workstream_code
+    data_type: text
+    description: 运维职责类型编码
+  - name: system_code
+    data_type: text
+    description: 业务系统编码
+  - name: ticket_count
+    data_type: bigint
+    description: 工单总数，含已取消
+  - name: open_count
+    data_type: bigint
+    description: 待办工单数
+  - name: closed_count
+    data_type: bigint
+    description: 办结工单数
+  - name: overdue_count
+    data_type: bigint
+    description: 逾期待办工单数
+  - name: open_high_priority_count
+    data_type: bigint
+    description: 高优待办工单数
+  - name: created_30d_count
+    data_type: bigint
+    description: 近 30 天新增工单数
+  - name: closed_30d_count
+    data_type: bigint
+    description: 近 30 天办结工单数
+- name: biz_ads_om_ticket
+  description: 运维工作大屏工单应用数据
+  config:
+    meta:
+      dts:
+        domainCode: OM
+        layer: ADS
+        technicalOnly: false
+        modelType: APPLICATION
+        grain:
+          statement: 最新快照内每个工单一行
+          keys:
+          - ticket_no
+        fieldRoles:
+          snapshot_date: ATTRIBUTE
+          ticket_no: KEY
+          title: ATTRIBUTE
+          workstream_code: ATTRIBUTE
+          system_code: ATTRIBUTE
+          system_name: ATTRIBUTE
+          project_code: ATTRIBUTE
+          project_name: ATTRIBUTE
+          ticket_type_code: ATTRIBUTE
+          priority_code: ATTRIBUTE
+          status_code: ATTRIBUTE
+          owner_team: ATTRIBUTE
+          created_date: ATTRIBUTE
+          due_date: ATTRIBUTE
+          closed_date: ATTRIBUTE
+          workstream_name: ATTRIBUTE
+          status_name: ATTRIBUTE
+          ticket_type_name: ATTRIBUTE
+          is_open: ATTRIBUTE
+          is_closed: ATTRIBUTE
+          is_overdue: ATTRIBUTE
+          is_high_priority: ATTRIBUTE
+          is_created_last_30_days: ATTRIBUTE
+          is_closed_last_30_days: ATTRIBUTE
+        consumptionScenarios:
+        - 运维工作大屏指标、趋势和工单明细
+  columns:
+  - name: snapshot_date
+    data_type: date
+    description: 快照统计日期
+  - name: ticket_no
+    data_type: text
+    description: 工单编号
+  - name: title
+    data_type: text
+    description: 适合大屏显示的工单标题
+  - name: workstream_code
+    data_type: text
+    description: 运维职责类型编码
+  - name: system_code
+    data_type: text
+    description: 业务系统编码
+  - name: system_name
+    data_type: text
+    description: 业务系统名称
+  - name: project_code
+    data_type: text
+    description: 系统建设项目编码
+  - name: project_name
+    data_type: text
+    description: 系统建设项目名称
+  - name: ticket_type_code
+    data_type: text
+    description: 工单类别编码
+  - name: priority_code
+    data_type: text
+    description: 工单优先级编码
+  - name: status_code
+    data_type: text
+    description: 工单状态编码
+  - name: owner_team
+    data_type: text
+    description: 工单负责团队
+  - name: created_date
+    data_type: date
+    description: 工单创建日期
+  - name: due_date
+    data_type: date
+    description: 工单要求完成日期
+  - name: closed_date
+    data_type: date
+    description: 工单办结日期
+  - name: workstream_name
+    data_type: text
+    description: 运维职责名称
+  - name: status_name
+    data_type: text
+    description: 工单状态名称
+  - name: ticket_type_name
+    data_type: text
+    description: 工单类别名称
+  - name: is_open
+    data_type: boolean
+    description: 是否待办
+  - name: is_closed
+    data_type: boolean
+    description: 是否办结
+  - name: is_overdue
+    data_type: boolean
+    description: 是否为逾期待办
+  - name: is_high_priority
+    data_type: boolean
+    description: 是否为 P1 或 P2
+  - name: is_created_last_30_days
+    data_type: boolean
+    description: 是否在快照日期及之前 29 天新建
+  - name: is_closed_last_30_days
+    data_type: boolean
+    description: 是否在快照日期及之前 29 天办结

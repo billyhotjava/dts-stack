@@ -1,0 +1,83 @@
+{
+  "businessStringType": "text",
+  "technicalColumns": [
+    {
+      "name": "_dts_source_system",
+      "data_type": "varchar(200)",
+      "nullable": true
+    },
+    {
+      "name": "_dts_source_table",
+      "data_type": "varchar(300)",
+      "nullable": true
+    },
+    {
+      "name": "_dts_import_time",
+      "data_type": "timestamp",
+      "nullable": true
+    },
+    {
+      "name": "_dts_batch_id",
+      "data_type": "varchar(128)",
+      "nullable": true
+    },
+    {
+      "name": "_dts_execution_id",
+      "data_type": "varchar(128)",
+      "nullable": true
+    },
+    {
+      "name": "_dts_task_id",
+      "data_type": "varchar(64)",
+      "nullable": true
+    },
+    {
+      "name": "_dts_source_file",
+      "data_type": "varchar(500)",
+      "nullable": true
+    },
+    {
+      "name": "_dts_source_sheet",
+      "data_type": "varchar(200)",
+      "nullable": true
+    },
+    {
+      "name": "_dts_file_hash",
+      "data_type": "varchar(128)",
+      "nullable": true
+    },
+    {
+      "name": "_dts_row_number",
+      "data_type": "integer",
+      "nullable": true
+    }
+  ],
+  "snapshotMode": "APPEND_FULL_FILE_SELECT_LATEST_EXECUTION",
+  "tables": [
+    {
+      "name": "ods_om_ticket",
+      "fileName": "ods_om_ticket.csv",
+      "format": "CSV",
+      "encoding": "UTF-8",
+      "businessColumns": [
+        "snapshot_date",
+        "ticket_no",
+        "title",
+        "workstream_code",
+        "system_code",
+        "system_name",
+        "project_code",
+        "project_name",
+        "ticket_type_code",
+        "priority_code",
+        "status_code",
+        "owner_team",
+        "created_date",
+        "due_date",
+        "closed_date"
+      ],
+      "primaryKey": "id",
+      "autoPrimaryKey": true
+    }
+  ]
+}

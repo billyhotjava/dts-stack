@@ -1,0 +1,54 @@
+{
+  "version": 1,
+  "domainPackage": "om",
+  "dataDomainCode": "OM",
+  "dbtProject": "om_work_analytics",
+  "metrics": [
+    {
+      "code": "OM_CREATED_30D",
+      "name": "近 30 天新增",
+      "unit": "张",
+      "model": "biz_ads_om_ticket",
+      "expression": "count(*) filter (where is_created_last_30_days)"
+    },
+    {
+      "code": "OM_CLOSED_30D",
+      "name": "近 30 天办结",
+      "unit": "张",
+      "model": "biz_ads_om_ticket",
+      "expression": "count(*) filter (where is_closed_last_30_days)"
+    },
+    {
+      "code": "OM_OPEN",
+      "name": "待办",
+      "unit": "张",
+      "model": "biz_ads_om_ticket",
+      "expression": "count(*) filter (where is_open)"
+    },
+    {
+      "code": "OM_OPEN_HIGH_PRIORITY",
+      "name": "高优待办",
+      "unit": "张",
+      "model": "biz_ads_om_ticket",
+      "expression": "count(*) filter (where is_open and is_high_priority)"
+    },
+    {
+      "code": "OM_OVERDUE",
+      "name": "逾期待办",
+      "unit": "张",
+      "model": "biz_ads_om_ticket",
+      "expression": "count(*) filter (where is_overdue)"
+    },
+    {
+      "code": "OM_BUILD_COMPLETION_RATE",
+      "name": "建设项目工单完成率",
+      "unit": "%",
+      "model": "biz_ads_om_ticket",
+      "expression": "round(100.0 * count(*) filter (where is_closed) / nullif(count(*) filter (where status_code <> 'CANCELLED'), 0), 1)",
+      "filter": "workstream_code = 'BUILD' and project_code is not null",
+      "groupBy": [
+        "project_code"
+      ]
+    }
+  ]
+}

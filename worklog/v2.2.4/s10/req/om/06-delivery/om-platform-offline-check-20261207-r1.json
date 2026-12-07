@@ -1,0 +1,54 @@
+{
+  "rules": "dts-model-import-rules/v1",
+  "archive": "om-dbt-model-20261207-r1-local-validation.zip",
+  "packageChecksum": "599e2c7517adf8f072c4fd6a4e413a6c8dc02a2e23ef0553623a2a161695b1b5",
+  "models": 7,
+  "technicalNodes": 53,
+  "errors": 0,
+  "warnings": 0,
+  "findings": [
+    {
+      "severity": "INFO",
+      "code": "DBT_RUNTIME_NOT_CERTIFIED",
+      "model": null,
+      "message": "[INSPECT] The exact dbt PostgreSQL runtime profile has not been certified"
+    }
+  ],
+  "toolVersion": "2.2.4-SNAPSHOT",
+  "toolCommit": "unknown",
+  "rootCauses": [
+    {
+      "severity": "INFO",
+      "code": "DBT_RUNTIME_NOT_CERTIFIED",
+      "message": "[INSPECT] The exact dbt PostgreSQL runtime profile has not been certified",
+      "recoveryAction": null,
+      "occurrences": 1,
+      "models": [],
+      "files": []
+    }
+  ],
+  "archiveSha256": "71733da04b78dc3b697a350361602ba00b6b650ab98589936618c1c6b08e1016",
+  "localVerification": {
+    "postgresVersion": "17.6 (Debian 17.6-2.pgdg13+1)",
+    "validatedBuilds": 2,
+    "fixtureRows": 84,
+    "odsRowsAfterReimport": 168,
+    "adsReconciledMetrics": {
+      "snapshot_date": "2026-12-06",
+      "ticket_count": 84,
+      "created_30d": 73,
+      "closed_30d": 41,
+      "open_count": 33,
+      "overdue_count": 11,
+      "high_priority_open_count": 19
+    },
+    "dbtVersion": "1.10.22",
+    "dockerArchitecture": "amd64",
+    "dockerImages": {
+      "IMAGE_POSTGRES": "postgres:17.6",
+      "IMAGE_DBT": "dts-dbt:1.10.0"
+    },
+    "platformJarSha256": "8e2a21846c60ebcd632adfc18a51cf6fb5c67659c4412939b908a9140b1ed0ad",
+    "dataTestsPerBuild": 39
+  }
+}

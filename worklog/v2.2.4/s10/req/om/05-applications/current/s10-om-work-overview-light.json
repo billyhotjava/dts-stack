@@ -1,0 +1,1309 @@
+{
+  "schemaVersion": 1,
+  "id": "s10-om-work-overview-light",
+  "name": "运维工作大屏（白色版）",
+  "description": "运维部门系统建设、信息安全与系统运维的工单总览，统计依据为最近一次有效的离线工单全量快照。",
+  "width": 1920,
+  "height": 1080,
+  "backgroundColor": "#EEF3F9",
+  "theme": "glacier",
+  "classification": "INTERNAL",
+  "globalVariables": [],
+  "components": [
+    {
+      "id": "om-header",
+      "type": "shape",
+      "name": "标题栏背景",
+      "x": 32,
+      "y": 24,
+      "width": 1856,
+      "height": 97,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(90deg, #2F6FD6 0%, #4A90F0 60%, #5AA0F7 100%)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 18
+      }
+    },
+    {
+      "id": "om-header-accent",
+      "type": "shape",
+      "name": "标题标记",
+      "x": 54,
+      "y": 49,
+      "width": 20,
+      "height": 48,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(90deg, #FFFFFF 0 4px, transparent 4px)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 2
+      }
+    },
+    {
+      "id": "om-name",
+      "type": "title",
+      "name": "运维工作大屏",
+      "x": 76,
+      "y": 37,
+      "width": 610,
+      "height": 64,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "运维工作大屏",
+        "fontSize": 44,
+        "fontWeight": "700",
+        "color": "#FFFFFF",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "om-scope",
+      "type": "title",
+      "name": "系统建设　/　信息安全　/　系统运维",
+      "x": 605,
+      "y": 51,
+      "width": 790,
+      "height": 45,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "系统建设　/　信息安全　/　系统运维",
+        "fontSize": 20,
+        "fontWeight": "500",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "om-snapshot",
+      "type": "table",
+      "name": "数据截至",
+      "x": 1560,
+      "y": 32,
+      "width": 300,
+      "height": 80,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "freezeHeader": true,
+        "enableSort": false,
+        "enablePagination": false,
+        "fontSize": 16,
+        "headerFontSize": 16,
+        "minColumnWidth": 60,
+        "headerBackground": "#DDEBFD",
+        "headerColor": "#244E83",
+        "bodyColor": "#1F416B",
+        "backgroundColor": "#FFFFFF",
+        "bodyBackground": "#FFFFFF",
+        "oddRowBackground": "#FFFFFF",
+        "evenRowBackground": "#F5F8FC",
+        "rowHoverBackground": "#EAF1FC",
+        "borderColor": "#D6E6FA",
+        "columns": [
+          {
+            "source": "snapshot",
+            "alias": "数据截至 · 离线工单",
+            "width": 300,
+            "widthUnit": "px",
+            "align": "center"
+          }
+        ]
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT coalesce(to_char(max(snapshot_date), 'YYYY-MM-DD'), '暂无可用快照') AS snapshot\nFROM public.biz_ads_om_ticket",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 1
+        }
+      }
+    },
+    {
+      "id": "om-created",
+      "type": "number-card",
+      "name": "近30天新增",
+      "x": 32,
+      "y": 143,
+      "width": 449,
+      "height": 122,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "近30天新增",
+        "suffix": " 单",
+        "precision": 0,
+        "titleFontSize": 21,
+        "valueFontSize": 45,
+        "titleColor": "#5A6878",
+        "valueColor": "#2F6FD6",
+        "backgroundColor": "#FFFFFF",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "近30天新增",
+          "definition": "快照日期及前29日内创建的工单，包含已取消工单",
+          "unit": "单",
+          "sourceTable": "public.biz_ads_om_ticket",
+          "frequency": "随离线工单导入刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT CASE WHEN count(*) > 0 THEN count(*) FILTER (WHERE is_created_last_30_days) END AS value FROM public.biz_ads_om_ticket",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 1
+        }
+      }
+    },
+    {
+      "id": "om-created-accent",
+      "type": "shape",
+      "name": "近30天新增标记",
+      "x": 52,
+      "y": 143,
+      "width": 32,
+      "height": 20,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(180deg, #2F6FD6 0 3px, transparent 3px)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 1
+      }
+    },
+    {
+      "id": "om-closed",
+      "type": "number-card",
+      "name": "近30天办结",
+      "x": 501,
+      "y": 143,
+      "width": 449,
+      "height": 122,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "近30天办结",
+        "suffix": " 单",
+        "precision": 0,
+        "titleFontSize": 21,
+        "valueFontSize": 45,
+        "titleColor": "#5A6878",
+        "valueColor": "#13827B",
+        "backgroundColor": "#FFFFFF",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "近30天办结",
+          "definition": "快照日期及前29日内办结的工单，含已解决和已关闭",
+          "unit": "单",
+          "sourceTable": "public.biz_ads_om_ticket",
+          "frequency": "随离线工单导入刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT CASE WHEN count(*) > 0 THEN count(*) FILTER (WHERE is_closed_last_30_days) END AS value FROM public.biz_ads_om_ticket",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 1
+        }
+      }
+    },
+    {
+      "id": "om-closed-accent",
+      "type": "shape",
+      "name": "近30天办结标记",
+      "x": 521,
+      "y": 143,
+      "width": 32,
+      "height": 20,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(180deg, #13827B 0 3px, transparent 3px)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 1
+      }
+    },
+    {
+      "id": "om-open",
+      "type": "number-card",
+      "name": "当前待办",
+      "x": 970,
+      "y": 143,
+      "width": 449,
+      "height": 122,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "当前待办",
+        "suffix": " 单",
+        "precision": 0,
+        "titleFontSize": 21,
+        "valueFontSize": 45,
+        "titleColor": "#5A6878",
+        "valueColor": "#1E2833",
+        "backgroundColor": "#FFFFFF",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "当前待办",
+          "definition": "快照内状态为待处理或处理中的工单",
+          "unit": "单",
+          "sourceTable": "public.biz_ads_om_ticket",
+          "frequency": "随离线工单导入刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT CASE WHEN count(*) > 0 THEN count(*) FILTER (WHERE is_open) END AS value FROM public.biz_ads_om_ticket",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 1
+        }
+      }
+    },
+    {
+      "id": "om-open-accent",
+      "type": "shape",
+      "name": "当前待办标记",
+      "x": 990,
+      "y": 143,
+      "width": 32,
+      "height": 20,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(180deg, #1E2833 0 3px, transparent 3px)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 1
+      }
+    },
+    {
+      "id": "om-overdue",
+      "type": "number-card",
+      "name": "当前逾期",
+      "x": 1439,
+      "y": 143,
+      "width": 449,
+      "height": 122,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "当前逾期",
+        "suffix": " 单",
+        "precision": 0,
+        "titleFontSize": 21,
+        "valueFontSize": 45,
+        "titleColor": "#5A6878",
+        "valueColor": "#BB4548",
+        "backgroundColor": "#FFFFFF",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "当前逾期",
+          "definition": "截止日期早于快照日期的待办工单",
+          "unit": "单",
+          "sourceTable": "public.biz_ads_om_ticket",
+          "frequency": "随离线工单导入刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT CASE WHEN count(*) > 0 THEN count(*) FILTER (WHERE is_overdue) END AS value FROM public.biz_ads_om_ticket",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 1
+        }
+      }
+    },
+    {
+      "id": "om-overdue-accent",
+      "type": "shape",
+      "name": "当前逾期标记",
+      "x": 1459,
+      "y": 143,
+      "width": 32,
+      "height": 20,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(180deg, #BB4548 0 3px, transparent 3px)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 1
+      }
+    },
+    {
+      "id": "om-build-panel",
+      "type": "shape",
+      "name": "系统建设面板",
+      "x": 32,
+      "y": 290,
+      "width": 604,
+      "height": 339,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 16
+      }
+    },
+    {
+      "id": "om-build-accent",
+      "type": "shape",
+      "name": "系统建设标记",
+      "x": 56,
+      "y": 315,
+      "width": 20,
+      "height": 25,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(90deg, #2F6FD6 0 4px, transparent 4px)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 2
+      }
+    },
+    {
+      "id": "om-build-title",
+      "type": "title",
+      "name": "系统建设",
+      "x": 70,
+      "y": 307,
+      "width": 544,
+      "height": 40,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "系统建设",
+        "fontSize": 27,
+        "fontWeight": "600",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "om-build-caption",
+      "type": "title",
+      "name": "建设项目工单进度",
+      "x": 58,
+      "y": 350,
+      "width": 547,
+      "height": 30,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "建设项目工单进度",
+        "fontSize": 19,
+        "fontWeight": "500",
+        "color": "#5A6878",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "om-build-projects",
+      "type": "table",
+      "name": "项目工单完成情况",
+      "x": 56,
+      "y": 390,
+      "width": 556,
+      "height": 206,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "freezeHeader": true,
+        "enableSort": false,
+        "enablePagination": false,
+        "fontSize": 17,
+        "headerFontSize": 17,
+        "minColumnWidth": 60,
+        "headerBackground": "#DCE6F2",
+        "headerColor": "#1E2833",
+        "bodyColor": "#2B3746",
+        "backgroundColor": "#FFFFFF",
+        "bodyBackground": "#FFFFFF",
+        "oddRowBackground": "#FFFFFF",
+        "evenRowBackground": "#F5F8FC",
+        "rowHoverBackground": "#EAF1FC",
+        "borderColor": "#E2E7EE",
+        "columns": [
+          {
+            "source": "project",
+            "alias": "项目",
+            "width": 188,
+            "widthUnit": "px",
+            "align": "left"
+          },
+          {
+            "source": "closed",
+            "alias": "已办结",
+            "width": 112,
+            "widthUnit": "px",
+            "align": "right"
+          },
+          {
+            "source": "pending",
+            "alias": "待办",
+            "width": 108,
+            "widthUnit": "px",
+            "align": "right"
+          },
+          {
+            "source": "completion",
+            "alias": "完成率",
+            "width": 148,
+            "widthUnit": "px",
+            "align": "right"
+          }
+        ]
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "WITH focus_projects(code, label, display_order) AS (\n    VALUES ('ERP3', 'ERP三期', 1), ('PLM2', 'PLM二期', 2), ('BI', 'BI系统建设', 3)\n), project_counts AS (\n    SELECT project_code, max(project_name) AS project_name,\n           count(*) FILTER (WHERE is_closed) AS closed,\n           count(*) FILTER (WHERE is_open) AS pending,\n           count(*) AS total\n    FROM public.biz_ads_om_ticket\n    WHERE workstream_code = 'BUILD' AND status_code <> 'CANCELLED'\n    GROUP BY project_code\n), projects AS (\n    SELECT p.code, coalesce(c.project_name, p.label) AS project,\n           coalesce(c.closed, 0) AS closed, coalesce(c.pending, 0) AS pending,\n           c.total, p.display_order\n    FROM focus_projects p\n    LEFT JOIN project_counts c ON c.project_code = p.code\n    UNION ALL\n    SELECT c.project_code, coalesce(c.project_name, '其他建设'), c.closed, c.pending,\n           c.total, 4\n    FROM project_counts c\n    WHERE c.project_code IS NULL\n       OR c.project_code NOT IN (SELECT code FROM focus_projects)\n)\nSELECT project, closed, pending,\n       coalesce(to_char(round(100.0 * closed / nullif(total, 0), 1), 'FM990.0') || '%', '—') AS completion\nFROM projects\nORDER BY display_order, pending DESC, closed DESC, code NULLS LAST\nLIMIT 5",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 5
+        }
+      }
+    },
+    {
+      "id": "om-build-scope",
+      "type": "title",
+      "name": "完成率 = 已办结 ÷ 未取消的建设工单",
+      "x": 58,
+      "y": 594,
+      "width": 540,
+      "height": 27,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "完成率 = 已办结 ÷ 未取消的建设工单",
+        "fontSize": 16,
+        "fontWeight": "400",
+        "color": "#5A6878",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "om-security-panel",
+      "type": "shape",
+      "name": "信息安全面板",
+      "x": 658,
+      "y": 290,
+      "width": 604,
+      "height": 339,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 16
+      }
+    },
+    {
+      "id": "om-security-accent",
+      "type": "shape",
+      "name": "信息安全标记",
+      "x": 682,
+      "y": 315,
+      "width": 20,
+      "height": 25,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(90deg, #13827B 0 4px, transparent 4px)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 2
+      }
+    },
+    {
+      "id": "om-security-title",
+      "type": "title",
+      "name": "信息安全",
+      "x": 696,
+      "y": 307,
+      "width": 544,
+      "height": 40,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "信息安全",
+        "fontSize": 27,
+        "fontWeight": "600",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "om-security-open",
+      "type": "number-card",
+      "name": "安全待办",
+      "x": 682,
+      "y": 352,
+      "width": 174,
+      "height": 89,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "安全待办",
+        "suffix": " 单",
+        "precision": 0,
+        "titleFontSize": 18,
+        "valueFontSize": 33,
+        "titleColor": "#5A6878",
+        "valueColor": "#13827B",
+        "backgroundColor": "#F1F8F7",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "安全待办",
+          "definition": "状态为待处理或处理中的信息安全工单",
+          "unit": "单",
+          "sourceTable": "public.biz_ads_om_ticket",
+          "frequency": "随离线工单导入刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT CASE WHEN count(*) > 0 THEN count(*) FILTER (WHERE workstream_code = 'SECURITY' AND is_open) END AS value FROM public.biz_ads_om_ticket",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 1
+        }
+      }
+    },
+    {
+      "id": "om-security-high",
+      "type": "number-card",
+      "name": "高优待办",
+      "x": 873,
+      "y": 352,
+      "width": 174,
+      "height": 89,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "高优待办",
+        "suffix": " 单",
+        "precision": 0,
+        "titleFontSize": 18,
+        "valueFontSize": 33,
+        "titleColor": "#5A6878",
+        "valueColor": "#13827B",
+        "backgroundColor": "#F1F8F7",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "高优待办",
+          "definition": "P1 或 P2 的信息安全待办",
+          "unit": "单",
+          "sourceTable": "public.biz_ads_om_ticket",
+          "frequency": "随离线工单导入刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT CASE WHEN count(*) > 0 THEN count(*) FILTER (WHERE workstream_code = 'SECURITY' AND is_open AND is_high_priority) END AS value FROM public.biz_ads_om_ticket",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 1
+        }
+      }
+    },
+    {
+      "id": "om-security-overdue",
+      "type": "number-card",
+      "name": "逾期待办",
+      "x": 1064,
+      "y": 352,
+      "width": 174,
+      "height": 89,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "逾期待办",
+        "suffix": " 单",
+        "precision": 0,
+        "titleFontSize": 18,
+        "valueFontSize": 33,
+        "titleColor": "#5A6878",
+        "valueColor": "#BB4548",
+        "backgroundColor": "#F1F8F7",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "逾期待办",
+          "definition": "截止日期早于快照日期的信息安全待办",
+          "unit": "单",
+          "sourceTable": "public.biz_ads_om_ticket",
+          "frequency": "随离线工单导入刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT CASE WHEN count(*) > 0 THEN count(*) FILTER (WHERE workstream_code = 'SECURITY' AND is_overdue) END AS value FROM public.biz_ads_om_ticket",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 1
+        }
+      }
+    },
+    {
+      "id": "om-security-caption",
+      "type": "title",
+      "name": "安全待办按类型",
+      "x": 682,
+      "y": 452,
+      "width": 550,
+      "height": 29,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "安全待办按类型",
+        "fontSize": 18,
+        "fontWeight": "600",
+        "color": "#5A6878",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "om-security-types",
+      "type": "bar-chart",
+      "name": "安全待办按类型",
+      "x": 684,
+      "y": 482,
+      "width": 550,
+      "height": 127,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "xAxisField": "item",
+        "xAxisData": [],
+        "series": [
+          {
+            "name": "待办工单",
+            "field": "pending"
+          }
+        ],
+        "seriesColors": [
+          "#13827B"
+        ],
+        "horizontal": true,
+        "legendDisplay": "hide",
+        "axisLabelColor": "#5A6878",
+        "axisFontSize": 17,
+        "chartPaddingTop": 12,
+        "chartPaddingRight": 30,
+        "chartPaddingBottom": 12,
+        "chartPaddingLeft": 10,
+        "seriesLabelPosition": "outside",
+        "animation": false
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "WITH ticket_type(code, item, display_order) AS (\n    VALUES ('INSPECTION', '检查', 1),\n('REMEDIATION', '整改', 2)\n)\nSELECT t.item, count(d.ticket_no) AS pending\nFROM ticket_type t\nLEFT JOIN public.biz_ads_om_ticket d\n  ON d.ticket_type_code = t.code AND d.workstream_code = 'SECURITY' AND d.is_open\nGROUP BY t.item, t.display_order\nORDER BY t.display_order DESC",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 2
+        }
+      }
+    },
+    {
+      "id": "om-operations-panel",
+      "type": "shape",
+      "name": "系统运维面板",
+      "x": 1284,
+      "y": 290,
+      "width": 604,
+      "height": 339,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 16
+      }
+    },
+    {
+      "id": "om-operations-accent",
+      "type": "shape",
+      "name": "系统运维标记",
+      "x": 1308,
+      "y": 315,
+      "width": 20,
+      "height": 25,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(90deg, #9E6013 0 4px, transparent 4px)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 2
+      }
+    },
+    {
+      "id": "om-operations-title",
+      "type": "title",
+      "name": "系统运维",
+      "x": 1322,
+      "y": 307,
+      "width": 544,
+      "height": 40,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "系统运维",
+        "fontSize": 27,
+        "fontWeight": "600",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "om-ops-open",
+      "type": "number-card",
+      "name": "运维待办",
+      "x": 1308,
+      "y": 352,
+      "width": 174,
+      "height": 89,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "运维待办",
+        "suffix": " 单",
+        "precision": 0,
+        "titleFontSize": 18,
+        "valueFontSize": 33,
+        "titleColor": "#5A6878",
+        "valueColor": "#9E6013",
+        "backgroundColor": "#FBF7EF",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "运维待办",
+          "definition": "状态为待处理或处理中的系统运维工单",
+          "unit": "单",
+          "sourceTable": "public.biz_ads_om_ticket",
+          "frequency": "随离线工单导入刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT CASE WHEN count(*) > 0 THEN count(*) FILTER (WHERE workstream_code = 'OPS' AND is_open) END AS value FROM public.biz_ads_om_ticket",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 1
+        }
+      }
+    },
+    {
+      "id": "om-ops-high",
+      "type": "number-card",
+      "name": "高优待办",
+      "x": 1499,
+      "y": 352,
+      "width": 174,
+      "height": 89,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "高优待办",
+        "suffix": " 单",
+        "precision": 0,
+        "titleFontSize": 18,
+        "valueFontSize": 33,
+        "titleColor": "#5A6878",
+        "valueColor": "#9E6013",
+        "backgroundColor": "#FBF7EF",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "高优待办",
+          "definition": "P1 或 P2 的系统运维待办",
+          "unit": "单",
+          "sourceTable": "public.biz_ads_om_ticket",
+          "frequency": "随离线工单导入刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT CASE WHEN count(*) > 0 THEN count(*) FILTER (WHERE workstream_code = 'OPS' AND is_open AND is_high_priority) END AS value FROM public.biz_ads_om_ticket",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 1
+        }
+      }
+    },
+    {
+      "id": "om-ops-overdue",
+      "type": "number-card",
+      "name": "逾期待办",
+      "x": 1690,
+      "y": 352,
+      "width": 174,
+      "height": 89,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "逾期待办",
+        "suffix": " 单",
+        "precision": 0,
+        "titleFontSize": 18,
+        "valueFontSize": 33,
+        "titleColor": "#5A6878",
+        "valueColor": "#BB4548",
+        "backgroundColor": "#FBF7EF",
+        "valueField": "value",
+        "metricNote": {
+          "displayName": "逾期待办",
+          "definition": "截止日期早于快照日期的系统运维待办",
+          "unit": "单",
+          "sourceTable": "public.biz_ads_om_ticket",
+          "frequency": "随离线工单导入刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT CASE WHEN count(*) > 0 THEN count(*) FILTER (WHERE workstream_code = 'OPS' AND is_overdue) END AS value FROM public.biz_ads_om_ticket",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 1
+        }
+      }
+    },
+    {
+      "id": "om-ops-caption",
+      "type": "title",
+      "name": "运维待办按类型",
+      "x": 1308,
+      "y": 452,
+      "width": 550,
+      "height": 29,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "运维待办按类型",
+        "fontSize": 18,
+        "fontWeight": "600",
+        "color": "#5A6878",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "om-ops-types",
+      "type": "bar-chart",
+      "name": "运维待办按类型",
+      "x": 1310,
+      "y": 482,
+      "width": 550,
+      "height": 127,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "xAxisField": "item",
+        "xAxisData": [],
+        "series": [
+          {
+            "name": "待办工单",
+            "field": "pending"
+          }
+        ],
+        "seriesColors": [
+          "#9E6013"
+        ],
+        "horizontal": true,
+        "legendDisplay": "hide",
+        "axisLabelColor": "#5A6878",
+        "axisFontSize": 17,
+        "chartPaddingTop": 12,
+        "chartPaddingRight": 30,
+        "chartPaddingBottom": 12,
+        "chartPaddingLeft": 10,
+        "seriesLabelPosition": "outside",
+        "animation": false
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "WITH ticket_type(code, item, display_order) AS (\n    VALUES ('INCIDENT', '故障', 1),\n('REQUEST', '服务请求', 2),\n('MAINTENANCE', '例行维护', 3)\n)\nSELECT t.item, count(d.ticket_no) AS pending\nFROM ticket_type t\nLEFT JOIN public.biz_ads_om_ticket d\n  ON d.ticket_type_code = t.code AND d.workstream_code = 'OPS' AND d.is_open\nGROUP BY t.item, t.display_order\nORDER BY t.display_order DESC",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 3
+        }
+      }
+    },
+    {
+      "id": "om-trend-panel",
+      "type": "shape",
+      "name": "近30天工单趋势面板",
+      "x": 32,
+      "y": 654,
+      "width": 906,
+      "height": 394,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 16
+      }
+    },
+    {
+      "id": "om-trend-accent",
+      "type": "shape",
+      "name": "近30天工单趋势标记",
+      "x": 56,
+      "y": 679,
+      "width": 20,
+      "height": 25,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(90deg, #2F6FD6 0 4px, transparent 4px)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 2
+      }
+    },
+    {
+      "id": "om-trend-title",
+      "type": "title",
+      "name": "近30天工单趋势",
+      "x": 70,
+      "y": 671,
+      "width": 846,
+      "height": 40,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "近30天工单趋势",
+        "fontSize": 27,
+        "fontWeight": "600",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "om-trend-lines",
+      "type": "line-chart",
+      "name": "近30天新增与办结",
+      "x": 57,
+      "y": 717,
+      "width": 853,
+      "height": 304,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "xAxisData": [],
+        "xAxisField": "report_day",
+        "series": [
+          {
+            "name": "新增",
+            "field": "created"
+          },
+          {
+            "name": "办结",
+            "field": "closed"
+          }
+        ],
+        "seriesColors": [
+          "#2F6FD6",
+          "#13827B"
+        ],
+        "lineSmooth": false,
+        "animation": false,
+        "showArea": false,
+        "legend": {
+          "show": true,
+          "color": "#5A6878",
+          "position": "top"
+        },
+        "axisLabelColor": "#5A6878",
+        "axisFontSize": 15,
+        "legendFontSize": 17,
+        "seriesLabelPosition": "none",
+        "chartPaddingTop": 41,
+        "chartPaddingRight": 20,
+        "chartPaddingBottom": 35,
+        "chartPaddingLeft": 14,
+        "xAxisLabelRotate": 0
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "WITH snapshot AS (\n    SELECT max(snapshot_date) AS day FROM public.biz_ads_om_ticket\n), dates AS (\n    SELECT s.day - d.offset_days AS day\n    FROM snapshot s CROSS JOIN generate_series(0, 29) AS d(offset_days)\n    WHERE s.day IS NOT NULL\n), created AS (\n    SELECT created_date AS day, count(*) AS quantity\n    FROM public.biz_ads_om_ticket\n    WHERE is_created_last_30_days\n    GROUP BY created_date\n), closed AS (\n    SELECT closed_date AS day, count(*) AS quantity\n    FROM public.biz_ads_om_ticket\n    WHERE is_closed_last_30_days\n    GROUP BY closed_date\n)\nSELECT to_char(d.day, 'MM-DD') AS report_day,\n       coalesce(c.quantity, 0) AS created, coalesce(f.quantity, 0) AS closed\nFROM dates d\nLEFT JOIN created c ON c.day = d.day\nLEFT JOIN closed f ON f.day = d.day\nORDER BY d.day",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 30
+        }
+      }
+    },
+    {
+      "id": "om-attention-panel",
+      "type": "shape",
+      "name": "优先待办面板",
+      "x": 962,
+      "y": 654,
+      "width": 926,
+      "height": 394,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 16
+      }
+    },
+    {
+      "id": "om-attention-accent",
+      "type": "shape",
+      "name": "优先待办标记",
+      "x": 986,
+      "y": 679,
+      "width": 20,
+      "height": 25,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(90deg, #BB4548 0 4px, transparent 4px)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 2
+      }
+    },
+    {
+      "id": "om-attention-title",
+      "type": "title",
+      "name": "优先待办",
+      "x": 1000,
+      "y": 671,
+      "width": 866,
+      "height": 40,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "优先待办",
+        "fontSize": 27,
+        "fontWeight": "600",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "om-attention-caption",
+      "type": "title",
+      "name": "逾期优先　·　最多展示 6 单",
+      "x": 1550,
+      "y": 681,
+      "width": 314,
+      "height": 27,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "逾期优先　·　最多展示 6 单",
+        "fontSize": 16,
+        "fontWeight": "400",
+        "color": "#5A6878",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "om-attention-tickets",
+      "type": "table",
+      "name": "逾期或高优待办工单",
+      "x": 988,
+      "y": 718,
+      "width": 846,
+      "height": 306,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "freezeHeader": true,
+        "enableSort": false,
+        "enablePagination": false,
+        "fontSize": 16,
+        "headerFontSize": 16,
+        "minColumnWidth": 60,
+        "headerBackground": "#DCE6F2",
+        "headerColor": "#1E2833",
+        "bodyColor": "#2B3746",
+        "backgroundColor": "#FFFFFF",
+        "bodyBackground": "#FFFFFF",
+        "oddRowBackground": "#FFFFFF",
+        "evenRowBackground": "#F5F8FC",
+        "rowHoverBackground": "#EAF1FC",
+        "borderColor": "#E2E7EE",
+        "columns": [
+          {
+            "source": "ticket_no",
+            "alias": "工单号",
+            "width": 122,
+            "widthUnit": "px",
+            "align": "left"
+          },
+          {
+            "source": "title",
+            "alias": "工单标题",
+            "width": 250,
+            "widthUnit": "px",
+            "align": "left"
+          },
+          {
+            "source": "workstream",
+            "alias": "职责",
+            "width": 94,
+            "widthUnit": "px",
+            "align": "left"
+          },
+          {
+            "source": "system",
+            "alias": "系统",
+            "width": 86,
+            "widthUnit": "px",
+            "align": "left"
+          },
+          {
+            "source": "priority",
+            "alias": "优先级",
+            "width": 78,
+            "widthUnit": "px",
+            "align": "center"
+          },
+          {
+            "source": "due",
+            "alias": "截止日期",
+            "width": 106,
+            "widthUnit": "px",
+            "align": "center"
+          },
+          {
+            "source": "attention",
+            "alias": "关注项",
+            "width": 110,
+            "widthUnit": "px",
+            "align": "center"
+          }
+        ]
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT ticket_no, title, workstream_name AS workstream, system_name AS system,\n       priority_code AS priority, coalesce(to_char(due_date, 'YYYY-MM-DD'), '—') AS due,\n       CASE WHEN is_overdue THEN '逾期 ' || (snapshot_date - due_date) || ' 天' ELSE '高优' END AS attention\nFROM public.biz_ads_om_ticket\nWHERE is_open AND (is_overdue OR is_high_priority)\nORDER BY is_overdue DESC, priority_code, due_date NULLS LAST, created_date, ticket_no\nLIMIT 6",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 6
+        }
+      }
+    }
+  ]
+}

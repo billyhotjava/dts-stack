@@ -1,0 +1,20 @@
+name: om_work_analytics
+version: 1.0.0
+config-version: 2
+profile: dts
+model-paths:
+- models
+macro-paths:
+- macros
+test-paths:
+- tests
+clean-targets:
+- target
+models:
+  om_work_analytics:
+    +tags:
+    - domain:OM
+    - om
+    +materialized: table
+    stg:
+      +materialized: view

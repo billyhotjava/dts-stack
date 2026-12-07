@@ -1,0 +1,178 @@
+{
+  "version": 1,
+  "domainPackage": "om",
+  "tables": [
+    {
+      "name": "ods_om_ticket",
+      "displayName": "运维工单离线快照",
+      "domainPackage": "om",
+      "dataDomainCode": "OM",
+      "modelType": "SOURCE",
+      "warehouseLayerCode": "ODS_RAW",
+      "materialization": "dts_schema_only",
+      "reuseExisting": true,
+      "primaryKeys": [
+        "id"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "bigint",
+          "nullable": false,
+          "identity": true,
+          "comment": "ODS自增主键"
+        },
+        {
+          "name": "snapshot_date",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "快照统计日期"
+        },
+        {
+          "name": "ticket_no",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "工单编号"
+        },
+        {
+          "name": "title",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "适合大屏显示的工单标题"
+        },
+        {
+          "name": "workstream_code",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "运维职责类型编码"
+        },
+        {
+          "name": "system_code",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "业务系统编码"
+        },
+        {
+          "name": "system_name",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "业务系统名称"
+        },
+        {
+          "name": "project_code",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "系统建设项目编码"
+        },
+        {
+          "name": "project_name",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "系统建设项目名称"
+        },
+        {
+          "name": "ticket_type_code",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "工单类别编码"
+        },
+        {
+          "name": "priority_code",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "工单优先级编码"
+        },
+        {
+          "name": "status_code",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "工单状态编码"
+        },
+        {
+          "name": "owner_team",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "工单负责团队"
+        },
+        {
+          "name": "created_date",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "工单创建日期"
+        },
+        {
+          "name": "due_date",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "工单要求完成日期"
+        },
+        {
+          "name": "closed_date",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "工单办结日期"
+        },
+        {
+          "name": "_dts_source_system",
+          "data_type": "varchar(200)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：数据来源系统"
+        },
+        {
+          "name": "_dts_source_table",
+          "data_type": "varchar(300)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源表或来源文件名"
+        },
+        {
+          "name": "_dts_import_time",
+          "data_type": "timestamp",
+          "nullable": true,
+          "comment": "DTS接入技术字段：数据接入时间戳"
+        },
+        {
+          "name": "_dts_batch_id",
+          "data_type": "varchar(128)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：接入批次编号"
+        },
+        {
+          "name": "_dts_execution_id",
+          "data_type": "varchar(128)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：接入执行实例编号"
+        },
+        {
+          "name": "_dts_task_id",
+          "data_type": "varchar(64)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：接入任务编号"
+        },
+        {
+          "name": "_dts_source_file",
+          "data_type": "varchar(500)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源原始文件名称"
+        },
+        {
+          "name": "_dts_source_sheet",
+          "data_type": "varchar(200)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源工作表名称"
+        },
+        {
+          "name": "_dts_file_hash",
+          "data_type": "varchar(128)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源文件SHA256校验和"
+        },
+        {
+          "name": "_dts_row_number",
+          "data_type": "integer",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源文件数据行号"
+        }
+      ]
+    }
+  ]
+}
