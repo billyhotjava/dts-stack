@@ -329,6 +329,13 @@ export function BusinessRecordPanel({
 	];
 	const editorVersion =
 		editor?.kind === "edit" ? editor.version : editor?.kind === "revise" ? editor.source : undefined;
+	const editorDepartment = editor && editor.kind !== "create" ? editor.record.ownerDepartmentCode : undefined;
+	const editorValues = editorVersion && {
+		...editorVersion.values,
+		...(departmentField && editorDepartment && !(departmentField.code in editorVersion.values)
+			? { [departmentField.code]: editorDepartment }
+			: {}),
+	};
 	return (
 		<div className="space-y-4">
 			<div className="flex flex-wrap items-center justify-between gap-3">
@@ -396,7 +403,8 @@ export function BusinessRecordPanel({
 								key={`${editor.kind}-${editorVersion?.version ?? "new"}`}
 								definition={definition}
 								initialValues={
-									editorVersion && { values: editorVersion.values, classification: editorVersion.classification }
+									editorVersion &&
+									editorValues && { values: editorValues, classification: editorVersion.classification }
 								}
 								classificationOptions={classificationOptions}
 								queryKey={queryKey}

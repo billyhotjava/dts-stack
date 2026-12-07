@@ -70,6 +70,7 @@ export interface BusinessRecordVersion {
 export interface BusinessRecordDetail {
 	id: string;
 	businessKey: string;
+	ownerDepartmentCode?: string;
 	currentVersion: number | null;
 	recordStatus: BusinessRecordStatus | null;
 	actorId: string;

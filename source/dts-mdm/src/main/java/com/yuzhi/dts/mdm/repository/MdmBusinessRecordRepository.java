@@ -207,10 +207,12 @@ public class MdmBusinessRecordRepository {
         );
     }
 
-    public Version submit(Version current, int definitionVersion, String comment) {
+    public Version submit(Version current, JsonNode values, int definitionVersion, String comment) {
         return update(
-            "status = 'IN_REVIEW', submitted_at = CURRENT_TIMESTAMP, submit_comment = :comment, definition_version = :definitionVersion",
+            "status = 'IN_REVIEW', submitted_at = CURRENT_TIMESTAMP, submit_comment = :comment, "
+                + "definition_version = :definitionVersion, record_data = CAST(:data AS jsonb)",
             versionParams(current).addValue("comment", comment).addValue("definitionVersion", definitionVersion)
+                .addValue("data", values.toString())
         );
     }
 
@@ -221,7 +223,7 @@ public class MdmBusinessRecordRepository {
         );
     }
 
-    public Version publish(Version current, int definitionVersion, Integer previousVersion, String publisher, String comment) {
+    public Version publish(Version current, JsonNode values, int definitionVersion, Integer previousVersion, String publisher, String comment) {
         if (previousVersion != null) {
             jdbc.update(
                 """
@@ -232,8 +234,10 @@ public class MdmBusinessRecordRepository {
             );
         }
         Version result = update(
-            "status = 'PUBLISHED', published_at = CURRENT_TIMESTAMP, publisher_id = :actorId, publish_comment = :comment, definition_version = :definitionVersion",
+            "status = 'PUBLISHED', published_at = CURRENT_TIMESTAMP, publisher_id = :actorId, publish_comment = :comment, "
+                + "definition_version = :definitionVersion, record_data = CAST(:data AS jsonb)",
             versionParams(current).addValue("actorId", publisher).addValue("comment", comment).addValue("definitionVersion", definitionVersion)
+                .addValue("data", values.toString())
         );
         jdbc.update(
             "UPDATE mdm_business_record SET current_version = :version WHERE id = :recordId",

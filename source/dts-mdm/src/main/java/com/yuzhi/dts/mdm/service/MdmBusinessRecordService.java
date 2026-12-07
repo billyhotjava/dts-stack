@@ -80,7 +80,8 @@ public class MdmBusinessRecordService {
         if (!actor.edit() && !actor.review() && !actor.publish()) {
             versions = versions.stream().map(Version::withoutWorkflowParticipants).toList();
         }
-        return new RecordDetail(recordId, identity.businessKey(), identity.currentVersion(), identity.status(), versions, actor.id());
+        return new RecordDetail(recordId, identity.businessKey(), identity.ownerDepartmentCode(), identity.currentVersion(),
+            identity.status(), versions, actor.id());
     }
 
     @Transactional
@@ -120,20 +121,22 @@ public class MdmBusinessRecordService {
         String fingerprint = fingerprint(recordId, baseVersion, UPSERT, null, null, values, classification);
         Optional<Version> previous = replay(objectCode, requestId, fingerprint, scope);
         if (previous.isPresent()) return previous.orElseThrow();
-        Validated input = validate(model, values, classification, scope);
-
         requireBaseAndNoOpen(identity, baseVersion);
         if (identity.status() == MdmBusinessRecord.RecordStatus.RETIRED) {
             throw stateConflict("该记录已退役，请先发起恢复");
         }
         Integer minimum = identity.currentClassification();
+        Version source;
         if (baseVersion == null) {
-            Version rejection = records.latestVersion(recordId).orElseThrow(MdmBusinessRecordService::notFound).version();
-            requireState(rejection, REJECTED);
-            requireAuthor(rejection, actor);
-            requireVisibleVersion(rejection, scope);
-            minimum = dataLevel(rejection.classification()).number();
+            source = records.latestVersion(recordId).orElseThrow(MdmBusinessRecordService::notFound).version();
+            requireState(source, REJECTED);
+            requireAuthor(source, actor);
+            requireVisibleVersion(source, scope);
+            minimum = dataLevel(source.classification()).number();
+        } else {
+            source = storedVersion(recordId, baseVersion, scope).version();
         }
+        Validated input = validate(model, withLegacyOwner(identity, model, source, values), classification, scope);
         requireUnchangedIdentity(identity, model, input);
         preventDowngrade(input.level(), minimum);
         return insert(model, objectCode, recordId, baseVersion, requestId, fingerprint, UPSERT, null, input, actor, null);
@@ -153,7 +156,7 @@ public class MdmBusinessRecordService {
         requireState(current, DRAFT);
         requireAuthor(current, actor);
         if (current.operation() != UPSERT) throw stateConflict("请通过记录的维护入口编辑字段");
-        Validated input = validate(model, values, classification, scope);
+        Validated input = validate(model, withLegacyOwner(identity, model, current, values), classification, scope);
         requireUnchangedIdentity(identity, model, input);
         preventDowngrade(input.level(), dataLevel(current.classification()).number());
         if (isImmediateReplay(current, revision, DRAFT) && current.definitionVersion() == model.version()
@@ -181,8 +184,9 @@ public class MdmBusinessRecordService {
         requireRevision(current, revision);
         requireState(current, DRAFT);
         requireCurrentBase(identity, current.baseVersion());
-        requireUnchangedIdentity(identity, model, validate(model, current.values(), current.classification(), scope));
-        return records.submit(current, model.version(), note);
+        JsonNode values = withLegacyOwner(identity, model, current, current.values());
+        requireUnchangedIdentity(identity, model, validate(model, values, current.classification(), scope));
+        return records.submit(current, values, model.version(), note);
     }
 
     @Transactional
@@ -219,8 +223,9 @@ public class MdmBusinessRecordService {
         requireState(current, APPROVED);
         requireCurrentBase(identity, current.baseVersion());
         preventDowngrade(dataLevel(current.classification()).number(), identity.currentClassification());
-        requireUnchangedIdentity(identity, model, validate(model, current.values(), current.classification(), scope));
-        return records.publish(current, model.version(), identity.currentVersion(), actor.id(), note);
+        JsonNode values = withLegacyOwner(identity, model, current, current.values());
+        requireUnchangedIdentity(identity, model, validate(model, values, current.classification(), scope));
+        return records.publish(current, values, model.version(), identity.currentVersion(), actor.id(), note);
     }
 
     @Transactional
@@ -260,7 +265,7 @@ public class MdmBusinessRecordService {
         ObjectNode candidate = source.values().deepCopy();
         String classificationField = model.definition().classificationField();
         if (classificationField != null) candidate.put(classificationField, level.code());
-        Validated input = validate(model, candidate, level.code(), scope);
+        Validated input = validate(model, withLegacyOwner(identity, model, source, candidate), level.code(), scope);
         requireUnchangedIdentity(identity, model, input);
         return insert(model, objectCode, recordId, baseVersion, requestId, fingerprint, operation, targetVersion, input, actor, note);
     }
@@ -343,6 +348,19 @@ public class MdmBusinessRecordService {
             throw BusinessRecordValues.invalid("记录密级须至少为" + minimum.labelZh());
         }
         return BusinessRecordValues.validate(model.definition(), values, level);
+    }
+
+    private JsonNode withLegacyOwner(Identity identity, MdmObjectDefinition.Version model, Version source, JsonNode values) {
+        String field = model.definition().ownerDepartmentField();
+        if (field == null || model.version() == source.definitionVersion() || !(values instanceof ObjectNode submitted)
+            || submitted.has(field)) {
+            return values;
+        }
+        var sourceDefinition = definitions.findVersion(identity.objectCode(), source.definitionVersion()).orElseThrow();
+        if (sourceDefinition.version().definition().ownerDepartmentField() != null) {
+            return values;
+        }
+        return submitted.deepCopy().put(field, identity.ownerDepartmentCode());
     }
 
     private void requireBaseAndNoOpen(Identity identity, Integer baseVersion) {

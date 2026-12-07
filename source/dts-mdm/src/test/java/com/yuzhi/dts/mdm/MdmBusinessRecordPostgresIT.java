@@ -322,6 +322,68 @@ class MdmBusinessRecordPostgresIT {
     }
 
     @Test
+    void assignsTheFirstOwnerFieldWithoutChangingPublishedRecordHistory() throws JsonProcessingException {
+        var scope = new Scope(UUID.randomUUID(), "LEGACY_ASSET");
+        var key = new Field("asset_code", "资产编码", STRING, 64, true, null, List.of(), null);
+        insertReleasedObject(scope.domainId(), scope.objectCode(), new Definition("资产", null, key.code(),
+            null, null, null, List.of(key), List.of()));
+        ObjectNode original = mapper.createObjectNode().put(key.code(), "ASSET-1");
+        UUID activeId = insertLegacyRecord(scope, original, true);
+        UUID approvedId = insertLegacyRecord(scope, original.deepCopy().put(key.code(), "ASSET-2"), false);
+
+        Field owner = departmentField("asset_owner");
+        var candidate = new Definition("资产", null, key.code(), owner.code(), null, null, List.of(key, owner), List.of());
+        releaseDefinition(scope, definitions.create(scope, candidate, "model-owner"));
+
+        Actor publisher = new Actor("publisher", true, false, true, "CONFIDENTIAL", "DTS-S200", true);
+        var active = service.detail(scope.domainId(), scope.objectCode(), activeId, publisher);
+        assertThat(active.ownerDepartmentCode()).isEqualTo(DEPARTMENT);
+        assertThat(active.versions().getFirst().values()).isEqualTo(original);
+        assertThat(active.versions().getFirst().definitionVersion()).isEqualTo(1);
+        assertError(() -> service.revise(scope.domainId(), scope.objectCode(), activeId, 1,
+            original.deepCopy().put(owner.code(), "DTS-S200"), "SECRET", UUID.randomUUID(), publisher), "MDM_RECORD_INVALID_VALUES");
+        assertError(() -> service.create(scope.domainId(), scope.objectCode(), original, "SECRET", UUID.randomUUID(), publisher),
+            "MDM_RECORD_INVALID_VALUES");
+
+        var released = service.publish(scope.domainId(), scope.objectCode(), approvedId, 1, 1, null, publisher);
+        assertThat(released.definitionVersion()).isEqualTo(2);
+        assertThat(released.values().path(owner.code()).asText()).isEqualTo(DEPARTMENT);
+        assertError(() -> service.revise(scope.domainId(), scope.objectCode(), approvedId, 1,
+            original.deepCopy().put(key.code(), "ASSET-2"), "SECRET", UUID.randomUUID(), publisher), "MDM_RECORD_INVALID_VALUES");
+
+        var revised = service.revise(scope.domainId(), scope.objectCode(), activeId, 1, original, "SECRET", UUID.randomUUID(), OWNER);
+        assertThat(revised.values().path(owner.code()).asText()).isEqualTo(DEPARTMENT);
+        var current = releaseRecord(scope.domainId(), scope.objectCode(), revised, publisher);
+        var restored = service.restore(scope.domainId(), scope.objectCode(), activeId, current.version(), 1,
+            "恢复历史版本", UUID.randomUUID(), publisher);
+        assertThat(restored.values().path(owner.code()).asText()).isEqualTo(DEPARTMENT);
+        var history = service.detail(scope.domainId(), scope.objectCode(), activeId, publisher).versions();
+        assertThat(history.stream().filter(version -> version.version() == 1).findFirst().orElseThrow().values()).isEqualTo(original);
+    }
+
+    @Test
+    void checksExistingOwnerFieldAgainstHistoricalRecordOwnershipAtPublication() throws JsonProcessingException {
+        var scope = new Scope(UUID.randomUUID(), "LEGACY_WITH_DEPARTMENT");
+        var key = new Field("asset_code", "资产编码", STRING, 64, true, null, List.of(), null);
+        var optionalOwner = new Field("department_code", "部门", STRING, 64, false, ORGANIZATION, List.of(), null);
+        insertReleasedObject(scope.domainId(), scope.objectCode(), new Definition("资产", null, key.code(),
+            null, null, null, List.of(key, optionalOwner), List.of()));
+        insertLegacyRecord(scope, mapper.createObjectNode().put(key.code(), "ASSET-1").put(optionalOwner.code(), "DTS-S200"), true);
+
+        var candidate = new Definition("资产", null, key.code(), optionalOwner.code(), null, null,
+            List.of(key, departmentField(optionalOwner.code())), List.of());
+        var draft = definitions.create(scope, candidate, "model-owner");
+        var submitted = definitions.submit(scope, draft.version(), draft.revision(), null, "model-owner");
+        var approved = definitions.approve(scope, submitted.version(), submitted.revision(), null, "model-reviewer");
+        assertThatThrownBy(() -> definitions.publish(scope, approved.version(), approved.revision(), null, "model-publisher"))
+            .isInstanceOfSatisfying(MdmApiException.class, failure -> {
+                assertThat(failure.code()).isEqualTo("MDM_OBJECT_INCOMPATIBLE_DEFINITION");
+                assertThat(failure.field()).isEqualTo(optionalOwner.code());
+            });
+        assertThat(definitions.catalog(scope, false).currentVersion()).isEqualTo(1);
+    }
+
+    @Test
     void concurrentRetriesOfPublicationConvergeOnTheSameVersion() throws Exception {
         Version draft = create("P-004", "并发发布");
         Version request = approve(submit(draft));
@@ -398,6 +460,24 @@ class MdmBusinessRecordPostgresIT {
             """,
             object, mapper.writeValueAsString(definition)
         );
+    }
+
+    private UUID insertLegacyRecord(Scope scope, ObjectNode values, boolean published) {
+        UUID recordId = UUID.randomUUID();
+        jdbc.update("INSERT INTO mdm_business_record (id, object_code, business_key, owner_department_code) VALUES (?, ?, ?, ?)",
+            recordId, scope.objectCode(), values.path("asset_code").asText(), DEPARTMENT);
+        jdbc.update(
+            """
+            INSERT INTO mdm_business_record_version (
+                record_id, object_code, version, definition_version, request_id, request_fingerprint, status,
+                change_kind, record_data, classification, author_id, reviewer_id, publisher_id, submitted_at, reviewed_at, published_at
+            ) VALUES (?, ?, 1, 1, ?, repeat('f', 64), ?, 'UPSERT', CAST(? AS jsonb), 2, 'owner', 'reviewer',
+                CASE WHEN ? THEN 'owner' END, CURRENT_TIMESTAMP, CURRENT_TIMESTAMP, CASE WHEN ? THEN CURRENT_TIMESTAMP END)
+            """,
+            recordId, scope.objectCode(), UUID.randomUUID(), published ? "PUBLISHED" : "APPROVED", values.toString(), published, published
+        );
+        if (published) jdbc.update("UPDATE mdm_business_record SET current_version = 1 WHERE id = ?", recordId);
+        return recordId;
     }
 
     private Version create(String code, String title) {

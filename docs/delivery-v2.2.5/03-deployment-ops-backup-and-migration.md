@@ -207,6 +207,29 @@ bin/dts-backup --restore latest --target-dir /var/tmp/dts-restore-start --dir /d
   docker compose -f docker-compose-app.yml up -d dts-dataservice
   ```
 
+#### 已有业务对象的目录域绑定
+
+已使用业务对象功能的环境，在升级前到主数据数据库运行以下只读查询。升级会自动清理 `Domain_Prj` 下从未产生定义版本或业务记录的 `PROJECT_ARCHIVE` 初始化登记。其余未绑定目录域的对象，包括已发布的项目档案，须在切换前补齐 UUID。仍有未绑定对象时，主数据服务启动迁移会停止并提示处理。
+
+```sql
+SELECT object_code, domain_code
+FROM mdm_object_definition
+WHERE domain_id IS NULL
+ORDER BY object_code;
+```
+
+对每个需要绑定的对象，由业务责任人核对平台目录中的目标数据域，记录对象编码和经确认的 `catalog_domain.id`。历史编码只用于辅助核对。完成备份并暂停主数据写入后，在主数据数据库中使用 `psql` 参数 `object_code` 和 `domain_uuid` 更新单个对象。
+
+```sql
+BEGIN;
+UPDATE mdm_object_definition
+SET domain_id = :'domain_uuid'::uuid
+WHERE object_code = :'object_code' AND domain_id IS NULL
+RETURNING object_code, domain_id;
+```
+
+确认返回一行且 UUID 与核对结果一致后执行 `COMMIT`，否则执行 `ROLLBACK` 并复核。完成绑定后重新执行正式升级，并在对应数据域核对对象定义和业务记录。
+
 ---
 
 ## 6. 数据迁移与常见故障应急处置（Runbook）

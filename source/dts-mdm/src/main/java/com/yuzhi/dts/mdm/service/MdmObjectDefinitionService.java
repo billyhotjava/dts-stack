@@ -6,6 +6,7 @@ import static com.yuzhi.dts.mdm.domain.MdmObjectDefinition.Status.IN_REVIEW;
 import static com.yuzhi.dts.mdm.domain.MdmObjectDefinition.Status.PUBLISHED;
 import static com.yuzhi.dts.mdm.domain.MdmObjectDefinition.Status.REJECTED;
 
+import com.fasterxml.jackson.databind.node.TextNode;
 import com.yuzhi.dts.mdm.domain.MdmObjectDefinition.Catalog;
 import com.yuzhi.dts.mdm.domain.MdmObjectDefinition.Definition;
 import com.yuzhi.dts.mdm.domain.MdmObjectDefinition.ObjectSummary;
@@ -144,9 +145,29 @@ public class MdmObjectDefinitionService {
         requireCurrentBase(stored, published);
         published.ifPresent(current -> {
             ObjectDefinitionValidator.requireCompatible(current.definition(), validated);
+            if (current.definition().ownerDepartmentField() == null) {
+                requireOwnerBindingCompatibleWithRecords(scope.objectCode(), validated);
+            }
             repository.supersede(scope.objectCode(), current);
         });
         return repository.publish(scope.objectCode(), stored.version(), actorId, note);
+    }
+
+    private void requireOwnerBindingCompatibleWithRecords(String objectCode, Definition definition) {
+        String fieldCode = definition.ownerDepartmentField();
+        if (repository.hasConflictingOwnerValues(objectCode, fieldCode)) {
+            throw new MdmApiException(409, "MDM_OBJECT_INCOMPATIBLE_DEFINITION", "所选字段与存量记录的归口部门不一致", fieldCode);
+        }
+        var field = definition.fields().stream().filter(candidate -> candidate.code().equals(fieldCode)).findFirst().orElseThrow();
+        for (String department : repository.recordOwnerDepartments(objectCode)) {
+            try {
+                BusinessRecordValues.normalize(field, TextNode.valueOf(department));
+            } catch (MdmApiException cause) {
+                var failure = new MdmApiException(409, "MDM_OBJECT_INCOMPATIBLE_DEFINITION", "归口部门字段的限制不适用于存量记录", fieldCode);
+                failure.initCause(cause);
+                throw failure;
+            }
+        }
     }
 
     private Version review(Scope scope, int version, long revision, String comment, String actorId, Status status) {

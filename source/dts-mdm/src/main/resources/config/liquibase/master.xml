@@ -10,4 +10,6 @@
     <include file="config/liquibase/changelog/0006_mdm_object_domain_scope.sql" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/0007_mdm_definition_role_fields.sql" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/0008_mdm_object_domain_required.sql" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/0009_mdm_legacy_contract_rules.sql" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/0010_mdm_require_bound_objects.sql" relativeToChangelogFile="false"/>
 </databaseChangeLog>

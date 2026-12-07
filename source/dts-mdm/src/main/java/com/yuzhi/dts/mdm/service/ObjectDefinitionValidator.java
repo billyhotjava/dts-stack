@@ -93,7 +93,8 @@ final class ObjectDefinitionValidator {
         if (!previous.businessKey().equals(candidate.businessKey())) {
             throw incompatible(previous.businessKey());
         }
-        if (!Objects.equals(previous.ownerDepartmentField(), candidate.ownerDepartmentField())
+        boolean firstOwnerBinding = previous.ownerDepartmentField() == null && candidate.ownerDepartmentField() != null;
+        if ((!firstOwnerBinding && !Objects.equals(previous.ownerDepartmentField(), candidate.ownerDepartmentField()))
             || !Objects.equals(previous.classificationField(), candidate.classificationField())) {
             throw MdmApiException.conflict("MDM_OBJECT_INCOMPATIBLE_DEFINITION", "已发布对象的归口部门和密级字段不可更换");
         }
@@ -109,10 +110,10 @@ final class ObjectDefinitionValidator {
             if (next == null || old.dataType() != next.dataType() || old.reference() != next.reference()) {
                 throw incompatible(old.code());
             }
-            validateFieldCompatibility(old, next);
+            validateFieldCompatibility(old, next, firstOwnerBinding && next.code().equals(candidate.ownerDepartmentField()));
         }
         for (Field added : candidateFields.values()) {
-            if (added.required()) {
+            if (added.required() && !(firstOwnerBinding && added.code().equals(candidate.ownerDepartmentField()))) {
                 throw incompatible(added.code());
             }
         }
@@ -121,7 +122,7 @@ final class ObjectDefinitionValidator {
         }
     }
 
-    private static void validateFieldCompatibility(Field old, Field next) {
+    private static void validateFieldCompatibility(Field old, Field next, boolean firstOwnerBinding) {
         boolean lengthNarrowed = next.maxLength() != null && (old.maxLength() == null || next.maxLength() < old.maxLength());
         boolean valuesNarrowed = !next.allowedValues().isEmpty()
             && (old.allowedValues() == null || old.allowedValues().isEmpty() || !next.allowedValues().containsAll(old.allowedValues()));
@@ -132,7 +133,7 @@ final class ObjectDefinitionValidator {
             || BusinessRecordValues.compare(next.dataType(), next.maxValue(), old.maxValue()) < 0);
         // A replaced expression has no proven inclusion relation with the published expression.
         boolean patternChanged = next.pattern() != null && !next.pattern().equals(old.pattern());
-        if (lengthNarrowed || valuesNarrowed || (!old.required() && next.required())
+        if (lengthNarrowed || valuesNarrowed || (!firstOwnerBinding && !old.required() && next.required())
             || precisionChanged || minNarrowed || maxNarrowed || patternChanged) {
             throw incompatible(old.code());
         }

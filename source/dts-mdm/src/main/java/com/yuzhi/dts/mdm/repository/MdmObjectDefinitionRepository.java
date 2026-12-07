@@ -81,6 +81,27 @@ public class MdmObjectDefinitionRepository {
             String.class, domainId, objectCode).isEmpty();
     }
 
+    public boolean hasConflictingOwnerValues(String objectCode, String fieldCode) {
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+            """
+            SELECT EXISTS (
+                SELECT 1 FROM mdm_business_record r
+                JOIN mdm_business_record_version v ON v.record_id = r.id
+                CROSS JOIN LATERAL (SELECT v.record_data ->> CAST(? AS text) AS code) owner
+                WHERE r.object_code = ? AND owner.code IS NOT NULL
+                  AND upper(btrim(owner.code) COLLATE "C") <> r.owner_department_code
+            )
+            """,
+            Boolean.class, fieldCode, objectCode
+        ));
+    }
+
+    public List<String> recordOwnerDepartments(String objectCode) {
+        return jdbc.queryForList(
+            "SELECT DISTINCT owner_department_code FROM mdm_business_record WHERE object_code = ?", String.class, objectCode
+        );
+    }
+
     public List<Version> versions(String objectCode, boolean includeUnpublished) {
         String publicStatuses = includeUnpublished ? "" : " AND status IN ('PUBLISHED', 'SUPERSEDED')";
         return jdbc.query(SELECT_VERSION + " WHERE object_code = ?" + publicStatuses + " ORDER BY version DESC", this::mapVersion, objectCode);
