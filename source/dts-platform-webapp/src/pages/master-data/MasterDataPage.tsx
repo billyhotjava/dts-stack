@@ -13,9 +13,9 @@ import { PageHeader } from "@/components/page-header";
 import { type CompactColumns, CompactTable } from "@/components/table";
 import { useActiveDept } from "@/store/contextStore";
 import { useUserInfo } from "@/store/userStore";
+import { BusinessMasterDataWorkspace } from "./BusinessMasterDataWorkspace";
 import { DataDomainsPanel } from "./DataDomainsPanel";
 import { ErpSourcesPanel } from "./ErpSourcesPanel";
-import { ProjectArchiveDefinitionsPanel } from "./ProjectArchiveDefinitionsPanel";
 
 type OrganizationRow = MasterDataOrganization & { parentName?: string; children?: OrganizationRow[] };
 
@@ -198,9 +198,13 @@ export default function MasterDataPage() {
 	const queryKey = useMasterDataQueryKey();
 	const requestedTab = searchParams.get("tab");
 	const tab =
-		requestedTab === "people" || requestedTab === "domains" || requestedTab === "erp" || requestedTab === "objects"
+		requestedTab === "organizations" ||
+		requestedTab === "people" ||
+		requestedTab === "domains" ||
+		requestedTab === "erp" ||
+		requestedTab === "objects"
 			? requestedTab
-			: "organizations";
+			: "records";
 	const orgId = searchParams.get("orgId")?.trim() || undefined;
 	const organizations = useQuery({
 		queryKey: [...queryKey, "organizations"],
@@ -225,36 +229,51 @@ export default function MasterDataPage() {
 					activeKey={tab}
 					onChange={(key) => {
 						const next = new URLSearchParams(searchParams);
-						if (key === "organizations") next.delete("tab");
+						if (key === "records") next.delete("tab");
 						else next.set("tab", key);
 						setSearchParams(next);
 					}}
 					items={[
 						{
+							key: "records",
+							label: "业务记录",
+							children: tab === "records" && (
+								<BusinessMasterDataWorkspace key={JSON.stringify(queryKey)} queryKey={queryKey} mode="records" />
+							),
+						},
+						{
+							key: "objects",
+							label: "业务对象",
+							children: tab === "objects" && (
+								<BusinessMasterDataWorkspace key={JSON.stringify(queryKey)} queryKey={queryKey} mode="objects" />
+							),
+						},
+						{
 							key: "organizations",
 							label: "组织机构",
-							children: <OrganizationDirectory query={organizations} onViewPeople={viewPeople} />,
+							children: (
+								<div className="space-y-3">
+									<p className="m-0 text-sm text-gray-500">组织机构由管理后台维护。</p>
+									<OrganizationDirectory query={organizations} onViewPeople={viewPeople} />
+								</div>
+							),
 						},
 						{
 							key: "people",
 							label: "人员目录",
 							children: (
-								<PeopleDirectory
-									key={orgId}
-									orgId={orgId}
-									organizationName={organizationName}
-									onClearOrganization={() => viewPeople()}
-								/>
+								<div className="space-y-3">
+									<p className="m-0 text-sm text-gray-500">人员由管理后台维护。</p>
+									<PeopleDirectory
+										key={orgId}
+										orgId={orgId}
+										organizationName={organizationName}
+										onClearOrganization={() => viewPeople()}
+									/>
+								</div>
 							),
 						},
 						{ key: "domains", label: "数据域", children: <DataDomainsPanel /> },
-						{
-							key: "objects",
-							label: "业务对象",
-							children: tab === "objects" && (
-								<ProjectArchiveDefinitionsPanel key={JSON.stringify(queryKey)} queryKey={queryKey} />
-							),
-						},
 						{ key: "erp", label: "ERP 来源", children: <ErpSourcesPanel /> },
 					]}
 				/>

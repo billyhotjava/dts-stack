@@ -191,5 +191,6 @@
     <include file="config/liquibase/changelog/20261203_01_mdm_change_cursor.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261206_01_platform_master_data_audit.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261206_02_project_archive_object_audit.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261207_01_mdm_business_audit.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261206_02_model_governance_policy_allow_empty_targets.xml" relativeToChangelogFile="false"/>
 </databaseChangeLog>

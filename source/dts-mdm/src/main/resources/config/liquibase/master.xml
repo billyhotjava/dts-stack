@@ -6,4 +6,6 @@
     <include file="config/liquibase/changelog/0001_mdm_initial_schema.sql" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/0002_mdm_change_log_xid.sql" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/0003_mdm_object_definition.sql" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/0005_mdm_business_records.sql" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/0006_mdm_object_domain_scope.sql" relativeToChangelogFile="false"/>
 </databaseChangeLog>

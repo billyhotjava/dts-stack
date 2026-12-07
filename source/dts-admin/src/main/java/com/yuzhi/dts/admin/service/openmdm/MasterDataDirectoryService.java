@@ -15,6 +15,9 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Set;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.data.jpa.domain.Specification;
@@ -55,6 +58,35 @@ public class MasterDataDirectoryService {
         }
         var matches = users.findAll(personnelMatching(keyword, departmentKeys), PageRequest.of(page, size, BY_ID));
         return new PeoplePage(matches.stream().map(user -> person(user, directory)).toList(), matches.getTotalElements());
+    }
+
+    public ResolvedReferences resolveReferences(List<String> departmentCodes, List<String> personCodes) {
+        Set<String> normalizedDepartments = keys(departmentCodes);
+        Set<String> normalizedPeople = keys(personCodes);
+        var departments = normalizedDepartments.isEmpty() ? List.<OrganizationNode>of() : organizations.findByDeptCodeLowerIn(normalizedDepartments);
+        var people = normalizedPeople.isEmpty() ? List.<AdminKeycloakUser>of() : users.findAll((root, query, builder) ->
+            builder.lower(builder.trim(root.<String>get("personCode"))).in(normalizedPeople));
+        Set<String> protectedNames = triadAccounts.protectedUsernames();
+        return new ResolvedReferences(
+            unambiguousEnabled(departments, OrganizationNode::getDeptCode, DepartmentCodePolicy::isAssignableDepartment),
+            unambiguousEnabled(people, AdminKeycloakUser::getPersonCode, person -> {
+                String username = DepartmentCodePolicy.canonicalKey(person.getUsername());
+                return person.getMdmEnabled() != 0 && username != null && !protectedNames.contains(username);
+            })
+        );
+    }
+
+    private static Set<String> keys(List<String> codes) {
+        return codes.stream().map(DepartmentCodePolicy::canonicalKey).filter(Objects::nonNull).collect(Collectors.toUnmodifiableSet());
+    }
+
+    private static <T> Map<String, String> unambiguousEnabled(List<T> rows, Function<T, String> code, java.util.function.Predicate<T> enabled) {
+        Map<String, List<T>> byCode = rows.stream()
+            .filter(row -> DepartmentCodePolicy.canonicalKey(code.apply(row)) != null)
+            .collect(Collectors.groupingBy(row -> DepartmentCodePolicy.canonicalKey(code.apply(row))));
+        return byCode.entrySet().stream()
+            .filter(entry -> entry.getValue().size() == 1 && enabled.test(entry.getValue().getFirst()))
+            .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, entry -> DepartmentCodePolicy.normalize(code.apply(entry.getValue().getFirst()))));
     }
 
     private Specification<AdminKeycloakUser> personnelMatching(String keyword, List<String> departmentKeys) {
@@ -137,4 +169,6 @@ public class MasterDataDirectoryService {
     public record Person(String id, String personCode, String name, String deptCode, String organizationName, boolean enabled) {}
 
     public record PeoplePage(List<Person> items, long total) {}
+
+    public record ResolvedReferences(Map<String, String> departmentCodes, Map<String, String> personCodes) {}
 }

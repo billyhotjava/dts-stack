@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog" xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+    <changeSet id="20261207-01-mdm-business-audit" author="dts">
+        <sql><![CDATA[
+INSERT INTO audit_resource_dictionary(resource_key,display_name,category,enabled,order_value,updated_at) VALUES
+('mdm.domain','主数据域','平台业务',TRUE,500,CURRENT_TIMESTAMP),
+('mdm.business-definition','主数据对象定义','平台业务',TRUE,500,CURRENT_TIMESTAMP),
+('mdm.business-record','主数据记录','平台业务',TRUE,500,CURRENT_TIMESTAMP)
+ON CONFLICT(resource_key) DO NOTHING;
+
+INSERT INTO audit_action_catalog(source_system,action_code,module_key,module_name,operation_code,operation_name,operation_kind,resource_type,allow_empty_targets,enabled,version,updated_at) VALUES
+('platform','PLATFORM_MDM_DOMAINS','governance.master-data','主数据管理','PLATFORM_MDM_DOMAINS','查看业务主数据可用数据域','QUERY','mdm.domain',TRUE,TRUE,'platform-mdm-records-20261207',CURRENT_TIMESTAMP),
+('platform','PLATFORM_MDM_OBJECTS','governance.master-data','主数据管理','PLATFORM_MDM_OBJECTS','查看主数据对象','QUERY','mdm.business-definition',TRUE,TRUE,'platform-mdm-records-20261207',CURRENT_TIMESTAMP),
+('platform','PLATFORM_MDM_TEMPLATES','governance.master-data','主数据管理','PLATFORM_MDM_TEMPLATES','查看主数据对象模板','QUERY','mdm.business-definition',TRUE,TRUE,'platform-mdm-records-20261207',CURRENT_TIMESTAMP),
+('platform','PLATFORM_MDM_OBJECT_CREATE','governance.master-data','主数据管理','PLATFORM_MDM_OBJECT_CREATE','创建主数据对象','CREATE','mdm.business-definition',TRUE,TRUE,'platform-mdm-records-20261207',CURRENT_TIMESTAMP),
+('platform','PLATFORM_MDM_DEFINITION_VIEW','governance.master-data','主数据管理','PLATFORM_MDM_DEFINITION_VIEW','查看主数据对象定义','QUERY','mdm.business-definition',FALSE,TRUE,'platform-mdm-records-20261207',CURRENT_TIMESTAMP),
+('platform','PLATFORM_MDM_DEFINITION_CREATE','governance.master-data','主数据管理','PLATFORM_MDM_DEFINITION_CREATE','创建主数据对象定义草稿','CREATE','mdm.business-definition',FALSE,TRUE,'platform-mdm-records-20261207',CURRENT_TIMESTAMP),
+('platform','PLATFORM_MDM_DEFINITION_UPDATE','governance.master-data','主数据管理','PLATFORM_MDM_DEFINITION_UPDATE','修改主数据对象定义草稿','UPDATE','mdm.business-definition',FALSE,TRUE,'platform-mdm-records-20261207',CURRENT_TIMESTAMP),
+('platform','PLATFORM_MDM_DEFINITION_SUBMIT','governance.master-data','主数据管理','PLATFORM_MDM_DEFINITION_SUBMIT','提交主数据对象定义审批','UPDATE','mdm.business-definition',FALSE,TRUE,'platform-mdm-records-20261207',CURRENT_TIMESTAMP),
+('platform','PLATFORM_MDM_DEFINITION_APPROVE','governance.master-data','主数据管理','PLATFORM_MDM_DEFINITION_APPROVE','通过主数据对象定义审批','APPROVE','mdm.business-definition',FALSE,TRUE,'platform-mdm-records-20261207',CURRENT_TIMESTAMP),
+('platform','PLATFORM_MDM_DEFINITION_REJECT','governance.master-data','主数据管理','PLATFORM_MDM_DEFINITION_REJECT','驳回主数据对象定义审批','REJECT','mdm.business-definition',FALSE,TRUE,'platform-mdm-records-20261207',CURRENT_TIMESTAMP),
+('platform','PLATFORM_MDM_DEFINITION_PUBLISH','governance.master-data','主数据管理','PLATFORM_MDM_DEFINITION_PUBLISH','发布主数据对象定义','PUBLISH','mdm.business-definition',FALSE,TRUE,'platform-mdm-records-20261207',CURRENT_TIMESTAMP),
+('platform','PLATFORM_MDM_RECORDS','governance.master-data','主数据管理','PLATFORM_MDM_RECORDS','查看主数据记录列表','QUERY','mdm.business-record',TRUE,TRUE,'platform-mdm-records-20261207',CURRENT_TIMESTAMP),
+('platform','PLATFORM_MDM_RECORD_VIEW','governance.master-data','主数据管理','PLATFORM_MDM_RECORD_VIEW','查看主数据记录详情','QUERY','mdm.business-record',FALSE,TRUE,'platform-mdm-records-20261207',CURRENT_TIMESTAMP),
+('platform','PLATFORM_MDM_RECORD_CREATE','governance.master-data','主数据管理','PLATFORM_MDM_RECORD_CREATE','新增主数据记录草稿','CREATE','mdm.business-record',TRUE,TRUE,'platform-mdm-records-20261207',CURRENT_TIMESTAMP),
+('platform','PLATFORM_MDM_RECORD_REVISE','governance.master-data','主数据管理','PLATFORM_MDM_RECORD_REVISE','创建主数据记录修订','CREATE','mdm.business-record',FALSE,TRUE,'platform-mdm-records-20261207',CURRENT_TIMESTAMP),
+('platform','PLATFORM_MDM_RECORD_UPDATE','governance.master-data','主数据管理','PLATFORM_MDM_RECORD_UPDATE','修改主数据记录草稿','UPDATE','mdm.business-record',FALSE,TRUE,'platform-mdm-records-20261207',CURRENT_TIMESTAMP),
+('platform','PLATFORM_MDM_RECORD_SUBMIT','governance.master-data','主数据管理','PLATFORM_MDM_RECORD_SUBMIT','提交主数据记录审批','UPDATE','mdm.business-record',FALSE,TRUE,'platform-mdm-records-20261207',CURRENT_TIMESTAMP),
+('platform','PLATFORM_MDM_RECORD_APPROVE','governance.master-data','主数据管理','PLATFORM_MDM_RECORD_APPROVE','通过主数据记录审批','APPROVE','mdm.business-record',FALSE,TRUE,'platform-mdm-records-20261207',CURRENT_TIMESTAMP),
+('platform','PLATFORM_MDM_RECORD_REJECT','governance.master-data','主数据管理','PLATFORM_MDM_RECORD_REJECT','驳回主数据记录审批','REJECT','mdm.business-record',FALSE,TRUE,'platform-mdm-records-20261207',CURRENT_TIMESTAMP),
+('platform','PLATFORM_MDM_RECORD_PUBLISH','governance.master-data','主数据管理','PLATFORM_MDM_RECORD_PUBLISH','发布主数据记录','PUBLISH','mdm.business-record',FALSE,TRUE,'platform-mdm-records-20261207',CURRENT_TIMESTAMP),
+('platform','PLATFORM_MDM_RECORD_RETIRE','governance.master-data','主数据管理','PLATFORM_MDM_RECORD_RETIRE','申请退役主数据记录','UPDATE','mdm.business-record',FALSE,TRUE,'platform-mdm-records-20261207',CURRENT_TIMESTAMP),
+('platform','PLATFORM_MDM_RECORD_RESTORE','governance.master-data','主数据管理','PLATFORM_MDM_RECORD_RESTORE','申请恢复主数据记录','UPDATE','mdm.business-record',FALSE,TRUE,'platform-mdm-records-20261207',CURRENT_TIMESTAMP)
+ON CONFLICT(source_system,action_code) DO NOTHING;
+        ]]></sql>
+        <rollback><sql>SELECT 1;</sql></rollback>
+    </changeSet>
+</databaseChangeLog>

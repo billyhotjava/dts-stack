@@ -33,3 +33,14 @@ test("read-only master data tabs use existing directory and source selection rea
 		/dataSourcesService\.selections\(\{ capability: "INGESTION_SOURCE" \}\)/,
 	);
 });
+
+test("the existing master data page hosts domain-scoped definitions and business records", () => {
+	const page = readSource("./MasterDataPage.tsx");
+	const workspace = readSource("./BusinessMasterDataWorkspace.tsx");
+	const businessApi = readSource("../../api/services/masterDataBusinessService.ts");
+	assert.match(page, /BusinessMasterDataWorkspace[^>]+mode="records"/);
+	assert.match(page, /BusinessMasterDataWorkspace[^>]+mode="objects"/);
+	assert.match(workspace, /listMasterDataBusinessObjects\(domain\?\.id/);
+	assert.match(workspace, /object\.currentVersion != null && object\.definition != null/);
+	assert.match(businessApi, /const base = "\/master-data\/business-domains"/);
+});

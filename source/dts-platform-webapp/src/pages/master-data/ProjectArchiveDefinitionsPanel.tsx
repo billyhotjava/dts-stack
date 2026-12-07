@@ -3,18 +3,21 @@ import { Alert, Button, Drawer, Form, Input, Modal, Select, Spin, Tag } from "an
 import { isAxiosError } from "axios";
 import { useState } from "react";
 import {
-	createProjectArchiveVersion,
-	type DefinitionAction,
-	type DefinitionStatus,
-	type DefinitionVersion,
-	getProjectArchiveDefinitions,
-	getProjectArchiveTemplate,
-	type ObjectDefinition,
-	type ObjectDefinitionCatalog,
-	transitionProjectArchiveVersion,
-	updateProjectArchiveVersion,
+	type BusinessObjectScope,
+	createBusinessObjectDefinitionVersion,
+	getBusinessObjectDefinitions,
+	listBusinessObjectTemplates,
+	transitionBusinessObjectDefinition,
+	updateBusinessObjectDefinitionVersion,
+} from "@/api/services/masterDataBusinessService";
+import type {
+	DefinitionAction,
+	DefinitionStatus,
+	DefinitionVersion,
+	ObjectDefinition,
 } from "@/api/services/masterDataDefinitionService";
 import { type CompactColumns, CompactTable } from "@/components/table";
+import { classificationLabel } from "@/utils/customerDisplayLabels";
 import { ProjectArchiveDefinitionEditor } from "./ProjectArchiveDefinitionEditor";
 import { ProjectArchiveVersionDetails, versionTime } from "./ProjectArchiveVersionDetails";
 
@@ -36,7 +39,7 @@ const actions = {
 	submit: { label: "提交审核", question: "提交后，此版本将等待审核。" },
 	approve: { label: "审核通过", question: "确认当前字段和业务主键符合发布要求。" },
 	reject: { label: "驳回", question: "请说明本次审核未通过的原因。" },
-	publish: { label: "发布", question: "发布后，此版本将成为项目档案的当前正式定义。" },
+	publish: { label: "发布", question: "发布后，此版本将成为当前正式定义。" },
 } satisfies Record<DefinitionAction, { label: string; question: string }>;
 
 type PendingAction = { action: DefinitionAction; version: DefinitionVersion };
@@ -123,27 +126,20 @@ function WorkflowDialog({
 	);
 }
 
-const objectColumns: CompactColumns<ObjectDefinitionCatalog> = [
-	{
-		title: "对象名称",
-		key: "name",
-		width: 180,
-		render: (_, { currentVersion, versions }) =>
-			versions.find(({ version }) => version === currentVersion)?.definition.name ?? "项目档案",
-	},
-	{ title: "对象编码", dataIndex: "objectCode", width: 155 },
-	{ title: "数据域", key: "domain", width: 145, render: () => "项目域" },
-	{
-		title: "正式版本",
-		dataIndex: "currentVersion",
-		width: 110,
-		render: (value: number | null) => (value == null ? "尚未发布" : <Tag color="green">V{value}</Tag>),
-	},
-];
-
-export function ProjectArchiveDefinitionsPanel({ queryKey }: { queryKey: readonly unknown[] }) {
+export function ProjectArchiveDefinitionsPanel({
+	queryKey,
+	scope,
+	name,
+	domainName,
+}: {
+	queryKey: readonly unknown[];
+	scope: BusinessObjectScope;
+	name: string;
+	domainName: string;
+}) {
 	const queryClient = useQueryClient();
-	const definitionKey = [...queryKey, "project-archive-definitions"];
+	const definitionKey = [...queryKey, "object-definition", scope.domainId, scope.objectCode];
+	const isProject = scope.objectCode === "PROJECT_ARCHIVE";
 	const [open, setOpen] = useState(false);
 	const [selectedVersion, setSelectedVersion] = useState<number>();
 	const [compareVersion, setCompareVersion] = useState<number | null>();
@@ -152,14 +148,19 @@ export function ProjectArchiveDefinitionsPanel({ queryKey }: { queryKey: readonl
 	const [notice, setNotice] = useState<string>();
 	const catalog = useQuery({
 		queryKey: definitionKey,
-		queryFn: ({ signal }) => getProjectArchiveDefinitions(signal),
+		queryFn: ({ signal }) => getBusinessObjectDefinitions(scope, signal),
 		gcTime: 0,
 		retry: false,
 		refetchOnWindowFocus: false,
 	});
 	const template = useQuery({
-		queryKey: [...queryKey, "project-archive-template"],
-		queryFn: ({ signal }) => getProjectArchiveTemplate(signal),
+		queryKey: [...queryKey, "business-object-template", scope.domainId, scope.objectCode],
+		queryFn: async ({ signal }) => {
+			const presets = await listBusinessObjectTemplates(scope.domainId, signal);
+			const preset = presets.find(({ objectCode }) => objectCode === scope.objectCode);
+			if (!preset) throw new Error("项目档案模板不可用");
+			return preset.definition;
+		},
 		enabled: open && editor?.kind === "template" && Boolean(catalog.data?.permissions.edit),
 		gcTime: 0,
 		retry: false,
@@ -171,8 +172,8 @@ export function ProjectArchiveDefinitionsPanel({ queryKey }: { queryKey: readonl
 	const save = useMutation({
 		mutationFn: (definition: ObjectDefinition) =>
 			editor?.kind === "edit"
-				? updateProjectArchiveVersion(editor.version, definition)
-				: createProjectArchiveVersion(definition),
+				? updateBusinessObjectDefinitionVersion(scope, editor.version, definition)
+				: createBusinessObjectDefinitionVersion(scope, definition),
 		onSuccess: async ({ version }) => {
 			setEditor(null);
 			selectVersion(version);
@@ -182,12 +183,15 @@ export function ProjectArchiveDefinitionsPanel({ queryKey }: { queryKey: readonl
 	});
 	const workflow = useMutation({
 		mutationFn: ({ action, version, comment }: PendingAction & { comment?: string }) =>
-			transitionProjectArchiveVersion(version, action, comment),
+			transitionBusinessObjectDefinition(scope, version, action, comment),
 		onSuccess: async (version) => {
 			setPending(null);
 			selectVersion(version.version);
 			setNotice(`V${version.version} ${statuses[version.status].label}`);
-			await queryClient.invalidateQueries({ queryKey: definitionKey });
+			await Promise.all([
+				queryClient.invalidateQueries({ queryKey: definitionKey }),
+				queryClient.invalidateQueries({ queryKey: [...queryKey, "business-objects", scope.domainId] }),
+			]);
 		},
 	});
 	if (catalog.isError && !catalog.isFetching) {
@@ -203,17 +207,40 @@ export function ProjectArchiveDefinitionsPanel({ queryKey }: { queryKey: readonl
 			: selected && versions.find(({ version }) => version < selected.version)?.version;
 	const comparison = compareVersion === undefined ? defaultComparison : compareVersion;
 	const baseline = versions.find(({ version }) => version === comparison);
+	const defaultMinimum = isProject ? "SECRET" : "INTERNAL";
+	const minimum = selected?.definition.minimumClassification ?? defaultMinimum;
+	const previousMinimum = baseline?.definition.minimumClassification ?? defaultMinimum;
 	const editorDefinition = editor?.kind === "template" ? template.data : editor?.version.definition;
 	const busy = save.isPending || workflow.isPending || catalog.isFetching;
 	const permissions = data?.permissions;
-	const author = Boolean(selected?.authorId && selected.authorId === data?.actorId);
-	const canEdit = selected?.status === "DRAFT" && author && permissions?.edit;
-	const canReview = selected?.status === "IN_REVIEW" && !author && permissions?.review;
-	const canPublish = selected?.status === "APPROVED" && permissions?.publish;
+	const editable = permissions?.edit
+		? versions.filter((version) => version.status === "DRAFT" && version.authorId === data?.actorId)
+		: [];
+	const reviewable = permissions?.review
+		? versions.filter((version) => version.status === "IN_REVIEW" && version.authorId !== data?.actorId)
+		: [];
+	const publishable = permissions?.publish ? versions.filter((version) => version.status === "APPROVED") : [];
+	const [draft] = editable;
+	const [reviewVersion] = reviewable;
+	const [publishVersion] = publishable;
+	const canEdit = selected && editable.includes(selected);
+	const canReview = selected && reviewable.includes(selected);
+	const canPublish = selected && publishable.includes(selected);
+	const openVersion = (version: number) => {
+		selectVersion(version);
+		setOpen(true);
+	};
 	const startEditor = (next: Editor) => {
 		setNotice(undefined);
 		save.reset();
+		if (next.kind === "edit") selectVersion(next.version.version);
+		setOpen(true);
 		setEditor(next);
+	};
+	const draftSource = current ?? (!isProject ? versions[0] : undefined);
+	const startNewDraft = () => {
+		if (draftSource) startEditor({ kind: "copy", version: draftSource });
+		else if (isProject) startEditor({ kind: "template" });
 	};
 	const startWorkflow = (action: DefinitionAction, version: DefinitionVersion) => {
 		setNotice(undefined);
@@ -249,10 +276,55 @@ export function ProjectArchiveDefinitionsPanel({ queryKey }: { queryKey: readonl
 	];
 	return (
 		<>
+			{data && (
+				<div className="mb-4 flex flex-wrap items-center justify-between gap-2">
+					<h2 className="m-0 text-base font-semibold">{name}定义</h2>
+					<div className="flex flex-wrap items-center gap-2">
+						{permissions?.edit && (
+							<Button type="primary" disabled={busy || (!draftSource && !isProject)} onClick={startNewDraft}>
+								新建草稿
+							</Button>
+						)}
+						{draft && (
+							<Button disabled={busy} onClick={() => startEditor({ kind: "edit", version: draft })}>
+								编辑草稿
+							</Button>
+						)}
+						{permissions?.review && (
+							<Button
+								type={permissions.edit ? "default" : "primary"}
+								disabled={busy || !reviewVersion}
+								onClick={() => reviewVersion && openVersion(reviewVersion.version)}
+							>
+								待审核（{reviewable.length}）
+							</Button>
+						)}
+						{permissions?.publish && (
+							<Button
+								disabled={busy || !publishVersion}
+								onClick={() => publishVersion && openVersion(publishVersion.version)}
+							>
+								待发布（{publishable.length}）
+							</Button>
+						)}
+						{!permissions?.edit && !permissions?.review && !permissions?.publish && (
+							<span className="text-sm text-gray-500">当前账号可查看已发布版本。</span>
+						)}
+					</div>
+				</div>
+			)}
 			<CompactTable
 				rowKey="objectCode"
 				columns={[
-					...objectColumns,
+					{ title: "对象名称", key: "name", width: 180, render: () => current?.definition.name ?? name },
+					{ title: "对象编码", dataIndex: "objectCode", width: 155 },
+					{ title: "数据域", key: "domain", width: 145, render: () => domainName },
+					{
+						title: "正式版本",
+						dataIndex: "currentVersion",
+						width: 110,
+						render: (value: number | null) => (value == null ? "尚未发布" : <Tag color="green">V{value}</Tag>),
+					},
 					{
 						title: "操作",
 						key: "open",
@@ -273,7 +345,7 @@ export function ProjectArchiveDefinitionsPanel({ queryKey }: { queryKey: readonl
 			/>
 			<Drawer
 				open={open}
-				title="项目档案定义"
+				title={`${name}定义`}
 				width="min(1120px, 100vw)"
 				closable={!editor && !busy}
 				maskClosable={!editor && !busy}
@@ -285,12 +357,13 @@ export function ProjectArchiveDefinitionsPanel({ queryKey }: { queryKey: readonl
 					{editor ? (
 						<>
 							<h3 className="m-0 text-base font-semibold">
-								{editor.kind === "edit" ? `编辑 V${editor.version.version} 草稿` : "新建项目档案草稿"}
+								{editor.kind === "edit" ? `编辑 V${editor.version.version} 草稿` : `新建${name}草稿`}
 							</h3>
 							{save.error && <RequestError operation="保存草稿" error={save.error} />}
 							{editorDefinition ? (
 								<ProjectArchiveDefinitionEditor
 									definition={editorDefinition}
+									project={isProject}
 									saving={save.isPending}
 									onSave={(definition) => save.mutate(definition)}
 									onCancel={() => setEditor(null)}
@@ -319,11 +392,7 @@ export function ProjectArchiveDefinitionsPanel({ queryKey }: { queryKey: readonl
 										刷新版本
 									</Button>
 									{permissions?.edit && (
-										<Button
-											type="primary"
-											disabled={busy || catalog.isFetching}
-											onClick={() => startEditor(current ? { kind: "copy", version: current } : { kind: "template" })}
-										>
+										<Button type="primary" disabled={busy || (!draftSource && !isProject)} onClick={startNewDraft}>
 											新建草稿
 										</Button>
 									)}
@@ -393,6 +462,10 @@ export function ProjectArchiveDefinitionsPanel({ queryKey }: { queryKey: readonl
 											)}
 										</div>
 									</div>
+									<p className="m-0 text-sm">
+										最低数据密级：{classificationLabel(minimum)}
+										{baseline && previousMinimum !== minimum && `（原值 ${classificationLabel(previousMinimum)}）`}
+									</p>
 									<ProjectArchiveVersionDetails version={selected} baseline={baseline} />
 								</>
 							)}

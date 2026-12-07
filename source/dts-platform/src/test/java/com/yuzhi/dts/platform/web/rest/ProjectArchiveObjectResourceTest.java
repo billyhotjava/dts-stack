@@ -21,6 +21,7 @@ import com.yuzhi.dts.platform.service.audit.AuditForwarderService;
 import com.yuzhi.dts.platform.service.audit.PlatformHttpAuditCatalog;
 import com.yuzhi.dts.platform.service.catalog.CatalogDomainVisibilityService;
 import com.yuzhi.dts.platform.service.mdm.ProjectArchiveMdmClient;
+import com.yuzhi.dts.platform.service.mdm.ProjectArchiveMdmClient.Scope;
 import com.yuzhi.dts.platform.web.rest.errors.ExceptionTranslator;
 import java.util.List;
 import java.util.Map;
@@ -88,7 +89,7 @@ class ProjectArchiveObjectResourceTest {
         when(visibility.canMaintain(domain)).thenReturn(true);
         var response = JsonNodeFactory.instance.objectNode().put("objectCode", "PROJECT_ARCHIVE").put("actorId", ACTOR);
         response.putObject("permissions").put("edit", true).put("review", false).put("publish", true);
-        when(client.call(HttpMethod.GET, "", ACTOR, "READ,EDIT,PUBLISH", null)).thenReturn(response);
+        when(client.call(HttpMethod.GET, "", new Scope(domain.getId(), ACTOR, "READ,EDIT,PUBLISH", null, null, false), null)).thenReturn(response);
         mvc.perform(get(PATH).header("X-DTS-MDM-Actor", "spoofed").header("X-DTS-MDM-Access", "REVIEW"))
             .andExpect(status().isOk())
             .andExpect(jsonPath("$.status").value(200))
@@ -127,8 +128,9 @@ class ProjectArchiveObjectResourceTest {
     @Test
     void reviewerCanApproveButCannotPublish() throws Exception {
         authenticate(AuthoritiesConstants.INST_LEADER, ACTOR);
-        givenVisibleProjectDomain();
-        when(client.call(eq(HttpMethod.POST), eq("/versions/2/approve"), eq(ACTOR), eq("READ,REVIEW"), any()))
+        CatalogDomain domain = givenVisibleProjectDomain();
+        when(client.call(eq(HttpMethod.POST), eq("/versions/2/approve"),
+            eq(new Scope(domain.getId(), ACTOR, "READ,REVIEW", null, null, false)), any()))
             .thenReturn(JsonNodeFactory.instance.objectNode().put("state", "APPROVED"));
         mvc.perform(post(PATH + "/versions/2/approve").contentType(MediaType.APPLICATION_JSON).content("{\"revision\":1}"))
             .andExpect(status().isOk())

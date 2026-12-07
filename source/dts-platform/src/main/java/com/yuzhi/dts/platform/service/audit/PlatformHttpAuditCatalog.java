@@ -8,6 +8,13 @@ import java.util.regex.Pattern;
 /** Reviewed HTTP actions only. Unknown routes keep their visible catalog-miss evidence. */
 public final class PlatformHttpAuditCatalog {
     private PlatformHttpAuditCatalog() {}
+    private static final String MDM_DOMAINS = "/api/master-data/business-domains";
+    private static final String MDM_UUID = "[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}";
+    private static final String MDM_OBJECTS = MDM_DOMAINS + "/" + MDM_UUID + "/objects";
+    private static final String MDM_OBJECT_CODE = "[A-Z][A-Z0-9_]{0,63}";
+    private static final String MDM_DEFINITION = MDM_OBJECTS + "/(" + MDM_OBJECT_CODE + ")/definition";
+    private static final String MDM_RECORDS = MDM_OBJECTS + "/" + MDM_OBJECT_CODE + "/records";
+    private static final String MDM_RECORD = MDM_RECORDS + "/(" + MDM_UUID + ")";
     private record Route(String method, Pattern path, String code, String title, String kind,
         String module, String moduleTitle, String resource) {}
     private static final List<Route> ROUTES = List.of(
@@ -110,6 +117,28 @@ public final class PlatformHttpAuditCatalog {
         route("GET", "/api/directory/users/resolve", "PLATFORM_DIRECTORY_USER_RESOLVE", "查询用户信息", "QUERY", "directory.users", "用户目录", "directory.user"),
         route("GET", "/api/master-data/organizations", "PLATFORM_MASTER_DATA_ORGANIZATIONS", "查看组织机构主数据", "QUERY", "governance.master-data", "主数据管理", "directory.organization"),
         route("GET", "/api/master-data/people", "PLATFORM_MASTER_DATA_PEOPLE", "查看人员主数据", "QUERY", "governance.master-data", "主数据管理", "directory.user"),
+        route("GET", MDM_DOMAINS, "PLATFORM_MDM_DOMAINS", "查看业务主数据可用数据域", "QUERY", "governance.master-data", "主数据管理", "mdm.domain"),
+        route("GET", MDM_OBJECTS, "PLATFORM_MDM_OBJECTS", "查看主数据对象", "QUERY", "governance.master-data", "主数据管理", "mdm.business-definition"),
+        route("GET", MDM_OBJECTS + "/templates", "PLATFORM_MDM_TEMPLATES", "查看主数据对象模板", "QUERY", "governance.master-data", "主数据管理", "mdm.business-definition"),
+        route("POST", MDM_OBJECTS, "PLATFORM_MDM_OBJECT_CREATE", "创建主数据对象", "CREATE", "governance.master-data", "主数据管理", "mdm.business-definition"),
+        route("GET", MDM_DEFINITION, "PLATFORM_MDM_DEFINITION_VIEW", "查看主数据对象定义", "QUERY", "governance.master-data", "主数据管理", "mdm.business-definition"),
+        route("POST", MDM_DEFINITION + "/versions", "PLATFORM_MDM_DEFINITION_CREATE", "创建主数据对象定义草稿", "CREATE", "governance.master-data", "主数据管理", "mdm.business-definition"),
+        route("PUT", MDM_DEFINITION + "/versions/[0-9]+", "PLATFORM_MDM_DEFINITION_UPDATE", "修改主数据对象定义草稿", "UPDATE", "governance.master-data", "主数据管理", "mdm.business-definition"),
+        route("POST", MDM_DEFINITION + "/versions/[0-9]+/submit", "PLATFORM_MDM_DEFINITION_SUBMIT", "提交主数据对象定义审批", "UPDATE", "governance.master-data", "主数据管理", "mdm.business-definition"),
+        route("POST", MDM_DEFINITION + "/versions/[0-9]+/approve", "PLATFORM_MDM_DEFINITION_APPROVE", "通过主数据对象定义审批", "APPROVE", "governance.master-data", "主数据管理", "mdm.business-definition"),
+        route("POST", MDM_DEFINITION + "/versions/[0-9]+/reject", "PLATFORM_MDM_DEFINITION_REJECT", "驳回主数据对象定义审批", "REJECT", "governance.master-data", "主数据管理", "mdm.business-definition"),
+        route("POST", MDM_DEFINITION + "/versions/[0-9]+/publish", "PLATFORM_MDM_DEFINITION_PUBLISH", "发布主数据对象定义", "PUBLISH", "governance.master-data", "主数据管理", "mdm.business-definition"),
+        route("GET", MDM_RECORDS, "PLATFORM_MDM_RECORDS", "查看主数据记录列表", "QUERY", "governance.master-data", "主数据管理", "mdm.business-record"),
+        route("GET", MDM_RECORD, "PLATFORM_MDM_RECORD_VIEW", "查看主数据记录详情", "QUERY", "governance.master-data", "主数据管理", "mdm.business-record"),
+        route("POST", MDM_RECORDS, "PLATFORM_MDM_RECORD_CREATE", "新增主数据记录草稿", "CREATE", "governance.master-data", "主数据管理", "mdm.business-record"),
+        route("POST", MDM_RECORD + "/versions", "PLATFORM_MDM_RECORD_REVISE", "创建主数据记录修订", "CREATE", "governance.master-data", "主数据管理", "mdm.business-record"),
+        route("PUT", MDM_RECORD + "/versions/[0-9]+", "PLATFORM_MDM_RECORD_UPDATE", "修改主数据记录草稿", "UPDATE", "governance.master-data", "主数据管理", "mdm.business-record"),
+        route("POST", MDM_RECORD + "/versions/[0-9]+/submit", "PLATFORM_MDM_RECORD_SUBMIT", "提交主数据记录审批", "UPDATE", "governance.master-data", "主数据管理", "mdm.business-record"),
+        route("POST", MDM_RECORD + "/versions/[0-9]+/approve", "PLATFORM_MDM_RECORD_APPROVE", "通过主数据记录审批", "APPROVE", "governance.master-data", "主数据管理", "mdm.business-record"),
+        route("POST", MDM_RECORD + "/versions/[0-9]+/reject", "PLATFORM_MDM_RECORD_REJECT", "驳回主数据记录审批", "REJECT", "governance.master-data", "主数据管理", "mdm.business-record"),
+        route("POST", MDM_RECORD + "/versions/[0-9]+/publish", "PLATFORM_MDM_RECORD_PUBLISH", "发布主数据记录", "PUBLISH", "governance.master-data", "主数据管理", "mdm.business-record"),
+        route("POST", MDM_RECORD + "/retire", "PLATFORM_MDM_RECORD_RETIRE", "申请退役主数据记录", "UPDATE", "governance.master-data", "主数据管理", "mdm.business-record"),
+        route("POST", MDM_RECORD + "/restore", "PLATFORM_MDM_RECORD_RESTORE", "申请恢复主数据记录", "UPDATE", "governance.master-data", "主数据管理", "mdm.business-record"),
         route("GET", "/api/master-data/object-definitions/project-archive", "PLATFORM_MDM_PROJECT_DEFINITION_VIEW", "查看项目档案对象版本", "QUERY", "governance.master-data", "主数据管理", "mdm.project-archive-definition"),
         route("GET", "/api/master-data/object-definitions/project-archive/template", "PLATFORM_MDM_PROJECT_TEMPLATE_VIEW", "查看项目档案对象模板", "QUERY", "governance.master-data", "主数据管理", "mdm.project-archive-definition"),
         route("POST", "/api/master-data/object-definitions/project-archive/versions", "PLATFORM_MDM_PROJECT_DRAFT_CREATE", "创建项目档案对象草稿", "CREATE", "governance.master-data", "主数据管理", "mdm.project-archive-definition"),

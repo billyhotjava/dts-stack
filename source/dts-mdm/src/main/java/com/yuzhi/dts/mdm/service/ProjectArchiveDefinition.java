@@ -3,6 +3,7 @@ package com.yuzhi.dts.mdm.service;
 import static com.yuzhi.dts.mdm.domain.MdmObjectDefinition.DataType.BOOLEAN;
 import static com.yuzhi.dts.mdm.domain.MdmObjectDefinition.DataType.DATE;
 import static com.yuzhi.dts.mdm.domain.MdmObjectDefinition.DataType.STRING;
+import static com.yuzhi.dts.mdm.domain.MdmObjectDefinition.PROJECT_ARCHIVE;
 import static com.yuzhi.dts.mdm.domain.MdmObjectDefinition.Reference.ORGANIZATION;
 import static com.yuzhi.dts.mdm.domain.MdmObjectDefinition.Reference.PERSON;
 
@@ -58,13 +59,15 @@ final class ProjectArchiveDefinition {
 
     private ProjectArchiveDefinition() {}
 
-    static Definition validate(Definition definition) {
+    static Definition validate(String objectCode, Definition definition) {
         if (definition == null || definition.fields() == null || definition.fields().isEmpty() || definition.fields().size() > 100) {
             throw invalid("请填写 1 至 100 个字段");
         }
         String name = requiredText(definition.name(), 120, "对象名称");
         String description = optionalText(definition.description(), 1000, "对象说明");
-        if (!BUSINESS_KEY.equals(definition.businessKey())) {
+        boolean project = PROJECT_ARCHIVE.equals(objectCode);
+        String businessKey = definition.businessKey();
+        if (project && !BUSINESS_KEY.equals(businessKey)) {
             throw invalid("项目档案的业务主键须为 project_no");
         }
         Map<String, Field> fields = new LinkedHashMap<>();
@@ -74,20 +77,44 @@ final class ProjectArchiveDefinition {
                 throw invalid("字段编码重复：" + field.code());
             }
         }
-        Field key = requireCoreField(fields, BUSINESS_KEY, null);
+        Field key = fields.get(businessKey);
+        if (key == null || key.dataType() != STRING || !key.required() || key.reference() != null || "classification".equals(businessKey)) {
+            throw invalid("业务主键须为必填文本字段，不可使用密级字段或引用字段");
+        }
         if (key.maxLength() == null || key.maxLength() > 64 || !key.allowedValues().isEmpty()) {
-            throw invalid("项目编号长度须为 1 至 64，且不可限制为固定枚举值");
+            throw invalid("业务主键长度须为 1 至 64，且不可限制为固定枚举值");
         }
-        requireCoreField(fields, "project_model", null);
-        requireCoreField(fields, "resp_dept_code", ORGANIZATION);
-        Field classification = requireCoreField(fields, "classification", null);
-        if (classification.allowedValues().isEmpty() || !CLASSIFICATIONS.containsAll(classification.allowedValues())) {
-            throw invalid("项目数据密级须使用平台密级字典编码");
+        if (project) {
+            requireCoreField(fields, "project_model", null);
+            requireCoreField(fields, "resp_dept_code", ORGANIZATION);
+            requireCoreField(fields, "classification", null);
         }
-        return new Definition(name, description, BUSINESS_KEY, List.copyOf(fields.values()));
+        Field classification = fields.get("classification");
+        if (classification != null && (classification.dataType() != STRING || classification.reference() != null ||
+            (classification.maxLength() != null && classification.maxLength() < "CONFIDENTIAL".length()) ||
+            (project && classification.allowedValues().isEmpty()) || !CLASSIFICATIONS.containsAll(classification.allowedValues()))) {
+            throw invalid("数据密级须使用平台密级字典编码");
+        }
+        DataSecurityLevel minimum = minimumLevel(objectCode, definition);
+        DataSecurityLevel baseline = project ? DataSecurityLevel.SECRET : DataSecurityLevel.INTERNAL;
+        if (minimum == null || minimum.number() < baseline.number()) {
+            throw invalid("对象最低密级须使用平台标准，且至少为" + baseline.labelZh());
+        }
+        if (classification != null && !classification.allowedValues().isEmpty() &&
+            classification.allowedValues().stream().map(DataSecurityLevel::parse).noneMatch(level -> level.number() >= minimum.number())) {
+            throw invalid("密级字段至少需要一个符合对象最低密级的选项");
+        }
+        String configuredMinimum = optionalText(definition.minimumClassification(), 32, "最低密级");
+        return new Definition(name, description, businessKey, List.copyOf(fields.values()), configuredMinimum == null ? null : minimum.code());
     }
 
-    static void requireCompatible(Definition previous, Definition candidate) {
+    static void requireCompatible(String objectCode, Definition previous, Definition candidate) {
+        if (!previous.businessKey().equals(candidate.businessKey())) {
+            throw incompatible(previous.businessKey());
+        }
+        if (minimumLevel(objectCode, previous) != minimumLevel(objectCode, candidate)) {
+            throw MdmApiException.conflict("MDM_OBJECT_INCOMPATIBLE_DEFINITION", "已发布对象的最低密级需通过定密变更流程调整");
+        }
         Map<String, Field> candidateFields = new HashMap<>();
         for (Field field : candidate.fields()) {
             candidateFields.put(field.code(), field);
@@ -109,6 +136,13 @@ final class ProjectArchiveDefinition {
                 throw incompatible(added.code());
             }
         }
+    }
+
+    private static DataSecurityLevel minimumLevel(String objectCode, Definition definition) {
+        if (definition.minimumClassification() == null || definition.minimumClassification().isBlank()) {
+            return PROJECT_ARCHIVE.equals(objectCode) ? DataSecurityLevel.SECRET : DataSecurityLevel.INTERNAL;
+        }
+        return DataSecurityLevel.parse(definition.minimumClassification());
     }
 
     static String optionalText(String value, int limit, String label) {

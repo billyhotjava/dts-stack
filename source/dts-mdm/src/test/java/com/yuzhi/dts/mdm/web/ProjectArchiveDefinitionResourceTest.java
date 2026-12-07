@@ -15,6 +15,7 @@ import com.yuzhi.dts.mdm.config.MdmProperties;
 import com.yuzhi.dts.mdm.domain.MdmObjectDefinition.Catalog;
 import com.yuzhi.dts.mdm.security.ServiceTokenAuthFilter;
 import com.yuzhi.dts.mdm.service.MdmObjectDefinitionService;
+import com.yuzhi.dts.mdm.service.MdmObjectDefinitionService.Scope;
 import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.BeforeEach;
@@ -25,6 +26,8 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.setup.MockMvcBuilders;
 
 class ProjectArchiveDefinitionResourceTest {
+
+    private static final Scope PROJECT = new Scope(null, "Domain_Prj", "PROJECT_ARCHIVE");
 
     private final MdmObjectDefinitionService definitions = mock(MdmObjectDefinitionService.class);
     private MockMvc mvc;
@@ -41,7 +44,7 @@ class ProjectArchiveDefinitionResourceTest {
 
     @Test
     void publishedCatalogAndTemplateHaveDifferentPermissions() throws Exception {
-        when(definitions.catalog(false)).thenReturn(new Catalog("PROJECT_ARCHIVE", "Domain_Prj", null, List.of()));
+        when(definitions.catalog(PROJECT, false)).thenReturn(new Catalog("PROJECT_ARCHIVE", "Domain_Prj", null, List.of()));
 
         mvc.perform(platform(get(PROJECT_DEFINITION_PATH)).header("X-DTS-MDM-Access", "READ"))
             .andExpect(status().isOk())
@@ -50,7 +53,7 @@ class ProjectArchiveDefinitionResourceTest {
             .andExpect(jsonPath("$.data.actorId").value("directory-account"));
         mvc.perform(platform(get(PROJECT_DEFINITION_PATH + "/template")).header("X-DTS-MDM-Access", "READ"))
             .andExpect(status().isForbidden());
-        verify(definitions).catalog(false);
+        verify(definitions).catalog(PROJECT, false);
     }
 
     @Test
@@ -69,7 +72,7 @@ class ProjectArchiveDefinitionResourceTest {
 
         mvc.perform(platform(post(approve)).header("X-DTS-MDM-Access", "READ,REVIEW")
             .contentType(MediaType.APPLICATION_JSON).content(input)).andExpect(status().isOk());
-        verify(definitions).approve(2, 3L, "同意", "directory-account");
+        verify(definitions).approve(PROJECT, 2, 3L, "同意", "directory-account");
     }
 
     private static MockHttpServletRequestBuilder platform(MockHttpServletRequestBuilder request) {

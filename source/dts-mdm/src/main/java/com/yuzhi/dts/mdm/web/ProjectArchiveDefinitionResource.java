@@ -1,5 +1,7 @@
 package com.yuzhi.dts.mdm.web;
 
+import static com.yuzhi.dts.mdm.domain.MdmObjectDefinition.PROJECT_ARCHIVE;
+import static com.yuzhi.dts.mdm.domain.MdmObjectDefinition.PROJECT_DOMAIN;
 import static com.yuzhi.dts.mdm.security.ServiceTokenAuthFilter.CALLER_SERVICE_ATTR;
 import static com.yuzhi.dts.mdm.security.ServiceTokenAuthFilter.PROJECT_DEFINITION_PATH;
 
@@ -8,9 +10,11 @@ import com.yuzhi.dts.mdm.domain.MdmObjectDefinition.Definition;
 import com.yuzhi.dts.mdm.domain.MdmObjectDefinition.Version;
 import com.yuzhi.dts.mdm.service.MdmApiException;
 import com.yuzhi.dts.mdm.service.MdmObjectDefinitionService;
+import com.yuzhi.dts.mdm.service.MdmObjectDefinitionService.Scope;
 import jakarta.servlet.http.HttpServletRequest;
 import java.util.List;
 import java.util.Set;
+import java.util.UUID;
 import java.util.regex.Pattern;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -43,7 +47,7 @@ public class ProjectArchiveDefinitionResource {
     public ApiEnvelope<ProjectCatalog> list(HttpServletRequest request) {
         Actor actor = requireActor(request, READ);
         Permissions permissions = new Permissions(actor.scopes().contains(EDIT), actor.scopes().contains(REVIEW), actor.scopes().contains(PUBLISH));
-        Catalog catalog = definitions.catalog(permissions.edit() || permissions.review() || permissions.publish());
+        Catalog catalog = definitions.catalog(projectScope(request), permissions.edit() || permissions.review() || permissions.publish());
         return ApiEnvelope.ok(
             new ProjectCatalog(catalog.objectCode(), catalog.domainCode(), catalog.currentVersion(), catalog.versions(), permissions, actor.id())
         );
@@ -58,32 +62,43 @@ public class ProjectArchiveDefinitionResource {
     @PostMapping("/versions")
     @ResponseStatus(HttpStatus.CREATED)
     public ApiEnvelope<Version> create(HttpServletRequest request, @RequestBody Definition definition) {
-        return ApiEnvelope.ok(definitions.create(definition, requireActor(request, EDIT).id()));
+        Actor actor = requireActor(request, EDIT);
+        return ApiEnvelope.ok(definitions.create(projectScope(request), definition, actor.id()));
     }
 
     @PutMapping("/versions/{version}")
     public ApiEnvelope<Version> update(HttpServletRequest request, @PathVariable int version, @RequestBody DraftUpdate update) {
-        return ApiEnvelope.ok(definitions.update(version, update.revision(), update.definition(), requireActor(request, EDIT).id()));
+        Actor actor = requireActor(request, EDIT);
+        return ApiEnvelope.ok(definitions.update(projectScope(request), version, update.revision(), update.definition(), actor.id()));
     }
 
     @PostMapping("/versions/{version}/submit")
     public ApiEnvelope<Version> submit(HttpServletRequest request, @PathVariable int version, @RequestBody Transition transition) {
-        return ApiEnvelope.ok(definitions.submit(version, transition.revision(), transition.comment(), requireActor(request, EDIT).id()));
+        Actor actor = requireActor(request, EDIT);
+        return ApiEnvelope.ok(definitions.submit(projectScope(request), version, transition.revision(), transition.comment(), actor.id()));
     }
 
     @PostMapping("/versions/{version}/approve")
     public ApiEnvelope<Version> approve(HttpServletRequest request, @PathVariable int version, @RequestBody Transition transition) {
-        return ApiEnvelope.ok(definitions.approve(version, transition.revision(), transition.comment(), requireActor(request, REVIEW).id()));
+        Actor actor = requireActor(request, REVIEW);
+        return ApiEnvelope.ok(definitions.approve(projectScope(request), version, transition.revision(), transition.comment(), actor.id()));
     }
 
     @PostMapping("/versions/{version}/reject")
     public ApiEnvelope<Version> reject(HttpServletRequest request, @PathVariable int version, @RequestBody Transition transition) {
-        return ApiEnvelope.ok(definitions.reject(version, transition.revision(), transition.comment(), requireActor(request, REVIEW).id()));
+        Actor actor = requireActor(request, REVIEW);
+        return ApiEnvelope.ok(definitions.reject(projectScope(request), version, transition.revision(), transition.comment(), actor.id()));
     }
 
     @PostMapping("/versions/{version}/publish")
     public ApiEnvelope<Version> publish(HttpServletRequest request, @PathVariable int version, @RequestBody Transition transition) {
-        return ApiEnvelope.ok(definitions.publish(version, transition.revision(), transition.comment(), requireActor(request, PUBLISH).id()));
+        Actor actor = requireActor(request, PUBLISH);
+        return ApiEnvelope.ok(definitions.publish(projectScope(request), version, transition.revision(), transition.comment(), actor.id()));
+    }
+
+    private static Scope projectScope(HttpServletRequest request) {
+        String domainId = request.getHeader(MdmBusinessAccess.DOMAIN_HEADER);
+        return new Scope(domainId == null ? null : UUID.fromString(domainId), PROJECT_DOMAIN, PROJECT_ARCHIVE);
     }
 
     private static Actor requireActor(HttpServletRequest request, String requiredScope) {

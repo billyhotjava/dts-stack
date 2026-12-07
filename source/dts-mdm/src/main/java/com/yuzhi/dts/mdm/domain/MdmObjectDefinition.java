@@ -6,6 +6,7 @@ import java.util.List;
 public final class MdmObjectDefinition {
 
     public static final String PROJECT_ARCHIVE = "PROJECT_ARCHIVE";
+    public static final String PROJECT_DOMAIN = "Domain_Prj";
 
     private MdmObjectDefinition() {}
 
@@ -13,6 +14,8 @@ public final class MdmObjectDefinition {
         STRING,
         BOOLEAN,
         DATE,
+        INTEGER,
+        DECIMAL,
     }
 
     public enum Reference {
@@ -40,7 +43,12 @@ public final class MdmObjectDefinition {
         String description
     ) {}
 
-    public record Definition(String name, String description, String businessKey, List<Field> fields) {}
+    public record Definition(String name, String description, String businessKey, List<Field> fields, String minimumClassification) {
+
+        public Definition(String name, String description, String businessKey, List<Field> fields) {
+            this(name, description, businessKey, fields, null);
+        }
+    }
 
     public record Version(
         int version,
@@ -63,4 +71,6 @@ public final class MdmObjectDefinition {
     }
 
     public record Catalog(String objectCode, String domainCode, Integer currentVersion, List<Version> versions) {}
+
+    public record ObjectSummary(String objectCode, String domainCode, String name, Integer currentVersion, Definition definition) {}
 }

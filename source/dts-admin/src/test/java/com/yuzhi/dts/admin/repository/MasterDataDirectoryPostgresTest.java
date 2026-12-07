@@ -2,6 +2,7 @@ package com.yuzhi.dts.admin.repository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -15,12 +16,14 @@ import com.yuzhi.dts.admin.service.openmdm.MasterDataDirectoryService;
 import com.yuzhi.dts.admin.service.openmdm.MasterDataDirectoryService.Person;
 import com.yuzhi.dts.admin.web.rest.platform.MasterDataDirectoryResource;
 import jakarta.persistence.EntityManager;
+import java.util.List;
 import java.util.Map;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.jdbc.AutoConfigureTestDatabase;
 import org.springframework.boot.test.autoconfigure.orm.jpa.DataJpaTest;
 import org.springframework.context.annotation.Import;
+import org.springframework.http.MediaType;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.test.context.DynamicPropertyRegistry;
 import org.springframework.test.context.DynamicPropertySource;
@@ -115,11 +118,40 @@ class MasterDataDirectoryPostgresTest {
     }
 
     @Test
+    void mdmReferenceCheckUsesStableCodesAndRejectsInactiveOrLegacyAliases() throws Exception {
+        var department = org("业务部门", "DTS-MDM-REF", null);
+        person("active-reference", "在岗人员", "PERSON-REF", department.getDeptCode(), 1);
+        person("legacy-reference", "旧标识", null, department.getDeptCode(), 1);
+        person("inactive-reference", "已停用人员", "PERSON-INACTIVE", department.getDeptCode(), 0);
+        var resolved = directory.resolveReferences(List.of("dts-mdm-ref", department.getId().toString()),
+            List.of("person-ref", "legacy-reference", "active-reference", "person-inactive"));
+        assertThat(resolved.departmentCodes()).containsExactlyEntriesOf(Map.of("dts-mdm-ref", "DTS-MDM-REF"));
+        assertThat(resolved.personCodes()).containsExactlyEntriesOf(Map.of("person-ref", "PERSON-REF"));
+
+        var credentials = new AdminInboundServiceAuthProperties();
+        String platformToken = "test-platform-secret-" + "x".repeat(32);
+        credentials.setTrustedServices(Map.of("dts-platform", platformToken));
+        var mvc = MockMvcBuilders.standaloneSetup(new MasterDataDirectoryResource(new AdminInboundServiceAuthenticator(credentials), directory)).build();
+        String path = "/api/platform/directory/master-data/reference-check";
+        String body = "{\"departmentCodes\":[\"dts-mdm-ref\"],\"personCodes\":[\"person-ref\",\"legacy-reference\"]}";
+        mvc.perform(post(path).contentType(MediaType.APPLICATION_JSON).content(body)).andExpect(status().isForbidden());
+        mvc.perform(post(path).header("X-DTS-Service", "dts-platform").header("X-DTS-Service-Token", platformToken)
+            .contentType(MediaType.APPLICATION_JSON).content(body))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.departmentCodes['dts-mdm-ref']").value("DTS-MDM-REF"))
+            .andExpect(jsonPath("$.data.personCodes['person-ref']").value("PERSON-REF"))
+            .andExpect(jsonPath("$.data.personCodes['legacy-reference']").doesNotHaveJsonPath());
+    }
+
+    @Test
     void liquibaseRegistersTheTwoMasterDataAuditActions() {
         assertThat(jdbc.queryForList("""
             SELECT action_code FROM audit_action_catalog
             WHERE source_system = 'platform' AND module_key = 'governance.master-data' AND operation_kind = 'QUERY' AND enabled
+              AND resource_type in ('directory.organization','directory.user')
             """, String.class)).containsExactlyInAnyOrder("PLATFORM_MASTER_DATA_ORGANIZATIONS", "PLATFORM_MASTER_DATA_PEOPLE");
+        assertThat(jdbc.queryForObject("SELECT COUNT(*) FROM audit_action_catalog WHERE version = 'platform-mdm-records-20261207'",
+            Integer.class)).isEqualTo(22);
     }
 
     private OrganizationNode org(String name, String code, OrganizationNode parent) {

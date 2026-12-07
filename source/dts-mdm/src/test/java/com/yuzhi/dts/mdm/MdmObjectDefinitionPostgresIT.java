@@ -11,8 +11,10 @@ import com.yuzhi.dts.mdm.domain.MdmObjectDefinition.Field;
 import com.yuzhi.dts.mdm.domain.MdmObjectDefinition.Version;
 import com.yuzhi.dts.mdm.service.MdmApiException;
 import com.yuzhi.dts.mdm.service.MdmObjectDefinitionService;
+import com.yuzhi.dts.mdm.service.MdmObjectDefinitionService.Scope;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import java.util.concurrent.CountDownLatch;
 import java.util.concurrent.Executors;
 import java.util.concurrent.TimeUnit;
@@ -50,6 +52,53 @@ class MdmObjectDefinitionPostgresIT {
     @BeforeEach
     void resetVersions() {
         jdbc.update("DELETE FROM mdm_object_definition_version");
+        jdbc.update("DELETE FROM mdm_object_definition WHERE object_code <> 'PROJECT_ARCHIVE'");
+        jdbc.update("UPDATE mdm_object_definition SET domain_id = NULL WHERE object_code = 'PROJECT_ARCHIVE'");
+    }
+
+    @Test
+    void publishesOtherBusinessObjectsAndKeepsTheirScopeWhenCatalogCodesChange() {
+        UUID financeId = UUID.randomUUID();
+        var finance = new Scope(financeId, "FINANCE", "COST_CENTER");
+        Definition definition = new Definition(
+            "成本中心", null, "cost_center_code",
+            List.of(new Field("cost_center_code", "中心编码", STRING, 64, true, null, List.of(), null)), "INTERNAL"
+        );
+        Version draft = service.register(finance, definition, "finance-author");
+        assertThat(service.list(financeId, "FINANCE", false)).isEmpty();
+        Version submitted = service.submit(finance, draft.version(), draft.revision(), null, "finance-author");
+        Version approved = service.approve(finance, submitted.version(), submitted.revision(), "核对完成", "finance-reviewer");
+        Version published = service.publish(finance, approved.version(), approved.revision(), null, "finance-author");
+
+        var renamed = new Scope(financeId, "FINANCE_RENAMED", "COST_CENTER");
+        assertThat(service.list(financeId, "FINANCE_RENAMED", false)).singleElement().satisfies(summary -> {
+            assertThat(summary.name()).isEqualTo("成本中心");
+            assertThat(summary.currentVersion()).isEqualTo(published.version());
+        });
+        assertThat(service.catalog(renamed, false).currentVersion()).isEqualTo(published.version());
+        assertThat(service.recordDomain(renamed)).isEqualTo("FINANCE");
+
+        UUID otherId = UUID.randomUUID();
+        var reusedCode = new Scope(otherId, "FINANCE", "COST_CENTER");
+        assertThat(service.list(otherId, "FINANCE", true)).isEmpty();
+        assertError(() -> service.catalog(reusedCode, true), "MDM_OBJECT_NOT_FOUND");
+        assertError(() -> service.recordWriteDomain(reusedCode), "MDM_OBJECT_NOT_FOUND");
+        assertError(() -> service.register(new Scope(otherId, "HR", "MDM_PERSONNEL"), definition, "author"), "MDM_OBJECT_INVALID_DEFINITION");
+        Definition incompatible = new Definition(definition.name(), null, definition.businessKey(), definition.fields(), "SECRET");
+        assertError(() -> service.create(renamed, incompatible, "finance-author"), "MDM_OBJECT_INCOMPATIBLE_DEFINITION");
+    }
+
+    @Test
+    void pinsTheExistingProjectDefinitionToTheFirstAuthorizedCatalogDomain() {
+        UUID projectId = UUID.randomUUID();
+        var project = new Scope(projectId, "Domain_Prj", "PROJECT_ARCHIVE");
+        assertThat(service.catalog(project, true).versions()).isEmpty();
+        Version draft = service.create(project, service.template(), "author");
+        assertThat(service.catalog(project, true).versions()).containsExactly(draft);
+        assertError(() -> service.catalog(new Scope(UUID.randomUUID(), "Domain_Prj", "PROJECT_ARCHIVE"), true), "MDM_OBJECT_NOT_FOUND");
+        assertThat(service.catalog(new Scope(projectId, "Renamed_Project", "PROJECT_ARCHIVE"), true).versions()).containsExactly(draft);
+        assertThat(service.containsProjectArchive(projectId, "Renamed_Project")).isTrue();
+        assertThat(service.containsProjectArchive(UUID.randomUUID(), "Domain_Prj")).isFalse();
     }
 
     @Test

@@ -1,6 +1,6 @@
 import apiClient from "../apiClient";
 
-export type ObjectFieldType = "STRING" | "BOOLEAN" | "DATE";
+export type ObjectFieldType = "STRING" | "BOOLEAN" | "DATE" | "INTEGER" | "DECIMAL";
 export type ObjectFieldReference = "ORGANIZATION" | "PERSON";
 
 export interface ObjectDefinitionField {
@@ -18,6 +18,7 @@ export interface ObjectDefinition {
 	name: string;
 	description?: string | null;
 	businessKey: string;
+	minimumClassification?: string | null;
 	fields: ObjectDefinitionField[];
 }
 
