@@ -69,7 +69,13 @@ public class OdsTargetSchemaInspector {
     }
 
     public Map<String, Observation> inspect(List<String> identifiers) {
-        var target = targets.resolveRuntimeTarget();
+        return inspect(identifiers, null);
+    }
+
+    Map<String, Observation> inspect(List<String> identifiers, String schema) {
+        var runtime = targets.resolveRuntimeTarget();
+        var target = schema == null ? runtime : new RuntimeTarget(runtime.dataSourceId(), runtime.database(), schema,
+                runtime.type(), runtime.jdbcUrl(), runtime.username(), runtime.password(), runtime.credentialVersionRef());
         List<String> names = identifiers.stream().distinct().sorted().toList();
         if (names.size() > MAX_TARGETS)
             throw new IllegalArgumentException(

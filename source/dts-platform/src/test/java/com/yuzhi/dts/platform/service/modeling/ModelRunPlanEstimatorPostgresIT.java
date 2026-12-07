@@ -4,30 +4,41 @@ import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yuzhi.dts.platform.config.ModelMaterializationProperties;
 import com.yuzhi.dts.platform.domain.service.InfraDataSource;
+import com.yuzhi.dts.platform.repository.modeling.ModelRunPlanRepository;
+import com.yuzhi.dts.platform.repository.modeling.PlanExecutionDeploymentRepository;
 import com.yuzhi.dts.platform.repository.service.InfraDataSourceRepository;
 import com.yuzhi.dts.platform.service.etl.DbtConfigService;
+import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService;
 import com.yuzhi.dts.platform.service.etl.DbtTargetConnectionFactory;
 import com.yuzhi.dts.platform.service.infra.InfraSecretService;
 import com.yuzhi.dts.platform.service.modeling.ModelRunPlanContract.*;
 import java.math.BigDecimal;
+import java.nio.file.Files;
+import java.nio.file.Path;
 import java.sql.Connection;
 import java.sql.DriverManager;
+import java.sql.SQLException;
 import java.time.Instant;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.condition.EnabledIfEnvironmentVariable;
+import org.junit.jupiter.api.io.TempDir;
+import org.springframework.test.util.ReflectionTestUtils;
 
 @EnabledIfEnvironmentVariable(named="DTS_F3_PG_URL",matches=".+")
 class ModelRunPlanEstimatorPostgresIT {
     private final String schema="f3_batch_columns_"+UUID.randomUUID().toString().replace("-","");
     private final UUID dataSource=UUID.randomUUID();
     private ModelRunPlanEstimator estimator;
+    private DbtTargetConnectionFactory targets;
 
     private Connection open() throws Exception {
         assertThat(System.getenv("DTS_F3_PG_URL")).contains("/f3_");
@@ -52,12 +63,13 @@ class ModelRunPlanEstimatorPostgresIT {
             var catalog = mock(InfraDataSourceRepository.class);
             var secrets = mock(InfraSecretService.class);
             when(config.loadRuntimeConfig()).thenReturn(new DbtConfigService.DbtWorkspaceConfig(
-                true, "/project", "/profiles", "dts", "dev", dataSource, connection.getCatalog(), schema, Map.of()
+                true, "/project", "/profiles", "dts", "dev", dataSource, connection.getCatalog(), "public", Map.of()
             ));
             when(catalog.findById(dataSource)).thenReturn(Optional.of(catalogSource));
             when(secrets.readSecrets(catalogSource)).thenReturn(Map.of("password", System.getenv("DTS_F3_PG_PASSWORD")));
 
-            estimator = new ModelRunPlanEstimator(new DbtTargetConnectionFactory(config, catalog, secrets), new ObjectMapper());
+            targets = new DbtTargetConnectionFactory(config, catalog, secrets);
+            estimator = new ModelRunPlanEstimator(targets, new ObjectMapper());
         }
     }
 
@@ -92,6 +104,65 @@ class ModelRunPlanEstimatorPostgresIT {
             assertThat(rows.getBigDecimal(3)).isEqualByComparingTo("42.50");
             assertThat(rows.next()).isFalse();
         }
+    }
+
+    @Test void reportsBothMissingOdsColumnsFromThePinnedPhysicalSnapshot(@TempDir Path deployment) throws Exception {
+        String table = "ready";
+        var bridge = deployment.resolve(OdsPhysicalReferenceBridge.bridgePath(table));
+        Files.createDirectories(bridge.getParent());
+        Files.writeString(bridge, OdsPhysicalReferenceBridge.renderSql(schema, table));
+        var projects = mock(DbtScopedProjectService.class);
+        String hash = "a".repeat(64);
+        when(projects.verifyCandidateProject(hash)).thenReturn(deployment);
+        var plans = mock(ModelRunPlanRepository.class);
+        UUID plan = UUID.randomUUID(), binding = UUID.randomUUID();
+        String sql = "select o.amount, o.cycle_start, o.cycle_end from {{ ref('ready') }} o";
+        String yaml = """
+            version: 2
+            models:
+              - name: fund
+                columns:
+                  - {name: amount, data_type: numeric}
+                  - {name: cycle_start, data_type: text}
+                  - {name: cycle_end, data_type: text}
+            """;
+        var entry = new DbtScopedProjectService.CandidateArtifactEntry(UUID.randomUUID(), 1, hash, 1, hash,
+            "model.finance.fund", List.of(
+                new DbtScopedProjectService.CandidateArtifact("models/fund.sql", ModelRunPlanSqlCompiler.sha256(sql), sql, "MODEL", "table"),
+                new DbtScopedProjectService.CandidateArtifact("models/fund.yml", ModelRunPlanSqlCompiler.sha256(yaml), yaml, "MODEL", "table")));
+        when(plans.scope("default", plan, binding)).thenReturn(new ModelRunPlanRepository.Scope(
+            plan, binding, 1, "dev", "postgres-primary", hash, hash, hash, List.of(entry), List.of()));
+        var access = mock(ModelSpecPlanWriteAccessPort.class);
+        when(access.canMaintain("default", plan, "operator")).thenReturn(true);
+        var duties = mock(ReleaseDutyResolver.class);
+        when(duties.currentDuties()).thenReturn(Set.of(ModelLifecycleContract.DeliveryActorRole.RELEASE_OPERATOR));
+        var json = new ObjectMapper().findAndRegisterModules();
+        var service = new ModelRunPlanService(plans, access, duties, mock(ModelSpecSourceValidationPort.class),
+            mock(ModelRunInputFactsClient.class), estimator, new ModelMaterializationProperties(), json);
+        ReflectionTestUtils.setField(service, "scopedProjects", projects);
+        ReflectionTestUtils.setField(service, "deployments", mock(PlanExecutionDeploymentRepository.class));
+        ReflectionTestUtils.setField(service, "upstreamData", mock(ModelUpstreamDataPlanner.class));
+        var templates = mock(OdsTemplateService.class);
+        var template = mock(OdsTemplateContract.OdsTemplateView.class);
+        when(template.schemaName()).thenReturn(schema);
+        when(template.columns()).thenReturn(List.of("amount", "cycle_start", "cycle_end", "unused").stream()
+            .map(name -> OdsTemplateContract.OdsTemplateColumn.of(name, name, "text", true, false, false, null, null))
+            .toList());
+        when(templates.findByTableNames("default", Set.of(table))).thenReturn(Map.of(table, template));
+        ReflectionTestUtils.setField(service, "odsPrecheck", new OdsPhysicalTablePrecheckService(new OdsTargetSchemaInspector(targets), templates));
+
+        var source = service.options("default", "operator", plan, binding).sources().getFirst();
+        var snapshot = service.selectTableSnapshot("default", "operator", plan, binding, source.sourceBindingId());
+        var selection = new SourceBatch(source.sourceBindingId(), source.resolvedVersion(), 0, snapshot.batchId(), 0,
+            null, InputScope.TABLE_SNAPSHOT, snapshot.objectId(), snapshot.columnDigest());
+        var request = new Request(1, Mode.INITIALIZE, List.of(selection), null, budget(), null, true);
+        var failure = catchThrowableOfType(
+            () -> service.create("default", "operator", plan, binding, "missing-columns", request), ModelSpecException.class);
+        assertThat(failure.code()).isEqualTo("MODEL_RUN_INPUT_COLUMNS_MISSING");
+        assertThat(json.writeValueAsString(failure.details())).isEqualTo(
+            "{\"missingColumns\":[{\"tableName\":\"" + schema + ".ready\",\"columns\":[\"cycle_start\",\"cycle_end\"]}]}");
+        assertThat(((SQLException) failure.getCause().getCause()).getSQLState()).isEqualTo("42703");
+        verify(plans, never()).save(any(), any(), any());
     }
 
     private InputFact fact(String table) {

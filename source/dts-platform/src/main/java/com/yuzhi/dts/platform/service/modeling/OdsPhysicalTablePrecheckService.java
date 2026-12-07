@@ -10,6 +10,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
+import java.util.stream.Collectors;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -52,6 +53,38 @@ public class OdsPhysicalTablePrecheckService {
         String actualType,
         String message
     ) {}
+
+    record MissingInputColumns(String tableName, List<String> columns) {}
+
+    List<MissingInputColumns> missingRunColumns(String tenantId, Collection<ModelRunPlanContract.InputFact> inputs,
+        Collection<String> downstreamSqls) {
+        if (inputs.isEmpty()) return List.of();
+        var templates = templateService.findByTableNames(tenantId, inputs.stream()
+            .map(ModelRunPlanContract.InputFact::tableName).collect(Collectors.toSet()));
+        var bySchema = inputs.stream().distinct().filter(input -> {
+            var template = templates.get(input.tableName());
+            return template != null && input.schemaName().equals(template.schemaName());
+        }).collect(Collectors.groupingBy(ModelRunPlanContract.InputFact::schemaName, LinkedHashMap::new, Collectors.toList()));
+
+        List<MissingInputColumns> missing = new ArrayList<>();
+        bySchema.forEach((schema, schemaInputs) -> {
+            List<String> names = schemaInputs.stream().map(ModelRunPlanContract.InputFact::tableName).distinct().toList();
+            Map<String, OdsTargetSchemaInspector.Observation> observations = new LinkedHashMap<>();
+            for (int offset = 0; offset < names.size(); offset += INSPECTION_BATCH_SIZE) {
+                observations.putAll(schemaInspector.inspect(names.subList(offset, Math.min(offset + INSPECTION_BATCH_SIZE, names.size())), schema));
+            }
+            for (var input : schemaInputs) {
+                var table = observations.get(input.tableName());
+                if (table == null || !table.structure().exists() || table.dataSourceId() == null
+                    || !table.dataSourceId().toString().equals(input.dataSourceId())) continue;
+                var actual = table.structure().columns().stream().map(OdsSchemaDiff.Column::name).collect(Collectors.toSet());
+                var columns = resolveUsedColumns(input.tableName(), templates.get(input.tableName()), downstreamSqls).stream()
+                    .map(OdsTemplateColumn::name).filter(column -> !actual.contains(column)).toList();
+                if (!columns.isEmpty()) missing.add(new MissingInputColumns(schema + "." + input.tableName(), columns));
+            }
+        });
+        return missing.stream().distinct().toList();
+    }
 
     public record TableCheckResult(
         String tableName,
