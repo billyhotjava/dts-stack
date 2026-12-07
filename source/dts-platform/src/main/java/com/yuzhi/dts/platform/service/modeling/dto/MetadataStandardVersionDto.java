@@ -3,6 +3,7 @@ package com.yuzhi.dts.platform.service.modeling.dto;
 import com.yuzhi.dts.platform.domain.modeling.DataSecurityLevel;
 import com.yuzhi.dts.platform.domain.modeling.DataStandardStatus;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 public class MetadataStandardVersionDto {
@@ -29,6 +30,7 @@ public class MetadataStandardVersionDto {
     private DataSecurityLevel securityLevel;
     private String snapshotBy;
     private Instant snapshotAt;
+    private List<BasisDocumentRefDto> basisDocuments = List.of();
 
     public UUID getId() {
         return id;
@@ -204,5 +206,13 @@ public class MetadataStandardVersionDto {
 
     public void setSnapshotAt(Instant snapshotAt) {
         this.snapshotAt = snapshotAt;
+    }
+
+    public List<BasisDocumentRefDto> getBasisDocuments() {
+        return basisDocuments;
+    }
+
+    public void setBasisDocuments(List<BasisDocumentRefDto> basisDocuments) {
+        this.basisDocuments = basisDocuments == null ? List.of() : basisDocuments;
     }
 }

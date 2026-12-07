@@ -2,11 +2,12 @@
 
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
-import { MemoryRouter, useLocation } from "react-router";
+import { MemoryRouter, Route, Routes, useLocation } from "react-router";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
 const mocks = vi.hoisted(() => ({
 	listMetadataStandards: vi.fn(),
+	getMetadataStandard: vi.fn(),
 	listReferenceCodes: vi.fn(),
 	getMetadataStandardReferences: vi.fn(),
 	listMetadataStandardVersions: vi.fn(),
@@ -14,12 +15,14 @@ const mocks = vi.hoisted(() => ({
 	deprecateMetadataStandard: vi.fn(),
 	archiveMetadataStandard: vi.fn(),
 	restoreMetadataStandard: vi.fn(),
+	listDocumentFileLedger: vi.fn(),
 	toastSuccess: vi.fn(),
 	toastError: vi.fn(),
 }));
 
 vi.mock("@/api/platformApi", () => ({
 	listMetadataStandards: mocks.listMetadataStandards,
+	getMetadataStandard: mocks.getMetadataStandard,
 	listReferenceCodes: mocks.listReferenceCodes,
 	getMetadataStandardReferences: mocks.getMetadataStandardReferences,
 	listMetadataStandardVersions: mocks.listMetadataStandardVersions,
@@ -31,13 +34,14 @@ vi.mock("@/api/platformApi", () => ({
 	updateMetadataStandard: vi.fn(),
 	deleteMetadataStandard: vi.fn(),
 }));
+vi.mock("./standardDocumentsApi", () => ({
+	listDocumentFileLedger: mocks.listDocumentFileLedger,
+	downloadDocumentFile: vi.fn(),
+}));
 vi.mock("@/hooks/useModuleManageAccess", () => ({
 	useGovernanceManageAccess: () => true,
 }));
 vi.mock("./MetadataStandardImportModal", () => ({ MetadataStandardImportModal: () => null }));
-vi.mock("./StandardDocumentsPanel", () => ({
-	StandardDocumentsPanel: () => <div data-testid="standard-documents-panel">标准文件面板</div>,
-}));
 vi.mock("./StandardPackageActions", () => ({ StandardPackageActions: () => null }));
 vi.mock("@/components/page-header", () => ({
 	PageHeader: ({ title, actions }: any) => (
@@ -75,6 +79,7 @@ beforeAll(() => {
 beforeEach(() => {
 	(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 	mocks.listReferenceCodes.mockResolvedValue({ content: [] });
+	mocks.listDocumentFileLedger.mockResolvedValue({ content: [], total: 0, page: 0, size: 200 });
 	mocks.getMetadataStandardReferences.mockResolvedValue({ totalReferences: 0, items: [] });
 	container = document.createElement("div");
 	document.body.appendChild(container);
@@ -185,8 +190,8 @@ describe("ElementsPage lifecycle & version history (GAP-35)", () => {
 		expect(mocks.toastSuccess).toHaveBeenCalledWith("字段标准已发布生效");
 	});
 
-	it("opens documents tab via ?tab=documents deep link, syncs tab query params, and scopes detail panel to fields tab (T021/T033)", async () => {
-		const draftRow = {
+	it("redirects legacy ?tab=documents to standalone standard documents route and opens ?elementId detail with basis documents", async () => {
+		const rowWithBasis = {
 			id: "std-1",
 			fieldNameCn: "手机号码",
 			fieldNameEn: "mobile_no",
@@ -197,8 +202,23 @@ describe("ElementsPage lifecycle & version history (GAP-35)", () => {
 			securityLevel: "INTERNAL",
 			status: "DRAFT",
 			version: 1,
+			basisDocuments: [
+				{
+					documentStandardId: "doc-std-1",
+					documentStandardName: "数据管理总则",
+					attachmentId: "att-v1",
+					fileName: "数据管理总则-v1.pdf",
+					basisVersion: "v1",
+					currentAttachmentId: "att-v2",
+					currentFileName: "数据管理总则-v2.pdf",
+					currentVersion: "v2",
+					outdated: true,
+					archived: false,
+				},
+			],
 		};
-		mocks.listMetadataStandards.mockResolvedValue({ content: [draftRow], total: 1, page: 0, size: 10 });
+		mocks.listMetadataStandards.mockResolvedValue({ content: [rowWithBasis], total: 1, page: 0, size: 10 });
+		mocks.getMetadataStandard.mockResolvedValue(rowWithBasis);
 		mocks.listMetadataStandardVersions.mockResolvedValue([
 			{
 				id: "v-rb",
@@ -214,60 +234,52 @@ describe("ElementsPage lifecycle & version history (GAP-35)", () => {
 				securityLevel: "INTERNAL",
 				snapshotBy: "tester",
 				snapshotAt: "2026-12-06T08:00:00Z",
+				basisDocuments: rowWithBasis.basisDocuments,
 			},
 		]);
 
-		let currentSearch = "";
+		let currentLocation = "";
 		const LocationObserver = () => {
 			const loc = useLocation();
-			currentSearch = loc.search;
+			currentLocation = `${loc.pathname}${loc.search}`;
 			return null;
 		};
 
-		// 1. Deep-link ?tab=documents renders StandardDocumentsPanel immediately
+		// 1. Legacy ?tab=documents redirects to /data-modeling/standards/documents
 		await act(async () => {
 			root.render(
-				<MemoryRouter initialEntries={["/governance/standards/elements?tab=documents"]}>
+				<MemoryRouter initialEntries={["/governance/standards/elements?tab=documents&status=PENDING"]}>
 					<LocationObserver />
-					<ElementsPage />
+					<Routes>
+						<Route path="/governance/standards/elements" element={<ElementsPage />} />
+						<Route
+							path="/data-modeling/standards/documents"
+							element={<div data-testid="standalone-documents-route">独立标准文件页</div>}
+						/>
+					</Routes>
 				</MemoryRouter>,
 			);
 		});
 		await act(async () => Promise.resolve());
 
-		expect(container.querySelector('[data-testid="standard-documents-panel"]')).toBeTruthy();
-		expect(container.querySelector('[data-testid="governance-documents-create-group"]')).toBeTruthy();
+		expect(currentLocation).toBe("/data-modeling/standards/documents?status=PENDING");
+		expect(container.querySelector('[data-testid="standalone-documents-route"]')).toBeTruthy();
 
-		// 2. Switching to fields tab clears ?tab= and renders detail panel inside fields section
-		const fieldsTab = [...container.querySelectorAll('[role="tab"]')].find((el) =>
-			el.textContent?.includes("字段标准"),
-		) as HTMLElement;
-		expect(fieldsTab).toBeTruthy();
-		await act(async () => fieldsTab.click());
+		// 2. Deep-link ?elementId=std-1 auto-opens detail card showing outdated basis document warning and version snapshot
+		await act(async () => {
+			root.render(
+				<MemoryRouter key="element-deep-link" initialEntries={["/governance/standards/elements?elementId=std-1"]}>
+					<ElementsPage />
+				</MemoryRouter>,
+			);
+		});
 		await act(async () => Promise.resolve());
-
-		expect(currentSearch).toBe("");
-		expect(container.querySelector('[data-testid="standard-documents-panel"]')).toBeNull();
-
-		const detailBtn = container.querySelector('[data-testid="governance-elements-view-references"]') as HTMLButtonElement;
-		expect(detailBtn).toBeTruthy();
-		await act(async () => detailBtn.click());
 		await act(async () => Promise.resolve());
 
 		const detailPanel = container.querySelector('[data-testid="governance-elements-detail-panel"]');
 		expect(detailPanel).toBeTruthy();
 		expect(detailPanel?.textContent).toContain("回滚");
-
-		// 3. Switching back to documents tab updates ?tab=documents and hides/unmounts detail panel
-		const docsTab = [...container.querySelectorAll('[role="tab"]')].find((el) =>
-			el.textContent?.includes("标准文件"),
-		) as HTMLElement;
-		expect(docsTab).toBeTruthy();
-		await act(async () => docsTab.click());
-		await act(async () => Promise.resolve());
-
-		expect(currentSearch).toBe("?tab=documents");
-		expect(container.querySelector('[data-testid="standard-documents-panel"]')).toBeTruthy();
-		expect(container.querySelector('[data-testid="governance-elements-detail-panel"]')).toBeNull();
+		expect(detailPanel?.textContent).toContain("数据管理总则-v1.pdf");
+		expect(detailPanel?.textContent).toContain("文件已升版（v1 → v2，待核对）");
 	});
 });

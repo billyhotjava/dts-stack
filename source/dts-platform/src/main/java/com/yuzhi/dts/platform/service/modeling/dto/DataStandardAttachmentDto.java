@@ -1,6 +1,7 @@
 package com.yuzhi.dts.platform.service.modeling.dto;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 public class DataStandardAttachmentDto {
@@ -15,6 +16,10 @@ public class DataStandardAttachmentDto {
     private Instant createdDate;
     private String createdBy;
     private UUID standardId;
+    private String standardCode;
+    private String standardName;
+    private String standardDomain;
+    private String format;
     private String approvalStatus;
     private UUID supersedesAttachmentId;
     private String changeReason;
@@ -23,6 +28,12 @@ public class DataStandardAttachmentDto {
     private String approvedBy;
     private Instant approvedAt;
     private String approvalComment;
+    private UUID pendingAttachmentId;
+    private String pendingApprovalStatus;
+    private String pendingVersion;
+    private String pendingSubmittedBy;
+    private Integer versionCount;
+    private List<DocumentReferencedElementDto> referencedElements;
 
     public UUID getId() {
         return id;
@@ -166,6 +177,86 @@ public class DataStandardAttachmentDto {
 
     public void setApprovalComment(String approvalComment) {
         this.approvalComment = approvalComment;
+    }
+
+    public String getStandardCode() {
+        return standardCode;
+    }
+
+    public void setStandardCode(String standardCode) {
+        this.standardCode = standardCode;
+    }
+
+    public String getStandardName() {
+        return standardName;
+    }
+
+    public void setStandardName(String standardName) {
+        this.standardName = standardName;
+    }
+
+    public String getStandardDomain() {
+        return standardDomain;
+    }
+
+    public void setStandardDomain(String standardDomain) {
+        this.standardDomain = standardDomain;
+    }
+
+    public String getFormat() {
+        return format;
+    }
+
+    public void setFormat(String format) {
+        this.format = format;
+    }
+
+    public UUID getPendingAttachmentId() {
+        return pendingAttachmentId;
+    }
+
+    public void setPendingAttachmentId(UUID pendingAttachmentId) {
+        this.pendingAttachmentId = pendingAttachmentId;
+    }
+
+    public String getPendingApprovalStatus() {
+        return pendingApprovalStatus;
+    }
+
+    public void setPendingApprovalStatus(String pendingApprovalStatus) {
+        this.pendingApprovalStatus = pendingApprovalStatus;
+    }
+
+    public String getPendingVersion() {
+        return pendingVersion;
+    }
+
+    public void setPendingVersion(String pendingVersion) {
+        this.pendingVersion = pendingVersion;
+    }
+
+    public String getPendingSubmittedBy() {
+        return pendingSubmittedBy;
+    }
+
+    public void setPendingSubmittedBy(String pendingSubmittedBy) {
+        this.pendingSubmittedBy = pendingSubmittedBy;
+    }
+
+    public Integer getVersionCount() {
+        return versionCount;
+    }
+
+    public void setVersionCount(Integer versionCount) {
+        this.versionCount = versionCount;
+    }
+
+    public List<DocumentReferencedElementDto> getReferencedElements() {
+        return referencedElements;
+    }
+
+    public void setReferencedElements(List<DocumentReferencedElementDto> referencedElements) {
+        this.referencedElements = referencedElements;
     }
 }
 

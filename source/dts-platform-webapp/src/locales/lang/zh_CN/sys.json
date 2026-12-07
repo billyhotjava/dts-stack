@@ -159,6 +159,7 @@
 				"standardRoots": "词根",
 				"standardDictionary": "命名词典",
 				"standardMappings": "标准映射",
+				"standardDocuments": "标准文件",
 				"dimensionalModeling": "维度建模",
 				"dimensionWorkbench": "模型工作台",
 				"reverseModeling": "逆向建模",

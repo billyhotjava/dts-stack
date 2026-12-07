@@ -230,7 +230,7 @@ public class WorkbenchService {
                         row.put("status", rs.getString("approval_status"));
                         row.put("requester", rs.getString("submitted_by"));
                         row.put("createdAt", toInstant(rs.getTimestamp("ts")));
-                        row.put("route", "/data-modeling/standards/fields?tab=documents");
+                        row.put("route", "/data-modeling/standards/documents?status=PENDING");
                         return row;
                     }
                 );

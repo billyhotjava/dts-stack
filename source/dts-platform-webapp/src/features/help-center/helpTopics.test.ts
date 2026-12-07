@@ -47,6 +47,7 @@ test("resolves the most specific route topic across legacy and newly added works
 	assert.equal(resolveHelpTopic("/data-modeling/dimensions/workbench").id, "model-center");
 	assert.equal(resolveHelpTopic("/data-modeling/metrics/atomic").id, "metric-workbench");
 	assert.equal(resolveHelpTopic("/governance/standards/elements").id, "governance");
+	assert.equal(resolveHelpTopic("/data-modeling/standards/documents").id, "governance");
 	assert.equal(resolveHelpTopic("/foundation/data-sources/api").id, "data-integration");
 	assert.equal(resolveHelpTopic("/foundation/data-sources/filling").id, "data-filling");
 	assert.equal(resolveHelpTopic("/explore/etl/scripts").id, "visual-pipeline-sandbox");

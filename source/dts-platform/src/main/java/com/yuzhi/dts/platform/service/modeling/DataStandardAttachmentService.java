@@ -5,11 +5,13 @@ import com.yuzhi.dts.platform.config.GovernanceProperties;
 import com.yuzhi.dts.platform.domain.modeling.DataStandard;
 import com.yuzhi.dts.platform.domain.modeling.DataStandardAttachment;
 import com.yuzhi.dts.platform.repository.modeling.DataStandardAttachmentRepository;
+import com.yuzhi.dts.platform.repository.modeling.DataStandardAttachmentSummaryProjection;
 import com.yuzhi.dts.platform.repository.modeling.DataStandardRepository;
 import com.yuzhi.dts.platform.security.AuthoritiesConstants;
 import com.yuzhi.dts.platform.security.SecurityUtils;
 import com.yuzhi.dts.platform.service.modeling.dto.DataStandardAttachmentContent;
 import com.yuzhi.dts.platform.service.modeling.dto.DataStandardAttachmentDto;
+import com.yuzhi.dts.platform.service.modeling.dto.DocumentReferencedElementDto;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
 import java.io.IOException;
@@ -17,8 +19,12 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.StandardOpenOption;
 import java.time.Instant;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
@@ -45,6 +51,9 @@ public class DataStandardAttachmentService {
     @Autowired(required = false)
     private GovernanceProperties governanceProperties;
 
+    @Autowired(required = false)
+    private MetadataStandardBasisDocumentService basisDocumentService;
+
     public DataStandardAttachmentService(
         DataStandardRepository standardRepository,
         DataStandardAttachmentRepository attachmentRepository,
@@ -61,8 +70,12 @@ public class DataStandardAttachmentService {
         this.governanceProperties = governanceProperties;
     }
 
+    public void setBasisDocumentService(MetadataStandardBasisDocumentService basisDocumentService) {
+        this.basisDocumentService = basisDocumentService;
+    }
+
     public DataStandardAttachmentDto upload(UUID standardId, MultipartFile file, String version, String activeDeptHeader) {
-        return upload(standardId, file, version, activeDeptHeader, null, null);
+        return upload(standardId, file, version, activeDeptHeader, null, null, null);
     }
 
     public DataStandardAttachmentDto upload(
@@ -72,6 +85,18 @@ public class DataStandardAttachmentService {
         String activeDeptHeader,
         UUID replaceAttachmentId,
         String changeReason
+    ) {
+        return upload(standardId, file, version, activeDeptHeader, replaceAttachmentId, changeReason, null);
+    }
+
+    public DataStandardAttachmentDto upload(
+        UUID standardId,
+        MultipartFile file,
+        String version,
+        String activeDeptHeader,
+        UUID replaceAttachmentId,
+        String changeReason,
+        List<UUID> elementIds
     ) {
         DataStandard standard = loadStandard(standardId);
         security.ensureWritable(standard, activeDeptHeader);
@@ -131,15 +156,25 @@ public class DataStandardAttachmentService {
                     attachmentRepository.flush();
                 }
                 writeEncryptedToFilesystem(standard.getId(), attachment.getId(), cipher);
-                return DataStandardMapper.toDto(attachment);
             } else {
                 attachment.setCipherBlob(cipher);
                 attachment = attachmentRepository.save(attachment);
                 if (replaceAttachmentId != null) {
                     attachmentRepository.flush();
                 }
-                return DataStandardMapper.toDto(attachment);
             }
+            DataStandardAttachmentDto dto = DataStandardMapper.toDto(attachment);
+            if (
+                basisDocumentService != null &&
+                elementIds != null &&
+                !elementIds.isEmpty() &&
+                isActiveStatus(attachment.getApprovalStatus())
+            ) {
+                dto.setReferencedElements(
+                    basisDocumentService.bindElementsToAttachment(standard.getId(), attachment.getId(), elementIds)
+                );
+            }
+            return dto;
         } catch (DataIntegrityViolationException ex) {
             if (isPendingReplaceUniqueViolation(ex)) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "该原件已有待审批的替换申请，请勿重复提交", ex);
@@ -163,6 +198,9 @@ public class DataStandardAttachmentService {
         }
         if (attachmentRepository.existsBySupersedesAttachmentIdAndApprovalStatus(attachmentId, "PENDING_REPLACE")) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "该附件已有待审批的替换申请，暂不可发起删除申请");
+        }
+        if (basisDocumentService != null) {
+            basisDocumentService.assertAttachmentDeletable(standardId, attachmentId);
         }
         String actor = SecurityUtils.getCurrentUserLogin().orElse("system");
         boolean relaxed = governanceProperties != null && governanceProperties.isRelaxed();
@@ -203,6 +241,9 @@ public class DataStandardAttachmentService {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "严格审批模式下，提交人不能审批本人提交的附件维护申请");
         }
         if ("PENDING_DELETE".equals(status)) {
+            if (basisDocumentService != null) {
+                basisDocumentService.assertAttachmentDeletable(standardId, attachmentId);
+            }
             attachment.setApprovedBy(actor);
             attachment.setApprovedAt(Instant.now());
             attachment.setApprovalComment(StringUtils.hasText(comment) ? comment.trim() : "审批通过");
@@ -309,6 +350,219 @@ public class DataStandardAttachmentService {
             .stream()
             .map(DataStandardMapper::toDto)
             .toList();
+    }
+
+    public Map<String, Object> listAll(
+        String keyword,
+        String domain,
+        String format,
+        String status,
+        UUID standardId,
+        int page,
+        int size,
+        String activeDeptHeader
+    ) {
+        boolean canMaintain = canMaintainAttachments();
+        List<DataStandardAttachmentSummaryProjection> allRows = attachmentRepository.findAllSummaryOrderByLatestActivityDesc();
+        List<DataStandardAttachmentSummaryProjection> visibleRows = canMaintain
+            ? allRows
+            : allRows.stream().filter(this::isProjectionVisibleToNormalReader).toList();
+
+        String kw = StringUtils.hasText(keyword) ? keyword.trim().toLowerCase(Locale.ROOT) : "";
+        String dom = StringUtils.hasText(domain) ? domain.trim() : "";
+        String fmt = StringUtils.hasText(format) ? format.trim().toUpperCase(Locale.ROOT) : "";
+        String statusKey = StringUtils.hasText(status) ? status.trim().toUpperCase(Locale.ROOT) : "ALL";
+
+        // Index pending replacements targeting active rows so active rows show in-flight badges
+        Map<UUID, DataStandardAttachmentSummaryProjection> pendingReplaceByTarget = new HashMap<>();
+        if (canMaintain) {
+            for (DataStandardAttachmentSummaryProjection row : visibleRows) {
+                if (
+                    row.getSupersedesAttachmentId() != null &&
+                    "PENDING_REPLACE".equalsIgnoreCase(Objects.toString(row.getApprovalStatus(), ""))
+                ) {
+                    pendingReplaceByTarget.putIfAbsent(row.getSupersedesAttachmentId(), row);
+                }
+            }
+        }
+
+        List<DataStandardAttachmentSummaryProjection> scoped = visibleRows
+            .stream()
+            .filter(row -> standardId == null || Objects.equals(standardId, row.getStandardId()))
+            .filter(row -> dom.isEmpty() || dom.equalsIgnoreCase(Objects.toString(row.getStandardDomain(), "").trim()))
+            .filter(row -> fmt.isEmpty() || fmt.equalsIgnoreCase(DataStandardMapper.extractFormat(row.getFileName())))
+            .filter(row -> matchesKeyword(row, kw))
+            .toList();
+
+        long countAll = 0;
+        long countActive = 0;
+        long countPending = 0;
+        long countArchived = 0;
+        long countRejected = 0;
+        for (DataStandardAttachmentSummaryProjection row : scoped) {
+            String st = normalizeStatus(row.getApprovalStatus());
+            if ("ARCHIVED".equals(st)) {
+                countArchived++;
+            } else {
+                countAll++;
+            }
+            if (isEffectiveStatus(st)) {
+                countActive++;
+            }
+            if (st.startsWith("PENDING_")) {
+                countPending++;
+            }
+            if ("REJECTED".equals(st) || "WITHDRAWN".equals(st)) {
+                countRejected++;
+            }
+        }
+
+        List<DataStandardAttachmentSummaryProjection> matched = scoped
+            .stream()
+            .filter(row -> matchesStatusFilter(row.getApprovalStatus(), statusKey, canMaintain))
+            .toList();
+
+        int safePage = Math.max(0, page);
+        int safeSize = Math.min(100, Math.max(1, size));
+        int fromIndex = Math.min(safePage * safeSize, matched.size());
+        int toIndex = Math.min(fromIndex + safeSize, matched.size());
+        List<DataStandardAttachmentSummaryProjection> pageSlice = matched.subList(fromIndex, toIndex);
+
+        MetadataStandardBasisDocumentService.AttachmentLineageIndex lineageIndex =
+            MetadataStandardBasisDocumentService.AttachmentLineageIndex.of(visibleRows);
+        Map<UUID, List<DocumentReferencedElementDto>> refsByAttachment = basisDocumentService != null
+            ? basisDocumentService.resolveReferencedElementsForAttachments(pageSlice, allRows)
+            : Map.of();
+
+        List<DataStandardAttachmentDto> content = pageSlice
+            .stream()
+            .map(row -> {
+                DataStandardAttachmentDto dto = DataStandardMapper.toDto(row);
+                DataStandardAttachmentSummaryProjection pendingRep = pendingReplaceByTarget.get(row.getId());
+                if (pendingRep != null) {
+                    dto.setPendingAttachmentId(pendingRep.getId());
+                    dto.setPendingApprovalStatus(pendingRep.getApprovalStatus());
+                    dto.setPendingVersion(pendingRep.getVersion());
+                    dto.setPendingSubmittedBy(pendingRep.getSubmittedBy());
+                }
+                List<DataStandardAttachmentSummaryProjection> chain = lineageIndex.collectFullVersionChain(row.getId());
+                dto.setVersionCount(Math.max(1, chain.size()));
+                dto.setReferencedElements(refsByAttachment.getOrDefault(row.getId(), List.of()));
+                return dto;
+            })
+            .toList();
+
+        Map<String, Object> counts = new LinkedHashMap<>();
+        counts.put("all", countAll);
+        counts.put("active", countActive);
+        counts.put("pending", canMaintain ? countPending : 0L);
+        counts.put("archived", canMaintain ? countArchived : 0L);
+        counts.put("rejected", canMaintain ? countRejected : 0L);
+
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("content", content);
+        result.put("total", matched.size());
+        result.put("page", safePage);
+        result.put("size", safeSize);
+        result.put("counts", counts);
+        return result;
+    }
+
+    public List<DataStandardAttachmentDto> listVersionChain(UUID standardId, UUID attachmentId, String activeDeptHeader) {
+        DataStandard standard = loadStandard(standardId);
+        security.ensureReadable(standard, activeDeptHeader);
+        boolean canMaintain = canMaintainAttachments();
+        List<DataStandardAttachmentSummaryProjection> groupRows = attachmentRepository.findSummaryByStandardIdIn(
+            List.of(standardId)
+        );
+        MetadataStandardBasisDocumentService.AttachmentLineageIndex index =
+            MetadataStandardBasisDocumentService.AttachmentLineageIndex.of(groupRows);
+        DataStandardAttachmentSummaryProjection target = index.get(attachmentId);
+        if (target == null) {
+            throw new EntityNotFoundException("附件不存在");
+        }
+        if (!canMaintain && !isProjectionVisibleToNormalReader(target)) {
+            throw new AccessDeniedException("附件尚未审批生效或已驳回/归档，无权查看版本历史");
+        }
+        List<DataStandardAttachmentSummaryProjection> chain = index
+            .collectFullVersionChain(attachmentId)
+            .stream()
+            .filter(row -> canMaintain || isProjectionVisibleToNormalReader(row))
+            .toList();
+        Map<UUID, List<DocumentReferencedElementDto>> refsByAttachment = basisDocumentService != null
+            ? basisDocumentService.resolveReferencedElementsForAttachments(chain, groupRows)
+            : Map.of();
+        return chain
+            .stream()
+            .map(row -> {
+                DataStandardAttachmentDto dto = DataStandardMapper.toDto(row);
+                dto.setVersionCount(chain.size());
+                dto.setReferencedElements(refsByAttachment.getOrDefault(row.getId(), List.of()));
+                return dto;
+            })
+            .toList();
+    }
+
+    public List<DocumentReferencedElementDto> bindBasisElements(
+        UUID standardId,
+        UUID attachmentId,
+        List<UUID> elementIds,
+        String activeDeptHeader
+    ) {
+        DataStandard standard = loadStandard(standardId);
+        security.ensureWritable(standard, activeDeptHeader);
+        if (basisDocumentService == null) {
+            return List.of();
+        }
+        return basisDocumentService.bindElementsToAttachment(standardId, attachmentId, elementIds);
+    }
+
+    private boolean matchesKeyword(DataStandardAttachmentSummaryProjection row, String kw) {
+        if (kw.isEmpty()) {
+            return true;
+        }
+        return (
+            containsLower(row.getFileName(), kw) ||
+            containsLower(row.getStandardName(), kw) ||
+            containsLower(row.getStandardCode(), kw) ||
+            containsLower(row.getStandardDomain(), kw) ||
+            containsLower(row.getVersion(), kw) ||
+            containsLower(row.getChangeReason(), kw)
+        );
+    }
+
+    private static boolean containsLower(String value, String needle) {
+        return value != null && value.toLowerCase(Locale.ROOT).contains(needle);
+    }
+
+    private boolean matchesStatusFilter(String rawStatus, String statusKey, boolean canMaintain) {
+        String st = normalizeStatus(rawStatus);
+        if (!canMaintain) {
+            return isEffectiveStatus(st);
+        }
+        return switch (statusKey) {
+            case "ACTIVE" -> isEffectiveStatus(st);
+            case "PENDING" -> st.startsWith("PENDING_");
+            case "ARCHIVED" -> "ARCHIVED".equals(st);
+            case "REJECTED" -> "REJECTED".equals(st) || "WITHDRAWN".equals(st);
+            default -> !"ARCHIVED".equals(st);
+        };
+    }
+
+    private boolean isProjectionVisibleToNormalReader(DataStandardAttachmentSummaryProjection row) {
+        return row != null && isEffectiveStatus(normalizeStatus(row.getApprovalStatus()));
+    }
+
+    private static String normalizeStatus(String status) {
+        return StringUtils.hasText(status) ? status.trim().toUpperCase(Locale.ROOT) : "ACTIVE";
+    }
+
+    private static boolean isEffectiveStatus(String normalizedUpperStatus) {
+        return (
+            "ACTIVE".equals(normalizedUpperStatus) ||
+            "APPROVED".equals(normalizedUpperStatus) ||
+            "PENDING_DELETE".equals(normalizedUpperStatus)
+        );
     }
 
     public List<DataStandardAttachmentDto> list(UUID standardId, String activeDeptHeader) {

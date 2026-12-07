@@ -1,0 +1,62 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <changeSet id="20261208-01-metadata-standard-basis-document-table" author="v2.2.5">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <tableExists tableName="metadata_standard_basis_document"/>
+            </not>
+        </preConditions>
+        <createTable tableName="metadata_standard_basis_document">
+            <column name="id" type="uuid">
+                <constraints primaryKey="true" nullable="false"/>
+            </column>
+            <column name="standard_type" type="varchar(32)" defaultValue="ELEMENT">
+                <constraints nullable="false"/>
+            </column>
+            <column name="target_standard_id" type="uuid">
+                <constraints nullable="false"/>
+            </column>
+            <column name="document_standard_id" type="uuid">
+                <constraints nullable="false"/>
+            </column>
+            <column name="basis_attachment_id" type="uuid">
+                <constraints nullable="false"/>
+            </column>
+            <column name="basis_version" type="varchar(32)"/>
+            <column name="created_by" type="varchar(64)"/>
+            <column name="created_date" type="timestamp" defaultValueComputed="CURRENT_TIMESTAMP">
+                <constraints nullable="false"/>
+            </column>
+        </createTable>
+        <addUniqueConstraint
+            tableName="metadata_standard_basis_document"
+            columnNames="standard_type, target_standard_id, basis_attachment_id"
+            constraintName="uk_ms_basis_doc_target_att"/>
+        <createIndex indexName="idx_ms_basis_doc_target" tableName="metadata_standard_basis_document">
+            <column name="standard_type"/>
+            <column name="target_standard_id"/>
+        </createIndex>
+        <createIndex indexName="idx_ms_basis_doc_standard" tableName="metadata_standard_basis_document">
+            <column name="document_standard_id"/>
+        </createIndex>
+        <createIndex indexName="idx_ms_basis_doc_attachment" tableName="metadata_standard_basis_document">
+            <column name="basis_attachment_id"/>
+        </createIndex>
+    </changeSet>
+
+    <changeSet id="20261208-01-metadata-standard-version-basis-documents" author="v2.2.5">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="metadata_standard_version"/>
+            <not>
+                <columnExists tableName="metadata_standard_version" columnName="basis_documents_json"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="metadata_standard_version">
+            <column name="basis_documents_json" type="text"/>
+        </addColumn>
+    </changeSet>
+</databaseChangeLog>

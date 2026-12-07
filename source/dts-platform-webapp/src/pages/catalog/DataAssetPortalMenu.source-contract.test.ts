@@ -80,3 +80,17 @@ test("data tags reuse the data asset page and do not create another menu entry",
 	assert.equal([...MENU_SEED.matchAll(/"externalLink": "\/catalog\/assets"/g)].length, 1);
 	assert.equal([...ROLE_DEFAULTS.matchAll(/"route": "\/catalog\/assets"/g)].length, 1);
 });
+
+test("standard documents have an independent menu under data modeling standards and are detached from elements tabs", () => {
+	const modeling = MENU.portalNavSections.find((item) => item.key === "modeling");
+	const standards = modeling?.children?.find((item) => item.key === "standards");
+	const documents = standards?.children?.find((item) => item.externalLink === "/data-modeling/standards/documents");
+	assert.equal(documents?.title, "标准文件");
+	assert.equal(documents?.titleKey, "sys.nav.portal.standardDocuments");
+	assert.equal([...MENU_SEED.matchAll(/"externalLink": "\/data-modeling\/standards\/documents"/g)].length, 1);
+	assert.equal([...ROLE_DEFAULTS.matchAll(/"route": "\/data-modeling\/standards\/documents"/g)].length, 1);
+
+	const elementsPage = readFileSync(new URL("../governance/ElementsPage.tsx", import.meta.url), "utf8");
+	assert.doesNotMatch(elementsPage, /StandardDocumentsPanel/);
+	assert.match(elementsPage, /\/data-modeling\/standards\/documents/);
+});

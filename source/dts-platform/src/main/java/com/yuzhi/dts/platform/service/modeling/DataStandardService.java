@@ -27,6 +27,7 @@ import java.util.List;
 import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -43,6 +44,9 @@ public class DataStandardService {
     private final AuditService auditService;
     private final DataStandardSecurity security;
     private final CodeAssetGrantWriter codeAssetGrantWriter;
+
+    @Autowired(required = false)
+    private MetadataStandardBasisDocumentService basisDocumentService;
 
     public DataStandardService(
         DataStandardRepository repository,
@@ -186,9 +190,16 @@ public class DataStandardService {
         return DataStandardMapper.toDto(entity);
     }
 
+    public void setBasisDocumentService(MetadataStandardBasisDocumentService basisDocumentService) {
+        this.basisDocumentService = basisDocumentService;
+    }
+
     public void delete(UUID id, String activeDeptHeader) {
         DataStandard entity = load(id);
         security.ensureWritable(entity, activeDeptHeader);
+        if (basisDocumentService != null) {
+            basisDocumentService.assertDocumentGroupDeletable(id);
+        }
         java.util.Map<String, Object> before = toStandardAuditView(entity);
         repository.delete(entity);
         java.util.Map<String, Object> auditPayload = new java.util.LinkedHashMap<>();

@@ -9,6 +9,21 @@ export default function DataModelingPage() {
 	const architectureTarget = legacyPlanningArchitectureTarget(location.pathname, location.search, location.hash);
 	if (architectureTarget) return <Navigate replace to={architectureTarget} />;
 	if (location.pathname === "/data-modeling/standards/fields") {
+		const params = new URLSearchParams(location.search);
+		if (params.get("tab") === "documents") {
+			params.delete("tab");
+			const nextSearch = params.toString();
+			return (
+				<Navigate
+					replace
+					to={{
+						pathname: "/data-modeling/standards/documents",
+						search: nextSearch ? `?${nextSearch}` : "",
+						hash: location.hash,
+					}}
+				/>
+			);
+		}
 		return (
 			<Navigate
 				replace

@@ -7,6 +7,7 @@ import com.yuzhi.dts.platform.domain.modeling.MetadataStandardVersion;
 import com.yuzhi.dts.platform.repository.modeling.MetadataStandardRepository;
 import com.yuzhi.dts.platform.repository.modeling.MetadataStandardVersionRepository;
 import com.yuzhi.dts.platform.security.SecurityUtils;
+import com.yuzhi.dts.platform.service.modeling.dto.BasisDocumentRefDto;
 import com.yuzhi.dts.platform.service.modeling.dto.MetadataStandardDto;
 import com.yuzhi.dts.platform.service.modeling.dto.MetadataStandardVersionDto;
 import jakarta.persistence.EntityNotFoundException;
@@ -36,6 +37,9 @@ public class MetadataStandardService {
     private final ModelingAssetReferenceService referenceService;
     private final MetadataStandardVersionRepository versionRepository;
 
+    @Autowired(required = false)
+    private MetadataStandardBasisDocumentService basisDocumentService;
+
     public MetadataStandardService(MetadataStandardRepository repository, ModelingAssetReferenceService referenceService) {
         this(repository, referenceService, null);
     }
@@ -51,17 +55,29 @@ public class MetadataStandardService {
         this.versionRepository = versionRepository;
     }
 
+    public void setBasisDocumentService(MetadataStandardBasisDocumentService basisDocumentService) {
+        this.basisDocumentService = basisDocumentService;
+    }
+
     @Transactional(readOnly = true)
     public Page<MetadataStandardDto> list(MetadataStandardFilter filter, Pageable pageable) {
         MetadataStandardFilter effective = filter != null ? filter : new MetadataStandardFilter();
         Specification<MetadataStandard> spec = buildSpecification(effective);
-        return repository.findAll(spec, pageable).map(MetadataStandardMapper::toDto);
+        Page<MetadataStandardDto> page = repository.findAll(spec, pageable).map(MetadataStandardMapper::toDto);
+        if (basisDocumentService != null && !page.isEmpty()) {
+            List<UUID> ids = page.getContent().stream().map(MetadataStandardDto::getId).filter(Objects::nonNull).toList();
+            Map<UUID, List<BasisDocumentRefDto>> byElement = basisDocumentService.resolveBasisDocumentsForElements(ids);
+            for (MetadataStandardDto dto : page.getContent()) {
+                dto.setBasisDocuments(byElement.getOrDefault(dto.getId(), List.of()));
+            }
+        }
+        return page;
     }
 
     @Transactional(readOnly = true)
     public MetadataStandardDto get(UUID id) {
         MetadataStandard entity = repository.findById(id).orElseThrow(() -> new EntityNotFoundException("元数据标准不存在"));
-        return MetadataStandardMapper.toDto(entity);
+        return toEnrichedDto(entity);
     }
 
     @Transactional(readOnly = true)
@@ -104,11 +120,11 @@ public class MetadataStandardService {
         if (versionRepository != null) {
             List<MetadataStandardVersion> history = versionRepository.findByStandardIdOrderBySnapshotAtDescVersionDesc(id);
             if (!history.isEmpty()) {
-                return history.stream().map(MetadataStandardMapper::toVersionDto).toList();
+                return history.stream().map(this::toEnrichedVersionDto).toList();
             }
         }
         MetadataStandardVersion baseline = buildSnapshot(entity, "BASELINE", "当前版本快照", currentActor(), currentTimestamp(entity));
-        return List.of(MetadataStandardMapper.toVersionDto(baseline));
+        return List.of(toEnrichedVersionDto(baseline));
     }
 
     public MetadataStandardDto create(MetadataStandardUpsertRequest request) {
@@ -117,8 +133,11 @@ public class MetadataStandardService {
         entity.setStatus(DataStandardStatus.DRAFT);
         entity.setVersion(1);
         entity = repository.save(entity);
+        if (basisDocumentService != null && request != null && request.getBasisDocuments() != null) {
+            basisDocumentService.replaceElementBasisDocuments(entity.getId(), request.getBasisDocuments());
+        }
         recordSnapshot(entity, "CREATE", "创建字段标准");
-        return MetadataStandardMapper.toDto(entity);
+        return toEnrichedDto(entity);
     }
 
     public MetadataStandardDto update(UUID id, MetadataStandardUpsertRequest request) {
@@ -132,8 +151,11 @@ public class MetadataStandardService {
         applyUpsert(entity, request);
         entity.setVersion(Objects.requireNonNullElse(entity.getVersion(), 0) + 1);
         entity = repository.save(entity);
+        if (basisDocumentService != null && request != null && request.getBasisDocuments() != null) {
+            basisDocumentService.replaceElementBasisDocuments(entity.getId(), request.getBasisDocuments());
+        }
         recordSnapshot(entity, "UPDATE", "修订字段标准属性");
-        return MetadataStandardMapper.toDto(entity);
+        return toEnrichedDto(entity);
     }
 
     public MetadataStandardDto publish(UUID id, String reason) {
@@ -153,7 +175,7 @@ public class MetadataStandardService {
         entity.setStatusReason(trimToMax(reason, 512));
         entity = repository.save(entity);
         recordSnapshot(entity, "PUBLISH", StringUtils.hasText(reason) ? reason.trim() : "发布字段标准");
-        return MetadataStandardMapper.toDto(entity);
+        return toEnrichedDto(entity);
     }
 
     public MetadataStandardDto deprecate(UUID id, String reason) {
@@ -173,7 +195,7 @@ public class MetadataStandardService {
         entity.setStatusReason(trimToMax(reason, 512));
         entity = repository.save(entity);
         recordSnapshot(entity, "DEPRECATE", StringUtils.hasText(reason) ? reason.trim() : "停用字段标准");
-        return MetadataStandardMapper.toDto(entity);
+        return toEnrichedDto(entity);
     }
 
     public MetadataStandardDto archive(UUID id, String reason) {
@@ -190,7 +212,7 @@ public class MetadataStandardService {
         entity.setStatusReason(trimToMax(reason, 512));
         entity = repository.save(entity);
         recordSnapshot(entity, "ARCHIVE", StringUtils.hasText(reason) ? reason.trim() : "归档字段标准");
-        return MetadataStandardMapper.toDto(entity);
+        return toEnrichedDto(entity);
     }
 
     public MetadataStandardDto restore(UUID id, String reason) {
@@ -203,7 +225,7 @@ public class MetadataStandardService {
         entity.setStatusReason(trimToMax(reason, 512));
         entity = repository.save(entity);
         recordSnapshot(entity, "RESTORE", StringUtils.hasText(reason) ? reason.trim() : "恢复字段标准为草稿");
-        return MetadataStandardMapper.toDto(entity);
+        return toEnrichedDto(entity);
     }
 
     public void delete(UUID id) {
@@ -216,6 +238,9 @@ public class MetadataStandardService {
                 HttpStatus.CONFLICT,
                 "存在引用依赖，无法删除（影响对象 " + impact + " 个）" + (summary.isBlank() ? "" : "：" + summary)
             );
+        }
+        if (basisDocumentService != null) {
+            basisDocumentService.deleteLinksForElement(id);
         }
         if (versionRepository != null) {
             versionRepository.deleteByStandardId(id);
@@ -310,7 +335,27 @@ public class MetadataStandardService {
         snapshot.setSecurityLevel(Objects.requireNonNullElse(entity.getSecurityLevel(), DataSecurityLevel.INTERNAL));
         snapshot.setSnapshotBy(trimToMax(actor, 64));
         snapshot.setSnapshotAt(snapshotAt != null ? snapshotAt : Instant.now());
+        if (basisDocumentService != null && entity.getId() != null) {
+            List<BasisDocumentRefDto> docs = basisDocumentService.resolveBasisDocumentsForElement(entity.getId());
+            snapshot.setBasisDocumentsJson(basisDocumentService.serializeBasisDocuments(docs));
+        }
         return snapshot;
+    }
+
+    private MetadataStandardDto toEnrichedDto(MetadataStandard entity) {
+        MetadataStandardDto dto = MetadataStandardMapper.toDto(entity);
+        if (basisDocumentService != null && entity != null && entity.getId() != null) {
+            dto.setBasisDocuments(basisDocumentService.resolveBasisDocumentsForElement(entity.getId()));
+        }
+        return dto;
+    }
+
+    private MetadataStandardVersionDto toEnrichedVersionDto(MetadataStandardVersion entity) {
+        MetadataStandardVersionDto dto = MetadataStandardMapper.toVersionDto(entity);
+        if (basisDocumentService != null && entity != null && StringUtils.hasText(entity.getBasisDocumentsJson())) {
+            dto.setBasisDocuments(basisDocumentService.deserializeBasisDocuments(entity.getBasisDocumentsJson()));
+        }
+        return dto;
     }
 
     private static DataStandardStatus effectiveStatus(MetadataStandard entity) {

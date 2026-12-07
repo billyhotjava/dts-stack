@@ -124,8 +124,21 @@ const isUnder = (path: string, prefix: string) => path === prefix || path.starts
 
 export const resolveMovedMenuTab = (route: string): string | undefined => {
 	const path = normalizeRoutePath(route);
-	if (path !== "/catalog/metadata-management" && path !== "/security/data-security") return;
+	if (
+		path !== "/catalog/metadata-management" &&
+		path !== "/security/data-security" &&
+		path !== "/governance/standards/elements" &&
+		path !== "/data-modeling/standards/fields"
+	) {
+		return;
+	}
 	const { searchParams, hash } = new URL(route, "http://dts.local");
+	if (path === "/governance/standards/elements" || path === "/data-modeling/standards/fields") {
+		if (searchParams.get("tab") !== "documents") return;
+		searchParams.delete("tab");
+		const search = searchParams.toString();
+		return `/data-modeling/standards/documents${search ? `?${search}` : ""}${hash}`;
+	}
 	const tabParam = path === "/catalog/metadata-management" ? "view" : "tab";
 	const oldTab = tabParam === "view" ? "unstructured" : "backup";
 	if (searchParams.get(tabParam) !== oldTab) return;

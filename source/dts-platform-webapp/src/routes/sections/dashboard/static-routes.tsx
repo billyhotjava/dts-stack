@@ -37,6 +37,7 @@ const OpsBackupRecoveryPage = lazy(() => import("@/pages/ops/OpsBackupRecoveryPa
 const WorkflowCenterPage = lazy(() => import("@/pages/workbench/WorkflowCenterPage"));
 const DataArchitecturePage = lazy(() => import("@/pages/data-architecture/DataArchitecturePage"));
 const DataModelingPage = lazy(() => import("@/pages/data-modeling/DataModelingPage"));
+const StandardDocumentsPage = lazy(() => import("@/pages/governance/StandardDocumentsPage"));
 const LegacyDataModelingRedirect = lazy(() => import("@/pages/data-modeling/LegacyDataModelingRedirect"));
 const MeasurementUnitsPage = lazy(() => import("@/pages/governance/MeasurementUnitsPage"));
 const QualityRoutePage = lazy(() => import("@/features/data-quality/QualityRoutePage"));
@@ -516,6 +517,14 @@ export const STATIC_DASHBOARD_ROUTES: RouteObject[] = [
 		element: (
 			<S>
 				<LegacyDataModelingRedirect />
+			</S>
+		),
+	},
+	{
+		path: "data-modeling/standards/documents",
+		element: (
+			<S>
+				<StandardDocumentsPage />
 			</S>
 		),
 	},

@@ -1,11 +1,10 @@
 import { Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useLocation, useNavigate } from "react-router";
+import { useNavigate } from "react-router";
 import { applyStandardPackageImport, previewStandardPackageImport } from "@/api/modelingStandardsApi";
 import { downloadStandardsTemplateXlsx, importStandards } from "@/api/platformApi";
 import catalogDomainService, { type CatalogDomain } from "@/api/services/catalogDomainService";
 import { actionColumn, type CompactColumns, CompactTable } from "@/components/table";
-import { StandardDocumentsPanel } from "@/pages/governance/StandardDocumentsPanel";
 import { listPendingDocumentFiles } from "@/pages/governance/standardDocumentsApi";
 import { useMenuStore } from "@/store/menuStore";
 import type { DataModelingRoute } from "../types";
@@ -110,7 +109,6 @@ const emptyEditor = (): StandardsEditorValues => ({
 
 export function StandardsPage({ route, authorizationPath }: { route: DataModelingRoute; authorizationPath?: string }) {
 	const navigate = useNavigate();
-	const location = useLocation();
 	const menuGrant = useDataModelingMenuGrant(),
 		menus = useMenuStore((state) => state.menus);
 	const canMaintain = menuGrant && (!authorizationPath || hasDataModelingMenuGrant(menus, authorizationPath));
@@ -127,7 +125,6 @@ export function StandardsPage({ route, authorizationPath }: { route: DataModelin
 	const [excelImportOpen, setExcelImportOpen] = useState(false);
 	const [downloadingTemplate, setDownloadingTemplate] = useState(false);
 	const [suggestionsOpen, setSuggestionsOpen] = useState(false);
-	const [documentsOpen, setDocumentsOpen] = useState(() => new URLSearchParams(location.search).get("tab") === "documents");
 	const [pendingDocCount, setPendingDocCount] = useState(0);
 	// 归档动作原先封在行内组件 ArchiveAction 里各自持有 state，改用 RowActions 后上提到页面级。
 	const [archivingId, setArchivingId] = useState<string | null>(null);
@@ -142,11 +139,6 @@ export function StandardsPage({ route, authorizationPath }: { route: DataModelin
 			setPendingDocCount(0);
 		}
 	}, []);
-	useEffect(() => {
-		if (new URLSearchParams(location.search).get("tab") === "documents") {
-			setDocumentsOpen(true);
-		}
-	}, [location.search]);
 	useEffect(() => {
 		void loadPendingDocCount();
 	}, [loadPendingDocCount]);
@@ -274,29 +266,6 @@ export function StandardsPage({ route, authorizationPath }: { route: DataModelin
 		[page, capability.edit, capability.archive, canMaintain, archivingId, archiveError, archiveRow, view, navigate],
 	);
 
-	if (documentsOpen) {
-		return (
-			<main className="dmx-page dmx-catalog-page" data-testid="standards-documents-page">
-				<PageHeader
-					actions={
-						<Button
-							onClick={() => {
-								setDocumentsOpen(false);
-								void loadPendingDocCount();
-							}}
-						>
-							返回{route.title}
-						</Button>
-					}
-					title="制度与标准文件管理（含维护审批）"
-					trail="数据建模 / 数据标准"
-				/>
-				<StandardDocumentsPanel canManage={canMaintain} hideHeader />
-				<Toast message={message} />
-			</main>
-		);
-	}
-
 	return (
 		<main className="dmx-page dmx-catalog-page">
 			<PageHeader
@@ -311,8 +280,8 @@ export function StandardsPage({ route, authorizationPath }: { route: DataModelin
 								智能补全标准
 							</Button>
 						) : null}
-						<Button onClick={() => setDocumentsOpen(true)}>
-							制度标准文件{pendingDocCount > 0 ? ` (${pendingDocCount} 待审)` : ""}
+						<Button onClick={() => navigate("/data-modeling/standards/documents")}>
+							标准文件{pendingDocCount > 0 ? ` (${pendingDocCount} 待审)` : ""}
 						</Button>
 						{view === "fields" ? (
 							<>

@@ -3,6 +3,7 @@ package com.yuzhi.dts.platform.service.modeling;
 import com.yuzhi.dts.platform.domain.modeling.DataStandard;
 import com.yuzhi.dts.platform.domain.modeling.DataStandardAttachment;
 import com.yuzhi.dts.platform.domain.modeling.DataStandardVersion;
+import com.yuzhi.dts.platform.repository.modeling.DataStandardAttachmentSummaryProjection;
 import com.yuzhi.dts.platform.service.modeling.dto.DataStandardAttachmentDto;
 import com.yuzhi.dts.platform.service.modeling.dto.DataStandardDto;
 import com.yuzhi.dts.platform.service.modeling.dto.DataStandardVersionDto;
@@ -61,8 +62,12 @@ final class DataStandardMapper {
         dto.setId(entity.getId());
         if (entity.getStandard() != null) {
             dto.setStandardId(entity.getStandard().getId());
+            dto.setStandardCode(entity.getStandard().getCode());
+            dto.setStandardName(entity.getStandard().getName());
+            dto.setStandardDomain(entity.getStandard().getDomain());
         }
         dto.setFileName(entity.getFileName());
+        dto.setFormat(extractFormat(entity.getFileName()));
         dto.setContentType(entity.getContentType());
         dto.setFileSize(entity.getFileSize());
         dto.setSha256(entity.getSha256());
@@ -79,6 +84,44 @@ final class DataStandardMapper {
         dto.setApprovedAt(entity.getApprovedAt());
         dto.setApprovalComment(entity.getApprovalComment());
         return dto;
+    }
+
+    static DataStandardAttachmentDto toDto(DataStandardAttachmentSummaryProjection row) {
+        DataStandardAttachmentDto dto = new DataStandardAttachmentDto();
+        dto.setId(row.getId());
+        dto.setStandardId(row.getStandardId());
+        dto.setStandardCode(row.getStandardCode());
+        dto.setStandardName(row.getStandardName());
+        dto.setStandardDomain(row.getStandardDomain());
+        dto.setFileName(row.getFileName());
+        dto.setFormat(extractFormat(row.getFileName()));
+        dto.setContentType(row.getContentType());
+        dto.setFileSize(row.getFileSize());
+        dto.setSha256(row.getSha256());
+        dto.setKeyVersion(row.getKeyVersion());
+        dto.setVersion(row.getVersion());
+        dto.setCreatedDate(row.getCreatedDate());
+        dto.setCreatedBy(row.getCreatedBy());
+        dto.setApprovalStatus(row.getApprovalStatus());
+        dto.setSupersedesAttachmentId(row.getSupersedesAttachmentId());
+        dto.setChangeReason(row.getChangeReason());
+        dto.setSubmittedBy(row.getSubmittedBy());
+        dto.setSubmittedAt(row.getSubmittedAt());
+        dto.setApprovedBy(row.getApprovedBy());
+        dto.setApprovedAt(row.getApprovedAt());
+        dto.setApprovalComment(row.getApprovalComment());
+        return dto;
+    }
+
+    static String extractFormat(String fileName) {
+        if (fileName == null || fileName.isBlank()) {
+            return "";
+        }
+        int dot = fileName.lastIndexOf('.');
+        if (dot < 0 || dot == fileName.length() - 1) {
+            return "";
+        }
+        return fileName.substring(dot + 1).trim().toUpperCase(Locale.ROOT);
     }
 
     static String joinTags(List<String> tags) {

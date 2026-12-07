@@ -104,6 +104,7 @@ const PATH_COMPONENT_OVERRIDES: Record<string, string> = {
 	"/governance/standards/elements": "/pages/governance/ElementsPage",
 	"/governance/standards/reference": "/pages/governance/ReferenceCodesPage",
 	"/governance/standards/units": "/pages/governance/MeasurementUnitsPage",
+	"/data-modeling/standards/documents": "/pages/governance/StandardDocumentsPage",
 	"/governance/templates": "/pages/governance/TemplatesPage",
 	"/governance/indicators/dictionary": "/pages/governance/IndicatorsPage",
 	"/governance/rules": "/pages/governance/QualityRulesPage",
@@ -156,6 +157,7 @@ export const resolveDashboardComponentOverride = (path?: string) => {
 	const normalized = normalizeMenuPath(path || "");
 	if (!normalized) return "";
 	if (normalized === "/data-architecture") return "/pages/data-architecture/DataArchitecturePage";
+	if (normalized === "/data-modeling/standards/documents") return "/pages/governance/StandardDocumentsPage";
 	if (normalized === "/data-modeling" || normalized.startsWith("/data-modeling/")) {
 		return "/pages/data-modeling/DataModelingPage";
 	}

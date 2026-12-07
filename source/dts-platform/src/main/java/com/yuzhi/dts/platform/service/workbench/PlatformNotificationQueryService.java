@@ -474,7 +474,7 @@ public class PlatformNotificationQueryService {
             safeQuery(() -> {
                 List<Map<String, Object>> rows = jdbcTemplate.query(
                     """
-                    select id, original_file_name, approval_status, last_modified_date, created_date
+                    select id, file_name, approval_status, last_modified_date, created_date
                       from data_standard_attachment
                      where upper(coalesce(approval_status, '')) like 'PENDING_%'
                      order by coalesce(last_modified_date, created_date) desc nulls last
@@ -484,10 +484,10 @@ public class PlatformNotificationQueryService {
                         Map<String, Object> m = new LinkedHashMap<>();
                         m.put("sourceType", "APPROVAL_PENDING");
                         m.put("sourceId", "STD_ATT:" + rs.getObject("id"));
-                        m.put("title", "标准附件待审批：" + nonBlank(rs.getString("original_file_name"), "附件"));
+                        m.put("title", "标准附件待审批：" + nonBlank(rs.getString("file_name"), "附件"));
                         m.put("summary", "状态：" + rs.getString("approval_status"));
                         m.put("severity", "WARNING");
-                        m.put("route", "/data-modeling/standards/fields?tab=documents");
+                        m.put("route", "/data-modeling/standards/documents?status=PENDING");
                         Timestamp ts = rs.getTimestamp("last_modified_date");
                         if (ts == null) ts = rs.getTimestamp("created_date");
                         m.put("occurredAt", toInstant(ts));

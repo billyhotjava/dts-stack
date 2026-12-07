@@ -44,13 +44,15 @@ class PortalMenuSeedDefaultsContractTest {
 
     @ParameterizedTest
     @CsvSource({
-        "governance/assets,unstructured-assets,sys.nav.portal.dataPortalUnstructuredAssets,sys.nav.portal.dataPortalMetadataManagement,/catalog/unstructured-assets,/pages/catalog/UnstructuredAssetsPage,true",
-        "governance/assets,unstructured-assets,sys.nav.portal.dataPortalUnstructuredAssets,sys.nav.portal.dataPortalMetadataManagement,/catalog/unstructured-assets,/pages/catalog/UnstructuredAssetsPage,false",
-        "studio/ops-center,backup-recovery,sys.nav.portal.opsBackupRecovery,sys.nav.portal.governanceClassification,/ops/backup-recovery,/pages/ops/OpsBackupRecoveryPage,true",
-        "studio/ops-center,backup-recovery,sys.nav.portal.opsBackupRecovery,sys.nav.portal.governanceClassification,/ops/backup-recovery,/pages/ops/OpsBackupRecoveryPage,false"
+        "governance/assets,unstructured-assets,unstructured-assets,sys.nav.portal.dataPortalUnstructuredAssets,sys.nav.portal.dataPortalMetadataManagement,/catalog/unstructured-assets,/pages/catalog/UnstructuredAssetsPage,true",
+        "governance/assets,unstructured-assets,unstructured-assets,sys.nav.portal.dataPortalUnstructuredAssets,sys.nav.portal.dataPortalMetadataManagement,/catalog/unstructured-assets,/pages/catalog/UnstructuredAssetsPage,false",
+        "studio/ops-center,backup-recovery,backup-recovery,sys.nav.portal.opsBackupRecovery,sys.nav.portal.governanceClassification,/ops/backup-recovery,/pages/ops/OpsBackupRecoveryPage,true",
+        "studio/ops-center,backup-recovery,backup-recovery,sys.nav.portal.opsBackupRecovery,sys.nav.portal.governanceClassification,/ops/backup-recovery,/pages/ops/OpsBackupRecoveryPage,false",
+        "modeling/standards,standards-documents,documents,sys.nav.portal.standardDocuments,sys.nav.portal.standardFields,/data-modeling/standards/documents,/pages/governance/StandardDocumentsPage,true",
+        "modeling/standards,standards-documents,documents,sys.nav.portal.standardDocuments,sys.nav.portal.standardFields,/data-modeling/standards/documents,/pages/governance/StandardDocumentsPage,false"
     })
     void splitMenuCopiesOnlyTheOriginalBindingOnCreation(
-        String parentPath, String key, String titleKey, String originalTitleKey, String route, String component, boolean originalBound
+        String parentPath, String key, String pathSegment, String titleKey, String originalTitleKey, String route, String component, boolean originalBound
     ) throws Exception {
         PortalMenuRepository repository = mock(PortalMenuRepository.class);
         PortalMenuService service = new PortalMenuService(repository, null, mock(SystemConfigRepository.class), objectMapper, noOpTransactionManager());
@@ -70,7 +72,7 @@ class PortalMenuSeedDefaultsContractTest {
 
         Method synchronize = PortalMenuService.class.getDeclaredMethod("ensureChildrenFromSeed", PortalMenu.class, List.class, int.class, String.class, String.class);
         synchronize.setAccessible(true);
-        Object seed = menuNode(key, key, "local:file", titleKey, key, route, List.of());
+        Object seed = menuNode(key, pathSegment, "local:file", titleKey, key, route, List.of());
         String sectionKey = parentPath.substring(0, parentPath.indexOf('/'));
         String compositeKey = parentPath.replace('/', '.');
         synchronize.invoke(service, parent, List.of(seed), 1, compositeKey, sectionKey);
@@ -78,7 +80,7 @@ class PortalMenuSeedDefaultsContractTest {
         ArgumentCaptor<PortalMenu> saved = ArgumentCaptor.forClass(PortalMenu.class);
         verify(repository).save(saved.capture());
         PortalMenu created = saved.getValue();
-        assertEquals(parentPath + "/" + key, created.getPath());
+        assertEquals(parentPath + "/" + pathSegment, created.getPath());
         assertEquals(component, created.getComponent());
         assertEquals(original.getSecurityLevel(), created.getSecurityLevel());
         assertEquals(originalBound ? 1 : 0, created.getVisibilities().size());
@@ -675,7 +677,7 @@ class PortalMenuSeedDefaultsContractTest {
             new TypeReference<List<Map<String, Object>>>() {}
         );
         assertEquals(
-            25,
+            26,
             defaults.stream().filter(rule -> String.valueOf(rule.get("route")).startsWith("/data-modeling/")).count(),
             "role defaults must document every prototype leaf without granting roles"
         );

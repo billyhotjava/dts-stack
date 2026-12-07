@@ -56,6 +56,9 @@ const render = async (entry = "/security/dataset-access-approval") => {
 						<Route path="catalog/metadata-management" element={<div>metadata-page</div>} />
 						<Route path="ops/backup-recovery" element={<Child />} />
 						<Route path="catalog/unstructured-assets" element={<Child />} />
+						<Route path="data-modeling/standards/documents" element={<Child />} />
+						<Route path="data-modeling/standards/fields" element={<div>fields-page</div>} />
+						<Route path="governance/standards/elements" element={<div>elements-page</div>} />
 						<Route path="workbench" element={<Child />} />
 						<Route path="dashboard/workbench" element={<Child />} />
 						<Route path="bi/screens" element={<div>granted-screens</div>} />
@@ -79,6 +82,8 @@ it("does not mount a directly entered ungranted page", async () => {
 it.each([
 	["/security/data-security?tab=backup", "/ops/backup-recovery"],
 	["/catalog/metadata-management?view=unstructured", "/catalog/unstructured-assets"],
+	["/governance/standards/elements?tab=documents", "/data-modeling/standards/documents"],
+	["/data-modeling/standards/fields?tab=documents", "/data-modeling/standards/documents"],
 ])("opens the moved page from %s when its new menu is granted", async (entry, target) => {
 	useMenuStore.getState().setMenus([menu(target)]);
 	await render(entry);
@@ -88,6 +93,8 @@ it.each([
 it.each([
 	["/security/data-security?tab=backup", "/security/data-security"],
 	["/catalog/metadata-management?view=unstructured", "/catalog/metadata-management"],
+	["/governance/standards/elements?tab=documents", "/data-modeling/standards/fields"],
+	["/data-modeling/standards/fields?tab=documents", "/data-modeling/standards/fields"],
 ])("denies the moved page from %s when only the old menu is granted", async (entry, oldMenu) => {
 	useMenuStore.getState().setMenus([menu(oldMenu)]);
 	await render(entry);

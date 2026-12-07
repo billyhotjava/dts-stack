@@ -359,4 +359,5 @@
     <include file="config/liquibase/changelog/20261205_01_ingestion_storage_approval.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261205_02_metadata_standard_lifecycle.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261206_01_enable_aggregate_threshold_quality_template.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261208_01_metadata_standard_basis_document.xml" relativeToChangelogFile="false"/>
 </databaseChangeLog>

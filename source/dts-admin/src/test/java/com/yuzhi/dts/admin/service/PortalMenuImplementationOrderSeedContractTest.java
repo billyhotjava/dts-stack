@@ -111,6 +111,16 @@ class PortalMenuImplementationOrderSeedContractTest {
         "              \"title\": \"非结构化文件资产\",\n" +
         "              \"externalLink\": \"/catalog/unstructured-assets\"\n" +
         "            }";
+    private static final String V225_STANDARD_DOCUMENTS_ENTRY =
+        ",\n" +
+        "            {\n" +
+        "              \"key\": \"standards-documents\",\n" +
+        "              \"path\": \"documents\",\n" +
+        "              \"icon\": \"solar:folder-with-files-bold-duotone\",\n" +
+        "              \"titleKey\": \"sys.nav.portal.standardDocuments\",\n" +
+        "              \"title\": \"标准文件\",\n" +
+        "              \"externalLink\": \"/data-modeling/standards/documents\"\n" +
+        "            }";
     private static final String CHANGELOG =
         "config/liquibase/changelog/20260916_03_portal_menu_implementation_order.xml";
 
@@ -189,6 +199,7 @@ class PortalMenuImplementationOrderSeedContractTest {
         List<Map<String, Object>> roots = roots();
         Map<String, Object> assets = child(children(child(roots, "governance")), "assets");
         Map<String, Object> operations = child(children(child(roots, "studio")), "ops-center");
+        Map<String, Object> standards = child(children(child(roots, "modeling")), "standards");
 
         assertThat(child(children(assets), "unstructured-assets"))
             .containsEntry("title", "非结构化文件资产")
@@ -196,6 +207,10 @@ class PortalMenuImplementationOrderSeedContractTest {
         assertThat(child(children(operations), "backup-recovery"))
             .containsEntry("title", "备份与恢复")
             .containsEntry("externalLink", "/ops/backup-recovery");
+        assertThat(child(children(standards), "standards-documents"))
+            .containsEntry("title", "标准文件")
+            .containsEntry("titleKey", "sys.nav.portal.standardDocuments")
+            .containsEntry("externalLink", "/data-modeling/standards/documents");
     }
 
     @Test
@@ -214,6 +229,7 @@ class PortalMenuImplementationOrderSeedContractTest {
             .replace(V225_MASTER_DATA_ENTRY, "")
             .replace(V225_BACKUP_RECOVERY_ENTRY, "")
             .replace(V225_UNSTRUCTURED_ASSETS_ENTRY, "")
+            .replace(V225_STANDARD_DOCUMENTS_ENTRY, "")
             .replace(DATA_PRODUCTS_ENTRY_END, DATA_PRODUCTS_ENTRY_END + RETIRED_DATA_PUSH_ENTRY);
         assertThat(matcher.group(1))
             .isEqualTo(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(historicalSeed.getBytes(StandardCharsets.UTF_8))));

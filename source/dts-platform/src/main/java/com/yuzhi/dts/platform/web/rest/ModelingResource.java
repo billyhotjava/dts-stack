@@ -15,6 +15,7 @@ import com.yuzhi.dts.platform.service.modeling.dto.DataStandardAttachmentDto;
 import com.yuzhi.dts.platform.service.modeling.dto.DataStandardDto;
 import com.yuzhi.dts.platform.service.modeling.dto.DataStandardImportResultDto;
 import com.yuzhi.dts.platform.service.modeling.dto.DataStandardVersionDto;
+import com.yuzhi.dts.platform.service.modeling.dto.DocumentReferencedElementDto;
 import jakarta.validation.Valid;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
@@ -412,6 +413,21 @@ public class ModelingResource {
         return ApiResponses.ok(versions);
     }
 
+    @GetMapping("/standards/attachments")
+    public ApiResponse<Map<String, Object>> listAllAttachments(
+        @RequestParam(required = false) String keyword,
+        @RequestParam(required = false) String domain,
+        @RequestParam(required = false) String format,
+        @RequestParam(required = false, defaultValue = "ALL") String status,
+        @RequestParam(required = false) UUID standardId,
+        @RequestParam(defaultValue = "0") int page,
+        @RequestParam(defaultValue = "10") int size,
+        @RequestHeader(value = "X-Active-Dept", required = false) String activeDept
+    ) {
+        Map<String, Object> payload = attachments.listAll(keyword, domain, format, status, standardId, page, size, activeDept);
+        return ApiResponses.ok(payload);
+    }
+
     @GetMapping("/standards/{id}/attachments")
     public ApiResponse<List<DataStandardAttachmentDto>> listAttachments(
         @PathVariable UUID id,
@@ -422,6 +438,36 @@ public class ModelingResource {
         return ApiResponses.ok(data);
     }
 
+    @GetMapping("/standards/{id}/attachments/{attachmentId}/versions")
+    public ApiResponse<List<DataStandardAttachmentDto>> listAttachmentVersions(
+        @PathVariable UUID id,
+        @PathVariable UUID attachmentId,
+        @RequestHeader(value = "X-Active-Dept", required = false) String activeDept
+    ) {
+        List<DataStandardAttachmentDto> chain = attachments.listVersionChain(id, attachmentId, activeDept);
+        return ApiResponses.ok(chain);
+    }
+
+    @PutMapping("/standards/{id}/attachments/{attachmentId}/basis-elements")
+    @PreAuthorize(MODELING_MAINTAINER_EXPRESSION)
+    public ApiResponse<List<DocumentReferencedElementDto>> bindAttachmentBasisElements(
+        @PathVariable UUID id,
+        @PathVariable UUID attachmentId,
+        @RequestBody(required = false) Map<String, Object> body,
+        @RequestHeader(value = "X-Active-Dept", required = false) String activeDept
+    ) {
+        List<UUID> elementIds = extractUuidList(body == null ? null : body.get("elementIds"));
+        List<DocumentReferencedElementDto> updated = attachments.bindBasisElements(id, attachmentId, elementIds, activeDept);
+        Map<String, Object> detail = new java.util.LinkedHashMap<>();
+        detail.put("targetId", attachmentId.toString());
+        detail.put("standardId", id.toString());
+        detail.put("linkedElementCount", updated.size());
+        detail.put("summary", "维护标准文件适用字段标准关联（" + updated.size() + " 项）");
+        detail.put("operationType", "BIND_BASIS_ELEMENTS");
+        audit.auditAction("MODELING_STANDARD_EDIT", AuditStage.SUCCESS, attachmentId.toString(), detail);
+        return ApiResponses.ok(updated);
+    }
+
     @PostMapping(value = "/standards/{id}/attachments", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize(MODELING_MAINTAINER_EXPRESSION)
     public ApiResponse<DataStandardAttachmentDto> uploadAttachment(
@@ -430,10 +476,19 @@ public class ModelingResource {
         @RequestParam(required = false) String version,
         @RequestParam(required = false) UUID replaceAttachmentId,
         @RequestParam(required = false) String changeReason,
+        @RequestParam(required = false) List<UUID> elementIds,
         @RequestHeader(value = "X-Active-Dept", required = false) String activeDept
     ) {
         try {
-            DataStandardAttachmentDto dto = attachments.upload(id, file, version, activeDept, replaceAttachmentId, changeReason);
+            DataStandardAttachmentDto dto = attachments.upload(
+                id,
+                file,
+                version,
+                activeDept,
+                replaceAttachmentId,
+                changeReason,
+                elementIds
+            );
             Map<String, Object> detail = new java.util.LinkedHashMap<>();
             detail.put("targetId", dto.getId().toString());
             detail.put("targetName", dto.getFileName());
@@ -585,6 +640,21 @@ public class ModelingResource {
         }
         SecurityLevelCatalog.DataSecurityLevel parsed = SecurityLevelCatalog.DataSecurityLevel.parse(level);
         return parsed == null ? null : DataSecurityLevel.valueOf(parsed.code());
+    }
+
+    private List<UUID> extractUuidList(Object raw) {
+        if (!(raw instanceof List<?> items) || items.isEmpty()) {
+            return List.of();
+        }
+        List<UUID> result = new java.util.ArrayList<>();
+        for (Object item : items) {
+            if (item == null) continue;
+            String text = String.valueOf(item).trim();
+            if (!text.isEmpty()) {
+                result.add(UUID.fromString(text));
+            }
+        }
+        return result;
     }
 
     private MediaType resolveMediaType(String contentType) {

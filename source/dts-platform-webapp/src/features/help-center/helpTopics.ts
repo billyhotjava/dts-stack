@@ -484,6 +484,7 @@ export const HELP_TOPICS: HelpTopic[] = [
 		],
 		quickLinks: [
 			{ label: "数据元标准", to: "/governance/standards/elements" },
+			{ label: "标准文件", to: "/data-modeling/standards/documents" },
 			{ label: "业务术语", to: "/governance/standards/glossary" },
 			{ label: "参考码表", to: "/governance/standards/reference" },
 			{ label: "计量单位", to: "/governance/standards/units" },
@@ -492,6 +493,7 @@ export const HELP_TOPICS: HelpTopic[] = [
 		prerequisites: ["已明确标准维护责任人与适用数据域", "已准备业务口径、参考码表或制度附件文档"],
 		steps: [
 			"在术语、数据元、参考码表和计量单位页维护标准全生命周期（草稿、审批、发布、修订、停用），并绑定至模型字段与资产。",
+			"在独立「标准文件」工作台一站式管理数据管理制度、数据规范与操作规程文档，支持上传送审、行内更新版本、版本历史追溯及与字段标准的双向依据关联。",
 			"批量建标时先下载官方导入模板，上传原生 Excel（.xlsx/.xls）或 CSV 文件预览校验结果，确认无错误行后一键落库。",
 			"上传或替换标准制度附件时自动进入替换审批流：待审附件在审批通过前默认隐藏隔离，提交人可撤回，审批通过后原子生效并保留历史追溯。",
 			"启用标准与质量规则联动同步，将非空、值域、码表等约束自动下发至质量规则并定期核查未绑定与冲突项。",

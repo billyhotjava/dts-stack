@@ -78,7 +78,8 @@ public class PortalMenuService {
     private static final Set<String> IAM_SECTIONS = Set.of();
     private static final Map<String, String> SPLIT_MENU_VISIBILITY_SOURCES = Map.of(
         "sys.nav.portal.dataPortalUnstructuredAssets", "sys.nav.portal.dataPortalMetadataManagement",
-        "sys.nav.portal.opsBackupRecovery", "sys.nav.portal.governanceClassification"
+        "sys.nav.portal.opsBackupRecovery", "sys.nav.portal.governanceClassification",
+        "sys.nav.portal.standardDocuments", "sys.nav.portal.standardFields"
     );
     /** Master-data pages; earlier installs keep the group's former single-page component, which now redirects. */
     private static final String MASTER_DATA_COMPONENTS = "/pages/master-data/";
@@ -114,6 +115,7 @@ public class PortalMenuService {
         Map.entry("governance.standards.glossary", "/pages/governance/GlossaryPage"),
         Map.entry("governance.standards.elements", "/pages/governance/ElementsPage"),
         Map.entry("governance.standards.reference", "/pages/governance/ReferenceCodesPage"),
+        Map.entry("modeling.standards.standards-documents", "/pages/governance/StandardDocumentsPage"),
         Map.entry("governance.templates", "/pages/governance/TemplatesPage"),
         Map.entry("governance.indicators", "/pages/governance/IndicatorsPage"),
         Map.entry("governance.qualityRules", "/pages/governance/QualityRulesPage"),

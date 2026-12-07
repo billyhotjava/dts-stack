@@ -12,19 +12,20 @@ import {
 	Select,
 	Space,
 	Spin,
-	Tabs,
 	Tag,
+	Tooltip,
 	Typography,
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { toast } from "sonner";
 import {
 	archiveMetadataStandard,
 	createMetadataStandard,
 	deleteMetadataStandard,
 	deprecateMetadataStandard,
+	getMetadataStandard,
 	getMetadataStandardReferences,
 	listMetadataStandardVersions,
 	listMetadataStandards,
@@ -41,7 +42,13 @@ import { classificationLabel } from "@/utils/customerDisplayLabels";
 import { formatShanghaiTimestamp } from "@/utils/format";
 import { normalizeText } from "@/utils/textUtils";
 import { MetadataStandardImportModal } from "./MetadataStandardImportModal";
-import { StandardDocumentsPanel } from "./StandardDocumentsPanel";
+import { extractDocumentErrorMessage } from "./StandardDocumentFiles";
+import {
+	type BasisDocumentRef,
+	type DocumentFile,
+	downloadDocumentFile,
+	listDocumentFileLedger,
+} from "./standardDocumentsApi";
 import { StandardPackageActions } from "./StandardPackageActions";
 import { resolveStandardOwnerReturnTo } from "./standardOwnerNavigation";
 
@@ -78,6 +85,7 @@ type MetadataStandard = {
 	statusReason?: string | null;
 	createdDate?: string | null;
 	lastModifiedDate?: string | null;
+	basisDocuments?: BasisDocumentRef[];
 };
 
 type MetadataStandardVersion = {
@@ -96,6 +104,7 @@ type MetadataStandardVersion = {
 	securityLevel?: string;
 	snapshotBy?: string | null;
 	snapshotAt?: string | null;
+	basisDocuments?: BasisDocumentRef[];
 };
 
 type LifecycleActionKind = "publish" | "deprecate" | "archive" | "restore";
@@ -166,35 +175,13 @@ type ElementsPageProps = {
 	embedded?: boolean;
 };
 
-const resolveElementsTab = (tabParam: string | null, embedded: boolean): "fields" | "documents" =>
-	!embedded && String(tabParam || "").trim().toLowerCase() === "documents" ? "documents" : "fields";
-
 export default function ElementsPage({ embedded = false }: ElementsPageProps = {}) {
 	const [searchParams, setSearchParams] = useSearchParams();
 	const searchParamsValue = searchParams.toString();
 	const tabParam = searchParams.get("tab");
-	const [activeTab, setActiveTab] = useState<"fields" | "documents">(() => resolveElementsTab(tabParam, embedded));
-	const [createDocGroupSignal, setCreateDocGroupSignal] = useState(0);
+	const elementIdParam = searchParams.get("elementId")?.trim() || "";
 	const navigate = useNavigate();
 
-	useEffect(() => {
-		setActiveTab(resolveElementsTab(tabParam, embedded));
-	}, [tabParam, embedded]);
-
-	const handleTabChange = (nextKey: string) => {
-		const resolved = resolveElementsTab(nextKey, embedded);
-		setActiveTab(resolved);
-		if (embedded) return;
-		const params = new URLSearchParams(searchParamsValue);
-		if (resolved === "documents") {
-			params.set("tab", "documents");
-		} else {
-			params.delete("tab");
-		}
-		if (params.toString() !== searchParamsValue) {
-			setSearchParams(params, { replace: true });
-		}
-	};
 	const keyword = searchParams.get("keyword") || "";
 	const statusFilter = searchParams.get("status") || "";
 	const standardPackageApplied = searchParams.get("applied") === "1";
@@ -221,6 +208,7 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 	const [lifecycleReason, setLifecycleReason] = useState("");
 	const [lifecycleSubmitting, setLifecycleSubmitting] = useState(false);
 	const [codeOptions, setCodeOptions] = useState<ReferenceCodeDirectory[]>([]);
+	const [docOptions, setDocOptions] = useState<DocumentFile[]>([]);
 	const [loadError, setLoadError] = useState("");
 	const [form] = Form.useForm();
 	const canManage = useGovernanceManageAccess();
@@ -334,6 +322,61 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 		[loadReferences, loadVersions],
 	);
 
+	useEffect(() => {
+		if (!elementIdParam) return;
+		let active = true;
+		const matched = (data?.content || []).find((item) => item.id === elementIdParam);
+		if (matched) {
+			openDetail(matched);
+			return;
+		}
+		if (typeof getMetadataStandard !== "function") return;
+		void Promise.resolve(getMetadataStandard(elementIdParam))
+			.then((resp) => {
+				if (active && resp && typeof resp === "object") {
+					openDetail(resp as MetadataStandard);
+				}
+			})
+			.catch(() => undefined);
+		return () => {
+			active = false;
+		};
+	}, [data?.content, elementIdParam, openDetail]);
+
+	const loadActiveDocuments = useCallback(async () => {
+		try {
+			const resp = await listDocumentFileLedger({ status: "ACTIVE", page: 0, size: 200 });
+			setDocOptions(Array.isArray(resp?.content) ? resp.content : []);
+		} catch {
+			setDocOptions([]);
+		}
+	}, []);
+
+	const handleDownloadBasisDoc = async (doc: BasisDocumentRef) => {
+		if (!doc.documentStandardId) return;
+		const targetAttachmentId =
+			!canManage && (doc.outdated || doc.archived) && doc.currentAttachmentId
+				? doc.currentAttachmentId
+				: doc.attachmentId;
+		const targetFileName =
+			targetAttachmentId === doc.currentAttachmentId
+				? doc.currentFileName || doc.fileName || "standard-document"
+				: doc.fileName || doc.currentFileName || "standard-document";
+		try {
+			const blob = await downloadDocumentFile(doc.documentStandardId, targetAttachmentId);
+			const url = URL.createObjectURL(blob);
+			const link = document.createElement("a");
+			link.href = url;
+			link.download = targetFileName;
+			document.body.appendChild(link);
+			link.click();
+			link.remove();
+			URL.revokeObjectURL(url);
+		} catch (cause) {
+			toast.error(extractDocumentErrorMessage(cause, "依据文件下载失败"));
+		}
+	};
+
 	const openLifecycleAction = (row: MetadataStandard, action: LifecycleActionKind) => {
 		if (!canManage) {
 			toast.error("当前账号无治理维护权限");
@@ -395,8 +438,50 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 			defaultValue: row?.defaultValue,
 			isPk: row?.isPk,
 			securityLevel: row?.securityLevel,
+			basisDocumentAttachmentIds: (row?.basisDocuments || []).map((doc) => doc.attachmentId),
 		});
+		void loadActiveDocuments();
 		setModalOpen(true);
+	};
+
+	const basisSelectOptions = useMemo(() => {
+		const map = new Map<string, { label: string; value: string }>();
+		for (const doc of docOptions) {
+			const groupLabel = doc.standardName ? `${doc.standardName} / ` : "";
+			map.set(doc.id, {
+				label: `${groupLabel}${doc.fileName} (${doc.version || "v1"})`,
+				value: doc.id,
+			});
+		}
+		for (const ref of editing?.basisDocuments || []) {
+			if (!map.has(ref.attachmentId)) {
+				const hint = ref.outdated
+					? `【已引用 ${ref.basisVersion || "旧版"}，当前最新 ${ref.currentVersion || "新版"}】`
+					: ref.archived
+						? `【已引用 ${ref.basisVersion || "旧版"}，已归档】`
+						: "";
+				map.set(ref.attachmentId, {
+					label: `${hint}${ref.fileName || ref.documentStandardName || ref.attachmentId}`,
+					value: ref.attachmentId,
+				});
+			}
+		}
+		return Array.from(map.values());
+	}, [docOptions, editing?.basisDocuments]);
+
+	const outdatedEditingRefs = useMemo(
+		() => (editing?.basisDocuments || []).filter((ref) => ref.outdated && ref.currentAttachmentId),
+		[editing?.basisDocuments],
+	);
+
+	const upgradeOutdatedSelections = () => {
+		const currentIds: string[] = form.getFieldValue("basisDocumentAttachmentIds") || [];
+		const replacements = new Map<string, string>();
+		for (const ref of outdatedEditingRefs) {
+			if (ref.currentAttachmentId) replacements.set(ref.attachmentId, ref.currentAttachmentId);
+		}
+		const nextIds = Array.from(new Set(currentIds.map((id) => replacements.get(id) || id)));
+		form.setFieldValue("basisDocumentAttachmentIds", nextIds);
 	};
 
 	const submit = async () => {
@@ -414,6 +499,9 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 				"description",
 				"sourceSystem",
 			]);
+			const selectedBasisIds: string[] = Array.isArray(form.getFieldValue("basisDocumentAttachmentIds"))
+				? form.getFieldValue("basisDocumentAttachmentIds")
+				: [];
 			const payload = {
 				fieldNameCn: normalizeText(values.fieldNameCn),
 				fieldNameEn: normalizeText(values.fieldNameEn),
@@ -429,6 +517,7 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 				defaultValue: normalizeText(form.getFieldValue("defaultValue")) || undefined,
 				isPk: form.getFieldValue("isPk"),
 				securityLevel: normalizeUpper(form.getFieldValue("securityLevel")) || undefined,
+				basisDocuments: selectedBasisIds.map((attachmentId) => ({ attachmentId })),
 			};
 			if (editing?.id) {
 				const updated = (await updateMetadataStandard(editing.id, payload)) as MetadataStandard;
@@ -518,6 +607,45 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 			width: 72,
 			render: (v) => <Tag>{`V${v ?? 1}`}</Tag>,
 		},
+		{
+			title: "依据文件",
+			dataIndex: "basisDocuments",
+			width: 210,
+			render: (_val, row) => {
+				const docs = Array.isArray(row.basisDocuments) ? row.basisDocuments : [];
+				if (docs.length === 0) return <Text type="secondary">-</Text>;
+				const hasOutdated = docs.some((doc) => doc.outdated);
+				return (
+					<Space size={[4, 4]} wrap>
+						{docs.slice(0, 2).map((doc) => (
+							<Tooltip
+								key={doc.attachmentId}
+								title={
+									doc.outdated
+										? `原引用 ${doc.basisVersion || "旧版"}，文件已升版至 ${doc.currentVersion || "新版"}（待核对）`
+										: `${doc.documentStandardName || ""} ${doc.fileName || ""} (${doc.basisVersion || "v1"})`
+								}
+							>
+								<Tag
+									color={doc.outdated ? "warning" : "blue"}
+									className="cursor-pointer"
+									onClick={() =>
+										navigate(
+											`/data-modeling/standards/documents?keyword=${encodeURIComponent(doc.fileName || doc.documentStandardName || "")}`,
+										)
+									}
+								>
+									{(doc.fileName || doc.documentStandardName || "标准文件").slice(0, 14)}
+									{(doc.fileName || doc.documentStandardName || "").length > 14 ? "…" : ""}
+								</Tag>
+							</Tooltip>
+						))}
+						{docs.length > 2 ? <Tag>+{docs.length - 2}</Tag> : null}
+						{hasOutdated ? <Tag color="orange">文件已升版待核对</Tag> : null}
+					</Space>
+				);
+			},
+		},
 		{ title: "格式规则", dataIndex: "description", ellipsis: true, render: (t) => t || "-" },
 		{
 			title: "脱敏等级",
@@ -589,38 +717,35 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 	const headerActions = (
 		<Space wrap>
 			{returnTarget ? <Button onClick={() => navigate(returnTarget.href)}>{returnTarget.label}</Button> : null}
-			{!embedded && activeTab === "fields" ? <StandardPackageActions source="elements" inline /> : null}
-			{activeTab === "documents" ? (
-				<Button
-					type="primary"
-					onClick={() => setCreateDocGroupSignal((value) => value + 1)}
-					disabled={!canManage}
-					data-testid="governance-documents-create-group"
-				>
-					+ 新建分组
-				</Button>
-			) : (
-				<>
-					<Button
-						icon={<UploadOutlined />}
-						onClick={() => setImportModalOpen(true)}
-						disabled={!canManage}
-						data-testid="governance-elements-import-excel-csv"
-					>
-						导入 Excel/CSV
-					</Button>
-					<Button
-						type="primary"
-						onClick={() => openModal()}
-						disabled={!canManage}
-						data-testid="governance-elements-create"
-					>
-						+ 新增数据元
-					</Button>
-				</>
-			)}
+			{!embedded ? (
+				<Button onClick={() => navigate("/data-modeling/standards/documents")}>标准文件</Button>
+			) : null}
+			{!embedded ? <StandardPackageActions source="elements" inline /> : null}
+			<Button
+				icon={<UploadOutlined />}
+				onClick={() => setImportModalOpen(true)}
+				disabled={!canManage}
+				data-testid="governance-elements-import-excel-csv"
+			>
+				导入 Excel/CSV
+			</Button>
+			<Button
+				type="primary"
+				onClick={() => openModal()}
+				disabled={!canManage}
+				data-testid="governance-elements-create"
+			>
+				+ 新增数据元
+			</Button>
 		</Space>
 	);
+
+	if (!embedded && String(tabParam || "").trim().toLowerCase() === "documents") {
+		const nextParams = new URLSearchParams(searchParamsValue);
+		nextParams.delete("tab");
+		const nextSearch = nextParams.toString();
+		return <Navigate replace to={`/data-modeling/standards/documents${nextSearch ? `?${nextSearch}` : ""}`} />;
+	}
 
 	return (
 		<div className="space-y-4">
@@ -647,20 +772,7 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 					}
 				/>
 			) : null}
-			{!embedded ? (
-				<Tabs
-					activeKey={activeTab}
-					onChange={handleTabChange}
-					items={[
-						{ key: "fields", label: "字段标准" },
-						{ key: "documents", label: "标准文件" },
-					]}
-				/>
-			) : null}
-			{activeTab === "documents" ? (
-				<StandardDocumentsPanel canManage={canManage} hideHeader createSignal={createDocGroupSignal} />
-			) : null}
-			<section hidden={activeTab !== "fields"}>
+			<section>
 				{loadError ? (
 					<Alert
 						showIcon
@@ -736,7 +848,7 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 					)}
 				</Card>
 
-				{activeTab === "fields" && detailOpen && detailElement ? (
+				{detailOpen && detailElement ? (
 					<Card
 						data-testid="governance-elements-detail-panel"
 						title={`数据元详情：${detailElement.fieldNameCn || detailElement.fieldNameEn || ""}`}
@@ -820,6 +932,49 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 						<Descriptions.Item label="格式规则" span={2}>
 							{detailElement?.description || "-"}
 						</Descriptions.Item>
+						<Descriptions.Item label="依据标准文件" span={2}>
+							{detailElement?.basisDocuments && detailElement.basisDocuments.length > 0 ? (
+								<div className="space-y-1.5" data-testid="governance-elements-basis-documents">
+									{detailElement.basisDocuments.map((doc) => (
+										<div key={doc.attachmentId} className="flex flex-wrap items-center gap-2">
+											<Text strong>{doc.fileName || doc.documentStandardName || "标准文件"}</Text>
+											<Tag>{`已引用 ${doc.basisVersion || "v1"}`}</Tag>
+											{doc.outdated ? (
+												<Tag color="warning">
+													{`文件已升版（${doc.basisVersion || "旧版"} → ${doc.currentVersion || "新版"}，待核对）`}
+												</Tag>
+											) : doc.archived ? (
+												<Tag>依据文件已归档</Tag>
+											) : (
+												<Tag color="success">现行一致</Tag>
+											)}
+											<Button
+												type="link"
+												size="small"
+												className="h-auto p-0"
+												onClick={() => void handleDownloadBasisDoc(doc)}
+											>
+												{!canManage && (doc.outdated || doc.archived) ? "下载现行版" : "下载"}
+											</Button>
+											<Button
+												type="link"
+												size="small"
+												className="h-auto p-0"
+												onClick={() =>
+													navigate(
+														`/data-modeling/standards/documents?keyword=${encodeURIComponent(doc.currentFileName || doc.fileName || doc.documentStandardName || "")}`,
+													)
+												}
+											>
+												定位至标准文件
+											</Button>
+										</div>
+									))}
+								</div>
+							) : (
+								<Text type="secondary">未关联依据标准文件</Text>
+							)}
+						</Descriptions.Item>
 						{detailElement?.statusReason ? (
 							<Descriptions.Item label="状态变更说明" span={2}>
 								{detailElement.statusReason}
@@ -862,6 +1017,17 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 															{item.dataLength != null ? `(${item.dataLength})` : ""} · 主题域：{item.domain || "-"} ·
 															密级：{classificationLabel(item.securityLevel)}
 														</div>
+														{item.basisDocuments && item.basisDocuments.length > 0 ? (
+															<div className="text-slate-500">
+																依据文件：
+																{item.basisDocuments
+																	.map(
+																		(doc) =>
+																			`${doc.fileName || doc.documentStandardName || "标准文件"} (${doc.basisVersion || "v1"})`,
+																	)
+																	.join("、")}
+															</div>
+														) : null}
 													</div>
 												}
 											/>
@@ -1001,6 +1167,30 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 					</div>
 					<Form.Item name="securityLevel" label="脱敏等级">
 						<Select allowClear options={SECURITY_LEVELS.map((item) => ({ label: item, value: item }))} />
+					</Form.Item>
+					{outdatedEditingRefs.length > 0 ? (
+						<Alert
+							className="mb-3"
+							type="warning"
+							showIcon
+							message={`当前有 ${outdatedEditingRefs.length} 份依据标准文件已升版，请核对口径后决定是否切换至最新生效版本。`}
+							action={
+								<Button size="small" onClick={upgradeOutdatedSelections}>
+									切换至最新文件版本
+								</Button>
+							}
+						/>
+					) : null}
+					<Form.Item name="basisDocumentAttachmentIds" label="依据标准文件（可选）">
+						<Select
+							mode="multiple"
+							allowClear
+							showSearch
+							optionFilterProp="label"
+							placeholder="选择本字段标准的制度/规范依据文件"
+							options={basisSelectOptions}
+							data-testid="elements-form-basis-documents"
+						/>
 					</Form.Item>
 				</Form>
 			</Modal>

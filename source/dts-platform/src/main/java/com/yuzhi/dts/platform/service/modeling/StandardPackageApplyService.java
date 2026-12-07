@@ -64,6 +64,9 @@ public class StandardPackageApplyService {
     private final StandardPackageMeasurementUnitService measurementUnitService;
     private final MetadataStandardVersionRepository metadataStandardVersionRepository;
 
+    @Autowired(required = false)
+    private MetadataStandardBasisDocumentService basisDocumentService;
+
     public StandardPackageApplyService(
         StandardPackageImportRunRepository runRepository,
         StandardPackageImportRunItemRepository runItemRepository,
@@ -340,6 +343,9 @@ public class StandardPackageApplyService {
                 case TYPE_ELEMENT -> {
                     UUID id = UUID.fromString(item.getEntityId());
                     if (!metadataStandardRepository.existsById(id)) return false;
+                    if (basisDocumentService != null) {
+                        basisDocumentService.deleteLinksForElement(id);
+                    }
                     if (metadataStandardVersionRepository != null) {
                         metadataStandardVersionRepository.deleteByStandardId(id);
                     }

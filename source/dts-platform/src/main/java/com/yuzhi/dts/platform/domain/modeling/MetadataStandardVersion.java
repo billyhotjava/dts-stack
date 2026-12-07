@@ -85,6 +85,9 @@ public class MetadataStandardVersion implements Serializable {
     @Column(name = "snapshot_at", nullable = false)
     private Instant snapshotAt;
 
+    @Column(name = "basis_documents_json", columnDefinition = "text")
+    private String basisDocumentsJson;
+
     public UUID getId() {
         return id;
     }
@@ -259,5 +262,13 @@ public class MetadataStandardVersion implements Serializable {
 
     public void setSnapshotAt(Instant snapshotAt) {
         this.snapshotAt = snapshotAt;
+    }
+
+    public String getBasisDocumentsJson() {
+        return basisDocumentsJson;
+    }
+
+    public void setBasisDocumentsJson(String basisDocumentsJson) {
+        this.basisDocumentsJson = basisDocumentsJson;
     }
 }

@@ -44,6 +44,7 @@ export default function GovernanceCenterPage() {
 					{ title: "命名词典", description: "维护业务术语及解释", path: "/data-modeling/standards/dictionary" },
 					{ title: "字段标准", description: "维护字段标准与口径", path: "/data-modeling/standards/fields" },
 					{ title: "标准代码", description: "维护统一代码与映射", path: "/data-modeling/standards/codes" },
+					{ title: "标准文件", description: "维护制度规范文档、版本与审批", path: "/data-modeling/standards/documents" },
 					{ title: "标准包", description: "下载模板并导入标准定义", path: "/foundation/standard-package" },
 				],
 			},

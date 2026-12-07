@@ -62,6 +62,15 @@ describe("pages opened from a granted menu", () => {
 		expect(resolveRedirectedRoute("/security/data-security/?tab=backup&datasetId=42")).toBe(
 			"/ops/backup-recovery?datasetId=42",
 		);
+		expect(resolveRedirectedRoute("/governance/standards/elements?tab=documents&status=PENDING")).toBe(
+			"/data-modeling/standards/documents?status=PENDING",
+		);
+		expect(resolveRedirectedRoute("/data-modeling/standards/fields?tab=documents#pending")).toBe(
+			"/data-modeling/standards/documents#pending",
+		);
+		expect(resolveRedirectedRoute("/governance/standards/elements?tab=fields")).toBe(
+			"/governance/standards/elements?tab=fields",
+		);
 		expect(resolveRedirectedRoute("/catalog/metadata-management?view=metamodel")).toBe(
 			"/catalog/metadata-management?view=metamodel",
 		);

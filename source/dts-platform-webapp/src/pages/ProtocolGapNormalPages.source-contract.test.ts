@@ -15,6 +15,7 @@ const CONVERTED_NO_DRAWER_FILES = [
 	"./security/BatchMaskingJobsPanel.tsx",
 	"./governance/ElementsPage.tsx",
 	"./governance/GlossaryPage.tsx",
+	"./governance/StandardDocumentsPage.tsx",
 	"./governance/StandardDocumentsPanel.tsx",
 	"./governance/StandardDocumentFiles.tsx",
 	"./data-modeling/prototype/StandardsPage.tsx",

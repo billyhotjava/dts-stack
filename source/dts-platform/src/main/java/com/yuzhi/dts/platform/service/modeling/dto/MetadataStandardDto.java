@@ -3,6 +3,7 @@ package com.yuzhi.dts.platform.service.modeling.dto;
 import com.yuzhi.dts.platform.domain.modeling.DataSecurityLevel;
 import com.yuzhi.dts.platform.domain.modeling.DataStandardStatus;
 import java.time.Instant;
+import java.util.List;
 import java.util.UUID;
 
 public class MetadataStandardDto {
@@ -33,6 +34,7 @@ public class MetadataStandardDto {
     private String statusReason;
     private Instant createdDate;
     private Instant lastModifiedDate;
+    private List<BasisDocumentRefDto> basisDocuments = List.of();
 
     public UUID getId() {
         return id;
@@ -240,5 +242,13 @@ public class MetadataStandardDto {
 
     public void setStatusReason(String statusReason) {
         this.statusReason = statusReason;
+    }
+
+    public List<BasisDocumentRefDto> getBasisDocuments() {
+        return basisDocuments;
+    }
+
+    public void setBasisDocuments(List<BasisDocumentRefDto> basisDocuments) {
+        this.basisDocuments = basisDocuments == null ? List.of() : basisDocuments;
     }
 }

@@ -53,6 +53,10 @@ const ROUTES: Record<string, Omit<DataModelingRoute, "workspace" | "view">> = {
 		title: "标准映射",
 		description: "",
 	},
+	"standards/documents": {
+		title: "标准文件",
+		description: "",
+	},
 	"dimensions/workbench": {
 		title: "模型工作台",
 		description: "",

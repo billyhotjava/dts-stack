@@ -217,6 +217,14 @@
               "titleKey": "sys.nav.portal.standardMappings",
               "title": "标准映射",
               "externalLink": "/data-modeling/standards/mappings"
+            },
+            {
+              "key": "standards-documents",
+              "path": "documents",
+              "icon": "solar:folder-with-files-bold-duotone",
+              "titleKey": "sys.nav.portal.standardDocuments",
+              "title": "标准文件",
+              "externalLink": "/data-modeling/standards/documents"
             }
           ]
         },

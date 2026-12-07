@@ -1,7 +1,9 @@
 package com.yuzhi.dts.platform.service.modeling;
 
 import com.yuzhi.dts.platform.domain.modeling.DataSecurityLevel;
+import com.yuzhi.dts.platform.service.modeling.dto.BasisDocumentSelectionRequest;
 import jakarta.validation.constraints.NotBlank;
+import java.util.List;
 
 public class MetadataStandardUpsertRequest {
 
@@ -32,6 +34,7 @@ public class MetadataStandardUpsertRequest {
     private String defaultValue;
     private Boolean isPk;
     private DataSecurityLevel securityLevel;
+    private List<BasisDocumentSelectionRequest> basisDocuments;
 
     public String getFieldNameCn() {
         return fieldNameCn;
@@ -143,5 +146,13 @@ public class MetadataStandardUpsertRequest {
 
     public void setSecurityLevel(DataSecurityLevel securityLevel) {
         this.securityLevel = securityLevel;
+    }
+
+    public List<BasisDocumentSelectionRequest> getBasisDocuments() {
+        return basisDocuments;
+    }
+
+    public void setBasisDocuments(List<BasisDocumentSelectionRequest> basisDocuments) {
+        this.basisDocuments = basisDocuments;
     }
 }
