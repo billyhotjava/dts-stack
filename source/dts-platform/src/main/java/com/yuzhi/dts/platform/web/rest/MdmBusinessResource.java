@@ -5,7 +5,6 @@ import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.yuzhi.dts.common.security.SecurityLevelCatalog.DataSecurityLevel;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDomain;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDomainLifecycleStatus;
-import com.yuzhi.dts.platform.repository.catalog.CatalogDomainRepository;
 import com.yuzhi.dts.platform.security.AuthoritiesConstants;
 import com.yuzhi.dts.platform.security.ClassificationUtils;
 import com.yuzhi.dts.platform.security.CurrentUserDeptResolver;
@@ -14,8 +13,8 @@ import com.yuzhi.dts.platform.service.catalog.CatalogDomainVisibilityService;
 import com.yuzhi.dts.platform.service.mdm.MdmDirectoryReferences;
 import com.yuzhi.dts.platform.service.mdm.MdmWorkflowAccess;
 import com.yuzhi.dts.platform.service.mdm.MdmWorkflowAccess.Capability;
-import com.yuzhi.dts.platform.service.mdm.ProjectArchiveMdmClient;
-import com.yuzhi.dts.platform.service.mdm.ProjectArchiveMdmClient.Scope;
+import com.yuzhi.dts.platform.service.mdm.MdmBusinessClient;
+import com.yuzhi.dts.platform.service.mdm.MdmBusinessClient.Scope;
 import jakarta.validation.Valid;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -50,24 +49,20 @@ public class MdmBusinessResource {
     private static final String RECORD = OBJECT + "/records/{recordId}";
     private static final String TRANSITION = "/{action:submit|approve|reject|publish}";
     private static final java.util.regex.Pattern DEPARTMENT = java.util.regex.Pattern.compile("[A-Za-z0-9._-]{1,64}");
-    private static final java.util.regex.Pattern DOMAIN_CODE = java.util.regex.Pattern.compile("[A-Za-z0-9_-][A-Za-z0-9._-]{0,63}");
 
-    private final CatalogDomainRepository domains;
     private final CatalogDomainVisibilityService visibility;
     private final ClassificationUtils classification;
     private final CurrentUserDeptResolver departments;
-    private final ProjectArchiveMdmClient mdm;
+    private final MdmBusinessClient mdm;
     private final MdmDirectoryReferences references;
 
     public MdmBusinessResource(
-        CatalogDomainRepository domains,
         CatalogDomainVisibilityService visibility,
         ClassificationUtils classification,
         CurrentUserDeptResolver departments,
-        ProjectArchiveMdmClient mdm,
+        MdmBusinessClient mdm,
         MdmDirectoryReferences references
     ) {
-        this.domains = domains;
         this.visibility = visibility;
         this.classification = classification;
         this.departments = departments;
@@ -84,7 +79,9 @@ public class MdmBusinessResource {
             .map(domain -> {
                 MdmWorkflowAccess access = MdmWorkflowAccess.forDomain(actorId, domain, visibility);
                 return new BusinessDomain(domain.getId(), code(domain), domain.getName(),
-                    new Permissions(access.edit(), access.review(), access.publish()), actorId, maxDataLevel);
+                    new Permissions(access.allows(Capability.MODEL_EDIT), access.allows(Capability.MODEL_REVIEW), access.allows(Capability.MODEL_PUBLISH)),
+                    new Permissions(access.allows(Capability.RECORD_EDIT), access.allows(Capability.RECORD_REVIEW), access.allows(Capability.RECORD_PUBLISH)),
+                    actorId, maxDataLevel);
             })
             .toList());
     }
@@ -94,14 +91,11 @@ public class MdmBusinessResource {
         return definitionCall(domainId, HttpMethod.GET, "", null, Capability.READ);
     }
 
-    @GetMapping("/{domainId}/objects/templates")
-    public ApiResponse<JsonNode> templates(@PathVariable UUID domainId) {
-        return definitionCall(domainId, HttpMethod.GET, "/templates", null, Capability.EDIT);
-    }
-
     @PostMapping("/{domainId}/objects")
     public ApiResponse<JsonNode> register(@PathVariable UUID domainId, @Valid @RequestBody RegisterObject body) {
-        return definitionCall(domainId, HttpMethod.POST, "", body, Capability.EDIT);
+        DomainAccess access = authorize(domainId, Capability.MODEL_EDIT, false);
+        var registration = new InternalRegistration(body.objectCode(), access.domainCode(), body.definition());
+        return ApiResponses.ok(mdm.callBusiness(HttpMethod.POST, "", access.scope(), registration));
     }
 
     @GetMapping(OBJECT + "/definition")
@@ -113,7 +107,7 @@ public class MdmBusinessResource {
     public ApiResponse<JsonNode> createDefinitionVersion(
         @PathVariable UUID domainId, @PathVariable @Pattern(regexp = OBJECT_CODE) String objectCode, @RequestBody ObjectNode definition
     ) {
-        return definitionCall(domainId, HttpMethod.POST, "/" + objectCode + "/definition/versions", definition, Capability.EDIT);
+        return definitionCall(domainId, HttpMethod.POST, "/" + objectCode + "/definition/versions", definition, Capability.MODEL_EDIT);
     }
 
     @PutMapping(OBJECT + "/definition/versions/{version}")
@@ -121,7 +115,7 @@ public class MdmBusinessResource {
         @PathVariable UUID domainId, @PathVariable @Pattern(regexp = OBJECT_CODE) String objectCode, @PathVariable @Positive int version,
         @Valid @RequestBody UpdateDefinition body
     ) {
-        return definitionCall(domainId, HttpMethod.PUT, "/" + objectCode + "/definition/versions/" + version, body, Capability.EDIT);
+        return definitionCall(domainId, HttpMethod.PUT, "/" + objectCode + "/definition/versions/" + version, body, Capability.MODEL_EDIT);
     }
 
     @PostMapping(OBJECT + "/definition/versions/{version}" + TRANSITION)
@@ -130,7 +124,7 @@ public class MdmBusinessResource {
         @PathVariable Action action, @Valid @RequestBody Transition body
     ) {
         return definitionCall(domainId, HttpMethod.POST, "/" + objectCode + "/definition/versions/" + version + "/" + action,
-            body, action.capability);
+            body, action.model);
     }
 
     @GetMapping(OBJECT + "/records")
@@ -180,7 +174,7 @@ public class MdmBusinessResource {
         @PathVariable @Positive int version, @PathVariable Action action, @Valid @RequestBody Transition body
     ) {
         return recordCall(domainId, HttpMethod.POST, recordPath(objectCode, recordId) + "/versions/" + version + "/" + action,
-            body, action.capability);
+            body, action.record);
     }
 
     @PostMapping(RECORD + "/retire")
@@ -188,7 +182,7 @@ public class MdmBusinessResource {
         @PathVariable UUID domainId, @PathVariable @Pattern(regexp = OBJECT_CODE) String objectCode, @PathVariable UUID recordId,
         @Valid @RequestBody RetireRecord body
     ) {
-        return recordCall(domainId, HttpMethod.POST, recordPath(objectCode, recordId) + "/retire", body, Capability.EDIT);
+        return recordCall(domainId, HttpMethod.POST, recordPath(objectCode, recordId) + "/retire", body, Capability.RECORD_EDIT);
     }
 
     @PostMapping(RECORD + "/restore")
@@ -196,7 +190,7 @@ public class MdmBusinessResource {
         @PathVariable UUID domainId, @PathVariable @Pattern(regexp = OBJECT_CODE) String objectCode, @PathVariable UUID recordId,
         @Valid @RequestBody RestoreRecord body
     ) {
-        return recordCall(domainId, HttpMethod.POST, recordPath(objectCode, recordId) + "/restore", body, Capability.EDIT);
+        return recordCall(domainId, HttpMethod.POST, recordPath(objectCode, recordId) + "/restore", body, Capability.RECORD_EDIT);
     }
 
     private ApiResponse<JsonNode> definitionCall(UUID domainId, HttpMethod method, String path, Object body, Capability required) {
@@ -209,16 +203,16 @@ public class MdmBusinessResource {
 
     private ApiResponse<JsonNode> recordValuesCall(UUID domainId, String objectCode, HttpMethod method, String path, Object body,
                                                    ObjectNode values) {
-        DomainAccess access = authorize(domainId, Capability.EDIT, true);
-        JsonNode definition = mdm.callBusiness(HttpMethod.GET, access.routingCode(), "/" + objectCode + "/definition", access.scope(), null);
+        DomainAccess access = authorize(domainId, Capability.RECORD_EDIT, true);
+        JsonNode definition = mdm.callBusiness(HttpMethod.GET, "/" + objectCode + "/definition", access.scope(), null);
         references.validate(values, definition);
-        return ApiResponses.ok(mdm.callBusiness(method, access.routingCode(), path, access.scope(), body));
+        return ApiResponses.ok(mdm.callBusiness(method, path, access.scope(), body));
     }
 
     private ApiResponse<JsonNode> call(UUID domainId, HttpMethod method, String path, Object body, Capability required,
                                        boolean records, Map<String, ?> query) {
         DomainAccess access = authorize(domainId, required, records);
-        return ApiResponses.ok(mdm.callBusiness(method, access.routingCode(), path, access.scope(), body, query));
+        return ApiResponses.ok(mdm.callBusiness(method, path, access.scope(), body, query));
     }
 
     private DomainAccess authorize(UUID domainId, Capability required, boolean records) {
@@ -236,21 +230,11 @@ public class MdmBusinessResource {
             AuthoritiesConstants.INST_DATA_OWNER, AuthoritiesConstants.INST_LEADER);
         Scope scope = new Scope(domainId, actorId, access.capabilities(), level == null ? DataSecurityLevel.PUBLIC.code() : level,
             department, instituteWide);
-        return new DomainAccess(routingCode(domain), scope);
+        return new DomainAccess(code(domain), scope);
     }
 
     private String explicitLevel() {
         return classification.getCurrentUserExplicitMaxLevel().map(DataSecurityLevel::parse).map(DataSecurityLevel::code).orElse(null);
-    }
-
-    private String routingCode(CatalogDomain domain) {
-        String code = code(domain);
-        // Only the original, unambiguous project code may bootstrap older unbound metadata.
-        if (code == null || !DOMAIN_CODE.matcher(code).matches() ||
-            ("Domain_Prj".equalsIgnoreCase(code) && !domains.findIdsByNormalizedCode(code).equals(List.of(domain.getId())))) {
-            return domain.getId().toString();
-        }
-        return code;
     }
 
     private static boolean active(CatalogDomain domain) {
@@ -270,21 +254,25 @@ public class MdmBusinessResource {
     }
 
     public enum Action {
-        submit(Capability.EDIT),
-        approve(Capability.REVIEW),
-        reject(Capability.REVIEW),
-        publish(Capability.PUBLISH);
+        submit(Capability.MODEL_EDIT, Capability.RECORD_EDIT),
+        approve(Capability.MODEL_REVIEW, Capability.RECORD_REVIEW),
+        reject(Capability.MODEL_REVIEW, Capability.RECORD_REVIEW),
+        publish(Capability.MODEL_PUBLISH, Capability.RECORD_PUBLISH);
 
-        private final Capability capability;
+        private final Capability model;
+        private final Capability record;
 
-        Action(Capability capability) {
-            this.capability = capability;
+        Action(Capability model, Capability record) {
+            this.model = model;
+            this.record = record;
         }
     }
 
     public record Permissions(boolean edit, boolean review, boolean publish) {}
-    private record DomainAccess(String routingCode, Scope scope) {}
-    public record BusinessDomain(UUID id, String code, String name, Permissions permissions, String actorId, String maxDataLevel) {}
+    private record DomainAccess(String domainCode, Scope scope) {}
+    record InternalRegistration(String objectCode, String domainCode, ObjectNode definition) {}
+    public record BusinessDomain(UUID id, String code, String name, Permissions permissions, Permissions recordPermissions,
+                                 String actorId, String maxDataLevel) {}
     public record RegisterObject(@NotBlank @Pattern(regexp = OBJECT_CODE) String objectCode, @NotNull ObjectNode definition) {}
     public record UpdateDefinition(@Positive long revision, @NotNull ObjectNode definition) {}
     public record Transition(@Positive long revision, @Size(max = 1000) String comment) {}

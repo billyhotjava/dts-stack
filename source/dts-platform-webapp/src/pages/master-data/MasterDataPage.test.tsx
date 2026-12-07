@@ -15,7 +15,7 @@ import type {
 import { useMenuRouteAccess } from "@/hooks/useMenuRouteAccess";
 import MasterDataPage from "./MasterDataPage";
 
-vi.mock("@/api/apiClient", () => ({ default: { get: vi.fn() } }));
+vi.mock("@/api/apiClient", () => ({ default: { get: vi.fn(), post: vi.fn() } }));
 vi.mock("@/hooks/useMenuRouteAccess", () => ({ useMenuRouteAccess: vi.fn() }));
 vi.mock("@/store/contextStore", () => ({ useActiveDept: () => "INSTITUTE" }));
 vi.mock("@/store/userStore", () => ({ useUserInfo: () => ({ id: "reader" }) }));
@@ -47,12 +47,14 @@ const domainTree = [
 	{ id: "10000000-0000-0000-0000-000000000004", name: "财务域", code: null, children: [] },
 ];
 const get = vi.mocked(apiClient.get);
+const post = vi.mocked(apiClient.post);
 const domainPath = "/master-data/business-domains";
 const projectDomainId = domainTree[0].children[1].id;
 const financeDomainId = domainTree[0].children[0].id;
 const projectObjectsPath = `${domainPath}/${projectDomainId}/objects`;
 const financeObjectsPath = `${domainPath}/${financeDomainId}/objects`;
 const archivePath = `${projectObjectsPath}/PROJECT_ARCHIVE`;
+const archiveQuery = "object=PROJECT_ARCHIVE";
 const projectRecordId = "20000000-0000-0000-0000-000000000001";
 const archiveDefinition: ObjectDefinition = {
 	name: "项目档案",
@@ -66,6 +68,8 @@ const archiveDefinition: ObjectDefinition = {
 const financeDefinition: ObjectDefinition = {
 	name: "成本中心",
 	businessKey: "cost_center_code",
+	ownerDepartmentField: "cost_owner",
+	classificationField: "access_tier",
 	minimumClassification: "INTERNAL",
 	fields: [
 		{
@@ -83,6 +87,23 @@ const financeDefinition: ObjectDefinition = {
 			dataType: "DECIMAL",
 			maxLength: null,
 			reference: null,
+		},
+		{
+			code: "cost_owner",
+			label: "核算归口",
+			dataType: "STRING",
+			required: true,
+			maxLength: 64,
+			reference: "ORGANIZATION",
+		},
+		{
+			code: "access_tier",
+			label: "访问密级",
+			dataType: "STRING",
+			required: false,
+			maxLength: 32,
+			reference: null,
+			allowedValues: ["INTERNAL", "SECRET"],
 		},
 	],
 };
@@ -131,6 +152,7 @@ beforeEach(() => {
 		dispatchEvent: vi.fn(() => false),
 	}));
 	get.mockReset();
+	post.mockReset();
 	archiveCatalog = {
 		objectCode: "PROJECT_ARCHIVE",
 		domainCode: "Domain_Prj",
@@ -159,6 +181,7 @@ beforeEach(() => {
 						actorId,
 						maxDataLevel: "CONFIDENTIAL",
 						permissions: archiveCatalog.permissions,
+						recordPermissions: archiveCatalog.permissions,
 					},
 					{
 						id: financeDomainId,
@@ -167,6 +190,7 @@ beforeEach(() => {
 						actorId,
 						maxDataLevel: "SECRET",
 						permissions: { edit: true, review: false, publish: true },
+						recordPermissions: { edit: true, review: false, publish: true },
 					},
 				];
 			case projectObjectsPath:
@@ -191,6 +215,8 @@ beforeEach(() => {
 				];
 			case `${financeObjectsPath}/COST_CENTER/records`:
 				return { items: [], total: 0, page: 0, size: 10 };
+			case `${financeObjectsPath}/COST_CENTER/definition`:
+				return { ...archiveCatalog, objectCode: "COST_CENTER", domainCode: null, permissions: { edit: true } };
 			case `${archivePath}/records`:
 				return {
 					items: archiveRecord.versions.length
@@ -214,8 +240,6 @@ beforeEach(() => {
 				return archiveRecord;
 			case `${archivePath}/definition`:
 				return archiveCatalog;
-			case `${projectObjectsPath}/templates`:
-				return [{ objectCode: "PROJECT_ARCHIVE", name: "项目档案", definition: archiveDefinition }];
 			case "/master-data/organizations":
 				return organizations;
 			case "/master-data/people":
@@ -292,9 +316,9 @@ async function openArchiveAction(name: string) {
 	return drawer as HTMLElement;
 }
 
-it("lets a maintainer open the definitions tab and start a draft from the project template", async () => {
+it("lets a maintainer start a draft without fetching a template", async () => {
 	archiveCatalog.permissions = { edit: true, review: false, publish: true };
-	await render("/governance/master-data?tab=objects");
+	await render(`/governance/master-data?tab=objects&${archiveQuery}`);
 	await waitForText("项目档案定义");
 	expect(host.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("业务对象");
 	expect(host.querySelector('[role="tab"]')?.textContent).toBe("业务记录");
@@ -305,9 +329,150 @@ it("lets a maintainer open the definitions tab and start a draft from the projec
 	]);
 	const drawer = await openArchiveAction("新建草稿");
 	await vi.waitFor(() => {
-		expect(drawer.querySelector<HTMLInputElement>('input[aria-label="业务主键"]')?.value).toBe("project_no");
+		expect(drawer.querySelector<HTMLInputElement>("#name")?.value).toBe("项目档案");
 	});
-	expect(get).toHaveBeenCalledWith(expect.objectContaining({ url: `${projectObjectsPath}/templates` }));
+	expect(drawer.textContent).toContain("归口部门字段");
+	expect(get.mock.calls.map(([config]) => config.url)).toEqual([
+		domainPath,
+		projectObjectsPath,
+		`${archivePath}/definition`,
+	]);
+});
+
+it("imports a definition with role fields and both rule types and registers it in an uncoded domain", async () => {
+	const definition: ObjectDefinition = {
+		name: "财务辅助档案",
+		businessKey: "reference_id",
+		ownerDepartmentField: "account_owner",
+		classificationField: "security_tier",
+		fields: [
+			{ code: "reference_id", label: "档案编码", dataType: "STRING", maxLength: 40, required: true, reference: null },
+			{
+				code: "account_owner",
+				label: "归口部门",
+				dataType: "STRING",
+				required: true,
+				maxLength: 64,
+				reference: "ORGANIZATION",
+			},
+			{
+				code: "security_tier",
+				label: "归档密级",
+				dataType: "STRING",
+				required: false,
+				maxLength: 64,
+				reference: null,
+				allowedValues: ["SECRET"],
+			},
+			{ code: "completed", label: "已完成", dataType: "BOOLEAN", required: false, maxLength: null, reference: null },
+			{
+				code: "opening",
+				label: "期初金额",
+				dataType: "DECIMAL",
+				required: false,
+				maxLength: null,
+				reference: null,
+				precision: 20,
+				scale: 4,
+				minValue: "0.0001",
+			},
+			{ code: "closing", label: "期末金额", dataType: "DECIMAL", required: false, maxLength: null, reference: null },
+		],
+		rules: [
+			{
+				type: "REQUIRED_WHEN",
+				field: "closing",
+				when: { field: "completed", op: "EQ", values: [true] },
+				message: "完成时填写期末金额",
+			},
+			{ type: "COMPARE", left: "closing", op: "GE", right: "opening", message: "期末金额应大于等于期初金额" },
+		],
+	};
+	post.mockRejectedValueOnce(
+		Object.assign(new Error("Incompatible"), {
+			isAxiosError: true,
+			response: {
+				status: 409,
+				data: { code: "MDM_OBJECT_INCOMPATIBLE_DEFINITION", fields: ["closing", "ownerDepartmentField"] },
+			},
+		}),
+	);
+	await render(`/governance/master-data?tab=objects&domain=${financeDomainId}`);
+	await waitForText("财务管理域");
+	const drawer = await openArchiveAction("新建业务对象");
+	const input = drawer.querySelector<HTMLInputElement>('input[type="file"]')!;
+	const file = new File([], "financial-record.json", { type: "application/json" });
+	Object.defineProperty(file, "text", {
+		value: async () => JSON.stringify({ objectCode: "FINANCIAL_RECORD", definition }),
+	});
+	Object.defineProperty(input, "files", { value: [file] });
+	await act(async () => input.dispatchEvent(new Event("change", { bubbles: true })));
+	await vi.waitFor(() => expect(drawer.querySelector<HTMLInputElement>("#objectCode")?.value).toBe("FINANCIAL_RECORD"));
+	expect(drawer.textContent).toContain("档案编码（reference_id）");
+	expect(drawer.textContent).toContain("归口部门（account_owner）");
+	expect(drawer.textContent).toContain("归档密级（security_tier）");
+	expect(buttonNamed("新增规则", drawer)).toBeDefined();
+	expect(
+		Array.from(drawer.querySelectorAll("button")).filter((button) => button.textContent === "删除规则"),
+	).toHaveLength(2);
+	const editedRules = definition.rules?.map((rule) => ({ ...rule, message: `${rule.message}，请检查预算数据` })) ?? [];
+	await act(async () => {
+		const inputValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
+		for (const [index, rule] of editedRules.entries()) {
+			const message = drawer.querySelector<HTMLInputElement>(`#rules_${index}_message`)!;
+			inputValue?.call(message, rule.message);
+			message.dispatchEvent(new Event("input", { bubbles: true }));
+		}
+	});
+	await act(async () => buttonNamed("保存草稿", drawer)?.click());
+	await vi.waitFor(() =>
+		expect(post).toHaveBeenCalledWith(
+			expect.objectContaining({
+				url: financeObjectsPath,
+				data: {
+					objectCode: "FINANCIAL_RECORD",
+					definition: expect.objectContaining({
+						businessKey: definition.businessKey,
+						ownerDepartmentField: definition.ownerDepartmentField,
+						classificationField: definition.classificationField,
+						fields: expect.arrayContaining([
+							expect.objectContaining({ code: "opening", minValue: "0.0001", precision: 20, scale: 4 }),
+						]),
+						rules: editedRules,
+					}),
+				},
+			}),
+		),
+	);
+	await vi.waitFor(() => expect(drawer.textContent).toContain("本次变更与正式版本不兼容。"));
+	expect(drawer.textContent).toContain("closing、ownerDepartmentField");
+	expect(buttonNamed("刷新", drawer)).toBeDefined();
+});
+
+it("shows loading while domain permissions are being resolved", async () => {
+	get.mockImplementationOnce(() => new Promise(() => {}));
+	await render("/governance/master-data?tab=objects");
+	expect(host.querySelector(".ant-spin")).toBeTruthy();
+	expect(buttonNamed("新建业务对象")).toBeUndefined();
+});
+
+it("explains an empty domain list and does not offer registration", async () => {
+	get.mockResolvedValueOnce([]);
+	await render("/governance/master-data?tab=objects");
+	await waitForText("暂无可访问的业务数据域");
+	expect(buttonNamed("新建业务对象")).toBeUndefined();
+});
+
+it.each([
+	[403, "当前账号无权执行此操作。", false],
+	[503, "主数据服务暂不可用，请稍后重试。", true],
+])("explains domain access or service failure %s", async (status, message, canRetry) => {
+	get.mockRejectedValueOnce(
+		Object.assign(new Error("Domain unavailable"), { isAxiosError: true, response: { status } }),
+	);
+	await render("/governance/master-data?tab=objects");
+	await waitForText(message);
+	expect(Boolean(buttonNamed("重试"))).toBe(canRetry);
 });
 
 it("opens the newest draft authored by the maintainer and can jump to a version awaiting publication", async () => {
@@ -320,7 +485,7 @@ it("opens the newest draft authored by the maintainer and can jump to a version 
 		archiveVersion(4, "DRAFT"),
 		archiveVersion(5, "APPROVED"),
 	];
-	await render("/governance/master-data?tab=objects");
+	await render(`/governance/master-data?tab=objects&${archiveQuery}`);
 	await waitForText("项目档案定义");
 	const drawer = await openArchiveAction("编辑草稿");
 	expect(drawer.textContent).toContain("编辑 V3 草稿");
@@ -344,7 +509,7 @@ it("lets the reviewer open an actionable pending version instead of the current 
 		archiveVersion(3, "IN_REVIEW"),
 		archiveVersion(4, "IN_REVIEW", actorId),
 	];
-	await render("/governance/master-data?tab=objects");
+	await render(`/governance/master-data?tab=objects&${archiveQuery}`);
 	await waitForText("项目档案定义");
 	expect(buttonNamed("新建草稿")).toBeUndefined();
 	const drawer = await openArchiveAction("待审核（2）");
@@ -357,7 +522,7 @@ it("lets the reviewer open an actionable pending version instead of the current 
 it("explains read-only access instead of offering workflow actions", async () => {
 	archiveCatalog.currentVersion = 1;
 	archiveCatalog.versions = [archiveVersion(1, "PUBLISHED")];
-	await render("/governance/master-data?tab=objects");
+	await render(`/governance/master-data?tab=objects&${archiveQuery}`);
 	await waitForText("当前账号可查看已发布版本。");
 	expect(buttonNamed("新建草稿")).toBeUndefined();
 	expect(buttonNamed("编辑草稿")).toBeUndefined();
@@ -371,13 +536,17 @@ it("opens business records by default and connects an unpublished object to conf
 	expect(host.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("业务记录");
 	expect(get.mock.calls.map(([config]) => config.url)).toEqual([domainPath, projectObjectsPath]);
 	await act(async () => buttonNamed("配置对象定义")?.click());
-	await waitForText("新建草稿");
+	await waitForText("请选择业务对象");
 	expect(host.querySelector('[role="tab"][aria-selected="true"]')?.textContent).toBe("业务对象");
+	expect(buttonNamed("新建草稿")).toBeUndefined();
+	expect(get.mock.calls.map(([config]) => config.url)).not.toContain(`${archivePath}/definition`);
 });
 
 it("uses the published fields of a coded object in a data domain that has no legacy code", async () => {
 	await render(`/governance/master-data?tab=records&domain=${financeDomainId}&object=COST_CENTER`);
 	await waitForText("成本中心记录");
+	expect(host.querySelector("thead")?.textContent).toContain("核算归口");
+	expect(host.querySelector("thead")?.textContent).toContain("访问密级");
 	expect(get).toHaveBeenCalledWith(
 		expect.objectContaining({
 			url: `${financeObjectsPath}/COST_CENTER/records`,
@@ -387,6 +556,8 @@ it("uses the published fields of a coded object in a data domain that has no leg
 	const drawer = await openArchiveAction("新增记录");
 	expect(drawer.textContent).toContain("成本中心编码");
 	expect(drawer.textContent).toContain("核算费率");
+	expect(drawer.textContent).toContain("核算归口");
+	expect(drawer.textContent).toContain("访问密级");
 	expect(drawer.textContent).not.toContain("项目编号");
 });
 
@@ -407,7 +578,7 @@ it("loads a project record awaiting approval and only offers review to a differe
 	];
 	archiveRecord.currentVersion = 1;
 	archiveRecord.recordStatus = "ACTIVE";
-	await render();
+	await render(`/governance/master-data?${archiveQuery}`);
 	await waitForText("PROJ-001");
 	const drawer = await openArchiveAction("查看记录");
 	await vi.waitFor(() => expect(drawer.textContent).toContain("V2 记录内容"));

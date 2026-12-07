@@ -1,12 +1,10 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { Alert, Button, Drawer, Form, Input, Modal, Select, Spin, Tag } from "antd";
-import { isAxiosError } from "axios";
 import { useState } from "react";
 import {
 	type BusinessObjectScope,
 	createBusinessObjectDefinitionVersion,
 	getBusinessObjectDefinitions,
-	listBusinessObjectTemplates,
 	transitionBusinessObjectDefinition,
 	updateBusinessObjectDefinitionVersion,
 } from "@/api/services/masterDataBusinessService";
@@ -18,8 +16,9 @@ import type {
 } from "@/api/services/masterDataDefinitionService";
 import { type CompactColumns, CompactTable } from "@/components/table";
 import { classificationLabel } from "@/utils/customerDisplayLabels";
-import { ProjectArchiveDefinitionEditor } from "./ProjectArchiveDefinitionEditor";
-import { ProjectArchiveVersionDetails, versionTime } from "./ProjectArchiveVersionDetails";
+import { ObjectDefinitionEditor } from "./ObjectDefinitionEditor";
+import { ObjectDefinitionRequestError } from "./ObjectDefinitionRequestError";
+import { ObjectDefinitionVersionDetails, versionTime } from "./ObjectDefinitionVersionDetails";
 
 const statuses: Record<DefinitionStatus, { label: string; color?: string }> = {
 	DRAFT: { label: "草稿" },
@@ -43,34 +42,7 @@ const actions = {
 } satisfies Record<DefinitionAction, { label: string; question: string }>;
 
 type PendingAction = { action: DefinitionAction; version: DefinitionVersion };
-type Editor = { kind: "template" } | { kind: "copy" | "edit"; version: DefinitionVersion };
-
-function RequestError({ error, operation, onRetry }: { error: Error; operation: string; onRetry?: () => void }) {
-	const response = isAxiosError<{ code?: string; detail?: string }>(error) ? error.response : undefined;
-	const status = response?.status;
-	const code = response?.data?.code;
-	let message = `${operation}失败，请重试。`;
-	if (status === 403) message = "当前账号无权执行此操作，请联系管理员。";
-	if (code === "MDM_OBJECT_SELF_REVIEW") message = "请由其他有审核权限的人员处理此版本。";
-	if (status === 404) message = "该版本不存在，请刷新版本列表。";
-	if (status === 409)
-		message = "版本已发生变化，请退出当前操作并刷新版本。若正式版本已更新，请基于当前正式版本新建草稿。";
-	if (code === "MDM_OBJECT_INCOMPATIBLE_DEFINITION") {
-		message = "本次变更与正式版本不兼容。已发布字段须保留，且不能更改类型或引用目录、收紧字段约束。新增字段须为可选。";
-	}
-	if (status === 400) {
-		message = response?.data?.detail ?? "定义或审核意见不符合要求，请检查输入后重试。";
-	}
-	if (status === 503) message = "主数据服务暂不可用，请稍后重试。";
-	return (
-		<Alert
-			showIcon
-			type={status === 403 || status === 409 ? "warning" : "error"}
-			message={message}
-			action={onRetry && status !== 403 ? <Button onClick={onRetry}>重试</Button> : undefined}
-		/>
-	);
-}
+type Editor = { kind: "new"; definition: ObjectDefinition } | { kind: "copy" | "edit"; version: DefinitionVersion };
 
 function WorkflowDialog({
 	pending,
@@ -78,12 +50,14 @@ function WorkflowDialog({
 	error,
 	onConfirm,
 	onCancel,
+	onRefresh,
 }: {
 	pending: PendingAction;
 	busy: boolean;
 	error: Error | null;
 	onConfirm: (comment?: string) => void;
 	onCancel: () => void;
+	onRefresh: () => void;
 }) {
 	const [form] = Form.useForm<{ comment?: string }>();
 	const { action, version } = pending;
@@ -104,7 +78,7 @@ function WorkflowDialog({
 		>
 			<div className="space-y-3">
 				<p>{question}</p>
-				{error && <RequestError operation={label} error={error} />}
+				{error && <ObjectDefinitionRequestError operation={label} error={error} onRefresh={onRefresh} />}
 				<Form
 					form={form}
 					layout="vertical"
@@ -126,7 +100,7 @@ function WorkflowDialog({
 	);
 }
 
-export function ProjectArchiveDefinitionsPanel({
+export function ObjectDefinitionsPanel({
 	queryKey,
 	scope,
 	name,
@@ -139,7 +113,6 @@ export function ProjectArchiveDefinitionsPanel({
 }) {
 	const queryClient = useQueryClient();
 	const definitionKey = [...queryKey, "object-definition", scope.domainId, scope.objectCode];
-	const isProject = scope.objectCode === "PROJECT_ARCHIVE";
 	const [open, setOpen] = useState(false);
 	const [selectedVersion, setSelectedVersion] = useState<number>();
 	const [compareVersion, setCompareVersion] = useState<number | null>();
@@ -152,18 +125,6 @@ export function ProjectArchiveDefinitionsPanel({
 		gcTime: 0,
 		retry: false,
 		refetchOnWindowFocus: false,
-	});
-	const template = useQuery({
-		queryKey: [...queryKey, "business-object-template", scope.domainId, scope.objectCode],
-		queryFn: async ({ signal }) => {
-			const presets = await listBusinessObjectTemplates(scope.domainId, signal);
-			const preset = presets.find(({ objectCode }) => objectCode === scope.objectCode);
-			if (!preset) throw new Error("项目档案模板不可用");
-			return preset.definition;
-		},
-		enabled: open && editor?.kind === "template" && Boolean(catalog.data?.permissions.edit),
-		gcTime: 0,
-		retry: false,
 	});
 	const selectVersion = (version: number) => {
 		setSelectedVersion(version);
@@ -195,8 +156,15 @@ export function ProjectArchiveDefinitionsPanel({
 		},
 	});
 	if (catalog.isError && !catalog.isFetching) {
-		return <RequestError operation="加载对象定义" error={catalog.error} onRetry={() => void catalog.refetch()} />;
+		return (
+			<ObjectDefinitionRequestError
+				operation="加载对象定义"
+				error={catalog.error}
+				onRetry={() => void catalog.refetch()}
+			/>
+		);
 	}
+	if (catalog.isPending) return <Spin />;
 	const data = catalog.data;
 	const versions = [...(data?.versions ?? [])].sort((left, right) => right.version - left.version);
 	const current = versions.find(({ version }) => version === data?.currentVersion);
@@ -207,10 +175,9 @@ export function ProjectArchiveDefinitionsPanel({
 			: selected && versions.find(({ version }) => version < selected.version)?.version;
 	const comparison = compareVersion === undefined ? defaultComparison : compareVersion;
 	const baseline = versions.find(({ version }) => version === comparison);
-	const defaultMinimum = isProject ? "SECRET" : "INTERNAL";
-	const minimum = selected?.definition.minimumClassification ?? defaultMinimum;
-	const previousMinimum = baseline?.definition.minimumClassification ?? defaultMinimum;
-	const editorDefinition = editor?.kind === "template" ? template.data : editor?.version.definition;
+	const minimum = selected?.definition.minimumClassification ?? "INTERNAL";
+	const previousMinimum = baseline?.definition.minimumClassification ?? "INTERNAL";
+	const editorDefinition = editor?.kind === "new" ? editor.definition : editor?.version.definition;
 	const busy = save.isPending || workflow.isPending || catalog.isFetching;
 	const permissions = data?.permissions;
 	const editable = permissions?.edit
@@ -237,10 +204,10 @@ export function ProjectArchiveDefinitionsPanel({
 		setOpen(true);
 		setEditor(next);
 	};
-	const draftSource = current ?? (!isProject ? versions[0] : undefined);
+	const draftSource = current ?? versions[0];
 	const startNewDraft = () => {
 		if (draftSource) startEditor({ kind: "copy", version: draftSource });
-		else if (isProject) startEditor({ kind: "template" });
+		else startEditor({ kind: "new", definition: { name, businessKey: "", fields: [] } });
 	};
 	const startWorkflow = (action: DefinitionAction, version: DefinitionVersion) => {
 		setNotice(undefined);
@@ -281,7 +248,7 @@ export function ProjectArchiveDefinitionsPanel({
 					<h2 className="m-0 text-base font-semibold">{name}定义</h2>
 					<div className="flex flex-wrap items-center gap-2">
 						{permissions?.edit && (
-							<Button type="primary" disabled={busy || (!draftSource && !isProject)} onClick={startNewDraft}>
+							<Button type="primary" disabled={busy} onClick={startNewDraft}>
 								新建草稿
 							</Button>
 						)}
@@ -341,7 +308,7 @@ export function ProjectArchiveDefinitionsPanel({
 				loading={catalog.isFetching}
 				pagination={false}
 				scroll={{ x: 710 }}
-				locale={{ emptyText: catalog.isPending ? null : "暂无可查看的业务对象" }}
+				locale={{ emptyText: "暂无可查看的业务对象" }}
 			/>
 			<Drawer
 				open={open}
@@ -359,28 +326,23 @@ export function ProjectArchiveDefinitionsPanel({
 							<h3 className="m-0 text-base font-semibold">
 								{editor.kind === "edit" ? `编辑 V${editor.version.version} 草稿` : `新建${name}草稿`}
 							</h3>
-							{save.error && <RequestError operation="保存草稿" error={save.error} />}
-							{editorDefinition ? (
-								<ProjectArchiveDefinitionEditor
+							{save.error && (
+								<ObjectDefinitionRequestError
+									operation="保存草稿"
+									error={save.error}
+									onRefresh={() => {
+										setEditor(null);
+										void catalog.refetch();
+									}}
+								/>
+							)}
+							{editorDefinition && (
+								<ObjectDefinitionEditor
 									definition={editorDefinition}
-									project={isProject}
 									saving={save.isPending}
 									onSave={(definition) => save.mutate(definition)}
 									onCancel={() => setEditor(null)}
 								/>
-							) : (
-								<>
-									{template.isError ? (
-										<RequestError
-											operation="加载项目档案模板"
-											error={template.error}
-											onRetry={() => void template.refetch()}
-										/>
-									) : (
-										<Spin />
-									)}
-									<Button onClick={() => setEditor(null)}>取消编辑</Button>
-								</>
 							)}
 						</>
 					) : (
@@ -392,7 +354,7 @@ export function ProjectArchiveDefinitionsPanel({
 										刷新版本
 									</Button>
 									{permissions?.edit && (
-										<Button type="primary" disabled={busy || (!draftSource && !isProject)} onClick={startNewDraft}>
+										<Button type="primary" disabled={busy} onClick={startNewDraft}>
 											新建草稿
 										</Button>
 									)}
@@ -466,7 +428,7 @@ export function ProjectArchiveDefinitionsPanel({
 										最低数据密级：{classificationLabel(minimum)}
 										{baseline && previousMinimum !== minimum && `（原值 ${classificationLabel(previousMinimum)}）`}
 									</p>
-									<ProjectArchiveVersionDetails version={selected} baseline={baseline} />
+									<ObjectDefinitionVersionDetails version={selected} baseline={baseline} />
 								</>
 							)}
 						</>
@@ -482,6 +444,10 @@ export function ProjectArchiveDefinitionsPanel({
 					onCancel={() => {
 						setPending(null);
 						if (workflow.isError) void catalog.refetch();
+					}}
+					onRefresh={() => {
+						setPending(null);
+						void catalog.refetch();
 					}}
 				/>
 			)}

@@ -1,0 +1,158 @@
+{
+  "objectCode": "MDM_CONTRACT",
+  "definition": {
+    "name": "合同档案",
+    "description": "合同跟踪、签订阶段、归口部门与涉密金额。",
+    "businessKey": "contract_req_code",
+    "ownerDepartmentField": "resp_dept_code",
+    "classificationField": null,
+    "minimumClassification": "SECRET",
+    "fields": [
+      {
+        "code": "contract_req_code",
+        "label": "合同申请或跟踪单号",
+        "dataType": "STRING",
+        "required": true,
+        "maxLength": 64
+      },
+      {
+        "code": "contract_no",
+        "label": "正式合同编号",
+        "dataType": "STRING",
+        "required": false,
+        "maxLength": 64,
+        "pattern": "^[A-Z0-9-]{1,64}$",
+        "description": "已签订或归档时填写正式合同编号。"
+      },
+      {
+        "code": "contract_name",
+        "label": "合同名称",
+        "dataType": "STRING",
+        "required": true,
+        "maxLength": 256
+      },
+      {
+        "code": "contract_type_code",
+        "label": "合同类型编码",
+        "dataType": "STRING",
+        "required": true,
+        "maxLength": 32,
+        "allowedValues": [
+          "CT-PURCHASE",
+          "CT-OUTSOURCE",
+          "CT-TECH_SERVICE",
+          "CT-FRAMEWORK",
+          "CT-OTHER"
+        ]
+      },
+      {
+        "code": "signing_stage_code",
+        "label": "合同签订阶段编码",
+        "dataType": "STRING",
+        "required": true,
+        "maxLength": 32,
+        "allowedValues": [
+          "SS-INIT",
+          "SS-REVIEW",
+          "SS-APPROVING",
+          "SS-SIGNED",
+          "SS-ARCHIVED",
+          "SS-TERMINATED"
+        ]
+      },
+      {
+        "code": "plan_code",
+        "label": "关联采购计划号",
+        "dataType": "STRING",
+        "required": false,
+        "maxLength": 64
+      },
+      {
+        "code": "project_no",
+        "label": "关联项目号",
+        "dataType": "STRING",
+        "required": false,
+        "maxLength": 64
+      },
+      {
+        "code": "supplier_code",
+        "label": "相对方或供应商编码",
+        "dataType": "STRING",
+        "required": false,
+        "maxLength": 64
+      },
+      {
+        "code": "resp_dept_code",
+        "label": "责任部门编码",
+        "dataType": "STRING",
+        "required": true,
+        "maxLength": 64,
+        "reference": "ORGANIZATION"
+      },
+      {
+        "code": "signed_amount_wan",
+        "label": "合同签订金额（万元）",
+        "dataType": "DECIMAL",
+        "required": true,
+        "precision": 18,
+        "scale": 4,
+        "minValue": "0",
+        "description": "未签阶段填 0。"
+      },
+      {
+        "code": "paid_amount_wan",
+        "label": "累计付款金额（万元）",
+        "dataType": "DECIMAL",
+        "required": true,
+        "precision": 18,
+        "scale": 4,
+        "minValue": "0"
+      },
+      {
+        "code": "prepaid_amount",
+        "label": "预付账款（万元）",
+        "dataType": "DECIMAL",
+        "required": false,
+        "precision": 18,
+        "scale": 4,
+        "minValue": "0"
+      },
+      {
+        "code": "payable_amount",
+        "label": "应付账款（万元）",
+        "dataType": "DECIMAL",
+        "required": false,
+        "precision": 18,
+        "scale": 4,
+        "minValue": "0"
+      },
+      {
+        "code": "target_sign_date",
+        "label": "目标签订日",
+        "dataType": "DATE",
+        "required": false
+      },
+      {
+        "code": "actual_sign_date",
+        "label": "实际签订日",
+        "dataType": "DATE",
+        "required": false
+      }
+    ],
+    "rules": [
+      {
+        "type": "REQUIRED_WHEN",
+        "field": "contract_no",
+        "when": {
+          "field": "signing_stage_code",
+          "op": "IN",
+          "values": [
+            "SS-SIGNED",
+            "SS-ARCHIVED"
+          ]
+        },
+        "message": "已签订或归档的合同须填写正式合同编号"
+      }
+    ]
+  }
+}

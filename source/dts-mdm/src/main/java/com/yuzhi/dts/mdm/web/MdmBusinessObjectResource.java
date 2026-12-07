@@ -1,21 +1,19 @@
 package com.yuzhi.dts.mdm.web;
 
-import static com.yuzhi.dts.mdm.domain.MdmObjectDefinition.PROJECT_ARCHIVE;
 import static com.yuzhi.dts.mdm.security.ServiceTokenAuthFilter.BUSINESS_DOMAINS_PATH;
-import static com.yuzhi.dts.mdm.web.MdmBusinessAccess.EDIT;
-import static com.yuzhi.dts.mdm.web.MdmBusinessAccess.PUBLISH;
+import static com.yuzhi.dts.mdm.web.MdmBusinessAccess.MODEL_EDIT;
+import static com.yuzhi.dts.mdm.web.MdmBusinessAccess.MODEL_PUBLISH;
+import static com.yuzhi.dts.mdm.web.MdmBusinessAccess.MODEL_REVIEW;
 import static com.yuzhi.dts.mdm.web.MdmBusinessAccess.READ;
-import static com.yuzhi.dts.mdm.web.MdmBusinessAccess.REVIEW;
 
 import com.yuzhi.dts.mdm.domain.MdmObjectDefinition.Catalog;
 import com.yuzhi.dts.mdm.domain.MdmObjectDefinition.Definition;
 import com.yuzhi.dts.mdm.domain.MdmObjectDefinition.ObjectSummary;
 import com.yuzhi.dts.mdm.domain.MdmObjectDefinition.Version;
 import com.yuzhi.dts.mdm.service.MdmObjectDefinitionService;
-import com.yuzhi.dts.mdm.service.MdmObjectTemplates;
 import jakarta.servlet.http.HttpServletRequest;
-import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -27,7 +25,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping(BUSINESS_DOMAINS_PATH + "/{domainCode}/objects")
+@RequestMapping(BUSINESS_DOMAINS_PATH + "/{domainId}/objects")
 public class MdmBusinessObjectResource {
 
     private final MdmObjectDefinitionService definitions;
@@ -37,69 +35,59 @@ public class MdmBusinessObjectResource {
     }
 
     @GetMapping
-    public ApiEnvelope<List<ObjectSummary>> list(HttpServletRequest request, @PathVariable String domainCode) {
-        MdmBusinessAccess access = MdmBusinessAccess.require(request, READ);
-        var scope = access.scope(domainCode, null);
-        return ApiEnvelope.ok(definitions.list(scope.domainId(), scope.domainCode(), access.canManage()));
+    public ApiEnvelope<List<ObjectSummary>> list(HttpServletRequest request, @PathVariable UUID domainId) {
+        MdmBusinessAccess access = MdmBusinessAccess.require(request, domainId, READ);
+        return ApiEnvelope.ok(definitions.list(access.domainId(), access.canManageModels()));
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
-    public ApiEnvelope<Version> register(HttpServletRequest request, @PathVariable String domainCode, @RequestBody Registration registration) {
-        MdmBusinessAccess access = MdmBusinessAccess.require(request, EDIT);
-        return ApiEnvelope.ok(definitions.register(access.scope(domainCode, registration.objectCode()), registration.definition(), access.actorId()));
-    }
-
-    @GetMapping("/templates")
-    public ApiEnvelope<List<MdmObjectTemplates.Template>> templates(HttpServletRequest request, @PathVariable String domainCode) {
-        var scope = MdmBusinessAccess.require(request, EDIT).scope(domainCode, PROJECT_ARCHIVE);
-        var templates = new ArrayList<>(MdmObjectTemplates.businessTemplates());
-        if (definitions.containsProjectArchive(scope.domainId(), scope.domainCode())) {
-            Definition definition = definitions.template();
-            templates.addFirst(new MdmObjectTemplates.Template(PROJECT_ARCHIVE, definition.name(), definition));
-        }
-        return ApiEnvelope.ok(templates);
+    public ApiEnvelope<Version> register(HttpServletRequest request, @PathVariable UUID domainId, @RequestBody Registration registration) {
+        MdmBusinessAccess access = MdmBusinessAccess.require(request, domainId, MODEL_EDIT);
+        return ApiEnvelope.ok(definitions.register(
+            access.scope(registration.objectCode()), registration.domainCode(), registration.definition(), access.actorId()
+        ));
     }
 
     @GetMapping("/{objectCode}/definition")
-    public ApiEnvelope<CatalogView> definition(HttpServletRequest request, @PathVariable String domainCode, @PathVariable String objectCode) {
-        MdmBusinessAccess access = MdmBusinessAccess.require(request, READ);
-        Catalog catalog = definitions.catalog(access.scope(domainCode, objectCode), access.canManage());
+    public ApiEnvelope<CatalogView> definition(HttpServletRequest request, @PathVariable UUID domainId, @PathVariable String objectCode) {
+        MdmBusinessAccess access = MdmBusinessAccess.require(request, domainId, READ);
+        Catalog catalog = definitions.catalog(access.scope(objectCode), access.canManageModels());
         return ApiEnvelope.ok(new CatalogView(
             catalog.objectCode(), catalog.domainCode(), catalog.currentVersion(), catalog.versions(),
-            new Permissions(access.can(EDIT), access.can(REVIEW), access.can(PUBLISH)), access.actorId()
+            new Permissions(access.can(MODEL_EDIT), access.can(MODEL_REVIEW), access.can(MODEL_PUBLISH)), access.actorId()
         ));
     }
 
     @PostMapping("/{objectCode}/definition/versions")
     @ResponseStatus(HttpStatus.CREATED)
     public ApiEnvelope<Version> create(
-        HttpServletRequest request, @PathVariable String domainCode, @PathVariable String objectCode, @RequestBody Definition definition
+        HttpServletRequest request, @PathVariable UUID domainId, @PathVariable String objectCode, @RequestBody Definition definition
     ) {
-        MdmBusinessAccess access = MdmBusinessAccess.require(request, EDIT);
-        return ApiEnvelope.ok(definitions.create(access.scope(domainCode, objectCode), definition, access.actorId()));
+        MdmBusinessAccess access = MdmBusinessAccess.require(request, domainId, MODEL_EDIT);
+        return ApiEnvelope.ok(definitions.create(access.scope(objectCode), definition, access.actorId()));
     }
 
     @PutMapping("/{objectCode}/definition/versions/{version}")
     public ApiEnvelope<Version> update(
-        HttpServletRequest request, @PathVariable String domainCode, @PathVariable String objectCode, @PathVariable int version,
+        HttpServletRequest request, @PathVariable UUID domainId, @PathVariable String objectCode, @PathVariable int version,
         @RequestBody DefinitionUpdate update
     ) {
-        MdmBusinessAccess access = MdmBusinessAccess.require(request, EDIT);
-        return ApiEnvelope.ok(definitions.update(access.scope(domainCode, objectCode), version, update.revision(), update.definition(), access.actorId()));
+        MdmBusinessAccess access = MdmBusinessAccess.require(request, domainId, MODEL_EDIT);
+        return ApiEnvelope.ok(definitions.update(access.scope(objectCode), version, update.revision(), update.definition(), access.actorId()));
     }
 
     @PostMapping("/{objectCode}/definition/versions/{version}/{action:submit|approve|reject|publish}")
     public ApiEnvelope<Version> transition(
-        HttpServletRequest request, @PathVariable String domainCode, @PathVariable String objectCode, @PathVariable int version,
+        HttpServletRequest request, @PathVariable UUID domainId, @PathVariable String objectCode, @PathVariable int version,
         @PathVariable String action, @RequestBody Transition transition
     ) {
-        MdmBusinessAccess access = MdmBusinessAccess.require(request, switch (action) {
-            case "submit" -> EDIT;
-            case "publish" -> PUBLISH;
-            default -> REVIEW;
+        MdmBusinessAccess access = MdmBusinessAccess.require(request, domainId, switch (action) {
+            case "submit" -> MODEL_EDIT;
+            case "publish" -> MODEL_PUBLISH;
+            default -> MODEL_REVIEW;
         });
-        var scope = access.scope(domainCode, objectCode);
+        var scope = access.scope(objectCode);
         long revision = transition.revision();
         String comment = transition.comment();
         String actor = access.actorId();
@@ -112,7 +100,7 @@ public class MdmBusinessObjectResource {
         });
     }
 
-    public record Registration(String objectCode, Definition definition) {}
+    public record Registration(String objectCode, String domainCode, Definition definition) {}
     public record DefinitionUpdate(long revision, Definition definition) {}
     public record Transition(long revision, String comment) {}
     public record Permissions(boolean edit, boolean review, boolean publish) {}

@@ -16,7 +16,6 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDomain;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDomainLifecycleStatus;
-import com.yuzhi.dts.platform.repository.catalog.CatalogDomainRepository;
 import com.yuzhi.dts.platform.security.AuthoritiesConstants;
 import com.yuzhi.dts.platform.security.ClassificationUtils;
 import com.yuzhi.dts.platform.security.CurrentUserDeptResolver;
@@ -24,8 +23,8 @@ import com.yuzhi.dts.platform.service.audit.AuditForwarderService;
 import com.yuzhi.dts.platform.service.audit.PlatformHttpAuditCatalog;
 import com.yuzhi.dts.platform.service.catalog.CatalogDomainVisibilityService;
 import com.yuzhi.dts.platform.service.mdm.MdmDirectoryReferences;
-import com.yuzhi.dts.platform.service.mdm.ProjectArchiveMdmClient;
-import com.yuzhi.dts.platform.service.mdm.ProjectArchiveMdmClient.Scope;
+import com.yuzhi.dts.platform.service.mdm.MdmBusinessClient;
+import com.yuzhi.dts.platform.service.mdm.MdmBusinessClient.Scope;
 import com.yuzhi.dts.platform.web.rest.errors.ExceptionTranslator;
 import java.util.List;
 import java.util.Map;
@@ -54,17 +53,16 @@ class MdmBusinessResourceTest {
     private static final String ACTOR = "directory-stable-user";
     private static final String FINANCE_PATH = BASE + "/" + FINANCE_ID + "/objects/COST_CENTER";
 
-    private final CatalogDomainRepository domains = mock(CatalogDomainRepository.class);
     private final CatalogDomainVisibilityService visibility = mock(CatalogDomainVisibilityService.class);
     private final CurrentUserDeptResolver departments = mock(CurrentUserDeptResolver.class);
-    private final ProjectArchiveMdmClient client = mock(ProjectArchiveMdmClient.class);
+    private final MdmBusinessClient client = mock(MdmBusinessClient.class);
     private final ClassificationUtils classification = new ClassificationUtils(new MockEnvironment());
     private final MdmDirectoryReferences references = mock(MdmDirectoryReferences.class);
     private MockMvc mvc;
 
     @BeforeEach
     void setup() {
-        mvc = MockMvcBuilders.standaloneSetup(new MdmBusinessResource(domains, visibility, classification, departments, client, references))
+        mvc = MockMvcBuilders.standaloneSetup(new MdmBusinessResource(visibility, classification, departments, client, references))
             .setControllerAdvice(new ExceptionTranslator(new MockEnvironment()))
             .build();
         when(departments.resolveCurrentUserDept()).thenReturn(Optional.of("DTS-FIN"));
@@ -88,6 +86,7 @@ class MdmBusinessResourceTest {
             .andExpect(jsonPath("$.data.length()").value(2))
             .andExpect(jsonPath("$.data[0].id").value(FINANCE_ID.toString()))
             .andExpect(jsonPath("$.data[0].permissions.edit").value(true))
+            .andExpect(jsonPath("$.data[0].recordPermissions.edit").value(true))
             .andExpect(jsonPath("$.data[0].actorId").value(ACTOR))
             .andExpect(jsonPath("$.data[0].maxDataLevel").value("SECRET"))
             .andExpect(jsonPath("$.data[1].code").value("Domain_Prj"))
@@ -100,7 +99,7 @@ class MdmBusinessResourceTest {
         when(visibility.findVisibleById(FINANCE_ID)).thenReturn(Optional.of(finance));
         authenticate(AuthoritiesConstants.ADMIN, "ROLE_INTERNAL");
         Scope expected = new Scope(FINANCE_ID, ACTOR, "READ", "INTERNAL", "DTS-FIN", false);
-        when(client.callBusiness(eq(HttpMethod.GET), eq(FINANCE_ID.toString()), eq("/COST_CENTER/records"), eq(expected), isNull(),
+        when(client.callBusiness(eq(HttpMethod.GET), eq("/COST_CENTER/records"), eq(expected), isNull(),
             eq(Map.of("page", 0, "size", 20, "keyword", ""))))
             .thenReturn(JsonNodeFactory.instance.objectNode().put("total", 0));
 
@@ -116,18 +115,18 @@ class MdmBusinessResourceTest {
     }
 
     @Test
-    void doesNotBootstrapFromAnAmbiguousLegacyProjectCode() throws Exception {
-        var project = domain(PROJECT_ID, "Domain_Prj", "项目域", CatalogDomainLifecycleStatus.ACTIVE);
-        when(visibility.findVisibleById(PROJECT_ID)).thenReturn(Optional.of(project));
-        when(domains.findIdsByNormalizedCode("Domain_Prj")).thenReturn(List.of(FINANCE_ID, PROJECT_ID));
-        authenticate(AuthoritiesConstants.INST_LEADER);
-        Scope expected = new Scope(PROJECT_ID, ACTOR, "READ,REVIEW", "PUBLIC", null, false);
-        when(client.callBusiness(HttpMethod.GET, PROJECT_ID.toString(), "", expected, null, Map.of()))
-            .thenReturn(JsonNodeFactory.instance.arrayNode());
-
-        mvc.perform(get(BASE + "/" + PROJECT_ID + "/objects"))
-            .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.length()").value(0));
+    void registersWithoutDomainCodeAndDoesNotTrustAClientSuppliedCode() throws Exception {
+        var finance = domain(FINANCE_ID, null, "财务域", CatalogDomainLifecycleStatus.ACTIVE);
+        when(visibility.findVisibleById(FINANCE_ID)).thenReturn(Optional.of(finance));
+        when(visibility.canMaintain(finance)).thenReturn(true);
+        authenticate(AuthoritiesConstants.INST_DATA_OWNER);
+        Scope scope = new Scope(FINANCE_ID, ACTOR, "READ,MODEL_EDIT,MODEL_PUBLISH,RECORD_EDIT,RECORD_PUBLISH", "PUBLIC", null, false);
+        when(client.callBusiness(eq(HttpMethod.POST), eq(""), eq(scope),
+            argThat(body -> body instanceof MdmBusinessResource.InternalRegistration registration && registration.domainCode() == null)))
+            .thenReturn(JsonNodeFactory.instance.objectNode().put("version", 1));
+        mvc.perform(post(BASE + "/" + FINANCE_ID + "/objects").contentType(MediaType.APPLICATION_JSON)
+            .content("{\"objectCode\":\"COST_CENTER\",\"domainCode\":\"OTHER\",\"definition\":{}}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.version").value(1));
     }
 
     @Test
@@ -151,10 +150,10 @@ class MdmBusinessResourceTest {
         when(visibility.findVisibleById(FINANCE_ID)).thenReturn(Optional.of(finance));
         when(visibility.canMaintain(finance)).thenReturn(true);
         authenticate(AuthoritiesConstants.INST_DATA_OWNER, "ROLE_INTERNAL");
-        Scope scope = new Scope(FINANCE_ID, ACTOR, "READ,EDIT,PUBLISH", "INTERNAL", "DTS-FIN", true);
+        Scope scope = new Scope(FINANCE_ID, ACTOR, "READ,MODEL_EDIT,MODEL_PUBLISH,RECORD_EDIT,RECORD_PUBLISH", "INTERNAL", "DTS-FIN", true);
         var definition = JsonNodeFactory.instance.objectNode().put("currentVersion", 1);
-        when(client.callBusiness(HttpMethod.GET, "FINANCE", "/COST_CENTER/definition", scope, null)).thenReturn(definition);
-        when(client.callBusiness(eq(HttpMethod.POST), eq("FINANCE"), eq("/COST_CENTER/records/" + RECORD_ID + "/versions"), eq(scope),
+        when(client.callBusiness(HttpMethod.GET, "/COST_CENTER/definition", scope, null)).thenReturn(definition);
+        when(client.callBusiness(eq(HttpMethod.POST), eq("/COST_CENTER/records/" + RECORD_ID + "/versions"), eq(scope),
             argThat(body -> body instanceof MdmBusinessResource.ReviseRecord revise && revise.baseVersion() == null)))
             .thenReturn(JsonNodeFactory.instance.objectNode().put("version", 2));
 
@@ -164,13 +163,26 @@ class MdmBusinessResourceTest {
     }
 
     @Test
+    void refusesReviewWithoutReadAccessToThatDomain() throws Exception {
+        var finance = domain(FINANCE_ID, "FINANCE", "财务域", CatalogDomainLifecycleStatus.ACTIVE);
+        when(visibility.findVisibleById(FINANCE_ID)).thenReturn(Optional.of(finance));
+        when(visibility.canRead(finance)).thenReturn(false);
+        authenticate(AuthoritiesConstants.INST_LEADER, "ROLE_SECRET");
+        mvc.perform(post(FINANCE_PATH + "/definition/versions/2/approve").contentType(MediaType.APPLICATION_JSON)
+            .content("{\"revision\":1}"))
+            .andExpect(status().isForbidden());
+        verifyNoInteractions(client);
+    }
+
+    @Test
     void reviewerCannotPublishAndAuditTargetsTheRecordId() throws Exception {
         var finance = domain(FINANCE_ID, "FINANCE", "财务域", CatalogDomainLifecycleStatus.ACTIVE);
         when(visibility.findVisibleById(FINANCE_ID)).thenReturn(Optional.of(finance));
+        when(visibility.canRead(finance)).thenReturn(true);
         authenticate(AuthoritiesConstants.INST_LEADER, "ROLE_SECRET");
         String path = FINANCE_PATH + "/records/" + RECORD_ID + "/versions/2/";
-        Scope scope = new Scope(FINANCE_ID, ACTOR, "READ,REVIEW", "SECRET", "DTS-FIN", true);
-        when(client.callBusiness(eq(HttpMethod.POST), eq("FINANCE"), eq("/COST_CENTER/records/" + RECORD_ID + "/versions/2/approve"),
+        Scope scope = new Scope(FINANCE_ID, ACTOR, "READ,MODEL_REVIEW,RECORD_REVIEW", "SECRET", "DTS-FIN", true);
+        when(client.callBusiness(eq(HttpMethod.POST), eq("/COST_CENTER/records/" + RECORD_ID + "/versions/2/approve"),
             eq(scope), any(), eq(Map.of()))).thenReturn(JsonNodeFactory.instance.objectNode().put("status", "APPROVED"));
 
         mvc.perform(post(path + "approve").contentType(MediaType.APPLICATION_JSON).content("{\"revision\":1}"))

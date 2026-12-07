@@ -4,10 +4,10 @@ import type {
 	BusinessRecordOperation,
 	BusinessRecordVersion,
 } from "@/api/services/masterDataBusinessService";
-import type { DefinitionStatus, ObjectDefinition } from "@/api/services/masterDataDefinitionService";
+import type { DefinitionStatus, DefinitionVersion, ObjectDefinition } from "@/api/services/masterDataDefinitionService";
 import { type CompactColumns, CompactTable } from "@/components/table";
 import { formatBusinessValue } from "./BusinessRecordEditor";
-import { versionTime } from "./ProjectArchiveVersionDetails";
+import { versionTime } from "./ObjectDefinitionVersionDetails";
 
 export const recordOperationLabels: Record<BusinessRecordOperation, string> = {
 	UPSERT: "新增或修订",
@@ -39,19 +39,27 @@ interface FieldComparison {
 
 function RecordVersionValues({
 	definition,
+	currentDefinition,
 	selected,
 	current,
 }: {
-	definition: ObjectDefinition;
+	definition?: ObjectDefinition;
+	currentDefinition?: ObjectDefinition;
 	selected: BusinessRecordVersion;
 	current?: BusinessRecordVersion;
 }) {
 	const showComparison = current && current.version !== selected.version;
-	const rows = definition.fields.map(({ code, label }) => ({
+	const fields = new Map(definition?.fields.map(({ code, label }) => [code, label]));
+	for (const { code, label } of currentDefinition?.fields ?? []) {
+		if (!fields.has(code)) fields.set(code, label);
+	}
+	for (const code of Object.keys(selected.values)) if (!fields.has(code)) fields.set(code, code);
+	for (const code of Object.keys(current?.values ?? {})) if (!fields.has(code)) fields.set(code, code);
+	const rows = Array.from(fields, ([code, label]) => ({
 		code,
 		label,
-		oldValue: formatBusinessValue(code, current?.values[code]),
-		value: formatBusinessValue(code, selected.values[code]),
+		oldValue: formatBusinessValue(current?.values[code], code === currentDefinition?.classificationField),
+		value: formatBusinessValue(selected.values[code], code === definition?.classificationField),
 		changed: (current?.values[code] ?? null) !== (selected.values[code] ?? null),
 	}));
 	const columns: CompactColumns<FieldComparison> = [
@@ -84,16 +92,28 @@ function RecordVersionValues({
 export function BusinessRecordHistory({
 	record,
 	definition,
+	definitionVersion,
+	historyDefinitions,
 	selected,
 	onSelect,
 }: {
 	record: BusinessRecordDetail;
 	definition: ObjectDefinition;
+	definitionVersion: number | null;
+	historyDefinitions?: DefinitionVersion[];
 	selected?: BusinessRecordVersion;
 	onSelect: (version: number) => void;
 }) {
 	const current = record.versions.find(({ version }) => version === record.currentVersion);
 	const baseline = record.versions.find(({ version }) => version === selected?.baseVersion) ?? current;
+	const definitionFor = (version?: number) =>
+		version === definitionVersion
+			? definition
+			: historyDefinitions?.find((item) => item.version === version)?.definition;
+	const selectedDefinition = definitionFor(selected?.definitionVersion);
+	const classificationField = selectedDefinition?.fields.find(
+		({ code }) => code === selectedDefinition.classificationField,
+	);
 	const columns: CompactColumns<BusinessRecordVersion> = [
 		{ title: "版本", dataIndex: "version", width: 85, render: (version: number) => `V${version}` },
 		{
@@ -151,8 +171,8 @@ export function BusinessRecordHistory({
 						{selected.targetVersion != null && (
 							<Descriptions.Item label="恢复来源版本">V{selected.targetVersion}</Descriptions.Item>
 						)}
-						<Descriptions.Item label="数据密级">
-							{formatBusinessValue("classification", selected.classification)}
+						<Descriptions.Item label={classificationField?.label ?? "数据密级"}>
+							{formatBusinessValue(selected.classification, true)}
 						</Descriptions.Item>
 						{selected.authorId && (
 							<Descriptions.Item label="提交人">
@@ -186,7 +206,12 @@ export function BusinessRecordHistory({
 							</Descriptions.Item>
 						)}
 					</Descriptions>
-					<RecordVersionValues definition={definition} selected={selected} current={baseline} />
+					<RecordVersionValues
+						definition={selectedDefinition}
+						currentDefinition={definitionFor(baseline?.definitionVersion)}
+						selected={selected}
+						current={baseline}
+					/>
 				</section>
 			)}
 		</div>

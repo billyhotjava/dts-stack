@@ -15,50 +15,41 @@ import java.util.regex.Pattern;
 record MdmBusinessAccess(String actorId, List<String> scopes, UUID domainId) {
 
     static final String READ = "READ";
-    static final String EDIT = "EDIT";
-    static final String REVIEW = "REVIEW";
-    static final String PUBLISH = "PUBLISH";
+    static final String MODEL_EDIT = "MODEL_EDIT";
+    static final String MODEL_REVIEW = "MODEL_REVIEW";
+    static final String MODEL_PUBLISH = "MODEL_PUBLISH";
+    static final String RECORD_EDIT = "RECORD_EDIT";
+    static final String RECORD_REVIEW = "RECORD_REVIEW";
+    static final String RECORD_PUBLISH = "RECORD_PUBLISH";
     static final String DOMAIN_HEADER = "X-DTS-MDM-Domain-Id";
-    private static final Set<String> SCOPES = Set.of(READ, EDIT, REVIEW, PUBLISH);
+    private static final Set<String> SCOPES = Set.of(READ, MODEL_EDIT, MODEL_REVIEW, MODEL_PUBLISH, RECORD_EDIT, RECORD_REVIEW, RECORD_PUBLISH);
     private static final Pattern ACTOR_ID = Pattern.compile("[A-Za-z0-9._:@-]{1,128}");
-    private static final Pattern DOMAIN_CODE = Pattern.compile("[A-Za-z0-9_-][A-Za-z0-9_.-]{0,63}");
 
-    static MdmBusinessAccess require(HttpServletRequest request, String required) {
+    static MdmBusinessAccess require(HttpServletRequest request, UUID domainId, String required) {
         String service = (String) request.getAttribute(CALLER_SERVICE_ATTR);
         String actor = request.getHeader("X-DTS-MDM-Actor");
         String access = request.getHeader("X-DTS-MDM-Access");
         if (!"dts-platform".equalsIgnoreCase(service) || actor == null || !ACTOR_ID.matcher(actor).matches() ||
-            access == null || access.length() > 24) {
+            access == null || access.length() > 128 || !domainId.toString().equalsIgnoreCase(request.getHeader(DOMAIN_HEADER))) {
             throw forbidden();
         }
         List<String> scopes = List.of(access.split(",", -1));
         if (!SCOPES.containsAll(scopes) || !scopes.contains(READ) || !scopes.contains(required)) {
             throw forbidden();
         }
-        return new MdmBusinessAccess(actor, scopes, requireDomainId(request));
+        return new MdmBusinessAccess(actor, scopes, domainId);
     }
 
-    private static UUID requireDomainId(HttpServletRequest request) {
-        String id = request.getHeader(DOMAIN_HEADER);
-        if (id == null) {
-            throw forbidden();
-        }
-        return UUID.fromString(id);
-    }
-
-    Scope scope(String domainCode, String objectCode) {
-        if (!DOMAIN_CODE.matcher(domainCode).matches()) {
-            throw MdmApiException.badRequest("MDM_OBJECT_INVALID_DEFINITION", "数据域编码无效");
-        }
-        return new Scope(domainId, domainCode, objectCode);
+    Scope scope(String objectCode) {
+        return new Scope(domainId, objectCode);
     }
 
     boolean can(String action) {
         return scopes.contains(action);
     }
 
-    boolean canManage() {
-        return can(EDIT) || can(REVIEW) || can(PUBLISH);
+    boolean canManageModels() {
+        return can(MODEL_EDIT) || can(MODEL_REVIEW) || can(MODEL_PUBLISH);
     }
 
     Actor recordActor(HttpServletRequest request, boolean write) {
@@ -72,9 +63,9 @@ record MdmBusinessAccess(String actorId, List<String> scopes, UUID domainId) {
         }
         return new Actor(
             actorId,
-            can(EDIT),
-            can(REVIEW),
-            can(PUBLISH),
+            can(RECORD_EDIT),
+            can(RECORD_REVIEW),
+            can(RECORD_PUBLISH),
             level == null ? DataSecurityLevel.PUBLIC.code() : level.code(),
             department,
             "true".equals(request.getHeader("X-DTS-MDM-Institute-Wide"))

@@ -1,0 +1,127 @@
+{
+  "objectCode": "MDM_PROJECT",
+  "definition": {
+    "name": "项目档案",
+    "description": "科研与型号项目的统一档案定义。",
+    "businessKey": "project_no",
+    "ownerDepartmentField": "resp_dept_code",
+    "classificationField": "classification",
+    "minimumClassification": "SECRET",
+    "fields": [
+      {
+        "code": "project_no",
+        "label": "项目编号",
+        "dataType": "STRING",
+        "required": true,
+        "maxLength": 64,
+        "description": "科研或型号项目的唯一编号，使用 ASCII 编码。"
+      },
+      {
+        "code": "project_model",
+        "label": "科研事业型号或项目名称",
+        "dataType": "STRING",
+        "required": true,
+        "maxLength": 256
+      },
+      {
+        "code": "project_attribute",
+        "label": "项目属性或类别",
+        "dataType": "STRING",
+        "required": false,
+        "maxLength": 64
+      },
+      {
+        "code": "channel",
+        "label": "经费渠道",
+        "dataType": "STRING",
+        "required": false,
+        "maxLength": 64
+      },
+      {
+        "code": "is_major_project",
+        "label": "是否重大项目",
+        "dataType": "BOOLEAN",
+        "required": true
+      },
+      {
+        "code": "resp_dept_code",
+        "label": "主责研究室或部门编码",
+        "dataType": "STRING",
+        "required": true,
+        "maxLength": 64,
+        "reference": "ORGANIZATION"
+      },
+      {
+        "code": "project_manager_code",
+        "label": "项目经理工号",
+        "dataType": "STRING",
+        "required": false,
+        "maxLength": 64,
+        "reference": "PERSON"
+      },
+      {
+        "code": "institute_leader_code",
+        "label": "分管所领导工号",
+        "dataType": "STRING",
+        "required": false,
+        "maxLength": 64,
+        "reference": "PERSON"
+      },
+      {
+        "code": "client_unit",
+        "label": "甲方或委托单位",
+        "dataType": "STRING",
+        "required": false,
+        "maxLength": 256
+      },
+      {
+        "code": "cycle_start_date",
+        "label": "研制开始日期",
+        "dataType": "DATE",
+        "required": false
+      },
+      {
+        "code": "cycle_end_date",
+        "label": "研制结束日期",
+        "dataType": "DATE",
+        "required": false
+      },
+      {
+        "code": "project_phase_code",
+        "label": "项目生命周期阶段码",
+        "dataType": "STRING",
+        "required": true,
+        "maxLength": 32,
+        "allowedValues": [
+          "NOT_STARTED",
+          "ACTIVE",
+          "CLOSED_THIS_YEAR",
+          "CLOSED_PRIOR_YEAR",
+          "UNKNOWN"
+        ]
+      },
+      {
+        "code": "classification",
+        "label": "项目数据密级",
+        "dataType": "STRING",
+        "required": true,
+        "maxLength": 32,
+        "allowedValues": [
+          "PUBLIC",
+          "INTERNAL",
+          "SECRET",
+          "CONFIDENTIAL"
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "type": "COMPARE",
+        "left": "cycle_end_date",
+        "op": "GE",
+        "right": "cycle_start_date",
+        "message": "研制结束日期须等于或晚于开始日期"
+      }
+    ]
+  }
+}

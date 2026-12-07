@@ -1,7 +1,5 @@
 package com.yuzhi.dts.mdm.service;
 
-import static com.yuzhi.dts.mdm.domain.MdmObjectDefinition.PROJECT_ARCHIVE;
-import static com.yuzhi.dts.mdm.domain.MdmObjectDefinition.PROJECT_DOMAIN;
 import static com.yuzhi.dts.mdm.domain.MdmObjectDefinition.Status.APPROVED;
 import static com.yuzhi.dts.mdm.domain.MdmObjectDefinition.Status.DRAFT;
 import static com.yuzhi.dts.mdm.domain.MdmObjectDefinition.Status.IN_REVIEW;
@@ -28,7 +26,6 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class MdmObjectDefinitionService {
 
-    private static final Scope LEGACY_PROJECT = new Scope(null, PROJECT_DOMAIN, PROJECT_ARCHIVE);
     private static final Pattern OBJECT_CODE = Pattern.compile("[A-Z][A-Z0-9_]{0,63}");
     private static final Set<String> DIRECTORY_OBJECT_CODES = Set.of(
         "ORG", "ORGANIZATION", "ORGANIZATIONS", "DEPT", "DEPARTMENT", "DEPARTMENTS", "PERSON", "PERSONS",
@@ -47,12 +44,12 @@ public class MdmObjectDefinitionService {
     }
 
     @Transactional(readOnly = true)
-    public List<ObjectSummary> list(UUID domainId, String domainCode, boolean includeUnpublished) {
-        return repository.summaries(domainId, domainCode, includeUnpublished);
+    public List<ObjectSummary> list(UUID domainId, boolean includeUnpublished) {
+        return repository.summaries(domainId, includeUnpublished);
     }
 
     @Transactional
-    public Version register(Scope scope, Definition definition, String actorId) {
+    public Version register(Scope scope, String domainCode, Definition definition, String actorId) {
         requireActor(actorId);
         String objectCode = scope.objectCode();
         if (scope.domainId() == null || objectCode == null || !OBJECT_CODE.matcher(objectCode).matches()) {
@@ -61,67 +58,44 @@ public class MdmObjectDefinitionService {
         if (isDirectoryCode(objectCode)) {
             throw MdmApiException.badRequest("MDM_OBJECT_INVALID_DEFINITION", "人员及部门主数据由 dts-admin 管理");
         }
-        Definition validated = ProjectArchiveDefinition.validate(objectCode, definition);
-        if (!repository.register(objectCode, scope.domainCode(), scope.domainId())) {
+        Definition validated = ObjectDefinitionValidator.validate(definition);
+        if (!repository.register(objectCode, ObjectDefinitionValidator.optionalText(domainCode, 64, "数据域编码"), scope.domainId())) {
             throw MdmApiException.conflict("MDM_OBJECT_CODE_CONFLICT", "业务对象编码已存在");
         }
         return repository.insert(objectCode, null, validated, actorId);
     }
 
-    public Definition template() {
-        return ProjectArchiveDefinition.TEMPLATE;
-    }
-
-    @Transactional(readOnly = true)
-    public boolean containsProjectArchive(UUID domainId, String domainCode) {
-        Scope scope = new Scope(domainId, domainCode, PROJECT_ARCHIVE);
-        return repository.identity(PROJECT_ARCHIVE).filter(identity -> inScope(scope, identity)).isPresent();
-    }
-
-    @Transactional(readOnly = true)
-    public Catalog catalog(boolean includeUnpublished) {
-        return catalog(LEGACY_PROJECT, includeUnpublished);
-    }
-
     @Transactional(readOnly = true)
     public Catalog catalog(Scope scope, boolean includeUnpublished) {
-        requireScope(scope);
+        ObjectIdentity identity = requireScope(scope);
         List<Version> versions = repository.versions(scope.objectCode(), includeUnpublished);
         Integer current = versions.stream().filter(version -> version.status() == PUBLISHED).map(Version::version).findFirst().orElse(null);
         if (!includeUnpublished) {
             versions = versions.stream().map(Version::forPublishedView).toList();
         }
-        return new Catalog(scope.objectCode(), scope.domainCode(), current, versions);
+        return new Catalog(scope.objectCode(), identity.domainCode(), current, versions);
     }
 
     @Transactional(readOnly = true)
-    public String recordDomain(Scope scope) {
-        return requireScope(scope).domainCode();
+    public UUID recordDomain(Scope scope) {
+        requireScope(scope);
+        return scope.domainId();
     }
 
     @Transactional
-    public String recordWriteDomain(Scope scope) {
-        return lockScope(scope).domainCode();
-    }
-
-    @Transactional
-    public Version create(Definition definition, String actorId) {
-        return create(LEGACY_PROJECT, definition, actorId);
+    public UUID recordWriteDomain(Scope scope) {
+        lockScope(scope);
+        return scope.domainId();
     }
 
     @Transactional
     public Version create(Scope scope, Definition definition, String actorId) {
         requireActor(actorId);
         lockScope(scope);
-        Definition validated = ProjectArchiveDefinition.validate(scope.objectCode(), definition);
+        Definition validated = ObjectDefinitionValidator.validate(definition);
         Optional<Version> published = repository.published(scope.objectCode());
-        published.ifPresent(current -> ProjectArchiveDefinition.requireCompatible(scope.objectCode(), current.definition(), validated));
+        published.ifPresent(current -> ObjectDefinitionValidator.requireCompatible(current.definition(), validated));
         return repository.insert(scope.objectCode(), published.map(Version::version).orElse(null), validated, actorId);
-    }
-
-    @Transactional
-    public Version update(int version, long revision, Definition definition, String actorId) {
-        return update(LEGACY_PROJECT, version, revision, definition, actorId);
     }
 
     @Transactional
@@ -130,32 +104,23 @@ public class MdmObjectDefinitionService {
         StoredVersion stored = lockVersion(scope, version, revision);
         requireState(stored.version(), DRAFT);
         requireAuthor(stored.version(), actorId);
-        Definition validated = ProjectArchiveDefinition.validate(scope.objectCode(), definition);
+        Definition validated = ObjectDefinitionValidator.validate(definition);
         Optional<Version> published = repository.published(scope.objectCode());
         requireCurrentBase(stored, published);
-        published.ifPresent(current -> ProjectArchiveDefinition.requireCompatible(scope.objectCode(), current.definition(), validated));
+        published.ifPresent(current -> ObjectDefinitionValidator.requireCompatible(current.definition(), validated));
         return repository.updateDraft(scope.objectCode(), stored.version(), validated);
-    }
-
-    @Transactional
-    public Version submit(int version, long revision, String comment, String actorId) {
-        return submit(LEGACY_PROJECT, version, revision, comment, actorId);
     }
 
     @Transactional
     public Version submit(Scope scope, int version, long revision, String comment, String actorId) {
         requireActor(actorId);
-        String note = ProjectArchiveDefinition.optionalText(comment, 1000, "提交说明");
+        String note = ObjectDefinitionValidator.optionalText(comment, 1000, "提交说明");
         StoredVersion stored = lockVersion(scope, version, revision);
         requireState(stored.version(), DRAFT);
         requireAuthor(stored.version(), actorId);
+        ObjectDefinitionValidator.validate(stored.version().definition());
         requireCurrentBase(stored, repository.published(scope.objectCode()));
         return repository.submit(scope.objectCode(), stored.version(), note);
-    }
-
-    @Transactional
-    public Version approve(int version, long revision, String comment, String actorId) {
-        return approve(LEGACY_PROJECT, version, revision, comment, actorId);
     }
 
     @Transactional
@@ -164,30 +129,21 @@ public class MdmObjectDefinitionService {
     }
 
     @Transactional
-    public Version reject(int version, long revision, String comment, String actorId) {
-        return reject(LEGACY_PROJECT, version, revision, comment, actorId);
-    }
-
-    @Transactional
     public Version reject(Scope scope, int version, long revision, String comment, String actorId) {
         return review(scope, version, revision, comment, actorId, REJECTED);
     }
 
     @Transactional
-    public Version publish(int version, long revision, String comment, String actorId) {
-        return publish(LEGACY_PROJECT, version, revision, comment, actorId);
-    }
-
-    @Transactional
     public Version publish(Scope scope, int version, long revision, String comment, String actorId) {
         requireActor(actorId);
-        String note = ProjectArchiveDefinition.optionalText(comment, 1000, "发布说明");
+        String note = ObjectDefinitionValidator.optionalText(comment, 1000, "发布说明");
         StoredVersion stored = lockVersion(scope, version, revision);
         requireState(stored.version(), APPROVED);
+        Definition validated = ObjectDefinitionValidator.validate(stored.version().definition());
         Optional<Version> published = repository.published(scope.objectCode());
         requireCurrentBase(stored, published);
         published.ifPresent(current -> {
-            ProjectArchiveDefinition.requireCompatible(scope.objectCode(), current.definition(), stored.version().definition());
+            ObjectDefinitionValidator.requireCompatible(current.definition(), validated);
             repository.supersede(scope.objectCode(), current);
         });
         return repository.publish(scope.objectCode(), stored.version(), actorId, note);
@@ -195,7 +151,7 @@ public class MdmObjectDefinitionService {
 
     private Version review(Scope scope, int version, long revision, String comment, String actorId, Status status) {
         requireActor(actorId);
-        String note = ProjectArchiveDefinition.optionalText(comment, 1000, "审核意见");
+        String note = ObjectDefinitionValidator.optionalText(comment, 1000, "审核意见");
         if (status == REJECTED && note == null) {
             throw MdmApiException.badRequest("MDM_OBJECT_INVALID_DEFINITION", "请填写驳回原因");
         }
@@ -212,26 +168,14 @@ public class MdmObjectDefinitionService {
     }
 
     private ObjectIdentity requireScope(Scope scope) {
-        return repository.identity(scope.objectCode())
-            .filter(identity -> inScope(scope, identity))
+        return repository.identity(scope.domainId(), scope.objectCode())
             .orElseThrow(MdmObjectDefinitionService::objectNotFound);
     }
 
-    private static boolean inScope(Scope scope, ObjectIdentity identity) {
-        if (identity.domainId() != null) {
-            return identity.domainId().equals(scope.domainId());
+    private void lockScope(Scope scope) {
+        if (!repository.lockObject(scope.domainId(), scope.objectCode())) {
+            throw objectNotFound();
         }
-        return PROJECT_ARCHIVE.equals(scope.objectCode()) && identity.domainCode().equalsIgnoreCase(scope.domainCode());
-    }
-
-    private ObjectIdentity lockScope(Scope scope) {
-        requireScope(scope);
-        repository.lockObject(scope.objectCode());
-        ObjectIdentity identity = requireScope(scope);
-        if (identity.domainId() == null && scope.domainId() != null) {
-            repository.pinProjectDomain(scope.objectCode(), scope.domainId());
-        }
-        return identity;
     }
 
     private static MdmApiException objectNotFound() {
@@ -273,5 +217,5 @@ public class MdmObjectDefinitionService {
         }
     }
 
-    public record Scope(UUID domainId, String domainCode, String objectCode) {}
+    public record Scope(UUID domainId, String objectCode) {}
 }

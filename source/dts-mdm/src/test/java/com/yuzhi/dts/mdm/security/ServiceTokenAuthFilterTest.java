@@ -77,17 +77,18 @@ class ServiceTokenAuthFilterTest {
     }
 
     @Test
-    void grantsOnlyThePlatformServiceAccessToTheProjectDefinitionPaths() throws Exception {
+    void grantsOnlyThePlatformServiceAccessToBusinessDomainsAndRetiresThePreviousPath() throws Exception {
         MdmProperties properties = new MdmProperties();
         properties.setServiceTokens(Map.of("dts-platform", "platform-token", "dts-admin", "admin-token"));
         ServiceTokenAuthFilter scopedFilter = new ServiceTokenAuthFilter(properties, new ObjectMapper());
-        String project = ServiceTokenAuthFilter.PROJECT_DEFINITION_PATH;
+        String path = ServiceTokenAuthFilter.BUSINESS_DOMAINS_PATH + "/502df440-f35f-4e3f-ad87-a099c831f9aa/objects/ACCOUNT/definition";
 
-        assertThat(call(scopedFilter, "GET", project, "dts-platform", "platform-token")).isEqualTo(200);
-        assertThat(call(scopedFilter, "POST", project + "/versions/1/approve", "dts-platform", "platform-token")).isEqualTo(200);
-        assertThat(call(scopedFilter, "GET", project, "dts-admin", "admin-token")).isEqualTo(403);
-        assertThat(call(scopedFilter, "GET", project, "dts-platform", "admin-token")).isEqualTo(401);
-        assertThat(call(scopedFilter, "GET", project + "-other", "dts-platform", "platform-token")).isEqualTo(403);
+        assertThat(call(scopedFilter, "GET", path, "dts-platform", "platform-token")).isEqualTo(200);
+        assertThat(call(scopedFilter, "POST", path + "/versions/1/approve", "dts-platform", "platform-token")).isEqualTo(200);
+        assertThat(call(scopedFilter, "GET", path, "dts-admin", "admin-token")).isEqualTo(403);
+        assertThat(call(scopedFilter, "GET", path, "dts-platform", "admin-token")).isEqualTo(401);
+        assertThat(call(scopedFilter, "GET", "/api/internal/mdm/v2/object-definitions/project-archive",
+            "dts-platform", "platform-token")).isEqualTo(403);
         assertThat(call(scopedFilter, "POST", "/api/internal/mdm/v1/orgs", "dts-platform", "platform-token")).isEqualTo(403);
     }
 

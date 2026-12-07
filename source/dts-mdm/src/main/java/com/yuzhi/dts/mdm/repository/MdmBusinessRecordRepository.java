@@ -60,11 +60,11 @@ public class MdmBusinessRecordRepository {
         this.mapper = mapper;
     }
 
-    public boolean hasObject(String domainCode, String objectCode, boolean forWrite) {
-        String sql = "SELECT object_code FROM mdm_object_definition WHERE object_code = :objectCode AND lower(domain_code) = lower(:domainCode)";
+    public boolean hasObject(UUID domainId, String objectCode, boolean forWrite) {
+        String sql = "SELECT object_code FROM mdm_object_definition WHERE object_code = :objectCode AND domain_id = :domainId";
         return !jdbc.queryForList(
             forWrite ? sql + " FOR SHARE" : sql,
-            new MapSqlParameterSource("domainCode", domainCode).addValue("objectCode", objectCode),
+            new MapSqlParameterSource("domainId", domainId).addValue("objectCode", objectCode),
             String.class
         ).isEmpty();
     }
@@ -72,7 +72,7 @@ public class MdmBusinessRecordRepository {
     public List<RecordSummary> list(String objectCode, Scope scope, int offset, int limit, String keyword) {
         return jdbc.query(
             """
-            SELECT r.id, r.business_key, r.current_version, c.change_kind AS current_kind,
+            SELECT r.id, r.business_key, r.owner_department_code, r.current_version, c.change_kind AS current_kind,
                 COALESCE(c.classification, w.classification) AS classification,
                 w.version AS workflow_version, w.status AS workflow_status
             """ + VISIBLE_RECORDS + " ORDER BY r.business_key LIMIT :limit OFFSET :offset",
@@ -81,7 +81,8 @@ public class MdmBusinessRecordRepository {
                 Integer current = rs.getObject("current_version", Integer.class);
                 String workflowStatus = rs.getString("workflow_status");
                 return new RecordSummary(
-                    rs.getObject("id", UUID.class), rs.getString("business_key"), level(rs.getInt("classification")).code(), current,
+                    rs.getObject("id", UUID.class), rs.getString("business_key"), rs.getString("owner_department_code"),
+                    level(rs.getInt("classification")).code(), current,
                     recordStatus(current, rs.getString("current_kind")), rs.getObject("workflow_version", Integer.class),
                     workflowStatus == null ? null : Status.valueOf(workflowStatus)
                 );
@@ -206,10 +207,10 @@ public class MdmBusinessRecordRepository {
         );
     }
 
-    public Version submit(Version current, String comment) {
+    public Version submit(Version current, int definitionVersion, String comment) {
         return update(
-            "status = 'IN_REVIEW', submitted_at = CURRENT_TIMESTAMP, submit_comment = :comment",
-            versionParams(current).addValue("comment", comment)
+            "status = 'IN_REVIEW', submitted_at = CURRENT_TIMESTAMP, submit_comment = :comment, definition_version = :definitionVersion",
+            versionParams(current).addValue("comment", comment).addValue("definitionVersion", definitionVersion)
         );
     }
 
@@ -220,7 +221,7 @@ public class MdmBusinessRecordRepository {
         );
     }
 
-    public Version publish(Version current, Integer previousVersion, String publisher, String comment) {
+    public Version publish(Version current, int definitionVersion, Integer previousVersion, String publisher, String comment) {
         if (previousVersion != null) {
             jdbc.update(
                 """
@@ -231,8 +232,8 @@ public class MdmBusinessRecordRepository {
             );
         }
         Version result = update(
-            "status = 'PUBLISHED', published_at = CURRENT_TIMESTAMP, publisher_id = :actorId, publish_comment = :comment",
-            versionParams(current).addValue("actorId", publisher).addValue("comment", comment)
+            "status = 'PUBLISHED', published_at = CURRENT_TIMESTAMP, publisher_id = :actorId, publish_comment = :comment, definition_version = :definitionVersion",
+            versionParams(current).addValue("actorId", publisher).addValue("comment", comment).addValue("definitionVersion", definitionVersion)
         );
         jdbc.update(
             "UPDATE mdm_business_record SET current_version = :version WHERE id = :recordId",

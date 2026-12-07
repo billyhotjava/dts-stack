@@ -1,8 +1,12 @@
 import { Descriptions, Tag } from "antd";
 import dayjs from "dayjs";
-import type { DefinitionVersion, ObjectDefinitionField } from "@/api/services/masterDataDefinitionService";
+import type {
+	DefinitionVersion,
+	ObjectDefinitionField,
+	ObjectDefinitionRule,
+} from "@/api/services/masterDataDefinitionService";
 import { type CompactColumns, CompactTable } from "@/components/table";
-import { FIELD_REFERENCES, FIELD_TYPES } from "./ProjectArchiveDefinitionEditor";
+import { FIELD_REFERENCES, FIELD_TYPES } from "./ObjectDefinitionEditor";
 
 const detailText = (value?: string | null) => value?.trim() || "—";
 
@@ -19,15 +23,42 @@ type DisplayedField = {
 
 function displayField(field: ObjectDefinitionField): DisplayedField {
 	const type = FIELD_TYPES.find(({ value }) => value === field.dataType)?.label ?? field.dataType;
-	const length = field.maxLength == null ? "" : ` · 最长 ${field.maxLength} 字符`;
+	const rules = [type, field.required ? "必填" : "可选"];
+	if (field.maxLength != null) rules.push(`最长 ${field.maxLength} 字符`);
+	if (field.precision != null) rules.push(`精度 ${field.precision}`);
+	if (field.scale != null) rules.push(`小数位 ${field.scale}`);
+	if (field.minValue != null) rules.push(`最小值 ${field.minValue}`);
+	if (field.maxValue != null) rules.push(`最大值 ${field.maxValue}`);
+	if (field.pattern) rules.push(`格式 ${field.pattern}`);
 	return {
 		code: field.code,
 		label: field.label,
-		rules: `${type} · ${field.required ? "必填" : "可选"}${length}`,
+		rules: rules.join(" · "),
 		reference: FIELD_REFERENCES.find(({ value }) => value === field.reference)?.label ?? "—",
 		allowedValues: [...(field.allowedValues ?? [])].sort().join("、") || "—",
 		description: detailText(field.description),
 	};
+}
+
+const comparisonLabels = { LT: "<", LE: "≤", EQ: "=", GE: "≥", GT: ">" };
+const conditionLabels = { EQ: "等于", IN: "属于", NOT_EMPTY: "非空" };
+
+function describeRule(rule: ObjectDefinitionRule) {
+	if (rule.type === "COMPARE") return `${rule.left} ${comparisonLabels[rule.op]} ${rule.right}：${rule.message}`;
+	const when = rule.when;
+	const values = when.op === "NOT_EMPTY" ? "" : ` ${when.values.join("、")}`;
+	return `当 ${when.field} ${conditionLabels[when.op]}${values} 时，${rule.field} 必填：${rule.message}`;
+}
+
+function changedRules(current: string[], previous: string[]) {
+	const counts = new Map<string, number>();
+	for (const rule of previous) counts.set(rule, (counts.get(rule) ?? 0) + 1);
+	return current.filter((rule) => {
+		const count = counts.get(rule) ?? 0;
+		if (count === 0) return true;
+		counts.set(rule, count - 1);
+		return false;
+	});
 }
 
 type FieldRow = { code: string; current?: DisplayedField; previous?: DisplayedField };
@@ -75,7 +106,7 @@ const comparisonColumns: CompactColumns<FieldRow> = [
 	},
 ];
 
-export function ProjectArchiveVersionDetails({
+export function ObjectDefinitionVersionDetails({
 	version,
 	baseline,
 }: {
@@ -92,12 +123,23 @@ export function ProjectArchiveVersionDetails({
 		current: currentFields.get(code),
 		previous: previousFields.get(code),
 	}));
+	const currentRules = (definition.rules ?? []).map(describeRule);
+	const previousRules = (previous?.rules ?? []).map(describeRule);
+	const added = previous ? changedRules(currentRules, previousRules) : [];
+	const removed = previous ? changedRules(previousRules, currentRules) : [];
+	const roleValue = (code?: string | null) => detailText(code);
 	return (
 		<section aria-label={`版本 ${version.version} 定义`} className="space-y-4">
 			<Descriptions size="small" column={{ xs: 1, sm: 2 }} bordered>
 				<Descriptions.Item label="对象名称">{diffValue(definition.name, previous?.name)}</Descriptions.Item>
 				<Descriptions.Item label="业务主键">
 					{diffValue(definition.businessKey, previous?.businessKey)}
+				</Descriptions.Item>
+				<Descriptions.Item label="归口部门字段">
+					{diffValue(roleValue(definition.ownerDepartmentField), previous && roleValue(previous.ownerDepartmentField))}
+				</Descriptions.Item>
+				<Descriptions.Item label="密级字段">
+					{diffValue(roleValue(definition.classificationField), previous && roleValue(previous.classificationField))}
 				</Descriptions.Item>
 				<Descriptions.Item label="对象说明" span={2}>
 					{diffValue(detailText(definition.description), previous ? detailText(previous.description) : undefined)}
@@ -133,6 +175,24 @@ export function ProjectArchiveVersionDetails({
 				scroll={{ x: baseline ? 940 : 850 }}
 				locale={{ emptyText: "此版本没有字段" }}
 			/>
+			<section aria-label="版本校验规则" className="space-y-2">
+				<h4 className="m-0 text-sm font-semibold">校验规则</h4>
+				{currentRules.length === 0 && removed.length === 0 && (
+					<p className="m-0 text-sm text-gray-500">此版本没有校验规则</p>
+				)}
+				{currentRules.map((rule, index) => (
+					<div key={`current-${index}`} className="break-words">
+						{added.includes(rule) && <Tag color="green">新增</Tag>}
+						{rule}
+					</div>
+				))}
+				{removed.map((rule, index) => (
+					<div key={`previous-${index}`} className="break-words">
+						<Tag color="red">删除</Tag>
+						{rule}
+					</div>
+				))}
+			</section>
 		</section>
 	);
 }

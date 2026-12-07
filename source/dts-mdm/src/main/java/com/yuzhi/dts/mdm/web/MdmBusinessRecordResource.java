@@ -1,10 +1,10 @@
 package com.yuzhi.dts.mdm.web;
 
 import static com.yuzhi.dts.mdm.security.ServiceTokenAuthFilter.BUSINESS_DOMAINS_PATH;
-import static com.yuzhi.dts.mdm.web.MdmBusinessAccess.EDIT;
-import static com.yuzhi.dts.mdm.web.MdmBusinessAccess.PUBLISH;
 import static com.yuzhi.dts.mdm.web.MdmBusinessAccess.READ;
-import static com.yuzhi.dts.mdm.web.MdmBusinessAccess.REVIEW;
+import static com.yuzhi.dts.mdm.web.MdmBusinessAccess.RECORD_EDIT;
+import static com.yuzhi.dts.mdm.web.MdmBusinessAccess.RECORD_PUBLISH;
+import static com.yuzhi.dts.mdm.web.MdmBusinessAccess.RECORD_REVIEW;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.yuzhi.dts.mdm.domain.MdmBusinessRecord.Actor;
@@ -27,7 +27,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 @RestController
-@RequestMapping(BUSINESS_DOMAINS_PATH + "/{domainCode}/objects/{objectCode}/records")
+@RequestMapping(BUSINESS_DOMAINS_PATH + "/{domainId}/objects/{objectCode}/records")
 public class MdmBusinessRecordResource {
 
     private final MdmObjectDefinitionService definitions;
@@ -40,40 +40,40 @@ public class MdmBusinessRecordResource {
 
     @GetMapping
     public ApiEnvelope<RecordPage> list(
-        HttpServletRequest request, @PathVariable String domainCode, @PathVariable String objectCode,
+        HttpServletRequest request, @PathVariable UUID domainId, @PathVariable String objectCode,
         @RequestParam(defaultValue = "0") int page, @RequestParam(defaultValue = "20") int size,
         @RequestParam(defaultValue = "") String keyword
     ) {
-        MdmBusinessAccess access = MdmBusinessAccess.require(request, READ);
-        String registeredDomain = definitions.recordDomain(access.scope(domainCode, objectCode));
+        MdmBusinessAccess access = MdmBusinessAccess.require(request, domainId, READ);
+        UUID registeredDomain = definitions.recordDomain(access.scope(objectCode));
         return ApiEnvelope.ok(records.list(registeredDomain, objectCode, access.recordActor(request, false), page, size, keyword));
     }
 
     @GetMapping("/{recordId}")
     public ApiEnvelope<RecordDetail> detail(
-        HttpServletRequest request, @PathVariable String domainCode, @PathVariable String objectCode, @PathVariable UUID recordId
+        HttpServletRequest request, @PathVariable UUID domainId, @PathVariable String objectCode, @PathVariable UUID recordId
     ) {
-        MdmBusinessAccess access = MdmBusinessAccess.require(request, READ);
-        String registeredDomain = definitions.recordDomain(access.scope(domainCode, objectCode));
+        MdmBusinessAccess access = MdmBusinessAccess.require(request, domainId, READ);
+        UUID registeredDomain = definitions.recordDomain(access.scope(objectCode));
         return ApiEnvelope.ok(records.detail(registeredDomain, objectCode, recordId, access.recordActor(request, false)));
     }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     public ApiEnvelope<Version> create(
-        HttpServletRequest request, @PathVariable String domainCode, @PathVariable String objectCode, @RequestBody Draft draft
+        HttpServletRequest request, @PathVariable UUID domainId, @PathVariable String objectCode, @RequestBody Draft draft
     ) {
-        var context = writeContext(request, domainCode, objectCode, EDIT);
+        var context = writeContext(request, domainId, objectCode, RECORD_EDIT);
         return ApiEnvelope.ok(records.create(context.domain(), objectCode, draft.values(), draft.classification(), draft.requestId(), context.actor()));
     }
 
     @PostMapping("/{recordId}/versions")
     @ResponseStatus(HttpStatus.CREATED)
     public ApiEnvelope<Version> revise(
-        HttpServletRequest request, @PathVariable String domainCode, @PathVariable String objectCode, @PathVariable UUID recordId,
+        HttpServletRequest request, @PathVariable UUID domainId, @PathVariable String objectCode, @PathVariable UUID recordId,
         @RequestBody Revision draft
     ) {
-        var context = writeContext(request, domainCode, objectCode, EDIT);
+        var context = writeContext(request, domainId, objectCode, RECORD_EDIT);
         return ApiEnvelope.ok(records.revise(
             context.domain(), objectCode, recordId, draft.baseVersion(), draft.values(), draft.classification(), draft.requestId(), context.actor()
         ));
@@ -81,10 +81,10 @@ public class MdmBusinessRecordResource {
 
     @PutMapping("/{recordId}/versions/{version}")
     public ApiEnvelope<Version> update(
-        HttpServletRequest request, @PathVariable String domainCode, @PathVariable String objectCode, @PathVariable UUID recordId,
+        HttpServletRequest request, @PathVariable UUID domainId, @PathVariable String objectCode, @PathVariable UUID recordId,
         @PathVariable int version, @RequestBody Update update
     ) {
-        var context = writeContext(request, domainCode, objectCode, EDIT);
+        var context = writeContext(request, domainId, objectCode, RECORD_EDIT);
         return ApiEnvelope.ok(records.update(
             context.domain(), objectCode, recordId, version, update.revision(), update.values(), update.classification(), context.actor()
         ));
@@ -92,15 +92,15 @@ public class MdmBusinessRecordResource {
 
     @PostMapping("/{recordId}/versions/{version}/{action:submit|approve|reject|publish}")
     public ApiEnvelope<Version> transition(
-        HttpServletRequest request, @PathVariable String domainCode, @PathVariable String objectCode, @PathVariable UUID recordId,
+        HttpServletRequest request, @PathVariable UUID domainId, @PathVariable String objectCode, @PathVariable UUID recordId,
         @PathVariable int version, @PathVariable String action, @RequestBody Transition transition
     ) {
-        var context = writeContext(request, domainCode, objectCode, switch (action) {
-            case "submit" -> EDIT;
-            case "publish" -> PUBLISH;
-            default -> REVIEW;
+        var context = writeContext(request, domainId, objectCode, switch (action) {
+            case "submit" -> RECORD_EDIT;
+            case "publish" -> RECORD_PUBLISH;
+            default -> RECORD_REVIEW;
         });
-        String domain = context.domain();
+        UUID domain = context.domain();
         Actor actor = context.actor();
         long revision = transition.revision();
         String comment = transition.comment();
@@ -116,10 +116,10 @@ public class MdmBusinessRecordResource {
     @PostMapping("/{recordId}/retire")
     @ResponseStatus(HttpStatus.CREATED)
     public ApiEnvelope<Version> retire(
-        HttpServletRequest request, @PathVariable String domainCode, @PathVariable String objectCode,
+        HttpServletRequest request, @PathVariable UUID domainId, @PathVariable String objectCode,
         @PathVariable UUID recordId, @RequestBody Retire command
     ) {
-        var context = writeContext(request, domainCode, objectCode, EDIT);
+        var context = writeContext(request, domainId, objectCode, RECORD_EDIT);
         return ApiEnvelope.ok(records.retire(
             context.domain(), objectCode, recordId, command.baseVersion(), command.comment(), command.requestId(), context.actor()
         ));
@@ -128,23 +128,23 @@ public class MdmBusinessRecordResource {
     @PostMapping("/{recordId}/restore")
     @ResponseStatus(HttpStatus.CREATED)
     public ApiEnvelope<Version> restore(
-        HttpServletRequest request, @PathVariable String domainCode, @PathVariable String objectCode,
+        HttpServletRequest request, @PathVariable UUID domainId, @PathVariable String objectCode,
         @PathVariable UUID recordId, @RequestBody Restore command
     ) {
-        var context = writeContext(request, domainCode, objectCode, EDIT);
+        var context = writeContext(request, domainId, objectCode, RECORD_EDIT);
         return ApiEnvelope.ok(records.restore(
             context.domain(), objectCode, recordId, command.baseVersion(), command.targetVersion(), command.comment(), command.requestId(),
             context.actor()
         ));
     }
 
-    private WriteContext writeContext(HttpServletRequest request, String domainCode, String objectCode, String requiredAction) {
-        MdmBusinessAccess access = MdmBusinessAccess.require(request, requiredAction);
+    private WriteContext writeContext(HttpServletRequest request, UUID domainId, String objectCode, String requiredAction) {
+        MdmBusinessAccess access = MdmBusinessAccess.require(request, domainId, requiredAction);
         Actor actor = access.recordActor(request, true);
-        return new WriteContext(definitions.recordWriteDomain(access.scope(domainCode, objectCode)), actor);
+        return new WriteContext(definitions.recordWriteDomain(access.scope(objectCode)), actor);
     }
 
-    private record WriteContext(String domain, Actor actor) {}
+    private record WriteContext(UUID domain, Actor actor) {}
     public record Draft(JsonNode values, String classification, UUID requestId) {}
     public record Revision(Integer baseVersion, JsonNode values, String classification, UUID requestId) {}
     public record Update(long revision, JsonNode values, String classification) {}

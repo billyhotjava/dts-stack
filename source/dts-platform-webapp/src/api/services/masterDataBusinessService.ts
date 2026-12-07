@@ -11,13 +11,14 @@ export interface BusinessDomain {
 	code: string | null;
 	name: string;
 	permissions: { edit: boolean; review: boolean; publish: boolean };
+	recordPermissions: { edit: boolean; review: boolean; publish: boolean };
 	maxDataLevel: string | null;
 	actorId: string;
 }
 
 export interface BusinessObject {
 	objectCode: string;
-	domainCode: string;
+	domainCode: string | null;
 	name: string;
 	currentVersion: number | null;
 	definition: ObjectDefinition | null;
@@ -28,12 +29,6 @@ export interface BusinessObjectScope {
 	objectCode: string;
 }
 
-export interface BusinessObjectTemplate {
-	objectCode: string;
-	name: string;
-	definition: ObjectDefinition;
-}
-
 export type BusinessRecordValues = Record<string, string | number | boolean | null>;
 export type BusinessRecordStatus = "ACTIVE" | "RETIRED";
 export type BusinessRecordOperation = "UPSERT" | "RETIRE" | "RESTORE";
@@ -41,6 +36,7 @@ export type BusinessRecordOperation = "UPSERT" | "RETIRE" | "RESTORE";
 export interface BusinessRecordSummary {
 	id: string;
 	businessKey: string;
+	ownerDepartmentCode: string | null;
 	classification: string;
 	currentVersion: number | null;
 	recordStatus: BusinessRecordStatus | null;
@@ -104,13 +100,6 @@ export const listMasterDataBusinessDomains = (signal: AbortSignal) =>
 
 export const listMasterDataBusinessObjects = (domainId: string, signal: AbortSignal) =>
 	apiClient.get<BusinessObject[]>({ url: objectListPath(domainId), signal, ...inlineErrors });
-
-export const listBusinessObjectTemplates = (domainId: string, signal: AbortSignal) =>
-	apiClient.get<BusinessObjectTemplate[]>({
-		url: `${objectListPath(domainId)}/templates`,
-		signal,
-		...inlineErrors,
-	});
 
 export const registerBusinessObject = (domainId: string, objectCode: string, definition: ObjectDefinition) =>
 	apiClient.post({ url: objectListPath(domainId), data: { objectCode, definition }, ...inlineErrors });

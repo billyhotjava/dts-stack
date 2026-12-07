@@ -4,7 +4,6 @@ import static com.yuzhi.dts.mdm.domain.MdmBusinessRecord.Operation.RESTORE;
 import static com.yuzhi.dts.mdm.domain.MdmBusinessRecord.Operation.RETIRE;
 import static com.yuzhi.dts.mdm.domain.MdmBusinessRecord.Operation.UPSERT;
 import static com.yuzhi.dts.mdm.domain.MdmBusinessRecord.RecordStatus.ACTIVE;
-import static com.yuzhi.dts.mdm.domain.MdmObjectDefinition.PROJECT_ARCHIVE;
 import static com.yuzhi.dts.mdm.domain.MdmObjectDefinition.Status.APPROVED;
 import static com.yuzhi.dts.mdm.domain.MdmObjectDefinition.Status.DRAFT;
 import static com.yuzhi.dts.mdm.domain.MdmObjectDefinition.Status.IN_REVIEW;
@@ -60,9 +59,9 @@ public class MdmBusinessRecordService {
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-    public RecordPage list(String domainCode, String objectCode, Actor actor, int page, int size, String keyword) {
+    public RecordPage list(UUID domainId, String objectCode, Actor actor, int page, int size, String keyword) {
         Scope scope = scope(actor);
-        publishedDefinition(domainCode, objectCode, false);
+        publishedDefinition(domainId, objectCode, false);
         if (page < 0 || page > 100_000 || size < 1 || size > 100) {
             throw BusinessRecordValues.invalid("分页参数超出范围");
         }
@@ -72,9 +71,9 @@ public class MdmBusinessRecordService {
     }
 
     @Transactional(readOnly = true, isolation = Isolation.REPEATABLE_READ)
-    public RecordDetail detail(String domainCode, String objectCode, UUID recordId, Actor actor) {
+    public RecordDetail detail(UUID domainId, String objectCode, UUID recordId, Actor actor) {
         Scope scope = scope(actor);
-        publishedDefinition(domainCode, objectCode, false);
+        publishedDefinition(domainId, objectCode, false);
         Identity identity = identity(objectCode, recordId, scope, false);
         List<Version> versions = records.visibleVersions(recordId, scope);
         if (versions.isEmpty()) throw notFound();
@@ -85,20 +84,19 @@ public class MdmBusinessRecordService {
     }
 
     @Transactional
-    public Version create(String domainCode, String objectCode, JsonNode values, String classification, UUID requestId, Actor actor) {
+    public Version create(UUID domainId, String objectCode, JsonNode values, String classification, UUID requestId, Actor actor) {
         Scope scope = scope(actor);
         requirePermission(actor.edit());
         requireRequestId(requestId);
-        var model = publishedDefinition(domainCode, objectCode, true);
-        Validated input = validate(objectCode, model, values, classification, scope);
-        String department = proposedDepartment(input, scope.departmentCode());
-        if (department.isEmpty() || (!actor.institutionWide() && !department.equals(scope.departmentCode()))) {
-            throw forbidden("MDM_RECORD_PERMISSION_REQUIRED", "请使用有维护权限的责任部门");
-        }
+        var model = publishedDefinition(domainId, objectCode, true);
         String fingerprint = fingerprint(null, null, UPSERT, null, null, values, classification);
         Optional<Version> previous = replay(objectCode, requestId, fingerprint, scope);
         if (previous.isPresent()) return previous.orElseThrow();
-
+        Validated input = validate(model, values, classification, scope);
+        String department = proposedDepartment(model, input);
+        if (department.isEmpty() || (!actor.institutionWide() && !department.equals(scope.departmentCode()))) {
+            throw forbidden("MDM_RECORD_PERMISSION_REQUIRED", "请使用有维护权限的责任部门");
+        }
         UUID recordId = UUID.randomUUID();
         if (!records.insertRecord(recordId, objectCode, input.businessKey(), department)) {
             return replay(objectCode, requestId, fingerprint, scope).orElseThrow(() ->
@@ -111,18 +109,18 @@ public class MdmBusinessRecordService {
 
     @Transactional
     public Version revise(
-        String domainCode, String objectCode, UUID recordId, Integer baseVersion,
+        UUID domainId, String objectCode, UUID recordId, Integer baseVersion,
         JsonNode values, String classification, UUID requestId, Actor actor
     ) {
         Scope scope = scope(actor);
         requirePermission(actor.edit());
         requireRequestId(requestId);
-        var model = publishedDefinition(domainCode, objectCode, true);
+        var model = publishedDefinition(domainId, objectCode, true);
         Identity identity = identity(objectCode, recordId, scope, true);
-        Validated input = validate(objectCode, model, values, classification, scope);
         String fingerprint = fingerprint(recordId, baseVersion, UPSERT, null, null, values, classification);
         Optional<Version> previous = replay(objectCode, requestId, fingerprint, scope);
         if (previous.isPresent()) return previous.orElseThrow();
+        Validated input = validate(model, values, classification, scope);
 
         requireBaseAndNoOpen(identity, baseVersion);
         if (identity.status() == MdmBusinessRecord.RecordStatus.RETIRED) {
@@ -133,30 +131,30 @@ public class MdmBusinessRecordService {
             Version rejection = records.latestVersion(recordId).orElseThrow(MdmBusinessRecordService::notFound).version();
             requireState(rejection, REJECTED);
             requireAuthor(rejection, actor);
-            requireClearance(rejection.classification(), scope);
+            requireVisibleVersion(rejection, scope);
             minimum = dataLevel(rejection.classification()).number();
         }
-        requireUnchangedIdentity(identity, input);
+        requireUnchangedIdentity(identity, model, input);
         preventDowngrade(input.level(), minimum);
         return insert(model, objectCode, recordId, baseVersion, requestId, fingerprint, UPSERT, null, input, actor, null);
     }
 
     @Transactional
     public Version update(
-        String domainCode, String objectCode, UUID recordId, int version, long revision,
+        UUID domainId, String objectCode, UUID recordId, int version, long revision,
         JsonNode values, String classification, Actor actor
     ) {
         Scope scope = scope(actor);
         requirePermission(actor.edit());
-        var model = publishedDefinition(domainCode, objectCode, true);
+        var model = publishedDefinition(domainId, objectCode, true);
         Identity identity = identity(objectCode, recordId, scope, true);
         StoredVersion stored = storedVersion(recordId, version, scope);
         Version current = stored.version();
         requireState(current, DRAFT);
         requireAuthor(current, actor);
         if (current.operation() != UPSERT) throw stateConflict("请通过记录的维护入口编辑字段");
-        Validated input = validate(objectCode, model, values, classification, scope);
-        requireUnchangedIdentity(identity, input);
+        Validated input = validate(model, values, classification, scope);
+        requireUnchangedIdentity(identity, model, input);
         preventDowngrade(input.level(), dataLevel(current.classification()).number());
         if (isImmediateReplay(current, revision, DRAFT) && current.definitionVersion() == model.version()
             && current.values().equals(input.values()) && dataLevel(current.classification()).number() == input.level()) {
@@ -168,11 +166,11 @@ public class MdmBusinessRecordService {
 
     @Transactional
     public Version submit(
-        String domainCode, String objectCode, UUID recordId, int version, long revision, String comment, Actor actor
+        UUID domainId, String objectCode, UUID recordId, int version, long revision, String comment, Actor actor
     ) {
         Scope scope = scope(actor);
         requirePermission(actor.edit());
-        var model = publishedDefinition(domainCode, objectCode, true);
+        var model = publishedDefinition(domainId, objectCode, true);
         Identity identity = identity(objectCode, recordId, scope, true);
         StoredVersion stored = storedVersion(recordId, version, scope);
         Version current = stored.version();
@@ -183,31 +181,31 @@ public class MdmBusinessRecordService {
         requireRevision(current, revision);
         requireState(current, DRAFT);
         requireCurrentBase(identity, current.baseVersion());
-        validate(objectCode, model, current.values(), current.classification(), scope);
-        return records.submit(current, note);
+        requireUnchangedIdentity(identity, model, validate(model, current.values(), current.classification(), scope));
+        return records.submit(current, model.version(), note);
     }
 
     @Transactional
     public Version approve(
-        String domainCode, String objectCode, UUID recordId, int version, long revision, String comment, Actor actor
+        UUID domainId, String objectCode, UUID recordId, int version, long revision, String comment, Actor actor
     ) {
-        return review(domainCode, objectCode, recordId, version, revision, comment, actor, APPROVED);
+        return review(domainId, objectCode, recordId, version, revision, comment, actor, APPROVED);
     }
 
     @Transactional
     public Version reject(
-        String domainCode, String objectCode, UUID recordId, int version, long revision, String comment, Actor actor
+        UUID domainId, String objectCode, UUID recordId, int version, long revision, String comment, Actor actor
     ) {
-        return review(domainCode, objectCode, recordId, version, revision, comment, actor, REJECTED);
+        return review(domainId, objectCode, recordId, version, revision, comment, actor, REJECTED);
     }
 
     @Transactional
     public Version publish(
-        String domainCode, String objectCode, UUID recordId, int version, long revision, String comment, Actor actor
+        UUID domainId, String objectCode, UUID recordId, int version, long revision, String comment, Actor actor
     ) {
         Scope scope = scope(actor);
         requirePermission(actor.publish());
-        var model = publishedDefinition(domainCode, objectCode, true);
+        var model = publishedDefinition(domainId, objectCode, true);
         Identity identity = identity(objectCode, recordId, scope, true);
         StoredVersion stored = storedVersion(recordId, version, scope);
         Version current = stored.version();
@@ -221,30 +219,30 @@ public class MdmBusinessRecordService {
         requireState(current, APPROVED);
         requireCurrentBase(identity, current.baseVersion());
         preventDowngrade(dataLevel(current.classification()).number(), identity.currentClassification());
-        validate(objectCode, model, current.values(), current.classification(), scope);
-        return records.publish(current, identity.currentVersion(), actor.id(), note);
+        requireUnchangedIdentity(identity, model, validate(model, current.values(), current.classification(), scope));
+        return records.publish(current, model.version(), identity.currentVersion(), actor.id(), note);
     }
 
     @Transactional
-    public Version retire(String domainCode, String objectCode, UUID recordId, int baseVersion, String comment, UUID requestId, Actor actor) {
-        return lifecycle(domainCode, objectCode, recordId, baseVersion, null, comment, requestId, actor, RETIRE);
+    public Version retire(UUID domainId, String objectCode, UUID recordId, int baseVersion, String comment, UUID requestId, Actor actor) {
+        return lifecycle(domainId, objectCode, recordId, baseVersion, null, comment, requestId, actor, RETIRE);
     }
 
     @Transactional
     public Version restore(
-        String domainCode, String objectCode, UUID recordId, int baseVersion, int targetVersion, String comment, UUID requestId, Actor actor
+        UUID domainId, String objectCode, UUID recordId, int baseVersion, int targetVersion, String comment, UUID requestId, Actor actor
     ) {
-        return lifecycle(domainCode, objectCode, recordId, baseVersion, targetVersion, comment, requestId, actor, RESTORE);
+        return lifecycle(domainId, objectCode, recordId, baseVersion, targetVersion, comment, requestId, actor, RESTORE);
     }
 
     private Version lifecycle(
-        String domainCode, String objectCode, UUID recordId, int baseVersion, Integer targetVersion,
+        UUID domainId, String objectCode, UUID recordId, int baseVersion, Integer targetVersion,
         String comment, UUID requestId, Actor actor, Operation operation
     ) {
         Scope scope = scope(actor);
         requirePermission(actor.edit());
         requireRequestId(requestId);
-        var model = publishedDefinition(domainCode, objectCode, true);
+        var model = publishedDefinition(domainId, objectCode, true);
         Identity identity = identity(objectCode, recordId, scope, true);
         String note = BusinessRecordValues.comment(comment, true);
         String fingerprint = fingerprint(recordId, baseVersion, operation, targetVersion, note, null, null);
@@ -260,18 +258,19 @@ public class MdmBusinessRecordService {
         int classification = Math.max(identity.currentClassification(), dataLevel(source.classification()).number());
         DataSecurityLevel level = DataSecurityLevel.fromNumber(classification);
         ObjectNode candidate = source.values().deepCopy();
-        if (candidate.has("classification")) candidate.put("classification", level.code());
-        Validated input = validate(objectCode, model, candidate, level.code(), scope);
-        requireUnchangedIdentity(identity, input);
+        String classificationField = model.definition().classificationField();
+        if (classificationField != null) candidate.put(classificationField, level.code());
+        Validated input = validate(model, candidate, level.code(), scope);
+        requireUnchangedIdentity(identity, model, input);
         return insert(model, objectCode, recordId, baseVersion, requestId, fingerprint, operation, targetVersion, input, actor, note);
     }
 
     private Version review(
-        String domainCode, String objectCode, UUID recordId, int version, long revision, String comment, Actor actor, Status target
+        UUID domainId, String objectCode, UUID recordId, int version, long revision, String comment, Actor actor, Status target
     ) {
         Scope scope = scope(actor);
         requirePermission(actor.review());
-        publishedDefinition(domainCode, objectCode, true);
+        publishedDefinition(domainId, objectCode, true);
         Identity identity = identity(objectCode, recordId, scope, true);
         Version current = storedVersion(recordId, version, scope).version();
         if (actor.id().equals(current.authorId())) {
@@ -289,9 +288,9 @@ public class MdmBusinessRecordService {
         return records.review(current, target, actor.id(), note);
     }
 
-    private MdmObjectDefinition.Version publishedDefinition(String domainCode, String objectCode, boolean forWrite) {
-        if (domainCode == null || domainCode.isBlank() || objectCode == null || !OBJECT_CODE.matcher(objectCode).matches()
-            || MdmObjectDefinitionService.isDirectoryCode(objectCode) || !records.hasObject(domainCode, objectCode, forWrite)) {
+    private MdmObjectDefinition.Version publishedDefinition(UUID domainId, String objectCode, boolean forWrite) {
+        if (domainId == null || objectCode == null || !OBJECT_CODE.matcher(objectCode).matches()
+            || MdmObjectDefinitionService.isDirectoryCode(objectCode) || !records.hasObject(domainId, objectCode, forWrite)) {
             throw notFound();
         }
         return definitions.published(objectCode).orElseThrow(() ->
@@ -305,18 +304,18 @@ public class MdmBusinessRecordService {
 
     private StoredVersion storedVersion(UUID id, int version, Scope scope) {
         StoredVersion stored = records.findVersion(id, version).orElseThrow(MdmBusinessRecordService::notFound);
-        requireClearance(stored.version().classification(), scope);
+        requireVisibleVersion(stored.version(), scope);
         return stored;
     }
 
     private Optional<Version> replay(String objectCode, UUID requestId, String fingerprint, Scope scope) {
         return records.findByRequest(objectCode, requestId).map(stored -> {
             Version version = stored.version();
+            identity(objectCode, version.recordId(), scope, false);
+            requireVisibleVersion(version, scope);
             if (!scope.actor().id().equals(version.authorId()) || !fingerprint.equals(stored.requestFingerprint())) {
                 throw requestConflict();
             }
-            identity(objectCode, version.recordId(), scope, false);
-            requireClearance(version.classification(), scope);
             return version;
         });
     }
@@ -332,18 +331,18 @@ public class MdmBusinessRecordService {
     }
 
     private Validated validate(
-        String objectCode, MdmObjectDefinition.Version model, JsonNode values, String classification, Scope scope
+        MdmObjectDefinition.Version model, JsonNode values, String classification, Scope scope
     ) {
         DataSecurityLevel level = requireClearance(classification, scope);
-        DataSecurityLevel minimum = PROJECT_ARCHIVE.equals(objectCode) ? DataSecurityLevel.SECRET : DataSecurityLevel.INTERNAL;
-        if (model.definition().minimumClassification() != null) {
-            DataSecurityLevel configured = dataLevel(model.definition().minimumClassification());
-            if (configured.number() > minimum.number()) minimum = configured;
+        if (model.definition().ownerDepartmentField() == null) {
+            throw MdmApiException.conflict("MDM_RECORD_DEFINITION_REQUIRED", "请在已发布对象定义中配置归口部门字段");
         }
+        String configured = model.definition().minimumClassification();
+        DataSecurityLevel minimum = configured == null ? DataSecurityLevel.INTERNAL : dataLevel(configured);
         if (level.number() < minimum.number()) {
             throw BusinessRecordValues.invalid("记录密级须至少为" + minimum.labelZh());
         }
-        return BusinessRecordValues.validate(objectCode, model.definition(), values, level);
+        return BusinessRecordValues.validate(model.definition(), values, level);
     }
 
     private void requireBaseAndNoOpen(Identity identity, Integer baseVersion) {
@@ -353,18 +352,17 @@ public class MdmBusinessRecordService {
         }
     }
 
-    private static void requireUnchangedIdentity(Identity identity, Validated draft) {
+    private static void requireUnchangedIdentity(Identity identity, MdmObjectDefinition.Version model, Validated draft) {
         if (!identity.businessKey().equals(draft.businessKey())) {
             throw BusinessRecordValues.invalid("已登记的业务编码不可修改");
         }
-        if (!identity.ownerDepartmentCode().equals(proposedDepartment(draft, identity.ownerDepartmentCode()))) {
+        if (!identity.ownerDepartmentCode().equals(proposedDepartment(model, draft))) {
             throw BusinessRecordValues.invalid("记录所属责任部门不可通过编辑变更");
         }
     }
 
-    private static String proposedDepartment(Validated input, String fallback) {
-        JsonNode department = input.values().get("resp_dept_code");
-        return department != null ? BusinessRecordValues.normalizeDepartment(department.asText()) : fallback;
+    private static String proposedDepartment(MdmObjectDefinition.Version model, Validated input) {
+        return BusinessRecordValues.normalizeDepartment(input.values().path(model.definition().ownerDepartmentField()).asText());
     }
 
     private static Scope scope(Actor actor) {
@@ -385,6 +383,10 @@ public class MdmBusinessRecordService {
             throw forbidden("MDM_RECORD_CLASSIFICATION_DENIED", "记录密级超出当前账号授权范围");
         }
         return level;
+    }
+
+    private static void requireVisibleVersion(Version version, Scope scope) {
+        if (dataLevel(version.classification()).number() > scope.maxLevel()) throw notFound();
     }
 
     private static DataSecurityLevel dataLevel(String classification) {

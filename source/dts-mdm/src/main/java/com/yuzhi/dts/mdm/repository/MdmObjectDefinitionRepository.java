@@ -34,22 +34,18 @@ public class MdmObjectDefinitionRepository {
         this.mapper = mapper;
     }
 
-    public String domainCode(String objectCode) {
-        return jdbc.queryForObject("SELECT domain_code FROM mdm_object_definition WHERE object_code = ?", String.class, objectCode);
-    }
-
-    public Optional<ObjectIdentity> identity(String objectCode) {
+    public Optional<ObjectIdentity> identity(UUID domainId, String objectCode) {
         return jdbc.query(
-            "SELECT domain_code, domain_id FROM mdm_object_definition WHERE object_code = ?",
-            (rs, row) -> new ObjectIdentity(rs.getString("domain_code"), rs.getObject("domain_id", UUID.class)),
-            objectCode
+            "SELECT domain_code FROM mdm_object_definition WHERE domain_id = ? AND object_code = ?",
+            (rs, row) -> new ObjectIdentity(rs.getString("domain_code")),
+            domainId, objectCode
         ).stream().findFirst();
     }
 
-    public List<ObjectSummary> summaries(UUID domainId, String domainCode, boolean includeUnpublished) {
+    public List<ObjectSummary> summaries(UUID domainId, boolean includeUnpublished) {
         return jdbc.query(
             """
-            SELECT o.object_code, p.version AS current_version, p.definition AS published_definition,
+            SELECT o.object_code, o.domain_code, p.version AS current_version, p.definition AS published_definition,
                    coalesce(p.definition->>'name', recent.object_name, o.object_code) AS object_name
               FROM mdm_object_definition o
               LEFT JOIN mdm_object_definition_version p ON p.object_code = o.object_code AND p.status = 'PUBLISHED'
@@ -58,18 +54,18 @@ public class MdmObjectDefinitionRepository {
                     FROM mdm_object_definition_version v WHERE v.object_code = o.object_code
                    ORDER BY v.version DESC LIMIT 1
               ) recent ON ?
-             WHERE (o.domain_id = ? OR (o.domain_id IS NULL AND o.object_code = 'PROJECT_ARCHIVE' AND lower(o.domain_code) = lower(?)))
+             WHERE o.domain_id = ?
                AND (? OR p.version IS NOT NULL)
              ORDER BY o.object_code
             """,
             (rs, row) -> {
                 String publishedDefinition = rs.getString("published_definition");
                 return new ObjectSummary(
-                    rs.getString("object_code"), domainCode, rs.getString("object_name"), rs.getObject("current_version", Integer.class),
+                    rs.getString("object_code"), rs.getString("domain_code"), rs.getString("object_name"), rs.getObject("current_version", Integer.class),
                     publishedDefinition == null ? null : parseDefinition(publishedDefinition)
                 );
             },
-            includeUnpublished, domainId, domainCode, includeUnpublished
+            includeUnpublished, domainId, includeUnpublished
         );
     }
 
@@ -80,12 +76,9 @@ public class MdmObjectDefinitionRepository {
         ) == 1;
     }
 
-    public void pinProjectDomain(String objectCode, UUID domainId) {
-        jdbc.update("UPDATE mdm_object_definition SET domain_id = ? WHERE object_code = ? AND domain_id IS NULL", domainId, objectCode);
-    }
-
-    public void lockObject(String objectCode) {
-        jdbc.queryForObject("SELECT object_code FROM mdm_object_definition WHERE object_code = ? FOR UPDATE", String.class, objectCode);
+    public boolean lockObject(UUID domainId, String objectCode) {
+        return !jdbc.queryForList("SELECT object_code FROM mdm_object_definition WHERE domain_id = ? AND object_code = ? FOR UPDATE",
+            String.class, domainId, objectCode).isEmpty();
     }
 
     public List<Version> versions(String objectCode, boolean includeUnpublished) {
@@ -245,5 +238,5 @@ public class MdmObjectDefinitionRepository {
 
     public record StoredVersion(Version version, Integer basedOnVersion) {}
 
-    public record ObjectIdentity(String domainCode, UUID domainId) {}
+    public record ObjectIdentity(String domainCode) {}
 }

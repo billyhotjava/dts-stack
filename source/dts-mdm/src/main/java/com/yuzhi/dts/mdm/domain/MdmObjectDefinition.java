@@ -1,12 +1,10 @@
 package com.yuzhi.dts.mdm.domain;
 
+import com.fasterxml.jackson.databind.JsonNode;
 import java.time.Instant;
 import java.util.List;
 
 public final class MdmObjectDefinition {
-
-    public static final String PROJECT_ARCHIVE = "PROJECT_ARCHIVE";
-    public static final String PROJECT_DOMAIN = "Domain_Prj";
 
     private MdmObjectDefinition() {}
 
@@ -32,6 +30,21 @@ public final class MdmObjectDefinition {
         SUPERSEDED,
     }
 
+    public enum RuleType {
+        REQUIRED_WHEN,
+        COMPARE,
+    }
+
+    public enum Operator {
+        LT,
+        LE,
+        EQ,
+        GE,
+        GT,
+        IN,
+        NOT_EMPTY,
+    }
+
     public record Field(
         String code,
         String label,
@@ -40,13 +53,37 @@ public final class MdmObjectDefinition {
         Boolean required,
         Reference reference,
         List<String> allowedValues,
-        String description
-    ) {}
+        String description,
+        Integer precision,
+        Integer scale,
+        String minValue,
+        String maxValue,
+        String pattern
+    ) {
 
-    public record Definition(String name, String description, String businessKey, List<Field> fields, String minimumClassification) {
+        public Field(String code, String label, DataType dataType, Integer maxLength, Boolean required, Reference reference,
+                     List<String> allowedValues, String description) {
+            this(code, label, dataType, maxLength, required, reference, allowedValues, description, null, null, null, null, null);
+        }
+    }
 
-        public Definition(String name, String description, String businessKey, List<Field> fields) {
-            this(name, description, businessKey, fields, null);
+    public record Condition(String field, Operator op, List<JsonNode> values) {}
+
+    public record Rule(RuleType type, String field, Condition when, String left, Operator op, String right, String message) {}
+
+    public record Definition(
+        String name,
+        String description,
+        String businessKey,
+        String ownerDepartmentField,
+        String classificationField,
+        String minimumClassification,
+        List<Field> fields,
+        List<Rule> rules
+    ) {
+
+        public Definition {
+            if (rules == null) rules = List.of();
         }
     }
 

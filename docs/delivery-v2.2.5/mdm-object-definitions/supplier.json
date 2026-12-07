@@ -1,0 +1,141 @@
+{
+  "objectCode": "MDM_SUPPLIER",
+  "definition": {
+    "name": "供应商档案",
+    "description": "合格供方身份、归口部门和履约指标。",
+    "businessKey": "supplier_code",
+    "ownerDepartmentField": "resp_dept_code",
+    "classificationField": "classification",
+    "minimumClassification": "INTERNAL",
+    "fields": [
+      {
+        "code": "supplier_code",
+        "label": "供应商统一编码",
+        "dataType": "STRING",
+        "required": true,
+        "maxLength": 64,
+        "description": "统一社会信用代码或院所合格供方唯一码。"
+      },
+      {
+        "code": "supplier_name",
+        "label": "供应商规范名称",
+        "dataType": "STRING",
+        "required": true,
+        "maxLength": 256
+      },
+      {
+        "code": "supplier_contact_phone",
+        "label": "供应商联系人及电话",
+        "dataType": "STRING",
+        "required": false,
+        "maxLength": 64,
+        "description": "涉敏联系方式，按对外服务与分析场景的既有脱敏策略处理。"
+      },
+      {
+        "code": "resp_dept_code",
+        "label": "归口责任部门编码",
+        "dataType": "STRING",
+        "required": true,
+        "maxLength": 64,
+        "reference": "ORGANIZATION"
+      },
+      {
+        "code": "supplier_grade_code",
+        "label": "履约评价等级编码",
+        "dataType": "STRING",
+        "required": true,
+        "maxLength": 32,
+        "allowedValues": [
+          "SG-A",
+          "SG-B",
+          "SG-C",
+          "SG-D",
+          "SG-BLACKLIST"
+        ]
+      },
+      {
+        "code": "supplier_risk_code",
+        "label": "履约风险等级编码",
+        "dataType": "STRING",
+        "required": true,
+        "maxLength": 32,
+        "allowedValues": [
+          "SR-NORMAL",
+          "SR-WATCH",
+          "SR-WARN",
+          "SR-SUSPEND"
+        ]
+      },
+      {
+        "code": "composite_score",
+        "label": "最新综合履约评分",
+        "dataType": "DECIMAL",
+        "required": true,
+        "precision": 5,
+        "scale": 2,
+        "minValue": "0",
+        "maxValue": "100"
+      },
+      {
+        "code": "on_time_delivery_orders",
+        "label": "按期交货订单数",
+        "dataType": "INTEGER",
+        "required": true,
+        "minValue": "0",
+        "maxValue": "9223372036854775807"
+      },
+      {
+        "code": "total_delivery_orders",
+        "label": "应交货订单数",
+        "dataType": "INTEGER",
+        "required": true,
+        "minValue": "0",
+        "maxValue": "9223372036854775807"
+      },
+      {
+        "code": "quality_pass_batches",
+        "label": "合格批次",
+        "dataType": "INTEGER",
+        "required": true,
+        "minValue": "0",
+        "maxValue": "9223372036854775807"
+      },
+      {
+        "code": "total_inspected_batches",
+        "label": "送检总批次",
+        "dataType": "INTEGER",
+        "required": true,
+        "minValue": "0",
+        "maxValue": "9223372036854775807"
+      },
+      {
+        "code": "classification",
+        "label": "资产密级",
+        "dataType": "STRING",
+        "required": true,
+        "maxLength": 32,
+        "allowedValues": [
+          "INTERNAL",
+          "SECRET",
+          "CONFIDENTIAL"
+        ]
+      }
+    ],
+    "rules": [
+      {
+        "type": "COMPARE",
+        "left": "on_time_delivery_orders",
+        "op": "LE",
+        "right": "total_delivery_orders",
+        "message": "按期交货订单数不得超过应交货订单数"
+      },
+      {
+        "type": "COMPARE",
+        "left": "quality_pass_batches",
+        "op": "LE",
+        "right": "total_inspected_batches",
+        "message": "合格批次不得超过送检总批次"
+      }
+    ]
+  }
+}

@@ -2,7 +2,6 @@ package com.yuzhi.dts.platform.service.mdm;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.io.IOException;
 import java.net.URI;
 import java.net.http.HttpClient;
@@ -26,17 +25,17 @@ import org.springframework.web.util.UriComponentsBuilder;
 import tech.jhipster.web.rest.errors.ProblemDetailWithCause.ProblemDetailWithCauseBuilder;
 
 @Component
-public class ProjectArchiveMdmClient {
+public class MdmBusinessClient {
 
-    private static final String INTERNAL_PATH = "/api/internal/mdm/v2/object-definitions/project-archive";
-    private static final String BUSINESS_PATH = "/api/internal/mdm/v2/business-domains/{domainCode}/objects";
+    private static final String BUSINESS_PATH = "/api/internal/mdm/v2/business-domains/{domainId}/objects";
     private static final String UNAVAILABLE = "主数据服务暂不可用，请稍后重试";
     private static final Pattern BUSINESS_ERROR = Pattern.compile("MDM_(BUSINESS|RECORD|OBJECT|DOMAIN)_[A-Z_]{1,48}");
+    private static final Pattern FIELD_CODE = Pattern.compile("[a-z][a-z0-9_]{0,63}");
     private static final Map<String, BusinessError> BUSINESS_ERRORS = Map.of(
-        "PARAM_INVALID", new BusinessError(HttpStatus.BAD_REQUEST, "项目档案对象请求参数无效"),
+        "PARAM_INVALID", new BusinessError(HttpStatus.BAD_REQUEST, "主数据对象请求参数无效"),
         "DUPLICATE_KEY", new BusinessError(HttpStatus.CONFLICT, "对象定义已被修改，请刷新后重试"),
         "MDM_OBJECT_INVALID_DEFINITION", new BusinessError(HttpStatus.BAD_REQUEST, "请检查对象定义、字段约束和关联设置"),
-        "MDM_OBJECT_VERSION_NOT_FOUND", new BusinessError(HttpStatus.NOT_FOUND, "项目档案对象版本不存在"),
+        "MDM_OBJECT_VERSION_NOT_FOUND", new BusinessError(HttpStatus.NOT_FOUND, "主数据对象版本不存在"),
         "MDM_OBJECT_VERSION_CONFLICT", new BusinessError(HttpStatus.CONFLICT, "版本已更新，请刷新。若发布版本已变更，可基于当前发布版本新建草稿"),
         "MDM_OBJECT_INVALID_STATE", new BusinessError(HttpStatus.CONFLICT, "当前版本状态无法执行该操作"),
         "MDM_OBJECT_INCOMPATIBLE_DEFINITION", new BusinessError(HttpStatus.CONFLICT, "对象定义与当前发布版本不兼容"),
@@ -50,7 +49,7 @@ public class ProjectArchiveMdmClient {
     private final String token;
 
     @Autowired
-    public ProjectArchiveMdmClient(
+    public MdmBusinessClient(
         RestClient.Builder restClientBuilder,
         ObjectMapper objectMapper,
         @Value("${dts.mdm.project-base-url:}") String baseUrl,
@@ -59,33 +58,29 @@ public class ProjectArchiveMdmClient {
         this(boundedClient(restClientBuilder), objectMapper, baseUrl, token);
     }
 
-    ProjectArchiveMdmClient(RestClient restClient, ObjectMapper objectMapper, String baseUrl, String token) {
+    MdmBusinessClient(RestClient restClient, ObjectMapper objectMapper, String baseUrl, String token) {
         this.restClient = restClient;
         this.objectMapper = objectMapper;
         this.baseUrl = parseBaseUrl(baseUrl);
         this.token = token.strip();
     }
 
-    public ObjectNode call(HttpMethod method, String path, Scope scope, Object body) {
-        return (ObjectNode) exchange(method, URI.create(INTERNAL_PATH + path), scope, body, false);
+    public JsonNode callBusiness(HttpMethod method, String path, Scope scope, Object body) {
+        return callBusiness(method, path, scope, body, Map.of());
     }
 
-    public JsonNode callBusiness(HttpMethod method, String domainCode, String path, Scope scope, Object body) {
-        return callBusiness(method, domainCode, path, scope, body, Map.of());
-    }
-
-    public JsonNode callBusiness(HttpMethod method, String domainCode, String path, Scope scope, Object body, Map<String, ?> query) {
+    public JsonNode callBusiness(HttpMethod method, String path, Scope scope, Object body, Map<String, ?> query) {
         var uri = UriComponentsBuilder.fromPath(BUSINESS_PATH + path);
         Map<String, Object> variables = new LinkedHashMap<>();
-        variables.put("domainCode", domainCode);
+        variables.put("domainId", scope.domainId());
         query.forEach((name, value) -> {
             uri.queryParam(name, "{" + name + "}");
             variables.put(name, value);
         });
-        return exchange(method, uri.encode().buildAndExpand(variables).toUri(), scope, body, true);
+        return exchange(method, uri.encode().buildAndExpand(variables).toUri(), scope, body);
     }
 
-    private JsonNode exchange(HttpMethod method, URI path, Scope scope, Object body, boolean business) {
+    private JsonNode exchange(HttpMethod method, URI path, Scope scope, Object body) {
         if (baseUrl == null || token.isBlank()) {
             throw unavailable(null);
         }
@@ -96,12 +91,10 @@ public class ProjectArchiveMdmClient {
             .header("X-DTS-Service-Token", token)
             .header("X-DTS-MDM-Actor", scope.actorId())
             .header("X-DTS-MDM-Access", scope.capabilities())
-            .header("X-DTS-MDM-Domain-Id", scope.domainId().toString());
-        if (business) {
-            request.header("X-DTS-MDM-Max-Data-Level", scope.maxDataLevel());
-            request.header("X-DTS-MDM-Institute-Wide", Boolean.toString(scope.instituteWide()));
-            if (scope.department() != null) request.header("X-DTS-MDM-Department", scope.department());
-        }
+            .header("X-DTS-MDM-Domain-Id", scope.domainId().toString())
+            .header("X-DTS-MDM-Max-Data-Level", scope.maxDataLevel())
+            .header("X-DTS-MDM-Institute-Wide", Boolean.toString(scope.instituteWide()));
+        if (scope.department() != null) request.header("X-DTS-MDM-Department", scope.department());
         if (body != null) {
             request.contentType(MediaType.APPLICATION_JSON).body(body);
         }
@@ -110,18 +103,18 @@ public class ProjectArchiveMdmClient {
             JsonNode envelope = response.getBody();
             JsonNode payload = envelope == null ? null : envelope.get("data");
             if (response.getStatusCode().is2xxSuccessful() && envelope != null && envelope.path("status").asInt() == 200
-                && payload != null && (payload.isObject() || (business && payload.isArray()))) {
+                && payload != null && (payload.isObject() || payload.isArray())) {
                 return payload;
             }
             throw unavailable(null);
         } catch (RestClientResponseException ex) {
-            throw translateError(ex, business);
+            throw translateError(ex);
         } catch (RestClientException ex) {
             throw unavailable(ex);
         }
     }
 
-    private ErrorResponseException translateError(RestClientResponseException failure, boolean business) {
+    private ErrorResponseException translateError(RestClientResponseException failure) {
         if (!failure.getStatusCode().is4xxClientError()) {
             return unavailable(failure);
         }
@@ -130,15 +123,16 @@ public class ProjectArchiveMdmClient {
             String code = body == null ? "" : body.path("code").asText("");
             BusinessError known = BUSINESS_ERRORS.get(code);
             if (known != null && known.status().value() == failure.getStatusCode().value()) {
-                return problem(known.status(), code, known.detail(), failure);
+                return businessProblem(known.status(), code, known.detail(), body, failure);
             }
-            if (business && BUSINESS_ERROR.matcher(code).matches()) {
+            if (BUSINESS_ERROR.matcher(code).matches()) {
                 HttpStatus status = HttpStatus.resolve(failure.getStatusCode().value());
                 if (status == HttpStatus.BAD_REQUEST && "MDM_RECORD_INVALID_VALUES".equals(code)) {
                     // The record service builds this reason from definition labels and constraints, never field values.
-                    String guidance = body.path("message").asText("").strip();
-                    if (!guidance.isEmpty() && guidance.length() <= 256 && guidance.chars().noneMatch(Character::isISOControl)) {
-                        return problem(status, code, guidance, failure);
+                    String guidance = body.path("message").asText("");
+                    if (!guidance.isBlank() && guidance.length() <= 256
+                        && guidance.chars().noneMatch(c -> Character.isISOControl(c) && c != '\n' && c != '\r' && c != '\t')) {
+                        return businessProblem(status, code, guidance, body, failure);
                     }
                 }
                 String detail = switch (status) {
@@ -181,7 +175,7 @@ public class ProjectArchiveMdmClient {
     }
 
     private static ErrorResponseException unavailable(Throwable cause) {
-        return problem(HttpStatus.SERVICE_UNAVAILABLE, "MDM_PROJECT_SERVICE_UNAVAILABLE", UNAVAILABLE, cause);
+        return problem(HttpStatus.SERVICE_UNAVAILABLE, "MDM_BUSINESS_SERVICE_UNAVAILABLE", UNAVAILABLE, cause);
     }
 
     private static ErrorResponseException problem(HttpStatus status, String code, String detail, Throwable cause) {
@@ -190,6 +184,13 @@ public class ProjectArchiveMdmClient {
             ProblemDetailWithCauseBuilder.instance().withStatus(status.value()).withDetail(detail).withProperty("code", code).build(),
             cause
         );
+    }
+
+    private static ErrorResponseException businessProblem(HttpStatus status, String code, String detail, JsonNode body, Throwable cause) {
+        ErrorResponseException response = problem(status, code, detail, cause);
+        String field = body.path("data").path("field").asText("");
+        if (FIELD_CODE.matcher(field).matches()) response.getBody().setProperty("field", field);
+        return response;
     }
 
     private record BusinessError(HttpStatus status, String detail) {}

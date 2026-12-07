@@ -2,6 +2,7 @@ package com.yuzhi.dts.mdm.web;
 
 import com.yuzhi.dts.mdm.service.MdmApiException;
 import jakarta.servlet.http.HttpServletRequest;
+import java.util.Map;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.dao.DataAccessException;
@@ -21,8 +22,9 @@ public class MdmExceptionHandler {
     private static final Logger log = LoggerFactory.getLogger(MdmExceptionHandler.class);
 
     @ExceptionHandler(MdmApiException.class)
-    ResponseEntity<ApiEnvelope<Void>> apiException(MdmApiException ex) {
-        return ResponseEntity.status(ex.httpStatus()).body(ApiEnvelope.error(ex.code(), ex.getMessage()));
+    ResponseEntity<ApiEnvelope<?>> apiException(MdmApiException ex) {
+        var data = ex.field() == null ? null : Map.of("field", ex.field());
+        return ResponseEntity.status(ex.httpStatus()).body(new ApiEnvelope<>(ApiEnvelope.FAILURE, ex.code(), ex.getMessage(), data));
     }
 
     @ExceptionHandler(DuplicateKeyException.class)

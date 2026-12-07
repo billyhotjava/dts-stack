@@ -43,4 +43,8 @@ test("the existing master data page hosts domain-scoped definitions and business
 	assert.match(workspace, /listMasterDataBusinessObjects\(domain\?\.id/);
 	assert.match(workspace, /object\.currentVersion != null && object\.definition != null/);
 	assert.match(businessApi, /const base = "\/master-data\/business-domains"/);
+	assert.match(workspace, /parseObjectDefinitionFile\(content\)/);
+	assert.match(workspace, /<ObjectDefinitionsPanel\b/);
+	assert.doesNotMatch(workspace, /PROJECT_ARCHIVE|domain_prj|listBusinessObjectTemplates|objectChoices\[0\]/);
+	assert.doesNotMatch(businessApi, /\/templates/);
 });

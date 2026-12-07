@@ -36,6 +36,7 @@ public final class MdmBusinessRecord {
     public record RecordSummary(
         UUID id,
         String businessKey,
+        String ownerDepartmentCode,
         String classification,
         Integer currentVersion,
         RecordStatus recordStatus,

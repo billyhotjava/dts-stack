@@ -29,7 +29,7 @@ class MdmBusinessRecordResourceTest {
 
     private static final UUID DOMAIN_ID = UUID.fromString("434ddcf6-a55d-4be1-850c-be14e088b61a");
     private static final UUID REQUEST_ID = UUID.fromString("95c27685-ae66-496d-841d-8bcbdc04001e");
-    private static final String PATH = BUSINESS_DOMAINS_PATH + "/FIN_RENAMED/objects/COST_CENTER/records";
+    private static final String PATH = BUSINESS_DOMAINS_PATH + "/" + DOMAIN_ID + "/objects/COST_CENTER/records";
     private final ObjectMapper mapper = new ObjectMapper();
     private final MdmObjectDefinitionService definitions = mock(MdmObjectDefinitionService.class);
     private final MdmBusinessRecordService records = mock(MdmBusinessRecordService.class);
@@ -49,7 +49,7 @@ class MdmBusinessRecordResourceTest {
     void rejectsOtherServiceTokensAndRecordWritesWithoutClearance() throws Exception {
         mvc.perform(get(PATH).header("X-DTS-Service", "dts-admin").header("X-DTS-Service-Token", "admin-test-token"))
             .andExpect(status().isForbidden());
-        mvc.perform(platform(post(PATH)).header("X-DTS-MDM-Access", "READ,EDIT")
+        mvc.perform(platform(post(PATH)).header("X-DTS-MDM-Access", "READ,RECORD_EDIT")
                 .contentType(MediaType.APPLICATION_JSON).content("{}"))
             .andExpect(status().isForbidden());
         verifyNoInteractions(definitions, records);
@@ -57,21 +57,21 @@ class MdmBusinessRecordResourceTest {
 
     @Test
     void forwardsTheVerifiedDomainAndActorToAnAuthorizedRecordWrite() throws Exception {
-        var scope = new Scope(DOMAIN_ID, "FIN_RENAMED", "COST_CENTER");
+        var scope = new Scope(DOMAIN_ID, "COST_CENTER");
         var values = mapper.readTree("{\"cost_center_code\":\"FC-01\"}");
-        when(definitions.recordWriteDomain(scope)).thenReturn("FIN");
+        when(definitions.recordWriteDomain(scope)).thenReturn(DOMAIN_ID);
         String payload = """
             {"values":{"cost_center_code":"FC-01"},"classification":"INTERNAL","actorId":"spoofed",
              "requestId":"95c27685-ae66-496d-841d-8bcbdc04001e"}
             """;
 
-        mvc.perform(platform(post(PATH)).header("X-DTS-MDM-Access", "READ,EDIT,PUBLISH")
+        mvc.perform(platform(post(PATH)).header("X-DTS-MDM-Access", "READ,RECORD_EDIT,RECORD_PUBLISH,MODEL_REVIEW")
                 .header("X-DTS-MDM-Max-Data-Level", "SECRET").header("X-DTS-MDM-Department", "FIN-1")
                 .header("X-DTS-MDM-Institute-Wide", "true").contentType(MediaType.APPLICATION_JSON).content(payload))
             .andExpect(status().isCreated());
 
         verify(definitions).recordWriteDomain(scope);
-        verify(records).create("FIN", "COST_CENTER", values, "INTERNAL", REQUEST_ID, new Actor(
+        verify(records).create(DOMAIN_ID, "COST_CENTER", values, "INTERNAL", REQUEST_ID, new Actor(
             "directory-owner", true, false, true, "SECRET", "FIN-1", true
         ));
     }

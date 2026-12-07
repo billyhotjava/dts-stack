@@ -99,8 +99,10 @@ public class MdmDirectoryReferences {
     }
 
     private static ErrorResponseException invalidReference(String field) {
-        return problem(HttpStatus.UNPROCESSABLE_ENTITY, "MDM_RECORD_REFERENCE_INVALID",
+        var error = problem(HttpStatus.UNPROCESSABLE_ENTITY, "MDM_RECORD_REFERENCE_INVALID",
             "字段「" + field + "」必须引用有效的部门编码或人员编码", null);
+        error.getBody().setProperty("field", field);
+        return error;
     }
 
     private static ErrorResponseException directoryUnavailable(Throwable cause) {

@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+    <changeSet id="20261207-02-retire-project-archive-audit" author="dts">
+        <comment>停用项目档案专用入口和内置模板入口的审计动作并保留历史目录记录</comment>
+        <sql><![CDATA[
+UPDATE audit_action_catalog
+SET enabled = FALSE, updated_at = CURRENT_TIMESTAMP
+WHERE source_system = 'platform'
+  AND enabled
+  AND action_code IN (
+      'PLATFORM_MDM_PROJECT_DEFINITION_VIEW',
+      'PLATFORM_MDM_PROJECT_TEMPLATE_VIEW',
+      'PLATFORM_MDM_PROJECT_DRAFT_CREATE',
+      'PLATFORM_MDM_PROJECT_DRAFT_UPDATE',
+      'PLATFORM_MDM_PROJECT_SUBMIT',
+      'PLATFORM_MDM_PROJECT_APPROVE',
+      'PLATFORM_MDM_PROJECT_REJECT',
+      'PLATFORM_MDM_PROJECT_PUBLISH',
+      'PLATFORM_MDM_TEMPLATES'
+  );
+
+UPDATE audit_resource_dictionary
+SET enabled = FALSE, updated_at = CURRENT_TIMESTAMP
+WHERE resource_key = 'mdm.project-archive-definition' AND enabled IS DISTINCT FROM FALSE;
+        ]]></sql>
+        <rollback><sql>SELECT 1;</sql></rollback>
+    </changeSet>
+</databaseChangeLog>

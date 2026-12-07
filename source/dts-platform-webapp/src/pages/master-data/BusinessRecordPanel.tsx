@@ -12,6 +12,7 @@ import {
 	type BusinessRecordVersion,
 	changeBusinessRecordLifecycle,
 	createBusinessRecord,
+	getBusinessObjectDefinitions,
 	getBusinessRecord,
 	listBusinessRecords,
 	reviseBusinessRecord,
@@ -20,7 +21,7 @@ import {
 } from "@/api/services/masterDataBusinessService";
 import type { DefinitionAction, ObjectDefinition } from "@/api/services/masterDataDefinitionService";
 import { type CompactColumns, CompactTable } from "@/components/table";
-import { BusinessActionError } from "./BusinessActionError";
+import { BusinessActionError, readBusinessProblem } from "./BusinessActionError";
 import { BusinessRecordEditor, formatBusinessValue, recordClassificationOptions } from "./BusinessRecordEditor";
 import { BusinessRecordHistory, RecordWorkflowStatus } from "./BusinessRecordHistory";
 
@@ -55,12 +56,14 @@ function OperationDialog({
 	error,
 	onCancel,
 	onApply,
+	onRefresh,
 }: {
 	operation: Operation;
 	busy: boolean;
 	error: Error | null;
 	onCancel: () => void;
 	onApply: (comment?: string, targetVersion?: number) => void;
+	onRefresh: () => void;
 }) {
 	const [form] = Form.useForm<{ comment?: string; targetVersion?: number }>();
 	const label = actionLabels[operation.action];
@@ -79,7 +82,7 @@ function OperationDialog({
 			onOk={() => form.submit()}
 			onCancel={onCancel}
 		>
-			{error && <BusinessActionError error={error} operation={label} />}
+			{error && <BusinessActionError error={error} operation={label} onRefresh={onRefresh} />}
 			<Form
 				form={form}
 				layout="vertical"
@@ -194,24 +197,39 @@ export function BusinessRecordPanel({
 		},
 		onSuccess: (version) => afterSave(version, `V${version.version} 操作已保存`),
 	});
-	const minimum =
-		object.definition.minimumClassification ?? (scope.objectCode === "PROJECT_ARCHIVE" ? "SECRET" : "INTERNAL");
-	const fieldClassification = object.definition.fields.find(({ code }) => code === "classification")?.allowedValues;
+	const definition = object.definition;
+	const minimum = definition.minimumClassification ?? "INTERNAL";
+	const classificationField = definition.fields.find(({ code }) => code === definition.classificationField);
+	const departmentField = definition.fields.find(({ code }) => code === definition.ownerDepartmentField);
+	const businessKeyField = definition.fields.find(({ code }) => code === definition.businessKey);
+	const fieldClassification = classificationField?.allowedValues;
 	const classificationOptions = recordClassificationOptions(minimum, domain.maxDataLevel).filter(
 		({ value }) => !fieldClassification?.length || fieldClassification.includes(value),
 	);
-	const canEdit = domain.permissions.edit && classificationOptions.length > 0;
+	const canEdit = domain.recordPermissions.edit && classificationOptions.length > 0;
 	const busy = save.isPending || workflow.isPending || (Boolean(recordId) && detail.isFetching);
 	const record = detail.data;
 	const current = record?.versions.find(({ version }) => version === record.currentVersion);
 	const selected =
 		record?.versions.find(({ version }) => version === selectedVersion) ?? current ?? record?.versions[0];
+	const baseline = record?.versions.find(({ version }) => version === selected?.baseVersion) ?? current;
+	const needsHistoryDefinition = Boolean(
+		(selected && selected.definitionVersion !== object.currentVersion) ||
+			(baseline && baseline.definitionVersion !== object.currentVersion),
+	);
+	const historyDefinitions = useQuery({
+		queryKey: [...queryKey, "object-definition", scope.domainId, scope.objectCode],
+		queryFn: ({ signal }) => getBusinessObjectDefinitions(scope, signal),
+		enabled: needsHistoryDefinition,
+		gcTime: 0,
+		retry: false,
+	});
 	const hasActiveChange = record?.versions.some(activeWorkflow);
 	const ownsSelected = selected?.authorId != null && selected.authorId === domain.actorId;
 	const editable = canEdit && ownsSelected && selected?.status === "DRAFT";
 	const reviewable =
-		domain.permissions.review && Boolean(domain.actorId) && !ownsSelected && selected?.status === "IN_REVIEW";
-	const publishable = domain.permissions.publish && selected?.status === "APPROVED";
+		domain.recordPermissions.review && Boolean(domain.actorId) && !ownsSelected && selected?.status === "IN_REVIEW";
+	const publishable = domain.recordPermissions.publish && selected?.status === "APPROVED";
 	const restorable = (record?.versions ?? [])
 		.filter(
 			({ status, operation: versionOperation }) =>
@@ -255,13 +273,29 @@ export function BusinessRecordPanel({
 		setSelectedVersion(undefined);
 		setEditor(undefined);
 	};
+	const refresh = () => {
+		setEditor(undefined);
+		setOperation(undefined);
+		void client.invalidateQueries({ queryKey: listKey });
+		void client.invalidateQueries({ queryKey: [...queryKey, "business-objects", scope.domainId] });
+	};
 	const columns: CompactColumns<BusinessRecordSummary> = [
-		{ title: "业务主键", dataIndex: "businessKey", width: 170 },
+		{ title: businessKeyField?.label ?? "业务主键", dataIndex: "businessKey", width: 170 },
+		...(departmentField
+			? [
+					{
+						title: departmentField.label,
+						dataIndex: "ownerDepartmentCode",
+						width: 145,
+						render: (value: string | null) => formatBusinessValue(value),
+					},
+				]
+			: []),
 		{
-			title: "数据密级",
+			title: classificationField?.label ?? "数据密级",
 			dataIndex: "classification",
 			width: 105,
-			render: (value: string) => formatBusinessValue("classification", value),
+			render: (value: string) => formatBusinessValue(value, true),
 		},
 		{
 			title: "记录状态",
@@ -293,7 +327,6 @@ export function BusinessRecordPanel({
 			),
 		},
 	];
-	const definition = object.definition;
 	const editorVersion =
 		editor?.kind === "edit" ? editor.version : editor?.kind === "revise" ? editor.source : undefined;
 	return (
@@ -319,7 +352,7 @@ export function BusinessRecordPanel({
 					)}
 				</div>
 			</div>
-			{domain.permissions.edit && !canEdit && (
+			{domain.recordPermissions.edit && !canEdit && (
 				<Alert showIcon type="info" message="当前账号的密级权限不足以新增此对象的记录。" />
 			)}
 			{records.isError ? (
@@ -331,7 +364,7 @@ export function BusinessRecordPanel({
 					dataSource={records.data?.items ?? []}
 					autoSort={false}
 					loading={records.isFetching}
-					scroll={{ x: 715 }}
+					scroll={{ x: departmentField ? 860 : 715 }}
 					pagination={{
 						current: page,
 						pageSize: size,
@@ -358,7 +391,7 @@ export function BusinessRecordPanel({
 					{notice && <Alert showIcon type="success" message={notice} />}
 					{editor ? (
 						<>
-							{save.error && <BusinessActionError error={save.error} operation="保存草稿" />}
+							{save.error && <BusinessActionError error={save.error} operation="保存草稿" onRefresh={refresh} />}
 							<BusinessRecordEditor
 								key={`${editor.kind}-${editorVersion?.version ?? "new"}`}
 								definition={definition}
@@ -366,6 +399,8 @@ export function BusinessRecordPanel({
 									editorVersion && { values: editorVersion.values, classification: editorVersion.classification }
 								}
 								classificationOptions={classificationOptions}
+								queryKey={queryKey}
+								problem={readBusinessProblem(save.error)}
 								lockedKey={editor.kind !== "create"}
 								busy={save.isPending}
 								onSave={(input) => save.mutate({ mode: editor, input })}
@@ -430,12 +465,27 @@ export function BusinessRecordPanel({
 									</Button>
 								)}
 							</div>
-							<BusinessRecordHistory
-								record={record}
-								definition={definition}
-								selected={selected}
-								onSelect={setSelectedVersion}
-							/>
+							{needsHistoryDefinition && historyDefinitions.isPending ? (
+								<Spin />
+							) : (
+								<>
+									{needsHistoryDefinition && historyDefinitions.isError && (
+										<BusinessActionError
+											error={historyDefinitions.error}
+											operation="历史对象定义加载"
+											onRetry={() => void historyDefinitions.refetch()}
+										/>
+									)}
+									<BusinessRecordHistory
+										record={record}
+										definition={definition}
+										definitionVersion={object.currentVersion}
+										historyDefinitions={historyDefinitions.data?.versions}
+										selected={selected}
+										onSelect={setSelectedVersion}
+									/>
+								</>
+							)}
 						</>
 					) : recordId ? (
 						<Spin />
@@ -448,6 +498,7 @@ export function BusinessRecordPanel({
 					busy={workflow.isPending}
 					error={workflow.error}
 					onCancel={() => setOperation(undefined)}
+					onRefresh={refresh}
 					onApply={(comment, targetVersion) => workflow.mutate({ command: operation, comment, targetVersion })}
 				/>
 			)}
