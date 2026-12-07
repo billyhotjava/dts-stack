@@ -1,8 +1,8 @@
 # 通用主数据管理子系统设计（`V225-F6`）
 
-2026-12-07 · 实现基线 `v2.2.5 @ decc7a66c`（业务代码同 `c9d73f664`）· 归属 [F6 通用主数据管理子系统](../README.md)。
+2026-12-08 · 评审实现基线 `v2.2.5 @ 092bb8992`（S8/S9、S14 本机验证依据见 F6；历史差距保留各自基线）· 归属 [F6 通用主数据管理子系统](../README.md)。
 
-本文是 S8–S13 的共享设计与验收依据。第 4 节的设计决策（`D-MDM-xx`）对所有 Story 有约束力，变更须先改本文再改代码。2026-12-07 用户确认 `D-MDM-01`（对象编码只能全局唯一）、`D-MDM-05`（审核人发布自己审核过的变更默认不限制）和 `D-MDM-10`（供应商、合同模板一并移出代码）；同日确认 `D-MDM-11`（审批适配层，默认平台审批并预留外部回写）和 `D-MDM-12`（主数据五个子菜单，对象页面独立）。第 9 节登记当前代码与本设计的差距，每项都指定承接 Task。
+本文是 F6 通用主数据 Stories 的共享设计与验收依据。第 4 节的设计决策（`D-MDM-xx`）对所有 Story 有约束力，变更须先改本文再改代码。2026-12-07 用户确认 `D-MDM-01`（对象编码只能全局唯一）、`D-MDM-05`（审核人发布自己审核过的变更默认不限制）和 `D-MDM-10`（供应商、合同模板一并移出代码）；同日确认 `D-MDM-11`（审批适配层，默认平台审批并预留外部回写）和 `D-MDM-12`（主数据五个子菜单，对象页面独立）。第 9 节保留历史差距和业界对标的对应基线，最新实施状态见 F6。
 
 ## 1. 目标和依据
 
@@ -10,7 +10,7 @@
 
 - 组织机构、部门和人员由 `dts-admin` 管理，涵盖账号、角色、现有维护审批及 Keycloak 投影。平台查询目录，业务对象只通过权威编码引用。S4/S5 继续记录已交付兼容与迁移工具。[组织人员 ADR](m1-m7-architecture-decisions.md)
 - 协议 `2.3.1.2-4` 要求与一体化平台及第三方系统交换主数据，`2.4.1-表一-2` 要求交付不少于三个主数据实例。实例字典随交付验收维护，通用子系统允许现场通过配置创建、审核和管理实例。[协议 GAP-07](../../F1-协议差距快速补齐与交付/stories/S12-实施缺口非功能口径与外部事项承接/README.md) · [主数据实例](../../../../../../docs/delivery-v2.2.5/12-data-standard-system-and-mdm-instances.md)
-- `dts-mdm` 的独立数据库、目录接口和部署配置已落地。业务对象定义和记录流转已有端到端样例实现，但仍有按对象编码硬编码的分支（第 9 节）。定义规则通用化、项目测试预置清理、来源治理、归并和订阅按 S8–S13 推进。[MDM 数据库迁移](../../../../../../source/dts-mdm/src/main/resources/config/liquibase/master.xml) · [现场连接核验](../../../review/20261207-2538-mdm-connection-c9d73f664.md)
+- `dts-mdm` 的独立数据库、目录接口和部署配置已落地。通用对象定义、记录流转和项目测试预置清理已按 S8/S9 实现并通过本机验证；S14 子菜单、对象独立页面及审批接口已通过本机验证。来源治理、归并、订阅及现场验收按 F6 任务推进。[MDM 数据库迁移](../../../../../../source/dts-mdm/src/main/resources/config/liquibase/master.xml) · [现场连接核验](../../../review/20261207-2538-mdm-connection-c9d73f664.md)
 - 既有域来自平台目录，来源从已登记的连接读取。S6/S7 复用目录、来源和关联资产入口。每个对象的权威来源及维护责任以其业务配置和审核记录为准。[现场盘点](../stories/S7-业务数据域与ERP来源/README.md)
 
 ## 2. 范围与非目标
@@ -77,6 +77,15 @@ flowchart LR
 | `D-MDM-11` 审批适配层 | 定义版本或记录版本提交审核时，同一事务生成审批单（`mdm_approval_ticket`），记录主体、数据域、提交人、提交时的修订号和审批方式。审批方式由 `dts.mdm.approval.provider` 决定：`BUILTIN`（默认）由平台「审批任务」和对象、记录页面的审核操作处理；`EXTERNAL` 由外部审批系统（OA、一体化平台）经独立服务凭据 `dts-approval-gateway` 拉取待审批单并回写结论。审批方式在生单时固定，切换配置不影响已生成的审批单。外部回写复用同一审核校验（状态、修订号、作者不得自审、基础版本），由外部系统承担审批人资格判断。本期只实现内置方式和外部接口，外部凭据默认不配置即关闭（2026-12-07 用户确认）。 | 审批入口可替换而不改业务流转；外部系统按 State-Pull 拉取，不引入推送和消息中间件。存量 `IN_REVIEW` 版本由迁移补齐内置审批单。 |
 | `D-MDM-12` 工作台信息架构 | 「主数据管理」为菜单分组，子菜单：业务记录 `/records`、业务对象 `/objects`、审批任务 `/approvals`、组织人员 `/directory`（组织机构、人员目录两个页签）、数据域与来源 `/sources`（数据域、ERP 来源两个页签），均挂在 `/governance/master-data` 下。对象新建 `/objects/new`、详情 `/objects/{domainId}/{objectCode}`、编辑 `/objects/{domainId}/{objectCode}/edit` 为不进菜单的独立页面，访问控制随「业务对象」菜单。子菜单可见性沿用原「主数据管理」的角色范围，升级时复制原菜单授权。 | 用户要求按子菜单组织并取消对象编辑弹窗（2026-12-07）。原单页 6 个页签合并为 5 个入口，只读目录合并，减少菜单层级噪声。 |
 
+### 4.1 后续能力的共享约束
+
+| 编号 | 决策 | 交付边界 |
+|---|---|---|
+| `D-MDM-13` 自动业务键 | 首份草稿与业务键一并落库。可选 `codeRule` 由固定 `prefix` 和 `serialWidth` 组成，规则随定义审核发布，首次发布后按 `D-MDM-04` 冻结。未配置时继续手工录入。在线取号先核对授权和原始请求指纹，再按对象原子推进流水；计数、记录身份和草稿同事务。已保存的号码永久归属原记录，失败事务可回滚分配。 | S15 首期只支持在线固定前缀加对象级流水。分类或日期分段、规则调整及存量改码另行评审。导入的号码沿用与来源对照由 S10/S11 的 `G-24` 承接。 |
+| `D-MDM-14` 字段与消费授权 | S21/T01 先确定字段策略，S12 最小快照和 S17 首期检索、导出随能力实现最小授权策略后方可接入真实数据。人用导出须有独立域动作 `EXPORT`。应用使用独立订阅主体、凭据、授权范围及显式投影白名单。原始字段的过滤、排序和计数执行当前字段授权。所有业务响应执行当前投影，包括嵌套字段、历史、写后响应和重放；修改时在锁定的基准版本上保留不可写字段，显式越权改值直接拒绝。授权变化后相关旧游标和页令牌失效，消费者清除越权投影后重建快照。 | [S12](../stories/S12-分发主数据与订阅对账/README.md)、[S17](../stories/S17-按字段检索与导出主数据/README.md)、[S21](../stories/S21-字段级访问控制与脱敏/README.md)共用授权决策，后续补齐管理界面与高级策略。 |
+| `D-MDM-15` 引用与层级 | 来源记录和被引用目标分别校验域、部门、密级及发布状态。未获目标权限的调用方无法看到目标存在性、编码或名称。发布与目标退役或归并共享一致性边界。层级在发布事务内串行核对最新整树和拟议关系、环与深度，首期只允许叶子退役。明细行保留稳定 ID 并逐字段投影。已发布字符串字段改为引用须经过兼容性或存量迁移评估，代码集依赖须约束改码与删除并保留历史解析。 | [S16](../stories/S16-引用代码集与其他主数据对象/README.md)、[S18](../stories/S18-维护层级与明细结构的对象/README.md)。级联退役另联验 S19 的整单审批和发布。 |
+| `D-MDM-16` 审批与质量执行范围 | 审批明确区分没有匹配模板、无权或上游故障；后两者阻止提交。审核固定成员、版本和计划，批量逐行授权并整单发布。外部终审须能够按单据绑定读取授权的不可变脱敏版本。质量调度以登记的执行身份读取授权快照，按当前域、部门、密级和字段投影，问题按规则版本和记录版本追踪。 | [S19](../stories/S19-多级审批与批量变更申请/README.md)、[S20](../stories/S20-主数据质量体检与运营看板/README.md)。分发运营指标依赖 S12/T03，内置审批和外部接口基线见 S14。 |
+
 ## 5. 对象、状态与发布规则
 
 | 概念 | 不变量与失败行为 |
@@ -106,14 +115,14 @@ stateDiagram-v2
 
 ## 6. 接口与错误语义
 
-内部接口前缀 `/api/internal/mdm/v2/business-domains/{domainCode}/objects`，由 `dts-platform` 的 `/api/master-data/business-domains/{domainId}/objects` 同源转发。按 `D-MDM-01`，路径中的 `domainCode` 将改为 `domainId`（`G-04`），平台对外路径不变。错误统一为 `ApiEnvelope`，前端按错误码而不是文案分支。
+内部接口前缀 `/api/internal/mdm/v2/business-domains/{domainId}/objects`，由 `dts-platform` 的 `/api/master-data/business-domains/{domainId}/objects` 同源转发。按 `D-MDM-01`，当前业务接口用 `domainId`（`G-04`），平台保留同源路径。错误使用 `ApiEnvelope`，前端按错误码识别。
 
 | HTTP | 错误码 | 含义与前端处理 |
 |---|---|---|
 | 400 | `MDM_OBJECT_INVALID_DEFINITION`、`MDM_RECORD_INVALID_VALUES`、`MDM_OBJECT_INVALID_ACTOR` | 定义、字段值或操作者标识不合规，展示到对应字段 |
 | 403 | `MDM_BUSINESS_FORBIDDEN`、`MDM_RECORD_PERMISSION_REQUIRED`、`MDM_*_SELF_REVIEW`、`MDM_*_AUTHOR_REQUIRED`、`MDM_RECORD_CLASSIFICATION_DENIED` | 无动作权限、自审、非作者操作或写入超密级，展示无权说明，不提供重试 |
 | 404 | `MDM_OBJECT_NOT_FOUND`、`MDM_OBJECT_VERSION_NOT_FOUND`、`MDM_RECORD_NOT_FOUND` | 不存在、不在当前域或超出可读密级 |
-| 409 | `MDM_*_VERSION_CONFLICT`、`MDM_RECORD_STATE_CONFLICT`、`MDM_OBJECT_INVALID_STATE`、`MDM_OBJECT_CODE_CONFLICT`、`MDM_OBJECT_INCOMPATIBLE_DEFINITION`、`MDM_RECORD_DUPLICATE_KEY`、`MDM_RECORD_REQUEST_CONFLICT`、`MDM_RECORD_DEFINITION_REQUIRED` | 并发、状态、兼容性或重复冲突，提示刷新或改用现有记录 |
+| 409 | `MDM_*_VERSION_CONFLICT`、`MDM_RECORD_STATE_CONFLICT`、`MDM_OBJECT_INVALID_STATE`、`MDM_OBJECT_CODE_CONFLICT`、`MDM_OBJECT_INCOMPATIBLE_DEFINITION`、`MDM_RECORD_DUPLICATE_KEY`、`MDM_RECORD_REQUEST_CONFLICT`、`MDM_RECORD_DEFINITION_REQUIRED`、`MDM_RECORD_CODE_EXHAUSTED`（S15） | 并发、状态、兼容性或重复冲突，提示刷新或改用现有记录 |
 | 502/503 | 平台映射的上游故障 | `dts-mdm` 不可用或超时，展示服务故障，不把故障显示为空数据 |
 
 ## 7. 非功能预算与运行
@@ -139,7 +148,7 @@ stateDiagram-v2
 2. 每个现场对象由业务责任方确认数据字典、业务键、归口部门字段、字段权威来源和定密要求。涉及 ERP 时核对连接、账套与来源键，复用 Sprint 113 F4 的接入能力。存量字段兼容及各源冲突取值规则在对应 Story 落实。
 3. 确认域管理、维护、审核、发布、订阅和审计的真实角色及 `D-MDM-05` 的角色映射。按业务样本核对记录量、批次规模、并发和留存，确认第 7 节阈值。
 
-## 9. 代码现状差距台账（基线 `c9d73f664`）
+## 9. 历史代码差距台账（基线 `c9d73f664`）
 
 以下差距在 Codex 端到端样例中已识别，修复前不得宣称“通用”。每项关闭时在承接 Task 中记录提交 SHA 和测试证据。
 
@@ -151,7 +160,7 @@ stateDiagram-v2
 | `G-04` | 定义按 `domain_id` 校验，记录按 `lower(domain_code)` 校验（[MdmBusinessRecordRepository.java:63](../../../../../../source/dts-mdm/src/main/java/com/yuzhi/dts/mdm/repository/MdmBusinessRecordRepository.java)）；无编码的目录域无法承载对象 | 统一按 `domain_id`，`domain_id` 回填后 `NOT NULL`，内部路径改用域 ID | S8/T05、S9/T02 |
 | `G-05` | 平台以 `INST_DATA_OWNER` 同时授予编辑与发布，`INST_LEADER` 审核不按域限定，定义与记录共用 `EDIT`（[MdmWorkflowAccess.java:39-43](../../../../../../source/dts-platform/src/main/java/com/yuzhi/dts/platform/service/mdm/MdmWorkflowAccess.java)） | 按 `D-MDM-05` 拆分动作并全部按域授权 | S8/T01、S8/T05 |
 | `G-06` | `PROJECT_ARCHIVE` 专用常量、旧路由 `/object-definitions/project-archive`、模板、最低密级 `SECRET` 特例、`domain_id` 为空时的兼容分支（`MdmObjectDefinition`、`ProjectArchiveDefinition`、`ProjectArchiveDefinitionResource`、`MdmObjectDefinitionService:31/77/224`），平台 `ProjectArchiveObjectResource`、`ProjectArchiveMdmClient` 与前端 `ProjectArchive*` 组件 | 盘点调用方后删除专用入口，通用实现改名去项目化；新增迁移按 S8 规则清理空登记 | S8/T05、S8/T03 |
-| `G-07` | 代码内置供应商、合同模板（[MdmObjectTemplates.java](../../../../../../source/dts-mdm/src/main/java/com/yuzhi/dts/mdm/service/MdmObjectTemplates.java)） | 移出代码，改为交付文档中的可导入定义文件（`D-MDM-10`） | S8/T02 |
+| `G-07` | 代码内置供应商、合同模板（`MdmObjectTemplates.java`（该文件已由 S8 移除）） | 移出代码，改为交付文档中的可导入定义文件（`D-MDM-10`） | S8/T02 |
 | `G-08` | 无业务发布日志、快照与增量接口 | 按 `D-MDM-08` 实现 | S12/T02、S12/T03 |
 | `G-09` | 无来源映射、批次、质量问题和归并模型 | 按 S10、S11 实现 | S10、S11 |
 | `G-10` | 防回归缺失：无源码契约测试阻止对象编码分支 | 增加契约测试：`dts-mdm`、`dts-platform` 与前端主数据源码中不得出现业务对象编码常量或固定业务字段名 | S8/T04 |
@@ -159,17 +168,20 @@ stateDiagram-v2
 
 ### 9.1 业界对标差距（基线 `0f2201ee0`，2026-12-08）
 
-对照商业主数据产品（Informatica MDM、SAP MDG、Stibo STEP、TIBCO EBX、Semarchy xDM）、开源产品（Pimcore、AtroCore）和国内主数据产品的共性能力，在 `G-01`–`G-11` 之外登记以下差距。对外分发、批次接入已由 `G-08`、`G-09` 承接，不重复登记。优先级：P0 表示缺少即不构成可用的主数据系统，P1 为工业级系统通常具备，P2 为增强项。承接为“候选”的条目尚未建 Story，经现场需求确认后再立项；新 Story 需要的设计决策在其设计 Task 中形成后补入第 4 节。
+以下是 DTS 能力差距和拟议优先级。P0 表示相应业务场景已确认时的闭环阻塞，P1 表示按现场对象和合同选用，P2 表示增强项。候选项经现场需求确认后立项，待验证的对标项须补产品版本、官方出处和现场用例。分发和批次接入继续由 `G-08`、`G-09` 承接。
+
+- SAP MDG 提供内部和外部编号范围，可作为 S15 自动编码与 S10 保留外部编码的对照。DTS 的取号时点按现有记录业务键约束确定。[SAP MDG Number Ranges and Groupings](https://help.sap.com/docs/mdg-ce/administration-guide/number-ranges-and-groupings?locale=en-US)
+- Informatica Multidomain MDM 的 XREF 模型保存源系统及源主键到主记录的关系，可作为 `G-24` 的对照。[Informatica Multidomain MDM 10.5 Configuration Guide，XREF](https://docs.informatica.com/content/dam/source/GUID-A/GUID-A39397A6-4A02-496D-88D8-09F7EF6E5BBC/37/en/MDM_105_ConfigurationGuide_en.pdf#page=99)
 
 **复用约束**：代码集与数据标准复用平台「数据标准」（代码集、字典、字段标准），质量规则复用「数据质量」，影响分析复用「数据血缘」，多级审批先评估 `dts-admin` 已有的审批模板（`AdminWorkflowConfigService`，按步骤配置审批角色和部门绑定），不在 `dts-mdm` 内另建平行实现。
 
 | 编号 | 优先级 | 现状（证据） | 目标 | 承接 |
 |---|---|---|---|---|
-| `G-12` | P0 | 业务键全部手工录入，无编码规则和流水号 | 定义可声明编码规则（固定段、字段值或分类码、日期、流水号），由服务端生成且并发不重号 | S15 |
+| `G-12` | P1 | 业务键全部手工录入，无编码规则和流水号 | 定义可声明编码规则（固定段、字段值或分类码、日期、流水号），由服务端生成且并发不重号 | S15 |
 | `G-13` | P0 | 引用只支持组织和人员（[MdmObjectDefinition.java:19](../../../../../../source/dts-mdm/src/main/java/com/yuzhi/dts/mdm/domain/MdmObjectDefinition.java)） | 字段可引用其他主数据对象的已生效记录，校验存在性、生效状态和访问范围，被引用记录退役时有明确处置 | S16 |
 | `G-14` | P0 | 枚举值写在各字段的 `allowedValues` 内，与平台数据标准的代码集无关联 | 字段可绑定平台代码集，录入、校验和展示使用代码集的值和名称 | S16 |
 | `G-15` | P0 | 记录只能按业务键子串搜索（[MdmBusinessRecordRepository.java:51](../../../../../../source/dts-mdm/src/main/java/com/yuzhi/dts/mdm/repository/MdmBusinessRecordRepository.java)）；字段值整体存于 `record_data jsonb`（[0005_mdm_business_records.sql:27](../../../../../../source/dts-mdm/src/main/resources/config/liquibase/changelog/0005_mdm_business_records.sql)），字段上无索引 | 按定义中声明可检索的字段组合过滤，查询有索引支撑并满足第 7 节延迟预算 | S17 |
-| `G-16` | P0 | 记录无法导出 | 按当前筛选条件和访问权限导出已生效记录，导出受密级、行数上限和审计约束 | S17 |
+| `G-16` | P1 | 记录无法导出 | 按独立 `EXPORT` 动作、字段白名单和当前筛选导出已生效记录，受密级、行数上限和审计约束 | S17、S21/T01 |
 | `G-17` | P1 | 无层级结构，组织树仅存在于组织人员目录 | 对象可声明上下级关系，支持树形浏览、移动节点、环检测，层级变更走审核 | S18 |
 | `G-18` | P1 | 一个对象只有一层平铺字段（字段类型见 [MdmObjectDefinition.java:11](../../../../../../source/dts-mdm/src/main/java/com/yuzhi/dts/mdm/domain/MdmObjectDefinition.java)） | 支持一层明细子表（如银行账户、联系人），子行参与校验、差异对比和版本 | S18 |
 | `G-19` | P1 | 审批单只有一次决定（[0012_mdm_approval_ticket.sql:14](../../../../../../source/dts-mdm/src/main/resources/config/liquibase/changelog/0012_mdm_approval_ticket.sql)），审核人由域权限决定 | 按数据域和对象配置多级审批、会签或或签、条件路由，与 `D-MDM-11` 的外部审批方式并存 | S19 |
@@ -186,7 +198,7 @@ stateDiagram-v2
 | `G-30` | P2 | 可导入的 JSON 定义文件（`D-MDM-10`）没有模板库界面 | 在新建业务对象页选用交付提供的定义文件 | 候选 |
 | `G-31` | — | 只允许新增可选字段等兼容变更 | 修改字段类型、删除或拆分字段并迁移存量数据 | 非目标（`D-MDM-04`），需要时另立 Story |
 
-建议顺序：先关闭 `G-12`–`G-16` 和 S12 的分发（`G-08`），让已登记对象能被下游使用；再推进 S10、S11（含 `G-24`）完成多来源汇聚；P1 按现场对象选择，物料、科目类对象需要 S18 的层级，供应商、客户类对象需要 S18 的子表。
+先开展 S15 的在线取号切片。S21/T01 的字段策略与 S12/S17 的接口契约同步确定，最小授权和投影必须先于真实数据分发和导出。S16 按目标授权和定义兼容性推进，S10/S11 承接多来源汇聚及 `G-24`。层级、明细和多级审批按现场对象及流程确认，依赖见 F6。
 
 ## 10. 联合验收
 
@@ -199,3 +211,4 @@ stateDiagram-v2
 | `MDM-AT-05` 发布、重放与恢复 | 快照与并发增量按同一水位对账，断线消费者可从最后确认位置恢复。重复、漏页、失效游标和订阅权限收回均有可验证结果。备份恢复后重新核对版本、日志和消费游标。 |
 | `MDM-AT-06` 跨域和现场 | 核对新装无任何内置业务对象、现有环境安全升级，以及两个实际授权业务域的字段、来源和权限。组织人员的管理入口、平台只读目录及 v1 接口通过回归。源码测试、ARM64 制品、容器部署、Chrome 95 页面和业务会签分别留存。 |
 | `MDM-AT-07` 防回归 | `G-10` 契约测试在 CI 中通过；第 9 节 `G-01`–`G-07` 与 `G-11` 全部关闭并附证据。 |
+| `MDM-AT-08` 扩展能力 | 启用自动编码的对象并行创建和重放使用稳定业务键。敏感字段不得通过筛选、排序、计数、嵌套详情、导出、历史与重放读取；无订阅授权的机器主体和无导出授权的人员分别被拒绝。引用和层级并行发布时保持目标有效和无环，审批及质量计划越权或上游不可用时可追溯地停止。 |
