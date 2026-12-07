@@ -12,7 +12,7 @@ type DomainNode = {
 	children?: DomainNode[];
 };
 
-type DomainTreeItem = {
+export type DomainTreeItem = {
 	key: string;
 	title: string;
 	children?: DomainTreeItem[];
@@ -58,11 +58,7 @@ function buildDomainTreeNodes(nodes: DomainNode[]): DomainTreeItem[] {
 	});
 }
 
-export function useScreenDomains(
-	selectedDomain: string | undefined,
-	setSelectedDomain: (domain: string | undefined) => void,
-	revision = 0,
-) {
+export function useScreenDomainCatalog(revision = 0) {
 	const [domainTree, setDomainTree] = useState<DomainNode[]>([]);
 	const [domainTreeLoading, setDomainTreeLoading] = useState(true);
 	const [domainError, setDomainError] = useState(false);
@@ -95,12 +91,6 @@ export function useScreenDomains(
 
 	const domainOptions = useMemo(() => flattenDomainNodes(domainTree), [domainTree]);
 	const domainMap = useMemo(() => new Map(domainOptions.map((item) => [item.value, item.label])), [domainOptions]);
-	const selectedDomainIds = useMemo(() => {
-		if (!selectedDomain || selectedDomain === UNASSIGNED_DOMAIN_KEY) {
-			return [];
-		}
-		return collectDomainIds(domainTree, selectedDomain);
-	}, [domainTree, selectedDomain]);
 	const screenDomainTreeData = useMemo(
 		() => [
 			{
@@ -111,6 +101,22 @@ export function useScreenDomains(
 		],
 		[domainTree],
 	);
+	return { domainTree, domainTreeLoading, domainError, domainOptions, domainMap, screenDomainTreeData };
+}
+
+export function useScreenDomains(
+	selectedDomain: string | undefined,
+	setSelectedDomain: (domain: string | undefined) => void,
+	revision = 0,
+) {
+	const { domainTree, domainTreeLoading, domainError, domainOptions, domainMap, screenDomainTreeData } =
+		useScreenDomainCatalog(revision);
+	const selectedDomainIds = useMemo(() => {
+		if (!selectedDomain || selectedDomain === UNASSIGNED_DOMAIN_KEY) {
+			return [];
+		}
+		return collectDomainIds(domainTree, selectedDomain);
+	}, [domainTree, selectedDomain]);
 	return useMemo(
 		() => ({
 			domainTreeLoading,

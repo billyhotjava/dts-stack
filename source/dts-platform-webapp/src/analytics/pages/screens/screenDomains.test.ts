@@ -1,7 +1,6 @@
 import { expect, it, vi } from "vitest";
 import type { ScreenListItem } from "../../api/analyticsApi";
 import { compareScreensByDisplayOrder, filterScreenList, UNASSIGNED_DOMAIN_KEY } from "./screenDomains";
-import { portalScreenColumns } from "./screenListColumns";
 
 vi.mock("@/api/platformApi", () => ({ getDomainTree: vi.fn() }));
 
@@ -43,9 +42,7 @@ it("shows unassigned and obsolete domain IDs in the same bucket, and searches de
 	expect(filterScreenList(rows, filter, "进度", "all").map((row) => row.id)).toEqual([2]);
 });
 
-it("exposes only name and effective classification columns for data portal and aligns display-order comparator", () => {
-	const cols = portalScreenColumns((row) => row.name ?? "");
-	expect(cols.map((col) => col.title)).toEqual(["名称", "有效密级"]);
+it("places explicit display orders before unordered screens", () => {
 	const sample: ScreenListItem[] = [
 		{ id: 1, displayOrder: null, updatedAt: "2026-01-05T00:00:00Z" },
 		{ id: 2, displayOrder: 2, updatedAt: "2026-01-01T00:00:00Z" },

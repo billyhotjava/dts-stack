@@ -124,24 +124,3 @@ export function screenListColumns(
 		},
 	];
 }
-
-export function portalScreenColumns(renderName: (screen: ScreenListItem) => ReactNode): ColumnsType<ScreenListItem> {
-	return [
-		{
-			title: "名称",
-			dataIndex: "name",
-			key: "name",
-			ellipsis: { showTitle: false },
-			sorter: (left, right) => String(left.name || "").localeCompare(String(right.name || ""), "zh-CN"),
-			render: (_value, screen) => renderName(screen),
-		},
-		{
-			title: "有效密级",
-			dataIndex: "classification",
-			key: "classification",
-			width: 140,
-			sorter: (left, right) => String(left.classification || "").localeCompare(String(right.classification || "")),
-			render: (_value, screen) => renderClassificationCell(screen),
-		},
-	];
-}

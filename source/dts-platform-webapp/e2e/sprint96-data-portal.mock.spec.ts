@@ -83,8 +83,8 @@ async function installIdentity(page: Page) {
 
 async function installApis(page: Page, scenario: Scenario, canManage = false, portalOnly = false) {
 	const screens = [
-		{ id: 101, name: "项目进度总览", domainId: "project", publishedVersionNo: 3, displayOrder: 20 as number | null },
-		{ id: 102, name: "项目风险跟踪", domainId: "project", publishedVersionNo: 1, displayOrder: 10 as number | null },
+		{ id: 101, name: "项目进度总览", domainId: "project", publishedVersionNo: 3, classification: "INTERNAL", displayOrder: 20 as number | null },
+		{ id: 102, name: "项目风险跟踪", domainId: "project", publishedVersionNo: 1, classification: "CONFIDENTIAL", displayOrder: 10 as number | null },
 		{ id: 103, name: "草稿", domainId: "project", publishedVersionNo: null, displayOrder: null },
 		{ id: 104, name: "其他大屏", domainId: null, publishedVersionNo: 1, displayOrder: null },
 	];
@@ -114,10 +114,15 @@ async function installApis(page: Page, scenario: Scenario, canManage = false, po
 		if (/^\/bi\/api\/screens\/\d+$/.test(path)) {
 			expect(url.searchParams.get("mode")).toBe("published");
 			expect(url.searchParams.get("fallbackDraft")).toBe("false");
-			return json(route, { ...screens[0], sourceMode: "published", width: 1920, height: 1080, components: [] });
+			const screen = screens.find((row) => path.endsWith(`/${row.id}`));
+			return json(route, { ...screen, sourceMode: "published", width: 1920, height: 1080, components: [{
+				id: "screen-title", type: "title", name: "大屏标题", x: 40, y: 40, width: 1200, height: 100, zIndex: 1, visible: true,
+				config: { text: screen?.name, fontSize: 48, color: "#fff" },
+			}] });
 		}
 		return json(route, [], !path.startsWith("/bi/api/"));
 	});
+	return screens;
 }
 
 function collectFailures(page: Page) {
@@ -134,9 +139,9 @@ function collectFailures(page: Page) {
 	return { consoleErrors, pageErrors, failedResponses };
 }
 
-test("orders published screens in both pages and keeps filters when returning from preview", async ({ page }, testInfo) => {
+test("shows ordered screen names and classifications under domains and switches preview in place", async ({ page }, testInfo) => {
 	await installIdentity(page);
-	await installApis(page, "success", true);
+	const screens = await installApis(page, "success", true);
 	const failures = collectFailures(page);
 	await page.goto("/#/bi/screens");
 	await page.getByTestId("analytics-screen-more-101").click();
@@ -149,18 +154,43 @@ test("orders published screens in both pages and keeps filters when returning fr
 	await expect(page.locator("tbody tr[data-row-key]").first()).toHaveAttribute("data-row-key", "101");
 	await page.goto("/#/bi/portal");
 	await expect(page.getByTestId("data-portal-page")).toBeVisible();
-	await expect(page.locator("thead th")).toHaveText(["名称", "有效密级"]);
-	await page.getByTestId("analytics-screen-domain-select").selectOption("business");
-	await expect(page).toHaveURL(/domain=business/);
+	const portal = page.getByTestId("data-portal-page");
+	const tree = portal.getByRole("tree");
+	await expect(portal.getByRole("table")).toHaveCount(0);
+	await expect(portal.getByRole("link", { name: "大屏管理" })).toHaveCount(0);
+	await expect(tree.getByText("项目管理域")).toBeVisible();
+	await expect(tree.getByText("草稿")).toHaveCount(0);
 	await page.getByPlaceholder("搜索大屏名称或描述").fill("项目");
-	await expect(page.locator("tbody tr[data-row-key]")).toHaveCount(2);
-	await expect(page.locator("tbody tr[data-row-key]").first()).toHaveAttribute("data-row-key", "101");
-	await page.screenshot({ path: testInfo.outputPath("portal-1366.png") });
-	await page.getByRole("link", { name: "项目进度总览" }).click();
-	await expect(page.getByTestId("data-portal-runtime")).toHaveAttribute("src", /mode=published&fallbackDraft=false/);
-	await page.getByText("返回大屏列表").click();
-	await expect(page.getByTestId("analytics-screen-domain-select")).toHaveValue("business");
+	await expect(tree.locator("[title='项目进度总览'], [title='项目风险跟踪']").filter({ hasText: /^项目/ }).first()).toContainText("项目进度总览");
+	const overview = tree.getByText("项目进度总览", { exact: true });
+	const risk = tree.getByText("项目风险跟踪", { exact: true });
+	await expect(overview.locator("..")).toContainText("内部");
+	await expect(risk.locator("..")).toContainText("机密");
+	await overview.click();
+	const frame = page.getByTestId("data-portal-runtime");
+	await expect(frame).toHaveAttribute("src", /screens\/101\/preview\?mode=published&fallbackDraft=false/);
+	await risk.click();
+	await expect(frame).toHaveAttribute("src", /screens\/102\/preview/);
+	await expect(portal.getByText("返回大屏列表")).toHaveCount(0);
 	await expect(page.getByPlaceholder("搜索大屏名称或描述")).toHaveValue("项目");
+	await expect(frame.contentFrame().getByTestId("analytics-screen-preview")).toBeVisible();
+	const sidebarBox = await portal.getByRole("complementary").boundingBox();
+	const previewBox = await frame.boundingBox();
+	expect(sidebarBox!.x + sidebarBox!.width).toBeLessThanOrEqual(previewBox!.x);
+	await page.screenshot({ path: testInfo.outputPath("portal-1366.png") });
+	screens[1].publishedVersionNo = 4;
+	await Promise.all([
+		page.waitForResponse((r) => r.url().includes("/catalog/domains/tree")),
+		page.waitForResponse((r) => r.url().includes("/screens?publishedOnly=true")),
+		portal.getByRole("button", { name: /刷\s*新/ }).click(),
+	]);
+	await expect(portal.getByText("项目风险跟踪 · 已发布 v4")).toBeVisible();
+	await expect(frame.contentFrame().getByTestId("analytics-screen-preview")).toBeVisible();
+	screens[1].publishedVersionNo = null;
+	await portal.getByRole("button", { name: /刷\s*新/ }).click();
+	await expect(portal.getByText(/该大屏当前不可用/)).toBeVisible();
+	await expect(risk).toHaveCount(0);
+	await expect(frame).toHaveCount(0);
 	expect(failures).toEqual({ consoleErrors: [], pageErrors: [], failedResponses: [] });
 });
 
@@ -170,10 +200,13 @@ test("shows all domains on desktop and resolves old portal bookmarks", async ({ 
 	await installApis(page, "success", false, true);
 	await page.goto("/#/bi/portal");
 	await expect(page.getByTestId("data-portal-page").getByRole("link", { name: "大屏管理" })).toHaveCount(0);
-	await page.getByRole("tree").getByText("未归类").click();
-	await expect(page.getByRole("link", { name: "其他大屏" })).toBeVisible();
-	await page.getByRole("tree").getByText("项目管理域").click();
-	await expect(page.locator("tbody tr[data-row-key]")).toHaveCount(2);
+	const tree = page.getByRole("tree");
+	await expect(tree.getByText("其他大屏")).toBeVisible();
+	await tree.getByText("未归类").click();
+	await expect(tree.getByText("其他大屏")).toBeHidden();
+	await expect(tree.getByText("项目风险跟踪")).toBeVisible();
+	await tree.getByText("项目风险跟踪").click();
+	await expect(page.getByTestId("data-portal-runtime").contentFrame().getByTestId("analytics-screen-preview")).toBeVisible();
 	await page.screenshot({ path: testInfo.outputPath("portal-1920.png") });
 	await page.goto("/#/bi/portal/item/31");
 	await expect(page.frameLocator('iframe[data-testid="data-portal-runtime"]').getByTestId("analytics-screen-preview")).toBeVisible();
@@ -183,13 +216,28 @@ test("shows all domains on desktop and resolves old portal bookmarks", async ({ 
 	await expect(page.getByText(/该大屏当前不可用/)).toBeVisible();
 });
 
+test("keeps a selected screen reachable on a phone", async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await installIdentity(page);
+	await installApis(page, "success");
+	await page.goto("/#/bi/portal");
+	await page.getByRole("tree").getByText("项目进度总览").click();
+	await expect(page.getByTestId("data-portal-runtime").contentFrame().getByText("项目进度总览", { exact: true })).toBeVisible();
+	await expect(page.getByRole("tree").getByText("项目风险跟踪")).toBeVisible();
+});
+
 test("shows an empty published catalog on a narrow viewport", async ({ page }, testInfo) => {
 	await page.setViewportSize({ width: 820, height: 720 });
 	await installIdentity(page);
 	await installApis(page, "empty");
 	await page.goto("/#/bi/portal");
-	await expect(page.getByTestId("data-portal-empty")).toBeVisible();
-	await expect(page.getByTestId("analytics-screen-domain-select")).toBeVisible();
+	const empty = page.getByTestId("data-portal-empty");
+	await expect(empty).toBeVisible();
+	const sidebar = await page.getByTestId("data-portal-page").getByRole("complementary").boundingBox();
+	const preview = await empty.locator("xpath=ancestor::section[1]").boundingBox();
+	expect(preview!.y).toBeGreaterThanOrEqual(sidebar!.y + sidebar!.height);
+	expect(preview!.width).toBeGreaterThanOrEqual(sidebar!.width - 1);
+	await expect(page.getByRole("tree").getByText("研究所业务")).toBeVisible();
 	await page.screenshot({ path: testInfo.outputPath("portal-820.png") });
 });
 

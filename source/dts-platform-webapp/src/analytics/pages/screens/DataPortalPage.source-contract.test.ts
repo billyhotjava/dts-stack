@@ -35,9 +35,9 @@ test("portal uses the management domain filter and previews published screens by
 	assert.match(page, /Number\(row\.publishedVersionNo\) > 0 && row\.canRead !== false/);
 	assert.match(page, /if \(bindingId\) \{\s*const portal = await analyticsApi\.getDataPortal/);
 	assert.doesNotMatch(page, /listDashboards|DataPortalEditorDrawer|buildDataPortalTree|screenListColumns\(/);
-	assert.match(page, /portalScreenColumns/);
-	assert.match(page, /ScreenDomainSidebar/);
-	assert.match(page, /filterScreenList/);
+	assert.match(page, /PortalScreenTree/);
+	assert.match(page, /useScreenDomainCatalog/);
+	assert.doesNotMatch(page, /CompactTable|返回大屏列表|大屏管理/);
 	assert.match(page, /<div className="flex h-full min-h-\[680px\] flex-col">/);
 	assert.match(page, /className="min-h-\[620px\] w-full flex-1 border-0 bg-\[#08121f\]"/);
 	assert.match(page, /mode=published&fallbackDraft=false/);
