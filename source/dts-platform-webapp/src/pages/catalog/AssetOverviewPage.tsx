@@ -212,22 +212,33 @@ export default function AssetOverviewPage() {
 					) : null}
 
 					<div className="grid grid-cols-2 gap-3 md:grid-cols-4">
-						<MetricTile
-							testId="kpi-total"
-							icon={<DatabaseOutlined />}
-							label="资产总量"
-							value={num(total)}
-							footnote={`可消费 ${num(eligible)} · ${domainMap.size} 个数据域`}
-						/>
-						<div data-testid="kpi-attention">
+						<button
+							type="button"
+							onClick={() => drillToSearch()}
+							className="cursor-pointer rounded-lg text-left transition hover:ring-2 hover:ring-blue-200"
+						>
+							<MetricTile
+								testId="kpi-total"
+								icon={<DatabaseOutlined />}
+								label="资产总量"
+								value={num(total)}
+								footnote={`可消费 ${num(eligible)} · ${domainMap.size} 个数据域 →`}
+							/>
+						</button>
+						<button
+							type="button"
+							data-testid="kpi-attention"
+							onClick={() => drillToSearch({ eligibility: blocked > 0 ? "BLOCKED" : "CONDITIONAL" })}
+							className="cursor-pointer rounded-lg text-left transition hover:ring-2 hover:ring-amber-200"
+						>
 							<MetricTile
 								icon={<WarningOutlined />}
 								label="待处置"
 								value={num(attention)}
-								footnote={`有条件 ${num(conditional)} · 阻断 ${num(blocked)}`}
+								footnote={`有条件 ${num(conditional)} · 阻断 ${num(blocked)} →`}
 								tone="text-amber-600"
 							/>
-						</div>
+						</button>
 						<button
 							type="button"
 							data-testid="kpi-unclassified"
@@ -242,13 +253,19 @@ export default function AssetOverviewPage() {
 								tone="text-amber-600"
 							/>
 						</button>
-						<MetricTile
-							testId="kpi-tag-coverage"
-							icon={<TagOutlined />}
-							label="标签覆盖"
-							value={`${truncated ? "≥" : ""}${tagCoverage}%`}
-							footnote={`${num(tagged)}/${num(total)}`}
-						/>
+						<button
+							type="button"
+							onClick={() => drillToSearch({ tab: "catalog-tags" })}
+							className="cursor-pointer rounded-lg text-left transition hover:ring-2 hover:ring-blue-200"
+						>
+							<MetricTile
+								testId="kpi-tag-coverage"
+								icon={<TagOutlined />}
+								label="标签覆盖"
+								value={`${truncated ? "≥" : ""}${tagCoverage}%`}
+								footnote={`${num(tagged)}/${num(total)} · 标签治理 →`}
+							/>
+						</button>
 					</div>
 
 					<div className="grid grid-cols-1 gap-3 lg:grid-cols-2">

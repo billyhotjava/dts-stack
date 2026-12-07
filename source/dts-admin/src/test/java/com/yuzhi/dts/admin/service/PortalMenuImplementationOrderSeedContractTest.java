@@ -121,6 +121,134 @@ class PortalMenuImplementationOrderSeedContractTest {
         "              \"title\": \"标准文件\",\n" +
         "              \"externalLink\": \"/data-modeling/standards/documents\"\n" +
         "            }";
+    private static final String V225_REPORT_FACTORY_ENTRY =
+        ",\n" +
+        "                {\n" +
+        "                  \"key\": \"report-factory\",\n" +
+        "                  \"path\": \"report-factory\",\n" +
+        "                  \"icon\": \"solar:document-add-bold-duotone\",\n" +
+        "                  \"titleKey\": \"sys.nav.portal.biReportFactory\",\n" +
+        "                  \"title\": \"报表工厂\",\n" +
+        "                  \"externalLink\": \"/bi/report-factory\"\n" +
+        "                }";
+    private static final String V225_CLASSIFICATION_LEAF =
+        "        {\n" +
+        "          \"key\": \"classification\",\n" +
+        "          \"path\": \"classification\",\n" +
+        "          \"icon\": \"solar:tag-bold-duotone\",\n" +
+        "          \"titleKey\": \"sys.nav.portal.governanceClassification\",\n" +
+        "          \"title\": \"分级分类\",\n" +
+        "          \"externalLink\": \"/security/data-security\"\n" +
+        "        }";
+    private static final String V225_CLASSIFICATION_GROUP =
+        "        {\n" +
+        "          \"key\": \"classification\",\n" +
+        "          \"path\": \"classification\",\n" +
+        "          \"icon\": \"solar:tag-bold-duotone\",\n" +
+        "          \"titleKey\": \"sys.nav.portal.governanceClassification\",\n" +
+        "          \"title\": \"分级分类\",\n" +
+        "          \"children\": [\n" +
+        "            {\n" +
+        "              \"key\": \"mapping\",\n" +
+        "              \"path\": \"mapping\",\n" +
+        "              \"icon\": \"solar:tag-bold-duotone\",\n" +
+        "              \"titleKey\": \"sys.nav.portal.governanceClassificationMapping\",\n" +
+        "              \"title\": \"分类分级\",\n" +
+        "              \"externalLink\": \"/security/classification\"\n" +
+        "            },\n" +
+        "            {\n" +
+        "              \"key\": \"sensitive-detection\",\n" +
+        "              \"path\": \"sensitive-detection\",\n" +
+        "              \"icon\": \"solar:shield-warning-bold-duotone\",\n" +
+        "              \"titleKey\": \"sys.nav.portal.governanceClassificationSensitive\",\n" +
+        "              \"title\": \"敏感识别\",\n" +
+        "              \"externalLink\": \"/security/sensitive-detection\"\n" +
+        "            },\n" +
+        "            {\n" +
+        "              \"key\": \"masking\",\n" +
+        "              \"path\": \"masking\",\n" +
+        "              \"icon\": \"solar:mask-happly-bold-duotone\",\n" +
+        "              \"titleKey\": \"sys.nav.portal.governanceClassificationMasking\",\n" +
+        "              \"title\": \"脱敏管理\",\n" +
+        "              \"externalLink\": \"/security/masking\"\n" +
+        "            },\n" +
+        "            {\n" +
+        "              \"key\": \"permission-matrix\",\n" +
+        "              \"path\": \"permission-matrix\",\n" +
+        "              \"icon\": \"solar:key-square-bold-duotone\",\n" +
+        "              \"titleKey\": \"sys.nav.portal.governanceClassificationPermissionMatrix\",\n" +
+        "              \"title\": \"操作权限矩阵\",\n" +
+        "              \"externalLink\": \"/security/permission-matrix\"\n" +
+        "            },\n" +
+        "            {\n" +
+        "              \"key\": \"baseline\",\n" +
+        "              \"path\": \"baseline\",\n" +
+        "              \"icon\": \"solar:shield-check-bold-duotone\",\n" +
+        "              \"titleKey\": \"sys.nav.portal.governanceClassificationBaseline\",\n" +
+        "              \"title\": \"安全保密基线\",\n" +
+        "              \"externalLink\": \"/security/baseline\"\n" +
+        "            }\n" +
+        "          ]\n" +
+        "        }";
+    private static final String V225_QUALITY_RULES_LEAF =
+        "        {\n" +
+        "          \"key\": \"qualityRules\",\n" +
+        "          \"path\": \"quality-rules\",\n" +
+        "          \"icon\": \"solar:checklist-bold-duotone\",\n" +
+        "          \"titleKey\": \"sys.nav.portal.governanceQualityRules\",\n" +
+        "          \"title\": \"质量管控\",\n" +
+        "          \"externalLink\": \"/governance/rules\"\n" +
+        "        }";
+    private static final String V225_QUALITY_RULES_GROUP =
+        "        {\n" +
+        "          \"key\": \"qualityRules\",\n" +
+        "          \"path\": \"quality-rules\",\n" +
+        "          \"icon\": \"solar:checklist-bold-duotone\",\n" +
+        "          \"titleKey\": \"sys.nav.portal.governanceQualityRules\",\n" +
+        "          \"title\": \"质量管控\",\n" +
+        "          \"children\": [\n" +
+        "            {\n" +
+        "              \"key\": \"overview\",\n" +
+        "              \"path\": \"overview\",\n" +
+        "              \"icon\": \"solar:chart-2-bold-duotone\",\n" +
+        "              \"titleKey\": \"sys.nav.portal.governanceQualityOverview\",\n" +
+        "              \"title\": \"质量大盘\",\n" +
+        "              \"externalLink\": \"/governance/rules\"\n" +
+        "            },\n" +
+        "            {\n" +
+        "              \"key\": \"catalog\",\n" +
+        "              \"path\": \"catalog\",\n" +
+        "              \"icon\": \"solar:checklist-bold-duotone\",\n" +
+        "              \"titleKey\": \"sys.nav.portal.governanceQualityCatalog\",\n" +
+        "              \"title\": \"质量规则\",\n" +
+        "              \"externalLink\": \"/governance/rules/catalog\"\n" +
+        "            },\n" +
+        "            {\n" +
+        "              \"key\": \"monitors\",\n" +
+        "              \"path\": \"monitors\",\n" +
+        "              \"icon\": \"solar:clock-circle-bold-duotone\",\n" +
+        "              \"titleKey\": \"sys.nav.portal.governanceQualityMonitors\",\n" +
+        "              \"title\": \"监控任务\",\n" +
+        "              \"externalLink\": \"/governance/rules/monitors\"\n" +
+        "            },\n" +
+        "            {\n" +
+        "              \"key\": \"runs\",\n" +
+        "              \"path\": \"runs\",\n" +
+        "              \"icon\": \"solar:play-circle-bold-duotone\",\n" +
+        "              \"titleKey\": \"sys.nav.portal.governanceQualityRuns\",\n" +
+        "              \"title\": \"运行与清洗\",\n" +
+        "              \"externalLink\": \"/governance/rules/runs\"\n" +
+        "            },\n" +
+        "            {\n" +
+        "              \"key\": \"issues\",\n" +
+        "              \"path\": \"issues\",\n" +
+        "              \"icon\": \"solar:bug-bold-duotone\",\n" +
+        "              \"titleKey\": \"sys.nav.portal.governanceQualityIssues\",\n" +
+        "              \"title\": \"问题工单\",\n" +
+        "              \"externalLink\": \"/governance/rules/issues\"\n" +
+        "            }\n" +
+        "          ]\n" +
+        "        }";
     private static final String CHANGELOG =
         "config/liquibase/changelog/20260916_03_portal_menu_implementation_order.xml";
 
@@ -173,6 +301,28 @@ class PortalMenuImplementationOrderSeedContractTest {
             .containsExactly("graphs-models", "graphs-standards", "graphs-metrics");
         List<Map<String, Object>> governance = children(child(roots, "governance"));
         assertThat(keys(governance)).containsExactly("assets", "classification", "qualityRules", "qualityReport", "master-data");
+        assertThat(child(governance, "classification"))
+            .containsEntry("titleKey", "sys.nav.portal.governanceClassification")
+            .containsEntry("title", "分级分类")
+            .doesNotContainKey("externalLink");
+        assertThat(children(child(governance, "classification"))).extracting(entry -> entry.get("externalLink")).containsExactly(
+            "/security/classification",
+            "/security/sensitive-detection",
+            "/security/masking",
+            "/security/permission-matrix",
+            "/security/baseline"
+        );
+        assertThat(child(governance, "qualityRules"))
+            .containsEntry("titleKey", "sys.nav.portal.governanceQualityRules")
+            .containsEntry("title", "质量管控")
+            .doesNotContainKey("externalLink");
+        assertThat(children(child(governance, "qualityRules"))).extracting(entry -> entry.get("externalLink")).containsExactly(
+            "/governance/rules",
+            "/governance/rules/catalog",
+            "/governance/rules/monitors",
+            "/governance/rules/runs",
+            "/governance/rules/issues"
+        );
         assertThat(child(governance, "master-data"))
             .containsEntry("titleKey", "sys.nav.portal.governanceMasterData")
             .containsEntry("title", "主数据管理")
@@ -200,6 +350,7 @@ class PortalMenuImplementationOrderSeedContractTest {
         Map<String, Object> assets = child(children(child(roots, "governance")), "assets");
         Map<String, Object> operations = child(children(child(roots, "studio")), "ops-center");
         Map<String, Object> standards = child(children(child(roots, "modeling")), "standards");
+        Map<String, Object> bi = child(children(child(children(child(roots, "consumption")), "bi-apps")), "bi");
 
         assertThat(child(children(assets), "unstructured-assets"))
             .containsEntry("title", "非结构化文件资产")
@@ -211,6 +362,10 @@ class PortalMenuImplementationOrderSeedContractTest {
             .containsEntry("title", "标准文件")
             .containsEntry("titleKey", "sys.nav.portal.standardDocuments")
             .containsEntry("externalLink", "/data-modeling/standards/documents");
+        assertThat(child(children(bi), "report-factory"))
+            .containsEntry("title", "报表工厂")
+            .containsEntry("titleKey", "sys.nav.portal.biReportFactory")
+            .containsEntry("externalLink", "/bi/report-factory");
     }
 
     @Test
@@ -230,6 +385,9 @@ class PortalMenuImplementationOrderSeedContractTest {
             .replace(V225_BACKUP_RECOVERY_ENTRY, "")
             .replace(V225_UNSTRUCTURED_ASSETS_ENTRY, "")
             .replace(V225_STANDARD_DOCUMENTS_ENTRY, "")
+            .replace(V225_REPORT_FACTORY_ENTRY, "")
+            .replace(V225_CLASSIFICATION_GROUP, V225_CLASSIFICATION_LEAF)
+            .replace(V225_QUALITY_RULES_GROUP, V225_QUALITY_RULES_LEAF)
             .replace(DATA_PRODUCTS_ENTRY_END, DATA_PRODUCTS_ENTRY_END + RETIRED_DATA_PUSH_ENTRY);
         assertThat(matcher.group(1))
             .isEqualTo(HexFormat.of().formatHex(MessageDigest.getInstance("SHA-256").digest(historicalSeed.getBytes(StandardCharsets.UTF_8))));

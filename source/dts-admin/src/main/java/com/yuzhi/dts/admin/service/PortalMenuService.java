@@ -79,7 +79,8 @@ public class PortalMenuService {
     private static final Map<String, String> SPLIT_MENU_VISIBILITY_SOURCES = Map.of(
         "sys.nav.portal.dataPortalUnstructuredAssets", "sys.nav.portal.dataPortalMetadataManagement",
         "sys.nav.portal.opsBackupRecovery", "sys.nav.portal.governanceClassification",
-        "sys.nav.portal.standardDocuments", "sys.nav.portal.standardFields"
+        "sys.nav.portal.standardDocuments", "sys.nav.portal.standardFields",
+        "sys.nav.portal.biReportFactory", "sys.nav.portal.biDashboards"
     );
     /** Master-data pages; earlier installs keep the group's former single-page component, which now redirects. */
     private static final String MASTER_DATA_COMPONENTS = "/pages/master-data/";
@@ -119,8 +120,18 @@ public class PortalMenuService {
         Map.entry("governance.templates", "/pages/governance/TemplatesPage"),
         Map.entry("governance.indicators", "/pages/governance/IndicatorsPage"),
         Map.entry("governance.qualityRules", "/pages/governance/QualityRulesPage"),
+        Map.entry("governance.qualityRules.overview", "/pages/governance/QualityRulesPage"),
+        Map.entry("governance.qualityRules.catalog", "/pages/governance/QualityRulesPage"),
+        Map.entry("governance.qualityRules.monitors", "/pages/governance/QualityRulesPage"),
+        Map.entry("governance.qualityRules.runs", "/pages/governance/QualityRulesPage"),
+        Map.entry("governance.qualityRules.issues", "/pages/governance/QualityRulesPage"),
         Map.entry("governance.qualityReport", "/pages/catalog/QualityPage"),
         Map.entry("governance.classification", "/pages/security/data-security"),
+        Map.entry("governance.classification.mapping", "/pages/security/SecurityClassificationPage"),
+        Map.entry("governance.classification.sensitive-detection", "/pages/security/SecuritySensitiveDetectionPage"),
+        Map.entry("governance.classification.masking", "/pages/security/SecurityMaskingPage"),
+        Map.entry("governance.classification.permission-matrix", "/pages/security/SecurityPermissionMatrixPage"),
+        Map.entry("governance.classification.baseline", "/pages/security/SecurityBaselinePage"),
         Map.entry("governance.assets.unstructured-assets", "/pages/catalog/UnstructuredAssetsPage"),
         Map.entry("governance.master-data.records", MASTER_DATA_COMPONENTS + "MasterDataRecordsPage"),
         Map.entry("governance.master-data.objects", MASTER_DATA_COMPONENTS + "MasterDataObjectsPage"),
@@ -139,6 +150,7 @@ public class PortalMenuService {
         Map.entry("services.api", "/pages/services/ApiServicesPage"),
         Map.entry("services.consumption", "/pages/workbench/DataManagementWorkbenchPage"),
         Map.entry("services.exchange", "/pages/services/TokensPage"),
+        Map.entry("consumption.bi-apps.bi.report-factory", "/analytics/pages/ReportFactoryPage"),
         Map.entry("visual-analytics.reports", "/pages/visualization/ReportsPage")
     );
 

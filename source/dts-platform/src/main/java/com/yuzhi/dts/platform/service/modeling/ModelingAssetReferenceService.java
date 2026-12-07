@@ -1,11 +1,14 @@
 package com.yuzhi.dts.platform.service.modeling;
 
+import com.yuzhi.dts.platform.domain.governance.GovRule;
 import com.yuzhi.dts.platform.domain.modeling.DataStandard;
 import com.yuzhi.dts.platform.domain.modeling.MetadataStandard;
 import com.yuzhi.dts.platform.domain.modeling.ModelingGlossaryTerm;
 import com.yuzhi.dts.platform.domain.modeling.ModelingTemplate;
+import com.yuzhi.dts.platform.repository.governance.GovRuleRepository;
 import com.yuzhi.dts.platform.repository.modeling.DataStandardRepository;
 import com.yuzhi.dts.platform.repository.modeling.MetadataStandardRepository;
+import com.yuzhi.dts.platform.repository.modeling.ModelSpecRepository;
 import com.yuzhi.dts.platform.repository.modeling.ModelingGlossaryTermRepository;
 import com.yuzhi.dts.platform.repository.modeling.ModelingTemplateRepository;
 import com.yuzhi.dts.platform.service.governance.GovernanceReferenceAssetReadPort;
@@ -23,6 +26,7 @@ import java.util.UUID;
 import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import org.apache.commons.lang3.StringUtils;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -37,6 +41,8 @@ public class ModelingAssetReferenceService {
     private final ModelingGlossaryTermRepository modelingGlossaryTermRepository;
     private final GovernanceReferenceAssetReadPort governanceAssets;
     private final DataStandardRepository dataStandardRepository;
+    private ModelSpecRepository modelSpecRepository;
+    private GovRuleRepository govRuleRepository;
 
     public ModelingAssetReferenceService(
         MetadataStandardRepository metadataStandardRepository,
@@ -50,6 +56,16 @@ public class ModelingAssetReferenceService {
         this.modelingGlossaryTermRepository = modelingGlossaryTermRepository;
         this.governanceAssets = governanceAssets;
         this.dataStandardRepository = dataStandardRepository;
+    }
+
+    @Autowired(required = false)
+    public void setModelSpecRepository(ModelSpecRepository modelSpecRepository) {
+        this.modelSpecRepository = modelSpecRepository;
+    }
+
+    @Autowired(required = false)
+    public void setGovRuleRepository(GovRuleRepository govRuleRepository) {
+        this.govRuleRepository = govRuleRepository;
     }
 
     public Map<String, Object> glossaryReferences(ModelingGlossaryTerm term) {
@@ -250,6 +266,47 @@ public class ModelingAssetReferenceService {
                 );
         }
 
+        if (modelSpecRepository != null && standard.getId() != null) {
+            for (ModelSpecRepository.ModelStandardBindingMatch match : modelSpecRepository.findActiveModelsBindingStandardElement(
+                standard.getId()
+            )) {
+                String fields = StringUtils.trimToNull(match.fieldNames());
+                String reason = fields != null
+                    ? "数仓模型字段 [" + fields + "] 绑定了该字段标准"
+                    : "数仓模型标准绑定引用了该字段标准";
+                items.add(
+                    referenceItem(
+                        "MODEL_SPEC",
+                        "数仓模型",
+                        toStringId(match.modelSpecId()),
+                        match.layer(),
+                        match.name(),
+                        "/data-modeling/dimensions/workbench?modelSpecId=" + match.modelSpecId(),
+                        reason
+                    )
+                );
+            }
+        }
+
+        if (govRuleRepository != null && standard.getId() != null) {
+            for (GovRule rule : govRuleRepository.findBySourceStandardId(standard.getId())) {
+                String reason = Boolean.TRUE.equals(rule.getAutoSyncStandard())
+                    ? "关联该字段标准并已开启自动同步"
+                    : "由该字段标准关联的质量规则";
+                items.add(
+                    referenceItem(
+                        "QUALITY_RULE",
+                        "质量规则",
+                        toStringId(rule.getId()),
+                        rule.getCode(),
+                        rule.getName(),
+                        "/governance/rules/catalog/" + rule.getId(),
+                        reason
+                    )
+                );
+            }
+        }
+
         return referencePayload("METADATA_STANDARD", toStringId(standard.getId()), standard.getFieldNameCn(), deduplicate(items));
     }
 
@@ -383,6 +440,33 @@ public class ModelingAssetReferenceService {
             }
         }
 
+        if (modelSpecRepository != null) {
+            Set<String> codeKeys = new LinkedHashSet<>();
+            addNormalizedKey(codeKeys, directoryId);
+            addNormalizedKey(codeKeys, directoryCode);
+            if (!codeKeys.isEmpty()) {
+                for (ModelSpecRepository.ModelStandardBindingMatch match : modelSpecRepository.findActiveModelsBindingReferenceCode(
+                    codeKeys
+                )) {
+                    String fields = StringUtils.trimToNull(match.fieldNames());
+                    String reason = fields != null
+                        ? "数仓模型字段 [" + fields + "] 绑定了该公共码表"
+                        : "数仓模型标准绑定引用了该公共码表";
+                    items.add(
+                        referenceItem(
+                            "MODEL_SPEC",
+                            "数仓模型",
+                            toStringId(match.modelSpecId()),
+                            match.layer(),
+                            match.name(),
+                            "/data-modeling/dimensions/workbench?modelSpecId=" + match.modelSpecId(),
+                            reason
+                        )
+                    );
+                }
+            }
+        }
+
         return referencePayload("REFERENCE_CODE", directoryId, directoryName, deduplicate(items));
     }
 
@@ -437,6 +521,12 @@ public class ModelingAssetReferenceService {
         payload.put("targetId", targetId);
         payload.put("targetName", targetName);
         payload.put("totalReferences", items.size());
+        Map<String, Integer> countsByType = new LinkedHashMap<>();
+        for (Map<String, Object> item : items) {
+            String type = item != null && item.get("type") != null ? String.valueOf(item.get("type")) : "OTHER";
+            countsByType.merge(type, 1, Integer::sum);
+        }
+        payload.put("countsByType", countsByType);
         payload.put("items", items);
         return payload;
     }

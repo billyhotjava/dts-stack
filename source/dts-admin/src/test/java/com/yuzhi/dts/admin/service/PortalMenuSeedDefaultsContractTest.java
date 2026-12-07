@@ -49,7 +49,9 @@ class PortalMenuSeedDefaultsContractTest {
         "studio/ops-center,backup-recovery,backup-recovery,sys.nav.portal.opsBackupRecovery,sys.nav.portal.governanceClassification,/ops/backup-recovery,/pages/ops/OpsBackupRecoveryPage,true",
         "studio/ops-center,backup-recovery,backup-recovery,sys.nav.portal.opsBackupRecovery,sys.nav.portal.governanceClassification,/ops/backup-recovery,/pages/ops/OpsBackupRecoveryPage,false",
         "modeling/standards,standards-documents,documents,sys.nav.portal.standardDocuments,sys.nav.portal.standardFields,/data-modeling/standards/documents,/pages/governance/StandardDocumentsPage,true",
-        "modeling/standards,standards-documents,documents,sys.nav.portal.standardDocuments,sys.nav.portal.standardFields,/data-modeling/standards/documents,/pages/governance/StandardDocumentsPage,false"
+        "modeling/standards,standards-documents,documents,sys.nav.portal.standardDocuments,sys.nav.portal.standardFields,/data-modeling/standards/documents,/pages/governance/StandardDocumentsPage,false",
+        "consumption/bi-apps/bi,report-factory,report-factory,sys.nav.portal.biReportFactory,sys.nav.portal.biDashboards,/bi/report-factory,/analytics/pages/ReportFactoryPage,true",
+        "consumption/bi-apps/bi,report-factory,report-factory,sys.nav.portal.biReportFactory,sys.nav.portal.biDashboards,/bi/report-factory,/analytics/pages/ReportFactoryPage,false"
     })
     void splitMenuCopiesOnlyTheOriginalBindingOnCreation(
         String parentPath, String key, String pathSegment, String titleKey, String originalTitleKey, String route, String component, boolean originalBound
@@ -231,6 +233,72 @@ class PortalMenuSeedDefaultsContractTest {
         assertTrue((boolean) isMenuVisible.invoke(service, existing, Set.of("ROLE_INST_LEADER"), Set.of(), null));
     }
 
+    @Test
+    void upgradedClassificationAndQualityRulesGainSubmenusThatInheritParentBindings() throws Exception {
+        PortalMenuRepository repository = mock(PortalMenuRepository.class);
+        PortalMenuService service = new PortalMenuService(repository, null, mock(SystemConfigRepository.class), objectMapper, noOpTransactionManager());
+        PortalMenu governance = menuWithVisibility(10L, "{\"key\":\"governance\",\"sectionKey\":\"governance\"}");
+        governance.setPath("governance");
+
+        PortalMenu existingClassification = menuWithVisibility(
+            11L,
+            "{\"key\":\"classification\",\"sectionKey\":\"governance\",\"entryKey\":\"classification\",\"externalLink\":\"/security/data-security\"}"
+        );
+        existingClassification.setPath("governance/classification");
+        existingClassification.setComponent("/pages/security/data-security");
+        existingClassification.setParent(governance);
+        existingClassification.getVisibilities().getFirst().setRoleCode("ROLE_SECURITY_ADMIN");
+
+        PortalMenu existingQuality = menuWithVisibility(
+            12L,
+            "{\"key\":\"qualityRules\",\"sectionKey\":\"governance\",\"entryKey\":\"qualityRules\",\"externalLink\":\"/governance/rules\"}"
+        );
+        existingQuality.setPath("governance/quality-rules");
+        existingQuality.setComponent("/pages/governance/QualityRulesPage");
+        existingQuality.setParent(governance);
+        existingQuality.getVisibilities().getFirst().setRoleCode("ROLE_DEPT_DATA_OWNER");
+
+        when(repository.findByParentIdOrderBySortOrderAscIdAsc(10L)).thenReturn(List.of(existingClassification, existingQuality));
+        when(repository.findByParentIdOrderBySortOrderAscIdAsc(11L)).thenReturn(List.of());
+        when(repository.findByParentIdOrderBySortOrderAscIdAsc(12L)).thenReturn(List.of());
+
+        List<Object> classificationChildren = List.of(
+            menuNode("mapping", "mapping", "tag", "sys.nav.portal.governanceClassificationMapping", "分类分级", "/security/classification", List.of()),
+            menuNode("sensitive-detection", "sensitive-detection", "shield", "sys.nav.portal.governanceClassificationSensitive", "敏感识别", "/security/sensitive-detection", List.of()),
+            menuNode("masking", "masking", "mask", "sys.nav.portal.governanceClassificationMasking", "脱敏管理", "/security/masking", List.of()),
+            menuNode("permission-matrix", "permission-matrix", "key", "sys.nav.portal.governanceClassificationPermissionMatrix", "操作权限矩阵", "/security/permission-matrix", List.of()),
+            menuNode("baseline", "baseline", "check", "sys.nav.portal.governanceClassificationBaseline", "安全保密基线", "/security/baseline", List.of())
+        );
+        List<Object> qualityChildren = List.of(
+            menuNode("overview", "overview", "chart", "sys.nav.portal.governanceQualityOverview", "质量大盘", "/governance/rules", List.of()),
+            menuNode("catalog", "catalog", "list", "sys.nav.portal.governanceQualityCatalog", "质量规则", "/governance/rules/catalog", List.of()),
+            menuNode("monitors", "monitors", "clock", "sys.nav.portal.governanceQualityMonitors", "监控任务", "/governance/rules/monitors", List.of()),
+            menuNode("runs", "runs", "play", "sys.nav.portal.governanceQualityRuns", "运行与清洗", "/governance/rules/runs", List.of()),
+            menuNode("issues", "issues", "bug", "sys.nav.portal.governanceQualityIssues", "问题工单", "/governance/rules/issues", List.of())
+        );
+        Object classificationSeed = menuNode("classification", "classification", "tag", "sys.nav.portal.governanceClassification", "分级分类", null, classificationChildren);
+        Object qualitySeed = menuNode("qualityRules", "quality-rules", "list", "sys.nav.portal.governanceQualityRules", "质量管控", null, qualityChildren);
+
+        Method synchronize = PortalMenuService.class.getDeclaredMethod("ensureChildrenFromSeed", PortalMenu.class, List.class, int.class, String.class, String.class);
+        synchronize.setAccessible(true);
+        synchronize.invoke(service, governance, List.of(classificationSeed, qualitySeed), 2, "governance", "governance");
+
+        ArgumentCaptor<PortalMenu> saved = ArgumentCaptor.forClass(PortalMenu.class);
+        verify(repository, org.mockito.Mockito.atLeast(10)).save(saved.capture());
+        List<PortalMenu> createdClassification = saved.getAllValues().stream().filter(m -> m.getParent() == existingClassification).toList();
+        List<PortalMenu> createdQuality = saved.getAllValues().stream().filter(m -> m.getParent() == existingQuality).toList();
+        assertEquals(5, createdClassification.size());
+        assertEquals(5, createdQuality.size());
+        for (PortalMenu child : createdClassification) {
+            assertEquals(Set.of("ROLE_SECURITY_ADMIN"), Set.copyOf(child.getVisibilities().stream().map(PortalMenuVisibility::getRoleCode).toList()));
+        }
+        for (PortalMenu child : createdQuality) {
+            assertEquals(Set.of("ROLE_DEPT_DATA_OWNER"), Set.copyOf(child.getVisibilities().stream().map(PortalMenuVisibility::getRoleCode).toList()));
+        }
+        assertFalse(existingClassification.getMetadata().contains("externalLink"));
+        assertFalse(existingQuality.getMetadata().contains("externalLink"));
+    }
+
     private Object masterDataSeed() throws Exception {
         List<Object> children = new ArrayList<>();
         for (String key : List.of("records", "objects", "approvals", "directory", "sources")) {
@@ -297,6 +365,17 @@ class PortalMenuSeedDefaultsContractTest {
         assertEquals("sys.nav.portal.biPortal", dataPortal.get("titleKey"));
         assertEquals("数据门户", dataPortal.get("title"));
         assertEquals("/bi/portal", dataPortal.get("externalLink"));
+
+        Map<String, Object> reportFactory = listOfMaps(biAnalysis.get("children"))
+            .stream()
+            .filter(node -> "report-factory".equals(node.get("key")))
+            .findFirst()
+            .orElse(null);
+        assertNotNull(reportFactory, "报表工厂 must live under 商业智能应用 / BI 分析");
+        assertEquals("report-factory", reportFactory.get("path"));
+        assertEquals("sys.nav.portal.biReportFactory", reportFactory.get("titleKey"));
+        assertEquals("报表工厂", reportFactory.get("title"));
+        assertEquals("/bi/report-factory", reportFactory.get("externalLink"));
 
         ClassPathResource defaultsResource = new ClassPathResource("config/data/role-menu-defaults.json");
         List<Map<String, Object>> defaults = objectMapper.readValue(

@@ -24,7 +24,7 @@ import type { ColumnsType } from "antd/es/table";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import { toast } from "sonner";
-import { listMetadataStandards } from "@/api/platformApi";
+import { listMetadataStandards, listReferenceCodes } from "@/api/platformApi";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
 import { actionColumn, CompactTable } from "@/components/table";
@@ -42,6 +42,7 @@ import {
 } from "./StandardDocumentFiles";
 import {
 	approveDocumentFile,
+	bindDocumentBasisCodeSets,
 	bindDocumentBasisElements,
 	createDocumentGroup,
 	DOCUMENT_DOMAIN_PRESETS,
@@ -49,6 +50,7 @@ import {
 	type DocumentFileLedgerPage,
 	type DocumentGroup,
 	type DocumentLedgerCounts,
+	type DocumentReferencedCodeSet,
 	type DocumentReferencedElement,
 	type DocumentSettings,
 	deleteDocumentGroup,
@@ -76,6 +78,14 @@ type ElementOption = {
 	fieldNameEn?: string;
 	domain?: string;
 	status?: string;
+};
+
+type CodeSetOption = {
+	codeTypeId: string;
+	codeTypeCode?: string;
+	codeTypeName?: string;
+	bizCatalog?: string;
+	status?: number;
 };
 
 const GOVERNANCE_POLICY_MATRIX = [
@@ -113,8 +123,12 @@ const GOVERNANCE_POLICY_MATRIX = [
 	},
 	{
 		category: "5. 数据分级分类与脱敏规范",
-		scope: "涉密/敏感数据分级标注、脱敏策略及安全保密基线",
-		entries: [{ label: "数据安全", to: "/security/data-security" }],
+		scope: "涉密/敏感数据分级标注、敏感识别、脱敏策略及安全保密基线",
+		entries: [
+			{ label: "分类分级", to: "/security/classification" },
+			{ label: "脱敏管理", to: "/security/masking" },
+			{ label: "安全保密基线", to: "/security/baseline" },
+		],
 	},
 	{
 		category: "6. 数据资产目录与共享开放制度",
@@ -226,6 +240,7 @@ export default function StandardDocumentsPage() {
 		maxFileSize: 20 * 1024 * 1024,
 	});
 	const [elementOptions, setElementOptions] = useState<ElementOption[]>([]);
+	const [codeSetOptions, setCodeSetOptions] = useState<CodeSetOption[]>([]);
 
 	// Upload / Update version modal state
 	const [uploadOpen, setUploadOpen] = useState(false);
@@ -243,10 +258,12 @@ export default function StandardDocumentsPage() {
 	const [uploadBusy, setUploadBusy] = useState(false);
 	const [uploadError, setUploadError] = useState("");
 
-	// Detail & applicable field standards modal state
+	// Detail & applicable field standards / code sets modal state
 	const [detailTarget, setDetailTarget] = useState<DocumentFile | null>(null);
 	const [detailElementIds, setDetailElementIds] = useState<string[]>([]);
+	const [detailCodeSetIds, setDetailCodeSetIds] = useState<string[]>([]);
 	const [detailBindBusy, setDetailBindBusy] = useState(false);
+	const [detailCodeSetBindBusy, setDetailCodeSetBindBusy] = useState(false);
 	const [detailError, setDetailError] = useState("");
 
 	// Version history modal state
@@ -358,6 +375,16 @@ export default function StandardDocumentsPage() {
 			setElementOptions(items.filter((item) => String(item.status || "").toUpperCase() !== "ARCHIVED"));
 		} catch {
 			setElementOptions([]);
+		}
+	}, []);
+
+	const loadCodeSetOptions = useCallback(async () => {
+		try {
+			const resp = (await listReferenceCodes({ page: 0, size: 200 })) as { content?: CodeSetOption[] };
+			const items = Array.isArray(resp?.content) ? resp.content : [];
+			setCodeSetOptions(items.filter((item) => item?.codeTypeId && item.status !== 2));
+		} catch {
+			setCodeSetOptions([]);
 		}
 	}, []);
 
@@ -540,8 +567,12 @@ export default function StandardDocumentsPage() {
 		setDetailError("");
 		setDetailTarget(row);
 		setDetailElementIds((row.referencedElements || []).map((item) => item.elementId));
+		setDetailCodeSetIds((row.referencedCodeSets || []).map((item) => item.codeTypeId));
 		if (canManage && elementOptions.length === 0) {
 			void loadElementOptions();
+		}
+		if (canManage && codeSetOptions.length === 0) {
+			void loadCodeSetOptions();
 		}
 	};
 
@@ -560,6 +591,24 @@ export default function StandardDocumentsPage() {
 			setDetailError(msg);
 		} finally {
 			setDetailBindBusy(false);
+		}
+	};
+
+	const submitBindCodeSets = async () => {
+		if (!canManage || !detailTarget?.standardId) return;
+		setDetailCodeSetBindBusy(true);
+		setDetailError("");
+		try {
+			const updatedRefs = await bindDocumentBasisCodeSets(detailTarget.standardId, detailTarget.id, detailCodeSetIds);
+			const nextRefs = Array.isArray(updatedRefs) ? updatedRefs : [];
+			setDetailTarget({ ...detailTarget, referencedCodeSets: nextRefs });
+			toast.success("适用公共码表关联已保存");
+			await loadLedger();
+		} catch (cause) {
+			const msg = extractDocumentErrorMessage(cause, "保存适用公共码表失败");
+			setDetailError(msg);
+		} finally {
+			setDetailCodeSetBindBusy(false);
 		}
 	};
 
@@ -749,26 +798,30 @@ export default function StandardDocumentsPage() {
 		{
 			title: "适用标准",
 			dataIndex: "referencedElements",
-			width: 220,
+			width: 240,
 			render: (_value, row) => {
 				const refs: DocumentReferencedElement[] = Array.isArray(row.referencedElements) ? row.referencedElements : [];
-				if (refs.length === 0) {
+				const codeRefs: DocumentReferencedCodeSet[] = Array.isArray(row.referencedCodeSets)
+					? row.referencedCodeSets
+					: [];
+				if (refs.length === 0 && codeRefs.length === 0) {
 					return (
 						<button
 							type="button"
 							className="text-xs text-slate-400 hover:text-sky-600"
 							onClick={() => openDetailModal(row)}
 						>
-							{canManage && isEffectiveDocumentStatus(row.approvalStatus) ? "+ 关联字段标准" : "未关联"}
+							{canManage && isEffectiveDocumentStatus(row.approvalStatus) ? "+ 关联适用标准" : "未关联"}
 						</button>
 					);
 				}
-				const outdatedCount = refs.filter((item) => item.outdated).length;
+				const outdatedCount =
+					refs.filter((item) => item.outdated).length + codeRefs.filter((item) => item.outdated).length;
 				return (
 					<Space size={[4, 4]} wrap>
 						{refs.slice(0, 2).map((ref) => (
 							<Tag
-								key={ref.elementId}
+								key={`el-${ref.elementId}`}
 								color={ref.outdated ? "orange" : "cyan"}
 								className="cursor-pointer"
 								onClick={() => navigate(`/governance/standards/elements?elementId=${encodeURIComponent(ref.elementId)}`)}
@@ -776,13 +829,25 @@ export default function StandardDocumentsPage() {
 								{ref.fieldNameCn || ref.fieldNameEn}
 							</Tag>
 						))}
-						{refs.length > 2 ? (
+						{codeRefs.slice(0, 1).map((ref) => (
+							<Tag
+								key={`cs-${ref.codeTypeId}`}
+								color={ref.outdated ? "orange" : "purple"}
+								className="cursor-pointer"
+								onClick={() =>
+									navigate(`/governance/standards/reference?codeTypeId=${encodeURIComponent(ref.codeTypeId)}`)
+								}
+							>
+								{`码表:${ref.codeTypeName || ref.codeTypeCode}`}
+							</Tag>
+						))}
+						{refs.length + codeRefs.length > 3 ? (
 							<Tag className="cursor-pointer" onClick={() => openDetailModal(row)}>
-								+{refs.length - 2}
+								+{refs.length + codeRefs.length - 3}
 							</Tag>
 						) : null}
 						{outdatedCount > 0 ? (
-							<Tooltip title="存在仍引用旧版文件的字段标准，请在详情中核对升级">
+							<Tooltip title="存在仍引用旧版文件的字段标准或公共码表，请在详情中核对升级">
 								<Tag color="warning" className="cursor-pointer" onClick={() => openDetailModal(row)}>
 									{outdatedCount} 项待核对
 								</Tag>
@@ -1386,6 +1451,89 @@ export default function StandardDocumentsPage() {
 							) : (
 								<Text type="secondary" className="text-xs">
 									当前尚无字段标准引用此文件作为编制依据。
+								</Text>
+							)}
+						</div>
+
+						<Divider className="my-3" />
+
+						<div className="space-y-3">
+							<div className="flex items-center justify-between">
+								<Text strong>适用公共码表（双向关联 · {detailTarget.referencedCodeSets?.length || 0} 项）</Text>
+							</div>
+
+							{canManage && isEffectiveDocumentStatus(detailTarget.approvalStatus) ? (
+								<div className="flex flex-wrap items-center gap-2">
+									<Select
+										mode="multiple"
+										allowClear
+										showSearch
+										optionFilterProp="label"
+										className="min-w-[320px] flex-1"
+										placeholder="选择适用此标准文件的公共码表"
+										value={detailCodeSetIds}
+										onChange={(vals) => setDetailCodeSetIds(vals)}
+										options={codeSetOptions.map((item) => ({
+											label: `${item.codeTypeName || item.codeTypeCode} (${item.codeTypeCode || item.codeTypeId})`,
+											value: item.codeTypeId,
+										}))}
+										data-testid="detail-bind-code-sets-select"
+									/>
+									<Button
+										type="primary"
+										loading={detailCodeSetBindBusy}
+										onClick={() => void submitBindCodeSets()}
+										data-testid="detail-save-basis-code-sets"
+									>
+										保存适用码表关联
+									</Button>
+								</div>
+							) : null}
+
+							{detailTarget.referencedCodeSets && detailTarget.referencedCodeSets.length > 0 ? (
+								<List
+									size="small"
+									bordered
+									dataSource={detailTarget.referencedCodeSets}
+									renderItem={(ref) => (
+										<List.Item
+											actions={[
+												<Button
+													key="jump-code-set"
+													type="link"
+													size="small"
+													onClick={() => {
+														setDetailTarget(null);
+														navigate(`/governance/standards/reference?codeTypeId=${encodeURIComponent(ref.codeTypeId)}`);
+													}}
+												>
+													查看公共码表
+												</Button>,
+											]}
+										>
+											<List.Item.Meta
+												title={
+													<Space size={6} wrap>
+														<Text strong>{ref.codeTypeName || ref.codeTypeCode}</Text>
+														<Text className="font-mono text-xs text-slate-500">{ref.codeTypeCode}</Text>
+														<Tag>{`已引用 ${ref.basisVersion || "v1"}`}</Tag>
+														{ref.outdated ? (
+															<Tag color="warning">
+																{`文件已升版（${ref.basisVersion || "旧版"} → ${ref.currentVersion || detailTarget.version || "新版"}，待核对）`}
+															</Tag>
+														) : (
+															<Tag color="success">版本一致</Tag>
+														)}
+													</Space>
+												}
+												description={`业务分类：${ref.bizCatalog || "-"} · 码表版本：${ref.version || "-"}`}
+											/>
+										</List.Item>
+									)}
+								/>
+							) : (
+								<Text type="secondary" className="text-xs">
+									当前尚无公共码表引用此文件作为编制依据。
 								</Text>
 							)}
 						</div>

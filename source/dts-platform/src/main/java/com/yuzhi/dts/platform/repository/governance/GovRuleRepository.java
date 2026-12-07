@@ -18,6 +18,7 @@ public interface GovRuleRepository extends JpaRepository<GovRule, UUID> {
     @Query("select rule from GovRule rule where rule.id = :id")
     Optional<GovRule> findByIdForUpdate(@Param("id") UUID id);
     List<GovRule> findByDatasetId(UUID datasetId);
+    List<GovRule> findBySourceStandardId(UUID sourceStandardId);
     List<GovRule> findByAutoTriggerTrueAndEnabledTrue();
     int countByEnabledTrue();
 }

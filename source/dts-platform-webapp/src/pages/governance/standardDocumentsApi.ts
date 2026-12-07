@@ -43,6 +43,19 @@ export type DocumentReferencedElement = {
 	outdated?: boolean;
 };
 
+export type DocumentReferencedCodeSet = {
+	codeTypeId: string;
+	codeTypeCode?: string;
+	codeTypeName?: string;
+	bizCatalog?: string;
+	status?: number;
+	version?: string;
+	basisAttachmentId?: string;
+	basisVersion?: string;
+	currentVersion?: string;
+	outdated?: boolean;
+};
+
 export type BasisDocumentRef = {
 	documentStandardId: string;
 	documentStandardCode?: string;
@@ -87,6 +100,7 @@ export type DocumentFile = {
 	pendingSubmittedBy?: string | null;
 	versionCount?: number;
 	referencedElements?: DocumentReferencedElement[];
+	referencedCodeSets?: DocumentReferencedCodeSet[];
 };
 
 export type DocumentLedgerCounts = {
@@ -226,6 +240,13 @@ export const bindDocumentBasisElements = (standardId: string, attachmentId: stri
 	apiClient.put<DocumentReferencedElement[]>({
 		url: `/modeling/standards/${standardId}/attachments/${attachmentId}/basis-elements`,
 		data: { elementIds },
+		_skipErrorToast: true,
+	} as any);
+
+export const bindDocumentBasisCodeSets = (standardId: string, attachmentId: string, codeTypeIds: string[]) =>
+	apiClient.put<DocumentReferencedCodeSet[]>({
+		url: `/modeling/standards/${standardId}/attachments/${attachmentId}/basis-code-sets`,
+		data: { codeTypeIds },
 		_skipErrorToast: true,
 	} as any);
 

@@ -121,6 +121,23 @@ export function AssetDomainBars({
 					} as Record<string, (params: unknown) => void>
 				}
 			/>
+			<div className="mt-2 flex flex-wrap gap-1.5" data-testid="domain-bars-drill-pills">
+				{rows.map((row) => (
+					<button
+						key={row.key}
+						type="button"
+						onClick={() => onBarClick(row.key)}
+						className="inline-flex items-center gap-1 rounded-full border border-slate-200 bg-slate-50 px-2.5 py-0.5 text-xs text-slate-700 transition hover:border-blue-300 hover:bg-blue-50 hover:text-blue-700"
+					>
+						<span>{row.name}</span>
+						<span className="font-medium text-slate-900">
+							{truncated ? "≥" : ""}
+							{row.total}
+						</span>
+						{row.attention > 0 ? <span className="text-amber-600">{`待处置 ${row.attention}`}</span> : null}
+					</button>
+				))}
+			</div>
 			<p className="sr-only">{summaryText}</p>
 		</div>
 	);

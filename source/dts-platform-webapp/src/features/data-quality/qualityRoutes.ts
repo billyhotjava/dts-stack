@@ -6,6 +6,7 @@ export type QualityRouteKey =
 	| "rule-by-template"
 	| "monitor"
 	| "run-records"
+	| "issues"
 	| "report"
 	| "rule-detail"
 	| "rule-editor"
@@ -79,11 +80,19 @@ export const QUALITY_ROUTE_SPECS: QualityRouteSpec[] = [
 	},
 	{
 		key: "run-records",
-		label: "运行记录",
+		label: "运行与清洗",
 		group: "质量运维",
 		level: "primary",
 		menuOwner: "/governance/rules",
 		path: "/governance/rules/runs",
+	},
+	{
+		key: "issues",
+		label: "问题工单",
+		group: "质量运维",
+		level: "primary",
+		menuOwner: "/governance/rules",
+		path: "/governance/rules/issues",
 	},
 	{
 		key: "report",
@@ -223,6 +232,10 @@ export const legacyQualityRedirect = (source: URLSearchParams) => {
 		params.delete("tab");
 		params.delete("runId");
 		return appendQuery(runId ? qualityPath("run-detail", { runId }) : qualityPath("run-records"), params);
+	}
+	if (tab === "issues" || tab === "my-issues") {
+		params.delete("tab");
+		return appendQuery(qualityPath("issues"), params);
 	}
 	if (ruleId) {
 		params.delete("ruleId");

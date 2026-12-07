@@ -11,6 +11,7 @@ import com.yuzhi.dts.platform.security.AuthoritiesConstants;
 import com.yuzhi.dts.platform.security.SecurityUtils;
 import com.yuzhi.dts.platform.service.modeling.dto.DataStandardAttachmentContent;
 import com.yuzhi.dts.platform.service.modeling.dto.DataStandardAttachmentDto;
+import com.yuzhi.dts.platform.service.modeling.dto.DocumentReferencedCodeSetDto;
 import com.yuzhi.dts.platform.service.modeling.dto.DocumentReferencedElementDto;
 import jakarta.persistence.EntityNotFoundException;
 import jakarta.transaction.Transactional;
@@ -433,6 +434,9 @@ public class DataStandardAttachmentService {
         Map<UUID, List<DocumentReferencedElementDto>> refsByAttachment = basisDocumentService != null
             ? basisDocumentService.resolveReferencedElementsForAttachments(pageSlice, allRows)
             : Map.of();
+        Map<UUID, List<DocumentReferencedCodeSetDto>> codeSetRefsByAttachment = basisDocumentService != null
+            ? basisDocumentService.resolveReferencedCodeSetsForAttachments(pageSlice, allRows)
+            : Map.of();
 
         List<DataStandardAttachmentDto> content = pageSlice
             .stream()
@@ -448,6 +452,7 @@ public class DataStandardAttachmentService {
                 List<DataStandardAttachmentSummaryProjection> chain = lineageIndex.collectFullVersionChain(row.getId());
                 dto.setVersionCount(Math.max(1, chain.size()));
                 dto.setReferencedElements(refsByAttachment.getOrDefault(row.getId(), List.of()));
+                dto.setReferencedCodeSets(codeSetRefsByAttachment.getOrDefault(row.getId(), List.of()));
                 return dto;
             })
             .toList();
@@ -492,12 +497,16 @@ public class DataStandardAttachmentService {
         Map<UUID, List<DocumentReferencedElementDto>> refsByAttachment = basisDocumentService != null
             ? basisDocumentService.resolveReferencedElementsForAttachments(chain, groupRows)
             : Map.of();
+        Map<UUID, List<DocumentReferencedCodeSetDto>> codeSetRefsByAttachment = basisDocumentService != null
+            ? basisDocumentService.resolveReferencedCodeSetsForAttachments(chain, groupRows)
+            : Map.of();
         return chain
             .stream()
             .map(row -> {
                 DataStandardAttachmentDto dto = DataStandardMapper.toDto(row);
                 dto.setVersionCount(chain.size());
                 dto.setReferencedElements(refsByAttachment.getOrDefault(row.getId(), List.of()));
+                dto.setReferencedCodeSets(codeSetRefsByAttachment.getOrDefault(row.getId(), List.of()));
                 return dto;
             })
             .toList();
@@ -515,6 +524,20 @@ public class DataStandardAttachmentService {
             return List.of();
         }
         return basisDocumentService.bindElementsToAttachment(standardId, attachmentId, elementIds);
+    }
+
+    public List<DocumentReferencedCodeSetDto> bindBasisCodeSets(
+        UUID standardId,
+        UUID attachmentId,
+        List<String> codeTypeIds,
+        String activeDeptHeader
+    ) {
+        DataStandard standard = loadStandard(standardId);
+        security.ensureWritable(standard, activeDeptHeader);
+        if (basisDocumentService == null) {
+            return List.of();
+        }
+        return basisDocumentService.bindCodeSetsToAttachment(standardId, attachmentId, codeTypeIds);
     }
 
     private boolean matchesKeyword(DataStandardAttachmentSummaryProjection row, String kw) {

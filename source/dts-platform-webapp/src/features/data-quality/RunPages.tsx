@@ -92,15 +92,20 @@ function extractSuggestedColumnsFromRule(rule?: QualityRule): string[] {
 	return Array.from(cols);
 }
 
-function resolveRunListView(tabParam: string | null, canManage: boolean): RunListView {
+function resolveRunListView(tabParam: string | null, canManage: boolean, defaultView?: RunListView): RunListView {
 	if (tabParam === "cleansing") return "cleansing";
 	if (tabParam === "issues" || tabParam === "my-issues") return "issues";
 	if (tabParam === "legacy") return "legacy";
 	if (tabParam === "workflow") return "workflow";
+	if (defaultView) return defaultView;
 	return canManage ? "workflow" : "issues";
 }
 
-export function RunListPage() {
+export function IssueListPage() {
+	return <RunListPage defaultView="issues" />;
+}
+
+export function RunListPage({ defaultView }: { defaultView?: RunListView } = {}) {
 	const navigate = useNavigate();
 	const [searchParams, setSearchParams] = useSearchParams();
 	const canManage = useQualityMaintainerAccess();
@@ -118,7 +123,9 @@ export function RunListPage() {
 	const [loading, setLoading] = useState(true);
 	const [status, setStatus] = useState<string>();
 	const [keyword, setKeyword] = useState("");
-	const [view, setView] = useState<RunListView>(() => resolveRunListView(searchParams.get("tab"), canManage));
+	const [view, setView] = useState<RunListView>(() =>
+		resolveRunListView(searchParams.get("tab"), canManage, defaultView),
+	);
 	const [cleansingFunctions, setCleansingFunctions] = useState<QualityCleansingFunction[]>([]);
 	const [cleansingRunId, setCleansingRunId] = useState<string>("");
 

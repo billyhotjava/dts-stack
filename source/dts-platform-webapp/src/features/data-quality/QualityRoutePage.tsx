@@ -11,7 +11,7 @@ import type { QualityRouteKey } from "./qualityRoutes";
 import { ReportEditorPage, ReportPage, ReportPreviewPage } from "./ReportPages";
 import { RuleEditorPage } from "./RuleEditorPage";
 import { RuleDetailPage, RuleListPage } from "./RulesPages";
-import { NoiseManagementPage, RunDetailPage, RunListPage } from "./RunPages";
+import { IssueListPage, NoiseManagementPage, RunDetailPage, RunListPage } from "./RunPages";
 import { TemplateDetailPage, TemplateListPage } from "./TemplatePages";
 
 const ROUTE_COMPONENTS: Record<QualityRouteKey, () => React.ReactNode> = {
@@ -22,6 +22,7 @@ const ROUTE_COMPONENTS: Record<QualityRouteKey, () => React.ReactNode> = {
 	"rule-by-template": RulesByTemplatePage,
 	monitor: MonitorListPage,
 	"run-records": RunListPage,
+	issues: IssueListPage,
 	report: ReportPage,
 	"rule-detail": RuleDetailPage,
 	"rule-editor": RuleEditorPage,

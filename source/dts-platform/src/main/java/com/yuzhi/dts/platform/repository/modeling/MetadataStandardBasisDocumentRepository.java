@@ -19,6 +19,16 @@ public interface MetadataStandardBasisDocumentRepository extends JpaRepository<M
         Collection<UUID> targetStandardIds
     );
 
+    List<MetadataStandardBasisDocument> findByStandardTypeAndTargetStandardKeyOrderByCreatedDateAsc(
+        String standardType,
+        String targetStandardKey
+    );
+
+    List<MetadataStandardBasisDocument> findByStandardTypeAndTargetStandardKeyInOrderByCreatedDateAsc(
+        String standardType,
+        Collection<String> targetStandardKeys
+    );
+
     List<MetadataStandardBasisDocument> findByStandardTypeAndBasisAttachmentIdIn(
         String standardType,
         Collection<UUID> basisAttachmentIds
@@ -27,4 +37,6 @@ public interface MetadataStandardBasisDocumentRepository extends JpaRepository<M
     List<MetadataStandardBasisDocument> findByStandardTypeAndDocumentStandardId(String standardType, UUID documentStandardId);
 
     void deleteByStandardTypeAndTargetStandardId(String standardType, UUID targetStandardId);
+
+    void deleteByStandardTypeAndTargetStandardKey(String standardType, String targetStandardKey);
 }

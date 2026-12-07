@@ -8,7 +8,14 @@ const ASSET_TABLE_SOURCE = readFileSync(new URL("./assets/AssetLedgerView.tsx", 
 const ASSET_DETAIL_SOURCE = readFileSync(new URL("./DatasetDetailPage.tsx", import.meta.url), "utf8");
 const PRODUCTS_SOURCE = readFileSync(new URL("./DataProductsPage.tsx", import.meta.url), "utf8");
 const APPROVAL_SOURCE = readFileSync(new URL("../security/DatasetAccessApprovalPage.tsx", import.meta.url), "utf8");
-const SECURITY_SOURCE = readFileSync(new URL("../security/data-security.tsx", import.meta.url), "utf8");
+const SECURITY_CLASSIFICATION_SOURCE = readFileSync(
+	new URL("../security/SecurityClassificationPage.tsx", import.meta.url),
+	"utf8",
+);
+const SECURITY_MASKING_SOURCE = readFileSync(
+	new URL("../security/SecurityMaskingPage.tsx", import.meta.url),
+	"utf8",
+);
 
 test("Sprint-45 governance center is a release-gate command page", () => {
 	for (const label of [
@@ -56,7 +63,9 @@ test("Sprint-45 approval and data-security pages close permission, classificatio
 	for (const label of ["申请权限", "批准", "驳回", "撤回", "查看审计", "审批链路"]) {
 		assert.match(APPROVAL_SOURCE, new RegExp(label));
 	}
-	for (const label of ["新建分级", "绑定资产", "申请例外", "脱敏规则", "保存映射", "查看审计"]) {
-		assert.match(SECURITY_SOURCE, new RegExp(label));
+	for (const label of ["新建分级", "绑定资产", "申请例外", "保存映射", "查看审计"]) {
+		assert.match(SECURITY_CLASSIFICATION_SOURCE, new RegExp(label));
 	}
+	assert.match(SECURITY_MASKING_SOURCE, /脱敏规则/);
+	assert.match(SECURITY_MASKING_SOURCE, /查看审计/);
 });

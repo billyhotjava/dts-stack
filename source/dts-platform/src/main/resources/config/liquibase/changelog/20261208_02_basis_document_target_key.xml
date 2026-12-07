@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <changeSet id="20261208-02-basis-document-target-key" author="v2.2.5">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="metadata_standard_basis_document"/>
+            <not>
+                <columnExists tableName="metadata_standard_basis_document" columnName="target_standard_key"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="metadata_standard_basis_document">
+            <column name="target_standard_key" type="varchar(128)"/>
+        </addColumn>
+        <createIndex indexName="idx_ms_basis_doc_type_key" tableName="metadata_standard_basis_document">
+            <column name="standard_type"/>
+            <column name="target_standard_key"/>
+        </createIndex>
+    </changeSet>
+</databaseChangeLog>

@@ -34,6 +34,7 @@ public class DataStandardAttachmentDto {
     private String pendingSubmittedBy;
     private Integer versionCount;
     private List<DocumentReferencedElementDto> referencedElements;
+    private List<DocumentReferencedCodeSetDto> referencedCodeSets;
 
     public UUID getId() {
         return id;
@@ -257,6 +258,14 @@ public class DataStandardAttachmentDto {
 
     public void setReferencedElements(List<DocumentReferencedElementDto> referencedElements) {
         this.referencedElements = referencedElements;
+    }
+
+    public List<DocumentReferencedCodeSetDto> getReferencedCodeSets() {
+        return referencedCodeSets;
+    }
+
+    public void setReferencedCodeSets(List<DocumentReferencedCodeSetDto> referencedCodeSets) {
+        this.referencedCodeSets = referencedCodeSets;
     }
 }
 

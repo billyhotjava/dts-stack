@@ -71,6 +71,8 @@ class MetadataStandardBasisDocumentPostgresIT {
         runChangelog(ds, schema, "classpath:config/liquibase/changelog/20261208_01_metadata_standard_basis_document.xml");
         // Re-running must be idempotent via preConditions
         runChangelog(ds, schema, "classpath:config/liquibase/changelog/20261208_01_metadata_standard_basis_document.xml");
+        runChangelog(ds, schema, "classpath:config/liquibase/changelog/20261208_02_basis_document_target_key.xml");
+        runChangelog(ds, schema, "classpath:config/liquibase/changelog/20261208_02_basis_document_target_key.xml");
 
         UUID targetId = UUID.randomUUID();
         UUID docStdId = UUID.randomUUID();
@@ -79,14 +81,75 @@ class MetadataStandardBasisDocumentPostgresIT {
         jdbc.update(
             """
             insert into metadata_standard_basis_document
-                (id, standard_type, target_standard_id, document_standard_id, basis_attachment_id, basis_version, created_by)
-            values (?, 'ELEMENT', ?, ?, ?, 'v1', 'tester')
+                (id, standard_type, target_standard_id, target_standard_key, document_standard_id, basis_attachment_id, basis_version, created_by)
+            values (?, 'ELEMENT', ?, ?, ?, ?, 'v1', 'tester')
             """,
             UUID.randomUUID(),
             targetId,
+            targetId.toString(),
             docStdId,
             attId
         );
+
+        // Verify CODE_SET rows persist target_standard_key alongside deterministic UUID
+        UUID codeSetUuid = com.yuzhi.dts.platform.domain.modeling.MetadataStandardBasisDocument.deterministicCodeSetId("GB_GENDER");
+        jdbc.update(
+            """
+            insert into metadata_standard_basis_document
+                (id, standard_type, target_standard_id, target_standard_key, document_standard_id, basis_attachment_id, basis_version, created_by)
+            values (?, 'CODE_SET', ?, 'GB_GENDER', ?, ?, 'v1', 'tester')
+            """,
+            UUID.randomUUID(),
+            codeSetUuid,
+            docStdId,
+            attId
+        );
+        String persistedKey = jdbc.queryForObject(
+            "select target_standard_key from metadata_standard_basis_document where standard_type = 'CODE_SET' and target_standard_id = ?",
+            String.class,
+            codeSetUuid
+        );
+        assertThat(persistedKey).isEqualTo("GB_GENDER");
+
+        // Verify ModelSpecRepository JSONB standard_bindings queries against real PostgreSQL 17.6
+        jdbc.execute(
+            """
+            create table modeling_model_spec (
+                id uuid primary key,
+                tenant_id varchar(64),
+                plan_id uuid,
+                name varchar(255),
+                layer varchar(32),
+                model_type varchar(32),
+                status varchar(32),
+                contract_version int not null default 2,
+                import_reset_id uuid,
+                standard_bindings jsonb
+            )
+            """
+        );
+        UUID modelId = UUID.randomUUID();
+        UUID planId = UUID.randomUUID();
+        jdbc.update(
+            """
+            insert into modeling_model_spec
+                (id, tenant_id, plan_id, name, layer, model_type, status, contract_version, standard_bindings)
+            values (?, 'default', ?, 'dwd_person', 'DWD', 'FACT', 'PUBLISHED', 2, cast(? as jsonb))
+            """,
+            modelId,
+            planId,
+            "[{\"fieldName\":\"gender_code\",\"standardElementId\":\"" + targetId + "\",\"referenceCode\":\"GB_GENDER\"}]"
+        );
+        com.yuzhi.dts.platform.repository.modeling.ModelSpecRepository specRepo =
+            new com.yuzhi.dts.platform.repository.modeling.ModelSpecRepository(jdbc, new com.fasterxml.jackson.databind.ObjectMapper());
+        var elemMatches = specRepo.findActiveModelsBindingStandardElement(targetId);
+        assertThat(elemMatches).hasSize(1);
+        assertThat(elemMatches.get(0).modelSpecId()).isEqualTo(modelId);
+        assertThat(elemMatches.get(0).fieldNames()).isEqualTo("gender_code");
+
+        var codeMatches = specRepo.findActiveModelsBindingReferenceCode(java.util.List.of("gb_gender"));
+        assertThat(codeMatches).hasSize(1);
+        assertThat(codeMatches.get(0).name()).isEqualTo("dwd_person");
 
         assertThatThrownBy(() ->
                 jdbc.update(

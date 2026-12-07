@@ -573,7 +573,48 @@
           "icon": "solar:tag-bold-duotone",
           "titleKey": "sys.nav.portal.governanceClassification",
           "title": "分级分类",
-          "externalLink": "/security/data-security"
+          "children": [
+            {
+              "key": "mapping",
+              "path": "mapping",
+              "icon": "solar:tag-bold-duotone",
+              "titleKey": "sys.nav.portal.governanceClassificationMapping",
+              "title": "分类分级",
+              "externalLink": "/security/classification"
+            },
+            {
+              "key": "sensitive-detection",
+              "path": "sensitive-detection",
+              "icon": "solar:shield-warning-bold-duotone",
+              "titleKey": "sys.nav.portal.governanceClassificationSensitive",
+              "title": "敏感识别",
+              "externalLink": "/security/sensitive-detection"
+            },
+            {
+              "key": "masking",
+              "path": "masking",
+              "icon": "solar:mask-happly-bold-duotone",
+              "titleKey": "sys.nav.portal.governanceClassificationMasking",
+              "title": "脱敏管理",
+              "externalLink": "/security/masking"
+            },
+            {
+              "key": "permission-matrix",
+              "path": "permission-matrix",
+              "icon": "solar:key-square-bold-duotone",
+              "titleKey": "sys.nav.portal.governanceClassificationPermissionMatrix",
+              "title": "操作权限矩阵",
+              "externalLink": "/security/permission-matrix"
+            },
+            {
+              "key": "baseline",
+              "path": "baseline",
+              "icon": "solar:shield-check-bold-duotone",
+              "titleKey": "sys.nav.portal.governanceClassificationBaseline",
+              "title": "安全保密基线",
+              "externalLink": "/security/baseline"
+            }
+          ]
         },
         {
           "key": "qualityRules",
@@ -581,7 +622,48 @@
           "icon": "solar:checklist-bold-duotone",
           "titleKey": "sys.nav.portal.governanceQualityRules",
           "title": "质量管控",
-          "externalLink": "/governance/rules"
+          "children": [
+            {
+              "key": "overview",
+              "path": "overview",
+              "icon": "solar:chart-2-bold-duotone",
+              "titleKey": "sys.nav.portal.governanceQualityOverview",
+              "title": "质量大盘",
+              "externalLink": "/governance/rules"
+            },
+            {
+              "key": "catalog",
+              "path": "catalog",
+              "icon": "solar:checklist-bold-duotone",
+              "titleKey": "sys.nav.portal.governanceQualityCatalog",
+              "title": "质量规则",
+              "externalLink": "/governance/rules/catalog"
+            },
+            {
+              "key": "monitors",
+              "path": "monitors",
+              "icon": "solar:clock-circle-bold-duotone",
+              "titleKey": "sys.nav.portal.governanceQualityMonitors",
+              "title": "监控任务",
+              "externalLink": "/governance/rules/monitors"
+            },
+            {
+              "key": "runs",
+              "path": "runs",
+              "icon": "solar:play-circle-bold-duotone",
+              "titleKey": "sys.nav.portal.governanceQualityRuns",
+              "title": "运行与清洗",
+              "externalLink": "/governance/rules/runs"
+            },
+            {
+              "key": "issues",
+              "path": "issues",
+              "icon": "solar:bug-bold-duotone",
+              "titleKey": "sys.nav.portal.governanceQualityIssues",
+              "title": "问题工单",
+              "externalLink": "/governance/rules/issues"
+            }
+          ]
         },
         {
           "key": "qualityReport",
@@ -727,6 +809,14 @@
                   "titleKey": "sys.nav.portal.biPortal",
                   "title": "数据门户",
                   "externalLink": "/bi/portal"
+                },
+                {
+                  "key": "report-factory",
+                  "path": "report-factory",
+                  "icon": "solar:document-add-bold-duotone",
+                  "titleKey": "sys.nav.portal.biReportFactory",
+                  "title": "报表工厂",
+                  "externalLink": "/bi/report-factory"
                 }
               ]
             }

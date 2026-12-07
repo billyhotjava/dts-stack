@@ -1383,10 +1383,104 @@ public class ModelSpecRepository {
 
     public record ReclassificationReplay(int revision, String checksum) {}
 
+    public List<ModelStandardBindingMatch> findActiveModelsBindingStandardElement(UUID standardElementId) {
+        if (standardElementId == null) {
+            return List.of();
+        }
+        return jdbcTemplate.query(
+            """
+            select s.id,
+                   s.plan_id,
+                   s.name,
+                   s.layer,
+                   s.model_type,
+                   s.status,
+                   string_agg(distinct coalesce(b ->> 'fieldName', ''), ', ' order by coalesce(b ->> 'fieldName', '')) as field_names
+              from modeling_model_spec s
+              cross join lateral jsonb_array_elements(coalesce(s.standard_bindings, '[]'::jsonb)) b
+             where s.contract_version = 2
+               and s.status <> 'RETIRED_TO_TEMPLATE'
+               and s.import_reset_id is null
+               and (b ->> 'standardElementId') = ?
+             group by s.id, s.plan_id, s.name, s.layer, s.model_type, s.status
+             order by s.name asc
+             limit 200
+            """,
+            (row, rowNum) ->
+                new ModelStandardBindingMatch(
+                    row.getObject("id", UUID.class),
+                    row.getObject("plan_id", UUID.class),
+                    row.getString("name"),
+                    row.getString("layer"),
+                    row.getString("model_type"),
+                    row.getString("status"),
+                    row.getString("field_names")
+                ),
+            standardElementId.toString()
+        );
+    }
+
+    public List<ModelStandardBindingMatch> findActiveModelsBindingReferenceCode(java.util.Collection<String> normalizedCodes) {
+        if (normalizedCodes == null || normalizedCodes.isEmpty()) {
+            return List.of();
+        }
+        String[] keys = normalizedCodes
+            .stream()
+            .filter(Objects::nonNull)
+            .map(s -> s.trim().toLowerCase(java.util.Locale.ROOT))
+            .filter(s -> !s.isEmpty())
+            .distinct()
+            .toArray(String[]::new);
+        if (keys.length == 0) {
+            return List.of();
+        }
+        return jdbcTemplate.query(
+            """
+            select s.id,
+                   s.plan_id,
+                   s.name,
+                   s.layer,
+                   s.model_type,
+                   s.status,
+                   string_agg(distinct coalesce(b ->> 'fieldName', ''), ', ' order by coalesce(b ->> 'fieldName', '')) as field_names
+              from modeling_model_spec s
+              cross join lateral jsonb_array_elements(coalesce(s.standard_bindings, '[]'::jsonb)) b
+             where s.contract_version = 2
+               and s.status <> 'RETIRED_TO_TEMPLATE'
+               and s.import_reset_id is null
+               and lower(coalesce(b ->> 'referenceCode', '')) = any(?)
+             group by s.id, s.plan_id, s.name, s.layer, s.model_type, s.status
+             order by s.name asc
+             limit 200
+            """,
+            (row, rowNum) ->
+                new ModelStandardBindingMatch(
+                    row.getObject("id", UUID.class),
+                    row.getObject("plan_id", UUID.class),
+                    row.getString("name"),
+                    row.getString("layer"),
+                    row.getString("model_type"),
+                    row.getString("status"),
+                    row.getString("field_names")
+                ),
+            new SqlArrayValue("text", (Object[]) keys)
+        );
+    }
+
     /** {@code dataSourceId} is the infra data source holding a TABLE source; null when the catalog does not know it. */
     public record PhysicalSourceProjection(SourceKind kind, String ref, Layer layer, String resolvedVersion, UUID dataSourceId) {
         public PhysicalSourceProjection(SourceKind kind, String ref, Layer layer, String resolvedVersion) {
             this(kind, ref, layer, resolvedVersion, null);
         }
     }
+
+    public record ModelStandardBindingMatch(
+        UUID modelSpecId,
+        UUID planId,
+        String name,
+        String layer,
+        String modelType,
+        String status,
+        String fieldNames
+    ) {}
 }

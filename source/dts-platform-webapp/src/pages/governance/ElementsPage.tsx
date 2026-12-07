@@ -163,7 +163,34 @@ type AssetReferenceItem = {
 	path?: string;
 	reason?: string;
 };
-type AssetReferencePayload = { totalReferences?: number; items?: AssetReferenceItem[] };
+type AssetReferencePayload = {
+	totalReferences?: number;
+	countsByType?: Record<string, number>;
+	items?: AssetReferenceItem[];
+};
+
+const REFERENCE_TYPE_META: Record<string, { label: string; color: string }> = {
+	MODEL_SPEC: { label: "数仓模型", color: "purple" },
+	QUALITY_RULE: { label: "质量规则", color: "orange" },
+	TEMPLATE: { label: "标准模板", color: "blue" },
+	REFERENCE_CODE: { label: "公共码表", color: "cyan" },
+	DATA_STANDARD: { label: "数据标准", color: "geekblue" },
+};
+
+const buildReferenceCounts = (
+	items: AssetReferenceItem[],
+	serverCounts?: Record<string, number>,
+): Record<string, number> => {
+	if (serverCounts && Object.keys(serverCounts).length > 0) {
+		return serverCounts;
+	}
+	const counts: Record<string, number> = {};
+	for (const item of items) {
+		const key = item.type || "OTHER";
+		counts[key] = (counts[key] || 0) + 1;
+	}
+	return counts;
+};
 
 const SECURITY_LEVELS = ["PUBLIC", "INTERNAL", "SECRET", "CONFIDENTIAL"];
 const parseIntOr = (value: string | null, fallback: number) => {
@@ -551,20 +578,68 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 				const refs = (await getMetadataStandardReferences(row.id as string)) as AssetReferencePayload;
 				const impactCount = Number(refs?.totalReferences || 0);
 				if (impactCount > 0) {
-					Modal.warning({
-						title: `删除被拦截：存在 ${impactCount} 个引用对象`,
+					const items = refs?.items || [];
+					const counts = buildReferenceCounts(items, refs?.countsByType);
+					const modal = Modal.warning({
+						title: `删除被拦截：下游存在 ${impactCount} 个关联对象`,
+						width: 640,
+						okText: "我知道了",
 						content: (
-							<List
-								size="small"
-								dataSource={(refs?.items || []).slice(0, 8)}
-								renderItem={(item) => (
-									<List.Item>
-										<Text>
-											{item.label || item.type}：{item.name || item.code || item.id}
-										</Text>
-									</List.Item>
-								)}
-							/>
+							<div className="space-y-3" data-testid="element-delete-impact-modal">
+								<div className="text-xs text-slate-600">
+									请先前往以下受影响的数仓模型、质量规则或标准模板解除绑定后，再执行删除操作：
+								</div>
+								<Space size={[6, 6]} wrap>
+									{Object.entries(counts).map(([type, count]) => {
+										const meta = REFERENCE_TYPE_META[type] || { label: type, color: "default" };
+										return (
+											<Tag key={type} color={meta.color}>
+												{`${meta.label} ${count}`}
+											</Tag>
+										);
+									})}
+								</Space>
+								<List
+									size="small"
+									bordered
+									dataSource={items.slice(0, 10)}
+									renderItem={(item) => {
+										const meta = REFERENCE_TYPE_META[item.type || ""] || {
+											label: item.label || item.type || "引用",
+											color: "default",
+										};
+										return (
+											<List.Item
+												actions={[
+													item.path ? (
+														<Button
+															key="jump"
+															type="link"
+															size="small"
+															onClick={() => {
+																modal.destroy();
+																navigate(item.path as string);
+															}}
+														>
+															前往处理
+														</Button>
+													) : null,
+												]}
+											>
+												<List.Item.Meta
+													title={
+														<Space size={6} wrap>
+															<Tag color={meta.color}>{meta.label}</Tag>
+															<Text strong>{item.name || item.code || item.id}</Text>
+														</Space>
+													}
+													description={item.reason || "-"}
+												/>
+											</List.Item>
+										);
+									}}
+								/>
+							</div>
 						),
 					});
 					return;
@@ -1038,40 +1113,67 @@ export default function ElementsPage({ embedded = false }: ElementsPageProps = {
 						)}
 					</div>
 					<Divider />
-					<Text strong>引用关系</Text>
+					<div className="flex flex-wrap items-center justify-between gap-2">
+						<Text strong>下游影响与引用关系（模型 / 质量规则 / 模板 / 码表）</Text>
+						{references && Number(references.totalReferences || 0) > 0 ? (
+							<Space size={[6, 6]} wrap data-testid="element-impact-summary-tags">
+								{Object.entries(buildReferenceCounts(references.items || [], references.countsByType)).map(
+									([type, count]) => {
+										const meta = REFERENCE_TYPE_META[type] || { label: type, color: "default" };
+										return (
+											<Tag key={type} color={meta.color}>
+												{`${meta.label} ${count}`}
+											</Tag>
+										);
+									},
+								)}
+							</Space>
+						) : null}
+					</div>
 					<div className="mt-2">
 						{referenceLoading ? (
 							<Spin size="small" />
 						) : Number(references?.totalReferences || 0) === 0 ? (
-							<Text type="secondary">暂无引用对象</Text>
+							<Text type="secondary">当前暂无关联的数仓模型、质量规则、标准模板或码表引用</Text>
 						) : (
 							<List
 								size="small"
 								dataSource={references?.items || []}
-								renderItem={(item) => (
-									<List.Item
-										actions={[
-											item.path ? (
-												<Button
-													key="jump"
-													type="link"
-													size="small"
-													onClick={() => {
-														navigate(item.path as string);
-														setDetailOpen(false);
-													}}
-												>
-													跳转
-												</Button>
-											) : null,
-										]}
-									>
-										<List.Item.Meta
-											title={`${item.label || item.type || "引用"} · ${item.name || item.code || item.id || "-"}`}
-											description={item.reason || "-"}
-										/>
-									</List.Item>
-								)}
+								renderItem={(item) => {
+									const meta = REFERENCE_TYPE_META[item.type || ""] || {
+										label: item.label || item.type || "引用",
+										color: "default",
+									};
+									return (
+										<List.Item
+											actions={[
+												item.path ? (
+													<Button
+														key="jump"
+														type="link"
+														size="small"
+														onClick={() => {
+															navigate(item.path as string);
+															setDetailOpen(false);
+														}}
+													>
+														跳转查看
+													</Button>
+												) : null,
+											]}
+										>
+											<List.Item.Meta
+												title={
+													<Space size={6} wrap>
+														<Tag color={meta.color}>{meta.label}</Tag>
+														<Text strong>{item.name || item.code || item.id || "-"}</Text>
+													</Space>
+												}
+												description={item.reason || "-"}
+											/>
+										</List.Item>
+									);
+								}}
 							/>
 						)}
 					</div>

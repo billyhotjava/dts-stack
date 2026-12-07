@@ -9,19 +9,20 @@ import {
 	UNAVAILABLE_CAPABILITIES,
 } from "./qualityRoutes.ts";
 
-test("the data-quality workspace exposes eight primary and eleven secondary routes under two menu owners", () => {
-	assert.equal(QUALITY_ROUTE_SPECS.length, 19);
-	assert.equal(QUALITY_ROUTE_SPECS.filter((route) => route.level === "primary").length, 8);
+test("the data-quality workspace exposes nine primary and eleven secondary routes under two menu owners", () => {
+	assert.equal(QUALITY_ROUTE_SPECS.length, 20);
+	assert.equal(QUALITY_ROUTE_SPECS.filter((route) => route.level === "primary").length, 9);
 	assert.equal(QUALITY_ROUTE_SPECS.filter((route) => route.level === "secondary").length, 11);
 	assert.deepEqual(
 		new Set(QUALITY_ROUTE_SPECS.map((route) => route.menuOwner)),
 		new Set(["/governance/rules", "/governance/quality"]),
 	);
-	assert.equal(new Set(QUALITY_ROUTE_SPECS.map((route) => route.key)).size, 19);
+	assert.equal(new Set(QUALITY_ROUTE_SPECS.map((route) => route.key)).size, 20);
 });
 
 test("route lookup preserves canonical deep links", () => {
 	assert.equal(qualityPath("overview"), "/governance/rules");
+	assert.equal(qualityPath("issues"), "/governance/rules/issues");
 	assert.equal(qualityPath("rule-detail", { ruleId: "rule-7" }), "/governance/rules/catalog/rule-7");
 	assert.equal(qualityPath("run-detail", { runId: "run-9" }), "/governance/rules/runs/run-9");
 	assert.equal(qualityPath("report-preview"), "/governance/quality/preview");
@@ -31,7 +32,7 @@ test("quality-control navigation excludes report while the report keeps its inde
 	const controlRoutes = qualityPrimaryRoutesForOwner("/governance/rules");
 	const reportRoutes = qualityPrimaryRoutesForOwner("/governance/quality");
 
-	assert.equal(controlRoutes.length, 7);
+	assert.equal(controlRoutes.length, 8);
 	assert.equal(
 		controlRoutes.some((route) => route.key === "report"),
 		false,

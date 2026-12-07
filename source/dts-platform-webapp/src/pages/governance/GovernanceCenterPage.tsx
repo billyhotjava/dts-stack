@@ -60,7 +60,7 @@ export default function GovernanceCenterPage() {
 				title: "主题域与安全",
 				entries: [
 					{ title: "主题域", description: "定义数据责任域和资产归属", path: "/data-architecture?view=subjects" },
-					{ title: "分级分类", description: "配置密级映射、脱敏规则和安全字段", path: "/security/data-security" },
+					{ title: "分级分类", description: "配置密级映射、敏感识别、脱敏策略和安全字段", path: "/security/classification" },
 					{ title: "权限审批", description: "处理资产访问申请和授权链路", path: "/security/dataset-access-approval" },
 					{ title: "权限审计", description: "核对权限变更和访问审计证据", path: "/governance/permission-audit" },
 				],

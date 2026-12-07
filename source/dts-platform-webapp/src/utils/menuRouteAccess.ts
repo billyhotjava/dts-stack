@@ -1,6 +1,7 @@
 import type { MenuTree } from "#/entity";
 import { legacyDataModelingTarget } from "@/pages/data-modeling/LegacyDataModelingRedirect";
 import { getStandardPackageSourceMeta } from "@/pages/governance/standardOwnerNavigation";
+import { legacySecurityTarget, SECURITY_SUBMENU_PATHS } from "@/pages/security/securityRoutes";
 import {
 	hasMenuComponent,
 	isContainerMenu,
@@ -78,9 +79,13 @@ export const resolveMenuAuthorizationPath = (menuPaths: Set<string>, route: stri
 const INTERNAL_CORE_PATHS = new Set(["/", "/dashboard", "/settings/profile", "/help"]);
 
 const CATALOG_MENUS = ["/catalog/assets", "/catalog/search", "/catalog/metadata-management", "/catalog/data-products"];
-const BI_MENUS = ["/bi/dashboards", "/bi/questions", "/bi/data", "/bi/portal"];
+const BI_MENUS = ["/bi/dashboards", "/bi/questions", "/bi/data", "/bi/portal", "/bi/report-factory"];
 export const OPS_MENUS = ["/ops/overview", "/ops/instances", "/ops/alerts", "/ops/backfill"];
-const ACCESS_APPROVAL_MENUS = ["/security/dataset-access-approval", "/security/data-security"];
+const ACCESS_APPROVAL_MENUS = [
+	"/security/dataset-access-approval",
+	"/security/data-security",
+	...SECURITY_SUBMENU_PATHS,
+];
 
 /**
  * Detail and sub pages without a menu of their own, keyed by path prefix. They are reachable only
@@ -101,6 +106,10 @@ const INTERNAL_ROUTE_HOSTS: Record<string, string[]> = {
 	"/governance/indicators/dictionary": ["/data-modeling/metrics/atomic"],
 	"/governance/permission-audit": ACCESS_APPROVAL_MENUS,
 	"/governance/asset-grants": ["/security/dataset-access-approval"],
+	"/governance/rules/templates": ["/governance/rules", "/governance/rules/catalog"],
+	"/governance/rules/config": ["/governance/rules", "/governance/rules/catalog"],
+	"/governance/rules/noise": ["/governance/rules", "/governance/rules/monitors"],
+	"/governance/rules/runs": ["/governance/rules", "/governance/rules/runs", "/governance/rules/issues", "/governance/rules/monitors"],
 	"/my/asset-grants": [...CATALOG_MENUS, "/security/dataset-access-approval"],
 	"/ops/events": OPS_MENUS,
 	"/ops/logs": OPS_MENUS,
@@ -139,13 +148,14 @@ export const resolveMovedMenuTab = (route: string): string | undefined => {
 		const search = searchParams.toString();
 		return `/data-modeling/standards/documents${search ? `?${search}` : ""}${hash}`;
 	}
-	const tabParam = path === "/catalog/metadata-management" ? "view" : "tab";
-	const oldTab = tabParam === "view" ? "unstructured" : "backup";
-	if (searchParams.get(tabParam) !== oldTab) return;
-	searchParams.delete(tabParam);
-	const target = tabParam === "view" ? "/catalog/unstructured-assets" : "/ops/backup-recovery";
+	if (path === "/security/data-security") {
+		const query = searchParams.toString();
+		return legacySecurityTarget(query ? `?${query}` : "", hash);
+	}
+	if (searchParams.get("view") !== "unstructured") return;
+	searchParams.delete("view");
 	const search = searchParams.toString();
-	return `${target}${search ? `?${search}` : ""}${hash}`;
+	return `/catalog/unstructured-assets${search ? `?${search}` : ""}${hash}`;
 };
 
 /**

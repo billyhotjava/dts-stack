@@ -372,6 +372,36 @@
     "requiredRoles": []
   },
   {
+    "code": "sys.nav.portal.governanceQualityOverview",
+    "title": "质量大盘",
+    "route": "/governance/rules",
+    "requiredRoles": []
+  },
+  {
+    "code": "sys.nav.portal.governanceQualityCatalog",
+    "title": "质量规则",
+    "route": "/governance/rules/catalog",
+    "requiredRoles": []
+  },
+  {
+    "code": "sys.nav.portal.governanceQualityMonitors",
+    "title": "监控任务",
+    "route": "/governance/rules/monitors",
+    "requiredRoles": []
+  },
+  {
+    "code": "sys.nav.portal.governanceQualityRuns",
+    "title": "运行与清洗",
+    "route": "/governance/rules/runs",
+    "requiredRoles": []
+  },
+  {
+    "code": "sys.nav.portal.governanceQualityIssues",
+    "title": "问题工单",
+    "route": "/governance/rules/issues",
+    "requiredRoles": []
+  },
+  {
     "code": "sys.nav.portal.governanceQualityReport",
     "title": "质量报告",
     "route": "/governance/quality",
@@ -381,6 +411,36 @@
     "code": "sys.nav.portal.governanceClassification",
     "title": "分级分类",
     "route": "/security/data-security",
+    "requiredRoles": []
+  },
+  {
+    "code": "sys.nav.portal.governanceClassificationMapping",
+    "title": "分类分级",
+    "route": "/security/classification",
+    "requiredRoles": []
+  },
+  {
+    "code": "sys.nav.portal.governanceClassificationSensitive",
+    "title": "敏感识别",
+    "route": "/security/sensitive-detection",
+    "requiredRoles": []
+  },
+  {
+    "code": "sys.nav.portal.governanceClassificationMasking",
+    "title": "脱敏管理",
+    "route": "/security/masking",
+    "requiredRoles": []
+  },
+  {
+    "code": "sys.nav.portal.governanceClassificationPermissionMatrix",
+    "title": "操作权限矩阵",
+    "route": "/security/permission-matrix",
+    "requiredRoles": []
+  },
+  {
+    "code": "sys.nav.portal.governanceClassificationBaseline",
+    "title": "安全保密基线",
+    "route": "/security/baseline",
     "requiredRoles": []
   },
   {
@@ -441,6 +501,12 @@
     "code": "sys.nav.portal.biPortal",
     "title": "数据门户",
     "route": "/bi/portal",
+    "requiredRoles": []
+  },
+  {
+    "code": "sys.nav.portal.biReportFactory",
+    "title": "报表工厂",
+    "route": "/bi/report-factory",
     "requiredRoles": []
   },
   {

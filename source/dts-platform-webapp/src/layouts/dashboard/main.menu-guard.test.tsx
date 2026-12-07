@@ -53,6 +53,11 @@ const render = async (entry = "/security/dataset-access-approval") => {
 					<Route element={<Main />}>
 						<Route path="security/dataset-access-approval" element={<Child />} />
 						<Route path="security/data-security" element={<div>classification-page</div>} />
+						<Route path="security/classification" element={<Child />} />
+						<Route path="security/sensitive-detection" element={<Child />} />
+						<Route path="security/masking" element={<Child />} />
+						<Route path="security/permission-matrix" element={<Child />} />
+						<Route path="security/baseline" element={<Child />} />
 						<Route path="catalog/metadata-management" element={<div>metadata-page</div>} />
 						<Route path="ops/backup-recovery" element={<Child />} />
 						<Route path="catalog/unstructured-assets" element={<Child />} />
@@ -81,6 +86,11 @@ it("does not mount a directly entered ungranted page", async () => {
 });
 it.each([
 	["/security/data-security?tab=backup", "/ops/backup-recovery"],
+	["/security/data-security?tab=masking", "/security/masking"],
+	["/security/data-security?tab=sensitive", "/security/sensitive-detection"],
+	["/security/data-security?tab=actionMatrix", "/security/permission-matrix"],
+	["/security/data-security?tab=baseline", "/security/baseline"],
+	["/security/data-security", "/security/classification"],
 	["/catalog/metadata-management?view=unstructured", "/catalog/unstructured-assets"],
 	["/governance/standards/elements?tab=documents", "/data-modeling/standards/documents"],
 	["/data-modeling/standards/fields?tab=documents", "/data-modeling/standards/documents"],

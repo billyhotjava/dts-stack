@@ -1,6 +1,8 @@
 package com.yuzhi.dts.platform.service.governance.dto;
 
+import com.yuzhi.dts.platform.service.modeling.dto.BasisDocumentRefDto;
 import java.time.Instant;
+import java.util.List;
 
 public class ReferenceCodeDirectoryDto {
     private String codeTypeId;
@@ -15,6 +17,7 @@ public class ReferenceCodeDirectoryDto {
     private Instant createdDate;
     private Instant lastModifiedDate;
     private Long itemCount;
+    private List<BasisDocumentRefDto> basisDocuments;
 
     public String getCodeTypeId() {
         return codeTypeId;
@@ -110,5 +113,13 @@ public class ReferenceCodeDirectoryDto {
 
     public void setItemCount(Long itemCount) {
         this.itemCount = itemCount;
+    }
+
+    public List<BasisDocumentRefDto> getBasisDocuments() {
+        return basisDocuments;
+    }
+
+    public void setBasisDocuments(List<BasisDocumentRefDto> basisDocuments) {
+        this.basisDocuments = basisDocuments;
     }
 }

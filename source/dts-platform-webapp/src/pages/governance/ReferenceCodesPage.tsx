@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
-import { Button, Card, Form, Input, List, Modal, Select, Space, Tag, Typography } from "antd";
+import { Alert, Button, Card, Form, Input, List, Modal, Select, Space, Tag, Tooltip, Typography } from "antd";
 import { actionColumn, CompactTable } from "@/components/table";
 import type { ColumnsType } from "antd/es/table";
 import {} from "@ant-design/icons";
@@ -31,6 +31,11 @@ import {
 	updateReferenceCodeMapping,
 } from "@/api/platformApi";
 import { normalizeText, formatDateTime } from "@/utils/textUtils";
+import {
+	type BasisDocumentRef,
+	type DocumentFile,
+	listDocumentFileLedger,
+} from "./standardDocumentsApi";
 
 const { Text } = Typography;
 
@@ -45,6 +50,7 @@ type ReferenceCodeDirectory = {
 	ownerDept?: string;
 	version?: string;
 	itemCount?: number;
+	basisDocuments?: BasisDocumentRef[];
 };
 
 type ReferenceCodeItem = {
@@ -138,7 +144,30 @@ type AssetReferenceItem = {
 type AssetReferencePayload = {
 	targetName?: string;
 	totalReferences?: number;
+	countsByType?: Record<string, number>;
 	items?: AssetReferenceItem[];
+};
+
+const REFERENCE_TYPE_META: Record<string, { label: string; color: string }> = {
+	MODEL_SPEC: { label: "数仓模型", color: "purple" },
+	METADATA_STANDARD: { label: "字段标准", color: "blue" },
+	TEMPLATE: { label: "标准模板", color: "geekblue" },
+	DATA_STANDARD: { label: "标准文件", color: "cyan" },
+};
+
+const buildReferenceCounts = (
+	items: AssetReferenceItem[],
+	serverCounts?: Record<string, number>,
+): Record<string, number> => {
+	if (serverCounts && Object.keys(serverCounts).length > 0) {
+		return serverCounts;
+	}
+	const counts: Record<string, number> = {};
+	for (const item of items) {
+		const key = item.type || "OTHER";
+		counts[key] = (counts[key] || 0) + 1;
+	}
+	return counts;
 };
 
 const STATUS_LABELS: Record<number, { label: string; color: string }> = {
@@ -192,10 +221,12 @@ const parseStructuredRows = (raw: string): StructuredImportRow[] => {
 export default function ReferenceCodesPage() {
 	const navigate = useNavigate();
 	const [searchParams, setSearchParams] = useSearchParams();
-	const [keyword, setKeyword] = useState(searchParams.get("keyword") || "");
+	const codeTypeIdParam = searchParams.get("codeTypeId") || "";
+	const [keyword, setKeyword] = useState(searchParams.get("keyword") || codeTypeIdParam);
 	const [pageNum, setPageNum] = useState(parseIntOr(searchParams.get("page"), 0));
 	const [pageSize, setPageSize] = useState(parseIntOr(searchParams.get("size"), 10) || 10);
 	const [data, setData] = useState<PagedPayload<ReferenceCodeDirectory> | null>(null);
+	const [docOptions, setDocOptions] = useState<DocumentFile[]>([]);
 	const [loading, setLoading] = useState(false);
 	const [modalOpen, setModalOpen] = useState(false);
 	const [saving, setSaving] = useState(false);
@@ -298,6 +329,15 @@ export default function ReferenceCodesPage() {
 		syncQuery();
 	}, [keyword, pageNum, pageSize]);
 
+	const loadActiveDocuments = useCallback(async () => {
+		try {
+			const resp = await listDocumentFileLedger({ status: "ACTIVE", page: 0, size: 200 });
+			setDocOptions(Array.isArray(resp?.content) ? resp.content : []);
+		} catch {
+			setDocOptions([]);
+		}
+	}, []);
+
 	const openModal = (row?: ReferenceCodeDirectory) => {
 		setEditing(row || null);
 		form.resetFields();
@@ -311,8 +351,48 @@ export default function ReferenceCodesPage() {
 			status: row?.status ?? 1,
 			ownerDept: row?.ownerDept,
 			version: row?.version,
+			basisDocumentAttachmentIds: (row?.basisDocuments || []).map((doc) => doc.attachmentId),
 		});
+		void loadActiveDocuments();
 		setModalOpen(true);
+	};
+
+	const basisSelectOptions = useMemo(() => {
+		const map = new Map<string, { label: string; value: string }>();
+		for (const doc of docOptions) {
+			const groupLabel = doc.standardName ? `${doc.standardName} / ` : "";
+			map.set(doc.id, {
+				label: `${groupLabel}${doc.fileName} (${doc.version || "v1"})`,
+				value: doc.id,
+			});
+		}
+		for (const ref of editing?.basisDocuments || []) {
+			if (!map.has(ref.attachmentId)) {
+				const tag = ref.outdated ? "已升版" : ref.archived ? "已归档" : "当前引用";
+				map.set(ref.attachmentId, {
+					label: `${ref.fileName || ref.documentStandardName || "历史标准文件"} (${ref.basisVersion || "v1"} · ${tag})`,
+					value: ref.attachmentId,
+				});
+			}
+		}
+		return Array.from(map.values());
+	}, [docOptions, editing?.basisDocuments]);
+
+	const outdatedEditingRefs = useMemo(
+		() => (editing?.basisDocuments || []).filter((ref) => ref.outdated && ref.currentAttachmentId),
+		[editing?.basisDocuments],
+	);
+
+	const upgradeOutdatedSelections = () => {
+		const currentIds: string[] = Array.isArray(form.getFieldValue("basisDocumentAttachmentIds"))
+			? form.getFieldValue("basisDocumentAttachmentIds")
+			: [];
+		const replacements = new Map<string, string>();
+		for (const ref of outdatedEditingRefs) {
+			if (ref.currentAttachmentId) replacements.set(ref.attachmentId, ref.currentAttachmentId);
+		}
+		const nextIds = Array.from(new Set(currentIds.map((id) => replacements.get(id) || id)));
+		form.setFieldValue("basisDocumentAttachmentIds", nextIds);
 	};
 
 	const submit = async () => {
@@ -323,6 +403,9 @@ export default function ReferenceCodesPage() {
 		setSaving(true);
 		try {
 			const values = await form.validateFields(["codeTypeCode", "codeTypeName"]);
+			const selectedBasisIds: string[] = Array.isArray(form.getFieldValue("basisDocumentAttachmentIds"))
+				? form.getFieldValue("basisDocumentAttachmentIds")
+				: [];
 			const payload = {
 				codeTypeId: normalizeText(form.getFieldValue("codeTypeId")) || undefined,
 				codeTypeCode: normalizeText(values.codeTypeCode),
@@ -333,6 +416,7 @@ export default function ReferenceCodesPage() {
 				status: form.getFieldValue("status"),
 				ownerDept: normalizeText(form.getFieldValue("ownerDept")) || undefined,
 				version: normalizeText(form.getFieldValue("version")) || undefined,
+				basisDocuments: selectedBasisIds.map((attachmentId) => ({ attachmentId })),
 			};
 			if (editing?.codeTypeId) {
 				await updateReferenceCode(editing.codeTypeId, payload);
@@ -362,20 +446,65 @@ export default function ReferenceCodesPage() {
 				const refs = (await getReferenceCodeReferences(row.codeTypeId as string)) as AssetReferencePayload;
 				const impactCount = Number(refs?.totalReferences || 0);
 				if (impactCount > 0) {
-					Modal.warning({
-						title: `删除被拦截：存在 ${impactCount} 个引用对象`,
+					const items = refs?.items || [];
+					const counts = buildReferenceCounts(items, refs?.countsByType);
+					const modal = Modal.warning({
+						title: `删除被拦截：下游存在 ${impactCount} 个关联对象`,
+						width: 640,
+						okText: "我知道了",
 						content: (
-							<List
-								size="small"
-								dataSource={(refs?.items || []).slice(0, 8)}
-								renderItem={(item: AssetReferenceItem) => (
-									<List.Item>
-										<Text>
-											{item.label || item.type}：{item.name || item.code || item.id}
-										</Text>
-									</List.Item>
-								)}
-							/>
+							<div className="space-y-3">
+								<Space size={[6, 6]} wrap>
+									{Object.entries(counts).map(([type, count]) => {
+										const meta = REFERENCE_TYPE_META[type] || { label: type, color: "default" };
+										return (
+											<Tag key={type} color={meta.color}>
+												{`${meta.label} ${count}`}
+											</Tag>
+										);
+									})}
+								</Space>
+								<List
+									size="small"
+									bordered
+									dataSource={items.slice(0, 10)}
+									renderItem={(item: AssetReferenceItem) => {
+										const meta = REFERENCE_TYPE_META[item.type || ""] || {
+											label: item.label || item.type || "引用",
+											color: "default",
+										};
+										return (
+											<List.Item
+												actions={[
+													item.path ? (
+														<Button
+															key="jump"
+															type="link"
+															size="small"
+															onClick={() => {
+																modal.destroy();
+																navigate(item.path as string);
+															}}
+														>
+															前往处理
+														</Button>
+													) : null,
+												]}
+											>
+												<List.Item.Meta
+													title={
+														<Space size={6} wrap>
+															<Tag color={meta.color}>{meta.label}</Tag>
+															<Text strong>{item.name || item.code || item.id}</Text>
+														</Space>
+													}
+													description={item.reason || "-"}
+												/>
+											</List.Item>
+										);
+									}}
+								/>
+							</div>
 						),
 					});
 					return;
@@ -785,6 +914,46 @@ export default function ReferenceCodesPage() {
 		{ title: "码值数量", dataIndex: "itemCount", render: (t) => t ?? 0 },
 		{ title: "版本", dataIndex: "version", render: (t) => <Text type="secondary">{t || "-"}</Text> },
 		{
+			title: "依据标准文件",
+			dataIndex: "basisDocuments",
+			width: 220,
+			render: (docs: BasisDocumentRef[] | undefined, row) => {
+				const list = Array.isArray(docs) ? docs : [];
+				if (list.length === 0) {
+					return (
+						<Text type="secondary" className="text-xs">
+							未关联
+						</Text>
+					);
+				}
+				const outdated = list.filter((doc) => doc.outdated);
+				return (
+					<Space size={[4, 4]} wrap>
+						{list.slice(0, 2).map((doc) => (
+							<Tag
+								key={doc.attachmentId}
+								color={doc.outdated ? "orange" : "blue"}
+								className="cursor-pointer"
+								onClick={() =>
+									navigate(`/data-modeling/standards/documents?standardId=${encodeURIComponent(doc.documentStandardId)}`)
+								}
+							>
+								{`${doc.fileName || doc.documentStandardName || "标准文件"} (${doc.basisVersion || "v1"})`}
+							</Tag>
+						))}
+						{list.length > 2 ? <Tag>{`+${list.length - 2}`}</Tag> : null}
+						{outdated.length > 0 ? (
+							<Tooltip title="依据标准文件已发布新版本，请核对码表口径并切换至最新版">
+								<Tag color="warning" className="cursor-pointer" onClick={() => canManage && openModal(row)}>
+									文件已升版待核对
+								</Tag>
+							</Tooltip>
+						) : null}
+					</Space>
+				);
+			},
+		},
+		{
 			title: "状态",
 			dataIndex: "status",
 			render: (s: number) => {
@@ -1087,28 +1256,61 @@ export default function ReferenceCodesPage() {
 						<Text type="secondary">加载中...</Text>
 					</div>
 				) : Number(referencePayload?.totalReferences || 0) === 0 ? (
-					<EmptyState title="暂无引用对象" description="当前码表尚未被其他标准资产引用。" />
+					<EmptyState title="暂无引用对象" description="当前码表尚未被数仓模型、字段标准或模板引用。" />
 				) : (
-					<List
-						size="small"
-						dataSource={referencePayload?.items || []}
-						renderItem={(item: AssetReferenceItem) => (
-							<List.Item
-								actions={[
-									item.path ? (
-										<Button key="jump" type="link" size="small" onClick={() => navigate(item.path as string)}>
-											跳转
-										</Button>
-									) : null,
-								]}
-							>
-								<List.Item.Meta
-									title={`${item.label || item.type || "引用"} · ${item.name || item.code || item.id || "-"}`}
-									description={item.reason || "-"}
-								/>
-							</List.Item>
-						)}
-					/>
+					<div className="space-y-3">
+						<Space size={[6, 6]} wrap>
+							{Object.entries(
+								buildReferenceCounts(referencePayload?.items || [], referencePayload?.countsByType),
+							).map(([type, count]) => {
+								const meta = REFERENCE_TYPE_META[type] || { label: type, color: "default" };
+								return (
+									<Tag key={type} color={meta.color}>
+										{`${meta.label} ${count}`}
+									</Tag>
+								);
+							})}
+						</Space>
+						<List
+							size="small"
+							dataSource={referencePayload?.items || []}
+							renderItem={(item: AssetReferenceItem) => {
+								const meta = REFERENCE_TYPE_META[item.type || ""] || {
+									label: item.label || item.type || "引用",
+									color: "default",
+								};
+								return (
+									<List.Item
+										actions={[
+											item.path ? (
+												<Button
+													key="jump"
+													type="link"
+													size="small"
+													onClick={() => {
+														setReferenceOpen(false);
+														navigate(item.path as string);
+													}}
+												>
+													跳转查看
+												</Button>
+											) : null,
+										]}
+									>
+										<List.Item.Meta
+											title={
+												<Space size={6} wrap>
+													<Tag color={meta.color}>{meta.label}</Tag>
+													<Text strong>{item.name || item.code || item.id || "-"}</Text>
+												</Space>
+											}
+											description={item.reason || "-"}
+										/>
+									</List.Item>
+								);
+							}}
+						/>
+					</div>
 				)}
 			</Modal>
 
@@ -1155,6 +1357,30 @@ export default function ReferenceCodesPage() {
 					</Form.Item>
 					<Form.Item name="version" label="版本号">
 						<Input placeholder="例如：V1.2" />
+					</Form.Item>
+					{outdatedEditingRefs.length > 0 ? (
+						<Alert
+							className="mb-3"
+							type="warning"
+							showIcon
+							message={`当前有 ${outdatedEditingRefs.length} 份依据标准文件已升版，请核对码表口径后决定是否切换至最新版。`}
+							action={
+								<Button size="small" onClick={upgradeOutdatedSelections}>
+									切换至最新文件版本
+								</Button>
+							}
+						/>
+					) : null}
+					<Form.Item name="basisDocumentAttachmentIds" label="依据标准文件（可选）">
+						<Select
+							mode="multiple"
+							allowClear
+							showSearch
+							optionFilterProp="label"
+							placeholder="选择本码表的制度/国标/行业标准依据文件"
+							options={basisSelectOptions}
+							data-testid="reference-code-form-basis-documents"
+						/>
 					</Form.Item>
 				</Form>
 			</Modal>

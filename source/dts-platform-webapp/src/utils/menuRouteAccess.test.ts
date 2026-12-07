@@ -74,7 +74,16 @@ describe("pages opened from a granted menu", () => {
 		expect(resolveRedirectedRoute("/catalog/metadata-management?view=metamodel")).toBe(
 			"/catalog/metadata-management?view=metamodel",
 		);
-		expect(resolveRedirectedRoute("/security/data-security?tab=baseline")).toBe("/security/data-security?tab=baseline");
+		expect(resolveRedirectedRoute("/security/data-security")).toBe("/security/classification");
+		expect(resolveRedirectedRoute("/security/data-security?tab=datasetSecurity&datasetId=ds-1")).toBe(
+			"/security/classification?tab=datasetSecurity&datasetId=ds-1",
+		);
+		expect(resolveRedirectedRoute("/security/data-security?tab=sensitive")).toBe("/security/sensitive-detection");
+		expect(resolveRedirectedRoute("/security/data-security?tab=masking")).toBe("/security/masking");
+		expect(resolveRedirectedRoute("/security/data-security?tab=actionMatrix&datasetId=ds-2")).toBe(
+			"/security/permission-matrix?datasetId=ds-2",
+		);
+		expect(resolveRedirectedRoute("/security/data-security?tab=baseline")).toBe("/security/baseline");
 	});
 	it("authorizes a legacy model route as the modeling workbench it redirects to", () => {
 		expect(resolveRedirectedRoute("/modeling/models/m-1")).toBe("/data-modeling/dimensions/workbench?modelSpecId=m-1");
@@ -93,8 +102,18 @@ describe("pages opened from a granted menu", () => {
 	it("hosts the report factory under the BI and screen menus that link to it", () => {
 		expect(isPathInMenuTree(new Set(["/bi/screens"]), "/bi/report-factory")).toBe(true);
 		expect(isPathInMenuTree(new Set(["/bi/dashboards"]), "/bi/report-factory")).toBe(true);
+		expect(isPathInMenuTree(new Set(["/bi/report-factory"]), "/bi/report-factory")).toBe(true);
 		expect(isPathInMenuTree(new Set(["/catalog/assets"]), "/bi/report-factory")).toBe(false);
 		expect(isPathInMenuTree(new Set(), "/bi/report-factory")).toBe(false);
+	});
+	it("hosts quality deep routes and permission audit under split submenus", () => {
+		expect(isPathInMenuTree(new Set(["/governance/rules/catalog"]), "/governance/rules/templates")).toBe(true);
+		expect(isPathInMenuTree(new Set(["/governance/rules/catalog"]), "/governance/rules/config/tables/ds-1")).toBe(true);
+		expect(isPathInMenuTree(new Set(["/governance/rules/monitors"]), "/governance/rules/noise")).toBe(true);
+		expect(isPathInMenuTree(new Set(["/governance/rules/issues"]), "/governance/rules/runs/run-9")).toBe(true);
+		expect(isPathInMenuTree(new Set(["/security/masking"]), "/governance/permission-audit")).toBe(true);
+		expect(isPathInMenuTree(new Set(["/security/baseline"]), "/governance/permission-audit")).toBe(true);
+		expect(isPathInMenuTree(new Set(["/catalog/assets"]), "/governance/rules/templates")).toBe(false);
 	});
 	it("keeps hub hosts exact so they never grant sibling pages", () => {
 		expect(isPathInMenuTree(new Set(["/bi/dashboards"]), "/bi")).toBe(true);

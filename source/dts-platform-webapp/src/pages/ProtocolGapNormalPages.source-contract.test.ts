@@ -11,6 +11,11 @@ const CONVERTED_NO_DRAWER_FILES = [
 	"./ops/OpsAlertLogPage.tsx",
 	"./ops/OpsStructuredAuditLogPanel.tsx",
 	"./security/SecurityBaselineTabPanel.tsx",
+	"./security/SecurityClassificationPage.tsx",
+	"./security/SecuritySensitiveDetectionPage.tsx",
+	"./security/SecurityMaskingPage.tsx",
+	"./security/SecurityPermissionMatrixPage.tsx",
+	"./security/SecurityBaselinePage.tsx",
 	"./security/DatasetAccessApprovalPage.tsx",
 	"./security/BatchMaskingJobsPanel.tsx",
 	"./governance/ElementsPage.tsx",
@@ -102,13 +107,14 @@ test("T054 monitoring exposes alert rules and structured error/API logs with all
 	assert.match(auditLogPanel, /listAuditLogs/);
 });
 
-test("T055 data security exposes BMB17 security baseline checks and remediation on a normal tab", () => {
-	const securityPage = read("./security/data-security.tsx");
+test("T055 data security exposes BMB17 security baseline checks and remediation on a dedicated normal page", () => {
+	const securityRedirect = read("./security/data-security.tsx");
+	const baselinePage = read("./security/SecurityBaselinePage.tsx");
 	const baselinePanel = read("./security/SecurityBaselineTabPanel.tsx");
 
-	assert.match(securityPage, /key:\s*"baseline"/);
-	assert.match(securityPage, /label:\s*"安全保密基线"/);
-	assert.match(securityPage, /SecurityBaselineTabPanel/);
+	assert.match(securityRedirect, /legacySecurityTarget/);
+	assert.match(baselinePage, /安全保密基线/);
+	assert.match(baselinePage, /SecurityBaselineTabPanel/);
 	assert.match(baselinePanel, /\/security\/baseline\/checks/);
 	assert.match(baselinePanel, /\/security\/baseline\/report/);
 	assert.match(baselinePanel, /BMB17/);

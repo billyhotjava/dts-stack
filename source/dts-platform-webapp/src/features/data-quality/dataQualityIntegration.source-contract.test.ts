@@ -59,6 +59,7 @@ test("all prototype deep links resolve through the shared formal workspace", () 
 		"monitor-editor",
 		"monitor-detail",
 		"run-records",
+		"issues",
 		"run-detail",
 		"noise",
 		"report-editor",
@@ -68,7 +69,7 @@ test("all prototype deep links resolve through the shared formal workspace", () 
 		assert.match(STATIC_ROUTES, new RegExp(`<QualityRoutePage routeKey="${routeKey}"`), routeKey);
 	}
 	// Three editors support both /new and /:id/edit compatibility variants.
-	assert.equal((STATIC_ROUTES.match(/<QualityRoutePage routeKey=/g) || []).length, 20);
+	assert.equal((STATIC_ROUTES.match(/<QualityRoutePage routeKey=/g) || []).length, 21);
 });
 
 test("legacy links converge and old data-quality implementations are physically retired", () => {

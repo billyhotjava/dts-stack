@@ -15,6 +15,7 @@ import com.yuzhi.dts.platform.service.modeling.dto.DataStandardAttachmentDto;
 import com.yuzhi.dts.platform.service.modeling.dto.DataStandardDto;
 import com.yuzhi.dts.platform.service.modeling.dto.DataStandardImportResultDto;
 import com.yuzhi.dts.platform.service.modeling.dto.DataStandardVersionDto;
+import com.yuzhi.dts.platform.service.modeling.dto.DocumentReferencedCodeSetDto;
 import com.yuzhi.dts.platform.service.modeling.dto.DocumentReferencedElementDto;
 import jakarta.validation.Valid;
 import java.net.URLEncoder;
@@ -468,6 +469,26 @@ public class ModelingResource {
         return ApiResponses.ok(updated);
     }
 
+    @PutMapping("/standards/{id}/attachments/{attachmentId}/basis-code-sets")
+    @PreAuthorize(MODELING_MAINTAINER_EXPRESSION)
+    public ApiResponse<List<DocumentReferencedCodeSetDto>> bindAttachmentBasisCodeSets(
+        @PathVariable UUID id,
+        @PathVariable UUID attachmentId,
+        @RequestBody(required = false) Map<String, Object> body,
+        @RequestHeader(value = "X-Active-Dept", required = false) String activeDept
+    ) {
+        List<String> codeTypeIds = extractStringList(body == null ? null : body.get("codeTypeIds"));
+        List<DocumentReferencedCodeSetDto> updated = attachments.bindBasisCodeSets(id, attachmentId, codeTypeIds, activeDept);
+        Map<String, Object> detail = new java.util.LinkedHashMap<>();
+        detail.put("targetId", attachmentId.toString());
+        detail.put("standardId", id.toString());
+        detail.put("linkedCodeSetCount", updated.size());
+        detail.put("summary", "维护标准文件适用公共码表关联（" + updated.size() + " 项）");
+        detail.put("operationType", "BIND_BASIS_CODE_SETS");
+        audit.auditAction("MODELING_STANDARD_EDIT", AuditStage.SUCCESS, attachmentId.toString(), detail);
+        return ApiResponses.ok(updated);
+    }
+
     @PostMapping(value = "/standards/{id}/attachments", consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
     @PreAuthorize(MODELING_MAINTAINER_EXPRESSION)
     public ApiResponse<DataStandardAttachmentDto> uploadAttachment(
@@ -652,6 +673,21 @@ public class ModelingResource {
             String text = String.valueOf(item).trim();
             if (!text.isEmpty()) {
                 result.add(UUID.fromString(text));
+            }
+        }
+        return result;
+    }
+
+    private List<String> extractStringList(Object raw) {
+        if (!(raw instanceof List<?> items) || items.isEmpty()) {
+            return List.of();
+        }
+        List<String> result = new java.util.ArrayList<>();
+        for (Object item : items) {
+            if (item == null) continue;
+            String text = String.valueOf(item).trim();
+            if (!text.isEmpty()) {
+                result.add(text);
             }
         }
         return result;

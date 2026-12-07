@@ -7,6 +7,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import java.io.Serializable;
+import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.UUID;
 
@@ -23,6 +24,11 @@ import java.util.UUID;
 public class MetadataStandardBasisDocument implements Serializable {
 
     public static final String STANDARD_TYPE_ELEMENT = "ELEMENT";
+    public static final String STANDARD_TYPE_CODE_SET = "CODE_SET";
+
+    public static UUID deterministicCodeSetId(String codeTypeId) {
+        return UUID.nameUUIDFromBytes(("CODE_SET:" + codeTypeId.trim()).getBytes(StandardCharsets.UTF_8));
+    }
 
     @Id
     @GeneratedValue
@@ -34,6 +40,9 @@ public class MetadataStandardBasisDocument implements Serializable {
 
     @Column(name = "target_standard_id", columnDefinition = "uuid", nullable = false)
     private UUID targetStandardId;
+
+    @Column(name = "target_standard_key", length = 128)
+    private String targetStandardKey;
 
     @Column(name = "document_standard_id", columnDefinition = "uuid", nullable = false)
     private UUID documentStandardId;
@@ -72,6 +81,14 @@ public class MetadataStandardBasisDocument implements Serializable {
 
     public void setTargetStandardId(UUID targetStandardId) {
         this.targetStandardId = targetStandardId;
+    }
+
+    public String getTargetStandardKey() {
+        return targetStandardKey;
+    }
+
+    public void setTargetStandardKey(String targetStandardKey) {
+        this.targetStandardKey = targetStandardKey;
     }
 
     public UUID getDocumentStandardId() {

@@ -2,9 +2,11 @@ package com.yuzhi.dts.platform.service.modeling;
 
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.yuzhi.dts.platform.domain.governance.StdCodeDirectory;
 import com.yuzhi.dts.platform.domain.modeling.DataStandardStatus;
 import com.yuzhi.dts.platform.domain.modeling.MetadataStandard;
 import com.yuzhi.dts.platform.domain.modeling.MetadataStandardBasisDocument;
+import com.yuzhi.dts.platform.repository.governance.StdCodeDirectoryRepository;
 import com.yuzhi.dts.platform.repository.modeling.DataStandardAttachmentRepository;
 import com.yuzhi.dts.platform.repository.modeling.DataStandardAttachmentSummaryProjection;
 import com.yuzhi.dts.platform.repository.modeling.MetadataStandardBasisDocumentRepository;
@@ -12,6 +14,7 @@ import com.yuzhi.dts.platform.repository.modeling.MetadataStandardRepository;
 import com.yuzhi.dts.platform.security.SecurityUtils;
 import com.yuzhi.dts.platform.service.modeling.dto.BasisDocumentRefDto;
 import com.yuzhi.dts.platform.service.modeling.dto.BasisDocumentSelectionRequest;
+import com.yuzhi.dts.platform.service.modeling.dto.DocumentReferencedCodeSetDto;
 import com.yuzhi.dts.platform.service.modeling.dto.DocumentReferencedElementDto;
 import java.time.Instant;
 import java.util.ArrayDeque;
@@ -31,6 +34,7 @@ import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -54,6 +58,7 @@ public class MetadataStandardBasisDocumentService {
     private final DataStandardAttachmentRepository attachmentRepository;
     private final MetadataStandardRepository metadataStandardRepository;
     private final ObjectMapper objectMapper;
+    private StdCodeDirectoryRepository codeDirectoryRepository;
 
     public MetadataStandardBasisDocumentService(
         MetadataStandardBasisDocumentRepository basisRepository,
@@ -65,6 +70,11 @@ public class MetadataStandardBasisDocumentService {
         this.attachmentRepository = attachmentRepository;
         this.metadataStandardRepository = metadataStandardRepository;
         this.objectMapper = objectMapper;
+    }
+
+    @Autowired(required = false)
+    public void setCodeDirectoryRepository(StdCodeDirectoryRepository codeDirectoryRepository) {
+        this.codeDirectoryRepository = codeDirectoryRepository;
     }
 
     @Transactional(readOnly = true)
@@ -269,6 +279,7 @@ public class MetadataStandardBasisDocumentService {
             MetadataStandardBasisDocument link = new MetadataStandardBasisDocument();
             link.setStandardType(MetadataStandardBasisDocument.STANDARD_TYPE_ELEMENT);
             link.setTargetStandardId(elementId);
+            link.setTargetStandardKey(elementId.toString());
             link.setDocumentStandardId(att.getStandardId());
             link.setBasisAttachmentId(att.getId());
             link.setBasisVersion(StringUtils.hasText(att.getVersion()) ? att.getVersion().trim() : null);
@@ -363,6 +374,7 @@ public class MetadataStandardBasisDocumentService {
             MetadataStandardBasisDocument link = new MetadataStandardBasisDocument();
             link.setStandardType(MetadataStandardBasisDocument.STANDARD_TYPE_ELEMENT);
             link.setTargetStandardId(elementId);
+            link.setTargetStandardKey(elementId.toString());
             link.setDocumentStandardId(standardId);
             link.setBasisAttachmentId(attachmentId);
             link.setBasisVersion(StringUtils.hasText(target.getVersion()) ? target.getVersion().trim() : null);
@@ -381,6 +393,345 @@ public class MetadataStandardBasisDocumentService {
     }
 
     @Transactional(readOnly = true)
+    public List<BasisDocumentRefDto> resolveBasisDocumentsForCodeSet(String codeTypeId) {
+        if (!StringUtils.hasText(codeTypeId)) {
+            return List.of();
+        }
+        String normalized = codeTypeId.trim();
+        return resolveBasisDocumentsForCodeSets(List.of(normalized)).getOrDefault(normalized, List.of());
+    }
+
+    @Transactional(readOnly = true)
+    public Map<String, List<BasisDocumentRefDto>> resolveBasisDocumentsForCodeSets(Collection<String> codeTypeIds) {
+        if (codeTypeIds == null || codeTypeIds.isEmpty()) {
+            return Map.of();
+        }
+        List<String> distinctKeys = codeTypeIds
+            .stream()
+            .filter(StringUtils::hasText)
+            .map(String::trim)
+            .distinct()
+            .toList();
+        if (distinctKeys.isEmpty()) {
+            return Map.of();
+        }
+        List<MetadataStandardBasisDocument> links =
+            basisRepository.findByStandardTypeAndTargetStandardKeyInOrderByCreatedDateAsc(
+                MetadataStandardBasisDocument.STANDARD_TYPE_CODE_SET,
+                distinctKeys
+            );
+        if (links.isEmpty()) {
+            return Map.of();
+        }
+        Set<UUID> standardIds = links
+            .stream()
+            .map(MetadataStandardBasisDocument::getDocumentStandardId)
+            .filter(Objects::nonNull)
+            .collect(Collectors.toCollection(LinkedHashSet::new));
+        List<DataStandardAttachmentSummaryProjection> groupAttachments = standardIds.isEmpty()
+            ? List.of()
+            : attachmentRepository.findSummaryByStandardIdIn(standardIds);
+        AttachmentLineageIndex index = AttachmentLineageIndex.of(groupAttachments);
+
+        Map<String, List<BasisDocumentRefDto>> result = new LinkedHashMap<>();
+        for (MetadataStandardBasisDocument link : links) {
+            if (!StringUtils.hasText(link.getTargetStandardKey())) {
+                continue;
+            }
+            BasisDocumentRefDto dto = toBasisDocumentRefDto(link, index);
+            result.computeIfAbsent(link.getTargetStandardKey(), ignored -> new ArrayList<>()).add(dto);
+        }
+        return result;
+    }
+
+    @Transactional(readOnly = true)
+    public Map<UUID, List<DocumentReferencedCodeSetDto>> resolveReferencedCodeSetsForAttachments(
+        Collection<DataStandardAttachmentSummaryProjection> targetAttachments,
+        Collection<DataStandardAttachmentSummaryProjection> allGroupAttachments
+    ) {
+        if (targetAttachments == null || targetAttachments.isEmpty() || codeDirectoryRepository == null) {
+            return Map.of();
+        }
+        AttachmentLineageIndex index = AttachmentLineageIndex.of(allGroupAttachments);
+        Set<UUID> allRelevantAttachmentIds = new LinkedHashSet<>();
+        Map<UUID, Set<UUID>> lineageIdsByTarget = new HashMap<>();
+
+        for (DataStandardAttachmentSummaryProjection att : targetAttachments) {
+            if (att == null || att.getId() == null) {
+                continue;
+            }
+            Set<UUID> relevantIds = isEffectiveStatus(att.getApprovalStatus())
+                ? index.collectSelfAndAncestors(att.getId())
+                : Set.of(att.getId());
+            lineageIdsByTarget.put(att.getId(), relevantIds);
+            allRelevantAttachmentIds.addAll(relevantIds);
+        }
+        if (allRelevantAttachmentIds.isEmpty()) {
+            return Map.of();
+        }
+
+        List<MetadataStandardBasisDocument> links = basisRepository.findByStandardTypeAndBasisAttachmentIdIn(
+            MetadataStandardBasisDocument.STANDARD_TYPE_CODE_SET,
+            allRelevantAttachmentIds
+        );
+        if (links.isEmpty()) {
+            return Map.of();
+        }
+
+        Set<String> codeTypeIds = links
+            .stream()
+            .map(MetadataStandardBasisDocument::getTargetStandardKey)
+            .filter(StringUtils::hasText)
+            .collect(Collectors.toCollection(LinkedHashSet::new));
+        Map<String, StdCodeDirectory> directoriesById = new HashMap<>();
+        if (!codeTypeIds.isEmpty()) {
+            for (StdCodeDirectory dir : codeDirectoryRepository.findAllById(codeTypeIds)) {
+                if (dir != null && StringUtils.hasText(dir.getCodeTypeId())) {
+                    directoriesById.put(dir.getCodeTypeId(), dir);
+                }
+            }
+        }
+
+        Map<UUID, List<MetadataStandardBasisDocument>> linksByAttachmentId = new HashMap<>();
+        for (MetadataStandardBasisDocument link : links) {
+            linksByAttachmentId.computeIfAbsent(link.getBasisAttachmentId(), ignored -> new ArrayList<>()).add(link);
+        }
+
+        Map<UUID, List<DocumentReferencedCodeSetDto>> result = new LinkedHashMap<>();
+        for (DataStandardAttachmentSummaryProjection att : targetAttachments) {
+            if (att == null || att.getId() == null) {
+                continue;
+            }
+            Set<UUID> relevantIds = lineageIdsByTarget.getOrDefault(att.getId(), Set.of());
+            Map<String, DocumentReferencedCodeSetDto> dedupedByCodeSet = new LinkedHashMap<>();
+            DataStandardAttachmentSummaryProjection latestActive = index.findLatestEffectiveDescendant(att.getId());
+            String currentVersion = latestActive != null ? latestActive.getVersion() : att.getVersion();
+
+            for (UUID refAttId : relevantIds) {
+                for (MetadataStandardBasisDocument link : linksByAttachmentId.getOrDefault(refAttId, List.of())) {
+                    StdCodeDirectory dir = directoriesById.get(link.getTargetStandardKey());
+                    if (dir == null || Integer.valueOf(2).equals(dir.getStatus())) {
+                        continue;
+                    }
+                    boolean outdated = isEffectiveStatus(att.getApprovalStatus())
+                        ? !att.getId().equals(link.getBasisAttachmentId())
+                        : (latestActive != null && !latestActive.getId().equals(link.getBasisAttachmentId()));
+                    DocumentReferencedCodeSetDto item = new DocumentReferencedCodeSetDto();
+                    item.setCodeTypeId(dir.getCodeTypeId());
+                    item.setCodeTypeCode(dir.getCodeTypeCode());
+                    item.setCodeTypeName(dir.getCodeTypeName());
+                    item.setBizCatalog(dir.getBizCatalog());
+                    item.setStatus(dir.getStatus());
+                    item.setVersion(dir.getVersion());
+                    item.setBasisAttachmentId(link.getBasisAttachmentId());
+                    item.setBasisVersion(resolveLinkVersion(link, index));
+                    item.setCurrentVersion(currentVersion);
+                    item.setOutdated(outdated);
+
+                    DocumentReferencedCodeSetDto existing = dedupedByCodeSet.get(dir.getCodeTypeId());
+                    if (existing == null || (existing.isOutdated() && !item.isOutdated())) {
+                        dedupedByCodeSet.put(dir.getCodeTypeId(), item);
+                    }
+                }
+            }
+            List<DocumentReferencedCodeSetDto> sorted = new ArrayList<>(dedupedByCodeSet.values());
+            sorted.sort(
+                Comparator
+                    .comparing(DocumentReferencedCodeSetDto::isOutdated, Comparator.reverseOrder())
+                    .thenComparing(
+                        dto -> Objects.toString(dto.getCodeTypeName(), ""),
+                        String.CASE_INSENSITIVE_ORDER
+                    )
+            );
+            result.put(att.getId(), sorted);
+        }
+        return result;
+    }
+
+    public List<BasisDocumentRefDto> replaceCodeSetBasisDocuments(
+        String codeTypeId,
+        List<BasisDocumentSelectionRequest> selections
+    ) {
+        if (!StringUtils.hasText(codeTypeId) || selections == null) {
+            return resolveBasisDocumentsForCodeSet(codeTypeId);
+        }
+        String normalizedKey = codeTypeId.trim();
+        UUID syntheticId = MetadataStandardBasisDocument.deterministicCodeSetId(normalizedKey);
+        List<MetadataStandardBasisDocument> existingLinks =
+            basisRepository.findByStandardTypeAndTargetStandardKeyOrderByCreatedDateAsc(
+                MetadataStandardBasisDocument.STANDARD_TYPE_CODE_SET,
+                normalizedKey
+            );
+        Set<UUID> previouslyLinkedAttachmentIds = existingLinks
+            .stream()
+            .map(MetadataStandardBasisDocument::getBasisAttachmentId)
+            .filter(Objects::nonNull)
+            .collect(Collectors.toSet());
+
+        List<UUID> requestedIds = selections
+            .stream()
+            .filter(Objects::nonNull)
+            .map(BasisDocumentSelectionRequest::getAttachmentId)
+            .filter(Objects::nonNull)
+            .distinct()
+            .toList();
+
+        Map<UUID, DataStandardAttachmentSummaryProjection> summariesById = new HashMap<>();
+        if (!requestedIds.isEmpty()) {
+            for (DataStandardAttachmentSummaryProjection row : attachmentRepository.findSummaryByIdIn(requestedIds)) {
+                summariesById.put(row.getId(), row);
+            }
+        }
+
+        List<MetadataStandardBasisDocument> toSave = new ArrayList<>();
+        String actor = SecurityUtils.getCurrentUserLogin().orElse("system");
+        Instant now = Instant.now();
+
+        for (UUID attachmentId : requestedIds) {
+            DataStandardAttachmentSummaryProjection att = summariesById.get(attachmentId);
+            if (att == null) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "依据标准文件不存在：" + attachmentId);
+            }
+            boolean alreadyLinked = previouslyLinkedAttachmentIds.contains(attachmentId);
+            if (!alreadyLinked && !isEffectiveStatus(att.getApprovalStatus())) {
+                throw new ResponseStatusException(
+                    HttpStatus.CONFLICT,
+                    "仅已生效的标准文件可作为公共码表依据：" + att.getFileName()
+                );
+            }
+            MetadataStandardBasisDocument link = new MetadataStandardBasisDocument();
+            link.setStandardType(MetadataStandardBasisDocument.STANDARD_TYPE_CODE_SET);
+            link.setTargetStandardId(syntheticId);
+            link.setTargetStandardKey(normalizedKey);
+            link.setDocumentStandardId(att.getStandardId());
+            link.setBasisAttachmentId(att.getId());
+            link.setBasisVersion(StringUtils.hasText(att.getVersion()) ? att.getVersion().trim() : null);
+            link.setCreatedBy(actor);
+            link.setCreatedDate(now);
+            toSave.add(link);
+        }
+
+        basisRepository.deleteByStandardTypeAndTargetStandardKey(
+            MetadataStandardBasisDocument.STANDARD_TYPE_CODE_SET,
+            normalizedKey
+        );
+        basisRepository.flush();
+        if (!toSave.isEmpty()) {
+            basisRepository.saveAll(toSave);
+        }
+        return resolveBasisDocumentsForCodeSet(normalizedKey);
+    }
+
+    public List<DocumentReferencedCodeSetDto> bindCodeSetsToAttachment(
+        UUID standardId,
+        UUID attachmentId,
+        Collection<String> requestedCodeTypeIds
+    ) {
+        if (codeDirectoryRepository == null) {
+            return List.of();
+        }
+        List<DataStandardAttachmentSummaryProjection> groupAttachments = attachmentRepository.findSummaryByStandardIdIn(
+            List.of(standardId)
+        );
+        AttachmentLineageIndex index = AttachmentLineageIndex.of(groupAttachments);
+        DataStandardAttachmentSummaryProjection target = index.get(attachmentId);
+        if (target == null || !Objects.equals(target.getStandardId(), standardId)) {
+            throw new ResponseStatusException(HttpStatus.NOT_FOUND, "标准文件不存在");
+        }
+        if (!isEffectiveStatus(target.getApprovalStatus())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "仅已生效的标准文件支持维护适用公共码表关联");
+        }
+
+        Set<String> desiredCodeTypeIds = requestedCodeTypeIds == null
+            ? Set.of()
+            : requestedCodeTypeIds
+                .stream()
+                .filter(StringUtils::hasText)
+                .map(String::trim)
+                .collect(Collectors.toCollection(LinkedHashSet::new));
+
+        if (!desiredCodeTypeIds.isEmpty()) {
+            Map<String, StdCodeDirectory> found = new HashMap<>();
+            for (StdCodeDirectory item : codeDirectoryRepository.findAllById(desiredCodeTypeIds)) {
+                found.put(item.getCodeTypeId(), item);
+            }
+            for (String codeTypeId : desiredCodeTypeIds) {
+                StdCodeDirectory item = found.get(codeTypeId);
+                if (item == null) {
+                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "公共码表不存在：" + codeTypeId);
+                }
+                if (Integer.valueOf(2).equals(item.getStatus())) {
+                    throw new ResponseStatusException(
+                        HttpStatus.CONFLICT,
+                        "已废弃公共码表不可关联：" + formatCodeSetLabel(item)
+                    );
+                }
+            }
+        }
+
+        Set<UUID> lineageIds = index.collectSelfAndAncestors(attachmentId);
+        List<MetadataStandardBasisDocument> existingLineageLinks =
+            basisRepository.findByStandardTypeAndBasisAttachmentIdIn(
+                MetadataStandardBasisDocument.STANDARD_TYPE_CODE_SET,
+                lineageIds
+            );
+
+        List<MetadataStandardBasisDocument> toDelete = new ArrayList<>();
+        Set<String> alreadyAtExactTarget = new HashSet<>();
+        for (MetadataStandardBasisDocument link : existingLineageLinks) {
+            String key = link.getTargetStandardKey();
+            if (key == null || !desiredCodeTypeIds.contains(key)) {
+                toDelete.add(link);
+            } else if (attachmentId.equals(link.getBasisAttachmentId())) {
+                alreadyAtExactTarget.add(key);
+            } else {
+                toDelete.add(link);
+            }
+        }
+        if (!toDelete.isEmpty()) {
+            basisRepository.deleteAll(toDelete);
+            basisRepository.flush();
+        }
+
+        String actor = SecurityUtils.getCurrentUserLogin().orElse("system");
+        Instant now = Instant.now();
+        List<MetadataStandardBasisDocument> toInsert = new ArrayList<>();
+        for (String codeTypeId : desiredCodeTypeIds) {
+            if (alreadyAtExactTarget.contains(codeTypeId)) {
+                continue;
+            }
+            MetadataStandardBasisDocument link = new MetadataStandardBasisDocument();
+            link.setStandardType(MetadataStandardBasisDocument.STANDARD_TYPE_CODE_SET);
+            link.setTargetStandardId(MetadataStandardBasisDocument.deterministicCodeSetId(codeTypeId));
+            link.setTargetStandardKey(codeTypeId);
+            link.setDocumentStandardId(standardId);
+            link.setBasisAttachmentId(attachmentId);
+            link.setBasisVersion(StringUtils.hasText(target.getVersion()) ? target.getVersion().trim() : null);
+            link.setCreatedBy(actor);
+            link.setCreatedDate(now);
+            toInsert.add(link);
+        }
+        if (!toInsert.isEmpty()) {
+            basisRepository.saveAll(toInsert);
+        }
+
+        return resolveReferencedCodeSetsForAttachments(List.of(target), groupAttachments).getOrDefault(
+            attachmentId,
+            List.of()
+        );
+    }
+
+    public void deleteLinksForCodeSet(String codeTypeId) {
+        if (!StringUtils.hasText(codeTypeId)) {
+            return;
+        }
+        basisRepository.deleteByStandardTypeAndTargetStandardKey(
+            MetadataStandardBasisDocument.STANDARD_TYPE_CODE_SET,
+            codeTypeId.trim()
+        );
+    }
+
+    @Transactional(readOnly = true)
     public void assertAttachmentDeletable(UUID standardId, UUID attachmentId) {
         if (standardId == null || attachmentId == null) {
             return;
@@ -390,18 +741,28 @@ public class MetadataStandardBasisDocumentService {
         );
         AttachmentLineageIndex index = AttachmentLineageIndex.of(groupAttachments);
         Set<UUID> lineageIds = index.collectSelfAndAncestors(attachmentId);
-        List<MetadataStandardBasisDocument> links = basisRepository.findByStandardTypeAndBasisAttachmentIdIn(
+        List<MetadataStandardBasisDocument> elementLinks = basisRepository.findByStandardTypeAndBasisAttachmentIdIn(
             MetadataStandardBasisDocument.STANDARD_TYPE_ELEMENT,
             lineageIds
         );
-        List<MetadataStandard> activeElements = loadNonArchivedElements(links);
-        if (!activeElements.isEmpty()) {
+        List<MetadataStandard> activeElements = loadNonArchivedElements(elementLinks);
+        List<StdCodeDirectory> activeCodeSets = loadActiveCodeSets(
+            basisRepository.findByStandardTypeAndBasisAttachmentIdIn(
+                MetadataStandardBasisDocument.STANDARD_TYPE_CODE_SET,
+                lineageIds
+            )
+        );
+        if (!activeElements.isEmpty() || !activeCodeSets.isEmpty()) {
+            List<String> parts = new ArrayList<>();
+            if (!activeElements.isEmpty()) {
+                parts.add(activeElements.size() + " 项在用字段标准：" + summarizeElements(activeElements, 5));
+            }
+            if (!activeCodeSets.isEmpty()) {
+                parts.add(activeCodeSets.size() + " 项在用公共码表：" + summarizeCodeSets(activeCodeSets, 5));
+            }
             throw new ResponseStatusException(
                 HttpStatus.CONFLICT,
-                "该标准文件仍被 " +
-                activeElements.size() +
-                " 项在用字段标准作为依据引用，请先解除关联后再删除：" +
-                summarizeElements(activeElements, 5)
+                "该标准文件仍被以下在用标准作为依据引用，请先解除关联后再删除（" + String.join("；", parts) + "）"
             );
         }
     }
@@ -411,18 +772,28 @@ public class MetadataStandardBasisDocumentService {
         if (documentStandardId == null) {
             return;
         }
-        List<MetadataStandardBasisDocument> links = basisRepository.findByStandardTypeAndDocumentStandardId(
+        List<MetadataStandardBasisDocument> elementLinks = basisRepository.findByStandardTypeAndDocumentStandardId(
             MetadataStandardBasisDocument.STANDARD_TYPE_ELEMENT,
             documentStandardId
         );
-        List<MetadataStandard> activeElements = loadNonArchivedElements(links);
-        if (!activeElements.isEmpty()) {
+        List<MetadataStandard> activeElements = loadNonArchivedElements(elementLinks);
+        List<StdCodeDirectory> activeCodeSets = loadActiveCodeSets(
+            basisRepository.findByStandardTypeAndDocumentStandardId(
+                MetadataStandardBasisDocument.STANDARD_TYPE_CODE_SET,
+                documentStandardId
+            )
+        );
+        if (!activeElements.isEmpty() || !activeCodeSets.isEmpty()) {
+            List<String> parts = new ArrayList<>();
+            if (!activeElements.isEmpty()) {
+                parts.add(activeElements.size() + " 项在用字段标准：" + summarizeElements(activeElements, 5));
+            }
+            if (!activeCodeSets.isEmpty()) {
+                parts.add(activeCodeSets.size() + " 项在用公共码表：" + summarizeCodeSets(activeCodeSets, 5));
+            }
             throw new ResponseStatusException(
                 HttpStatus.CONFLICT,
-                "该标准分组下的文件仍被 " +
-                activeElements.size() +
-                " 项在用字段标准引用，请先解除关联后再删除：" +
-                summarizeElements(activeElements, 5)
+                "该标准分组下的文件仍被以下在用标准引用，请先解除关联后再删除（" + String.join("；", parts) + "）"
             );
         }
     }
@@ -538,6 +909,49 @@ public class MetadataStandardBasisDocumentService {
             return cn + "(" + en + ")";
         }
         return !cn.isEmpty() ? cn : (!en.isEmpty() ? en : String.valueOf(element.getId()));
+    }
+
+    private List<StdCodeDirectory> loadActiveCodeSets(List<MetadataStandardBasisDocument> links) {
+        if (links == null || links.isEmpty() || codeDirectoryRepository == null) {
+            return List.of();
+        }
+        Set<String> keys = links
+            .stream()
+            .map(MetadataStandardBasisDocument::getTargetStandardKey)
+            .filter(StringUtils::hasText)
+            .collect(Collectors.toCollection(LinkedHashSet::new));
+        if (keys.isEmpty()) {
+            return List.of();
+        }
+        List<StdCodeDirectory> active = new ArrayList<>();
+        for (StdCodeDirectory dir : codeDirectoryRepository.findAllById(keys)) {
+            if (dir != null && !Integer.valueOf(2).equals(dir.getStatus())) {
+                active.add(dir);
+            }
+        }
+        active.sort(Comparator.comparing(MetadataStandardBasisDocumentService::formatCodeSetLabel, String.CASE_INSENSITIVE_ORDER));
+        return active;
+    }
+
+    private static String summarizeCodeSets(List<StdCodeDirectory> codeSets, int maxItems) {
+        String joined = codeSets
+            .stream()
+            .limit(maxItems)
+            .map(MetadataStandardBasisDocumentService::formatCodeSetLabel)
+            .collect(Collectors.joining("、"));
+        if (codeSets.size() > maxItems) {
+            return joined + " 等 " + codeSets.size() + " 项";
+        }
+        return joined;
+    }
+
+    private static String formatCodeSetLabel(StdCodeDirectory dir) {
+        String name = StringUtils.hasText(dir.getCodeTypeName()) ? dir.getCodeTypeName().trim() : "";
+        String code = StringUtils.hasText(dir.getCodeTypeCode()) ? dir.getCodeTypeCode().trim() : "";
+        if (!name.isEmpty() && !code.isEmpty()) {
+            return name + "(" + code + ")";
+        }
+        return !name.isEmpty() ? name : (!code.isEmpty() ? code : String.valueOf(dir.getCodeTypeId()));
     }
 
     private static String resolveLinkVersion(MetadataStandardBasisDocument link, AttachmentLineageIndex index) {

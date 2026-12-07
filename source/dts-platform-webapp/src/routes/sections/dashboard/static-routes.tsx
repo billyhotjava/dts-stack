@@ -38,6 +38,12 @@ const WorkflowCenterPage = lazy(() => import("@/pages/workbench/WorkflowCenterPa
 const DataArchitecturePage = lazy(() => import("@/pages/data-architecture/DataArchitecturePage"));
 const DataModelingPage = lazy(() => import("@/pages/data-modeling/DataModelingPage"));
 const StandardDocumentsPage = lazy(() => import("@/pages/governance/StandardDocumentsPage"));
+const SecurityClassificationPage = lazy(() => import("@/pages/security/SecurityClassificationPage"));
+const SecuritySensitiveDetectionPage = lazy(() => import("@/pages/security/SecuritySensitiveDetectionPage"));
+const SecurityMaskingPage = lazy(() => import("@/pages/security/SecurityMaskingPage"));
+const SecurityPermissionMatrixPage = lazy(() => import("@/pages/security/SecurityPermissionMatrixPage"));
+const SecurityBaselinePage = lazy(() => import("@/pages/security/SecurityBaselinePage"));
+const LegacyDataSecurityRedirect = lazy(() => import("@/pages/security/data-security"));
 const LegacyDataModelingRedirect = lazy(() => import("@/pages/data-modeling/LegacyDataModelingRedirect"));
 const MeasurementUnitsPage = lazy(() => import("@/pages/governance/MeasurementUnitsPage"));
 const QualityRoutePage = lazy(() => import("@/features/data-quality/QualityRoutePage"));
@@ -343,6 +349,54 @@ export const STATIC_DASHBOARD_ROUTES: RouteObject[] = [
 		element: (
 			<S>
 				<PermissionAuditPage />
+			</S>
+		),
+	},
+	{
+		path: "security/data-security",
+		element: (
+			<S>
+				<LegacyDataSecurityRedirect />
+			</S>
+		),
+	},
+	{
+		path: "security/classification",
+		element: (
+			<S>
+				<SecurityClassificationPage />
+			</S>
+		),
+	},
+	{
+		path: "security/sensitive-detection",
+		element: (
+			<S>
+				<SecuritySensitiveDetectionPage />
+			</S>
+		),
+	},
+	{
+		path: "security/masking",
+		element: (
+			<S>
+				<SecurityMaskingPage />
+			</S>
+		),
+	},
+	{
+		path: "security/permission-matrix",
+		element: (
+			<S>
+				<SecurityPermissionMatrixPage />
+			</S>
+		),
+	},
+	{
+		path: "security/baseline",
+		element: (
+			<S>
+				<SecurityBaselinePage />
 			</S>
 		),
 	},
@@ -1106,6 +1160,14 @@ export const STATIC_DASHBOARD_ROUTES: RouteObject[] = [
 		element: (
 			<S>
 				<QualityRoutePage routeKey="run-records" />
+			</S>
+		),
+	},
+	{
+		path: "governance/rules/issues",
+		element: (
+			<S>
+				<QualityRoutePage routeKey="issues" />
 			</S>
 		),
 	},

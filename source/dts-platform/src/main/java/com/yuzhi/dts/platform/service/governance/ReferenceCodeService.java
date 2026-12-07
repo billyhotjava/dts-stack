@@ -10,7 +10,10 @@ import com.yuzhi.dts.platform.repository.governance.GovReferenceImportRunReposit
 import com.yuzhi.dts.platform.repository.governance.StdCodeDirectoryRepository;
 import com.yuzhi.dts.platform.repository.governance.StdCodeMappingRepository;
 import com.yuzhi.dts.platform.repository.governance.StdCodeValueRepository;
+import com.yuzhi.dts.platform.service.modeling.MetadataStandardBasisDocumentService;
 import com.yuzhi.dts.platform.service.modeling.ModelingAssetReferenceService;
+import com.yuzhi.dts.platform.service.modeling.dto.BasisDocumentRefDto;
+import com.yuzhi.dts.platform.service.modeling.dto.BasisDocumentSelectionRequest;
 import com.yuzhi.dts.platform.service.governance.dto.ReferenceCodeDirectoryDto;
 import com.yuzhi.dts.platform.service.governance.dto.ReferenceCodeItemDto;
 import com.yuzhi.dts.platform.service.governance.dto.ReferenceCodeMappingDto;
@@ -28,6 +31,7 @@ import java.util.Objects;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.locks.ReentrantLock;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
@@ -51,6 +55,7 @@ public class ReferenceCodeService {
     private final ObjectMapper objectMapper;
     private final ModelingAssetReferenceService referenceService;
     private final ConcurrentHashMap<String, ReentrantLock> importLocks = new ConcurrentHashMap<>();
+    private MetadataStandardBasisDocumentService basisDocumentService;
 
     public ReferenceCodeService(
         StdCodeDirectoryRepository directoryRepository,
@@ -70,16 +75,37 @@ public class ReferenceCodeService {
         this.referenceService = referenceService;
     }
 
+    @Autowired(required = false)
+    public void setBasisDocumentService(MetadataStandardBasisDocumentService basisDocumentService) {
+        this.basisDocumentService = basisDocumentService;
+    }
+
     public Page<ReferenceCodeDirectoryDto> listDirectories(String keyword, Pageable pageable, String activeDept) {
         Specification<StdCodeDirectory> spec = buildSpec(keyword, activeDept);
-        return directoryRepository.findAll(spec, pageable).map(this::toDtoWithCount);
+        Page<StdCodeDirectory> page = directoryRepository.findAll(spec, pageable);
+        Map<String, List<BasisDocumentRefDto>> basisByCodeType = basisDocumentService != null
+            ? basisDocumentService.resolveBasisDocumentsForCodeSets(
+                page.getContent().stream().map(StdCodeDirectory::getCodeTypeId).toList()
+            )
+            : Map.of();
+        return page.map(entity -> {
+            ReferenceCodeDirectoryDto dto = toDtoWithCount(entity);
+            dto.setBasisDocuments(basisByCodeType.getOrDefault(entity.getCodeTypeId(), List.of()));
+            return dto;
+        });
     }
 
     public ReferenceCodeDirectoryDto getDirectory(String codeTypeId, String activeDept) {
         StdCodeDirectory entity = directoryRepository.findById(codeTypeId)
             .orElseThrow(() -> new EntityNotFoundException("码表不存在"));
         ensureDeptAccess(entity, activeDept);
-        return toDtoWithCount(entity);
+        ReferenceCodeDirectoryDto dto = toDtoWithCount(entity);
+        dto.setBasisDocuments(
+            basisDocumentService != null
+                ? basisDocumentService.resolveBasisDocumentsForCodeSet(entity.getCodeTypeId())
+                : List.of()
+        );
+        return dto;
     }
 
     /**
@@ -154,7 +180,16 @@ public class ReferenceCodeService {
         entity.setOwnerDept(security.enforceOwnerDept(request.ownerDept(), activeDept));
         entity.setVersion(normalize(request.version()));
         directoryRepository.save(entity);
-        return toDtoWithCount(entity);
+        ReferenceCodeDirectoryDto dto = toDtoWithCount(entity);
+        if (basisDocumentService != null) {
+            List<BasisDocumentRefDto> basis = request.basisDocuments() != null
+                ? basisDocumentService.replaceCodeSetBasisDocuments(entity.getCodeTypeId(), request.basisDocuments())
+                : List.of();
+            dto.setBasisDocuments(basis);
+        } else {
+            dto.setBasisDocuments(List.of());
+        }
+        return dto;
     }
 
     public ReferenceCodeDirectoryDto updateDirectory(String codeTypeId, ReferenceCodeDirectoryRequest request, String activeDept) {
@@ -183,7 +218,16 @@ public class ReferenceCodeService {
             entity.setOwnerDept(security.enforceOwnerDept(request.ownerDept(), activeDept));
         }
         directoryRepository.save(entity);
-        return toDtoWithCount(entity);
+        ReferenceCodeDirectoryDto dto = toDtoWithCount(entity);
+        if (basisDocumentService != null) {
+            List<BasisDocumentRefDto> basis = request.basisDocuments() != null
+                ? basisDocumentService.replaceCodeSetBasisDocuments(entity.getCodeTypeId(), request.basisDocuments())
+                : basisDocumentService.resolveBasisDocumentsForCodeSet(entity.getCodeTypeId());
+            dto.setBasisDocuments(basis);
+        } else {
+            dto.setBasisDocuments(List.of());
+        }
+        return dto;
     }
 
     public void deleteDirectory(String codeTypeId, String activeDept) {
@@ -202,6 +246,9 @@ public class ReferenceCodeService {
                 HttpStatus.CONFLICT,
                 "存在引用依赖，无法删除（影响对象 " + impact + " 个）" + (summary.isBlank() ? "" : "：" + summary)
             );
+        }
+        if (basisDocumentService != null) {
+            basisDocumentService.deleteLinksForCodeSet(entity.getCodeTypeId());
         }
         directoryRepository.delete(entity);
     }
@@ -1083,8 +1130,23 @@ public class ReferenceCodeService {
         String dataType,
         Integer status,
         String ownerDept,
-        String version
-    ) {}
+        String version,
+        List<BasisDocumentSelectionRequest> basisDocuments
+    ) {
+        public ReferenceCodeDirectoryRequest(
+            String codeTypeId,
+            String codeTypeCode,
+            String codeTypeName,
+            String stdLevel,
+            String bizCatalog,
+            String dataType,
+            Integer status,
+            String ownerDept,
+            String version
+        ) {
+            this(codeTypeId, codeTypeCode, codeTypeName, stdLevel, bizCatalog, dataType, status, ownerDept, version, null);
+        }
+    }
 
     public record RelationshipGraphReferenceCode(
         String codeTypeId,
