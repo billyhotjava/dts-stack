@@ -1,6 +1,6 @@
 # S11 识别并归并重复主数据
 
-归属 [F6 主数据管理系统](../../README.md) · 故事编号 `F6/S11` · 状态 **DRAFT**。
+归属 [F6 通用主数据管理子系统](../../README.md) · 故事编号 `F6/S11` · 状态 **DRAFT**。
 
 对应 `MDM-04`、`MDM-06`。依赖 [S9](../S9-维护并审核生效主数据/README.md) 的审批与版本模型、[S10](../S10-接入来源并处置质量问题/README.md) 的来源映射和待办输入。[共享设计](../../assets/master-data-management-design.md)
 
