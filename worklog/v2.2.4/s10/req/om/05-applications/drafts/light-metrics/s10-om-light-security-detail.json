@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "s10-om-light-security-detail",
   "name": "信息安全详情（运维评审）",
-  "description": "信息安全专题，展示高风险、整改、账龄与终端防护。静态示例数据。",
+  "description": "2026 年度信息安全专题，展示年度整改结果和 12 月风险、待办与终端防护快照。静态示例数据。",
   "width": 1920,
   "height": 1080,
   "backgroundColor": "#EEF3F9",
@@ -69,7 +69,7 @@
     },
     {
       "id": "security-detail-period",
-      "name": "示例数据　·　截至 2026-12-06　·　近 30 天",
+      "name": "示例数据　·　2026 年度（1–12 月）",
       "type": "title",
       "x": 1178,
       "y": 48,
@@ -79,7 +79,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "示例数据　·　截至 2026-12-06　·　近 30 天",
+        "text": "示例数据　·　2026 年度（1–12 月）",
         "fontSize": 18,
         "fontWeight": "400",
         "color": "#FFFFFF",
@@ -180,7 +180,7 @@
     },
     {
       "id": "security-detail-tile-0-name",
-      "name": "未关闭高风险",
+      "name": "年末未关闭高风险",
       "type": "title",
       "x": 64,
       "y": 152,
@@ -190,7 +190,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "未关闭高风险",
+        "text": "年末未关闭高风险",
         "fontSize": 18,
         "fontWeight": "600",
         "color": "#5A6878",
@@ -370,7 +370,7 @@
     },
     {
       "id": "security-detail-tile-2-name",
-      "name": "整改按期率",
+      "name": "年度整改按期率",
       "type": "title",
       "x": 998,
       "y": 152,
@@ -380,7 +380,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "整改按期率",
+        "text": "年度整改按期率",
         "fontSize": 18,
         "fontWeight": "600",
         "color": "#5A6878",
@@ -389,7 +389,7 @@
     },
     {
       "id": "security-detail-tile-2-value",
-      "name": "80%",
+      "name": "87.3%",
       "type": "title",
       "x": 997,
       "y": 188,
@@ -399,7 +399,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "80%",
+        "text": "87.3%",
         "fontSize": 37,
         "fontWeight": "700",
         "color": "#13827B",
@@ -408,7 +408,7 @@
     },
     {
       "id": "security-detail-tile-2-caption",
-      "name": "8 / 10 项到期整改",
+      "name": "48 / 55 项到期整改",
       "type": "title",
       "x": 1173,
       "y": 192,
@@ -418,7 +418,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "8 / 10 项到期整改",
+        "text": "48 / 55 项到期整改",
         "fontSize": 15,
         "fontWeight": "400",
         "color": "#5A6878",
@@ -465,7 +465,7 @@
     },
     {
       "id": "security-detail-tile-3-name",
-      "name": "安全待办工单",
+      "name": "年末安全待办工单",
       "type": "title",
       "x": 1465,
       "y": 152,
@@ -475,7 +475,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "安全待办工单",
+        "text": "年末安全待办工单",
         "fontSize": 18,
         "fontWeight": "600",
         "color": "#5A6878",
@@ -560,7 +560,7 @@
     },
     {
       "id": "security-detail-heading-risk",
-      "name": "待跟进高风险清单",
+      "name": "年末待跟进高风险清单",
       "type": "title",
       "x": 66,
       "y": 281,
@@ -570,7 +570,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "待跟进高风险清单",
+        "text": "年末待跟进高风险清单",
         "fontSize": 24,
         "fontWeight": "700",
         "color": "#172F4C",
@@ -629,7 +629,7 @@
           },
           {
             "source": "due",
-            "alias": "整改截止",
+            "alias": "整改截止月份",
             "width": 155,
             "widthUnit": "px",
             "align": "left"
@@ -643,7 +643,7 @@
           },
           {
             "source": "age",
-            "alias": "账龄",
+            "alias": "确认月份",
             "width": 165,
             "widthUnit": "px",
             "align": "center"
@@ -662,25 +662,25 @@
             "BI分享权限复核",
             "BI",
             "信息安全组",
-            "12-04",
+            "11 月",
             "逾期",
-            "16 天"
+            "10 月"
           ],
           [
             "远程接入授权复核",
             "VPN",
             "信息安全组",
-            "12-12",
+            "待排期",
             "处理中",
-            "5 天"
+            "12 月"
           ],
           [
             "ERP服务账号权限核对",
             "ERP",
             "应用运维组",
-            "12-16",
+            "待排期",
             "待复核",
-            "2 天"
+            "12 月"
           ]
         ]
       }
@@ -725,7 +725,7 @@
     },
     {
       "id": "security-detail-risk-remark-action",
-      "name": "确认共享权限配置和整改结果，12-08 前补齐复核结果。",
+      "name": "11 月到期仍未复核，列入年末整改跟进，补齐权限核验及复核结果。",
       "type": "title",
       "x": 71,
       "y": 609,
@@ -735,7 +735,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "确认共享权限配置和整改结果，12-08 前补齐复核结果。",
+        "text": "11 月到期仍未复核，列入年末整改跟进，补齐权限核验及复核结果。",
         "fontSize": 17,
         "fontWeight": "400",
         "color": "#172F4C",
@@ -782,7 +782,7 @@
     },
     {
       "id": "security-detail-heading-age",
-      "name": "未关闭高风险账龄",
+      "name": "年末高风险账龄",
       "type": "title",
       "x": 1210,
       "y": 281,
@@ -792,7 +792,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "未关闭高风险账龄",
+        "text": "年末高风险账龄",
         "fontSize": 24,
         "fontWeight": "700",
         "color": "#172F4C",
@@ -801,7 +801,7 @@
     },
     {
       "id": "security-detail-age-band-0-caption",
-      "name": "0–7 天",
+      "name": "12 月确认",
       "type": "title",
       "x": 1200,
       "y": 328,
@@ -811,7 +811,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "0–7 天",
+        "text": "12 月确认",
         "fontSize": 18,
         "fontWeight": "600",
         "color": "#172F4C",
@@ -877,7 +877,7 @@
     },
     {
       "id": "security-detail-age-band-1-caption",
-      "name": "8–14 天",
+      "name": "11 月确认",
       "type": "title",
       "x": 1200,
       "y": 412,
@@ -887,7 +887,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "8–14 天",
+        "text": "11 月确认",
         "fontSize": 18,
         "fontWeight": "600",
         "color": "#172F4C",
@@ -934,7 +934,7 @@
     },
     {
       "id": "security-detail-age-band-2-caption",
-      "name": "15 天及以上",
+      "name": "10 月及以前确认",
       "type": "title",
       "x": 1200,
       "y": 496,
@@ -944,7 +944,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "15 天及以上",
+        "text": "10 月及以前确认",
         "fontSize": 18,
         "fontWeight": "600",
         "color": "#172F4C",
@@ -1010,7 +1010,7 @@
     },
     {
       "id": "security-detail-age-note",
-      "name": "按风险确认日计算。各档合计 3 件。",
+      "name": "按确认月份分组，12 月年末未关闭共 3 件。",
       "type": "title",
       "x": 1200,
       "y": 596,
@@ -1020,7 +1020,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "按风险确认日计算。各档合计 3 件。",
+        "text": "按确认月份分组，12 月年末未关闭共 3 件。",
         "fontSize": 15,
         "fontWeight": "400",
         "color": "#5A6878",
@@ -1067,7 +1067,7 @@
     },
     {
       "id": "security-detail-heading-protection",
-      "name": "重点终端保障覆盖",
+      "name": "12 月重点终端保障覆盖",
       "type": "title",
       "x": 66,
       "y": 715,
@@ -1077,7 +1077,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "重点终端保障覆盖",
+        "text": "12 月重点终端保障覆盖",
         "fontSize": 24,
         "fontWeight": "700",
         "color": "#172F4C",
@@ -1295,7 +1295,7 @@
     },
     {
       "id": "security-detail-heading-tickets",
-      "name": "安全工单与到期整改",
+      "name": "年末安全待办与年度整改",
       "type": "title",
       "x": 1210,
       "y": 715,
@@ -1305,7 +1305,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "安全工单与到期整改",
+        "text": "年末安全待办与年度整改",
         "fontSize": 24,
         "fontWeight": "700",
         "color": "#172F4C",
@@ -1372,24 +1372,24 @@
           [
             "检查待办",
             "4 单",
-            "截至统计日"
+            "年末快照"
           ],
           [
             "整改待办",
             "7 单",
-            "截至统计日"
+            "年末快照"
           ],
           [
             "按期完成整改",
-            "8 项",
-            "本期到期"
+            "48 项",
+            "年度到期"
           ]
         ]
       }
     },
     {
       "id": "security-detail-ticket-note",
-      "name": "本期到期 10 项。另有 1 项延期完成、1 项逾期未完成。",
+      "name": "年度到期 55 项，另有 5 项延期完成、2 项年末逾期未完成。",
       "type": "title",
       "x": 1199,
       "y": 950,
@@ -1399,7 +1399,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "本期到期 10 项。另有 1 项延期完成、1 项逾期未完成。",
+        "text": "年度到期 55 项，另有 5 项延期完成、2 项年末逾期未完成。",
         "fontSize": 14,
         "fontWeight": "400",
         "color": "#5A6878",
@@ -1408,7 +1408,7 @@
     },
     {
       "id": "security-detail-footer",
-      "name": "运维工作大屏 · 信息安全专题评审",
+      "name": "运维工作大屏 · 2026 年度信息安全专题评审",
       "type": "title",
       "x": 37,
       "y": 1035,
@@ -1418,7 +1418,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "运维工作大屏 · 信息安全专题评审",
+        "text": "运维工作大屏 · 2026 年度信息安全专题评审",
         "fontSize": 14,
         "fontWeight": "400",
         "color": "#5A6878",

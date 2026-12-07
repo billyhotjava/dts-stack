@@ -8,7 +8,7 @@
   "globalVariables": [],
   "id": "s10-om-light-team-detail",
   "name": "队伍人员详情（运维评审）",
-  "description": "白色版运维工作大屏专题静态评审，全部为示例数据。",
+  "description": "白色版运维工作大屏年度专题评审，全部为静态示例数据。",
   "components": [
     {
       "id": "header",
@@ -51,7 +51,7 @@
     {
       "id": "period",
       "type": "title",
-      "name": "示例数据   ·   当前 2026-12-06   ·   同期 2025-12-06",
+      "name": "示例数据   ·   2026 年 1–12 月   ·   截至 2026 年 12 月",
       "x": 726,
       "y": 49,
       "width": 710,
@@ -60,7 +60,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "示例数据   ·   当前 2026-12-06   ·   同期 2025-12-06",
+        "text": "示例数据   ·   2026 年 1–12 月   ·   截至 2026 年 12 月",
         "fontSize": 18,
         "fontWeight": "500",
         "color": "#FFFFFF",
@@ -162,7 +162,7 @@
     {
       "id": "metric-0-caption",
       "type": "title",
-      "name": "当前队伍人数",
+      "name": "年末队伍人数",
       "x": 65,
       "y": 149,
       "width": 401,
@@ -171,7 +171,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "当前队伍人数",
+        "text": "年末队伍人数",
         "fontSize": 19,
         "fontWeight": "600",
         "color": "#19365C",
@@ -276,7 +276,7 @@
     {
       "id": "metric-1-caption",
       "type": "title",
-      "name": "较去年同期变化",
+      "name": "较上年末变化",
       "x": 533,
       "y": 149,
       "width": 401,
@@ -285,7 +285,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "较去年同期变化",
+        "text": "较上年末变化",
         "fontSize": 19,
         "fontWeight": "600",
         "color": "#19365C",
@@ -333,7 +333,7 @@
     {
       "id": "metric-1-note",
       "type": "title",
-      "name": "去年同期 21 人",
+      "name": "2025 年末 21 人",
       "x": 531,
       "y": 231,
       "width": 391,
@@ -342,7 +342,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "去年同期 21 人",
+        "text": "2025 年末 21 人",
         "fontSize": 15,
         "fontWeight": "500",
         "color": "#516882",
@@ -390,7 +390,7 @@
     {
       "id": "metric-2-caption",
       "type": "title",
-      "name": "关键系统主备覆盖率",
+      "name": "年末关键系统主备覆盖率",
       "x": 1001,
       "y": 149,
       "width": 401,
@@ -399,7 +399,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "关键系统主备覆盖率",
+        "text": "年末关键系统主备覆盖率",
         "fontSize": 19,
         "fontWeight": "600",
         "color": "#19365C",
@@ -504,7 +504,7 @@
     {
       "id": "metric-3-caption",
       "type": "title",
-      "name": "关键系统缺备岗",
+      "name": "年末关键系统缺备岗",
       "x": 1469,
       "y": 149,
       "width": 401,
@@ -513,7 +513,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "关键系统缺备岗",
+        "text": "年末关键系统缺备岗",
         "fontSize": 19,
         "fontWeight": "600",
         "color": "#19365C",
@@ -618,7 +618,7 @@
     {
       "id": "staff-heading",
       "type": "title",
-      "name": "队伍构成与主要职责",
+      "name": "年末队伍构成与主要职责",
       "x": 70,
       "y": 302,
       "width": 1148,
@@ -627,7 +627,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "队伍构成与主要职责",
+        "text": "年末队伍构成与主要职责",
         "fontSize": 24,
         "fontWeight": "700",
         "color": "#19365C",
@@ -767,7 +767,7 @@
     {
       "id": "comparison-heading",
       "type": "title",
-      "name": "各组人数同期对比",
+      "name": "各组年末人数对比",
       "x": 1296,
       "y": 302,
       "width": 568,
@@ -776,7 +776,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "各组人数同期对比",
+        "text": "各组年末人数对比",
         "fontSize": 24,
         "fontWeight": "700",
         "color": "#19365C",
@@ -813,8 +813,8 @@
         "borderColor": "#D6E6FA",
         "header": [
           "工作组",
-          "去年同期",
-          "当前",
+          "2025 年末",
+          "2026 年末",
           "增减"
         ],
         "data": [
@@ -852,15 +852,15 @@
             "align": "left"
           },
           {
-            "source": "去年同期",
-            "alias": "去年同期",
+            "source": "2025 年末",
+            "alias": "2025 年末",
             "width": 122,
             "widthUnit": "px",
             "align": "center"
           },
           {
-            "source": "当前",
-            "alias": "当前",
+            "source": "2026 年末",
+            "alias": "2026 年末",
             "width": 122,
             "widthUnit": "px",
             "align": "center"
@@ -935,7 +935,7 @@
     {
       "id": "coverage-heading",
       "type": "title",
-      "name": "关键系统主备岗位",
+      "name": "年末关键系统主备岗位",
       "x": 70,
       "y": 678,
       "width": 1794,
@@ -944,7 +944,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "关键系统主备岗位",
+        "text": "年末关键系统主备岗位",
         "fontSize": 24,
         "fontWeight": "700",
         "color": "#19365C",
@@ -958,7 +958,7 @@
       "x": 54,
       "y": 724,
       "width": 1812,
-      "height": 257,
+      "height": 265,
       "zIndex": 10,
       "locked": false,
       "visible": true,
@@ -984,7 +984,7 @@
           "责任组",
           "主责岗位",
           "备岗",
-          "当前状态"
+          "年末状态"
         ],
         "data": [
           [
@@ -1053,8 +1053,8 @@
             "align": "left"
           },
           {
-            "source": "当前状态",
-            "alias": "当前状态",
+            "source": "年末状态",
+            "alias": "年末状态",
             "width": 542,
             "widthUnit": "px",
             "align": "left"
@@ -1062,7 +1062,7 @@
         ],
         "conditionalRules": [
           {
-            "columnTitle": "当前状态",
+            "columnTitle": "年末状态",
             "operator": "=",
             "value": "缺备岗 · 待指定",
             "color": "#B53A41",

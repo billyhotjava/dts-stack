@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "s10-om-work-overview-light-metrics-demo",
   "name": "运维工作大屏（白色版指标评审）",
-  "description": "白色评审稿，所有数据均为静态示例。包含运维总览及系统建设、信息安全、运维与技术支撑、队伍人员四个专题入口。",
+  "description": "运维部门 2026 年度白色评审稿，使用 1–12 月的静态示例数据和 12 月末快照，含四个专题入口。",
   "width": 1920,
   "height": 1080,
   "backgroundColor": "#EEF3F9",
@@ -32,7 +32,7 @@
     {
       "id": "om-name",
       "type": "title",
-      "name": "运维工作大屏",
+      "name": "运维年度工作大屏",
       "x": 58,
       "y": 30,
       "width": 553,
@@ -41,7 +41,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "运维工作大屏",
+        "text": "运维年度工作大屏",
         "fontSize": 40,
         "fontWeight": "700",
         "color": "#FFFFFF",
@@ -108,7 +108,7 @@
     {
       "id": "om-example-date",
       "type": "title",
-      "name": "数据截至 2026-12-06",
+      "name": "2026 年度 · 1–12 月",
       "x": 1595,
       "y": 42,
       "width": 259,
@@ -117,7 +117,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "数据截至 2026-12-06",
+        "text": "2026 年度 · 1–12 月",
         "fontSize": 17,
         "color": "#FFFFFF",
         "fontWeight": "600",
@@ -127,7 +127,7 @@
     {
       "id": "om-created",
       "type": "number-card",
-      "name": "近30天新增",
+      "name": "年度新增",
       "x": 32,
       "y": 116,
       "width": 449,
@@ -136,7 +136,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "title": "近30天新增",
+        "title": "年度新增",
         "suffix": " 单",
         "precision": 0,
         "titleFontSize": 18,
@@ -146,19 +146,19 @@
         "backgroundColor": "#FFFFFF",
         "valueField": "value",
         "metricNote": {
-          "displayName": "近30天新增",
-          "definition": "快照日期及前29日内创建的工单，包含已取消工单",
+          "displayName": "年度新增",
+          "definition": "统计年度内创建的工单，包含已取消工单",
           "unit": "单",
           "frequency": "示例数据"
         },
         "valueSourceMode": "manual",
-        "value": 73
+        "value": 968
       }
     },
     {
       "id": "om-closed",
       "type": "number-card",
-      "name": "近30天办结",
+      "name": "年度办结",
       "x": 501,
       "y": 116,
       "width": 449,
@@ -167,7 +167,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "title": "近30天办结",
+        "title": "年度办结",
         "suffix": " 单",
         "precision": 0,
         "titleFontSize": 18,
@@ -177,19 +177,19 @@
         "backgroundColor": "#FFFFFF",
         "valueField": "value",
         "metricNote": {
-          "displayName": "近30天办结",
-          "definition": "快照日期及前29日内办结的工单，含已解决和已关闭",
+          "displayName": "年度办结",
+          "definition": "统计年度内已解决或已关闭的工单，按办结月份汇总",
           "unit": "单",
           "frequency": "示例数据"
         },
         "valueSourceMode": "manual",
-        "value": 41
+        "value": 935
       }
     },
     {
       "id": "om-open",
       "type": "number-card",
-      "name": "当前待办",
+      "name": "年末待办",
       "x": 970,
       "y": 116,
       "width": 449,
@@ -198,7 +198,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "title": "当前待办",
+        "title": "年末待办",
         "suffix": " 单",
         "precision": 0,
         "titleFontSize": 18,
@@ -208,8 +208,8 @@
         "backgroundColor": "#FFFFFF",
         "valueField": "value",
         "metricNote": {
-          "displayName": "当前待办",
-          "definition": "快照内状态为待处理或处理中的工单",
+          "displayName": "年末待办",
+          "definition": "报告年度 12 月末仍处于待处理或处理中的工单",
           "unit": "单",
           "frequency": "示例数据"
         },
@@ -220,7 +220,7 @@
     {
       "id": "om-overdue",
       "type": "number-card",
-      "name": "当前逾期",
+      "name": "年末逾期",
       "x": 1439,
       "y": 116,
       "width": 449,
@@ -229,7 +229,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "title": "当前逾期",
+        "title": "年末逾期",
         "suffix": " 单",
         "precision": 0,
         "titleFontSize": 18,
@@ -239,8 +239,8 @@
         "backgroundColor": "#FFFFFF",
         "valueField": "value",
         "metricNote": {
-          "displayName": "当前逾期",
-          "definition": "截止日期早于快照日期的待办工单",
+          "displayName": "年末逾期",
+          "definition": "报告年度 12 月末已到期且仍待处理或处理中的工单",
           "unit": "单",
           "frequency": "示例数据"
         },
@@ -381,7 +381,7 @@
     {
       "id": "build-on-time-label",
       "type": "title",
-      "name": "关键节点按期验收",
+      "name": "年度关键节点按期验收",
       "x": 68,
       "y": 275,
       "width": 244,
@@ -390,7 +390,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "关键节点按期验收",
+        "text": "年度关键节点按期验收",
         "fontSize": 14,
         "color": "#526478",
         "fontWeight": "600",
@@ -400,7 +400,7 @@
     {
       "id": "build-on-time-value",
       "type": "title",
-      "name": "80%",
+      "name": "83.3%",
       "x": 68,
       "y": 294,
       "width": 244,
@@ -409,7 +409,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "80%",
+        "text": "83.3%",
         "fontSize": 27,
         "color": "#235FBA",
         "fontWeight": "700",
@@ -419,7 +419,7 @@
     {
       "id": "build-on-time-note",
       "type": "title",
-      "name": "按期 8 / 到期 10",
+      "name": "按期 30 / 到期 36",
       "x": 68,
       "y": 323,
       "width": 244,
@@ -428,7 +428,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "按期 8 / 到期 10",
+        "text": "按期 30 / 到期 36",
         "fontSize": 13,
         "color": "#526478",
         "fontWeight": "500",
@@ -457,7 +457,7 @@
     {
       "id": "build-late-label",
       "type": "title",
-      "name": "延期未验收",
+      "name": "年末逾期未验收",
       "x": 352,
       "y": 275,
       "width": 248,
@@ -466,7 +466,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "延期未验收",
+        "text": "年末逾期未验收",
         "fontSize": 14,
         "color": "#526478",
         "fontWeight": "600",
@@ -476,7 +476,7 @@
     {
       "id": "build-late-value",
       "type": "title",
-      "name": "1 项",
+      "name": "2 项",
       "x": 352,
       "y": 294,
       "width": 248,
@@ -485,7 +485,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "1 项",
+        "text": "2 项",
         "fontSize": 27,
         "color": "#AE393E",
         "fontWeight": "700",
@@ -495,7 +495,7 @@
     {
       "id": "build-late-note",
       "type": "title",
-      "name": "PLM二期接口联调",
+      "name": "ERP 三期、PLM 二期各 1 项",
       "x": 352,
       "y": 323,
       "width": 248,
@@ -504,7 +504,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "PLM二期接口联调",
+        "text": "ERP 三期、PLM 二期各 1 项",
         "fontSize": 13,
         "color": "#526478",
         "fontWeight": "500",
@@ -514,7 +514,7 @@
     {
       "id": "build-tickets-label",
       "type": "title",
-      "name": "建设工单办理",
+      "name": "年度建设工单办理",
       "x": 56,
       "y": 348,
       "width": 230,
@@ -523,7 +523,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "建设工单办理",
+        "text": "年度建设工单办理",
         "fontSize": 15,
         "color": "#526478",
         "fontWeight": "600",
@@ -533,7 +533,7 @@
     {
       "id": "build-achieved",
       "type": "title",
-      "name": "本期验收里程碑 9 项",
+      "name": "年度验收里程碑 34 项",
       "x": 320,
       "y": 348,
       "width": 292,
@@ -542,7 +542,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "本期验收里程碑 9 项",
+        "text": "年度验收里程碑 34 项",
         "fontSize": 15,
         "color": "#235FBA",
         "fontWeight": "600",
@@ -587,14 +587,14 @@
           },
           {
             "source": "closed",
-            "alias": "已办结",
+            "alias": "年办结",
             "width": 112,
             "widthUnit": "px",
             "align": "right"
           },
           {
             "source": "pending",
-            "alias": "待办",
+            "alias": "年末待办",
             "width": 108,
             "widthUnit": "px",
             "align": "right"
@@ -616,21 +616,21 @@
         "data": [
           [
             "ERP三期",
-            5,
+            57,
             3,
-            "62.5%"
+            "95.0%"
           ],
           [
             "PLM二期",
-            3,
+            42,
             5,
-            "37.5%"
+            "89.4%"
           ],
           [
             "BI系统建设",
-            6,
+            39,
             3,
-            "66.7%"
+            "92.9%"
           ]
         ]
       }
@@ -638,7 +638,7 @@
     {
       "id": "build-next",
       "type": "title",
-      "name": "下一节点   12-10 ERP三期用户验收",
+      "name": "年末结转   ERP 三期上线准备、PLM 二期接口联调",
       "x": 56,
       "y": 528,
       "width": 552,
@@ -647,7 +647,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "下一节点   12-10 ERP三期用户验收",
+        "text": "年末结转   ERP 三期上线准备、PLM 二期接口联调",
         "fontSize": 15,
         "color": "#235FBA",
         "fontWeight": "600",
@@ -787,7 +787,7 @@
     {
       "id": "security-high-open-label",
       "type": "title",
-      "name": "未关闭高风险",
+      "name": "年末未关闭高风险",
       "x": 694,
       "y": 275,
       "width": 244,
@@ -796,7 +796,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "未关闭高风险",
+        "text": "年末未关闭高风险",
         "fontSize": 14,
         "color": "#526478",
         "fontWeight": "600",
@@ -920,7 +920,7 @@
     {
       "id": "security-workload",
       "type": "title",
-      "name": "工单待办 11    高优 7    逾期 4",
+      "name": "年末工单待办 11    高优 7    逾期 4",
       "x": 682,
       "y": 352,
       "width": 550,
@@ -929,7 +929,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "工单待办 11    高优 7    逾期 4",
+        "text": "年末工单待办 11    高优 7    逾期 4",
         "fontSize": 16,
         "color": "#526478",
         "fontWeight": "600",
@@ -942,7 +942,7 @@
       "name": "安全待办按类型",
       "x": 682,
       "y": 382,
-      "width": 548,
+      "width": 250,
       "height": 24,
       "zIndex": 10,
       "locked": false,
@@ -1139,7 +1139,7 @@
     {
       "id": "ops-major-label",
       "type": "title",
-      "name": "重大故障",
+      "name": "年度重大故障",
       "x": 1320,
       "y": 275,
       "width": 150,
@@ -1148,7 +1148,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "重大故障",
+        "text": "年度重大故障",
         "fontSize": 14,
         "color": "#526478",
         "fontWeight": "600",
@@ -1158,7 +1158,7 @@
     {
       "id": "ops-major-value",
       "type": "title",
-      "name": "2 起",
+      "name": "8 起",
       "x": 1320,
       "y": 294,
       "width": 150,
@@ -1167,7 +1167,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "2 起",
+        "text": "8 起",
         "fontSize": 27,
         "color": "#945B1C",
         "fontWeight": "700",
@@ -1215,7 +1215,7 @@
     {
       "id": "ops-impact-label",
       "type": "title",
-      "name": "业务影响",
+      "name": "年度业务影响",
       "x": 1509,
       "y": 275,
       "width": 150,
@@ -1224,7 +1224,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "业务影响",
+        "text": "年度业务影响",
         "fontSize": 14,
         "color": "#526478",
         "fontWeight": "600",
@@ -1234,7 +1234,7 @@
     {
       "id": "ops-impact-value",
       "type": "title",
-      "name": "75 分钟",
+      "name": "290 分钟",
       "x": 1509,
       "y": 294,
       "width": 150,
@@ -1243,7 +1243,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "75 分钟",
+        "text": "290 分钟",
         "fontSize": 27,
         "color": "#AE393E",
         "fontWeight": "700",
@@ -1253,7 +1253,7 @@
     {
       "id": "ops-impact-note",
       "type": "title",
-      "name": "ERP 45 / PLM 30",
+      "name": "按受影响系统累计",
       "x": 1509,
       "y": 323,
       "width": 150,
@@ -1262,7 +1262,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "ERP 45 / PLM 30",
+        "text": "按受影响系统累计",
         "fontSize": 13,
         "color": "#526478",
         "fontWeight": "500",
@@ -1291,7 +1291,7 @@
     {
       "id": "ops-ontime-label",
       "type": "title",
-      "name": "按期办结",
+      "name": "年度按期办结",
       "x": 1698,
       "y": 275,
       "width": 154,
@@ -1300,7 +1300,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "按期办结",
+        "text": "年度按期办结",
         "fontSize": 14,
         "color": "#526478",
         "fontWeight": "600",
@@ -1310,7 +1310,7 @@
     {
       "id": "ops-ontime-value",
       "type": "title",
-      "name": "81.8%",
+      "name": "88.7%",
       "x": 1698,
       "y": 294,
       "width": 154,
@@ -1319,7 +1319,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "81.8%",
+        "text": "88.7%",
         "fontSize": 27,
         "color": "#14756D",
         "fontWeight": "700",
@@ -1329,7 +1329,7 @@
     {
       "id": "ops-ontime-note",
       "type": "title",
-      "name": "按期 18 / 到期 22",
+      "name": "按期 220 / 到期 248",
       "x": 1698,
       "y": 323,
       "width": 154,
@@ -1338,7 +1338,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "按期 18 / 到期 22",
+        "text": "按期 220 / 到期 248",
         "fontSize": 13,
         "color": "#526478",
         "fontWeight": "500",
@@ -1348,7 +1348,7 @@
     {
       "id": "ops-workload",
       "type": "title",
-      "name": "运维待办 11    高优 6    逾期 4（较上期少 2）",
+      "name": "年末待办 11    高优 6    逾期 4（较上年末少 2）",
       "x": 1308,
       "y": 352,
       "width": 550,
@@ -1357,7 +1357,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "运维待办 11    高优 6    逾期 4（较上期少 2）",
+        "text": "年末待办 11    高优 6    逾期 4（较上年末少 2）",
         "fontSize": 16,
         "color": "#526478",
         "fontWeight": "600",
@@ -1367,7 +1367,7 @@
     {
       "id": "ops-installs",
       "type": "title",
-      "name": "完成装机 23 台   /   26 台次",
+      "name": "年度完成装机 246 台   /   268 台次",
       "x": 1308,
       "y": 381,
       "width": 350,
@@ -1376,7 +1376,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "完成装机 23 台   /   26 台次",
+        "text": "年度完成装机 246 台   /   268 台次",
         "fontSize": 15,
         "color": "#945B1C",
         "fontWeight": "600",
@@ -1590,7 +1590,7 @@
     {
       "id": "team-total-label",
       "type": "title",
-      "name": "实有人数",
+      "name": "年末实有人数",
       "x": 68,
       "y": 626,
       "width": 192,
@@ -1599,7 +1599,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "实有人数",
+        "text": "年末实有人数",
         "fontSize": 14,
         "color": "#526478",
         "fontWeight": "600",
@@ -1628,7 +1628,7 @@
     {
       "id": "team-total-note",
       "type": "title",
-      "name": "统计日 2026-12-06",
+      "name": "2026 年 12 月末",
       "x": 68,
       "y": 674,
       "width": 192,
@@ -1637,7 +1637,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "统计日 2026-12-06",
+        "text": "2026 年 12 月末",
         "fontSize": 13,
         "color": "#526478",
         "fontWeight": "500",
@@ -1666,7 +1666,7 @@
     {
       "id": "team-year-label",
       "type": "title",
-      "name": "较去年同期",
+      "name": "较上年末",
       "x": 296,
       "y": 626,
       "width": 192,
@@ -1675,7 +1675,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "较去年同期",
+        "text": "较上年末",
         "fontSize": 14,
         "color": "#526478",
         "fontWeight": "600",
@@ -1704,7 +1704,7 @@
     {
       "id": "team-year-note",
       "type": "title",
-      "name": "去年同期 21 人",
+      "name": "2025 年末 21 人",
       "x": 296,
       "y": 674,
       "width": 192,
@@ -1713,7 +1713,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "去年同期 21 人",
+        "text": "2025 年末 21 人",
         "fontSize": 13,
         "color": "#526478",
         "fontWeight": "500",
@@ -1931,7 +1931,7 @@
           },
           {
             "source": "due",
-            "alias": "期限",
+            "alias": "原期限",
             "width": 117,
             "widthUnit": "px",
             "align": "left"
@@ -1950,21 +1950,21 @@
             "影响下一轮集成验收",
             "应用建设组",
             "协调接口方确认字段并补联调窗口",
-            "12-08"
+            "10 月"
           ],
           [
             "BI分享权限复核",
             "权限整改尚待复核",
             "信息安全组",
             "协调业务负责人确认分享范围",
-            "12-08"
+            "11 月"
           ],
           [
             "备份平台缺备岗",
             "恢复处置依赖单岗",
             "运维技术支撑组",
             "指定备岗并完成恢复流程交接",
-            "12-12"
+            "12 月"
           ]
         ]
       }
@@ -2010,7 +2010,7 @@
     {
       "id": "trend-title",
       "type": "title",
-      "name": "近30天工单趋势",
+      "name": "年度工单月度趋势",
       "x": 70,
       "y": 770,
       "width": 746,
@@ -2019,7 +2019,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "近30天工单趋势",
+        "text": "年度工单月度趋势",
         "fontSize": 24,
         "color": "#1E2833",
         "fontWeight": "700",
@@ -2029,7 +2029,7 @@
     {
       "id": "om-trend-lines",
       "type": "line-chart",
-      "name": "近30天新增与办结",
+      "name": "全年各月新增与办结",
       "x": 57,
       "y": 811,
       "width": 853,
@@ -2041,7 +2041,7 @@
         "title": "",
         "titleFontSize": 0,
         "xAxisData": [],
-        "xAxisField": "report_day",
+        "xAxisField": "report_month",
         "series": [
           {
             "name": "新增",
@@ -2074,160 +2074,70 @@
         "chartPaddingLeft": 14,
         "xAxisLabelRotate": 0,
         "header": [
-          "report_day",
+          "report_month",
           "created",
           "closed"
         ],
         "data": [
           [
-            "11-07",
-            3,
-            2
+            "1月",
+            58,
+            53
           ],
           [
-            "11-08",
-            2,
-            0
+            "2月",
+            54,
+            57
           ],
           [
-            "11-09",
-            2,
-            3
+            "3月",
+            71,
+            65
           ],
           [
-            "11-10",
-            2,
-            1
+            "4月",
+            73,
+            70
           ],
           [
-            "11-11",
-            2,
-            0
+            "5月",
+            80,
+            78
           ],
           [
-            "11-12",
-            2,
-            1
+            "6月",
+            85,
+            82
           ],
           [
-            "11-13",
-            1,
-            1
+            "7月",
+            89,
+            87
           ],
           [
-            "11-14",
-            2,
-            0
+            "8月",
+            92,
+            91
           ],
           [
-            "11-15",
-            3,
-            0
+            "9月",
+            95,
+            93
           ],
           [
-            "11-16",
-            2,
-            1
+            "10月",
+            100,
+            97
           ],
           [
-            "11-17",
-            3,
-            3
+            "11月",
+            98,
+            96
           ],
           [
-            "11-18",
-            2,
-            2
-          ],
-          [
-            "11-19",
-            3,
-            4
-          ],
-          [
-            "11-20",
-            2,
-            0
-          ],
-          [
-            "11-21",
-            2,
-            1
-          ],
-          [
-            "11-22",
-            3,
-            1
-          ],
-          [
-            "11-23",
-            2,
-            0
-          ],
-          [
-            "11-24",
-            3,
-            1
-          ],
-          [
-            "11-25",
-            2,
-            2
-          ],
-          [
-            "11-26",
-            2,
-            3
-          ],
-          [
-            "11-27",
-            2,
-            2
-          ],
-          [
-            "11-28",
-            3,
-            0
-          ],
-          [
-            "11-29",
-            1,
-            0
-          ],
-          [
-            "11-30",
-            2,
-            1
-          ],
-          [
-            "12-01",
-            3,
-            1
-          ],
-          [
-            "12-02",
-            3,
-            3
-          ],
-          [
-            "12-03",
-            4,
-            2
-          ],
-          [
-            "12-04",
-            3,
-            1
-          ],
-          [
-            "12-05",
-            3,
-            3
-          ],
-          [
-            "12-06",
-            4,
-            2
+            "12月",
+            73,
+            66
           ]
         ]
       }
@@ -2273,7 +2183,7 @@
     {
       "id": "attention-title",
       "type": "title",
-      "name": "优先待办",
+      "name": "年末优先待办",
       "x": 996,
       "y": 770,
       "width": 770,
@@ -2282,7 +2192,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "优先待办",
+        "text": "年末优先待办",
         "fontSize": 24,
         "color": "#1E2833",
         "fontWeight": "700",
@@ -2374,7 +2284,7 @@
           },
           {
             "source": "due",
-            "alias": "截止日期",
+            "alias": "截止月份",
             "width": 106,
             "widthUnit": "px",
             "align": "center"
@@ -2403,8 +2313,8 @@
             "系统建设",
             "ERP",
             "P1",
-            "2026-12-03",
-            "逾期 3 天"
+            "12 月",
+            "已逾期"
           ],
           [
             "OM-261141",
@@ -2412,8 +2322,8 @@
             "信息安全",
             "BI",
             "P1",
-            "2026-12-05",
-            "逾期 1 天"
+            "11 月",
+            "已逾期"
           ],
           [
             "OM-261176",
@@ -2421,8 +2331,8 @@
             "系统运维",
             "PLM",
             "P1",
-            "2026-12-05",
-            "逾期 1 天"
+            "12 月",
+            "已逾期"
           ],
           [
             "OM-261053",
@@ -2430,8 +2340,8 @@
             "系统运维",
             "ERP",
             "P2",
-            "2026-11-05",
-            "逾期 31 天"
+            "11 月",
+            "已逾期"
           ],
           [
             "OM-261133",
@@ -2439,8 +2349,8 @@
             "信息安全",
             "备份平台",
             "P2",
-            "2026-11-30",
-            "逾期 6 天"
+            "11 月",
+            "已逾期"
           ],
           [
             "OM-261136",
@@ -2448,10 +2358,29 @@
             "信息安全",
             "ERP",
             "P2",
-            "2026-12-02",
-            "逾期 4 天"
+            "12 月",
+            "已逾期"
           ]
         ]
+      }
+    },
+    {
+      "id": "security-annual-on-time",
+      "type": "title",
+      "name": "年度整改按期",
+      "x": 942,
+      "y": 382,
+      "width": 296,
+      "height": 24,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "年度整改按期 87.3%（48 / 55）",
+        "fontSize": 15,
+        "color": "#14756D",
+        "fontWeight": "600",
+        "textAlign": "flex-end"
       }
     }
   ]

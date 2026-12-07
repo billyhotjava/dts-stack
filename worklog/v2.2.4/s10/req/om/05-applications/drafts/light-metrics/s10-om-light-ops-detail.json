@@ -8,7 +8,7 @@
   "globalVariables": [],
   "id": "s10-om-light-ops-detail",
   "name": "运维与技术支撑详情（运维评审）",
-  "description": "白色版运维工作大屏专题静态评审，全部为示例数据。",
+  "description": "白色版运维工作大屏年度专题评审，全部为静态示例数据。",
   "components": [
     {
       "id": "header",
@@ -51,7 +51,7 @@
     {
       "id": "period",
       "type": "title",
-      "name": "示例数据   ·   近 30 天   ·   截至 2026-12-06",
+      "name": "示例数据   ·   2026 年 1–12 月   ·   截至 2026 年 12 月",
       "x": 726,
       "y": 49,
       "width": 710,
@@ -60,7 +60,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "示例数据   ·   近 30 天   ·   截至 2026-12-06",
+        "text": "示例数据   ·   2026 年 1–12 月   ·   截至 2026 年 12 月",
         "fontSize": 18,
         "fontWeight": "500",
         "color": "#FFFFFF",
@@ -162,7 +162,7 @@
     {
       "id": "metric-0-caption",
       "type": "title",
-      "name": "重大故障",
+      "name": "全年重大故障",
       "x": 65,
       "y": 149,
       "width": 401,
@@ -171,7 +171,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "重大故障",
+        "text": "全年重大故障",
         "fontSize": 19,
         "fontWeight": "600",
         "color": "#19365C",
@@ -181,7 +181,7 @@
     {
       "id": "metric-0-value",
       "type": "title",
-      "name": "2 起",
+      "name": "8 起",
       "x": 55,
       "y": 181,
       "width": 407,
@@ -190,7 +190,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "2 起",
+        "text": "8 起",
         "fontSize": 37,
         "fontWeight": "700",
         "color": "#B53A41",
@@ -219,7 +219,7 @@
     {
       "id": "metric-0-note",
       "type": "title",
-      "name": "ERP、PLM 各 1 起，均已恢复",
+      "name": "全年涉及 4 个系统，均已恢复",
       "x": 63,
       "y": 231,
       "width": 391,
@@ -228,7 +228,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "ERP、PLM 各 1 起，均已恢复",
+        "text": "全年涉及 4 个系统，均已恢复",
         "fontSize": 15,
         "fontWeight": "500",
         "color": "#516882",
@@ -276,7 +276,7 @@
     {
       "id": "metric-1-caption",
       "type": "title",
-      "name": "累计业务影响",
+      "name": "全年累计业务影响",
       "x": 533,
       "y": 149,
       "width": 401,
@@ -285,7 +285,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "累计业务影响",
+        "text": "全年累计业务影响",
         "fontSize": 19,
         "fontWeight": "600",
         "color": "#19365C",
@@ -295,7 +295,7 @@
     {
       "id": "metric-1-value",
       "type": "title",
-      "name": "75 系统·分钟",
+      "name": "290 系统·分钟",
       "x": 523,
       "y": 181,
       "width": 407,
@@ -304,7 +304,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "75 系统·分钟",
+        "text": "290 系统·分钟",
         "fontSize": 37,
         "fontWeight": "700",
         "color": "#955A12",
@@ -333,7 +333,7 @@
     {
       "id": "metric-1-note",
       "type": "title",
-      "name": "ERP 45 分钟，PLM 30 分钟",
+      "name": "12 月影响 75 系统·分钟",
       "x": 531,
       "y": 231,
       "width": 391,
@@ -342,7 +342,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "ERP 45 分钟，PLM 30 分钟",
+        "text": "12 月影响 75 系统·分钟",
         "fontSize": 15,
         "fontWeight": "500",
         "color": "#516882",
@@ -390,7 +390,7 @@
     {
       "id": "metric-2-caption",
       "type": "title",
-      "name": "技术支撑按期办结率",
+      "name": "全年技术支撑按期办结率",
       "x": 1001,
       "y": 149,
       "width": 401,
@@ -399,7 +399,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "技术支撑按期办结率",
+        "text": "全年技术支撑按期办结率",
         "fontSize": 19,
         "fontWeight": "600",
         "color": "#19365C",
@@ -409,7 +409,7 @@
     {
       "id": "metric-2-value",
       "type": "title",
-      "name": "81.8%",
+      "name": "88.7%",
       "x": 991,
       "y": 181,
       "width": 407,
@@ -418,7 +418,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "81.8%",
+        "text": "88.7%",
         "fontSize": 37,
         "fontWeight": "700",
         "color": "#227A6D",
@@ -447,7 +447,7 @@
     {
       "id": "metric-2-note",
       "type": "title",
-      "name": "按期 18 / 本期到期 22",
+      "name": "按期 220 / 全年到期 248",
       "x": 999,
       "y": 231,
       "width": 391,
@@ -456,7 +456,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "按期 18 / 本期到期 22",
+        "text": "按期 220 / 全年到期 248",
         "fontSize": 15,
         "fontWeight": "500",
         "color": "#516882",
@@ -504,7 +504,7 @@
     {
       "id": "metric-3-caption",
       "type": "title",
-      "name": "完成装机",
+      "name": "全年完成装机",
       "x": 1469,
       "y": 149,
       "width": 401,
@@ -513,7 +513,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "完成装机",
+        "text": "全年完成装机",
         "fontSize": 19,
         "fontWeight": "600",
         "color": "#19365C",
@@ -523,7 +523,7 @@
     {
       "id": "metric-3-value",
       "type": "title",
-      "name": "23 台",
+      "name": "246 台",
       "x": 1459,
       "y": 181,
       "width": 407,
@@ -532,7 +532,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "23 台",
+        "text": "246 台",
         "fontSize": 37,
         "fontWeight": "700",
         "color": "#2D6AC3",
@@ -561,7 +561,7 @@
     {
       "id": "metric-3-note",
       "type": "title",
-      "name": "共 26 台次，新装 18、重装 8",
+      "name": "共 268 台次，新装 190、重装 78",
       "x": 1467,
       "y": 231,
       "width": 391,
@@ -570,7 +570,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "共 26 台次，新装 18、重装 8",
+        "text": "共 268 台次，新装 190、重装 78",
         "fontSize": 15,
         "fontWeight": "500",
         "color": "#516882",
@@ -618,7 +618,7 @@
     {
       "id": "incidents-heading",
       "type": "title",
-      "name": "重大故障与恢复",
+      "name": "重大故障与恢复 · 全年 8 起",
       "x": 70,
       "y": 302,
       "width": 938,
@@ -627,7 +627,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "重大故障与恢复",
+        "text": "重大故障与恢复 · 全年 8 起",
         "fontSize": 24,
         "fontWeight": "700",
         "color": "#19365C",
@@ -665,7 +665,7 @@
         "header": [
           "系统",
           "故障与业务影响",
-          "影响起止",
+          "发生月份",
           "时长",
           "恢复情况"
         ],
@@ -673,15 +673,57 @@
           [
             "ERP",
             "月结凭证提交中断",
-            "11-20 09:05—09:50",
+            "12 月",
             "45 分钟",
             "已恢复"
           ],
           [
             "PLM",
             "图纸上传服务不可用",
-            "11-27 14:15—14:45",
+            "12 月",
             "30 分钟",
+            "已恢复"
+          ],
+          [
+            "PLM",
+            "零部件查询中断",
+            "10 月",
+            "30 分钟",
+            "已恢复"
+          ],
+          [
+            "ERP",
+            "采购单提交失败",
+            "9 月",
+            "35 分钟",
+            "已恢复"
+          ],
+          [
+            "IAM",
+            "统一身份认证中断",
+            "8 月",
+            "30 分钟",
+            "已恢复"
+          ],
+          [
+            "BI",
+            "指标报表无法查询",
+            "6 月",
+            "55 分钟",
+            "已恢复"
+          ],
+          [
+            "PLM",
+            "物料数据同步中断",
+            "4 月",
+            "25 分钟",
+            "已恢复"
+          ],
+          [
+            "ERP",
+            "报销审批提交中断",
+            "3 月",
+            "40 分钟",
             "已恢复"
           ]
         ],
@@ -696,14 +738,14 @@
           {
             "source": "故障与业务影响",
             "alias": "故障与业务影响",
-            "width": 313,
+            "width": 432,
             "widthUnit": "px",
             "align": "left"
           },
           {
-            "source": "影响起止",
-            "alias": "影响起止",
-            "width": 274,
+            "source": "发生月份",
+            "alias": "发生月份",
+            "width": 155,
             "widthUnit": "px",
             "align": "left"
           },
@@ -765,7 +807,7 @@
     {
       "id": "recovery-median",
       "type": "title",
-      "name": "37.5 分钟",
+      "name": "32.5 分钟",
       "x": 261,
       "y": 520,
       "width": 169,
@@ -774,7 +816,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "37.5 分钟",
+        "text": "32.5 分钟",
         "fontSize": 26,
         "fontWeight": "700",
         "color": "#227A6D",
@@ -784,7 +826,7 @@
     {
       "id": "recovery-count",
       "type": "title",
-      "name": "按业务实际恢复时间统计，样本 2 起",
+      "name": "全年样本 8 起，故障明细可滚动查看。",
       "x": 463,
       "y": 521,
       "width": 522,
@@ -793,7 +835,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "按业务实际恢复时间统计，样本 2 起",
+        "text": "全年样本 8 起，故障明细可滚动查看。",
         "fontSize": 17,
         "fontWeight": "500",
         "color": "#516882",
@@ -841,7 +883,7 @@
     {
       "id": "requests-heading",
       "type": "title",
-      "name": "服务台与桌面支撑",
+      "name": "服务台与桌面支撑 · 年末待办",
       "x": 1086,
       "y": 302,
       "width": 778,
@@ -850,7 +892,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "服务台与桌面支撑",
+        "text": "服务台与桌面支撑 · 年末待办",
         "fontSize": 24,
         "fontWeight": "700",
         "color": "#19365C",
@@ -886,7 +928,7 @@
         "rowHoverBackground": "#EAF1FC",
         "borderColor": "#D6E6FA",
         "header": [
-          "当前待办分类",
+          "年末待办分类",
           "工单数",
           "典型工作"
         ],
@@ -909,13 +951,13 @@
           [
             "运维待办合计",
             "11 单",
-            "高优 6 单，逾期 4 单（较上期少 2 单）"
+            "高优 6 单，逾期 4 单（较上年末少 2 单）"
           ]
         ],
         "columns": [
           {
-            "source": "当前待办分类",
-            "alias": "当前待办分类",
+            "source": "年末待办分类",
+            "alias": "年末待办分类",
             "width": 214,
             "widthUnit": "px",
             "align": "left"
@@ -978,7 +1020,7 @@
     {
       "id": "availability-heading",
       "type": "title",
-      "name": "关键系统可用率与监测覆盖",
+      "name": "关键系统全年可用率与监测覆盖",
       "x": 70,
       "y": 637,
       "width": 887,
@@ -987,7 +1029,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "关键系统可用率与监测覆盖",
+        "text": "关键系统全年可用率与监测覆盖",
         "fontSize": 24,
         "fontWeight": "700",
         "color": "#19365C",
@@ -1024,34 +1066,34 @@
         "borderColor": "#D6E6FA",
         "header": [
           "关键系统",
-          "可用率",
-          "监测覆盖率",
+          "全年可用率",
+          "全年监测覆盖率",
           "备注"
         ],
         "data": [
           [
             "ERP",
-            "99.90%",
+            "99.98%",
             "100.0%",
-            "不可用 45 分钟"
+            "不可用 120 分钟"
           ],
           [
             "PLM",
-            "99.93%",
+            "99.98%",
             "100.0%",
-            "不可用 30 分钟"
+            "不可用 85 分钟"
           ],
           [
             "BI",
-            "100.00%",
+            "99.99%",
             "100.0%",
-            "监测期间无中断"
+            "不可用 55 分钟"
           ],
           [
             "IAM",
-            "100.00%",
+            "99.99%",
             "100.0%",
-            "监测期间无中断"
+            "不可用 30 分钟"
           ],
           [
             "备份平台",
@@ -1069,15 +1111,15 @@
             "align": "left"
           },
           {
-            "source": "可用率",
-            "alias": "可用率",
+            "source": "全年可用率",
+            "alias": "全年可用率",
             "width": 165,
             "widthUnit": "px",
             "align": "center"
           },
           {
-            "source": "监测覆盖率",
-            "alias": "监测覆盖率",
+            "source": "全年监测覆盖率",
+            "alias": "全年监测覆盖率",
             "width": 178,
             "widthUnit": "px",
             "align": "center"
@@ -1095,7 +1137,7 @@
     {
       "id": "availability-note",
       "type": "title",
-      "name": "可用率按有效监测时间统计。",
+      "name": "全年可用率按有效监测时间统计。",
       "x": 54,
       "y": 1003,
       "width": 905,
@@ -1104,7 +1146,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "可用率按有效监测时间统计。",
+        "text": "全年可用率按有效监测时间统计。",
         "fontSize": 16,
         "fontWeight": "500",
         "color": "#516882",
@@ -1152,7 +1194,7 @@
     {
       "id": "resilience-heading",
       "type": "title",
-      "name": "变更、备份与恢复演练",
+      "name": "全年变更与备份 · 最近恢复演练",
       "x": 1035,
       "y": 637,
       "width": 829,
@@ -1161,7 +1203,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "变更、备份与恢复演练",
+        "text": "全年变更与备份 · 最近恢复演练",
         "fontSize": 24,
         "fontWeight": "700",
         "color": "#19365C",
@@ -1204,23 +1246,23 @@
         "data": [
           [
             "生产发布失败率",
-            "5.0%",
-            "20 次生产发布，1 次需紧急回退"
+            "12.5%",
+            "全年 24 次生产发布，3 次需紧急回退"
           ],
           [
             "例行巡检完成率",
-            "96.7%",
-            "计划 30 次，按期完成 29 次"
+            "97.2%",
+            "全年计划 360 次，按期完成 350 次"
           ],
           [
             "备份任务成功率",
-            "96.7%",
-            "计划 30 个任务，29 个成功"
+            "98.3%",
+            "全年计划 120 个任务，118 个成功"
           ],
           [
-            "恢复演练",
+            "最近恢复演练",
             "未通过",
-            "备份平台恢复用时 68 分钟"
+            "12 月备份平台恢复用时 68 分钟"
           ]
         ],
         "columns": [
