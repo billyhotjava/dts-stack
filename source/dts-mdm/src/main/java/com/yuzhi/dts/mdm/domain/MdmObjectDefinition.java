@@ -33,6 +33,7 @@ public final class MdmObjectDefinition {
     public enum RuleType {
         REQUIRED_WHEN,
         COMPARE,
+        UNIQUE_WHEN,
     }
 
     public enum Operator {

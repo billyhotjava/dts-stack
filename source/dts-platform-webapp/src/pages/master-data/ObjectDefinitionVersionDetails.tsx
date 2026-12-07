@@ -17,7 +17,7 @@ type DisplayedField = {
 	label: string;
 	rules: string;
 	reference: string;
-	allowedValues: string;
+	allowedValues: string[];
 	description: string;
 };
 
@@ -35,40 +35,66 @@ function displayField(field: ObjectDefinitionField): DisplayedField {
 		label: field.label,
 		rules: rules.join(" · "),
 		reference: FIELD_REFERENCES.find(({ value }) => value === field.reference)?.label ?? "—",
-		allowedValues: [...(field.allowedValues ?? [])].sort().join("、") || "—",
+		allowedValues: [...(field.allowedValues ?? [])].sort(),
 		description: detailText(field.description),
 	};
 }
 
 const comparisonLabels = { LT: "<", LE: "≤", EQ: "=", GE: "≥", GT: ">" };
 const conditionLabels = { EQ: "等于", IN: "属于", NOT_EMPTY: "非空" };
+const literalText = (value: string | number | boolean) => JSON.stringify(value);
 
 function describeRule(rule: ObjectDefinitionRule) {
 	if (rule.type === "COMPARE") return `${rule.left} ${comparisonLabels[rule.op]} ${rule.right}：${rule.message}`;
 	const when = rule.when;
-	const values = when.op === "NOT_EMPTY" ? "" : ` ${when.values.join("、")}`;
-	return `当 ${when.field} ${conditionLabels[when.op]}${values} 时，${rule.field} 必填：${rule.message}`;
+	const values = when.op === "NOT_EMPTY" ? "" : ` ${when.values.map(literalText).join("、")}`;
+	const effect = rule.type === "UNIQUE_WHEN" ? "不可重复" : "必填";
+	return `当 ${when.field} ${conditionLabels[when.op]}${values} 时，${rule.field} ${effect}：${rule.message}`;
 }
 
-function changedRules(current: string[], previous: string[]) {
+function ruleKey(rule: ObjectDefinitionRule) {
+	if (rule.type === "COMPARE") {
+		return JSON.stringify([rule.type, rule.left, rule.op, rule.right, rule.message]);
+	}
+	const { field, op, values } = rule.when;
+	return JSON.stringify([rule.type, rule.field, field, op, values.map(literalText).sort(), rule.message]);
+}
+
+function changedRules(current: ObjectDefinitionRule[], previous: ObjectDefinitionRule[]) {
 	const counts = new Map<string, number>();
-	for (const rule of previous) counts.set(rule, (counts.get(rule) ?? 0) + 1);
-	return current.filter((rule) => {
-		const count = counts.get(rule) ?? 0;
+	for (const rule of previous) {
+		const key = ruleKey(rule);
+		counts.set(key, (counts.get(key) ?? 0) + 1);
+	}
+	return current.map((rule) => {
+		const key = ruleKey(rule);
+		const count = counts.get(key) ?? 0;
 		if (count === 0) return true;
-		counts.set(rule, count - 1);
+		counts.set(key, count - 1);
 		return false;
 	});
 }
 
 type FieldRow = { code: string; current?: DisplayedField; previous?: DisplayedField };
+type FieldValue = DisplayedField[keyof DisplayedField];
 
-function diffValue(current?: string, previous?: string) {
-	if (current == null || previous == null || current === previous) return current ?? previous ?? "—";
+function sameValue(current: FieldValue, previous: FieldValue) {
+	if (Array.isArray(current) && Array.isArray(previous)) {
+		return current.length === previous.length && current.every((value, index) => value === previous[index]);
+	}
+	return current === previous;
+}
+
+function fieldValue(value?: FieldValue) {
+	return Array.isArray(value) ? value.map(literalText).join("、") || "—" : (value ?? "—");
+}
+
+function diffValue(current?: FieldValue, previous?: FieldValue) {
+	if (current == null || previous == null || sameValue(current, previous)) return fieldValue(current ?? previous);
 	return (
 		<div className="space-y-0.5">
-			<div className="break-words">{current}</div>
-			<div className="break-words text-xs text-gray-500">原值 {previous}</div>
+			<div className="break-words">{fieldValue(current)}</div>
+			<div className="break-words text-xs text-gray-500">原值 {fieldValue(previous)}</div>
 		</div>
 	);
 }
@@ -100,7 +126,9 @@ const comparisonColumns: CompactColumns<FieldRow> = [
 		render: (_, { current, previous }) => {
 			if (!previous) return <Tag color="green">新增</Tag>;
 			if (!current) return <Tag color="red">删除</Tag>;
-			const changed = Object.entries(current).some(([key, value]) => previous[key as keyof DisplayedField] !== value);
+			const changed = Object.entries(current).some(
+				([key, value]) => !sameValue(value, previous[key as keyof DisplayedField]),
+			);
 			return changed ? <Tag color="gold">修改</Tag> : "—";
 		},
 	},
@@ -123,10 +151,11 @@ export function ObjectDefinitionVersionDetails({
 		current: currentFields.get(code),
 		previous: previousFields.get(code),
 	}));
-	const currentRules = (definition.rules ?? []).map(describeRule);
-	const previousRules = (previous?.rules ?? []).map(describeRule);
+	const currentRules = definition.rules ?? [];
+	const previousRules = previous?.rules ?? [];
 	const added = previous ? changedRules(currentRules, previousRules) : [];
-	const removed = previous ? changedRules(previousRules, currentRules) : [];
+	const deleted = previous ? changedRules(previousRules, currentRules) : [];
+	const removed = previousRules.filter((_, index) => deleted[index]);
 	const roleValue = (code?: string | null) => detailText(code);
 	return (
 		<section aria-label={`版本 ${version.version} 定义`} className="space-y-4">
@@ -182,14 +211,14 @@ export function ObjectDefinitionVersionDetails({
 				)}
 				{currentRules.map((rule, index) => (
 					<div key={`current-${index}`} className="break-words">
-						{added.includes(rule) && <Tag color="green">新增</Tag>}
-						{rule}
+						{added[index] && <Tag color="green">新增</Tag>}
+						{describeRule(rule)}
 					</div>
 				))}
 				{removed.map((rule, index) => (
 					<div key={`previous-${index}`} className="break-words">
 						<Tag color="red">删除</Tag>
-						{rule}
+						{describeRule(rule)}
 					</div>
 				))}
 			</section>

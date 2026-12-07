@@ -32,13 +32,15 @@ export function BusinessActionError({
 		MDM_RECORD_STATE_CONFLICT: messages[409],
 		MDM_RECORD_VERSION_CONFLICT: messages[409],
 		MDM_RECORD_REQUEST_CONFLICT: messages[409],
+		MDM_RECORD_UNIQUE_CONFLICT: "字段值与已生效记录重复，请修改后重新提交。",
 		MDM_RECORD_DEFINITION_REQUIRED: "对象定义已发生变化，请刷新后重新操作。",
 		MDM_RECORD_PERMISSION_REQUIRED: messages[403],
 		MDM_RECORD_NOT_FOUND: messages[404],
 	};
-	const guidance = status === 400 || status === 422 ? problem?.detail : undefined;
+	const uniqueConflict = status === 409 && problem?.code === "MDM_RECORD_UNIQUE_CONFLICT";
+	const guidance = status === 400 || status === 422 || uniqueConflict ? problem?.detail : undefined;
 	const serviceFailure = status && status >= 500 ? messages[503] : undefined;
-	const action = status === 409 ? (onRefresh ?? onRetry) : onRetry;
+	const action = uniqueConflict ? undefined : status === 409 ? (onRefresh ?? onRetry) : onRetry;
 	return (
 		<Alert
 			showIcon

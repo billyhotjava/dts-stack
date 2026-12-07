@@ -7,7 +7,10 @@ import com.yuzhi.dts.admin.repository.OrganizationRepository;
 import com.yuzhi.dts.admin.security.TriadAccountRegistry;
 import com.yuzhi.dts.admin.service.dept.DepartmentAuthorityResolver;
 import com.yuzhi.dts.admin.service.dept.DepartmentCodePolicy;
+import jakarta.persistence.criteria.CriteriaBuilder;
+import jakarta.persistence.criteria.Expression;
 import jakarta.persistence.criteria.Predicate;
+import jakarta.persistence.criteria.Root;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.LinkedHashSet;
@@ -40,8 +43,17 @@ public class MasterDataDirectoryService {
         this.triadAccounts = triadAccounts;
     }
 
-    public List<Organization> organizations() {
-        return organizations.findAll(BY_ID).stream().map(node -> new Organization(
+    public List<Organization> organizations(boolean referenceOnly) {
+        List<OrganizationNode> nodes = organizations.findAll(BY_ID);
+        if (referenceOnly) {
+            // The exact reference lookup matches stored department codes without trimming them.
+            var stableCodes = nodes.stream().filter(node -> node.getDeptCode() != null
+                && node.getDeptCode().length() <= DepartmentCodePolicy.MAX_LENGTH
+                && node.getDeptCode().equals(DepartmentCodePolicy.normalize(node.getDeptCode()))).toList();
+            var assignable = unambiguousEnabled(stableCodes, OrganizationNode::getDeptCode, DepartmentCodePolicy::isAssignableDepartment);
+            nodes = stableCodes.stream().filter(node -> assignable.containsKey(DepartmentCodePolicy.canonicalKey(node.getDeptCode()))).toList();
+        }
+        return nodes.stream().map(node -> new Organization(
             node.getId().toString(),
             node.getParent() == null ? null : node.getParent().getId().toString(),
             DepartmentCodePolicy.normalize(node.getDeptCode()),
@@ -50,14 +62,14 @@ public class MasterDataDirectoryService {
         )).toList();
     }
 
-    public PeoplePage people(String keyword, Long orgId, int page, int size) {
+    public PeoplePage people(String keyword, Long orgId, int page, int size, boolean referenceOnly) {
         var directory = new OrganizationIndex(organizations.findAll());
         List<String> departmentKeys = orgId == null ? List.of() : directory.keysFor(orgId);
         if (orgId != null && departmentKeys.isEmpty()) {
             return new PeoplePage(List.of(), 0);
         }
-        var matches = users.findAll(personnelMatching(keyword, departmentKeys), PageRequest.of(page, size, BY_ID));
-        return new PeoplePage(matches.stream().map(user -> person(user, directory)).toList(), matches.getTotalElements());
+        var matches = users.findAll(personnelMatching(keyword, departmentKeys, referenceOnly), PageRequest.of(page, size, BY_ID));
+        return new PeoplePage(matches.stream().map(user -> person(user, directory, referenceOnly)).toList(), matches.getTotalElements());
     }
 
     public ResolvedReferences resolveReferences(List<String> departmentCodes, List<String> personCodes) {
@@ -65,7 +77,7 @@ public class MasterDataDirectoryService {
         Set<String> normalizedPeople = keys(personCodes);
         var departments = normalizedDepartments.isEmpty() ? List.<OrganizationNode>of() : organizations.findByDeptCodeLowerIn(normalizedDepartments);
         var people = normalizedPeople.isEmpty() ? List.<AdminKeycloakUser>of() : users.findAll((root, query, builder) ->
-            builder.lower(builder.trim(root.<String>get("personCode"))).in(normalizedPeople));
+            personReferenceKey(root, builder).in(normalizedPeople));
         Set<String> protectedNames = triadAccounts.protectedUsernames();
         return new ResolvedReferences(
             unambiguousEnabled(departments, OrganizationNode::getDeptCode, DepartmentCodePolicy::isAssignableDepartment),
@@ -89,7 +101,7 @@ public class MasterDataDirectoryService {
             .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, entry -> DepartmentCodePolicy.normalize(code.apply(entry.getValue().getFirst()))));
     }
 
-    private Specification<AdminKeycloakUser> personnelMatching(String keyword, List<String> departmentKeys) {
+    private Specification<AdminKeycloakUser> personnelMatching(String keyword, List<String> departmentKeys, boolean referenceOnly) {
         String query = keyword.trim().toLowerCase(Locale.ROOT);
         var protectedUsernames = triadAccounts.protectedUsernames();
         return (root, criteria, builder) -> {
@@ -100,8 +112,19 @@ public class MasterDataDirectoryService {
             if (!protectedUsernames.isEmpty()) {
                 filters.add(builder.not(builder.lower(username).in(protectedUsernames)));
             }
+            if (referenceOnly) {
+                filters.add(builder.notEqual(code, ""));
+                filters.add(builder.notEqual(root.get("mdmEnabled"), 0));
+                // Any duplicate makes the code ambiguous, including rows outside the current search.
+                var duplicates = criteria.subquery(Long.class);
+                var other = duplicates.from(AdminKeycloakUser.class);
+                duplicates.select(other.get("id")).where(
+                    builder.notEqual(other.get("id"), root.get("id")),
+                    builder.equal(personReferenceKey(other, builder), personReferenceKey(root, builder)));
+                filters.add(builder.not(builder.exists(duplicates)));
+            }
             if (!query.isEmpty()) {
-                var displayCode = builder.coalesce(builder.nullif(code, ""), username);
+                var displayCode = referenceOnly ? code : builder.coalesce(builder.nullif(code, ""), username);
                 filters.add(builder.or(
                     builder.gt(builder.locate(builder.lower(displayCode), query), 0),
                     builder.gt(builder.locate(builder.lower(root.<String>get("fullName")), query), 0)
@@ -114,12 +137,17 @@ public class MasterDataDirectoryService {
         };
     }
 
-    private static Person person(AdminKeycloakUser user, OrganizationIndex directory) {
+    private static Expression<String> personReferenceKey(Root<AdminKeycloakUser> root, CriteriaBuilder builder) {
+        return builder.lower(builder.trim(root.<String>get("personCode")));
+    }
+
+    private static Person person(AdminKeycloakUser user, OrganizationIndex directory, boolean referenceOnly) {
         String code = DepartmentCodePolicy.normalize(user.getPersonCode());
+        if (code == null && !referenceOnly) code = user.getUsername().trim();
         OrganizationNode department = directory.resolve(user.getDeptCode());
         return new Person(
             user.getId().toString(),
-            code == null ? user.getUsername().trim() : code,
+            code,
             user.getFullName(),
             department == null ? null : DepartmentCodePolicy.normalize(department.getDeptCode()),
             department == null ? null : department.getName(),

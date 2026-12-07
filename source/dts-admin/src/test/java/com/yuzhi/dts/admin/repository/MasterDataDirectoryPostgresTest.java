@@ -67,33 +67,33 @@ class MasterDataDirectoryPostgresTest {
         person("sysadmin", "内置账号", "M03", department.getDeptCode(), 1);
         entityManager.clear();
 
-        assertThat(directory.organizations()).anySatisfy(row -> {
+        assertThat(directory.organizations(false)).anySatisfy(row -> {
             assertThat(row.id()).isEqualTo(department.getId().toString());
             assertThat(row.parentId()).isEqualTo(legacy.getId().toString());
         });
-        var firstPage = directory.people("测试", department.getId(), 0, 1);
+        var firstPage = directory.people("测试", department.getId(), 0, 1, false);
         assertThat(firstPage.total()).isEqualTo(2);
         assertThat(firstPage.items()).singleElement().satisfies(person -> {
             assertThat(person.personCode()).isEqualTo("M%_1");
             assertThat(person.organizationName()).isEqualTo("生产部门");
         });
-        var secondPage = directory.people("测试", department.getId(), 1, 1);
+        var secondPage = directory.people("测试", department.getId(), 1, 1, false);
         assertThat(secondPage.total()).isEqualTo(2);
         assertThat(secondPage.items()).singleElement().satisfies(person -> {
             assertThat(person.personCode()).isEqualTo("M02");
             assertThat(person.enabled()).isFalse();
         });
-        assertThat(directory.people("%_", null, 0, 10).items()).extracting(Person::personCode).containsExactly("M%_1");
-        assertThat(directory.people("", legacy.getId(), 0, 10).items()).singleElement().satisfies(person -> {
+        assertThat(directory.people("%_", null, 0, 10, false).items()).extracting(Person::personCode).containsExactly("M%_1");
+        assertThat(directory.people("", legacy.getId(), 0, 10, false).items()).singleElement().satisfies(person -> {
             assertThat(person.personCode()).isEqualTo("legacy-user");
             assertThat(person.deptCode()).isNull();
             assertThat(person.organizationName()).isEqualTo("历史组织");
         });
-        assertThat(directory.people("M03", null, 0, 10).items()).isEmpty();
+        assertThat(directory.people("M03", null, 0, 10, false).items()).isEmpty();
 
         org("编码与旧组织冲突", legacy.getId().toString(), null);
-        assertThat(directory.people("", legacy.getId(), 0, 10).total()).isZero();
-        assertThat(directory.people("legacy-user", null, 0, 10).items()).singleElement()
+        assertThat(directory.people("", legacy.getId(), 0, 10, false).total()).isZero();
+        assertThat(directory.people("legacy-user", null, 0, 10, false).items()).singleElement()
             .satisfies(person -> assertThat(person.organizationName()).isNull());
     }
 
@@ -141,6 +141,47 @@ class MasterDataDirectoryPostgresTest {
             .andExpect(jsonPath("$.data.departmentCodes['dts-mdm-ref']").value("DTS-MDM-REF"))
             .andExpect(jsonPath("$.data.personCodes['person-ref']").value("PERSON-REF"))
             .andExpect(jsonPath("$.data.personCodes['legacy-reference']").doesNotHaveJsonPath());
+    }
+
+    @Test
+    void referenceOptionsUseStableUniqueCodesAndPaginateAfterFiltering() {
+        var root = org("引用测试根节点", "ROOT-REF", null);
+        root.setRoot(true);
+        organizations.saveAndFlush(root);
+        var active = org("引用测试部门", "ORG-REF", root);
+        var inactive = org("引用测试停用部门", "ORG-INACTIVE", root);
+        inactive.setStatus("DISABLED");
+        organizations.saveAndFlush(inactive);
+        org("引用测试无编码部门", null, root);
+        org("引用测试超长编码部门", "LONG-ORG-" + "X".repeat(64), root);
+        org("引用测试重复部门", "ORG-DUP", root);
+        org("引用测试重复部门小写", "org-dup", root);
+
+        person("active-ref-a", "引用测试甲", "P-REF-A", active.getDeptCode(), 1);
+        person("person-no-code", "引用测试无编码", null, active.getDeptCode(), 1);
+        person("inactive-ref", "引用测试停用", "P-REF-INACTIVE", active.getDeptCode(), 0);
+        person("active-ref-dup", "引用测试重复", "P-REF-DUP", active.getDeptCode(), 1);
+        person("inactive-ref-dup", "非搜索名称", "p-ref-dup", null, 0);
+        person("sysadmin", "引用测试内置账号", "P-REF-PROTECTED", active.getDeptCode(), 1);
+        person("active-ref-b", "引用测试乙", "P-REF-B", active.getDeptCode(), 1);
+        entityManager.clear();
+
+        var organizationOptions = directory.organizations(true).stream()
+            .filter(row -> row.name().startsWith("引用测试")).map(row -> row.code()).toList();
+        assertThat(organizationOptions).containsExactly("ORG-REF");
+        var first = directory.people("引用测试", active.getId(), 0, 1, true);
+        var second = directory.people("引用测试", active.getId(), 1, 1, true);
+        assertThat(first.total()).isEqualTo(2);
+        assertThat(second.total()).isEqualTo(2);
+        assertThat(first.items()).extracting(Person::personCode).containsExactly("P-REF-A");
+        assertThat(second.items()).extracting(Person::personCode).containsExactly("P-REF-B");
+        assertThat(directory.people("person-no-code", null, 0, 10, true).total()).isZero();
+        assertThat(directory.people("person-no-code", null, 0, 10, false).items()).extracting(Person::personCode).containsExactly("person-no-code");
+        assertThat(directory.people("p-ref-b", null, 0, 10, true).items()).extracting(Person::personCode).containsExactly("P-REF-B");
+
+        var verified = directory.resolveReferences(organizationOptions, List.of("P-REF-A", "P-REF-B", "P-REF-DUP", "person-no-code"));
+        assertThat(verified.departmentCodes()).containsExactlyEntriesOf(Map.of("org-ref", "ORG-REF"));
+        assertThat(verified.personCodes()).containsExactlyInAnyOrderEntriesOf(Map.of("p-ref-a", "P-REF-A", "p-ref-b", "P-REF-B"));
     }
 
     @Test

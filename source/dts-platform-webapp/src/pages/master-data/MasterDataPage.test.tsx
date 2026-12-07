@@ -339,7 +339,7 @@ it("lets a maintainer start a draft without fetching a template", async () => {
 	]);
 });
 
-it("imports a definition with role fields and both rule types and registers it in an uncoded domain", async () => {
+it("imports and edits all three rule types and registers the definition in an uncoded domain", async () => {
 	const definition: ObjectDefinition = {
 		name: "财务辅助档案",
 		businessKey: "reference_id",
@@ -365,6 +365,7 @@ it("imports a definition with role fields and both rule types and registers it i
 				allowedValues: ["SECRET"],
 			},
 			{ code: "completed", label: "已完成", dataType: "BOOLEAN", required: false, maxLength: null, reference: null },
+			{ code: "ledger_no", label: "凭证号", dataType: "STRING", required: false, maxLength: 64, reference: null },
 			{
 				code: "opening",
 				label: "期初金额",
@@ -386,6 +387,12 @@ it("imports a definition with role fields and both rule types and registers it i
 				message: "完成时填写期末金额",
 			},
 			{ type: "COMPARE", left: "closing", op: "GE", right: "opening", message: "期末金额应大于等于期初金额" },
+			{
+				type: "UNIQUE_WHEN",
+				field: "ledger_no",
+				when: { field: "completed", op: "EQ", values: [true] },
+				message: "完成后凭证号不可重复",
+			},
 		],
 	};
 	post.mockRejectedValueOnce(
@@ -411,10 +418,11 @@ it("imports a definition with role fields and both rule types and registers it i
 	expect(drawer.textContent).toContain("档案编码（reference_id）");
 	expect(drawer.textContent).toContain("归口部门（account_owner）");
 	expect(drawer.textContent).toContain("归档密级（security_tier）");
+	expect(drawer.textContent).toContain("条件唯一");
 	expect(buttonNamed("新增规则", drawer)).toBeDefined();
 	expect(
 		Array.from(drawer.querySelectorAll("button")).filter((button) => button.textContent === "删除规则"),
-	).toHaveLength(2);
+	).toHaveLength(3);
 	const editedRules = definition.rules?.map((rule) => ({ ...rule, message: `${rule.message}，请检查预算数据` })) ?? [];
 	await act(async () => {
 		const inputValue = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set;
@@ -447,6 +455,46 @@ it("imports a definition with role fields and both rule types and registers it i
 	await vi.waitFor(() => expect(drawer.textContent).toContain("本次变更与正式版本不兼容。"));
 	expect(drawer.textContent).toContain("closing、ownerDepartmentField");
 	expect(buttonNamed("刷新", drawer)).toBeDefined();
+});
+
+it("shows differently structured enumeration and condition values as definition changes", async () => {
+	const definitionWith = (values: string[]): ObjectDefinition => ({
+		...archiveDefinition,
+		fields: [
+			...archiveDefinition.fields,
+			{
+				code: "stage",
+				label: "业务阶段",
+				dataType: "STRING",
+				required: true,
+				maxLength: 40,
+				reference: null,
+				allowedValues: values,
+			},
+		],
+		rules: [
+			{
+				type: "REQUIRED_WHEN",
+				field: archiveDefinition.businessKey,
+				when: { field: "stage", op: "IN", values },
+				message: "填写业务编码",
+			},
+		],
+	});
+	archiveCatalog.permissions = { edit: false, review: true, publish: false };
+	archiveCatalog.versions = [
+		{ ...archiveVersion(2, "IN_REVIEW"), definition: definitionWith(["A、B"]) },
+		{ ...archiveVersion(1, "PUBLISHED"), definition: definitionWith(["A", "B"]) },
+	];
+	await render(`/governance/master-data?tab=objects&${archiveQuery}`);
+	const drawer = await openArchiveAction("待审核（1）");
+	const fieldRow = Array.from(drawer.querySelectorAll("tr")).find((row) => row.textContent?.includes("业务阶段"));
+	expect(fieldRow?.textContent).toContain("修改");
+	expect(fieldRow?.textContent).toContain('"A、B"');
+	expect(fieldRow?.textContent).toContain('"A"、"B"');
+	const rules = drawer.querySelector('[aria-label="版本校验规则"]');
+	expect(rules?.textContent).toContain('新增当 stage 属于 "A、B"');
+	expect(rules?.textContent).toContain('删除当 stage 属于 "A"、"B"');
 });
 
 it("shows loading while domain permissions are being resolved", async () => {

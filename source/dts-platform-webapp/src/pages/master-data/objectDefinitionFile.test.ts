@@ -16,7 +16,37 @@ it.each(["supplier.json", "contract.json", "project.json"])("accepts the deliver
 
 it("reports invalid JSON or the field path for an invalid definition", () => {
 	expect(() => parseObjectDefinitionFile("{")).toThrow("无法读取 JSON 定义");
+	expect(() => parseObjectDefinitionFile(String.raw`{"name":"未闭合\"9007199254740993`)).toThrow("无法读取 JSON 定义");
 	expect(() => parseObjectDefinitionFile(JSON.stringify({ name: "业务档案", businessKey: "item_code" }))).toThrow(
 		"ownerDepartmentField",
 	);
+});
+
+function definitionWithConditionValue(literal: string) {
+	const { definition } = parseObjectDefinitionFile(readFileSync(new URL("contract.json", delivery), "utf8"));
+	return JSON.stringify({
+		...definition,
+		rules: [
+			{
+				type: "REQUIRED_WHEN",
+				field: "contract_no",
+				when: { field: "signed_amount_wan", op: "EQ", values: ["NUMERIC_LITERAL"] },
+				message: "填写合同编号",
+			},
+		],
+	}).replace('"NUMERIC_LITERAL"', literal);
+}
+
+it.each(["9007199254740993", "0.10000000000000001"])(
+	"rejects unquoted numeric conditions that lose digits: %s",
+	(literal) => {
+		expect(() => parseObjectDefinitionFile(definitionWithConditionValue(literal))).toThrow("双引号");
+		const parsed = parseObjectDefinitionFile(definitionWithConditionValue(JSON.stringify(literal)));
+		expect(parsed.definition.rules?.[0]).toMatchObject({ when: { values: [literal] } });
+	},
+);
+
+it.each(["25", "0.125"])("accepts numeric conditions with a stable decimal representation: %s", (literal) => {
+	const parsed = parseObjectDefinitionFile(definitionWithConditionValue(literal));
+	expect(parsed.definition.rules?.[0]).toMatchObject({ when: { values: [Number(literal)] } });
 });

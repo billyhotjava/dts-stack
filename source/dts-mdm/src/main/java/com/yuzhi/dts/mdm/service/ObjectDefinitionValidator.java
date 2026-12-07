@@ -7,6 +7,7 @@ import static com.yuzhi.dts.mdm.domain.MdmObjectDefinition.Operator.IN;
 import static com.yuzhi.dts.mdm.domain.MdmObjectDefinition.Operator.NOT_EMPTY;
 import static com.yuzhi.dts.mdm.domain.MdmObjectDefinition.Reference.ORGANIZATION;
 import static com.yuzhi.dts.mdm.domain.MdmObjectDefinition.RuleType.COMPARE;
+import static com.yuzhi.dts.mdm.domain.MdmObjectDefinition.RuleType.UNIQUE_WHEN;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.TextNode;
@@ -213,7 +214,10 @@ final class ObjectDefinitionValidator {
             }
         }
         validatePrecision(field);
-        validatePattern(field);
+        var pattern = validatePattern(field);
+        if (pattern != null && normalizedValues.stream().anyMatch(value -> !pattern.matcher(value).matches())) {
+            throw invalid("枚举值须符合字段格式：" + field.code());
+        }
         String label = requiredText(field.label(), 120, "字段名称");
         Field base = new Field(field.code(), label, field.dataType(), maxLength, field.required(), field.reference(),
             List.copyOf(normalizedValues), optionalText(field.description(), 1000, "字段说明"), field.precision(), field.scale(), null, null, field.pattern());
@@ -244,9 +248,9 @@ final class ObjectDefinitionValidator {
         return normalizeLiteral(field, TextNode.valueOf(value), "字段范围无效：" + field.code()).textValue();
     }
 
-    private static void validatePattern(Field field) {
+    private static com.google.re2j.Pattern validatePattern(Field field) {
         String expression = field.pattern();
-        if (expression == null) return;
+        if (expression == null) return null;
         if (field.dataType() != STRING || field.maxLength() == null || field.maxLength() > 256
             || expression.isBlank() || expression.length() > 128 || expression.indexOf('\0') >= 0) {
             throw invalid("格式表达式仅适用于最大长度不超过 256 的文本字段，表达式最多 128 字符：" + field.code());
@@ -255,7 +259,7 @@ final class ObjectDefinitionValidator {
             throw invalid("格式表达式不能对分组使用量词：" + field.code());
         }
         try {
-            com.google.re2j.Pattern.compile(expression);
+            return com.google.re2j.Pattern.compile(expression);
         } catch (PatternSyntaxException cause) {
             throw invalid("格式表达式无效，不支持反向引用或环视：" + field.code(), cause);
         }
@@ -306,17 +310,20 @@ final class ObjectDefinitionValidator {
             throw invalid("请填写规则提示，最多 200 字符");
         }
         return switch (rule.type()) {
-            case REQUIRED_WHEN -> validateRequiredWhen(rule, fields, businessKey);
+            case REQUIRED_WHEN, UNIQUE_WHEN -> validateConditionalRule(rule, fields, businessKey);
             case COMPARE -> validateCompare(rule, fields);
         };
     }
 
-    private static Rule validateRequiredWhen(Rule rule, Map<String, Field> fields, String businessKey) {
+    private static Rule validateConditionalRule(Rule rule, Map<String, Field> fields, String businessKey) {
         Condition condition = rule.when();
         if (!fields.containsKey(rule.field()) || condition == null || !fields.containsKey(condition.field())
             || rule.field().equals(condition.field()) || condition.op() == null || !CONDITION_OPERATORS.contains(condition.op())
             || rule.left() != null || rule.right() != null || rule.op() != null) {
-            throw invalid("条件必填规则须选择两个不同的字段和有效的条件运算符");
+            throw invalid("条件规则须选择两个不同的字段和有效的条件运算符");
+        }
+        if (rule.type() == UNIQUE_WHEN && fields.get(rule.field()).dataType() != STRING) {
+            throw invalid("条件唯一规则须选择文本字段：" + rule.field());
         }
         List<JsonNode> values = condition.values() == null ? List.of() : condition.values();
         if ((condition.op() == EQ && values.size() != 1) || (condition.op() == IN && (values.isEmpty() || values.size() > 100))

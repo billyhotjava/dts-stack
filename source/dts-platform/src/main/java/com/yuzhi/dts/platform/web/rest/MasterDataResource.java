@@ -35,8 +35,9 @@ public class MasterDataResource {
     }
 
     @GetMapping("/organizations")
-    public ApiResponse<List<Organization>> organizations() {
-        return read(ADMIN_DIRECTORY + "/organizations", new ParameterizedTypeReference<>() {});
+    public ApiResponse<List<Organization>> organizations(@RequestParam(defaultValue = "false") boolean referenceOnly) {
+        String path = ADMIN_DIRECTORY + "/organizations" + (referenceOnly ? "?referenceOnly=true" : "");
+        return read(path, new ParameterizedTypeReference<>() {});
     }
 
     @GetMapping("/people")
@@ -44,13 +45,15 @@ public class MasterDataResource {
         @RequestParam(defaultValue = "") @Size(max = 128) String keyword,
         @RequestParam(required = false) @Min(1) Long orgId,
         @RequestParam(defaultValue = "0") @Min(0) @Max(1_000_000) int page,
-        @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size
+        @RequestParam(defaultValue = "10") @Min(1) @Max(100) int size,
+        @RequestParam(defaultValue = "false") boolean referenceOnly
     ) {
         String path = UriComponentsBuilder.fromPath(ADMIN_DIRECTORY + "/people")
             .queryParam("keyword", "{keyword}")
             .queryParamIfPresent("orgId", Optional.ofNullable(orgId))
             .queryParam("page", page)
             .queryParam("size", size)
+            .queryParamIfPresent("referenceOnly", referenceOnly ? Optional.of(true) : Optional.empty())
             .encode()
             .buildAndExpand(keyword.trim())
             .toUriString();

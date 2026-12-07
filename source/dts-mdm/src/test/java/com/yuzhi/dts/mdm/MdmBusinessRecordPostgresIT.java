@@ -397,6 +397,90 @@ class MdmBusinessRecordPostgresIT {
             .filteredOn(row -> row.status() == PUBLISHED).hasSize(1);
     }
 
+    @Test
+    void formalNumberUniquenessSerializesConcurrentPublicationAndChecksRestoration() throws Exception {
+        UUID domain = UUID.randomUUID();
+        String object = registerDeliveredDefinition(domain, "CONTRACTING", "contract");
+        var storedDefinition = mapper.readTree(jdbc.queryForObject(
+            "SELECT definition::text FROM mdm_object_definition_version WHERE object_code = ?", String.class, object
+        ));
+        assertThat(storedDefinition.path("uniqueRules").get(0).path("type").asText()).isEqualTo("UNIQUE_WHEN");
+        assertThat(mapper.treeToValue(storedDefinition, EarlierDefinition.class).rules())
+            .containsExactly(new EarlierRule(EarlierRuleType.REQUIRED_WHEN));
+
+        Version pending = contractDraft(domain, object, "TRACK-INIT", "SS-INIT");
+        assertThat(releaseRecord(domain, object, pending, OWNER).status()).isEqualTo(PUBLISHED);
+        Version signed = approveRecord(domain, object, contractDraft(domain, object, "TRACK-SIGNED", "SS-SIGNED"));
+        Version archived = approveRecord(domain, object, contractDraft(domain, object, "TRACK-ARCHIVED", "SS-ARCHIVED"));
+
+        List<ContractPublication> outcomes;
+        var ready = new CountDownLatch(2);
+        try (var workers = Executors.newFixedThreadPool(2)) {
+            var first = workers.submit(() -> tryContractPublication(domain, object, signed, ready));
+            var second = workers.submit(() -> tryContractPublication(domain, object, archived, ready));
+            outcomes = List.of(first.get(10, TimeUnit.SECONDS), second.get(10, TimeUnit.SECONDS));
+        }
+        assertThat(outcomes).filteredOn(outcome -> outcome.problem() == null).hasSize(1);
+        var winner = outcomes.stream().filter(outcome -> outcome.problem() == null).findFirst().orElseThrow().version();
+        var failure = outcomes.stream().filter(outcome -> outcome.problem() != null).findFirst().orElseThrow();
+        assertUniqueConflict(failure.problem());
+        assertThat(service.detail(domain, object, failure.version().recordId(), OWNER).versions()).containsExactly(failure.version());
+        assertThatThrownBy(() -> contractDraft(domain, object, "TRACK-DUPLICATE", "SS-SIGNED"))
+            .isInstanceOfSatisfying(MdmApiException.class, MdmBusinessRecordPostgresIT::assertUniqueConflict);
+
+        Version retire = service.retire(domain, object, winner.recordId(), winner.version(), "释放正式编号", UUID.randomUUID(), OWNER);
+        Version retired = releaseRecord(domain, object, retire, OWNER);
+        Version restore = service.restore(domain, object, winner.recordId(), retired.version(), winner.version(),
+            "恢复已签版本", UUID.randomUUID(), OWNER);
+        Version approvedRestore = approveRecord(domain, object, restore);
+        Version replacement = service.publish(domain, object, failure.version().recordId(), failure.version().version(),
+            failure.version().revision(), null, OWNER);
+        assertThat(replacement.status()).isEqualTo(PUBLISHED);
+        assertThatThrownBy(() -> service.publish(domain, object, winner.recordId(), approvedRestore.version(), approvedRestore.revision(), null, OWNER))
+            .isInstanceOfSatisfying(MdmApiException.class, MdmBusinessRecordPostgresIT::assertUniqueConflict);
+        assertThat(service.detail(domain, object, winner.recordId(), OWNER).recordStatus()).isEqualTo(RETIRED);
+        assertThat(service.revise(domain, object, replacement.recordId(), replacement.version(), replacement.values(), "SECRET",
+            UUID.randomUUID(), OWNER).status()).isEqualTo(DRAFT);
+    }
+
+    private Version contractDraft(UUID domain, String object, String key, String stage) {
+        var values = mapper.createObjectNode().put("contract_req_code", key).put("contract_no", "CN-UNIQUE")
+            .put("contract_name", "测试合同").put("resp_dept_code", DEPARTMENT).put("contract_type_code", "CT-PURCHASE")
+            .put("signing_stage_code", stage).put("signed_amount_wan", "1").put("paid_amount_wan", "0");
+        return service.create(domain, object, values, "SECRET", UUID.randomUUID(), OWNER);
+    }
+
+    private Version approveRecord(UUID domain, String object, Version draft) {
+        Version submitted = service.submit(domain, object, draft.recordId(), draft.version(), draft.revision(), null, OWNER);
+        return service.approve(domain, object, draft.recordId(), draft.version(), submitted.revision(), null, REVIEWER);
+    }
+
+    private ContractPublication tryContractPublication(UUID domain, String object, Version approved, CountDownLatch ready)
+        throws InterruptedException {
+        ready.countDown();
+        assertThat(ready.await(10, TimeUnit.SECONDS)).isTrue();
+        try {
+            return new ContractPublication(service.publish(domain, object, approved.recordId(), approved.version(), approved.revision(), null, OWNER), null);
+        } catch (MdmApiException failure) {
+            return new ContractPublication(approved, failure);
+        }
+    }
+
+    private static void assertUniqueConflict(MdmApiException failure) {
+        assertThat(failure.httpStatus()).isEqualTo(409);
+        assertThat(failure.code()).isEqualTo("MDM_RECORD_UNIQUE_CONFLICT");
+        assertThat(failure.field()).isEqualTo("contract_no");
+        assertThat(failure.getMessage()).isEqualTo("已签订或归档的正式合同编号不可重复");
+    }
+
+    private record ContractPublication(Version version, MdmApiException problem) {}
+
+    private record EarlierDefinition(List<EarlierRule> rules) {}
+
+    private record EarlierRule(EarlierRuleType type) {}
+
+    private enum EarlierRuleType { REQUIRED_WHEN, COMPARE }
+
     private Version publishAfter(Version approved, CountDownLatch ready) throws InterruptedException {
         ready.countDown();
         assertThat(ready.await(10, TimeUnit.SECONDS)).isTrue();

@@ -5,7 +5,7 @@ export type DefinitionConditionOperator = "EQ" | "IN" | "NOT_EMPTY";
 
 export type ObjectDefinitionRule =
 	| {
-			type: "REQUIRED_WHEN";
+			type: "REQUIRED_WHEN" | "UNIQUE_WHEN";
 			field: string;
 			when: { field: string; op: DefinitionConditionOperator; values: (string | number | boolean)[] };
 			message: string;

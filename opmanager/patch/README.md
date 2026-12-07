@@ -41,6 +41,8 @@ opmanager/patch/make-patch.sh --from <现场版本> --name 20261123 \
 （镜像标签 `org.opencontainers.image.revision`、`com.yuzhi.dts.build.timestamp`）；apply 把实际装入的镜像写进
 `.dts-patch-history` 该行末尾的 `images=标签@提交号/编译时间,...`，备份目录的 `images.installed` 另记 tar 文件名。
 
+从旧项目档案专用入口升级到通用主数据时，出包会自动包含 `30-mdm-legacy-rollback.sh`。它在旧库仍有相关设置时备份空项目登记和受影响的审计开关。`rollback` 只恢复该次升级移除或停用的设置。若升级后已用原编码登记新对象，回退会停止并保留数据。
+
 ## 现场
 
 ```bash

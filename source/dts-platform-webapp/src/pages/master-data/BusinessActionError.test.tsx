@@ -25,3 +25,12 @@ it("preserves the business validation message and the field supplied by the serv
 	expect(readBusinessProblem(error)).toEqual(problem);
 	expect(html).toContain(problem.detail);
 });
+
+it("shows the configured uniqueness message without offering a version refresh", () => {
+	const problem = { code: "MDM_RECORD_UNIQUE_CONFLICT", detail: "正式合同编号不可重复", field: "contract_no" };
+	const html = renderToStaticMarkup(
+		<BusinessActionError error={failure(409, problem)} operation="发布生效" onRefresh={() => {}} />,
+	);
+	expect(html).toContain(problem.detail);
+	expect(html.replace(/\s+/g, "")).not.toContain("刷新");
+});

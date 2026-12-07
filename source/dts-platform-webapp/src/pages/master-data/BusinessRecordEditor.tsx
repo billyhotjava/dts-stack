@@ -1,4 +1,4 @@
-import { useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
 import { Button, Form, Input, Select } from "antd";
 import { useEffect, useState } from "react";
 import type { BusinessRecordInput, BusinessRecordValues } from "@/api/services/masterDataBusinessService";
@@ -8,6 +8,8 @@ import { CLASSIFICATION_LABELS_ZH, classificationRank } from "@/utils/classifica
 import { classificationLabel } from "@/utils/customerDisplayLabels";
 import type { BusinessProblem } from "./BusinessActionError";
 import { normalizeRecordValue, validateRecordField } from "./recordDefinitionValidation";
+
+const referencePeoplePageSize = 50;
 
 export function formatBusinessValue(value: BusinessRecordValues[string] | undefined, classification = false): string {
 	if (typeof value === "boolean") return value ? "是" : "否";
@@ -38,22 +40,28 @@ function DirectoryField({
 		return () => window.clearTimeout(timeout);
 	}, [keyword]);
 	const organizations = useQuery({
-		queryKey: [...queryKey, "organizations"],
-		queryFn: ({ signal }) => listMasterDataOrganizations(signal),
+		queryKey: [...queryKey, "record-reference-organizations"],
+		queryFn: ({ signal }) => listMasterDataOrganizations(signal, true),
 		enabled: open && organization,
 		retry: false,
 	});
-	const people = useQuery({
+	const people = useInfiniteQuery({
 		queryKey: [...queryKey, "record-reference-people", search],
-		queryFn: ({ signal }) => listMasterDataPeople({ page: 0, size: 50, keyword: search || undefined }, signal),
+		queryFn: ({ signal, pageParam }) =>
+			listMasterDataPeople(
+				{ page: pageParam, size: referencePeoplePageSize, keyword: search || undefined, referenceOnly: true },
+				signal,
+			),
+		initialPageParam: 0,
+		getNextPageParam: (last, pages) => (pages.length * referencePeoplePageSize < last.total ? pages.length : undefined),
 		enabled: open && !organization,
 		retry: false,
 	});
 	const choices = organization
-		? organizations.data?.filter(({ enabled }) => enabled).map(({ code, name }) => ({ value: code, label: name }))
-		: people.data?.items
-				.filter(({ enabled }) => enabled)
-				.map(({ personCode, name }) => ({ value: personCode, label: name }));
+		? organizations.data?.map(({ code, name }) => ({ value: code, label: name }))
+		: people.data?.pages.flatMap(({ items }) =>
+				items.map(({ personCode, name }) => ({ value: personCode, label: name })),
+			);
 	const options = (choices ?? []).flatMap(({ value: code, label }) =>
 		code && (!field.allowedValues?.length || field.allowedValues.includes(code))
 			? [{ value: code, label: label ? `${label}（${code}）` : code }]
@@ -73,6 +81,23 @@ function DirectoryField({
 			onChange={onChange}
 			onDropdownVisibleChange={setOpen}
 			onSearch={organization ? undefined : setKeyword}
+			dropdownRender={
+				organization || !people.hasNextPage
+					? undefined
+					: (menu) => (
+							<>
+								{menu}
+								<Button
+									type="link"
+									loading={people.isFetchingNextPage}
+									onMouseDown={(event) => event.preventDefault()}
+									onClick={() => void people.fetchNextPage()}
+								>
+									加载更多人员
+								</Button>
+							</>
+						)
+			}
 			loading={query.isFetching}
 			notFoundContent={query.isError ? "目录加载失败，请重新打开重试" : undefined}
 		/>

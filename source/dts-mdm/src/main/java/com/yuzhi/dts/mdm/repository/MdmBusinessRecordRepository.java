@@ -1,5 +1,7 @@
 package com.yuzhi.dts.mdm.repository;
 
+import static com.yuzhi.dts.mdm.domain.MdmObjectDefinition.Operator.NOT_EMPTY;
+
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -9,6 +11,7 @@ import com.yuzhi.dts.mdm.domain.MdmBusinessRecord.Operation;
 import com.yuzhi.dts.mdm.domain.MdmBusinessRecord.RecordStatus;
 import com.yuzhi.dts.mdm.domain.MdmBusinessRecord.RecordSummary;
 import com.yuzhi.dts.mdm.domain.MdmBusinessRecord.Version;
+import com.yuzhi.dts.mdm.domain.MdmObjectDefinition.Rule;
 import com.yuzhi.dts.mdm.domain.MdmObjectDefinition.Status;
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -164,6 +167,39 @@ public class MdmBusinessRecordRepository {
             new MapSqlParameterSource("recordId", recordId),
             Integer.class
         ).isEmpty();
+    }
+
+    public void lockUniquePublication(String objectCode) {
+        jdbc.queryForObject(
+            "SELECT true FROM pg_advisory_xact_lock(hashtextextended('mdm-business-record-unique:' || :objectCode, 0))",
+            new MapSqlParameterSource("objectCode", objectCode), Boolean.class
+        );
+    }
+
+    public boolean hasCurrentUniqueConflict(String objectCode, UUID recordId, Rule rule, JsonNode value) {
+        var condition = rule.when();
+        var target = mapper.createObjectNode();
+        target.set(rule.field(), value);
+        return Boolean.TRUE.equals(jdbc.queryForObject(
+            """
+            SELECT EXISTS (
+                SELECT 1 FROM mdm_business_record r
+                JOIN mdm_business_record_version v ON v.record_id = r.id AND v.version = r.current_version
+                WHERE r.object_code = :objectCode AND r.id IS DISTINCT FROM CAST(:recordId AS uuid)
+                  AND v.status = 'PUBLISHED' AND v.change_kind <> 'RETIRE'
+                  AND v.record_data @> CAST(:target AS jsonb)
+                  AND CASE WHEN :notEmpty THEN
+                      coalesce(v.record_data -> CAST(:condition AS text), 'null'::jsonb) NOT IN ('null'::jsonb, '""'::jsonb)
+                  ELSE
+                      v.record_data -> CAST(:condition AS text) IN (SELECT jsonb_array_elements(CAST(:matches AS jsonb)))
+                  END
+            )
+            """,
+            new MapSqlParameterSource("objectCode", objectCode).addValue("recordId", recordId)
+                .addValue("target", target.toString()).addValue("condition", condition.field())
+                .addValue("notEmpty", condition.op() == NOT_EMPTY).addValue("matches", mapper.valueToTree(condition.values()).toString()),
+            Boolean.class
+        ));
     }
 
     public boolean insertRecord(UUID id, String objectCode, String businessKey, String ownerDepartmentCode) {

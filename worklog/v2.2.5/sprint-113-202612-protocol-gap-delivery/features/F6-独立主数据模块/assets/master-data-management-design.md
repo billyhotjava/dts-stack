@@ -65,7 +65,7 @@ flowchart LR
 |---|---|---|
 | `D-MDM-01` 对象标识与域绑定 | `object_code` 全局唯一（`^[A-Z][A-Z0-9_]{0,63}$`），注册时绑定目录域 UUID `domain_id`。定义与记录的访问范围一律按 `domain_id` 判定，`domain_code` 只作展示和日志快照。存量清理完成后 `domain_id` 改为 `NOT NULL`。不允许同码跨域复用（2026-12-07 用户确认）。 | 消费接口按对象编码寻址无需带域，跨域同码会让订阅和审计产生歧义。域改名、改码或缺编码时不影响对象访问。后果：现有按 `domain_code` 过滤记录的查询须改为 `domain_id`（`G-04`）。 |
 | `D-MDM-02` 业务键 | 每个对象声明且仅声明一个业务键字段，类型为文本，必填，长度 1–64，按 `strip` + 大写规范化后在对象内唯一。登记后不可改，更正业务键走“退役旧记录 + 新登记”，并在 S11 的标识映射中保留关联。 | 与现有 `UNIQUE (object_code, business_key)` 一致。唯一性不按部门或授权范围划分，避免不同部门登记同一实体。 |
-| `D-MDM-03` 定义元模型 | 定义由字段、角色字段和声明式规则组成。角色字段在定义中显式声明：`businessKey`、`ownerDepartmentField`（引用 `ORGANIZATION`，必填，决定记录的维护部门范围）、`classificationField`（可选，存在时与记录密级同值）。规则算子限定为：必填、文本长度、枚举、整数及小数的精度与范围、日期范围、正则格式、条件必填（`when field op value then required`）、同类型字段比较（`<`、`<=`、`=`）、`ORGANIZATION`/`PERSON` 引用。服务端和前端均不得出现按对象编码或固定字段名的分支。 | 新对象只靠配置上线。现有 `resp_dept_code`、`classification`、项目研制日期和合同签订规则的硬编码改为上述声明（`G-01`–`G-03`）。规则在 `dts-mdm` 单点执行，前端只做体验性预校验。 |
+| `D-MDM-03` 定义元模型 | 定义由字段、角色字段和声明式规则组成。角色字段在定义中显式声明：`businessKey`、`ownerDepartmentField`（引用 `ORGANIZATION`，必填，决定记录的维护部门范围）、`classificationField`（可选，存在时与记录密级同值）。规则算子限定为：必填、文本长度、枚举、整数及小数的精度与范围、日期范围、正则格式、条件必填（`when field op value then required`）、条件唯一（`UNIQUE_WHEN`，同一对象内满足条件的有效记录不得使用相同文本值）、同类型字段比较（`<`、`<=`、`=`）、`ORGANIZATION`/`PERSON` 引用。服务端和前端均不得出现按对象编码或固定字段名的分支。 | 新对象只靠配置上线。现有 `resp_dept_code`、`classification`、项目研制日期和合同签订规则的硬编码改为上述声明（`G-01`–`G-03`）。规则在 `dts-mdm` 单点执行，前端只做体验性预校验。条件唯一在发布事务内串行核对，退役后释放占用，恢复发布时重新校验。 |
 | `D-MDM-04` 定义兼容策略 | 已发布定义只接受兼容变更：新增可选字段、放宽长度、追加枚举值、放宽规则、修改名称和说明。删除字段、改类型或引用、收窄长度或枚举、可选改必填、改角色字段和调整最低密级一律以 `MDM_OBJECT_INCOMPATIBLE_DEFINITION` 拒绝。 | 记录版本绑定其 `definition_version`，历史可按原定义解读。破坏性变更需要存量迁移和消费方协同，不在 Sprint 113 范围，需要时另立 Story。 |
 | `D-MDM-05` 动作与职责分离 | 服务端动作分为 `MODEL_EDIT`（定义草稿与提交）、`MODEL_REVIEW`、`MODEL_PUBLISH`、`RECORD_EDIT`、`RECORD_REVIEW`、`RECORD_PUBLISH`、`EXPORT`、`SUBSCRIPTION_ADMIN`。所有动作都按 `domain_id` 授权。唯一强制的职责分离是同一变更单的作者不得审核；作者或审核人发布该变更默认不限制（2026-12-07 用户确认），如现场要求“审核人不得发布”，作为按部署配置开启的附加约束。角色到动作的映射由 S8/T01 确认后配置，`dts-mdm` 只认动作。 | 现状只有 `READ/EDIT/REVIEW/PUBLISH` 四项，定义与记录共用 `EDIT`，`REVIEW` 未按域限定（`G-05`）。拆分后可满足模型管理与记录维护分离及三员审计要求。 |
 | `D-MDM-06` 服务间信任 | `dts-mdm` 的业务接口只接受携带 `dts-platform` 专用服务凭据的调用，并信任其传递的操作上下文头：`X-DTS-MDM-Actor`、`X-DTS-MDM-Access`、`X-DTS-MDM-Domain-Id`、`X-DTS-MDM-Department`、`X-DTS-MDM-Max-Data-Level`、`X-DTS-MDM-Institute-Wide`。每个调用方使用独立凭据，凭据按交付流程生成和轮换，不写入镜像。`dts-mdm` 仍独立核验对象与域绑定、密级、部门、状态和职责分离。 | 风险：服务凭据泄露等于可冒用任意操作者。缓解：凭据仅存于部署 `.env`（权限 `600`）；业务接口不对外暴露端口；`dts-mdm` 日志记录调用服务与操作者；凭据轮换纳入运维手册（S13/T03）。 |
@@ -128,7 +128,7 @@ stateDiagram-v2
 - **容量**：记录列表按业务键前缀或包含检索，规模超过 10 万时为 `business_key` 增加 `pg_trgm` 索引，按 S13 实测决定。
 - **可观测**：`dts-mdm` 输出动作计数、失败计数（按错误码）、发布耗时、批次积压和最大订阅滞后（S12/S13）。日志带请求 ID、调用服务、操作者、对象和记录标识，不含字段值。
 - **数据库迁移**：所有结构变更使用新增 Liquibase changeset，不修改已执行 changeset 的内容和校验和。数据清理须有幂等前置条件，命中不符合预期的数据时跳过并记录，而不是失败或强删。
-- **发布与回退**：随正式交付包和 `imgversion.conf` 发布；回退按补丁包 `upgrade.sh rollback`。新增表向后兼容，回退到上一镜像时旧代码可忽略新表。
+- **发布与回退**：随正式交付包和 `imgversion.conf` 发布；回退按补丁包 `upgrade.sh rollback`。回退到含旧项目入口的版本时，补丁恢复升级前的空项目登记和审计开关。若原编码已登记为新对象，停止回退以保留新数据。
 
 ## 8. 首条闭环与决策条件
 

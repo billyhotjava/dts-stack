@@ -218,6 +218,8 @@ function DefinitionRuleEditor({
 	];
 	const comparable = fields.filter((candidate) => supportsRange(candidate?.dataType));
 	const comparableRight = comparable.filter((candidate) => candidate.dataType === fieldByCode(rule?.left)?.dataType);
+	const unique = rule?.type === "UNIQUE_WHEN";
+	const targetFields = unique ? fields.filter((candidate) => candidate?.dataType === "STRING") : fields;
 	const conditions = fields.filter((candidate) => candidate?.code !== rule?.field);
 	const op = rule?.when?.op;
 	const conditionField = fieldByCode(rule?.when?.field);
@@ -227,6 +229,7 @@ function DefinitionRuleEditor({
 				<Select
 					options={[
 						{ value: "REQUIRED_WHEN", label: "条件必填" },
+						{ value: "UNIQUE_WHEN", label: "条件唯一" },
 						{ value: "COMPARE", label: "字段比较" },
 					]}
 					onChange={(type) =>
@@ -252,8 +255,14 @@ function DefinitionRuleEditor({
 				</>
 			) : (
 				<>
-					<Form.Item name={[field.name, "field"]} label="必填字段" rules={requireField(fields)}>
-						<Select {...selectField(fields, "选择条件满足后必填的字段")} />
+					<Form.Item
+						name={[field.name, "field"]}
+						label={unique ? "唯一字段" : "必填字段"}
+						rules={requireField(targetFields)}
+					>
+						<Select
+							{...selectField(targetFields, unique ? "选择条件满足后不能重复的文本字段" : "选择条件满足后必填的字段")}
+						/>
 					</Form.Item>
 					<Form.Item name={[field.name, "when", "field"]} label="条件字段" rules={requireField(conditions)}>
 						<Select

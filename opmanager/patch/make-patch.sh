@@ -152,6 +152,21 @@ for step in "${STEP_FILES[@]}"; do
   mkdir -p "$STAGE/steps"
   install -m 755 -- "$step" "$STAGE/steps/${step##*/}"
 done
+# Crossing the project-entry retirement requires a database rollback snapshot.
+legacy_step=opmanager/patch/steps/30-mdm-legacy-rollback.sh
+for migration in \
+  source/dts-mdm/src/main/resources/config/liquibase/changelog/0008_mdm_object_domain_required.sql \
+  source/dts-admin/src/main/resources/config/liquibase/changelog/20261207_02_retire_project_archive_audit.xml; do
+  if git -C "$REPO" cat-file -e "$TO_SHA:$migration" 2>/dev/null &&
+    ! git -C "$REPO" cat-file -e "$FROM_SHA:$migration" 2>/dev/null; then
+    if git -C "$REPO" cat-file -e "$TO_SHA:$legacy_step" 2>/dev/null; then
+      mkdir -p "$STAGE/steps"
+      git -C "$REPO" show "$TO_SHA:$legacy_step" > "$STAGE/steps/${legacy_step##*/}"
+      chmod 755 "$STAGE/steps/${legacy_step##*/}"
+    fi
+    break
+  fi
+done
 for tool in "${TOOL_FILES[@]}"; do
   [[ -f "$tool" ]] || die "找不到 $tool"
   mkdir -p "$STAGE/tools"
@@ -161,6 +176,8 @@ install -m 755 "$SCRIPT_DIR/upgrade.sh" "$STAGE/upgrade.sh"
 
 file_count=0
 [[ ! -d "$STAGE/dts-stack" ]] || file_count=$(find "$STAGE/dts-stack" -type f | wc -l)
+step_count=0
+[[ ! -d "$STAGE/steps" ]] || step_count=$(find "$STAGE/steps" -maxdepth 1 -type f | wc -l)
 remove_count=$( [[ -f "$STAGE/remove.list" ]] && wc -l < "$STAGE/remove.list" || echo 0)
 {
   echo "NAME=$NAME"
@@ -179,7 +196,7 @@ remove_count=$( [[ -f "$STAGE/remove.list" ]] && wc -l < "$STAGE/remove.list" ||
   [[ ${#IMAGE_TARS[@]} -eq 0 ]] || for tar in "${IMAGE_TARS[@]}"; do echo "    ${tar##*/}"; done
   echo "  覆盖或新增运行文件：$file_count 个；删除旧文件：$remove_count 个"
   [[ -z "$ENV_ADD" ]] || echo "  .env 新增键：$(grep -cE '^[A-Za-z_]' "$STAGE/env.add") 个"
-  [[ ${#STEP_FILES[@]} -eq 0 ]] || echo "  专用处理：$(cd "$STAGE/steps" && ls | tr '\n' ' ')"
+  [[ "$step_count" -eq 0 ]] || echo "  专用处理：$(cd "$STAGE/steps" && ls | tr '\n' ' ')"
   [[ ${#TOOL_FILES[@]} -eq 0 ]] || echo "  手工工具（不自动执行）：$(cd "$STAGE/tools" && ls | tr '\n' ' ')"
   cat <<'EOF'
 
@@ -202,7 +219,7 @@ EOF
 } > "$STAGE/README.txt"
 
 # 镜像由现场放入 images/，所以只更新手工工具的补丁也可以生成。
-[[ "$file_count" -gt 0 || "$remove_count" -gt 0 || ${#IMAGE_TARS[@]} -gt 0 || -n "$ENV_ADD" || ${#STEP_FILES[@]} -gt 0 || ${#TOOL_FILES[@]} -gt 0 ]] ||
+[[ "$file_count" -gt 0 || "$remove_count" -gt 0 || ${#IMAGE_TARS[@]} -gt 0 || -n "$ENV_ADD" || "$step_count" -gt 0 || ${#TOOL_FILES[@]} -gt 0 ]] ||
   die "补丁没有任何内容"
 
 mkdir -p "$OUTPUT"

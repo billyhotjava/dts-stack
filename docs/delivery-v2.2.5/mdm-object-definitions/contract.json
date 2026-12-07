@@ -22,7 +22,7 @@
         "required": false,
         "maxLength": 64,
         "pattern": "^[A-Z0-9-]{1,64}$",
-        "description": "已签订或归档时填写正式合同编号。"
+        "description": "已签订或归档时填写正式合同编号，编号在同一对象的有效已签订或归档合同中唯一。"
       },
       {
         "code": "contract_name",
@@ -152,6 +152,19 @@
           ]
         },
         "message": "已签订或归档的合同须填写正式合同编号"
+      },
+      {
+        "type": "UNIQUE_WHEN",
+        "field": "contract_no",
+        "when": {
+          "field": "signing_stage_code",
+          "op": "IN",
+          "values": [
+            "SS-SIGNED",
+            "SS-ARCHIVED"
+          ]
+        },
+        "message": "已签订或归档的正式合同编号不可重复"
       }
     ]
   }

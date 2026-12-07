@@ -4,6 +4,7 @@ import static com.yuzhi.dts.mdm.domain.MdmBusinessRecord.Operation.RESTORE;
 import static com.yuzhi.dts.mdm.domain.MdmBusinessRecord.Operation.RETIRE;
 import static com.yuzhi.dts.mdm.domain.MdmBusinessRecord.Operation.UPSERT;
 import static com.yuzhi.dts.mdm.domain.MdmBusinessRecord.RecordStatus.ACTIVE;
+import static com.yuzhi.dts.mdm.domain.MdmObjectDefinition.RuleType.UNIQUE_WHEN;
 import static com.yuzhi.dts.mdm.domain.MdmObjectDefinition.Status.APPROVED;
 import static com.yuzhi.dts.mdm.domain.MdmObjectDefinition.Status.DRAFT;
 import static com.yuzhi.dts.mdm.domain.MdmObjectDefinition.Status.IN_REVIEW;
@@ -105,6 +106,7 @@ public class MdmBusinessRecordService {
             );
         }
 
+        requireUniqueValues(model, objectCode, recordId, input);
         return insert(model, objectCode, recordId, null, requestId, fingerprint, UPSERT, null, input, actor, null);
     }
 
@@ -139,6 +141,7 @@ public class MdmBusinessRecordService {
         Validated input = validate(model, withLegacyOwner(identity, model, source, values), classification, scope);
         requireUnchangedIdentity(identity, model, input);
         preventDowngrade(input.level(), minimum);
+        requireUniqueValues(model, objectCode, recordId, input);
         return insert(model, objectCode, recordId, baseVersion, requestId, fingerprint, UPSERT, null, input, actor, null);
     }
 
@@ -164,6 +167,7 @@ public class MdmBusinessRecordService {
             return current;
         }
         requireRevision(current, revision);
+        requireUniqueValues(model, objectCode, recordId, input);
         return records.updateDraft(current, input.values(), input.level(), model.version());
     }
 
@@ -185,7 +189,9 @@ public class MdmBusinessRecordService {
         requireState(current, DRAFT);
         requireCurrentBase(identity, current.baseVersion());
         JsonNode values = withLegacyOwner(identity, model, current, current.values());
-        requireUnchangedIdentity(identity, model, validate(model, values, current.classification(), scope));
+        Validated input = validate(model, values, current.classification(), scope);
+        requireUnchangedIdentity(identity, model, input);
+        if (current.operation() != RETIRE) requireUniqueValues(model, objectCode, recordId, input);
         return records.submit(current, values, model.version(), note);
     }
 
@@ -203,7 +209,7 @@ public class MdmBusinessRecordService {
         return review(domainId, objectCode, recordId, version, revision, comment, actor, REJECTED);
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public Version publish(
         UUID domainId, String objectCode, UUID recordId, int version, long revision, String comment, Actor actor
     ) {
@@ -224,7 +230,14 @@ public class MdmBusinessRecordService {
         requireCurrentBase(identity, current.baseVersion());
         preventDowngrade(dataLevel(current.classification()).number(), identity.currentClassification());
         JsonNode values = withLegacyOwner(identity, model, current, current.values());
-        requireUnchangedIdentity(identity, model, validate(model, values, current.classification(), scope));
+        Validated input = validate(model, values, current.classification(), scope);
+        requireUnchangedIdentity(identity, model, input);
+        if (model.definition().rules().stream().anyMatch(rule -> rule.type() == UNIQUE_WHEN)) {
+            // Serialize publications for this object without upgrading the definition row's shared lock.
+            // The subsequent statement sees the last committed current versions, including retirements.
+            records.lockUniquePublication(objectCode);
+            if (current.operation() != RETIRE) requireUniqueValues(model, objectCode, recordId, input);
+        }
         return records.publish(current, values, model.version(), identity.currentVersion(), actor.id(), note);
     }
 
@@ -267,6 +280,7 @@ public class MdmBusinessRecordService {
         if (classificationField != null) candidate.put(classificationField, level.code());
         Validated input = validate(model, withLegacyOwner(identity, model, source, candidate), level.code(), scope);
         requireUnchangedIdentity(identity, model, input);
+        if (operation == RESTORE) requireUniqueValues(model, objectCode, recordId, input);
         return insert(model, objectCode, recordId, baseVersion, requestId, fingerprint, operation, targetVersion, input, actor, note);
     }
 
@@ -361,6 +375,17 @@ public class MdmBusinessRecordService {
             return values;
         }
         return submitted.deepCopy().put(field, identity.ownerDepartmentCode());
+    }
+
+    private void requireUniqueValues(MdmObjectDefinition.Version model, String objectCode, UUID recordId, Validated input) {
+        for (var rule : model.definition().rules()) {
+            if (rule.type() != UNIQUE_WHEN) continue;
+            JsonNode value = input.values().get(rule.field());
+            if (value != null && BusinessRecordValues.conditionMatches(rule.when(), input.values())
+                && records.hasCurrentUniqueConflict(objectCode, recordId, rule, value)) {
+                throw new MdmApiException(409, "MDM_RECORD_UNIQUE_CONFLICT", rule.message(), rule.field());
+            }
+        }
     }
 
     private void requireBaseAndNoOpen(Identity identity, Integer baseVersion) {

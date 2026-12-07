@@ -122,6 +122,19 @@ class ObjectDefinitionValidatorTest {
     }
 
     @Test
+    void requiresEveryEnumOptionToMatchItsPattern() throws Exception {
+        ObjectNode body = base();
+        var status = field(body, 5).put("maxLength", 32).put("pattern", "^[A-Z]+$");
+        assertThat(validated(body).fields().get(5).allowedValues()).containsExactly("READY", "SIGNED");
+
+        status.put("pattern", "^SIGNED$");
+        assertThatThrownBy(() -> validated(body)).isInstanceOfSatisfying(MdmApiException.class, failure -> {
+            assertThat(failure.code()).isEqualTo("MDM_OBJECT_INVALID_DEFINITION");
+            assertThat(failure.getMessage()).contains("status_code");
+        });
+    }
+
+    @Test
     void limitsPatternAndDefinitionSize() throws Exception {
         ObjectNode body = base();
         field(body, 6).put("maxLength", 257);
@@ -180,6 +193,19 @@ class ObjectDefinitionValidatorTest {
         assertThat(validated(body).rules().getFirst().when().values()).isEmpty();
         body.remove("rules");
         assertThat(validated(body).rules()).isEmpty();
+    }
+
+    @Test
+    void acceptsConditionalUniquenessForTextAndKeepsCompatibilityChecks() throws Exception {
+        Definition previous = validated(base());
+        ObjectNode body = base();
+        ObjectNode uniqueness = ((ObjectNode) body.at("/rules/0")).deepCopy().put("type", "UNIQUE_WHEN");
+        body.withArray("rules").add(uniqueness);
+        assertThat(validated(body).rules().getLast().when().values()).hasSize(2);
+        incompatible(previous, body);
+
+        uniqueness.put("field", "amount");
+        invalid(body);
     }
 
     @Test

@@ -68,6 +68,7 @@ final class BusinessRecordValues {
             boolean valid = switch (rule.type()) {
                 case REQUIRED_WHEN -> normalized.has(rule.field()) || !conditionMatches(rule.when(), normalized);
                 case COMPARE -> comparisonMatches(rule, fields, normalized);
+                case UNIQUE_WHEN -> true; // Cross-record checks run in the record service transaction.
             };
             if (!valid) {
                 String field = rule.field() == null ? rule.left() : rule.field();
@@ -85,7 +86,7 @@ final class BusinessRecordValues {
         return key;
     }
 
-    private static boolean conditionMatches(Condition condition, ObjectNode values) {
+    static boolean conditionMatches(Condition condition, ObjectNode values) {
         JsonNode actual = values.get(condition.field());
         return actual != null && (condition.op() == NOT_EMPTY || condition.values().contains(actual));
     }

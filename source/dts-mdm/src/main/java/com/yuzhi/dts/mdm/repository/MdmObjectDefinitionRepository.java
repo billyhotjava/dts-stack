@@ -1,7 +1,11 @@
 package com.yuzhi.dts.mdm.repository;
 
+import static com.yuzhi.dts.mdm.domain.MdmObjectDefinition.RuleType.UNIQUE_WHEN;
+
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.ObjectMapper;
+import com.fasterxml.jackson.databind.node.ArrayNode;
+import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.yuzhi.dts.mdm.domain.MdmObjectDefinition.Definition;
 import com.yuzhi.dts.mdm.domain.MdmObjectDefinition.ObjectSummary;
 import com.yuzhi.dts.mdm.domain.MdmObjectDefinition.Status;
@@ -238,6 +242,17 @@ public class MdmObjectDefinitionRepository {
 
     private String definitionJson(Definition definition) {
         try {
+            if (definition.rules().stream().anyMatch(rule -> rule.type() == UNIQUE_WHEN)) {
+                // The earlier runtime can still read the original rules array after an application rollback.
+                ObjectNode stored = mapper.valueToTree(definition);
+                ArrayNode recordRules = mapper.createArrayNode();
+                ArrayNode uniqueRules = stored.putArray("uniqueRules");
+                stored.withArray("rules").forEach(rule -> {
+                    (UNIQUE_WHEN.name().equals(rule.path("type").asText()) ? uniqueRules : recordRules).add(rule);
+                });
+                stored.set("rules", recordRules);
+                return mapper.writeValueAsString(stored);
+            }
             return mapper.writeValueAsString(definition);
         } catch (JsonProcessingException ex) {
             throw new IllegalStateException("Cannot serialize the validated object definition", ex);
@@ -246,7 +261,14 @@ public class MdmObjectDefinitionRepository {
 
     private Definition parseDefinition(String json) {
         try {
-            return mapper.readValue(json, Definition.class);
+            ObjectNode stored = mapper.readValue(json, ObjectNode.class);
+            var uniqueRules = stored.remove("uniqueRules");
+            if (uniqueRules instanceof ArrayNode unique) {
+                stored.withArray("rules").addAll(unique);
+            } else if (uniqueRules != null) {
+                throw new IllegalStateException("Stored object definition uniqueRules must be an array");
+            }
+            return mapper.treeToValue(stored, Definition.class);
         } catch (JsonProcessingException ex) {
             throw new IllegalStateException("Cannot read the stored object definition", ex);
         }

@@ -65,15 +65,15 @@ class MasterDataResourceTest {
         authenticate(role);
         var organizations = List.of(new Organization("1", null, null, "研究所", true));
         when(transport.currentDirectory(eq("/platform/directory/master-data/organizations"), any())).thenReturn(organizations);
-        assertThat(resource.organizations().getData()).isEqualTo(organizations);
+        assertThat(resource.organizations(false).getData()).isEqualTo(organizations);
     }
 
     @ParameterizedTest
     @ValueSource(strings = {"ROLE_EMPLOYEE", "ROLE_DEPT_DATA_OWNER", "ROLE_DEPT_LEADER", "ROLE_SYS_ADMIN", "ROLE_SERVICE_INTERNAL"})
     void rolesOutsideTheInstitutionalScopeCannotReadEitherEndpoint(String role) {
         authenticate(role);
-        assertThatThrownBy(resource::organizations).isInstanceOf(AccessDeniedException.class);
-        assertThatThrownBy(() -> resource.people("", null, 0, 10)).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> resource.organizations(false)).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> resource.people("", null, 0, 10, false)).isInstanceOf(AccessDeniedException.class);
         verifyNoInteractions(transport);
     }
 
@@ -84,7 +84,20 @@ class MasterDataResourceTest {
         when(transport.currentDirectory(
             eq("/platform/directory/master-data/people?keyword=%E7%94%B2%26%2B&orgId=45&page=1&size=20"), any()
         )).thenReturn(empty);
-        assertThat(resource.people(" 甲&+ ", 45L, 1, 20).getData()).isEqualTo(empty);
+        assertThat(resource.people(" 甲&+ ", 45L, 1, 20, false).getData()).isEqualTo(empty);
+    }
+
+    @Test
+    void forwardsTheReferenceFilterAlongsideSearchAndPaging() {
+        authenticate("ROLE_INST_DATA_OWNER");
+        var selectable = List.of(new Organization("2", "1", "DTS-ORG", "可引用部门", true));
+        var empty = new PeoplePage(List.of(), 0);
+        when(transport.currentDirectory(eq("/platform/directory/master-data/organizations?referenceOnly=true"), any())).thenReturn(selectable);
+        when(transport.currentDirectory(
+            eq("/platform/directory/master-data/people?keyword=%E7%94%B2%26%2B&orgId=45&page=1&size=20&referenceOnly=true"), any()
+        )).thenReturn(empty);
+        assertThat(resource.organizations(true).getData()).isEqualTo(selectable);
+        assertThat(resource.people(" 甲&+ ", 45L, 1, 20, true).getData()).isEqualTo(empty);
     }
 
     @Test
@@ -92,7 +105,7 @@ class MasterDataResourceTest {
         authenticate("ROLE_OP_ADMIN");
         var unavailable = new AdminGatewayException("upstream failure");
         when(transport.currentDirectory(any(), any())).thenThrow(unavailable);
-        assertThatThrownBy(resource::organizations).isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
+        assertThatThrownBy(() -> resource.organizations(false)).isInstanceOfSatisfying(ResponseStatusException.class, ex -> {
             assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
             assertThat(ex.getCause()).isSameAs(unavailable);
         });
@@ -102,7 +115,7 @@ class MasterDataResourceTest {
     void honorsDisabledAdminGateway() {
         authenticate("ROLE_OP_ADMIN");
         adminProperties.setEnabled(false);
-        assertThatThrownBy(resource::organizations).isInstanceOfSatisfying(ResponseStatusException.class, ex ->
+        assertThatThrownBy(() -> resource.organizations(false)).isInstanceOfSatisfying(ResponseStatusException.class, ex ->
             assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE)
         );
         verifyNoInteractions(transport);

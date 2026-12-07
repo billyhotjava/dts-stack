@@ -27,10 +27,19 @@ interface MasterDataPeopleQuery {
 	size: number;
 	keyword?: string;
 	orgId?: string;
+	referenceOnly?: boolean;
 }
 
-export function listMasterDataOrganizations(signal: AbortSignal): Promise<MasterDataOrganization[]> {
-	const config = { url: "/master-data/organizations", signal, _skipErrorToast: true };
+export function listMasterDataOrganizations(
+	signal: AbortSignal,
+	referenceOnly?: boolean,
+): Promise<MasterDataOrganization[]> {
+	const config = {
+		url: "/master-data/organizations",
+		params: referenceOnly ? { referenceOnly } : undefined,
+		signal,
+		_skipErrorToast: true,
+	};
 	return apiClient.get<MasterDataOrganization[]>(config);
 }
 

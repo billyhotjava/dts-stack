@@ -25,7 +25,7 @@ const field = z.object({
 });
 const rule = z.discriminatedUnion("type", [
 	z.object({
-		type: z.literal("REQUIRED_WHEN"),
+		type: z.enum(["REQUIRED_WHEN", "UNIQUE_WHEN"]),
 		field: fieldCode,
 		when: z.object({
 			field: fieldCode,
@@ -60,10 +60,27 @@ const definitionFile = z.object({
 const registrationFile = z.object({ objectCode, definition: definitionFile });
 export type DefinitionRegistration = { objectCode?: string; definition: ObjectDefinition };
 
+// Scan the original tokens before the browser can round a number. Quoted values stay as text.
+// Consume an unfinished string through EOF so JSON.parse can report its syntax error.
+const jsonStringOrNumber = /"(?:[^"\\]|\\[\s\S])*(?:"|\\?$)|(-?(?:0|[1-9][0-9]*)(?:\.[0-9]+)?(?:[eE][+-]?[0-9]+)?)/g;
+
 export function parseObjectDefinitionFile(content: string): DefinitionRegistration {
+	const json = content.replace(/^\uFEFF/, "");
+	for (const [, literal] of json.matchAll(jsonStringOrNumber)) {
+		if (literal === undefined) continue;
+		const number = Number(literal);
+		const decimal = literal.includes(".") ? literal.replace(/0+$/, "").replace(/\.$/, "") : literal;
+		if (
+			Math.abs(number) > Number.MAX_SAFE_INTEGER ||
+			/[eE]/.test(literal) ||
+			(decimal !== String(number) && decimal !== "-0")
+		) {
+			throw new Error("定义文件包含可能改变精度的数值，请使用双引号填写普通十进制字符串。");
+		}
+	}
 	let data: unknown;
 	try {
-		data = JSON.parse(content.replace(/^\uFEFF/, ""));
+		data = JSON.parse(json);
 	} catch (error) {
 		throw new Error("无法读取 JSON 定义，请检查文件格式。", { cause: error });
 	}
