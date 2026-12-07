@@ -1,0 +1,66 @@
+{
+  "server": "116.204.84.99",
+  "deployment_directory": "/data/dts-stack",
+  "source_commit": "f1b2fbfae08117db285c70d721570901349efa63",
+  "image_tag": "dts-platform-webapp:1.0.0",
+  "image_id": "sha256:7189ad7541f789e495a0d28eab76fb102efdf2dd616c59c70e59c88a28f5ee4d",
+  "container_id": "1f700f1413a16124bcb628d53fa17fa61d8da6a2b7dd06391e40ff21f3f19a76",
+  "started_at": "2026-12-07T09:44:30.308431811Z",
+  "restart_count": 0,
+  "compose_file": "docker-compose.legacy.yml",
+  "other_container_ids_unchanged": true,
+  "host": "bi.test.yuzhicloud.com",
+  "http_checks": [
+    {
+      "path": "/bi/portal",
+      "http_status": 200,
+      "sha256": "5e5ac25568ea97ebb50792df5eb75996fd98ca5ea733b209151314b9266331c7"
+    },
+    {
+      "path": "/assets/polyfills-irmOV4Bd.js",
+      "http_status": 200,
+      "sha256": "d552bb264e22c9fa7dd63930d0c537621ea712db44d2bd5c4cf26ca894ae2632"
+    },
+    {
+      "path": "/assets/index-Coqd_yDw.js",
+      "http_status": 200,
+      "sha256": "383a1eb8185b69ac4120f0188774bd5cb4d54d71bf1fc5e3246c6c8e35cddc19"
+    },
+    {
+      "path": "/assets/vendor-core-AliwLbHA.js",
+      "http_status": 200,
+      "sha256": "3f7a1d3fc42756e56934b42ede8391baca823bcbdf96bb9e9106b0032e8b8ad1"
+    },
+    {
+      "path": "/assets/vendor-utils-z3DpfotP.js",
+      "http_status": 200,
+      "sha256": "08dfece0005d9a06412682c466a0104194e386e7fdc10a9f20c02873af3a735c"
+    },
+    {
+      "path": "/assets/vendor-ui-PmzrwtXr.js",
+      "http_status": 200,
+      "sha256": "666a76a91b4aaae598c494ff165b3089362591d563608674702863ee87a04cd2"
+    },
+    {
+      "path": "/assets/index-Cl3xI7gW.css",
+      "http_status": 200,
+      "sha256": "5ab82b2d8668ba82ce61d74b0706210bd18deaa68332acbcc25bdfc60acf164b"
+    },
+    {
+      "path": "/runtime-config.js",
+      "http_status": 200,
+      "sha256": "16be9f7a2eba9940510a48dc20871a0e1c86421999fc3274a908efc32f7f3b7a"
+    },
+    {
+      "path": "/assets/DataPortalPage-CW4DDxKW.js",
+      "http_status": 200,
+      "sha256": "9e03021f48a134c966b3bc75730f4d3c4be48feaade57a4c3e9d897c1ca5d5f2"
+    },
+    {
+      "path": "/assets/DataPortalPage-CT_Yioxf.css",
+      "http_status": 200,
+      "sha256": "5858fc69bdaf08ac77fe8597736d13c6ad2d4559ddf41bf4baf3a3ec950629dd"
+    }
+  ],
+  "authenticated_ui_tested": false
+}
