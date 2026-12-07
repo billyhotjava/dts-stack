@@ -11,6 +11,7 @@ import {
     resolveCategoryAxisLabelOptions,
     resolveValueAxisLabelOptions,
 } from '../shared/chartStyleConfig';
+import { formatOrgShortName, hasMatchingOrgShortName } from '../shared/orgShortName';
 import type { EChartsRendererProps } from './types';
 
 // ---- 小工具 ----
@@ -75,6 +76,7 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
         isCompactCanvas, isTinyCanvas, xAxisCategoryCount,
         echartsClickHandler,
         axisOverrides,
+        orgShortNameMap,
     } = props;
 
     const xAxisFontSize = xAxisFontSizeProp ?? axisFontSize;
@@ -91,7 +93,7 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
     const legacyMaxLength = pickFiniteNumber(c.xAxisLabelMaxLength);
     const dataZoomVisibleCount = pickPositiveFiniteNumber(c.dataZoomVisibleCount);
     const computeLongestLabel = (labels: unknown[]) => labels.reduce<number>(
-        (max, item) => Math.max(max, String(item ?? '').trim().length),
+        (max, item) => Math.max(max, formatOrgShortName(item, orgShortNameMap).trim().length),
         0,
     );
     const buildCategoryLabel = (
@@ -99,23 +101,29 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
         orientation: 'horizontal' | 'vertical',
         labels: unknown[],
         visibleCategoryCount?: number,
-    ) => resolveCategoryAxisLabelOptions({
-        color: axis === 'x' ? xAxisLabelColor : yAxisLabelColor,
-        fontSize: axis === 'x' ? xAxisFontSize : yAxisFontSize,
-        rotate: axis === 'x' ? xAxisLabelRotate : yAxisLabelRotate,
-        policy: axis === 'x' ? xAxisLabelPolicy : yAxisLabelPolicy,
-        orientation,
-        axisSpanPx: orientation === 'vertical' ? plotHeightPx : plotWidthPx,
-        canvasWidth: width,
-        categoryCount: visibleCategoryCount !== undefined && visibleCategoryCount >= 2
-            ? Math.min(labels.length, Math.round(visibleCategoryCount))
-            : labels.length,
-        longestLabelLength: labels.length > 0 ? computeLongestLabel(labels) : (longestXAxisLabelLength ?? 0),
-        isCompactCanvas,
-        isTinyCanvas,
-        legacyInterval: orientation === 'horizontal' ? legacyInterval : undefined,
-        legacyMaxLength: orientation === 'horizontal' ? legacyMaxLength : undefined,
-    });
+    ) => {
+        const labelMapper = hasMatchingOrgShortName(labels, orgShortNameMap)
+            ? (value: unknown) => formatOrgShortName(value, orgShortNameMap)
+            : undefined;
+        return resolveCategoryAxisLabelOptions({
+            color: axis === 'x' ? xAxisLabelColor : yAxisLabelColor,
+            fontSize: axis === 'x' ? xAxisFontSize : yAxisFontSize,
+            rotate: axis === 'x' ? xAxisLabelRotate : yAxisLabelRotate,
+            policy: axis === 'x' ? xAxisLabelPolicy : yAxisLabelPolicy,
+            orientation,
+            axisSpanPx: orientation === 'vertical' ? plotHeightPx : plotWidthPx,
+            canvasWidth: width,
+            categoryCount: visibleCategoryCount !== undefined && visibleCategoryCount >= 2
+                ? Math.min(labels.length, Math.round(visibleCategoryCount))
+                : labels.length,
+            longestLabelLength: labels.length > 0 ? computeLongestLabel(labels) : (longestXAxisLabelLength ?? 0),
+            isCompactCanvas,
+            isTinyCanvas,
+            legacyInterval: orientation === 'horizontal' ? legacyInterval : undefined,
+            legacyMaxLength: orientation === 'horizontal' ? legacyMaxLength : undefined,
+            labelMapper,
+        });
+    };
     const buildValueLabel = (
         axis: 'x' | 'y',
         customFormatter?: (value: unknown) => string,
@@ -130,7 +138,7 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
         show: true,
         formatter: (params: { value?: unknown; name?: unknown }) => {
             const value = params?.value ?? params?.name;
-            return escapeTooltipText(value);
+            return escapeTooltipText(formatOrgShortName(value, orgShortNameMap));
         },
     };
 
@@ -548,7 +556,7 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
                         const items = params as Array<{ seriesName: string; value: unknown; dataIndex: number }>;
                         const idx = items[0]?.dataIndex ?? 0;
                         const d = waterfallData[idx];
-                        return d ? `${d.name}: ${d.value >= 0 ? '+' : ''}${d.value}` : '';
+                        return d ? `${formatOrgShortName(d.name, orgShortNameMap)}: ${d.value >= 0 ? '+' : ''}${d.value}` : '';
                     },
                 },
                 xAxis: {
@@ -766,7 +774,12 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
                 ...chartMotionOption,
                 title: chartTitleLayout.titleOption,
                 legend: legendConfig,
-                tooltip: { ...themeOptions.tooltip, trigger: 'axis', axisPointer: { type: 'shadow' } },
+                tooltip: {
+                    ...themeOptions.tooltip,
+                    trigger: 'axis',
+                    axisPointer: { type: 'shadow' },
+                    formatter: axisTooltipFormatter,
+                },
                 xAxis: {
                     type: 'category',
                     data: picCategories,

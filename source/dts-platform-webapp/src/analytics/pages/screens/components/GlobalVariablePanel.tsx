@@ -1,8 +1,9 @@
 import { isDepartmentVariableKey, useScreenRuntime } from '../ScreenRuntimeContext';
+import { formatOrgShortName } from '../renderers/shared/orgShortName';
 import '../ScreenRuntimeShell.css';
 
 export function GlobalVariablePanel() {
-    const { definitions, values, setVariable, runtimeMeta } = useScreenRuntime();
+    const { definitions, values, setVariable, runtimeMeta, orgShortNameMap } = useScreenRuntime();
     const viewerScope = runtimeMeta?.viewerScope;
 
     if (!definitions.length) {
@@ -28,11 +29,14 @@ export function GlobalVariablePanel() {
                                     className="runtime-control-input"
                                 >
                                     <option value="">全部已授权部门</option>
-                                    {(viewerScope.deptCodes || []).map((code) => (
-                                        <option key={code} value={code}>
-                                            {viewerScope.deptLabels?.[code] || code}
-                                        </option>
-                                    ))}
+                                    {(viewerScope.deptCodes || []).map((code) => {
+                                        const fullLabel = viewerScope.deptLabels?.[code] || code;
+                                        return (
+                                            <option key={code} value={code} title={fullLabel}>
+                                                {formatOrgShortName(fullLabel, orgShortNameMap)}
+                                            </option>
+                                        );
+                                    })}
                                 </select>
                             ) : (
                                 <input

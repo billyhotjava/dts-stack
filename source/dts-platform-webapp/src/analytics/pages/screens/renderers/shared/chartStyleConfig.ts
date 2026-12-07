@@ -183,6 +183,7 @@ export interface CategoryAxisLabelParams {
     legacyInterval?: number;
     legacyMaxLength?: number;
     customFormatter?: (value: unknown) => string;
+    labelMapper?: (value: unknown) => string;
 }
 
 const DEFAULT_AXIS_LABEL_POLICY: AxisLabelPolicy = {
@@ -217,6 +218,7 @@ export function resolveCategoryAxisLabelOptions(params: CategoryAxisLabelParams)
         legacyInterval,
         legacyMaxLength,
         customFormatter,
+        labelMapper,
     } = params;
     const policy = params.policy ?? DEFAULT_AXIS_LABEL_POLICY;
     const safeSpan = Math.max(80, axisSpanPx);
@@ -257,14 +259,21 @@ export function resolveCategoryAxisLabelOptions(params: CategoryAxisLabelParams)
                 effectiveTruncateChars = autoMax;
             }
         }
-        if (!formatter && effectiveTruncateChars > 0) {
-            const keep = Math.max(1, effectiveTruncateChars);
-            formatter = (value: unknown) => {
-                const text = String(value ?? '');
-                if (text.length <= keep) return text;
-                return `${text.slice(0, keep)}...`;
-            };
+        if (!formatter) {
+            if (effectiveTruncateChars > 0) {
+                const keep = Math.max(1, effectiveTruncateChars);
+                formatter = (value: unknown) => {
+                    const text = labelMapper ? labelMapper(value) : String(value ?? '');
+                    if (text.length <= keep) return text;
+                    return `${text.slice(0, keep)}...`;
+                };
+            } else if (labelMapper) {
+                formatter = labelMapper;
+            }
         }
+    }
+    if (!formatter && labelMapper) {
+        formatter = labelMapper;
     }
 
     // 2. Interval (orientation-aware in 'auto' mode)

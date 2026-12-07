@@ -339,3 +339,43 @@ test("S10DC-443: buildAxisDataZoomOption binds yAxisIndex for horizontal bars an
 		endValue: 5,
 	});
 });
+
+test("resolveCategoryAxisLabelOptions applies labelMapper before auto truncation and preserves breakAll overflow", () => {
+	const mapDept = (v: unknown) => (v === "质量安全与综合管理部" ? "质管部" : String(v ?? ""));
+
+	const autoTruncated = resolveCategoryAxisLabelOptions({
+		color: "#fff",
+		fontSize: 17,
+		rotate: 0,
+		orientation: "horizontal",
+		axisSpanPx: 320,
+		canvasWidth: 420,
+		categoryCount: 4,
+		longestLabelLength: 12,
+		isCompactCanvas: true,
+		isTinyCanvas: false,
+		legacyMaxLength: 5,
+		labelMapper: mapDept,
+	});
+	const fmt = autoTruncated.formatter as ((v: unknown) => string) | undefined;
+	assert.ok(fmt);
+	assert.equal(fmt("质量安全与综合管理部"), "质管部");
+	assert.equal(fmt("超长未映射业务名称"), "超长未映射...");
+
+	const breakMapped = resolveCategoryAxisLabelOptions({
+		color: "#fff",
+		fontSize: 15,
+		rotate: 0,
+		policy: { intervalMode: "all", overflow: "break", width: 120 },
+		orientation: "vertical",
+		axisSpanPx: 400,
+		canvasWidth: 560,
+		categoryCount: 6,
+		longestLabelLength: 3,
+		isCompactCanvas: false,
+		isTinyCanvas: false,
+		labelMapper: mapDept,
+	});
+	assert.equal(breakMapped.overflow, "breakAll");
+	assert.equal((breakMapped.formatter as (v: unknown) => string)("质量安全与综合管理部"), "质管部");
+});

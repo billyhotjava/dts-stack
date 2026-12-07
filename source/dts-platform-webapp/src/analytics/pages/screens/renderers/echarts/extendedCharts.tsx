@@ -7,6 +7,7 @@ import {
     resolveCategoryAxisLabelOptions,
     resolveValueAxisLabelOptions,
 } from '../shared/chartStyleConfig';
+import { formatOrgShortName, hasMatchingOrgShortName } from '../shared/orgShortName';
 import type { EChartsRendererProps } from './types';
 
 const pickNum = (v: unknown): number | undefined => {
@@ -28,10 +29,14 @@ export function renderExtendedChart(type: string, props: EChartsRendererProps): 
         yAxisLabelColor: yAxisLabelColorOverride,
         xAxisLabelRotate, yAxisLabelRotate, xAxisLabelPolicy, yAxisLabelPolicy, axisOverrides,
         isCompactCanvas, isTinyCanvas,
+        axisTooltipFormatter,
         plotCenterX, plotCenterY,
         echartsClickHandler,
         fontFamily,
+        orgShortNameMap,
     } = props;
+
+    const formatDept = (value: unknown) => formatOrgShortName(value, orgShortNameMap);
 
     const axisLabelColor = axisLabelColorOverride || t.echarts.axisLabelColor;
     const xAxisFontSize = xAxisFontSizeProp ?? axisFontSize;
@@ -161,12 +166,21 @@ export function renderExtendedChart(type: string, props: EChartsRendererProps): 
             const seriesColor = seriesColors[0] ?? t.echarts.colorPalette[0];
             const topN = pickNum(c.topN) ?? Math.min(10, rows.length);
             const racingNames = rows.map((r) => r.name);
-            const racingLongestY = racingNames.reduce((m, s) => Math.max(m, String(s ?? '').length), 0);
+            const racingLongestY = racingNames.reduce((m, s) => Math.max(m, formatDept(s).length), 0);
+            const racingLabelMapper = hasMatchingOrgShortName(racingNames, orgShortNameMap)
+                ? (value: unknown) => formatDept(value)
+                : undefined;
             const racingPlotHeight = Math.max(80, height - 48 - (Number(axisGrid?.bottom) || 0));
             return renderEChartWithHandles({
                 ...themeOptions,
                 ...chartMotionOption,
                 title: chartTitleLayout.titleOption,
+                tooltip: {
+                    ...themeOptions.tooltip,
+                    trigger: 'axis',
+                    axisPointer: { type: 'shadow' },
+                    formatter: axisTooltipFormatter,
+                },
                 grid: { ...axisGrid, top: 48, left: 120 },
                 xAxis: {
                     max: 'dataMax',
@@ -197,6 +211,7 @@ export function renderExtendedChart(type: string, props: EChartsRendererProps): 
                         longestLabelLength: racingLongestY,
                         isCompactCanvas,
                         isTinyCanvas,
+                        labelMapper: racingLabelMapper,
                     }),
                 },
                 series: [{
@@ -257,14 +272,20 @@ export function renderExtendedChart(type: string, props: EChartsRendererProps): 
                     type: 'category',
                     data: categories,
                     axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
-                    axisLabel: { color: axisLabelColor, fontSize: axisFontSize },
+                    axisLabel: {
+                        color: axisLabelColor,
+                        fontSize: axisFontSize,
+                        ...(hasMatchingOrgShortName(categories, orgShortNameMap)
+                            ? { formatter: (value: unknown) => formatDept(value) }
+                            : {}),
+                    },
                 },
                 radiusAxis: {
                     axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
                     axisLabel: { color: axisLabelColor, fontSize: axisFontSize },
                     splitLine: { lineStyle: { color: t.echarts.splitLineColor } },
                 },
-                tooltip: { ...themeOptions.tooltip, trigger: 'axis' },
+                tooltip: { ...themeOptions.tooltip, trigger: 'axis', formatter: axisTooltipFormatter },
                 series: series.map((s, idx) => ({
                     name: s.name,
                     type: isBar ? 'bar' : 'line',

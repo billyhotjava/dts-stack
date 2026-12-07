@@ -3,7 +3,12 @@ package com.yuzhi.dts.platform.web.rest;
 import com.yuzhi.dts.platform.service.admin.gateway.directory.AdminDirectoryGateway;
 import com.yuzhi.dts.platform.service.admin.gateway.directory.AdminDirectoryGateway.OrgNode;
 import com.yuzhi.dts.platform.service.admin.gateway.directory.AdminDirectoryGateway.UserSummary;
+import java.time.Clock;
+import java.time.Duration;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -17,17 +22,37 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/directory")
 public class DirectoryResource {
 
-    private final AdminDirectoryGateway adminDirectoryGateway;
+    private static final Duration ORG_TREE_CACHE_TTL = Duration.ofSeconds(60);
 
+    private final AdminDirectoryGateway adminDirectoryGateway;
+    private final Clock clock;
+    private final Map<Boolean, CachedOrgTree> orgTreeCache = new ConcurrentHashMap<>();
+
+    @Autowired
     public DirectoryResource(AdminDirectoryGateway adminDirectoryGateway) {
+        this(adminDirectoryGateway, Clock.systemUTC());
+    }
+
+    DirectoryResource(AdminDirectoryGateway adminDirectoryGateway, Clock clock) {
         this.adminDirectoryGateway = adminDirectoryGateway;
+        this.clock = clock;
     }
 
     @GetMapping("/orgs")
     public ApiResponse<List<OrgNode>> orgs(@RequestParam(name = "availableOnly", defaultValue = "true") boolean availableOnly) {
+        long now = clock.millis();
+        CachedOrgTree cached = orgTreeCache.get(availableOnly);
+        if (cached != null && now < cached.expiresAtMillis()) {
+            return ApiResponses.ok(cached.tree());
+        }
         List<OrgNode> tree = adminDirectoryGateway.fetchOrgTree(availableOnly);
+        if (tree != null && !tree.isEmpty()) {
+            orgTreeCache.put(availableOnly, new CachedOrgTree(tree, now + ORG_TREE_CACHE_TTL.toMillis()));
+        }
         return ApiResponses.ok(tree);
     }
+
+    private record CachedOrgTree(List<OrgNode> tree, long expiresAtMillis) {}
 
     @GetMapping("/users")
     public ApiResponse<List<UserSummary>> users(@RequestParam(name = "keyword", required = false) String keyword,

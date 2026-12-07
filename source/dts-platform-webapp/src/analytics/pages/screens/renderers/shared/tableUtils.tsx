@@ -1,6 +1,7 @@
 /** Table rendering utilities for screen components. */
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { ScreenThemeTokens } from '../../screenThemes';
+import { formatOrgShortName, type OrgShortNameMap } from './orgShortName';
 
 // ---------------------------------------------------------------------------
 // Internal helpers (used by ThemedScrollTable)
@@ -584,11 +585,12 @@ export function formatTableCell(value: unknown, formatter: ColumnFormatter, base
 /**
  * 自定义滚动表格，替代 DataV ScrollBoard（DataV 硬编码 color:#fff 无法覆盖）
  */
-export function ThemedScrollTable({ config, tokens, onRowClick, isRowInteractive }: {
+export function ThemedScrollTable({ config, tokens, onRowClick, isRowInteractive, orgShortNameMap }: {
     config: Record<string, unknown>;
     tokens: ScreenThemeTokens;
     onRowClick?: (row: string[], rowIndex: number) => void;
     isRowInteractive?: boolean;
+    orgShortNameMap?: OrgShortNameMap;
 }) {
     const headers = config.header as string[] || [];
     const allData = config.data as string[][] || [];
@@ -732,13 +734,17 @@ export function ThemedScrollTable({ config, tokens, onRowClick, isRowInteractive
                                 cursor: isRowInteractive ? 'pointer' : 'default',
                             }}
                         >
-                            {headers.map((_, ci) => (
-                                <div key={ci} style={{
-                                    ...getColumnLayout(ci),
-                                    padding: '0 10px',
-                                    whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
-                                }}>{row.cells[ci] ?? ''}</div>
-                            ))}
+                            {headers.map((_, ci) => {
+                                const rawCell = row.cells[ci] == null ? '' : String(row.cells[ci]);
+                                const displayCell = formatOrgShortName(rawCell, orgShortNameMap);
+                                return (
+                                    <div key={ci} title={rawCell || undefined} style={{
+                                        ...getColumnLayout(ci),
+                                        padding: '0 10px',
+                                        whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+                                    }}>{displayCell}</div>
+                                );
+                            })}
                         </div>
                     ))}
                 </div>

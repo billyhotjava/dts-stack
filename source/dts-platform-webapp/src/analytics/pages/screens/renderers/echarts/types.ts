@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { ScreenThemeTokens } from '../../screenThemes';
 import type { CardData } from '../../types';
 import type { AxisLabelPolicy, AxisOverrides } from '../shared/chartStyleConfig';
+import type { OrgShortNameMap } from '../shared/orgShortName';
 import type { ReactEChartsComponent } from '../types';
 
 export interface ScreenRuntimeLike {
@@ -108,4 +109,7 @@ export interface EChartsRendererProps {
 
     // Raw SQL data (used by gantt board-hierarchical mode)
     cardData?: CardData | null;
+
+    // Optional department full-name -> short-name display map
+    orgShortNameMap?: OrgShortNameMap;
 }

@@ -32,6 +32,11 @@ import {
 } from '../renderers/shared/chartStyleConfig';
 import { resolveChartTitleLayout } from '../renderers/shared/chartTitleLayout';
 import {
+    EMPTY_ORG_SHORT_NAME_MAP,
+    formatOrgShortName,
+    hasMatchingOrgShortName,
+} from '../renderers/shared/orgShortName';
+import {
     buildTableRowActionParams,
     resolvePreferredDrillValue,
 } from '../renderers/shared/actionUtils';
@@ -63,6 +68,11 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
     const { type, config, width, height, dataSource, drillDown } = component;
 
     const runtime = useScreenRuntime();
+    const orgShortNameMap = runtime?.orgShortNameMap ?? EMPTY_ORG_SHORT_NAME_MAP;
+    const formatDeptLabel = useCallback(
+        (value: unknown) => formatOrgShortName(value, orgShortNameMap),
+        [orgShortNameMap],
+    );
     const pluginRuntimeVersion = useScreenPluginRuntime();
     const [pluginRecoveryVersion, setPluginRecoveryVersion] = useState(0);
     const t = useMemo(() => getThemeTokens(theme, customTheme), [theme, customTheme]);
@@ -446,7 +456,7 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
         const xAxisData = Array.isArray(c.xAxisData) ? (c.xAxisData as unknown[]) : [];
         const xAxisCategoryCount = xAxisData.length;
         const longestXAxisLabelLength = xAxisData.reduce<number>(
-            (max, item) => Math.max(max, String(item ?? '').trim().length),
+            (max, item) => Math.max(max, formatDeptLabel(item).trim().length),
             0,
         );
         const isHorizontalCategoryXAxis = !Boolean(c.horizontal)
@@ -503,9 +513,10 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
         const legendDisplayRaw = String(legendDisplayOverride ?? c.legendDisplay ?? 'auto').trim().toLowerCase();
         const legendDisplayMode = legendDisplayRaw === 'show' || legendDisplayRaw === 'hide' ? legendDisplayRaw : 'auto';
         const longestLegendTextWidth = legendNames.reduce(
-            (max, name) => Math.max(max, estimateVisualTextWidth(name, legendFontSize)),
+            (max, name) => Math.max(max, estimateVisualTextWidth(formatDeptLabel(name), legendFontSize)),
             0,
         );
+        const hasShortLegendName = hasMatchingOrgShortName(legendNames, orgShortNameMap);
         const autoHideLegendForDensity = isTinyCanvas
             && legendCount >= 16
             && longestLegendTextWidth >= 90;
@@ -624,10 +635,11 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
             && legendTextMaxWidth > 0
             && (isCompactCanvas || longestLegendTextWidth > legendTextMaxWidth + 8);
         const formatLegendText = (name: string) => {
+            const displayName = formatDeptLabel(name);
             if (!shouldTruncateLegend) {
-                return name;
+                return displayName;
             }
-            return truncateTextByVisualWidth(String(name ?? ''), legendTextMaxWidth, legendFontSize);
+            return truncateTextByVisualWidth(displayName, legendTextMaxWidth, legendFontSize);
         };
         const estimateHorizontalLegendReserve = () => {
             if (!legendVisible || legendCount <= 0) return 0;
@@ -782,7 +794,7 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
             type: c.legendScrollable === false ? 'plain' : 'scroll',
             orient: legendOrient,
             itemGap: legendItemGap,
-            ...(shouldTruncateLegend ? { formatter: (name: string) => formatLegendText(name) } : {}),
+            ...((shouldTruncateLegend || hasShortLegendName) ? { formatter: (name: string) => formatLegendText(name) } : {}),
             textStyle: { color: legendColorOverride ?? t.textPrimary, fontSize: legendFontSize },
             pageTextStyle: { color: legendColorOverride ?? t.textSecondary, fontSize: Math.max(10, legendFontSize - 1) },
             pageIconColor: t.textSecondary,
@@ -948,7 +960,8 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
                 return '';
             }
             const first = rows[0] ?? {};
-            const axisTitle = String(first.axisValueLabel ?? first.axisValue ?? first.name ?? '').trim();
+            const rawAxisTitle = String(first.axisValue ?? first.axisValueLabel ?? first.name ?? '').trim();
+            const axisTitle = formatDeptLabel(rawAxisTitle);
             const lines = [axisTitle];
             const withPriority = rows.map((row, index) => {
                 const value = resolveAxisPointValue(row.value ?? row.data);
@@ -969,7 +982,7 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
             for (const item of limitedRows) {
                 const row = item.row;
                 const marker = typeof row.marker === 'string' ? row.marker : '';
-                const seriesName = String(row.seriesName ?? '').trim() || '系列';
+                const seriesName = formatDeptLabel(String(row.seriesName ?? '').trim() || '系列');
                 lines.push(`${marker}${seriesName}: ${formatMeasureValue(item.value)}`);
             }
             const hidden = rows.length - limitedRows.length;
@@ -1301,6 +1314,7 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
                     echartsClickHandler, componentActions, executeComponentActions,
                     mapDrillRegion, setMapDrillRegion, mapReadyVersion, hasMapFn,
                     cardData,
+                    orgShortNameMap,
                 });
                 const metricNote = c.metricNote as MetricNote | undefined;
                 if (!metricNote) return chartNode;
@@ -1347,6 +1361,7 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
                     currentTime,
                     carouselItems, carouselIndex, setCarouselIndex, setCarouselPaused,
                     tabOptions, tabRuntimeValue, tabDefaultValue, tabVariableKey,
+                    orgShortNameMap,
                 });
 
             // ==================== Filter 组件 (delegated to FilterRenderer) ====================
@@ -1359,6 +1374,7 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
                     filterSelectVariableKey, filterSelectOptions,
                     filterDateStartKey, filterDateEndKey,
                     scheduleFilterVariableUpdate,
+                    orgShortNameMap,
                 });
 
             // ==================== DataV 组件 (delegated to DataVRenderer) ====================
@@ -1369,7 +1385,7 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
             case 'digital-flop':
             case 'percent-pond':
             case 'flyline-chart':
-                return renderDataV({ type, c, width, height, t, fontFamily: screenFontFamily });
+                return renderDataV({ type, c, width, height, t, fontFamily: screenFontFamily, orgShortNameMap });
 
             // ==================== Table-family (delegated to TableRenderer) ====================
             case 'scroll-board':
@@ -1398,6 +1414,7 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
                     executeComponentActions,
                     renderUnavailableState,
                     onConfigMeta: persistConfigMeta,
+                    orgShortNameMap,
                 });
 
             // ==================== 3D 可视化 (echarts-gl) ====================
@@ -1615,6 +1632,8 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
         clearLegendDragHandlers,
         runtime.values,
         runtime,
+        orgShortNameMap,
+        formatDeptLabel,
         runtimePlugin,
         persistConfigMeta,
     ]);
@@ -1685,10 +1704,13 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
                             <span key={crumb.depth} style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                                 {i > 0 && <span style={{ color: t.textMuted, margin: '0 2px' }}>/</span>}
                                 {isLast ? (
-                                    <span style={{ color: t.textPrimary }}>{crumb.label}</span>
+                                    <span style={{ color: t.textPrimary }} title={crumb.label}>
+                                        {formatDeptLabel(crumb.label)}
+                                    </span>
                                 ) : (
                                     <span
                                         style={{ color: t.breadcrumb.linkColor, cursor: 'pointer' }}
+                                        title={crumb.label}
                                         onClick={() => {
                                             runtime.trackEvent({
                                                 kind: 'drill-up',
@@ -1699,7 +1721,7 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
                                             drillState.handleRollUp(crumb.depth);
                                         }}
                                     >
-                                        {crumb.label}
+                                        {formatDeptLabel(crumb.label)}
                                     </span>
                                 )}
                             </span>

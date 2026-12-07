@@ -1,9 +1,10 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { ScreenViewerScope } from '../../api/analyticsApi';
 import type { ScreenGlobalVariable } from './types';
 import { useDrillView, type DrillViewState } from './hooks/useDrillView';
 import {
     EMPTY_ORG_SHORT_NAME_MAP,
+    formatOrgShortName,
     getCachedOrgShortNameMap,
     loadOrgShortNameMap,
     type OrgShortNameMap,
@@ -50,20 +51,50 @@ export function isDepartmentVariableKey(key?: string | null): boolean {
     return DEPT_VARIABLE_KEYS.has(String(key).trim().toLowerCase().replace(/-/g, '_'));
 }
 
-export function formatViewerScopeBadgeText(viewerScope?: ScreenViewerScope | null): string | null {
+export function formatViewerScopeBadgeText(
+    viewerScope?: ScreenViewerScope | null,
+    orgShortNameMap?: OrgShortNameMap | null,
+): string | null {
     if (!viewerScope) return null;
     if (viewerScope.scope === 'ALL') {
         return '数据范围：全所';
     }
     if (viewerScope.scope === 'DEPTS') {
         const names = (viewerScope.deptCodes || [])
-            .map((code) => viewerScope.deptLabels?.[code] || code)
+            .map((code) => {
+                const raw = viewerScope.deptLabels?.[code] || code;
+                return formatOrgShortName(raw, orgShortNameMap);
+            })
             .filter(Boolean);
         if (names.length === 0) return '数据范围：无可用部门';
         if (names.length <= 3) return `数据范围：${names.join('、')}`;
         return `数据范围：${names.slice(0, 3).join('、')} 等 ${names.length} 个部门`;
     }
     return '数据范围：无权限';
+}
+
+export function ViewerScopeBadge({
+    viewerScope,
+    className,
+    style,
+}: {
+    viewerScope: ScreenViewerScope;
+    className?: string;
+    style?: CSSProperties;
+}) {
+    const { orgShortNameMap } = useScreenRuntime();
+    const displayText = formatViewerScopeBadgeText(viewerScope, orgShortNameMap);
+    const fullText = formatViewerScopeBadgeText(viewerScope);
+    if (!displayText) return null;
+    return (
+        <span
+            className={className}
+            style={style}
+            title={fullText && fullText !== displayText ? fullText : undefined}
+        >
+            {displayText}
+        </span>
+    );
 }
 
 export type RuntimeEventKind = 'variable' | 'filter' | 'interaction' | 'drill-down' | 'drill-up' | 'jump' | 'action' | 'panel' | 'intent';

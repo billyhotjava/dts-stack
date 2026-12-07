@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react';
+import { formatOrgShortName } from '../shared/orgShortName';
 import type { EChartsRendererProps } from './types';
 
 export function renderPieChart(type: string, props: EChartsRendererProps): ReactNode | null {
@@ -11,7 +12,10 @@ export function renderPieChart(type: string, props: EChartsRendererProps): React
         funnelLeft, funnelRight, funnelTop, funnelBottom, funnelLabelShow, funnelLabelPosition,
         seriesLabelLineLength, seriesLabelLineLength2, seriesLabelMinAngle,
         echartsClickHandler,
+        orgShortNameMap,
     } = props;
+
+    const formatDept = (value: unknown) => formatOrgShortName(value, orgShortNameMap);
 
     // pie 视觉增强开关：用户可配 c.roseType ('radius'|'area'|'') 切换南丁格尔；
     // c.padAngle 控制扇形之间的间隙；c.pieBorderRadius 让扇形出圆角。
@@ -29,7 +33,11 @@ export function renderPieChart(type: string, props: EChartsRendererProps): React
                 ...(seriesColors.length > 0 ? { color: seriesColors } : {}),
                 title: chartTitleLayout.titleOption,
                 legend: legendConfig,
-                tooltip: { trigger: 'item', formatter: '{b}: {c} ({d}%)' },
+                tooltip: {
+                    trigger: 'item',
+                    formatter: (params: { name?: unknown; value?: unknown; percent?: unknown }) =>
+                        `${formatDept(params?.name)}: ${params?.value ?? ''} (${params?.percent ?? 0}%)`,
+                },
                 series: [{
                     type: 'pie',
                     center: [plotCenterX, plotCenterY],
@@ -47,7 +55,10 @@ export function renderPieChart(type: string, props: EChartsRendererProps): React
                         position: pieLabelPosition,
                         color: t.pieLabelColor,
                         fontSize: seriesLabelFontSize,
-                        formatter: pieLabelPosition === 'inside' ? '{d}%' : '{b}: {d}%',
+                        formatter: pieLabelPosition === 'inside'
+                            ? '{d}%'
+                            : (params: { name?: unknown; percent?: unknown }) =>
+                                `${formatDept(params?.name)}: ${params?.percent ?? 0}%`,
                     },
                     labelLine: {
                         show: pieLabelShow && pieLabelPosition !== 'inside',
@@ -124,6 +135,12 @@ export function renderPieChart(type: string, props: EChartsRendererProps): React
                 ...(seriesColors.length > 0 ? { color: seriesColors } : {}),
                 title: chartTitleLayout.titleOption,
                 legend: legendConfig,
+                tooltip: {
+                    ...themeOptions.tooltip,
+                    trigger: 'item',
+                    formatter: (params: { name?: unknown; value?: unknown }) =>
+                        `${formatDept(params?.name)}: ${params?.value ?? ''}`,
+                },
                 series: [{
                     type: 'funnel',
                     left: funnelLeft,
@@ -139,7 +156,10 @@ export function renderPieChart(type: string, props: EChartsRendererProps): React
                         position: funnelLabelPosition,
                         color: t.funnelLabelColor,
                         fontSize: seriesLabelFontSize,
-                        formatter: funnelLabelPosition === 'right' ? '{b}: {c}' : '{b}',
+                        formatter: (params: { name?: unknown; value?: unknown }) => {
+                            const displayName = formatDept(params?.name);
+                            return funnelLabelPosition === 'right' ? `${displayName}: ${params?.value ?? ''}` : displayName;
+                        },
                     },
                     labelLine: {
                         show: funnelLabelShow && funnelLabelPosition === 'right',

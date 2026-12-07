@@ -8,6 +8,7 @@ import type { CardData, ScreenComponent } from '../types';
 import type { ScreenThemeTokens } from '../screenThemes';
 import type { ScreenTheme } from '../types';
 import { resolveTextColor } from './shared/chartUtils';
+import { formatOrgShortName, type OrgShortNameMap } from './shared/orgShortName';
 import { MetricNoteBadge, type MetricNote } from './shared/MetricNote';
 import {
     compareTableValues, estimateTablePlaceholderRowCount, resolveTableConditionalStyle,
@@ -57,6 +58,7 @@ export interface TableRendererProps {
     executeComponentActions: (params: Record<string, unknown>) => void;
     renderUnavailableState: (title: string, detail?: string) => ReactNode;
     onConfigMeta?: (meta: Record<string, unknown>) => void;
+    orgShortNameMap?: OrgShortNameMap;
 }
 
 export function renderTable(props: TableRendererProps): ReactNode {
@@ -80,6 +82,7 @@ export function renderTable(props: TableRendererProps): ReactNode {
         componentActions,
         executeComponentActions,
         onConfigMeta,
+        orgShortNameMap,
     } = props;
 
     // 抽出的"滚动表格"渲染逻辑 —— 供 legacy `type='scroll-board'` 与
@@ -119,6 +122,7 @@ export function renderTable(props: TableRendererProps): ReactNode {
                     tokens={t}
                     isRowInteractive={canRunScrollBoardActions || canRunScrollBoardDefaultDrill}
                     onRowClick={handleScrollBoardRowClick}
+                    orgShortNameMap={orgShortNameMap}
                 />
             </div>
         );
@@ -165,6 +169,7 @@ export function renderTable(props: TableRendererProps): ReactNode {
                     <div style={{ width: '100%', height: '100%', overflow: 'auto' }}>
                         <DelayReasonMatrix
                             rows={matrixRows}
+                            formatDeptLabel={(dept) => formatOrgShortName(dept, orgShortNameMap)}
                             onDrillDept={canRunMatrixActions
                                 ? (dept) => {
                                     executeComponentActions({
@@ -569,8 +574,9 @@ export function renderTable(props: TableRendererProps): ReactNode {
                                         const isColumnFrozen = typeof frozenLeft === 'number';
                                         const rowBackground = rowIndex % 2 === 0 ? oddRowBackground : evenRowBackground;
                                         const cellBackground = conditional.background || rowConditional.background || rowBackground;
-                                        // 单元格原生 title — 容器窄时被截断的列可悬浮看完整值
+                                        // 单元格原生 title — 悬停保留完整部门名称/原始值，单元格内容优先显示简称
                                         const cellText = row[colIndex] == null ? '' : String(row[colIndex]);
+                                        const displayCellText = formatOrgShortName(cellText, orgShortNameMap);
                                         return (
                                             <td
                                                 key={colIndex}
@@ -608,7 +614,7 @@ export function renderTable(props: TableRendererProps): ReactNode {
                                                         {row[colIndex] ?? '***'}
                                                     </span>
                                                 ) : (
-                                                    row[colIndex] ?? ''
+                                                    displayCellText
                                                 )}
                                             </td>
                                         );

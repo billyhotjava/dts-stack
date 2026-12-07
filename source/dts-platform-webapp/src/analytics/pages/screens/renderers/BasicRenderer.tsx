@@ -3,6 +3,7 @@ import type { ScreenComponent } from '../types';
 import type { ScreenThemeTokens } from '../screenThemes';
 import { isSafeSrcUrl } from '../sanitize';
 import { resolveTextColor } from './shared/chartUtils';
+import { formatOrgShortName, type OrgShortNameMap } from './shared/orgShortName';
 import { renderMarkdownToHtml } from './shared/markdownUtils';
 import { NumberCardBasic, StatCardBasic, TitleBasic } from './basic/ResponsiveText';
 import { prepareH5SrcDoc } from './h5SrcDoc';
@@ -29,6 +30,7 @@ export interface BasicRendererProps {
     tabDefaultValue: string;
     tabVariableKey: string;
     fontFamily?: string;
+    orgShortNameMap?: OrgShortNameMap;
 }
 
 /**
@@ -47,6 +49,7 @@ export function renderBasic(
         carouselItems, carouselIndex, setCarouselIndex, setCarouselPaused,
         tabOptions, tabRuntimeValue, tabDefaultValue, tabVariableKey,
         fontFamily,
+        orgShortNameMap,
     } = props;
 
     switch (type) {
@@ -376,6 +379,7 @@ export function renderBasic(
                                 <button
                                     key={option.value}
                                     type="button"
+                                    title={option.label}
                                     onClick={() => {
                                         if (!tabVariableKey) return;
                                         runtime.setVariable(tabVariableKey, option.value, `tab-switcher:${component.id}`);
@@ -392,7 +396,7 @@ export function renderBasic(
                                         transition: 'all 0.2s ease',
                                     }}
                                 >
-                                    {option.label}
+                                    {formatOrgShortName(option.label, orgShortNameMap)}
                                 </button>
                             );
                         })}

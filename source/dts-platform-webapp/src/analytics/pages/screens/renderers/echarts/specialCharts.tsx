@@ -13,6 +13,7 @@ import {
     pickFiniteNumber,
     resolveCategoryAxisLabelOptions,
 } from '../shared/chartStyleConfig';
+import { formatOrgShortName, hasMatchingOrgShortName } from '../shared/orgShortName';
 import type { EChartsRendererProps } from './types';
 
 export function renderSpecialChart(type: string, props: EChartsRendererProps): ReactNode | null {
@@ -34,7 +35,10 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
         radarSeriesLabelShow, radarSeriesLabelPosition,
         mapDrillRegion, setMapDrillRegion, mapReadyVersion, hasMapFn,
         cardData, fontFamily,
+        orgShortNameMap,
     } = props;
+
+    const formatDept = (value: unknown) => formatOrgShortName(value, orgShortNameMap);
 
     const axisLabelColor = axisLabelColorOverride || t.echarts.axisLabelColor;
     const xAxisFontSize = xAxisFontSizeProp ?? axisFontSize;
@@ -134,6 +138,17 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
                         symbol: 'circle',
                         symbolSize: 5,
                     }];
+                const radarIndicators = Array.isArray(c.indicator)
+                    ? (c.indicator as Array<{ name: string; max: number }>)
+                    : [];
+                const displayRadarIndicators = radarIndicators.map((ind) => ({
+                    ...ind,
+                    name: formatDept(ind.name),
+                }));
+                const hasRadarShortName = hasMatchingOrgShortName(
+                    radarIndicators.map((ind) => ind.name),
+                    orgShortNameMap,
+                );
             return renderEChartWithHandles({
                 ...themeOptions,
                 ...chartMotionOption,
@@ -142,15 +157,19 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
                 legend: legendConfig,
                 ...(c.valueSuffix === "%" ? { tooltip: {
                     trigger: "item", renderMode: "richText",
-                    formatter: (params) => formatRadarPercentage(c.indicator ?? [], params.value),
+                    formatter: (params) => formatRadarPercentage(displayRadarIndicators, params.value),
                 }} : {}),
                 radar: {
-                    indicator: c.indicator as Array<{ name: string; max: number }>,
+                    indicator: radarIndicators,
                     center: [plotCenterX, plotCenterY],
                     radius: radarRadius,
                     axisNameGap: radarAxisNameGap,
                     ...(c.valueSuffix === "%" ? { axisLabel: { show: true, formatter: "{value}%" } } : {}),
-                    axisName: { color: radarAxisNameColor || t.radar.axisNameColor, fontSize: radarAxisNameFontSize },
+                    axisName: {
+                        color: radarAxisNameColor || t.radar.axisNameColor,
+                        fontSize: radarAxisNameFontSize,
+                        ...(hasRadarShortName ? { formatter: (value: string) => formatDept(value) } : {}),
+                    },
                     axisLine: { lineStyle: { color: t.radar.splitLineColor } },
                     splitLine: { lineStyle: { color: t.radar.splitLineColor } },
                     // 交错色带替代单色背景，视觉更专业
@@ -195,7 +214,7 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
                         color: () => t.echarts.colorPalette[Math.floor(Math.random() * t.echarts.colorPalette.length)],
                     },
                     data: (c.data as Array<{ name: string; value: number }>)?.map(d => ({
-                        name: d.name,
+                        name: formatDept(d.name),
                         value: d.value,
                     })) || [],
                 }],
@@ -476,13 +495,28 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
             const heatmapData = heatmapParsed.map(([x, y, v]) => [xCategories.indexOf(x), yCategories.indexOf(y), v]);
             const heatmapPlotWidth = Math.max(120, width - (Number(axisGrid?.left) || 0) - (Number(axisGrid?.right) || 0));
             const heatmapPlotHeight = Math.max(80, height - (Number(axisGrid?.top) || 0) - (Number(axisGrid?.bottom) || 0));
-            const longestHeatmapX = xCategories.reduce((m, s) => Math.max(m, s.length), 0);
-            const longestHeatmapY = yCategories.reduce((m, s) => Math.max(m, s.length), 0);
+            const longestHeatmapX = xCategories.reduce((m, s) => Math.max(m, formatDept(s).length), 0);
+            const longestHeatmapY = yCategories.reduce((m, s) => Math.max(m, formatDept(s).length), 0);
+            const heatmapXMapper = hasMatchingOrgShortName(xCategories, orgShortNameMap)
+                ? (value: unknown) => formatDept(value)
+                : undefined;
+            const heatmapYMapper = hasMatchingOrgShortName(yCategories, orgShortNameMap)
+                ? (value: unknown) => formatDept(value)
+                : undefined;
             return renderEChartWithHandles(applyAxisOverridesToOption({
                 ...themeOptions,
                 ...chartMotionOption,
                 title: chartTitleLayout.titleOption,
-                tooltip: { ...themeOptions.tooltip, position: 'top' },
+                tooltip: {
+                    ...themeOptions.tooltip,
+                    position: 'top',
+                    formatter: (params: { value?: unknown }) => {
+                        const val = Array.isArray(params?.value) ? params.value : [];
+                        const xLabel = formatDept(xCategories[Number(val[0])] ?? val[0]);
+                        const yLabel = formatDept(yCategories[Number(val[1])] ?? val[1]);
+                        return `${xLabel} / ${yLabel}: ${val[2] ?? ''}`;
+                    },
+                },
                 xAxis: {
                     type: 'category',
                     data: xCategories,
@@ -501,6 +535,7 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
                         isTinyCanvas,
                         legacyInterval: pickFiniteNumber(c.xAxisLabelInterval),
                         legacyMaxLength: pickFiniteNumber(c.xAxisLabelMaxLength),
+                        labelMapper: heatmapXMapper,
                     }),
                 },
                 yAxis: {
@@ -519,6 +554,7 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
                         longestLabelLength: longestHeatmapY,
                         isCompactCanvas,
                         isTinyCanvas,
+                        labelMapper: heatmapYMapper,
                     }),
                 },
                 visualMap: {

@@ -5,7 +5,7 @@ import { ComponentRenderer } from './components/ComponentRenderer';
 import { GlobalVariablePanel } from './components/GlobalVariablePanel';
 import { PreviewScaleControl } from './components/PreviewScaleControl';
 import { RuntimeActionPanel } from './components/RuntimeActionPanel';
-import { formatViewerScopeBadgeText, ScreenRuntimeProvider, screenRuntimeMetaFor } from './ScreenRuntimeContext';
+import { ScreenRuntimeProvider, screenRuntimeMetaFor, ViewerScopeBadge } from './ScreenRuntimeContext';
 import { RuntimeVisibilityGate } from './renderers/RuntimeVisibilityGate';
 import { SharedStoreProvider } from './hooks/useSharedStore';
 import type { ScreenConfig, ScreenTheme } from './types';
@@ -748,12 +748,11 @@ function ScreenPreview({ id }: { id?: string }) {
 									{previewMode === 'published' ? 'Published' : 'Draft preview'}
 								</span>
 								{viewerScope ? (
-									<span
+									<ViewerScopeBadge
+										viewerScope={viewerScope}
 										className="inline-flex items-center rounded-full text-xs font-semibold"
 										style={{ minHeight: 34, padding: '0 12px', border: '1px solid', ...badgeStyle(isDark, 'info') }}
-									>
-										{formatViewerScopeBadgeText(viewerScope)}
-									</span>
+									/>
 								) : null}
 								<span
 									className="inline-flex items-center rounded-full text-xs font-semibold"
