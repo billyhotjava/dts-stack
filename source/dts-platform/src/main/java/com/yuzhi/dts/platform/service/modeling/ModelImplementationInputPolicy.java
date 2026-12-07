@@ -27,6 +27,18 @@ import org.springframework.stereotype.Component;
 public class ModelImplementationInputPolicy {
 
     public static final String DATE_DIMENSION_GENERATOR = "DATE_DIMENSION";
+    public static final String PIPELINE_ORCHESTRATION_GENERATOR = "PIPELINE_ORCHESTRATION";
+
+    public static boolean isPipelineOrchestration(InputMode mode, List<ImplementationInput> inputs) {
+        return mode == InputMode.GENERATED && inputs != null && inputs.size() == 1 &&
+            inputs.getFirst() instanceof GeneratedInput input &&
+            PIPELINE_ORCHESTRATION_GENERATOR.equals(input.generatorType()) &&
+            input.config().isEmpty();
+    }
+
+    public static boolean isPipelineOrchestration(ModelLifecycleContract.ImplementationView implementation) {
+        return implementation != null && isPipelineOrchestration(implementation.inputMode(), implementation.inputs());
+    }
 
     private final ModelSpecApplicationService modelSpecs;
     private final ModelSpecRepository repository;
@@ -67,6 +79,19 @@ public class ModelImplementationInputPolicy {
         if (command != null && ModelSchemaOnlySupport.isSchemaOnly(command.inputMode(), command.inputs())) {
             return owner != null && !owner.fields().isEmpty() && ModelSchemaOnlySupport.valid(command)
                 ? ValidationResult.ok() : ValidationResult.invalid("MODEL_SCHEMA_ONLY_CONFIGURATION_INVALID");
+        }
+        if (command != null && isPipelineOrchestration(command.inputMode(), command.inputs())) {
+            if (owner == null || owner.fields().isEmpty() || !allows(owner.modelType(), InputMode.GENERATED)) {
+                return ValidationResult.invalid("MODEL_IMPLEMENTATION_INPUT_KIND_NOT_ALLOWED");
+            }
+            Object rawPipeline = command.settings().get("pipeline");
+            if (!command.fieldMappings().isEmpty() || !ModelTransformPipeline.isOrchestrationPipeline(rawPipeline)) {
+                return ValidationResult.invalid("MODEL_IMPLEMENTATION_INPUT_KIND_NOT_ALLOWED");
+            }
+            @SuppressWarnings("unchecked")
+            Map<String, Object> orchestrationPipeline = (Map<String, Object>) rawPipeline;
+            ModelTransformPipeline.validateOrchestrationSourceCoverage(orchestrationPipeline, 0);
+            return ValidationResult.ok();
         }
         if (command != null && command.inputMode() == InputMode.GENERATED &&
             (owner == null || owner.modelType() != ModelType.DIMENSION)) {

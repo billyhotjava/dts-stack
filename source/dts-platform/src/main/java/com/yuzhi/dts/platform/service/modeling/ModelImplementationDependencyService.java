@@ -64,7 +64,8 @@ public class ModelImplementationDependencyService {
 		String projectKey,
 		String targetName
 	) {
-        DependencyFacts facts = ModelSchemaOnlySupport.isSchemaOnly(implementation)
+        DependencyFacts facts = (ModelSchemaOnlySupport.isSchemaOnly(implementation) ||
+            ModelImplementationInputPolicy.isPipelineOrchestration(implementation))
             ? new DependencyFacts(List.of(), List.of()) : readPort.readFacts(tenantId, owner);
         ImplementationView effective = implementation == null
             ? provisionalImplementation(owner, projectKey, targetName)

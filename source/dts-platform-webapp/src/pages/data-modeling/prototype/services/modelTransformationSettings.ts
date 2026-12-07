@@ -103,11 +103,18 @@ export const modelTransformationSettings = (
 	if (cleaningIssue) throw new Error(cleaningIssue);
 	const issue = draft.pipeline ? null : deduplicationIssue(draft);
 	if (issue) throw new Error(issue);
-	const retained = Object.fromEntries(
-		Object.entries(previous).filter(
-			([key]) => !controlled.has(key) && (!capabilities || capabilities.settingKeys.includes(key)),
-		),
-	);
+	const schemaOnly = draft.implementationInputMode === "GENERATED" && draft.generationStrategyType === "SCHEMA_ONLY";
+	const retained = schemaOnly
+		? {}
+		: Object.fromEntries(
+				Object.entries(previous).filter(
+					([key]) => !controlled.has(key) && (!capabilities || capabilities.settingKeys.includes(key)),
+				),
+			);
+	const processing = draftProcessingSettings(draft);
+	if (Array.isArray(processing.relationshipIntents) && processing.relationshipIntents.length === 0) {
+		delete processing.relationshipIntents;
+	}
 	return {
 		...retained,
 		targetPhysicalName: draft.physicalName.trim(),
@@ -116,6 +123,6 @@ export const modelTransformationSettings = (
 			.split(/[,，]/)
 			.map((field) => field.trim())
 			.filter(Boolean),
-		...draftProcessingSettings(draft),
+		...processing,
 	};
 };

@@ -12,9 +12,19 @@ import { ModelDeduplicationFields } from "./ModelDeduplicationFields";
 import { ModelFieldCleaning } from "./ModelFieldCleaning";
 import { ModelTransformPipelineEditor } from "./ModelTransformPipelineEditor";
 import { Button } from "./PrototypePrimitives";
-import { activatePipeline, baselineDraft, baselineNode, legacyPipeline } from "./services/modelTransformPipeline";
-import type { ModelSpecDraft, ModelWorkbenchContext } from "./services/modelWorkbenchService";
-import { implementationInputs } from "./services/modelWorkbenchService";
+import {
+	activatePipeline,
+	baselineDraft,
+	baselineNode,
+	legacyPipeline,
+	orchestrationStarterPipeline,
+} from "./services/modelTransformPipeline";
+import {
+	implementationInputs,
+	MODEL_KIND_CONFIG,
+	type ModelSpecDraft,
+	type ModelWorkbenchContext,
+} from "./services/modelWorkbenchService";
 import { summaryMeasureFields } from "./services/summaryMeasureFields";
 import { defaultNameMappings, uniqueSourceField } from "./services/visualFieldMapping";
 import { ModelSourceFieldInput, useModelSourceFields } from "./useModelSourceFields";
@@ -140,6 +150,7 @@ export function ModelVisualTransformationFields({
 	nestedBaseline,
 }: Props) {
 	const [pipelineMessage, setPipelineMessage] = useState("");
+	const guideRef = useRef<HTMLDivElement>(null);
 	const aliases = visualTransformationInputAliases(draft, context);
 	const directory = useModelSourceFields(draft, context);
 	const sourceLabels = aliases.map((input) => input.label);
@@ -150,7 +161,15 @@ export function ModelVisualTransformationFields({
 			...next,
 			...(next.deduplicateBy && !next.deduplicateBy.length ? { deduplication: null } : {}),
 		});
-	const canEdit = Boolean(draft.implementationInputMode) && draft.implementationInputMode !== "GENERATED";
+	const sourceFreeOrchestration =
+		draft.implementationInputMode === "GENERATED" && draft.generationStrategyType === "PIPELINE_ORCHESTRATION";
+	const canEdit =
+		Boolean(draft.implementationInputMode) &&
+		(draft.implementationInputMode !== "GENERATED" || sourceFreeOrchestration);
+	const supportsPipeline = Boolean(context.implementationCapabilities?.settingKeys?.includes("pipeline"));
+	const supportsGeneratedMode = (
+		context.implementationCapabilities?.inputModesByModelType?.[MODEL_KIND_CONFIG[draft.createKind].modelType] || []
+	).includes("GENERATED");
 	const directoryResolved =
 		!directory.loading &&
 		directory.sources.length > 0 &&
@@ -159,7 +178,7 @@ export function ModelVisualTransformationFields({
 	// Once the pinned field directory is known, unmapped target fields default to their same-name source field.
 	const autoMappedKey = useRef("");
 	useEffect(() => {
-		if (!canEdit || !directoryResolved || draft.pipeline) return;
+		if (!canEdit || sourceFreeOrchestration || !directoryResolved || draft.pipeline) return;
 		const next = defaultNameMappings(
 			draft.fields.map((field) => field.name.trim()).filter(Boolean),
 			directory.sources,
@@ -170,7 +189,7 @@ export function ModelVisualTransformationFields({
 		if (autoMappedKey.current === key) return;
 		autoMappedKey.current = key;
 		onChange({ ...draft, fieldMappings: next });
-	}, [canEdit, directoryResolved, directory.sources, draft, onChange]);
+	}, [canEdit, sourceFreeOrchestration, directoryResolved, directory.sources, draft, onChange]);
 
 	const setMapping = (targetField: string, sourceField: string) => {
 		const next = draft.fieldMappings.filter((mapping) => mapping.targetField !== targetField);
@@ -243,7 +262,22 @@ export function ModelVisualTransformationFields({
 				onChange={onChange}
 				onRestore={() => {
 					const baseline = draft.pipeline?.nodes.find((node) => node.kind === "BASELINE");
-					if (baseline) onChange({ ...baselineDraft(draft, baseline), fields: draft.fields });
+					if (baseline && !sourceFreeOrchestration) {
+						onChange({ ...baselineDraft(draft, baseline), fields: draft.fields });
+						return;
+					}
+					if (sourceFreeOrchestration) {
+						onChange({
+							...draft,
+							generationStrategyType: "SCHEMA_ONLY",
+							pipeline: null,
+							materialization: "table",
+							loadStrategy: "FULL",
+							partitionFields: "",
+						});
+						return;
+					}
+					onChange({ ...draft, pipeline: null });
 				}}
 				renderBaseline={(node, update) => (
 					<ModelVisualTransformationFields
@@ -256,7 +290,34 @@ export function ModelVisualTransformationFields({
 			/>
 		);
 	}
+	const startOrchestrationPipeline = () => {
+		setPipelineMessage("");
+		let pipeline: ReturnType<typeof orchestrationStarterPipeline>;
+		try {
+			pipeline = orchestrationStarterPipeline(draft);
+		} catch (error) {
+			setPipelineMessage(error instanceof Error ? error.message : "当前配置无法初始化多步骤编排，请先补充模型字段");
+			return;
+		}
+		onChange(
+			activatePipeline(
+				{
+					...draft,
+					implementationInputMode: "GENERATED",
+					generationStrategyType: "PIPELINE_ORCHESTRATION",
+					generationConfig: undefined,
+					sourceRefs: [],
+				},
+				pipeline,
+			),
+		);
+	};
 	const startPipeline = () => {
+		setPipelineMessage("");
+		if (!aliases.length && supportsGeneratedMode) {
+			startOrchestrationPipeline();
+			return;
+		}
 		let pipeline: ReturnType<typeof legacyPipeline>;
 		try {
 			pipeline = legacyPipeline(draft);
@@ -267,15 +328,157 @@ export function ModelVisualTransformationFields({
 		onChange(activatePipeline(draft, pipeline));
 	};
 
+	const scrollToOutputSection = () => {
+		const root =
+			guideRef.current?.closest("form") ||
+			guideRef.current?.closest(".dmx-workbench-editor") ||
+			document;
+		const target = root?.querySelector('[data-processing-section="output"]');
+		target?.scrollIntoView({ block: "start", behavior: "smooth" });
+	};
+
+	if (sourceFreeOrchestration && !draft.pipeline && !nestedBaseline) {
+		return (
+			<div className="dmx-generated-guide dmx-workbench-editor__wide-field" data-processing-section="pipeline">
+				<div className="dmx-generated-guide__head">
+					<strong>多步骤独立编排尚未初始化</strong>
+					<span className="dmx-generated-guide__badge">按模型生成 · 独立编排</span>
+				</div>
+				<p className="dmx-generated-guide__desc">
+					当前策略允许在不预绑定输入源表的情况下，直接以独立查询（QUERY）、批量加载（BULK_LOAD）或脚本节点（SCRIPT）构建多步骤加工流程。
+					{!namedFields.length ? "请先前往「业务字段」添加至少一个字段，再初始化编排画布。" : ""}
+				</p>
+				{pipelineMessage ? (
+					<small className="dmx-workbench-editor__validation" role="alert">
+						{pipelineMessage}
+					</small>
+				) : null}
+				<div className="dmx-generated-guide__actions">
+					<Button primary disabled={!namedFields.length} onClick={startOrchestrationPipeline}>
+						初始化多步骤编排画布
+					</Button>
+				</div>
+				{validationMessage ? (
+					<small className="dmx-workbench-editor__validation" role="alert">
+						{validationMessage}
+					</small>
+				) : null}
+			</div>
+		);
+	}
+
 	if (!canEdit) {
+		if (draft.implementationInputMode === "GENERATED") {
+			const isSchemaOnly = draft.generationStrategyType === "SCHEMA_ONLY";
+			const isDateDim = draft.generationStrategyType === "DATE_DIMENSION";
+			const hasNullableKeyConflict = isSchemaOnly && draft.fields.some((field) => field.role === "KEY" && field.nullable);
+			const hasSchemaOnlyConflict =
+				isSchemaOnly &&
+				(hasNullableKeyConflict ||
+					draft.materialization !== "table" ||
+					draft.loadStrategy !== "FULL" ||
+					Boolean(draft.partitionFields.trim()) ||
+					draft.fieldMappings.length > 0 ||
+					Object.keys(draft.casts).length > 0 ||
+					draft.filters.length > 0 ||
+					draft.deduplicateBy.length > 0 ||
+					Boolean(draft.deduplication) ||
+					Boolean(draft.fieldExpressions?.fields?.length) ||
+					Boolean(draft.pipeline) ||
+					draft.joins.length > 0 ||
+					draft.groupBy.length > 0 ||
+					draft.aggregations.length > 0);
+			return (
+				<div ref={guideRef} className="dmx-generated-guide dmx-workbench-editor__wide-field">
+					<div className="dmx-generated-guide__head">
+						<strong>按模型生成 · 下一步指引</strong>
+						<span className="dmx-generated-guide__badge">
+							{isSchemaOnly ? "仅建空表结构" : isDateDim ? "标准日期维度" : "待选择生成策略"}
+						</span>
+					</div>
+					<p className="dmx-generated-guide__desc">
+						{isSchemaOnly
+							? "当前策略将直接依据「业务字段」与主键定义在目标库中创建空表，无需配置来源表映射、过滤、关联或聚合。"
+							: isDateDim
+								? "当前策略将按所选日期范围自动生成标准日期维度数据，无需配置来源表映射、过滤、关联或聚合。"
+								: "请先在上方「生成策略」中选择具体生成方式（空表结构、标准日期维度或多步骤独立编排）。"}
+					</p>
+					{hasSchemaOnlyConflict ? (
+						<div className="dmx-generated-guide__conflict" role="alert">
+							<span>
+								{hasNullableKeyConflict
+									? "检测到主键字段允许为空或存在历史不兼容配置，与「仅创建表结构」冲突，一键修复后即可保存或切换代码模式。"
+									: "检测到历史遗留的存储方式、分区或转换配置与「仅创建表结构」冲突，清理后即可保存或切换代码模式。"}
+							</span>
+							<Button
+								onClick={() =>
+									onChange({
+										...draft,
+										fields: hasNullableKeyConflict
+											? draft.fields.map((field) => (field.role === "KEY" ? { ...field, nullable: false } : field))
+											: draft.fields,
+										materialization: "table",
+										loadStrategy: "FULL",
+										partitionFields: "",
+										pipeline: null,
+										fieldMappings: [],
+										casts: {},
+										fieldExpressions: null,
+										filters: [],
+										deduplicateBy: [],
+										deduplication: null,
+										joins: [],
+										groupBy: [],
+										aggregations: [],
+									})
+								}
+							>
+								一键清理不兼容配置
+							</Button>
+						</div>
+					) : null}
+					<ol className="dmx-generated-guide__steps">
+						<li>
+							<b>1. 核对字段与生成策略</b>
+							<span>
+								当前已定义 {namedFields.length} 个业务字段
+								{namedFields.length === 0 ? "（请先前往「业务字段」补充字段）" : ""}。
+							</span>
+						</li>
+						<li>
+							<b>2. 确认目标与加载</b>
+							<span>在下方「目标与加载」中确认产出表英文名（{draft.physicalName || "待填写"}）及存储方式。</span>
+						</li>
+						<li>
+							<b>3. 提交配置并执行</b>
+							<span>点击右上角「提交加工配置」保存，随后切换到「结构与运行」页签执行建表或生成数据。</span>
+						</li>
+					</ol>
+					{pipelineMessage ? (
+						<small className="dmx-workbench-editor__validation" role="alert">
+							{pipelineMessage}
+						</small>
+					) : null}
+					<div className="dmx-generated-guide__actions">
+						<Button onClick={scrollToOutputSection}>定位到目标与加载</Button>
+						{supportsPipeline ? (
+							<Button primary onClick={startOrchestrationPipeline}>
+								改用多步骤独立编排
+							</Button>
+						) : null}
+					</div>
+					{validationMessage ? (
+						<small className="dmx-workbench-editor__validation" role="alert">
+							{validationMessage}
+						</small>
+					) : null}
+				</div>
+			);
+		}
 		return (
 			<div className="dmx-visual-transform dmx-workbench-editor__wide-field">
 				<strong>可视化转换</strong>
-				<small>
-					{draft.implementationInputMode === "GENERATED"
-						? "受控生成器不接受字段映射、过滤、关联或聚合配置。"
-						: "当前模型保留原始代码；如需结构化调整，请先选择数据来源方式，或切换到代码模式。"}
-				</small>
+				<small>当前模型保留原始代码；如需结构化调整，请先选择数据来源方式，或切换到代码模式。</small>
 			</div>
 		);
 	}
@@ -286,27 +489,39 @@ export function ModelVisualTransformationFields({
 				<div>
 					<strong>可视化转换</strong>
 				</div>
-				{!nestedBaseline && context.implementationCapabilities.settingKeys.includes("pipeline") ? (
-					<Button disabled={!aliases.length || !namedFields.length} onClick={startPipeline}>
-						使用多步骤加工
+				<div className="dmx-visual-transform__heading-actions">
+					{!nestedBaseline && supportsPipeline ? (
+						<Button
+							disabled={!namedFields.length || (!aliases.length && !supportsGeneratedMode)}
+							title={
+								!namedFields.length
+									? "请先在「业务字段」中添加字段"
+									: !aliases.length && supportsGeneratedMode
+										? "未选择输入源表时将进入无绑定源的多步骤独立编排模式"
+										: undefined
+							}
+							onClick={startPipeline}
+						>
+							使用多步骤加工
+						</Button>
+					) : null}
+					<Button
+						disabled={!aliases.length || !namedFields.length}
+						onClick={() =>
+							patch({
+								fieldMappings: namedFields.map((field) => ({
+									targetField: field.name,
+									sourceField:
+										uniqueSourceField(field.name, directory.sources) ||
+										draft.fieldMappings.find((mapping) => mapping.targetField === field.name)?.sourceField ||
+										field.name,
+								})),
+							})
+						}
+					>
+						按名称一一映射
 					</Button>
-				) : null}
-				<Button
-					disabled={!aliases.length || !namedFields.length}
-					onClick={() =>
-						patch({
-							fieldMappings: namedFields.map((field) => ({
-								targetField: field.name,
-								sourceField:
-									uniqueSourceField(field.name, directory.sources) ||
-									draft.fieldMappings.find((mapping) => mapping.targetField === field.name)?.sourceField ||
-									field.name,
-							})),
-						})
-					}
-				>
-					按名称一一映射
-				</Button>
+				</div>
 			</div>
 
 			{pipelineMessage ? <p role="alert">{pipelineMessage}</p> : null}
@@ -321,11 +536,9 @@ export function ModelVisualTransformationFields({
 
 			{directory.loading && <output>正在读取固定版本的来源字段…</output>}
 			{directory.error && (
-				<div role="alert">
-					{directory.error}
-					<button type="button" onClick={directory.refresh}>
-						重试读取字段
-					</button>
+				<div role="alert" className="dmx-pipeline__error">
+					<span>{directory.error}</span>
+					<Button onClick={directory.refresh}>重试读取字段</Button>
 				</div>
 			)}
 			{aliases.length > 1 ? (

@@ -107,4 +107,22 @@ describe("definition inputs are logical model references", () => {
 		} as unknown as ModelSpecDraft;
 		expect(definitionInputsOf(d)?.inputs).toEqual([{ sourceBindingId: "binding", resolvedVersion: "v1" }]);
 	});
+	it("does not throw when saving definition for GENERATED PIPELINE_ORCHESTRATION", () => {
+		const d = {
+			...draft(),
+			implementationInputMode: "GENERATED" as const,
+			generationStrategyType: "PIPELINE_ORCHESTRATION" as const,
+			fieldMappings: [],
+			pipeline: {
+				version: 1,
+				output: "target",
+				nodes: [
+					{ id: "query_1", kind: "QUERY", inputs: [], config: { sql: "SELECT 1 AS id" } },
+					{ id: "target", kind: "TARGET", inputs: ["query_1"], config: { fields: ["id"] } },
+				],
+			},
+			relationshipIntents: [],
+		} as unknown as ModelSpecDraft;
+		expect(definitionInputsOf(d)).toBeNull();
+	});
 });

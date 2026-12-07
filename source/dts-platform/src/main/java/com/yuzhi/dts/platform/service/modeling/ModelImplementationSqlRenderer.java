@@ -66,7 +66,11 @@ final class ModelImplementationSqlRenderer {
     private ModelImplementationSqlRenderer() {}
     static String renderEphemeralStg(ModelSpecCompilerProjection.ImplementationProjection projection, List<String> columns) {
         if (projection.settings().containsKey("pipeline")) {
-            if (projection.inputMode() == ModelLifecycleContract.InputMode.GENERATED ||
+            Object rawPipeline = projection.settings().get("pipeline");
+            boolean sourceFreeOrchestration =
+                ModelImplementationInputPolicy.isPipelineOrchestration(projection.inputMode(), projection.inputs()) &&
+                ModelTransformPipeline.isOrchestrationPipeline(rawPipeline);
+            if ((projection.inputMode() == ModelLifecycleContract.InputMode.GENERATED && !sourceFreeOrchestration) ||
                 ModelSchemaOnlySupport.isSchemaOnly(projection.inputMode(), projection.inputs()) || !projection.fieldMappings().isEmpty()) {
                 throw ModelTransformPipeline.error("INPUT_CONFIGURATION", "pipeline");
             }

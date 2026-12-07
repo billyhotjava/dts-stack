@@ -255,6 +255,51 @@ export function baselineNode(node: PipelineNode, draft: ModelSpecDraft): Pipelin
 		},
 	};
 }
+export function pipelineUsesBoundInputs(pipeline: TransformPipeline): boolean {
+	return pipeline.nodes.some(
+		(node) =>
+			node.kind === "BASELINE" ||
+			(node.kind === "SOURCE" &&
+				!(typeof node.config.sourceRef === "string" && node.config.sourceRef.trim().length > 0)),
+	);
+}
+
+export function orchestrationStarterPipeline(draft: ModelSpecDraft): TransformPipeline {
+	const validFields = draft.fields
+		.map((field) => ({
+			name: field.name.trim(),
+			dataType: field.dataType.trim() || "STRING",
+		}))
+		.filter((field) => /^[A-Za-z_][A-Za-z0-9_]*$/.test(field.name));
+	if (!validFields.length || validFields.length > 200) {
+		throw new Error("多步骤编排需要 1 至 200 个有效输出字段，请先在「业务字段」中补充字段");
+	}
+	const selectLines = validFields.map((field) => `  NULL AS ${field.name}`).join(",\n");
+	return {
+		version: 1,
+		output: "target",
+		nodes: [
+			{
+				id: "query_1",
+				kind: "QUERY",
+				inputs: [],
+				config: {
+					sql: `SELECT\n${selectLines}`,
+					fields: validFields.map((field) => ({ name: field.name, dataType: field.dataType })),
+				},
+			},
+			{
+				id: "target",
+				kind: "TARGET",
+				inputs: ["query_1"],
+				config: {
+					fields: validFields.map((field) => field.name),
+				},
+			},
+		],
+	};
+}
+
 export function activatePipeline(draft: ModelSpecDraft, pipeline: TransformPipeline): ModelSpecDraft {
 	return {
 		...draft,
@@ -411,6 +456,17 @@ export function pipelineIssue(draft: ModelSpecDraft): string | null {
 	}
 	const targets = pipeline.nodes.filter((n) => n.kind === "TARGET");
 	const multiStage = isMultiStageOrchestration(pipeline);
+	if (draft.implementationInputMode === "GENERATED") {
+		if (draft.generationStrategyType !== "PIPELINE_ORCHESTRATION") {
+			return "当前按模型生成策略不支持多步骤加工，请切换为「多步骤独立编排」或先清除多步骤配置";
+		}
+		if (!multiStage) {
+			return "无固定输入源的多步骤编排需要包含独立查询（QUERY）、批量加载（BULK_LOAD）或脚本节点（SCRIPT）";
+		}
+		if (pipelineUsesBoundInputs(pipeline)) {
+			return "按模型生成的多步骤独立编排不能引用原加工配置（BASELINE）或未指定来源引用的来源节点（SOURCE）";
+		}
+	}
 	if (!multiStage && (targets.length !== 1 || targets[0].id !== pipeline.output)) return "当前加工需要一个明确的输出步骤";
 	if (pipeline.outputs?.some((outId) => !ids.has(outId))) return "编排输出列表引用了不存在的步骤";
 	const targetIds = new Set(targets.map((n) => n.id));
@@ -423,6 +479,7 @@ export function pipelineIssue(draft: ModelSpecDraft): string | null {
 		if (!node) return "加工步骤引用了已移除的输入";
 		active.add(id);
 		for (const input of node.inputs) {
+			if (!input.trim()) return `步骤 ${node.id} 尚未选择上游输入，请在右侧面板选择输入步骤`;
 			if (targetIds.has(input)) return "输出步骤不能作为加工输入";
 			const issue = visit(input);
 			if (issue) return issue;
@@ -432,6 +489,9 @@ export function pipelineIssue(draft: ModelSpecDraft): string | null {
 		return null;
 	};
 	for (const node of pipeline.nodes) {
+		if (node.kind === "QUERY" && (typeof node.config.sql !== "string" || !node.config.sql.trim())) {
+			return `独立查询步骤 ${node.id} 请填写只读 SELECT / WITH 查询语句`;
+		}
 		const issue = visit(node.id);
 		if (issue) return issue;
 	}

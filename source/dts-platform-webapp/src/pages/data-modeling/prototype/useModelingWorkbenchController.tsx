@@ -517,8 +517,24 @@ export function useModelingWorkbenchController() {
 		if (view === requestedView || savingRef.current || authoringBusy) return;
 		savingRef.current = true;
 		try {
-			if ((dirty || authoringCodeDirty) && !(await authoring.save(requestedView === "code" ? "CODE" : "VISUAL")))
-				return;
+			if (dirty || authoringCodeDirty) {
+				let saveView: "CODE" | "VISUAL" = requestedView === "code" ? "CODE" : "VISUAL";
+				if (saveView === "VISUAL" && view === "code" && draft && isModelSpecDraft(draft) && context) {
+					const prepared = normalizeModelDraftImplementation(
+						prepareModelDraftForSave(draft, dimensionDefinitions),
+						context.implementationCapabilities,
+					);
+					const errors = validateModelDraftSaveInput(prepared, context.implementationCapabilities);
+					const errorKeys = Object.keys(errors);
+					if (
+						errorKeys.length > 0 &&
+						errorKeys.every((key) => key === "implementationInputMode" || key === "transformations")
+					) {
+						saveView = "CODE";
+					}
+				}
+				if (!(await authoring.save(saveView))) return;
+			}
 			syncWorkbenchUrl((params) => {
 				params.set("view", view);
 				params.delete("open");

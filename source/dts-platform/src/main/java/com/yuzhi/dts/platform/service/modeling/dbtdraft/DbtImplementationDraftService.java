@@ -635,15 +635,26 @@ public class DbtImplementationDraftService {
                     ((ObjectNode) pinnedSnapshot.path("visualImplementation")).set("inputs", objectMapper.valueToTree(pinned.inputs()));
                     modelSpecSnapshot = pinnedSnapshot;
                     decoded = snapshotDecoder.decode(pinnedSnapshot);
-                    files = recompileVisualAuthoring(
-                        tenantId,
-                        actorId,
-                        modelSpecId,
-                        aligned,
-                        files,
-                        decoded,
-                        projectionSummary
-                    );
+                    Object rawPipeline = decoded.visualImplementation().command().settings().get("pipeline");
+                    if (com.yuzhi.dts.platform.service.modeling.ModelTransformPipeline.requiresMultiStageOrchestration(rawPipeline)) {
+                        @SuppressWarnings("unchecked")
+                        Map<String, Object> orchestrationPipeline = (Map<String, Object>) rawPipeline;
+                        com.yuzhi.dts.platform.service.modeling.ModelTransformPipeline.compileOrchestration(orchestrationPipeline);
+                        ObjectNode summary = projectionSummary != null && projectionSummary.isObject()
+                            ? ((ObjectNode) projectionSummary).deepCopy() : objectMapper.createObjectNode();
+                        summary.put("inputDiagnostic", "多阶段编排草稿已保存；包含脚本、批量加载或多目标输出的流程请通过「编排编译预览」与「执行编排」运行");
+                        projectionSummary = summary;
+                    } else {
+                        files = recompileVisualAuthoring(
+                            tenantId,
+                            actorId,
+                            modelSpecId,
+                            aligned,
+                            files,
+                            decoded,
+                            projectionSummary
+                        );
+                    }
                     } catch (RuntimeException failure) {
                         String code = failure instanceof ModelSpecException modelFailure ? modelFailure.code()
                             : failure instanceof DraftException draftFailure ? draftFailure.code() : "";

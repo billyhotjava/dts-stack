@@ -2,6 +2,7 @@ import type {
 	ModelSpecDimensionHierarchy,
 	ModelSpecScdPolicy,
 } from "@/features/modeling/contracts/modelSpecV2Contract";
+import { Button } from "./PrototypePrimitives";
 import { dimensionProfileForSave } from "./services/modelDraftConfiguration";
 import type { ModelSpecDraft } from "./services/modelWorkbenchService";
 
@@ -77,74 +78,77 @@ export function ModelDimensionHistoryFields({ draft, onChange }: Props) {
 				) : null}
 			</div>
 			{profile.hierarchies.map((hierarchy, index) => (
-				<div className="dmx-workbench-editor__basic-grid" key={index}>
-					<label>
-						<span>层级编码</span>
-						<input
-							aria-label={`层级编码 ${index + 1}`}
-							value={hierarchy.code}
-							onChange={(event) => patchHierarchy(index, { code: event.target.value })}
-						/>
-					</label>
-					<label>
-						<span>层级名称</span>
-						<input
-							aria-label={`层级名称 ${index + 1}`}
-							value={hierarchy.name}
-							onChange={(event) => patchHierarchy(index, { name: event.target.value })}
-						/>
-					</label>
-					{hierarchy.levels.map((level, levelIndex) => (
-						<label key={levelIndex}>
-							<span>第 {levelIndex + 1} 级字段</span>
-							<select
-								aria-label={`层级 ${index + 1} 第 ${levelIndex + 1} 级字段`}
-								value={level.fieldName}
-								onChange={(event) =>
-									patchHierarchy(index, {
-										levels: hierarchy.levels.map((item, i) =>
-											i === levelIndex ? { ...item, fieldName: event.target.value } : item,
-										),
-									})
-								}
-							>
-								{options(level.fieldName)}
-							</select>
-							<button
-								type="button"
-								onClick={() =>
-									patchHierarchy(index, {
-										levels: hierarchy.levels
-											.filter((_, i) => i !== levelIndex)
-											.map((item, i) => ({ ...item, order: i + 1 })),
-									})
-								}
-							>
-								移除此级
-							</button>
+				<div className="dmx-dimension-history-card" key={index}>
+					<div className="dmx-workbench-editor__basic-grid">
+						<label>
+							<span>层级编码</span>
+							<input
+								aria-label={`层级编码 ${index + 1}`}
+								value={hierarchy.code}
+								onChange={(event) => patchHierarchy(index, { code: event.target.value })}
+							/>
 						</label>
-					))}
-					<button
-						type="button"
-						onClick={() =>
-							patchHierarchy(index, {
-								levels: [...hierarchy.levels, { fieldName: "", order: hierarchy.levels.length + 1 }],
-							})
-						}
-					>
-						添加层级字段
-					</button>
-					<button type="button" onClick={() => setHierarchies(profile.hierarchies.filter((_, i) => i !== index))}>
-						移除层级
-					</button>
+						<label>
+							<span>层级名称</span>
+							<input
+								aria-label={`层级名称 ${index + 1}`}
+								value={hierarchy.name}
+								onChange={(event) => patchHierarchy(index, { name: event.target.value })}
+							/>
+						</label>
+						{hierarchy.levels.map((level, levelIndex) => (
+							<label key={levelIndex}>
+								<span>第 {levelIndex + 1} 级字段</span>
+								<select
+									aria-label={`层级 ${index + 1} 第 ${levelIndex + 1} 级字段`}
+									value={level.fieldName}
+									onChange={(event) =>
+										patchHierarchy(index, {
+											levels: hierarchy.levels.map((item, i) =>
+												i === levelIndex ? { ...item, fieldName: event.target.value } : item,
+											),
+										})
+									}
+								>
+									{options(level.fieldName)}
+								</select>
+								<div>
+									<Button
+										onClick={() =>
+											patchHierarchy(index, {
+												levels: hierarchy.levels
+													.filter((_, i) => i !== levelIndex)
+													.map((item, i) => ({ ...item, order: i + 1 })),
+											})
+										}
+									>
+										移除此级
+									</Button>
+								</div>
+							</label>
+						))}
+					</div>
+					<div className="dmx-dimension-history-actions">
+						<Button
+							onClick={() =>
+								patchHierarchy(index, {
+									levels: [...hierarchy.levels, { fieldName: "", order: hierarchy.levels.length + 1 }],
+								})
+							}
+						>
+							添加层级字段
+						</Button>
+						<Button danger onClick={() => setHierarchies(profile.hierarchies.filter((_, i) => i !== index))}>
+							移除层级
+						</Button>
+					</div>
 				</div>
 			))}
-			<button
-				type="button"
-				onClick={() => setHierarchies([...profile.hierarchies, { code: "", name: "", levels: [] }])}
-			>
-				添加层级
-			</button>
+			<div className="dmx-dimension-history-actions">
+				<Button onClick={() => setHierarchies([...profile.hierarchies, { code: "", name: "", levels: [] }])}>
+					添加层级
+				</Button>
+			</div>
 		</section>
 	);
 }

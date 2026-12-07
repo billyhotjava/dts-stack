@@ -214,6 +214,7 @@ export function useModelAuthoringSession({
 		const nextValidationErrors = validateModelDraftSaveInput(prepared, context?.implementationCapabilities);
 		if (isCodeAuthoring) {
 			delete nextValidationErrors.implementationInputMode;
+			delete nextValidationErrors.transformations;
 		}
 		setValidationErrors(nextValidationErrors);
 		if (Object.keys(nextValidationErrors).length) throw new Error("请先修正模型定义中的必填项");

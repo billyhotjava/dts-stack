@@ -57,8 +57,13 @@ function Rows({
 	onChange: (rows: PipelineRow[]) => void;
 }) {
 	return (
-		<div>
-			<strong>{label}</strong>
+		<div className="dmx-pipeline__rows">
+			<div className="dmx-pipeline__rows-header">
+				<strong>{label}</strong>
+				<Button onClick={() => onChange([...value, add()])} disabled={value.length >= 200}>
+					添加{label}
+				</Button>
+			</div>
 			<div className="dmx-visual-transform__table-wrap">
 				<table className="dmx-visual-transform__table">
 					<thead>
@@ -114,16 +119,15 @@ function Rows({
 									);
 								})}
 								<td>
-									<Button onClick={() => onChange(value.filter((_, i) => i !== index))}>删除行</Button>
+									<Button danger onClick={() => onChange(value.filter((_, i) => i !== index))}>
+										删除行
+									</Button>
 								</td>
 							</tr>
 						))}
 					</tbody>
 				</table>
 			</div>
-			<Button onClick={() => onChange([...value, add()])} disabled={value.length >= 200}>
-				添加{label}
-			</Button>
 		</div>
 	);
 }
@@ -143,17 +147,21 @@ function Names({
 		<fieldset className="dmx-pipeline__choices">
 			<legend>{label}</legend>
 			{choices.length ? (
-				choices.map((name) => (
-					<label key={name}>
-						<input
-							type="checkbox"
-							checked={value.includes(name)}
-							onChange={(e) => onChange(e.target.checked ? [...value, name] : value.filter((v) => v !== name))}
-						/>
-						{name}
-						{options.includes(name) ? "" : "（输入中未找到）"}
-					</label>
-				))
+				<div className="dmx-pipeline__choices-list">
+					{choices.map((name) => (
+						<label className="dmx-pipeline__choice" key={name}>
+							<input
+								type="checkbox"
+								checked={value.includes(name)}
+								onChange={(e) => onChange(e.target.checked ? [...value, name] : value.filter((v) => v !== name))}
+							/>
+							<span>
+								{name}
+								{options.includes(name) ? "" : "（输入中未找到）"}
+							</span>
+						</label>
+					))}
+				</div>
 			) : (
 				<small>当前输入尚未声明字段。</small>
 			)}
@@ -201,38 +209,42 @@ export function ModelTransformPipelineNodeFields({
 	);
 	if (node.kind === "BASELINE")
 		return (
-			<div>
-				<p>保留原加工配置的映射、清洗、过滤、关联、聚合和去重顺序，后续步骤读取它的完整输出。</p>
-				<Button onClick={() => setEditingBaseline((v) => !v)}>
-					{editingBaseline ? "收起原加工配置" : "编辑原加工配置"}
-				</Button>
+			<div className="dmx-pipeline__section">
+				<p className="dmx-pipeline__intro">保留原加工配置的映射、清洗、过滤、关联、聚合和去重顺序，后续步骤读取它的完整输出。</p>
+				<div className="dmx-pipeline__rows-footer">
+					<Button onClick={() => setEditingBaseline((v) => !v)}>
+						{editingBaseline ? "收起原加工配置" : "编辑原加工配置"}
+					</Button>
+				</div>
 				{editingBaseline ? renderBaseline(node, onChange) : null}
 			</div>
 		);
 	if (node.kind === "SOURCE") {
 		const selected = sources.find((source) => source.index === Number(config.inputIndex));
 		return (
-			<div>
-				<label>
-					已选来源序号
-					<select value={string(config.inputIndex)} onChange={(e) => patch({ inputIndex: Number(e.target.value) })}>
-						{sources.map((source) => (
-							<option key={source.index} value={source.index}>
-								{source.alias}
-							</option>
-						))}
-					</select>
+			<div className="dmx-pipeline__section">
+				<label className="dmx-pipeline__field">
+					<span>已选来源序号</span>
+					<div className="dmx-pipeline__field-row">
+						<select value={string(config.inputIndex)} onChange={(e) => patch({ inputIndex: Number(e.target.value) })}>
+							{sources.map((source) => (
+								<option key={source.index} value={source.index}>
+									{source.alias}
+								</option>
+							))}
+						</select>
+						<Button
+							disabled={!selected || selected.schemaState !== "RESOLVED"}
+							onClick={() =>
+								patch({
+									fields: selected?.fields.map((f) => ({ name: f.name, sourceField: f.name, dataType: f.dataType })) || [],
+								})
+							}
+						>
+							使用来源字段
+						</Button>
+					</div>
 				</label>
-				<Button
-					disabled={!selected || selected.schemaState !== "RESOLVED"}
-					onClick={() =>
-						patch({
-							fields: selected?.fields.map((f) => ({ name: f.name, sourceField: f.name, dataType: f.dataType })) || [],
-						})
-					}
-				>
-					使用来源字段
-				</Button>
 				<Rows
 					label="来源字段"
 					value={rows("fields")}
@@ -250,7 +262,7 @@ export function ModelTransformPipelineNodeFields({
 	}
 	if (node.kind === "MAP") {
 		return (
-			<div>
+			<div className="dmx-pipeline__section">
 				<Rows
 					label="映射字段"
 					value={rows("fields")}
@@ -325,7 +337,7 @@ export function ModelTransformPipelineNodeFields({
 		);
 	if (node.kind === "DEDUP")
 		return (
-			<div>
+			<div className="dmx-pipeline__section">
 				<Names
 					label="分组去重键"
 					value={pipelineStrings(node, "partitionBy")}
@@ -344,9 +356,9 @@ export function ModelTransformPipelineNodeFields({
 		);
 	if (node.kind === "JOIN")
 		return (
-			<div>
-				<label>
-					关联方式
+			<div className="dmx-pipeline__section">
+				<label className="dmx-pipeline__field">
+					<span>关联方式</span>
 					<select value={string(config.type)} onChange={(e) => patch({ type: e.target.value })}>
 						<option value="INNER">内关联</option>
 						<option value="LEFT">左关联</option>
@@ -378,7 +390,7 @@ export function ModelTransformPipelineNodeFields({
 		);
 	if (node.kind === "AGGREGATE")
 		return (
-			<div>
+			<div className="dmx-pipeline__section">
 				<Names
 					label="分组字段"
 					value={pipelineStrings(node, "groupBy")}
@@ -404,16 +416,16 @@ export function ModelTransformPipelineNodeFields({
 		);
 	if (node.kind === "UNION")
 		return (
-			<div>
-				<label>
-					重复行
+			<div className="dmx-pipeline__section">
+				<label className="dmx-pipeline__field">
+					<span>重复行</span>
 					<select value={String(config.all)} onChange={(e) => patch({ all: e.target.value === "true" })}>
 						<option value="true">全部保留（UNION ALL）</option>
 						<option value="false">按完整输出行去重（UNION）</option>
 					</select>
 				</label>
-				<label>
-					缺少同名字段
+				<label className="dmx-pipeline__field">
+					<span>缺少同名字段</span>
 					<select value={string(config.missingFields)} onChange={(e) => patch({ missingFields: e.target.value })}>
 						<option value="REJECT">拒绝合并</option>
 						<option value="NULL">以对应类型的空值补齐</option>
@@ -424,7 +436,7 @@ export function ModelTransformPipelineNodeFields({
 		);
 	if (node.kind === "WINDOW")
 		return (
-			<div>
+			<div className="dmx-pipeline__section">
 				<Names
 					label="窗口分组"
 					value={pipelineStrings(node, "partitionBy")}
@@ -438,8 +450,8 @@ export function ModelTransformPipelineNodeFields({
 					options={names()}
 					onChange={(tieBreakers) => patch({ tieBreakers })}
 				/>
-				<label>
-					计算范围
+				<label className="dmx-pipeline__field">
+					<span>计算范围</span>
 					<select value={string(config.frame)} onChange={(e) => patch({ frame: e.target.value })}>
 						<option value="RUNNING_ROWS">从分组开始到当前行</option>
 						<option value="WHOLE_PARTITION">整个分组</option>
@@ -466,10 +478,10 @@ export function ModelTransformPipelineNodeFields({
 	if (node.kind === "SORT") {
 		const limitVal = typeof config.limit === "number" ? String(config.limit) : "";
 		return (
-			<div>
+			<div className="dmx-pipeline__section">
 				{order}
-				<label>
-					结果行数上限（LIMIT，留空表示不限制）
+				<label className="dmx-pipeline__field">
+					<span>结果行数上限（LIMIT，留空表示不限制）</span>
 					<input
 						type="number"
 						min={1}
@@ -538,20 +550,17 @@ export function ModelTransformPipelineNodeFields({
 				patch({ branches: nextBranches, selectedBranch: nextSelected });
 			};
 			return (
-				<div>
-					<label>
-						拆分模式
+				<div className="dmx-pipeline__section">
+					<label className="dmx-pipeline__field">
+						<span>拆分模式</span>
 						<select value={mode} onChange={(e) => switchMode(e.target.value)}>
 							<option value="COLUMN_SPLIT">列拆分（按分隔符拆为多列）</option>
 							<option value="BRANCH_SPLIT">条件分支拆分（按条件分流）</option>
 						</select>
 					</label>
-					<label>
-						当前输出分支
-						<select
-							value={selectedBranch}
-							onChange={(e) => patch({ selectedBranch: e.target.value })}
-						>
+					<label className="dmx-pipeline__field">
+						<span>当前输出分支</span>
+						<select value={selectedBranch} onChange={(e) => patch({ selectedBranch: e.target.value })}>
 							{branchKeys.map((bk) => (
 								<option key={bk} value={bk}>
 									{bk}
@@ -563,10 +572,10 @@ export function ModelTransformPipelineNodeFields({
 					{branches.map((branch, branchIdx) => {
 						const branchFilters = Array.isArray(branch.filters) ? (branch.filters as PipelineRow[]) : [];
 						return (
-							<div key={rowKey(branch)} className="my-2 rounded border border-slate-200 p-2">
-								<div className="mb-2 flex items-center gap-2">
-									<label>
-										分支标识
+							<div key={rowKey(branch)} className="dmx-pipeline__section-card">
+								<label className="dmx-pipeline__field">
+									<span>分支标识</span>
+									<div className="dmx-pipeline__field-row">
 										<input
 											aria-label={`分支 ${branchIdx + 1} 标识`}
 											value={string(branch.key)}
@@ -576,13 +585,13 @@ export function ModelTransformPipelineNodeFields({
 												updateBranches(branches.map((b, i) => (i === branchIdx ? updated : b)));
 											}}
 										/>
-									</label>
-									{branches.length > 1 ? (
-										<Button onClick={() => updateBranches(branches.filter((_, i) => i !== branchIdx))}>
-											删除分支
-										</Button>
-									) : null}
-								</div>
+										{branches.length > 1 ? (
+											<Button danger onClick={() => updateBranches(branches.filter((_, i) => i !== branchIdx))}>
+												删除分支
+											</Button>
+										) : null}
+									</div>
+								</label>
 								<Rows
 									label="分支过滤条件"
 									value={branchFilters}
@@ -621,21 +630,23 @@ export function ModelTransformPipelineNodeFields({
 							</div>
 						);
 					})}
-					<Button
-						disabled={branches.length >= 8}
-						onClick={() => {
-							const nextKey = `branch_${branches.length + 1}`;
-							updateBranches([
-								...branches,
-								{
-									key: nextKey,
-									filters: [{ field: inputNames[0] || "", operator: "EQ", valueType: "STRING", value: "" }],
-								},
-							]);
-						}}
-					>
-						添加分支
-					</Button>
+					<div className="dmx-pipeline__rows-footer">
+						<Button
+							disabled={branches.length >= 8}
+							onClick={() => {
+								const nextKey = `branch_${branches.length + 1}`;
+								updateBranches([
+									...branches,
+									{
+										key: nextKey,
+										filters: [{ field: inputNames[0] || "", operator: "EQ", valueType: "STRING", value: "" }],
+									},
+								]);
+							}}
+						>
+							添加分支
+						</Button>
+					</div>
 					<small>按分支过滤条件分流输出，选择 ELSE 可输出所有分支均未命中的剩余行。</small>
 				</div>
 			);
@@ -644,16 +655,16 @@ export function ModelTransformPipelineNodeFields({
 		const targets = pipelineStrings(node, "targets");
 		const keepSource = config.keepSource !== false;
 		return (
-			<div>
-				<label>
-					拆分模式
+			<div className="dmx-pipeline__section">
+				<label className="dmx-pipeline__field">
+					<span>拆分模式</span>
 					<select value={mode} onChange={(e) => switchMode(e.target.value)}>
 						<option value="COLUMN_SPLIT">列拆分（按分隔符拆为多列）</option>
 						<option value="BRANCH_SPLIT">条件分支拆分（按条件分流）</option>
 					</select>
 				</label>
-				<label>
-					源拆分字段
+				<label className="dmx-pipeline__field">
+					<span>源拆分字段</span>
 					<select value={string(config.sourceField)} onChange={(e) => patch({ sourceField: e.target.value })}>
 						<option value="">请选择</option>
 						{string(config.sourceField) && !inputNames.includes(string(config.sourceField)) ? (
@@ -666,8 +677,8 @@ export function ModelTransformPipelineNodeFields({
 						))}
 					</select>
 				</label>
-				<label>
-					分隔符
+				<label className="dmx-pipeline__field">
+					<span>分隔符</span>
 					<input
 						maxLength={16}
 						value={string(config.delimiter)}
@@ -675,21 +686,29 @@ export function ModelTransformPipelineNodeFields({
 						onChange={(e) => patch({ delimiter: e.target.value })}
 					/>
 				</label>
-				<label>
+				<label className="dmx-pipeline__checkbox">
 					<input
 						type="checkbox"
 						checked={keepSource}
 						onChange={(e) => patch({ keepSource: e.target.checked })}
 					/>
-					保留原拆分字段
+					<span>保留原拆分字段</span>
 				</label>
-				<div>
-					<strong>拆分输出列（最多 16 列）</strong>
-					<div className="space-y-1">
+				<div className="dmx-pipeline__section-card">
+					<div className="dmx-pipeline__rows-header">
+						<strong>拆分输出列（最多 16 列）</strong>
+						<Button
+							disabled={targets.length >= 16}
+							onClick={() => patch({ targets: [...targets, `part_${targets.length + 1}`] })}
+						>
+							添加输出列
+						</Button>
+					</div>
+					<div className="dmx-pipeline__section">
 						{targets.map((targetName, idx) => (
 							// biome-ignore lint/suspicious/noArrayIndexKey: positional split_part index determines output segment order.
-							<div key={idx} className="flex items-center gap-2">
-								<span>第 {idx + 1} 段</span>
+							<div key={idx} className="dmx-pipeline__field-row">
+								<span style={{ whiteSpace: "nowrap", fontSize: 12.5, color: "#475569" }}>第 {idx + 1} 段</span>
 								<input
 									aria-label={`拆分输出列 ${idx + 1}`}
 									value={targetName}
@@ -699,17 +718,13 @@ export function ModelTransformPipelineNodeFields({
 									}
 								/>
 								{targets.length > 1 ? (
-									<Button onClick={() => patch({ targets: targets.filter((_, i) => i !== idx) })}>删除列</Button>
+									<Button danger onClick={() => patch({ targets: targets.filter((_, i) => i !== idx) })}>
+										删除列
+									</Button>
 								) : null}
 							</div>
 						))}
 					</div>
-					<Button
-						disabled={targets.length >= 16}
-						onClick={() => patch({ targets: [...targets, `part_${targets.length + 1}`] })}
-					>
-						添加输出列
-					</Button>
 				</div>
 				<small>按分隔符将源字段拆分为多个文本列（PostgreSQL split_part），空片段转为 NULL。</small>
 			</div>
@@ -717,7 +732,7 @@ export function ModelTransformPipelineNodeFields({
 	}
 	if (node.kind === "TARGET")
 		return (
-			<div>
+			<div className="dmx-pipeline__section">
 				<Names
 					label="输出字段"
 					value={pipelineStrings(node, "fields")}
@@ -727,5 +742,5 @@ export function ModelTransformPipelineNodeFields({
 				<small>输出字段与模型设计一致；产出表、存储方式和加载策略沿用上方配置。保存步骤不会部署结构或计算数据。</small>
 			</div>
 		);
-	return <p>当前客户端尚不支持编辑此步骤，原配置已保留。</p>;
+	return <p className="dmx-pipeline__inline-note">当前客户端尚不支持编辑此步骤，原配置已保留。</p>;
 }

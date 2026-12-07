@@ -67,16 +67,21 @@ function RelationshipRow({
 		confirmed;
 	const patch = (value: Partial<ModelRelationshipIntent>) => replace({ ...intent, ...value });
 	return (
-		<section>
-			<Button
-				onClick={() =>
-					navigate(
-						`/data-modeling/dimensions/workbench?${new URLSearchParams({ modelSpecId: intent.dimensionModelSpecId, revision: String(intent.dimensionRevision) })}`,
-					)
-				}
-			>
-				查看维度设计
-			</Button>
+		<section className="dmx-relationship-intent-card">
+			<div className="dmx-relationship-intent-card__head">
+				<strong>
+					{dimension?.name ?? "历史或当前不可见维度"} · 设计 V{intent.dimensionRevision}
+				</strong>
+				<Button
+					onClick={() =>
+						navigate(
+							`/data-modeling/dimensions/workbench?${new URLSearchParams({ modelSpecId: intent.dimensionModelSpecId, revision: String(intent.dimensionRevision) })}`,
+						)
+					}
+				>
+					查看维度设计
+				</Button>
+			</div>
 			<fieldset disabled={readOnly}>
 				<legend>
 					{dimension?.name ?? "历史或当前不可见维度"} · 设计 V{intent.dimensionRevision}
@@ -100,7 +105,7 @@ function RelationshipRow({
 					<p role="alert">一对多关联可能扩大事实行数并重复汇总，请核对输出粒度与指标口径。</p>
 				) : null}
 				{intent.keys.map((key, index) => (
-					<div key={index}>
+					<div key={index} className="dmx-relationship-intent-card__key-row">
 						<select
 							aria-label={`事实关联字段 ${index + 1}`}
 							value={key.factField}
@@ -155,14 +160,16 @@ function RelationshipRow({
 						</Button>
 					</div>
 				))}
-				<Button
-					disabled={readOnly || !dimension || intent.keys.length >= 8}
-					onClick={() =>
-						patch({ referenceCheck: false, keys: [...intent.keys, { factField: "", dimensionField: "" }] })
-					}
-				>
-					添加字段对应
-				</Button>
+				<div className="dmx-relationship-intent-card__actions">
+					<Button
+						disabled={readOnly || !dimension || intent.keys.length >= 8}
+						onClick={() =>
+							patch({ referenceCheck: false, keys: [...intent.keys, { factField: "", dimensionField: "" }] })
+						}
+					>
+						添加字段对应
+					</Button>
+				</div>
 				<label>
 					空键处理{" "}
 					<select
@@ -187,22 +194,24 @@ function RelationshipRow({
 					引用检测只检查配置的外键是否存在；维度唯一性由维度粒度检测提供，不表示物理外键约束生效。复合键当前仅保存逻辑关系。
 				</p>
 				{!declaredInput ? (
-					<Button
-						disabled={readOnly || !dimension || draft.implementationInputMode !== "UPSTREAM_MODEL"}
-						onClick={() =>
-							onChange(
-								reconcileModelInputIdentity(draft, {
-									...draft,
-									dependsOn: [
-										...draft.dependsOn.filter((ref) => ref.modelSpecId !== intent.dimensionModelSpecId),
-										{ modelSpecId: intent.dimensionModelSpecId, revision: intent.dimensionRevision },
-									],
-								}),
-							)
-						}
-					>
-						明确加入加工依赖
-					</Button>
+					<div className="dmx-relationship-intent-card__actions">
+						<Button
+							disabled={readOnly || !dimension || draft.implementationInputMode !== "UPSTREAM_MODEL"}
+							onClick={() =>
+								onChange(
+									reconcileModelInputIdentity(draft, {
+										...draft,
+										dependsOn: [
+											...draft.dependsOn.filter((ref) => ref.modelSpecId !== intent.dimensionModelSpecId),
+											{ modelSpecId: intent.dimensionModelSpecId, revision: intent.dimensionRevision },
+										],
+									}),
+								)
+							}
+						>
+							明确加入加工依赖
+						</Button>
+					</div>
 				) : (
 					<p>加工依赖已声明，仍需单独确认SQL关联。</p>
 				)}
@@ -227,31 +236,33 @@ function RelationshipRow({
 					/>
 					已核对字段类型、业务粒度、维度重复键及连接基数，确认使用所选连接方式并保留现有输出字段映射
 				</label>
-				<Button
-					disabled={!canJoin}
-					onClick={() => {
-						if (!canJoin || !pair) return;
-						onChange({
-							...draft,
-							joins: [
-								...draft.joins.filter((join) => join.inputIndex !== inputIndex),
-								{
-									inputIndex,
-									type: joinType,
-									leftField: mapping,
-									rightField: `src_${inputIndex}.${pair.dimensionField}`,
-								},
-							],
-						});
-						setConfirmed(false);
-					}}
-				>
-					按确认内容生成关联配置
-				</Button>
+				<div className="dmx-relationship-intent-card__actions">
+					<Button
+						disabled={!canJoin}
+						onClick={() => {
+							if (!canJoin || !pair) return;
+							onChange({
+								...draft,
+								joins: [
+									...draft.joins.filter((join) => join.inputIndex !== inputIndex),
+									{
+										inputIndex,
+										type: joinType,
+										leftField: mapping,
+										rightField: `src_${inputIndex}.${pair.dimensionField}`,
+									},
+								],
+							});
+							setConfirmed(false);
+						}}
+					>
+						按确认内容生成关联配置
+					</Button>
+					<Button disabled={readOnly} onClick={() => replace(null)}>
+						移除本关系意图，保留独立引用
+					</Button>
+				</div>
 				<p>生成关联需要单字段、可信字段类型、已配置的前序事实来源映射和明确粒度；多步骤加工请在画布关联节点中配置。</p>
-				<Button disabled={readOnly} onClick={() => replace(null)}>
-					移除本关系意图，保留独立引用
-				</Button>
 			</fieldset>
 		</section>
 	);
@@ -268,10 +279,11 @@ export function ModelRelationshipIntentEditor({ draft, models, readOnly, onChang
 	);
 	const locked = readOnly || draft.codeAuthoritative || draft.implementationMode === "DBT_MANAGED";
 	return (
-		<section aria-label="事实与维度关系意图">
+		<section className="dmx-relationship-intent" aria-label="事实与维度关系意图">
 			<h4>事实与维度关系</h4>
 			<p>关系保存到当前草稿；既有部署、历史运行和检测记录保留各自版本。</p>
 			<select
+				className="dmx-relationship-intent__picker"
 				aria-label="新增维度关系"
 				value=""
 				disabled={locked || rows.length >= 32}

@@ -47,7 +47,8 @@ public final class ModelImplementationDependencySnapshotResolver {
     ) {
         requireOwnerPins(owner, implementation);
         String normalizedProjectKey = normalizedProjectKey(projectKey);
-        if (ModelSchemaOnlySupport.isSchemaOnly(implementation)) {
+        if (ModelSchemaOnlySupport.isSchemaOnly(implementation) ||
+            ModelImplementationInputPolicy.isPipelineOrchestration(implementation)) {
             return new Snapshot(owner.id(), owner.revision(), owner.checksum(), implementation.implementationRevision(),
                 implementation.implementationChecksum(), List.of(), List.of(), checksum(owner, List.of(), List.of()));
         }

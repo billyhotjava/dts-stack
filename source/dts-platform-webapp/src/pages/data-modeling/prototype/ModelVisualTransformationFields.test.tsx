@@ -233,4 +233,84 @@ describe("ModelVisualTransformationFields", () => {
 		expect(container.textContent).toContain("当前模型保留原始代码");
 		expect(container.querySelector('[aria-label="来源字段 record_id"]')).toBeNull();
 	});
+
+	it("shows next-step guidance for GENERATED SCHEMA_ONLY and supports switching to source-free orchestration", () => {
+		container = document.createElement("div");
+		document.body.append(container);
+		root = createRoot(container);
+		const ctx = context();
+		ctx.implementationCapabilities.inputModesByModelType.FACT = ["PHYSICAL_ASSET", "UPSTREAM_MODEL", "GENERATED"];
+		ctx.implementationCapabilities.settingKeys = [...ctx.implementationCapabilities.settingKeys, "pipeline"];
+		const current = draft();
+		current.implementationInputMode = "GENERATED";
+		current.generationStrategyType = "SCHEMA_ONLY";
+		current.sourceRefs = [];
+		current.fieldMappings = [{ targetField: "record_id", sourceField: "src_0.record_id" }];
+		const onChange = vi.fn();
+
+		act(() => root?.render(<ModelVisualTransformationFields context={ctx} draft={current} onChange={onChange} />));
+
+		expect(container.textContent).toContain("按模型生成 · 下一步指引");
+		expect(container.textContent).toContain("定位到目标与加载");
+		expect(container.textContent).toContain("一键清理不兼容配置");
+
+		const cleanBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+			b.textContent?.includes("一键清理不兼容配置"),
+		);
+		act(() => cleanBtn?.click());
+		expect(onChange).toHaveBeenLastCalledWith(
+			expect.objectContaining({
+				fieldMappings: [],
+				materialization: "table",
+				loadStrategy: "FULL",
+			}),
+		);
+
+		const switchBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+			b.textContent?.includes("改用多步骤独立编排"),
+		);
+		act(() => switchBtn?.click());
+		expect(onChange).toHaveBeenLastCalledWith(
+			expect.objectContaining({
+				implementationInputMode: "GENERATED",
+				generationStrategyType: "PIPELINE_ORCHESTRATION",
+				pipeline: expect.objectContaining({
+					output: "target",
+					nodes: expect.arrayContaining([
+						expect.objectContaining({ id: "query_1", kind: "QUERY" }),
+						expect.objectContaining({ id: "target", kind: "TARGET" }),
+					]),
+				}),
+			}),
+		);
+	});
+
+	it("allows entering source-free multi-step orchestration directly when no source table is bound", () => {
+		container = document.createElement("div");
+		document.body.append(container);
+		root = createRoot(container);
+		const ctx = context();
+		ctx.implementationCapabilities.inputModesByModelType.FACT = ["PHYSICAL_ASSET", "UPSTREAM_MODEL", "GENERATED"];
+		ctx.implementationCapabilities.settingKeys = [...ctx.implementationCapabilities.settingKeys, "pipeline"];
+		const current = draft();
+		current.sourceRefs = [];
+		const onChange = vi.fn();
+
+		act(() => root?.render(<ModelVisualTransformationFields context={ctx} draft={current} onChange={onChange} />));
+
+		const pipelineBtn = Array.from(container.querySelectorAll("button")).find((b) =>
+			b.textContent?.includes("使用多步骤加工"),
+		);
+		expect(pipelineBtn?.disabled).toBe(false);
+		act(() => pipelineBtn?.click());
+		expect(onChange).toHaveBeenCalledWith(
+			expect.objectContaining({
+				implementationInputMode: "GENERATED",
+				generationStrategyType: "PIPELINE_ORCHESTRATION",
+				pipeline: expect.objectContaining({
+					nodes: expect.arrayContaining([expect.objectContaining({ kind: "QUERY" })]),
+				}),
+			}),
+		);
+	});
 });

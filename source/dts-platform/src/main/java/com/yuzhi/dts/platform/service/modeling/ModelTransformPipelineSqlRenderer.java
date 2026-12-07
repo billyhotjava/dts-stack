@@ -14,7 +14,10 @@ final class ModelTransformPipelineSqlRenderer {
 
     static String render(ModelSpecCompilerProjection.ImplementationProjection projection, List<String> columns) {
         ModelTransformPipeline.Plan plan = ModelTransformPipeline.read(projection.settings().get("pipeline"));
-        ModelTransformPipeline.validateSourceCoverage(plan, projection.inputs().size());
+        int sourceCount = ModelImplementationInputPolicy.isPipelineOrchestration(projection.inputMode(), projection.inputs())
+            ? 0
+            : projection.inputs().size();
+        ModelTransformPipeline.validateSourceCoverage(plan, sourceCount);
         ModelTransformPipeline.validateOutput(plan, projection.typedFields());
         return render(projection, plan, plan.output(), columns);
     }
@@ -231,7 +234,13 @@ final class ModelTransformPipelineSqlRenderer {
             case TARGET -> "select " + selections(plan.fields().get(node.id()), "i") + traceColumn(trace,"i")+"\nfrom " + input + " i";
             case QUERY -> {
                 String querySql = ModelTransformPipeline.validatedReadOnlyQuerySql(config.get("sql"), node.id());
-                yield "select " + selections(plan.fields().get(node.id()), "q")
+                var queryFields = plan.fields().get(node.id());
+                if (queryFields == null || queryFields.isEmpty()) {
+                    yield trace
+                        ? "select q.*, '[]'::jsonb as " + quote(TRACE_COLUMN) + "\nfrom (\n" + querySql + "\n) q"
+                        : querySql;
+                }
+                yield "select " + selections(queryFields, "q")
                     + (trace ? ", '[]'::jsonb as " + quote(TRACE_COLUMN) : "")
                     + "\nfrom (\n" + querySql + "\n) q";
             }

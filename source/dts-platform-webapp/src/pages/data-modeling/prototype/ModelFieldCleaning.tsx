@@ -52,7 +52,11 @@ export function ModelFieldCleaning({
 			(!formatOptions[step.function] || formatOptions[step.function].some((format) => format.value === step.value)),
 	);
 	const editable =
-		available && supported && !draft.aggregations.length && draft.implementationInputMode !== "GENERATED";
+		available &&
+		supported &&
+		!draft.aggregations.length &&
+		(draft.implementationInputMode !== "GENERATED" ||
+			draft.generationStrategyType === "PIPELINE_ORCHESTRATION");
 	const change = (next: TextCleaningStep[]) =>
 		onChange({
 			...draft,

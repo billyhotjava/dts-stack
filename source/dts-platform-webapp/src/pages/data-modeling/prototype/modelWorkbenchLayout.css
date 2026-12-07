@@ -1146,11 +1146,18 @@
 }
 .dmx-workbench-more-actions > summary {
 	padding: 5px 10px;
-	border: 1px solid #dfe5ee;
-	border-radius: 5px;
+	border: 1px solid #d5dfec;
+	border-radius: 6px;
+	background: #ffffff;
 	cursor: pointer;
 	list-style: none;
 	white-space: nowrap;
+	transition: border-color 0.15s ease, background-color 0.15s ease, color 0.15s ease;
+}
+.dmx-workbench-more-actions > summary:hover {
+	border-color: #9ebaf5;
+	background: #f8fbff;
+	color: #1d4ed8;
 }
 .dmx-workbench-more-actions > summary::-webkit-details-marker {
 	display: none;
@@ -1267,6 +1274,7 @@
 }
 .dmx-design-navigation {
 	display: flex;
+	flex-wrap: wrap;
 	gap: 4px;
 	margin: 0 0 12px;
 	border-bottom: 1px solid #dfe5ee;
@@ -1752,12 +1760,21 @@
 	min-height: 32px;
 	padding: 4px 10px;
 	border: 1px solid #cfd7e3;
-	border-radius: 5px;
+	border-radius: 6px;
 	background: #fff;
 	color: #172033;
 	font: inherit;
 	font-size: 14px;
 	font-weight: 400;
+	transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.dmx-field-toolbar > label select:hover:not(:disabled) {
+	border-color: #9ebaf5;
+}
+.dmx-field-toolbar > label select:focus {
+	border-color: #2468f2;
+	outline: none;
+	box-shadow: 0 0 0 2px rgba(36, 104, 242, 0.14);
 }
 .dmx-field-toolbar .dmx-field-display-preferences {
 	position: relative;
@@ -2062,11 +2079,22 @@
 	width: 168px;
 	min-height: 34px;
 	padding: 4px 10px;
-	border: 1px solid #ccd4df;
-	border-radius: 5px;
+	border: 1px solid #cfd7e3;
+	border-radius: 6px;
 	font: inherit;
 	font-size: 14px;
 	font-weight: 400;
+	transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.dmx-model-wizard > section[aria-label="构建"] > label input:hover:not(:disabled) {
+	border-color: #9ebaf5;
+}
+
+.dmx-model-wizard > section[aria-label="构建"] > label input:focus {
+	border-color: #2468f2;
+	outline: none;
+	box-shadow: 0 0 0 2px rgba(36, 104, 242, 0.14);
 }
 
 .dmx-model-wizard > section[aria-label="构建"] > details {
@@ -3586,13 +3614,20 @@
 }
 
 .dmx-build-review-row__control select {
-	min-height: 30px;
+	min-height: 32px;
 	padding: 4px 10px;
-	border: 1px solid #cbd5e1;
+	border: 1px solid #cfd7e3;
 	border-radius: 6px;
 	background: #ffffff;
 	color: #0f172a;
 	font-size: 13px;
+	transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.dmx-build-review-row__control select:focus {
+	border-color: #2468f2;
+	outline: none;
+	box-shadow: 0 0 0 2px rgba(36, 104, 242, 0.14);
 }
 
 .dmx-build-review-diff {
@@ -3788,14 +3823,21 @@
 }
 
 .dmx-build-facts-disclosure__field select {
-	min-height: 30px;
+	min-height: 32px;
 	max-width: 280px;
 	padding: 4px 10px;
-	border: 1px solid #cbd5e1;
+	border: 1px solid #cfd7e3;
 	border-radius: 6px;
 	background: #ffffff;
 	color: #0f172a;
 	font-size: 13px;
+	transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+.dmx-build-facts-disclosure__field select:focus {
+	border-color: #2468f2;
+	outline: none;
+	box-shadow: 0 0 0 2px rgba(36, 104, 242, 0.14);
 }
 
 .dmx-build-footer {

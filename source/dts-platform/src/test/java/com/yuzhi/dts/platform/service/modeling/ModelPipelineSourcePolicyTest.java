@@ -147,6 +147,64 @@ class ModelPipelineSourcePolicyTest {
     }
 
     @Test
+    void sourceFreeOrchestrationPassesSourcePolicyAndExecutionPlanner() {
+        Map<String, Object> orchestration = Map.of(
+            "version", 1,
+            "output", "target",
+            "nodes", List.of(
+                Map.of(
+                    "id", "ingest_orders",
+                    "kind", "BULK_LOAD",
+                    "inputs", List.of(),
+                    "config", Map.of(
+                        "ingestionTaskId", "17",
+                        "targetSchema", "ods",
+                        "targetTable", "ods_orders",
+                        "loadMode", "INCREMENTAL"
+                    )
+                ),
+                Map.of(
+                    "id", "query_1",
+                    "kind", "QUERY",
+                    "inputs", List.of("ingest_orders"),
+                    "config", Map.of(
+                        "sql", "SELECT id FROM ods.ods_orders",
+                        "fields", List.of(Map.of("name", "id", "dataType", "STRING"))
+                    )
+                ),
+                Map.of(
+                    "id", "target",
+                    "kind", "TARGET",
+                    "inputs", List.of("query_1"),
+                    "config", Map.of("fields", List.of("id"))
+                )
+            )
+        );
+        var spec = owner("INTERNAL");
+        var generatedInput = new ModelLifecycleContract.GeneratedInput(
+            ModelImplementationInputPolicy.PIPELINE_ORCHESTRATION_GENERATOR,
+            Map.of()
+        );
+        policy.validate("tenant", spec, List.of(generatedInput), orchestration);
+
+        var command = new ModelLifecycleContract.SaveImplementationCommand(
+            InputMode.GENERATED,
+            List.of(generatedInput),
+            List.of(),
+            Map.of(
+                "pipeline", orchestration,
+                "targetPhysicalName", "dwd_orders_orch",
+                "loadStrategy", "FULL"
+            ),
+            ModelSpecContract.ImplementationMode.DESIGNER_GENERATED,
+            "table",
+            "save-source-free-orchestration"
+        );
+        var plan = ModelImplementationExecutionPlanner.plan(spec, command, "model.dts.dwd_orders_orch");
+        assertThat(plan.valid()).isTrue();
+    }
+
+    @Test
     void sortPropagatesInputAndEnforcesOrderByClassification() {
         when(previews.preview(anyString(), any())).thenReturn(multiFieldPreview("PUBLIC", "SECRET"));
         Map<String, Object> sorted = Map.of(

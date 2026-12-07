@@ -73,37 +73,45 @@ export function OdsRebuildDialog({preparation:p,onClose,onChanged}:{preparation:
  };
  const allowed=!busy&&ack&&target===(job?.targetRelation||relation);
  return <Modal title="贴源表重建与恢复" onClose={()=>{if(!busy)onClose();}} footer={<Button disabled={busy} onClick={onClose}>返回结构检查</Button>}>
-  <p>仅处理当前表。原表保留为恢复点；先暂停原任务和调度，核实所有写入已停止。每一步均需显式确认。</p>
-  <p><strong>{relation}</strong></p>
-  <Button disabled={busy} onClick={()=>void load()}>{busy?"处理中…":"重新查询条件和作业"}</Button>
-  {failure?<p role="alert">{failure}</p>:null}
-  {jobs.length?<label>最近作业<select value={job?.id||""} disabled={busy} onChange={e=>{setSelected(e.target.value);setAck(false);setRange(false);}}>
-   <option value="">选择作业</option>{jobs.map(j=><option key={j.id} value={j.id}>{j.createdAt} · {STATE[j.state]} · {j.id}</option>)}
-  </select></label>:null}
-  {job?<section aria-label="重建作业状态">
-   <p>{STATE[job.state]} · {PHASE[job.phase]} · 作业 {job.id}</p>
-   <p>恢复点：{job.backupTable||"原表尚未改名"}；快照 {job.rows} 行；摘要 <code>{job.checksum}</code>；受影响模型 {job.affectedModels} 个。</p>
-   {job.errorCode?<p role="alert">上次操作未完成：{REASON[job.errorCode]||"请核对当前阶段与停写状态后继续"}（{job.errorCode}）</p>:null}
-   {job.state==="ACTIVE"?<>
-    <label>完整目标表名<input value={target} onChange={e=>setTarget(e.target.value)} placeholder={job.targetRelation} maxLength={321} disabled={busy}/></label>
-    <label><input type="checkbox" checked={ack} disabled={busy} onChange={e=>setAck(e.target.checked)}/>已核对停写状态、恢复点和本次操作，保留原任务及增量位点</label>
-    {job.phase==="PLANNED"?<><Button disabled={!allowed} onClick={()=>void act("REBUILD")}>保留恢复点并重建结构</Button><Button disabled={!allowed} onClick={()=>void act("CANCEL")}>取消未执行的重建</Button></>:null}
-    {job.phase==="REBUILT"?<Button disabled={!allowed} onClick={()=>void act("REFILL")}>从原表快照回填并核验</Button>:null}
-    {job.phase==="REFILLED"?<><label><input type="checkbox" checked={range} disabled={busy} onChange={e=>setRange(e.target.checked)}/>已核对数据范围、来源更新时点及后续位点衔接</label>
-      <Button disabled={!allowed||!range} onClick={()=>void act("COMPLETE")}>确认数据并结束重建</Button></>:null}
-    <Button disabled={!allowed} onClick={()=>void act("RESTORE")}>校验后恢复原表</Button>
-   </>:<p>此作业已结束。重新构建贴源表以取得新目标绑定，然后回到原接入任务核对位点并恢复；下游需重新构建。</p>}
-   <ul>{job.notes.map(note=><li key={note}>{note}</li>)}</ul>
-  </section>:null}
-  {preview&&!job?<section aria-label="重建条件">
-   <p>原表快照：{preview.checksum===null?"尚未形成":preview.rows+" 行"}；影响 {preview.affectedModels} 个模型。</p>
-   {preview.checksum?<p>快照摘要：<code>{preview.checksum}</code></p>:null}
-   {preview.blockers.length?<ul>{preview.blockers.map(code=><li key={code}>{REASON[code]||"条件尚不满足，请核对"}（{code}）</li>)}</ul>:null}
-   {preview.writers.tasks.length?<ul>{preview.writers.tasks.map(t=><li key={t.id}>{t.name} · {t.sourceType} · {t.status} · {t.idle?"无未结束执行":"仍有执行"}；<Link to={"/foundation/data-sources/access/"+encodeURIComponent(String(t.id))}>前往原接入任务核对</Link>（任务 {t.id}）</li>)}</ul>:<p>没有可展示的已绑定任务；停写仍以服务端核验为准。</p>}
-   <ul>{preview.notes.map(note=><li key={note}>{note}</li>)}</ul>
-   <label>完整目标表名<input value={target} onChange={e=>setTarget(e.target.value)} placeholder={relation} maxLength={321} disabled={busy}/></label>
-   <label><input type="checkbox" checked={ack} disabled={busy} onChange={e=>setAck(e.target.checked)}/>我确认原表快照覆盖本次恢复范围，理解这不会重新拉取来源或重置增量位点</label>
-   <Button disabled={!allowed||preview.blockers.length>0||!preview.checksum} onClick={()=>void act("START")}>登记本表重建与停写保护</Button>
-  </section>:null}
+  <div className="dmx-ods-dialog">
+   <p>仅处理当前表。原表保留为恢复点；先暂停原任务和调度，核实所有写入已停止。每一步均需显式确认。</p>
+   <p><strong>{relation}</strong></p>
+   <div className="dmx-ods-dialog__actions">
+    <Button disabled={busy} onClick={()=>void load()}>{busy?"处理中…":"重新查询条件和作业"}</Button>
+   </div>
+   {failure?<p className="dmx-ods-dialog__alert" role="alert">{failure}</p>:null}
+   {jobs.length?<label className="dmx-ods-dialog__field"><span>最近作业</span><select value={job?.id||""} disabled={busy} onChange={e=>{setSelected(e.target.value);setAck(false);setRange(false);}}>
+    <option value="">选择作业</option>{jobs.map(j=><option key={j.id} value={j.id}>{j.createdAt} · {STATE[j.state]} · {j.id}</option>)}
+   </select></label>:null}
+   {job?<section className="dmx-ods-dialog__section" aria-label="重建作业状态">
+    <p>{STATE[job.state]} · {PHASE[job.phase]} · 作业 {job.id}</p>
+    <p>恢复点：{job.backupTable||"原表尚未改名"}；快照 {job.rows} 行；摘要 <code>{job.checksum}</code>；受影响模型 {job.affectedModels} 个。</p>
+    {job.errorCode?<p className="dmx-ods-dialog__alert" role="alert">上次操作未完成：{REASON[job.errorCode]||"请核对当前阶段与停写状态后继续"}（{job.errorCode}）</p>:null}
+    {job.state==="ACTIVE"?<>
+     <label className="dmx-ods-dialog__field"><span>完整目标表名</span><input value={target} onChange={e=>setTarget(e.target.value)} placeholder={job.targetRelation} maxLength={321} disabled={busy}/></label>
+     <label className="dmx-ods-dialog__check"><input type="checkbox" checked={ack} disabled={busy} onChange={e=>setAck(e.target.checked)}/><span>已核对停写状态、恢复点和本次操作，保留原任务及增量位点</span></label>
+     {job.phase==="REFILLED"?<label className="dmx-ods-dialog__check"><input type="checkbox" checked={range} disabled={busy} onChange={e=>setRange(e.target.checked)}/><span>已核对数据范围、来源更新时点及后续位点衔接</span></label>:null}
+     <div className="dmx-ods-dialog__actions">
+      {job.phase==="PLANNED"?<><Button disabled={!allowed} onClick={()=>void act("REBUILD")}>保留恢复点并重建结构</Button><Button disabled={!allowed} onClick={()=>void act("CANCEL")}>取消未执行的重建</Button></>:null}
+      {job.phase==="REBUILT"?<Button disabled={!allowed} onClick={()=>void act("REFILL")}>从原表快照回填并核验</Button>:null}
+      {job.phase==="REFILLED"?<Button disabled={!allowed||!range} onClick={()=>void act("COMPLETE")}>确认数据并结束重建</Button>:null}
+      <Button disabled={!allowed} onClick={()=>void act("RESTORE")}>校验后恢复原表</Button>
+     </div>
+    </>:<p>此作业已结束。重新构建贴源表以取得新目标绑定，然后回到原接入任务核对位点并恢复；下游需重新构建。</p>}
+    <ul>{job.notes.map(note=><li key={note}>{note}</li>)}</ul>
+   </section>:null}
+   {preview&&!job?<section className="dmx-ods-dialog__section" aria-label="重建条件">
+    <p>原表快照：{preview.checksum===null?"尚未形成":preview.rows+" 行"}；影响 {preview.affectedModels} 个模型。</p>
+    {preview.checksum?<p>快照摘要：<code>{preview.checksum}</code></p>:null}
+    {preview.blockers.length?<ul>{preview.blockers.map(code=><li key={code}>{REASON[code]||"条件尚不满足，请核对"}（{code}）</li>)}</ul>:null}
+    {preview.writers.tasks.length?<ul>{preview.writers.tasks.map(t=><li key={t.id}>{t.name} · {t.sourceType} · {t.status} · {t.idle?"无未结束执行":"仍有执行"}；<Link to={"/foundation/data-sources/access/"+encodeURIComponent(String(t.id))}>前往原接入任务核对</Link>（任务 {t.id}）</li>)}</ul>:<p>没有可展示的已绑定任务；停写仍以服务端核验为准。</p>}
+    <ul>{preview.notes.map(note=><li key={note}>{note}</li>)}</ul>
+    <label className="dmx-ods-dialog__field"><span>完整目标表名</span><input value={target} onChange={e=>setTarget(e.target.value)} placeholder={relation} maxLength={321} disabled={busy}/></label>
+    <label className="dmx-ods-dialog__check"><input type="checkbox" checked={ack} disabled={busy} onChange={e=>setAck(e.target.checked)}/><span>我确认原表快照覆盖本次恢复范围，理解这不会重新拉取来源或重置增量位点</span></label>
+    <div className="dmx-ods-dialog__actions">
+     <Button disabled={!allowed||preview.blockers.length>0||!preview.checksum} onClick={()=>void act("START")}>登记本表重建与停写保护</Button>
+    </div>
+   </section>:null}
+  </div>
  </Modal>;
 }

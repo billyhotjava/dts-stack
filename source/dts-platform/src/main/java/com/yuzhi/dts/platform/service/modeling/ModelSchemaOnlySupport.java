@@ -12,7 +12,7 @@ import java.util.Set;
 /** Identifies a revision-pinned, source-free structure generator in the existing input contract. */
 public final class ModelSchemaOnlySupport {
     public static final String GENERATOR = "SCHEMA_ONLY";
-    private static final Set<String> SETTINGS = Set.of("targetPhysicalName", "loadStrategy", "partitionFields");
+    private static final Set<String> SETTINGS = Set.of("targetPhysicalName", "loadStrategy", "partitionFields", "relationshipIntents");
 
     private ModelSchemaOnlySupport() {}
 
@@ -39,7 +39,8 @@ public final class ModelSchemaOnlySupport {
     public static boolean validSettings(String materialization, Map<String, Object> settings) {
         return "table".equals(materialization) && settings != null && SETTINGS.containsAll(settings.keySet()) &&
             "FULL".equals(settings.get("loadStrategy")) &&
-            (!settings.containsKey("partitionFields") || settings.get("partitionFields") instanceof List<?> partitions && partitions.isEmpty());
+            (!settings.containsKey("partitionFields") || settings.get("partitionFields") instanceof List<?> partitions && partitions.isEmpty()) &&
+            (!settings.containsKey("relationshipIntents") || settings.get("relationshipIntents") instanceof List<?> intents && intents.isEmpty());
     }
 
     public static String requirePhysicalColumnType(String value) {

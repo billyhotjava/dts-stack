@@ -147,14 +147,20 @@ export function OdsPreparationPanel({
 						</>
 					}
 				>
-					<p>
-						请核对数据来源、范围和更新时点。此操作是人工业务确认，不代表系统已完成全量核验。空表需由已完成接入提供有效零行证据。
-					</p>
-					<label>
-						<input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
-						我已核对现有数据满足本次分析范围
-					</label>
-					{error ? <p role="alert">{error}</p> : null}
+					<div className="dmx-ods-dialog">
+						<p>
+							请核对数据来源、范围和更新时点。此操作是人工业务确认，不代表系统已完成全量核验。空表需由已完成接入提供有效零行证据。
+						</p>
+						<label className="dmx-ods-dialog__check">
+							<input type="checkbox" checked={confirmed} onChange={(e) => setConfirmed(e.target.checked)} />
+							<span>我已核对现有数据满足本次分析范围</span>
+						</label>
+						{error ? (
+							<p className="dmx-ods-dialog__alert" role="alert">
+								{error}
+							</p>
+						) : null}
+					</div>
 				</Modal>
 			) : null}
 		</section>

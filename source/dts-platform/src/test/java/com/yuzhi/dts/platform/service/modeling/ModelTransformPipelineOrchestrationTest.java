@@ -645,4 +645,122 @@ class ModelTransformPipelineOrchestrationTest {
             .isInstanceOf(ModelingDbtCompiler.CompileException.class)
             .hasMessageContaining("INPUT_UNKNOWN");
     }
+
+    @Test
+    void sourceFreeGeneratedOrchestrationRendersValidSqlForQueryWithAndWithoutDeclaredFields() {
+        var compilerModel = new ModelingCompilerContract.CompilerModel(
+            "dwd_q_fields",
+            ModelingCompilerContract.Layer.DWD,
+            ModelingCompilerContract.ModelType.FACT,
+            ModelingCompilerContract.ImplementationMode.DESIGNER_GENERATED,
+            "dwd_q_fields",
+            new ModelingCompilerContract.Grain("one row", List.of("id")),
+            List.of(),
+            List.of(new ModelingCompilerContract.SourceRef("DBT_MODEL", "stg_dwd_q_fields", ModelingCompilerContract.Layer.STG)),
+            List.of("id"),
+            List.of("id"),
+            1
+        );
+        var generatedInput = new ModelLifecycleContract.GeneratedInput(
+            ModelImplementationInputPolicy.PIPELINE_ORCHESTRATION_GENERATOR,
+            Map.of()
+        );
+        var idFields = List.of(new ModelSpecCompilerProjection.CompilerField("id", "BIGINT", false));
+
+        Map<String, Object> queryWithFields = Map.of(
+            "version", 1,
+            "output", "target",
+            "nodes", List.of(
+                Map.of(
+                    "id", "query_1",
+                    "kind", "QUERY",
+                    "inputs", List.of(),
+                    "config", Map.of(
+                        "sql", "SELECT 1 AS id",
+                        "fields", List.of(Map.of("name", "id", "dataType", "BIGINT"))
+                    )
+                ),
+                Map.of(
+                    "id", "target",
+                    "kind", "TARGET",
+                    "inputs", List.of("query_1"),
+                    "config", Map.of("fields", List.of("id"))
+                )
+            )
+        );
+        assertThat(ModelTransformPipeline.requiresMultiStageOrchestration(queryWithFields)).isFalse();
+        var projectionWithFields = new ModelSpecCompilerProjection.ImplementationProjection(
+            compilerModel,
+            "tenant",
+            "a".repeat(64),
+            1,
+            "b".repeat(64),
+            "model.dts.dwd_q_fields",
+            ModelLifecycleContract.InputMode.GENERATED,
+            List.of(generatedInput),
+            List.of(),
+            Map.of("pipeline", queryWithFields, "targetPhysicalName", "dwd_q_fields", "loadStrategy", "FULL"),
+            "table",
+            idFields
+        );
+        String renderedWithFields = ModelTransformPipelineSqlRenderer.render(projectionWithFields, List.of("id"));
+        assertThat(renderedWithFields).contains("SELECT 1 AS id").contains("\"id\"");
+        assertThat(ModelingDbtCompiler.compile(projectionWithFields).files().get("stg_dwd_q_fields.sql"))
+            .contains("SELECT 1 AS id");
+
+        Map<String, Object> queryWithoutFields = Map.of(
+            "version", 1,
+            "output", "target",
+            "nodes", List.of(
+                Map.of(
+                    "id", "query_1",
+                    "kind", "QUERY",
+                    "inputs", List.of(),
+                    "config", Map.of("sql", "SELECT 1 AS id")
+                ),
+                Map.of(
+                    "id", "target",
+                    "kind", "TARGET",
+                    "inputs", List.of("query_1"),
+                    "config", Map.of("fields", List.of("id"))
+                )
+            )
+        );
+        var projectionWithoutFields = new ModelSpecCompilerProjection.ImplementationProjection(
+            compilerModel,
+            "tenant",
+            "a".repeat(64),
+            1,
+            "b".repeat(64),
+            "model.dts.dwd_q_fields",
+            ModelLifecycleContract.InputMode.GENERATED,
+            List.of(generatedInput),
+            List.of(),
+            Map.of("pipeline", queryWithoutFields, "targetPhysicalName", "dwd_q_fields", "loadStrategy", "FULL"),
+            "table",
+            idFields
+        );
+        String renderedWithoutFields = ModelTransformPipelineSqlRenderer.render(projectionWithoutFields, List.of("id"));
+        assertThat(renderedWithoutFields).contains("SELECT 1 AS id").doesNotContain("select \nfrom");
+
+        Map<String, Object> scriptOrchestration = Map.of(
+            "version", 1,
+            "output", "target",
+            "nodes", List.of(
+                Map.of(
+                    "id", "py_1",
+                    "kind", "SCRIPT",
+                    "inputs", List.of(),
+                    "config", Map.of("scriptId", UUID.randomUUID().toString(), "versionNo", 1, "scriptType", "PYTHON")
+                ),
+                Map.of(
+                    "id", "target",
+                    "kind", "TARGET",
+                    "inputs", List.of("py_1"),
+                    "config", Map.of("fields", List.of("id"))
+                )
+            )
+        );
+        assertThat(ModelTransformPipeline.requiresMultiStageOrchestration(scriptOrchestration)).isTrue();
+    }
 }

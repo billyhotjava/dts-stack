@@ -22,11 +22,39 @@
 	margin-bottom: 6px;
 }
 .dmx-delivery-step select,
-.dmx-delivery-step input {
+.dmx-delivery-step input:not([type="checkbox"]):not([type="radio"]) {
+	box-sizing: border-box;
 	width: 100%;
-	padding: 9px 12px;
-	border: 1px solid #cbd5e1;
+	min-height: 36px;
+	padding: 7px 10px;
+	border: 1px solid #cfd7e3;
 	border-radius: 6px;
+	background: #ffffff;
+	color: #0f172a;
+	font: inherit;
+	font-size: 14px;
+	transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+.dmx-delivery-step select:hover:not(:disabled),
+.dmx-delivery-step input:not([type="checkbox"]):not([type="radio"]):hover:not(:disabled) {
+	border-color: #9ebaf5;
+}
+.dmx-delivery-step select:focus,
+.dmx-delivery-step input:not([type="checkbox"]):not([type="radio"]):focus {
+	border-color: #2468f2;
+	outline: none;
+	box-shadow: 0 0 0 2px rgba(36, 104, 242, 0.14);
+}
+.dmx-delivery-step input[type="checkbox"],
+.dmx-delivery-step input[type="radio"] {
+	width: 16px;
+	height: 16px;
+	min-height: 16px;
+	margin: 0;
+	padding: 0;
+	accent-color: #2468f2;
+	cursor: pointer;
+	vertical-align: middle;
 }
 .dmx-wizard-results {
 	display: flex;
@@ -104,18 +132,22 @@
 .dmx-delivery-step .dmx-release-env-bar__field input,
 .dmx-release-env-bar__field input {
 	width: 140px;
+	min-height: 32px;
 	height: 32px;
 	padding: 4px 10px;
-	border: 1px solid #cbd5e1;
+	border: 1px solid #cfd7e3;
 	border-radius: 6px;
 	background: #ffffff;
 	font-size: 13px;
 }
 .dmx-wizard-results > div {
-	flex: 1 1 145px;
-	padding: 12px;
+	display: flex;
+	flex-direction: column;
+	flex: 1 1 160px;
+	padding: 12px 14px;
 	border: 1px solid #e2e8f0;
-	border-radius: 6px;
+	border-radius: 8px;
+	background: #ffffff;
 }
 .dmx-wizard-results strong,
 .dmx-wizard-results small {
@@ -173,11 +205,30 @@
 .dmx-target-quality__asset > strong {
 	display: block;
 	overflow-wrap: anywhere;
+	color: #0f172a;
+	font-size: 13.5px;
+}
+.dmx-target-quality__asset > output {
+	display: block;
+	margin-top: 8px;
+	padding: 8px 12px;
+	border: 1px solid #fcd34d;
+	border-radius: 6px;
+	background: #fffbeb;
+	color: #92400e;
+	font-size: 12.5px;
 }
 .dmx-target-quality__rules {
-	margin: 12px 0;
+	margin: 10px 0;
 	padding: 0;
 	list-style: none;
+}
+.dmx-target-quality__rules li {
+	padding: 7px 0;
+	border-bottom: 1px solid #f1f5f9;
+}
+.dmx-target-quality__rules li:last-child {
+	border-bottom: 0;
 }
 .dmx-target-quality__rules li,
 .dmx-target-quality__actions {
@@ -192,14 +243,16 @@
 }
 .dmx-target-quality__editor summary {
 	cursor: pointer;
+	color: #1e293b;
 	font-weight: 600;
+	user-select: none;
 }
 .dmx-target-quality__form {
 	display: flex;
 	flex-direction: column;
-	gap: 16px;
+	gap: 14px;
 	min-width: 0;
-	margin: 16px 0 0;
+	margin: 14px 0 0;
 	padding: 0;
 	border: 0;
 }
@@ -209,25 +262,43 @@
 }
 .dmx-target-quality .dmx-target-quality__form label > span {
 	margin-bottom: 6px;
+	color: #334155;
+	font-size: 13.5px;
+	font-weight: 500;
 }
-.dmx-target-quality__form input,
+.dmx-target-quality__form input:not([type="checkbox"]):not([type="radio"]),
+.dmx-target-quality__form select,
 .dmx-target-quality__form textarea {
 	box-sizing: border-box;
 	width: 100%;
-	padding: 9px 12px;
-	border: 1px solid #cbd5e1;
+	min-height: 36px;
+	padding: 7px 10px;
+	border: 1px solid #cfd7e3;
 	border-radius: 6px;
 	background: #fff;
+	color: #0f172a;
+	font: inherit;
+	font-size: 13.5px;
+	transition: border-color 0.15s ease, box-shadow 0.15s ease;
 }
 .dmx-target-quality__form textarea {
 	min-height: 120px;
 	resize: vertical;
-	font-family: monospace;
+	font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+	font-size: 13px;
+	line-height: 1.5;
 }
-.dmx-target-quality__form input:focus,
+.dmx-target-quality__form input:not([type="checkbox"]):not([type="radio"]):hover:not(:disabled),
+.dmx-target-quality__form select:hover:not(:disabled),
+.dmx-target-quality__form textarea:hover:not(:disabled) {
+	border-color: #9ebaf5;
+}
+.dmx-target-quality__form input:not([type="checkbox"]):not([type="radio"]):focus,
+.dmx-target-quality__form select:focus,
 .dmx-target-quality__form textarea:focus {
-	outline: 2px solid #93c5fd;
-	outline-offset: 1px;
+	border-color: #2468f2;
+	outline: none;
+	box-shadow: 0 0 0 2px rgba(36, 104, 242, 0.14);
 }
 @media (max-width: 640px) {
 	.dmx-target-quality {

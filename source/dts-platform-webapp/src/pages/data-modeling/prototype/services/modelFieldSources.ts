@@ -64,9 +64,15 @@ export function definitionInputsOf(draft: ModelSpecDraft): DefinitionInputs | nu
 	)
 		return null;
 	if (!draft.implementationInputMode || draft.implementationInputMode === "GENERATED") {
-		if (!draft.fieldMappings.length && !hasTransforms)
+		if (!draft.fieldMappings.length && (!hasTransforms || draft.generationStrategyType === "PIPELINE_ORCHESTRATION"))
 			return draft.relationshipIntents?.length
-				? { schemaVersion: 2, inputMode: null, inputs: [], fieldMappings: [], processing }
+				? {
+						schemaVersion: 2,
+						inputMode: null,
+						inputs: [],
+						fieldMappings: [],
+						processing: { relationshipIntents: draft.relationshipIntents },
+					}
 				: null;
 		throw new Error("请先选择字段对应关系的来源方式");
 	}

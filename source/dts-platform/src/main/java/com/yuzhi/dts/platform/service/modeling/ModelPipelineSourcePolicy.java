@@ -21,7 +21,14 @@ public final class ModelPipelineSourcePolicy {
         if (ModelTransformPipeline.isOrchestrationPipeline(raw)) {
             @SuppressWarnings("unchecked")
             Map<String, Object> orchestrationPipeline = (Map<String, Object>) raw;
-            ModelTransformPipeline.validateOrchestrationSourceCoverage(orchestrationPipeline, inputs.size());
+            boolean sourceFree = ModelImplementationInputPolicy.isPipelineOrchestration(
+                inputs != null && !inputs.isEmpty() ? inputs.getFirst().mode() : null,
+                inputs
+            );
+            ModelTransformPipeline.validateOrchestrationSourceCoverage(orchestrationPipeline, sourceFree ? 0 : inputs.size());
+            if (sourceFree) {
+                return;
+            }
             Map<String, ModelFieldSourcePreviewService.Field> fields = loadAuthorizedSourceFields(tenant, owner, inputs);
             validateOrchestrationSources(owner, orchestrationPipeline, fields);
             return;

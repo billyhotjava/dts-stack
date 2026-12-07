@@ -16,6 +16,12 @@ import { ModelVisualTransformationFields } from "./ModelVisualTransformationFiel
 import { Button } from "./PrototypePrimitives";
 import { reconcileModelInputIdentity } from "./services/modelInputIdentity";
 import {
+	activatePipeline,
+	isMultiStageOrchestration,
+	orchestrationStarterPipeline,
+	pipelineUsesBoundInputs,
+} from "./services/modelTransformPipeline";
+import {
 	applyModelDraftFieldPatch,
 	MODEL_KIND_CONFIG,
 	type ModelDraftValidationErrors,
@@ -85,6 +91,27 @@ export const applyFactTimeFieldSelection = (
 	};
 };
 
+const EMPTY_TRANSFORMATION_PATCH: Partial<ModelSpecDraft> = {
+	pipeline: null,
+	fieldMappings: [],
+	casts: {},
+	fieldExpressions: null,
+	filters: [],
+	deduplicateBy: [],
+	deduplication: null,
+	joins: [],
+	groupBy: [],
+	aggregations: [],
+};
+
+const SCHEMA_ONLY_CLEAN_PATCH: Partial<ModelSpecDraft> = {
+	...EMPTY_TRANSFORMATION_PATCH,
+	partitionFields: "",
+	materialization: "table",
+	loadStrategy: "FULL",
+	generationConfig: undefined,
+};
+
 function ValidationMessage({ message }: { message?: string }) {
 	return message ? (
 		<small className="dmx-workbench-editor__validation" role="alert">
@@ -103,9 +130,11 @@ export function ModelImplementationBindingFields({
 	onSourcesChanged,
 }: Props) {
 	const [sourceDialogOpen, setSourceDialogOpen] = useState(false);
+	const [strategyHint, setStrategyHint] = useState("");
 	const patch = (next: Partial<ModelSpecDraft>) => onChange(reconcileModelInputIdentity(draft, { ...draft, ...next }));
 	const targetType = MODEL_KIND_CONFIG[draft.createKind].modelType;
 	const modes = modeOptions(draft, context.implementationCapabilities);
+	const supportsPipeline = Boolean(context.implementationCapabilities?.settingKeys?.includes("pipeline"));
 	const upstreamCandidates = context.models.filter(
 		(model) =>
 			model.id !== draft.base?.id &&
@@ -139,13 +168,108 @@ export function ModelImplementationBindingFields({
 		.filter(({ field }) => Boolean(field.name.trim()));
 
 	const changeMode = (mode: ModelImplementationInputMode | "") => {
+		setStrategyHint("");
+		if (mode === "GENERATED") {
+			const defaultStrategy = draft.createKind === "dimension-table" ? "DATE_DIMENSION" : "SCHEMA_ONLY";
+			patch({
+				...(defaultStrategy === "SCHEMA_ONLY" ? SCHEMA_ONLY_CLEAN_PATCH : EMPTY_TRANSFORMATION_PATCH),
+				implementationInputMode: "GENERATED",
+				generationStrategyType: defaultStrategy,
+				generationConfig: defaultStrategy === "DATE_DIMENSION" ? draft.generationConfig : undefined,
+				sourceRefs: [],
+				dependsOn: draft.dependsOn,
+			});
+			return;
+		}
 		patch({
 			implementationInputMode: mode,
-			generationStrategyType:
-				mode === "GENERATED" ? (draft.createKind === "dimension-table" ? "DATE_DIMENSION" : "SCHEMA_ONLY") : "",
+			generationStrategyType: "",
+			generationConfig: undefined,
+			pipeline: draft.generationStrategyType === "PIPELINE_ORCHESTRATION" ? null : draft.pipeline,
 			sourceRefs: mode === "PHYSICAL_ASSET" ? draft.sourceRefs : [],
-			dependsOn: mode === "UPSTREAM_MODEL" || mode === "GENERATED" ? draft.dependsOn : [],
+			dependsOn: mode === "UPSTREAM_MODEL" ? draft.dependsOn : [],
 		});
+	};
+
+	const changeGenerationStrategy = (strategy: ModelSpecDraft["generationStrategyType"]) => {
+		setStrategyHint("");
+		if (strategy === "SCHEMA_ONLY") {
+			patch({
+				...SCHEMA_ONLY_CLEAN_PATCH,
+				generationStrategyType: "SCHEMA_ONLY",
+			});
+			return;
+		}
+		if (strategy === "DATE_DIMENSION") {
+			patch({
+				...EMPTY_TRANSFORMATION_PATCH,
+				generationStrategyType: "DATE_DIMENSION",
+			});
+			return;
+		}
+		if (strategy === "PIPELINE_ORCHESTRATION") {
+			const reusablePipeline =
+				draft.pipeline && isMultiStageOrchestration(draft.pipeline) && !pipelineUsesBoundInputs(draft.pipeline)
+					? draft.pipeline
+					: null;
+			if (reusablePipeline) {
+				onChange(
+					activatePipeline(
+						{
+							...draft,
+							implementationInputMode: "GENERATED",
+							generationStrategyType: "PIPELINE_ORCHESTRATION",
+							generationConfig: undefined,
+							sourceRefs: [],
+						},
+						reusablePipeline,
+					),
+				);
+				return;
+			}
+			try {
+				const starter = orchestrationStarterPipeline(draft);
+				onChange(
+					activatePipeline(
+						{
+							...draft,
+							implementationInputMode: "GENERATED",
+							generationStrategyType: "PIPELINE_ORCHESTRATION",
+							generationConfig: undefined,
+							sourceRefs: [],
+						},
+						starter,
+					),
+				);
+			} catch (error) {
+				setStrategyHint(
+					error instanceof Error ? error.message : "请先在「业务字段」中添加至少一个有效字段后再初始化多步骤编排",
+				);
+				patch({
+					...EMPTY_TRANSFORMATION_PATCH,
+					generationStrategyType: "PIPELINE_ORCHESTRATION",
+					generationConfig: undefined,
+				});
+			}
+			return;
+		}
+		patch({ generationStrategyType: strategy, generationConfig: undefined });
+	};
+
+	const updateDateYear = (key: "startYear" | "endYear", raw: string) => {
+		const trimmed = raw.trim();
+		const nextConfig = { ...(draft.generationConfig || {}) };
+		if (key === "startYear") delete nextConfig.start;
+		if (key === "endYear") delete nextConfig.end;
+		if (!trimmed) {
+			delete nextConfig[key];
+		} else {
+			const parsed = Number(trimmed);
+			if (Number.isFinite(parsed)) {
+				nextConfig[key] = Math.trunc(parsed);
+			}
+		}
+		patch({ generationConfig: Object.keys(nextConfig).length ? nextConfig : undefined });
 	};
 
 	const toggleSource = (sourceBindingId: string, checked: boolean) => {
@@ -210,25 +334,65 @@ export function ModelImplementationBindingFields({
 						</label>
 
 						{draft.implementationInputMode === "GENERATED" ? (
-							<label>
-								<span>生成策略</span>
-								<select
-									aria-label="生成策略"
-									value={draft.generationStrategyType}
-									onChange={(event) =>
-										patch({ generationStrategyType: event.target.value as ModelSpecDraft["generationStrategyType"] })
-									}
-								>
-									<option value="">请选择生成策略</option>
-									<option value="SCHEMA_ONLY">仅创建表结构（空表）</option>
-									{draft.createKind === "dimension-table" ? (
-										<option value="DATE_DIMENSION">生成标准日期数据</option>
+							<>
+								<label>
+									<span>生成策略</span>
+									<select
+										aria-label="生成策略"
+										value={draft.generationStrategyType}
+										onChange={(event) =>
+											changeGenerationStrategy(event.target.value as ModelSpecDraft["generationStrategyType"])
+										}
+									>
+										<option value="">请选择生成策略</option>
+										<option value="SCHEMA_ONLY">仅创建表结构（空表）</option>
+										{draft.createKind === "dimension-table" ? (
+											<option value="DATE_DIMENSION">生成标准日期数据</option>
+										) : null}
+										{supportsPipeline ? (
+											<option value="PIPELINE_ORCHESTRATION">多步骤独立编排（查询 / 批量加载 / 脚本）</option>
+										) : null}
+									</select>
+									{draft.generationStrategyType === "SCHEMA_ONLY" ? (
+										<small>按当前字段、类型和主键创建空表，不读取数据；目标表已存在时会停止。</small>
+									) : draft.generationStrategyType === "DATE_DIMENSION" ? (
+										<small>按起止日期自动生成标准日历维度记录，无需绑定输入源表。</small>
+									) : draft.generationStrategyType === "PIPELINE_ORCHESTRATION" ? (
+										<small>无需预绑定输入源表，可直接在下方画布中编排独立查询、批量加载或脚本步骤。</small>
 									) : null}
-								</select>
-								{draft.generationStrategyType === "SCHEMA_ONLY" ? (
-									<small>按当前字段、类型和主键创建空表，不读取数据；目标表已存在时会停止。</small>
+									{strategyHint ? <ValidationMessage message={strategyHint} /> : null}
+								</label>
+
+								{draft.generationStrategyType === "DATE_DIMENSION" ? (
+									<div className="dmx-workbench-editor__wide-field dmx-date-range-fields">
+										<label>
+											<span>起始年份（可选）</span>
+											<input
+												aria-label="日期维度起始年份"
+												type="number"
+												min={1}
+												max={9999}
+												placeholder="留空默认当年，如 2020"
+												value={draft.generationConfig?.startYear ?? ""}
+												onChange={(event) => updateDateYear("startYear", event.target.value)}
+											/>
+										</label>
+										<label>
+											<span>结束年份（可选）</span>
+											<input
+												aria-label="日期维度结束年份"
+												type="number"
+												min={1}
+												max={9999}
+												placeholder="留空默认次年，如 2030"
+												value={draft.generationConfig?.endYear ?? ""}
+												onChange={(event) => updateDateYear("endYear", event.target.value)}
+											/>
+										</label>
+										<small>留空将按默认日期区间生成标准日期维度；起止年份范围需在 1–9999 且跨度不超过 200 年。</small>
+									</div>
 								) : null}
-							</label>
+							</>
 						) : null}
 
 						{draft.implementationInputMode === "PHYSICAL_ASSET" ? (

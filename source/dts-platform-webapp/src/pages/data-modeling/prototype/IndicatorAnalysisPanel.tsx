@@ -119,7 +119,7 @@ export function IndicatorAnalysisPanel({
 		}
 	};
 	return (
-		<section className="dmx-metric-section" aria-label="指标分析与使用状态">
+		<section className="dmx-metric-section dmx-analysis-panel" aria-label="指标分析与使用状态">
 			<h3>分析与使用 · {indicator.version}</h3>
 			<p>
 				分析注册：
@@ -130,29 +130,31 @@ export function IndicatorAnalysisPanel({
 					: deliveryFailure || "加载中…"}
 			</p>
 			{delivery?.lastSyncError && <p role="alert">{delivery.lastSyncError}</p>}
-			<button type="button" onClick={() => setReload((v) => v + 1)}>
-				刷新注册状态
-			</button>
-			{canMaintain && delivery?.status === "SYNC_FAILED" && (
-				<button
-					type="button"
-					disabled={loading}
-					onClick={async () => {
-						setLoading(true);
-						setDeliveryFailure("");
-						try {
-							await api.post({ url: `${root}/analysis-retry`, data: { expectedVersion: delivery.version } });
-							setReload((v) => v + 1);
-						} catch (error) {
-							setDeliveryFailure(normalizeIndicatorFailure(error).message);
-						} finally {
-							setLoading(false);
-						}
-					}}
-				>
-					重试注册
+			<div className="dmx-analysis-panel__toolbar">
+				<button type="button" onClick={() => setReload((v) => v + 1)}>
+					刷新注册状态
 				</button>
-			)}
+				{canMaintain && delivery?.status === "SYNC_FAILED" && (
+					<button
+						type="button"
+						disabled={loading}
+						onClick={async () => {
+							setLoading(true);
+							setDeliveryFailure("");
+							try {
+								await api.post({ url: `${root}/analysis-retry`, data: { expectedVersion: delivery.version } });
+								setReload((v) => v + 1);
+							} catch (error) {
+								setDeliveryFailure(normalizeIndicatorFailure(error).message);
+							} finally {
+								setLoading(false);
+							}
+						}}
+					>
+						重试注册
+					</button>
+				)}
+			</div>
 			{deliveryFailure && <p role="alert">{deliveryFailure}</p>}
 			{delivery?.mapping && (
 				<p>
@@ -183,7 +185,7 @@ export function IndicatorAnalysisPanel({
 			{!config ? (
 				<p>该历史版本缺少分析配置，请创建修订补充维度、粒度和允许的聚合。</p>
 			) : (
-				<fieldset disabled={loading || !canMaintain}>
+				<fieldset className="dmx-analysis-panel__form" disabled={loading || !canMaintain}>
 					<label>
 						分组维度
 						<select
@@ -197,7 +199,7 @@ export function IndicatorAnalysisPanel({
 						</select>
 					</label>
 					{config.timeBinding && (
-						<div>
+						<div className="dmx-analysis-panel__quick-range">
 							<button
 								type="button"
 								onClick={() => {
@@ -227,7 +229,7 @@ export function IndicatorAnalysisPanel({
 						</div>
 					)}
 					{config.timeBinding && (
-						<div>
+						<div className="dmx-analysis-panel__time-grid">
 							<label>
 								起始时间
 								<input type="datetime-local" value={start} onChange={(e) => setStart(e.target.value)} />
@@ -251,14 +253,14 @@ export function IndicatorAnalysisPanel({
 			)}
 			{failure && <p role="alert">{failure}</p>}
 			{result && (
-				<div>
+				<div className="dmx-analysis-panel__result">
 					<p>
 						查询编号：{result.queryId}；解析版本：
 						{result.resolvedVersions.map((ref) => `${ref.id}@${ref.version}`).join("、")}
 					</p>
 					{result.rows.length ? (
-						<div style={{ overflowX: "auto" }}>
-							<table>
+						<div>
+							<table className="dmx-analysis-panel__table">
 								<thead>
 									<tr>
 										{result.columns.map((column) => (

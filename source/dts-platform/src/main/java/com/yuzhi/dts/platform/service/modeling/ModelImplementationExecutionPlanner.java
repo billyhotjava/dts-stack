@@ -57,15 +57,20 @@ public final class ModelImplementationExecutionPlanner {
     ) {
         if (owner != null && command != null) {
             if (command.settings().containsKey("pipeline")) {
-                if (!command.fieldMappings().isEmpty() || command.inputMode() == InputMode.GENERATED) {
-                    return invalid("IMPLEMENTATION_PIPELINE_INPUT_CONFIGURATION", "settings.pipeline",
-                        "多步骤加工使用步骤内字段映射，且需要已固定的实际来源", "UPDATE_PIPELINE");
-                }
                 Object rawPipeline = command.settings().get("pipeline");
+                boolean sourceFreeOrchestration = ModelImplementationInputPolicy.isPipelineOrchestration(command.inputMode(), command.inputs())
+                    && ModelTransformPipeline.isOrchestrationPipeline(rawPipeline);
+                if (!command.fieldMappings().isEmpty() || (command.inputMode() == InputMode.GENERATED && !sourceFreeOrchestration)) {
+                    return invalid("IMPLEMENTATION_PIPELINE_INPUT_CONFIGURATION", "settings.pipeline",
+                        "多步骤加工使用步骤内字段映射，且需要已固定的实际来源或独立编排起点（独立查询/批量加载/脚本节点）", "UPDATE_PIPELINE");
+                }
                 if (ModelTransformPipeline.isOrchestrationPipeline(rawPipeline)) {
                     @SuppressWarnings("unchecked")
                     Map<String, Object> orchestrationPipeline = (Map<String, Object>) rawPipeline;
-                    ModelTransformPipeline.validateOrchestrationSourceCoverage(orchestrationPipeline, command.inputs().size());
+                    ModelTransformPipeline.validateOrchestrationSourceCoverage(
+                        orchestrationPipeline,
+                        sourceFreeOrchestration ? 0 : command.inputs().size()
+                    );
                 } else {
                     var pipeline = ModelTransformPipeline.read(rawPipeline);
                     ModelTransformPipeline.validateSourceCoverage(pipeline, command.inputs().size());

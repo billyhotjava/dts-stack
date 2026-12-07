@@ -29,6 +29,8 @@ import {
 	extractBulkLoadTaskDefaults,
 	isAdmittedBulkLoadTask,
 	isMultiStageOrchestration,
+	orchestrationStarterPipeline,
+	pipelineIssue,
 	type PipelineOrchestrationExecuteResult,
 	type TransformPipeline,
 } from "./services/modelTransformPipeline";
@@ -776,5 +778,79 @@ describe("T027 + T028: 编排对齐、State-Pull 下拉选择与 targetWrites �
 		expect(container.textContent).toContain("dwd.dwd_scored_orders");
 		expect(container.textContent).toContain(targetDatasetId);
 		expect(container.textContent).toContain("写入 42 行");
+	});
+
+	it("renders source-free orchestration UI cleanly with inline exit confirmation, QUERY field fill, and Dry-Run pill", async () => {
+		const onChange = vi.fn();
+		const onRestore = vi.fn();
+		const starter = orchestrationStarterPipeline(makeDraft());
+		const sourceFreeDraft: ModelSpecDraft = {
+			...makeDraft(),
+			implementationInputMode: "GENERATED",
+			generationStrategyType: "PIPELINE_ORCHESTRATION",
+			pipeline: starter,
+		};
+
+		await act(async () =>
+			root.render(
+				<ModelTransformPipelineEditor
+					draft={sourceFreeDraft}
+					context={makeContext()}
+					sources={[]}
+					inputCount={0}
+					sourceLoading={false}
+					sourceError=""
+					onRefreshSources={vi.fn()}
+					onChange={onChange}
+					onRestore={onRestore}
+					renderBaseline={() => null}
+				/>,
+			),
+		);
+		await flush();
+
+		// Dry-Run uses dedicated pill class instead of stacked block label
+		expect(container.querySelector("label.dmx-pipeline__dry-run")).not.toBeNull();
+		// ModelNodePreviewPanel is replaced by source-free guidance note
+		expect(container.querySelector('[data-testid="node-preview-stub"]')).toBeNull();
+		expect(container.textContent).toContain("无绑定源独立编排");
+		// SOURCE step type is hidden when no bound source exists
+		const addKindSelect = container.querySelector("aside select") as HTMLSelectElement;
+		expect([...addKindSelect.options].map((o) => o.value)).not.toContain("SOURCE");
+
+		// Select query_1 -> exposes QUERY declared output fields editor
+		const queryBtn = [...container.querySelectorAll("aside button")].find((b) =>
+			b.textContent?.includes("query_1"),
+		) as HTMLButtonElement;
+		await act(async () => queryBtn.click());
+		expect(findButton("按模型字段填充")).toBeDefined();
+		expect(findButton("添加输出字段")).toBeDefined();
+
+		// Clicking exit button shows inline confirmation instead of being permanently disabled
+		const exitBtn = findButton("退出多步骤编排");
+		expect(exitBtn).toBeDefined();
+		expect(exitBtn?.disabled).toBe(false);
+		await act(async () => exitBtn?.click());
+		expect(onRestore).not.toHaveBeenCalled();
+		const confirmExit = findButton("确认返回基础配置");
+		expect(confirmExit).toBeDefined();
+		await act(async () => confirmExit?.click());
+		expect(onRestore).toHaveBeenCalledTimes(1);
+	});
+
+	it("reports empty upstream input slot clearly instead of claiming a removed node", () => {
+		const draftWithBlankInput: ModelSpecDraft = {
+			...makeDraft(),
+			pipeline: {
+				version: 1,
+				output: "target",
+				nodes: [
+					{ id: "query_1", kind: "QUERY", inputs: [], config: { sql: "SELECT 1 AS id" } },
+					{ id: "join_1", kind: "JOIN", inputs: ["query_1", ""], config: { type: "LEFT", conditions: [], fields: [] } },
+					{ id: "target", kind: "TARGET", inputs: ["join_1"], config: { fields: ["id"] } },
+				],
+			},
+		};
+		expect(pipelineIssue(draftWithBlankInput)).toContain("尚未选择上游输入");
 	});
 });

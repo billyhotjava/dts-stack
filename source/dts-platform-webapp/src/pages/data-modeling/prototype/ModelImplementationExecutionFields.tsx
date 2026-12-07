@@ -1,6 +1,7 @@
 import type { ModelImplementationCapabilities } from "@/features/modeling/contracts/modelImplementationContract";
 import { materializationLabel } from "@/utils/customerDisplayLabels";
 import { ModelPartitionFieldSelector } from "./ModelPartitionFieldSelector";
+import { Button } from "./PrototypePrimitives";
 import type { ModelSpecDraft } from "./services/modelWorkbenchService";
 
 type Props = {
@@ -120,9 +121,9 @@ export function ModelImplementationExecutionFields({
 					{draft.partitionFields ? (
 						<>
 							<small role="alert">已保存分区：{draft.partitionFields}。执行前请清除。</small>
-							<button type="button" onClick={() => onChange({ partitionFields: "" })}>
-								清空分区配置
-							</button>
+							<div>
+								<Button onClick={() => onChange({ partitionFields: "" })}>清空分区配置</Button>
+							</div>
 						</>
 					) : null}
 				</label>

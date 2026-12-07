@@ -491,8 +491,17 @@ public final class ModelLifecycleContract {
         Map<String, Object> settings
     ) {
         if (settings.containsKey("pipeline")) {
-            if (inputMode == InputMode.GENERATED) throw ModelTransformPipeline.error("GENERATED_UNSUPPORTED", "pipeline");
             Object rawPipeline = settings.get("pipeline");
+            if (inputMode == InputMode.GENERATED) {
+                if (!ModelImplementationInputPolicy.isPipelineOrchestration(inputMode, inputs) ||
+                    !ModelTransformPipeline.isOrchestrationPipeline(rawPipeline)) {
+                    throw ModelTransformPipeline.error("GENERATED_UNSUPPORTED", "pipeline");
+                }
+                @SuppressWarnings("unchecked")
+                Map<String, Object> orchestrationPipeline = (Map<String, Object>) rawPipeline;
+                ModelTransformPipeline.validateOrchestrationSourceCoverage(orchestrationPipeline, 0);
+                return;
+            }
             if (ModelTransformPipeline.isOrchestrationPipeline(rawPipeline)) {
                 @SuppressWarnings("unchecked")
                 Map<String, Object> orchestrationPipeline = (Map<String, Object>) rawPipeline;

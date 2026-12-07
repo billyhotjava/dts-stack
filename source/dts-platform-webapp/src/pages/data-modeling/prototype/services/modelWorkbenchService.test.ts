@@ -41,6 +41,7 @@ import {
 	applyModelDraftFieldPatch,
 	confirmDimensionDefinitionDraft,
 	emptyModelDraft,
+	implementationInputs,
 	loadModelWorkbenchContext,
 	loadModelWorkbenchDraft,
 	modelDraftFromAuthoringSnapshot,
@@ -1900,5 +1901,146 @@ describe("sprint-104 draft configuration round trips", () => {
 		const application = { ...draft, createKind: "application" as const, dataMartId: "", subjectDomainId: "" };
 		expect(validateModelDraftInput(application)).not.toHaveProperty("dataMartId");
 		expect(validateModelDraftInput(application)).not.toHaveProperty("subjectDomainId");
+	});
+
+	it("supports source-free PIPELINE_ORCHESTRATION under GENERATED mode and rejects bound inputs", () => {
+		const model = canonicalFactView();
+		const starterPipeline = {
+			version: 1,
+			output: "target",
+			nodes: [
+				{
+					id: "query_1",
+					kind: "QUERY",
+					inputs: [],
+					config: {
+						sql: "SELECT 1 AS record_id, 10 AS amount",
+						fields: [
+							{ name: "record_id", dataType: "VARCHAR" },
+							{ name: "amount", dataType: "DECIMAL" },
+						],
+					},
+				},
+				{
+					id: "target",
+					kind: "TARGET",
+					inputs: ["query_1"],
+					config: { fields: ["record_id", "amount"] },
+				},
+			],
+		};
+		const capabilitiesWithPipeline = {
+			...implementationCapabilities,
+			inputModesByModelType: {
+				...implementationCapabilities.inputModesByModelType,
+				FACT: ["PHYSICAL_ASSET", "UPSTREAM_MODEL", "GENERATED"] as const,
+			},
+			settingKeys: [...implementationCapabilities.settingKeys, "pipeline"],
+		};
+		const draft: ModelSpecDraft = {
+			...modelDraftFromView(model),
+			physicalName: "dwd_budget_execution",
+			implementationInputMode: "GENERATED",
+			generationStrategyType: "PIPELINE_ORCHESTRATION",
+			sourceRefs: [],
+			dependsOn: [],
+			pipeline: starterPipeline,
+		};
+		expect(validateModelDraftInput(draft, capabilitiesWithPipeline as never)).toEqual({});
+		expect(implementationInputs(draft, { models: [] })).toEqual({
+			inputMode: "GENERATED",
+			inputs: [{ generatorType: "PIPELINE_ORCHESTRATION", config: {} }],
+		});
+
+		const impl = generatedImplementation(model, {
+			inputMode: "GENERATED",
+			inputs: [{ generatorType: "PIPELINE_ORCHESTRATION", config: {} }],
+			settings: {
+				targetPhysicalName: "dwd_budget_execution",
+				loadStrategy: "FULL",
+				partitionFields: [],
+				pipeline: starterPipeline,
+			},
+		});
+		const hydrated = modelDraftFromView(model, impl);
+		expect(hydrated.implementationInputMode).toBe("GENERATED");
+		expect(hydrated.generationStrategyType).toBe("PIPELINE_ORCHESTRATION");
+		expect(hydrated.pipeline?.nodes).toHaveLength(2);
+
+		// Rejects BASELINE inside source-free orchestration
+		const withBaseline: ModelSpecDraft = {
+			...draft,
+			pipeline: {
+				version: 1,
+				output: "target",
+				nodes: [
+					{ id: "baseline", kind: "BASELINE", inputs: [], config: { settings: {}, fieldMappings: [], fields: [] } },
+					{ id: "query_1", kind: "QUERY", inputs: ["baseline"], config: { sql: "SELECT 1 AS record_id" } },
+					{ id: "target", kind: "TARGET", inputs: ["query_1"], config: { fields: ["record_id"] } },
+				],
+			},
+		};
+		expect(validateModelDraftInput(withBaseline, capabilitiesWithPipeline as never).transformations).toContain("BASELINE");
+	});
+
+	it("serializes, hydrates, and validates optional DATE_DIMENSION year ranges", () => {
+		const model = {
+			...canonicalFactView(),
+			modelType: "DIMENSION" as const,
+			name: "日期维度表",
+			description: "标准公历日期维度",
+		};
+		const impl = generatedImplementation(model, {
+			inputMode: "GENERATED",
+			inputs: [{ generatorType: "DATE_DIMENSION", config: { startYear: 2020, endYear: 2030 } }],
+		});
+		const hydrated = modelDraftFromView(model, impl);
+		expect(hydrated.generationStrategyType).toBe("DATE_DIMENSION");
+		expect(hydrated.generationConfig).toEqual({ startYear: 2020, endYear: 2030 });
+		expect(implementationInputs(hydrated, { models: [] })).toEqual({
+			inputMode: "GENERATED",
+			inputs: [{ generatorType: "DATE_DIMENSION", config: { startYear: 2020, endYear: 2030 } }],
+		});
+		expect(validateModelDraftInput(hydrated).implementationInputMode).toBeUndefined();
+		expect(
+			validateModelDraftInput({ ...hydrated, generationConfig: { startYear: 2035, endYear: 2025 } })
+				.implementationInputMode,
+		).toContain("起始年份不能大于结束年份");
+	});
+
+	it("validates non-null KEY fields under SCHEMA_ONLY mode before compiling SQL", () => {
+		const base = canonicalFactView();
+		const schemaOnlyDraft: ModelSpecDraft = {
+			...modelDraftFromView(base),
+			physicalName: "dwd_schema_only_test",
+			implementationInputMode: "GENERATED",
+			generationStrategyType: "SCHEMA_ONLY",
+			materialization: "table",
+			loadStrategy: "FULL",
+			partitionFields: "",
+			sourceRefs: [],
+			fieldMappings: [],
+			casts: {},
+			filters: [],
+			deduplicateBy: [],
+			deduplication: null,
+			fieldExpressions: null,
+			pipeline: null,
+			joins: [],
+			groupBy: [],
+			aggregations: [],
+			timeSemanticsType: "",
+			timeSemanticsFields: [],
+			fields: [
+				{ name: "id", dataType: "BIGINT", nullable: true, role: "KEY", securityLevel: "INTERNAL" },
+				{ name: "name", dataType: "STRING", nullable: true, role: "ATTRIBUTE", securityLevel: "INTERNAL" },
+			],
+		};
+		expect(validateModelDraftInput(schemaOnlyDraft).fields).toContain("非空");
+		const fixedDraft: ModelSpecDraft = {
+			...schemaOnlyDraft,
+			fields: schemaOnlyDraft.fields.map((f) => (f.role === "KEY" ? { ...f, nullable: false } : f)),
+		};
+		expect(validateModelDraftInput(fixedDraft)).toEqual({});
 	});
 });

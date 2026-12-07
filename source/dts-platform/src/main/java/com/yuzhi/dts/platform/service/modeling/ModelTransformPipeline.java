@@ -170,7 +170,7 @@ public final class ModelTransformPipeline {
     }
 
     @SuppressWarnings("unchecked")
-    static boolean isOrchestrationPipeline(Object raw) {
+    public static boolean isOrchestrationPipeline(Object raw) {
         if (!(raw instanceof Map<?, ?> map)) {
             return false;
         }
@@ -180,6 +180,46 @@ public final class ModelTransformPipeline {
             }
         }
         return isOrchestrationPipeline((Map<String, Object>) map);
+    }
+
+    /** True when the pipeline contains non-SQL stages or multi-target routing that cannot compile into one dbt SQL model. */
+    @SuppressWarnings("unchecked")
+    public static boolean requiresMultiStageOrchestration(Object raw) {
+        if (!(raw instanceof Map<?, ?> map)) {
+            return false;
+        }
+        if (map.containsKey("outputs")) {
+            return true;
+        }
+        Object rawNodes = map.get("nodes");
+        if (!(rawNodes instanceof List<?> nodes)) {
+            return false;
+        }
+        int targetCount = 0;
+        for (Object item : nodes) {
+            if (!(item instanceof Map<?, ?> node)) {
+                continue;
+            }
+            Object rawKind = node.get("kind");
+            if (!(rawKind instanceof String kind)) {
+                continue;
+            }
+            if ("SCRIPT".equals(kind) || "BULK_LOAD".equals(kind)) {
+                return true;
+            }
+            if ("TARGET".equals(kind)) {
+                targetCount++;
+                if (targetCount >= 2) {
+                    return true;
+                }
+                if (node.get("config") instanceof Map<?, ?> cfg &&
+                    (cfg.containsKey("targetSchema") || cfg.containsKey("targetTable") ||
+                     cfg.containsKey("branchKey") || cfg.containsKey("branch") || cfg.containsKey("targetName"))) {
+                    return true;
+                }
+            }
+        }
+        return false;
     }
 
     static void validateOrchestrationSourceCoverage(Map<String, Object> rawPipeline, int inputCount) {
@@ -192,11 +232,14 @@ public final class ModelTransformPipeline {
             if (!(item instanceof Map<?, ?> node)) {
                 continue;
             }
+            String id = node.get("id") instanceof String s ? s : "step";
+            if ("BASELINE".equals(node.get("kind")) && inputCount < 1) {
+                throw error("INPUT_UNKNOWN", id);
+            }
             if ("SOURCE".equals(node.get("kind")) && node.get("config") instanceof Map<?, ?> config) {
                 if (config.containsKey("sourceRef")) {
                     continue;
                 }
-                String id = node.get("id") instanceof String s ? s : "source";
                 int index = integer(config.get("inputIndex"), 0, 199, id + ".inputIndex");
                 if (index >= inputCount) {
                     throw error("INPUT_UNKNOWN", id);
@@ -341,9 +384,19 @@ public final class ModelTransformPipeline {
     static void validateOutput(Plan plan, List<ModelSpecCompilerProjection.CompilerField> expected) {
         Map<String, String> actual = fieldMap(plan.fields().get(plan.output()));
         if (expected.size() != actual.size()) throw error("TARGET_FIELDS", plan.output());
+        Node outputNode = plan.node(plan.output());
+        boolean undeclaredStageParent =
+            outputNode != null &&
+            outputNode.kind() == Kind.TARGET &&
+            !outputNode.inputs().isEmpty() &&
+            plan.node(outputNode.inputs().getFirst()) instanceof Node parent &&
+            (parent.kind() == Kind.QUERY || parent.kind() == Kind.SCRIPT || parent.kind() == Kind.BULK_LOAD) &&
+            plan.fields().getOrDefault(parent.id(), List.of()).isEmpty();
         for (var field : expected) {
             String type = actual.get(field.name());
-            if (type == null || !compatible(type, physical(field.dataType()))) throw error("TARGET_TYPE", plan.output() + "." + field.name());
+            if (type == null || (!undeclaredStageParent && !compatible(type, physical(field.dataType())))) {
+                throw error("TARGET_TYPE", plan.output() + "." + field.name());
+            }
         }
     }
 

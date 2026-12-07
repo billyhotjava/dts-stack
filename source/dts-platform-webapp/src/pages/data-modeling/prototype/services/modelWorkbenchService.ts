@@ -150,7 +150,13 @@ export type ModelSpecDraft = {
 	/** Saved authoring pins are independent of the committed implementation used for version checks. */
 	authoringImplementationInputs?: ModelImplementationInput[];
 	implementationInputMode: ModelImplementationInputMode | "";
-	generationStrategyType: "" | "DATE_DIMENSION" | "SCHEMA_ONLY";
+	generationStrategyType: "" | "DATE_DIMENSION" | "SCHEMA_ONLY" | "PIPELINE_ORCHESTRATION";
+	generationConfig?: {
+		startYear?: number | "";
+		endYear?: number | "";
+		start?: string;
+		end?: string;
+	};
 	implementationIdempotencyKey: string;
 	creationOperationId: string;
 	fieldMappings: ModelImplementationFieldMapping[];
@@ -401,6 +407,37 @@ const generatedInput = (implementation: ModelImplementationView | null): Generat
 	return input && "generatorType" in input ? input : null;
 };
 
+const generationConfigFromInput = (
+	input: GeneratedImplementationInput | null,
+): ModelSpecDraft["generationConfig"] => {
+	if (!input || input.generatorType !== "DATE_DIMENSION" || !input.config) return undefined;
+	const cfg = input.config;
+	const result: NonNullable<ModelSpecDraft["generationConfig"]> = {};
+	if (typeof cfg.startYear === "number" && Number.isFinite(cfg.startYear)) result.startYear = Math.trunc(cfg.startYear);
+	if (typeof cfg.endYear === "number" && Number.isFinite(cfg.endYear)) result.endYear = Math.trunc(cfg.endYear);
+	if (typeof cfg.start === "string" && cfg.start.trim()) result.start = cfg.start.trim();
+	if (typeof cfg.end === "string" && cfg.end.trim()) result.end = cfg.end.trim();
+	return Object.keys(result).length ? result : undefined;
+};
+
+const serializeDateDimensionConfig = (
+	config?: ModelSpecDraft["generationConfig"],
+): Record<string, unknown> => {
+	if (!config) return {};
+	const out: Record<string, unknown> = {};
+	if (config.start?.trim()) {
+		out.start = config.start.trim();
+	} else if (typeof config.startYear === "number" && Number.isFinite(config.startYear)) {
+		out.startYear = Math.trunc(config.startYear);
+	}
+	if (config.end?.trim()) {
+		out.end = config.end.trim();
+	} else if (typeof config.endYear === "number" && Number.isFinite(config.endYear)) {
+		out.endYear = Math.trunc(config.endYear);
+	}
+	return out;
+};
+
 const isModelImplementationWriteCommand = (value: unknown): value is ModelImplementationWriteCommand => {
 	if (!value || typeof value !== "object" || Array.isArray(value)) return false;
 	const candidate = value as Partial<ModelImplementationWriteCommand>;
@@ -485,8 +522,8 @@ export function modelDraftFromView(
 	// Restore execution metadata without treating imported SQL as a visual transformation.
 	const executionImplementation = structuredImplementation || implementation;
 	const configuration = implementationConfiguration(executionImplementation, model.implementationPolicy);
-	const generationStrategyType =
-		generatedInput(structuredImplementation)?.generatorType || model.generationStrategy?.type || "";
+	const genInput = generatedInput(structuredImplementation);
+	const generationStrategyType = genInput?.generatorType || model.generationStrategy?.type || "";
 	const logicalInputMode = model.sourceRefs.length
 		? "PHYSICAL_ASSET"
 		: model.dependsOn.length
@@ -525,17 +562,22 @@ export function modelDraftFromView(
 				? ""
 				: structuredImplementation?.inputMode ||
 					logicalInputMode ||
-					(generationStrategyType === "DATE_DIMENSION" || model.modelType === "SOURCE"
+					(generationStrategyType === "DATE_DIMENSION" ||
+					generationStrategyType === "PIPELINE_ORCHESTRATION" ||
+					model.modelType === "SOURCE"
 						? "GENERATED"
 						: model.modelType === "SUMMARY" || model.modelType === "APPLICATION"
 							? "UPSTREAM_MODEL"
 							: ""),
 		generationStrategyType:
-			generationStrategyType === "DATE_DIMENSION" || generationStrategyType === "SCHEMA_ONLY"
+			generationStrategyType === "DATE_DIMENSION" ||
+			generationStrategyType === "SCHEMA_ONLY" ||
+			generationStrategyType === "PIPELINE_ORCHESTRATION"
 				? generationStrategyType
 				: model.modelType === "SOURCE"
 					? "SCHEMA_ONLY"
 					: "",
+		generationConfig: generationConfigFromInput(genInput),
 		implementationIdempotencyKey: crypto.randomUUID(),
 		creationOperationId: crypto.randomUUID(),
 		fieldMappings: (structuredImplementation?.fieldMappings || []).map((mapping) => ({ ...mapping })),
@@ -924,12 +966,32 @@ export function validateModelDraftInput(
 		errors.implementationInputMode = "请至少选择一张已确认且当前有效的输入源表";
 	} else if (draft.implementationInputMode === "UPSTREAM_MODEL" && !draft.dependsOn.length) {
 		errors.implementationInputMode = "请至少选择一个当前修订的上游模型";
-	} else if (
-		draft.implementationInputMode === "GENERATED" &&
-		draft.generationStrategyType !== "SCHEMA_ONLY" &&
-		(draft.createKind !== "dimension-table" || draft.generationStrategyType !== "DATE_DIMENSION")
-	) {
-		errors.implementationInputMode = "当前模型不支持所选生成器";
+	} else if (draft.implementationInputMode === "GENERATED") {
+		const strategy = draft.generationStrategyType;
+		const allowOrchestration = !capabilities || Boolean(capabilities.settingKeys?.includes("pipeline"));
+		if (
+			strategy !== "SCHEMA_ONLY" &&
+			!(draft.createKind === "dimension-table" && strategy === "DATE_DIMENSION") &&
+			!(allowOrchestration && strategy === "PIPELINE_ORCHESTRATION")
+		) {
+			errors.implementationInputMode = "当前模型不支持所选生成器";
+		} else if (strategy === "PIPELINE_ORCHESTRATION" && !draft.pipeline) {
+			errors.implementationInputMode = "多步骤独立编排需要配置包含独立查询、批量加载或脚本节点的多步骤加工流程";
+		} else if (strategy === "DATE_DIMENSION" && draft.generationConfig) {
+			const { startYear, endYear } = draft.generationConfig;
+			const hasStart = typeof startYear === "number" && Number.isFinite(startYear);
+			const hasEnd = typeof endYear === "number" && Number.isFinite(endYear);
+			if (
+				(hasStart && (startYear < 1 || startYear > 9999)) ||
+				(hasEnd && (endYear < 1 || endYear > 9999))
+			) {
+				errors.implementationInputMode = "日期维度起止年份须在 1 至 9999 之间";
+			} else if (hasStart && hasEnd && startYear > endYear) {
+				errors.implementationInputMode = "日期维度起始年份不能大于结束年份";
+			} else if (hasStart && hasEnd && endYear - startYear > 200) {
+				errors.implementationInputMode = "日期维度生成跨度不能超过 200 年";
+			}
+		}
 	}
 	if (
 		draft.implementationInputMode === "GENERATED" &&
@@ -941,6 +1003,9 @@ export function validateModelDraftInput(
 			Object.keys(draft.casts).length ||
 			draft.filters.length ||
 			draft.deduplicateBy.length ||
+			Boolean(draft.deduplication) ||
+			Boolean(draft.fieldExpressions?.fields?.length) ||
+			Boolean(draft.pipeline) ||
 			draft.joins.length ||
 			draft.groupBy.length ||
 			draft.aggregations.length)
@@ -980,7 +1045,11 @@ export function validateModelDraftInput(
 	if (draft.createKind === "application" && !draft.consumptionScenario.trim()) {
 		errors.consumptionScenario = "请填写应用场景";
 	}
-	if (supportsStructuredVisualAuthoring(draft) && draft.implementationInputMode !== "GENERATED") {
+	if (
+		supportsStructuredVisualAuthoring(draft) &&
+		(draft.implementationInputMode !== "GENERATED" ||
+			draft.generationStrategyType === "PIPELINE_ORCHESTRATION")
+	) {
 		const transformationError = validateDesignerTransformations(draft);
 		if (transformationError) errors.transformations = transformationError;
 	}
@@ -994,6 +1063,12 @@ export function validateModelDraftInput(
 		!draft.fields.some((field) => field.role === "KEY")
 	) {
 		errors.fields = "维度表或非全量加载模型需至少设置一个主键字段";
+	} else if (
+		draft.implementationInputMode === "GENERATED" &&
+		draft.generationStrategyType === "SCHEMA_ONLY" &&
+		draft.fields.some((field) => field.role === "KEY" && field.nullable)
+	) {
+		errors.fields = "仅创建表结构（空表）模式下，主键字段须设为非空，请先在「业务字段」中取消主键允许为空";
 	} else if (new Set(draft.fields.map((field) => field.name.trim())).size !== draft.fields.length) {
 		errors.fields = "字段名称不能重复";
 	} else if (
@@ -1043,8 +1118,19 @@ export const SUMMARY_MEASURE_GUIDANCE =
 
 const validateDesignerTransformations = (draft: ModelSpecDraft): string | null => {
 	if (draft.pipeline) {
-		if (draft.implementationInputMode === "GENERATED") return "多步骤加工需要固定的实际来源";
+		if (
+			draft.implementationInputMode === "GENERATED" &&
+			draft.generationStrategyType !== "PIPELINE_ORCHESTRATION"
+		) {
+			return "多步骤加工需要固定的实际来源，或将生成策略切换为「多步骤独立编排」";
+		}
 		return pipelineIssue(draft);
+	}
+	if (
+		draft.implementationInputMode === "GENERATED" &&
+		draft.generationStrategyType === "PIPELINE_ORCHESTRATION"
+	) {
+		return "请先配置多步骤独立编排步骤";
 	}
 	const cleaningIssue = fieldExpressionIssue(draft);
 	if (cleaningIssue) return cleaningIssue;
@@ -1226,14 +1312,27 @@ export const implementationInputs = (
 	draft: ModelSpecDraft,
 	context: Pick<ModelSaveContext, "models">,
 ): ResolvedImplementationInputs | null => {
-	if (
-		draft.implementationInputMode === "GENERATED" &&
-		(draft.generationStrategyType === "DATE_DIMENSION" || draft.generationStrategyType === "SCHEMA_ONLY")
-	) {
-		return {
-			inputMode: "GENERATED",
-			inputs: [{ generatorType: draft.generationStrategyType, config: {} }],
-		};
+	if (draft.implementationInputMode === "GENERATED") {
+		if (draft.generationStrategyType === "DATE_DIMENSION") {
+			return {
+				inputMode: "GENERATED",
+				inputs: [
+					{
+						generatorType: "DATE_DIMENSION",
+						config: serializeDateDimensionConfig(draft.generationConfig),
+					},
+				],
+			};
+		}
+		if (
+			draft.generationStrategyType === "SCHEMA_ONLY" ||
+			draft.generationStrategyType === "PIPELINE_ORCHESTRATION"
+		) {
+			return {
+				inputMode: "GENERATED",
+				inputs: [{ generatorType: draft.generationStrategyType, config: {} }],
+			};
+		}
 	}
 	if (draft.implementationInputMode === "PHYSICAL_ASSET") {
 		const order = modelInputIds(draft);

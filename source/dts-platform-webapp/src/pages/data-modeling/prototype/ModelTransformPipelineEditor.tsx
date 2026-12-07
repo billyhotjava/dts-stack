@@ -87,6 +87,7 @@ export function ModelTransformPipelineEditor({
 	} | null>(null);
 	const [orchestrateDryRun, setOrchestrateDryRun] = useState(true);
 	const [confirmingLiveExec, setConfirmingLiveExec] = useState(false);
+	const [confirmingExit, setConfirmingExit] = useState(false);
 	const [scriptCatalog, setScriptCatalog] = useState<{
 		state: "idle" | "loading" | "loaded" | "error";
 		items: ScriptAsset[];
@@ -431,13 +432,28 @@ export function ModelTransformPipelineEditor({
 		(run?.phase === "result" && !run.value.execution.dryRun) ||
 		(run?.phase === "submitting" && !run.dryRun);
 	const multiStage = isMultiStageOrchestration(pipeline);
+	const sourceFreeOrchestration =
+		draft.implementationInputMode === "GENERATED" && draft.generationStrategyType === "PIPELINE_ORCHESTRATION";
 	const hasBranchSplit = pipeline.nodes.some((n) => n.kind === "SPLIT" && n.config.mode === "BRANCH_SPLIT");
 	const canRestore =
+		!sourceFreeOrchestration &&
 		pipeline.version === 1 &&
 		pipeline.nodes.length === 2 &&
 		pipeline.nodes.some((n) => n.kind === "BASELINE") &&
 		pipeline.nodes.find((n) => n.kind === "TARGET")?.inputs[0] ===
 			pipeline.nodes.find((n) => n.kind === "BASELINE")?.id;
+	const availableStepKinds = PIPELINE_KINDS.filter(
+		(k) => k !== "BASELINE" && (k !== "SOURCE" || (!sourceFreeOrchestration && inputCount > 0)),
+	);
+	const inspectDisabledReason = !editable
+		? "当前版本或执行目标不支持编辑步骤"
+		: multiStage
+			? "包含独立查询、脚本节点、批量加载或多目标时，请使用「编排编译预览」检查"
+			: inputCount < 1
+				? "无固定输入源时，请使用「编排编译预览」检查"
+				: !schemaSaved
+					? "请先保存模型字段设计后再使用服务端步骤检查"
+					: issue || undefined;
 	const inspected =
 		node && fresh && check?.state === "success" ? check.value?.inspection.nodes.find((n) => n.id === node.id) : null;
 	const fields = node ? pipelineFields(pipeline, node.id) : [];
@@ -454,99 +470,170 @@ export function ModelTransformPipelineEditor({
 		change({ ...node, config: nextConfig });
 	};
 	return (
-		<section className="dmx-pipeline dmx-workbench-editor__wide-field">
+		<section className="dmx-pipeline dmx-workbench-editor__wide-field" data-processing-section="pipeline">
 			<header className="dmx-pipeline__toolbar">
-				<strong>多步骤加工</strong>
-				<Button disabled={!editable || !past.length} onClick={undo}>
-					撤销
-				</Button>
-				<Button disabled={!editable || !future.length} onClick={redo}>
-					重做
-				</Button>
-				<Button
-					disabled={
-						!editable ||
-						multiStage ||
-						Boolean(issue) ||
-						!schemaSaved ||
-						inputCount < 1 ||
-						(fresh && check?.state === "loading")
-					}
-					onClick={() => void inspect()}
-				>
-					检查步骤与字段
-				</Button>
-				<Button
-					disabled={!editable || !draft.base || (orchestrationFresh && orchestration?.state === "loading")}
-					onClick={() => void compileOrchestration()}
-				>
-					编排编译预览
-				</Button>
-				<label className="inline-flex items-center gap-1 text-xs">
-					<input
-						type="checkbox"
-						checked={orchestrateDryRun}
-						disabled={!editable || !draft.base || orchestrationBusy}
-						onChange={(e) => {
-							const nextDryRun = e.target.checked;
-							setOrchestrateDryRun(nextDryRun);
-							if (nextDryRun) setConfirmingLiveExec(false);
-						}}
-					/>
-					预演模式（Dry-Run）
-				</label>
-				<Button
-					disabled={!editable || !draft.base || orchestrationBusy}
-					onClick={() => {
-						if (orchestrateDryRun) {
-							setConfirmingLiveExec(false);
-							void runOrchestration(true);
-						} else {
-							setConfirmingLiveExec(true);
+				<div className="dmx-pipeline__title">
+					<strong>多步骤加工</strong>
+					<span className="dmx-pipeline__badge">
+						{sourceFreeOrchestration ? "无绑定源独立编排" : multiStage ? "多阶段编排" : "单模型多步骤"}
+					</span>
+				</div>
+				<div className="dmx-pipeline__actions">
+					<Button disabled={!editable || !past.length} onClick={undo}>
+						撤销
+					</Button>
+					<Button disabled={!editable || !future.length} onClick={redo}>
+						重做
+					</Button>
+					<Button
+						disabled={
+							!editable ||
+							multiStage ||
+							Boolean(issue) ||
+							!schemaSaved ||
+							inputCount < 1 ||
+							(fresh && check?.state === "loading")
 						}
-					}}
-				>
-					执行编排
-				</Button>
-				<Button disabled={!canRestore} onClick={onRestore}>
-					返回基础配置
-				</Button>
+						title={inspectDisabledReason}
+						onClick={() => void inspect()}
+					>
+						检查步骤与字段
+					</Button>
+					<Button
+						disabled={!editable || !draft.base || (orchestrationFresh && orchestration?.state === "loading")}
+						title={!draft.base ? "请先保存模型草稿后再使用编排编译预览" : undefined}
+						onClick={() => void compileOrchestration()}
+					>
+						编排编译预览
+					</Button>
+					<label className="dmx-pipeline__dry-run">
+						<input
+							type="checkbox"
+							checked={orchestrateDryRun}
+							disabled={!editable || !draft.base || orchestrationBusy}
+							onChange={(e) => {
+								const nextDryRun = e.target.checked;
+								setOrchestrateDryRun(nextDryRun);
+								if (nextDryRun) setConfirmingLiveExec(false);
+							}}
+						/>
+						<span>预演模式（Dry-Run）</span>
+					</label>
+					<Button
+						disabled={!editable || !draft.base || orchestrationBusy}
+						title={!draft.base ? "请先保存模型草稿后再执行编排" : undefined}
+						onClick={() => {
+							if (orchestrateDryRun) {
+								setConfirmingLiveExec(false);
+								void runOrchestration(true);
+							} else {
+								setConfirmingLiveExec(true);
+							}
+						}}
+					>
+						执行编排
+					</Button>
+					<Button
+						disabled={!editable && !canRestore}
+						onClick={() => {
+							if (canRestore) {
+								setConfirmingExit(false);
+								onRestore();
+							} else {
+								setConfirmingExit(true);
+							}
+						}}
+					>
+						{sourceFreeOrchestration ? "退出多步骤编排" : "返回基础配置"}
+					</Button>
+				</div>
 			</header>
-			<p>
-				步骤连接决定计算顺序，内部步骤生成同一模型中的查询，不逐步创建物理表；包含独立查询、脚本节点、批量加载或多输出目标时可通过“编排编译预览”查看多阶段编排计划。
+			<p className="dmx-pipeline__intro">
+				{sourceFreeOrchestration
+					? "当前以「按模型生成 · 多步骤独立编排」模式运行，无需预绑定输入源表；可通过独立查询（QUERY）、批量加载（BULK_LOAD）或脚本节点（SCRIPT）作为起始步骤，完成后点击右上角「提交加工配置」或使用「编排编译预览」验证阶段计划。"
+					: "步骤连接决定计算顺序，内部步骤生成同一模型中的查询，不逐步创建物理表；包含独立查询、脚本节点、批量加载或多输出目标时可通过“编排编译预览”查看多阶段编排计划。"}
 			</p>
-			<small>
+			<small className="dmx-pipeline__hint">
 				此处编辑加工草稿；保存设计不代表加工检查、部署或数据计算完成。可执行版本会沿字段及过滤、关联、排序等依赖核对输出密级。
 			</small>
-			{sourceLoading ? <output>正在读取固定来源的字段元数据…</output> : null}
+			{sourceLoading ? <output className="dmx-pipeline__notice">正在读取固定来源的字段元数据…</output> : null}
 			{sourceError ? (
-				<div role="alert">
-					{sourceError}
+				<div role="alert" className="dmx-pipeline__error">
+					<span>{sourceError}</span>
 					<Button onClick={onRefreshSources}>重试读取来源字段</Button>
 				</div>
 			) : null}
-			{!editable ? <p role="alert">当前版本或执行目标尚不支持编辑这些步骤，原配置已保留。</p> : null}
-			{issue ? <p role="alert">{issue}</p> : null}
-			{message ? <p role="alert">{message}</p> : null}
-			{check && !fresh ? <output>配置、选中步骤或模型版本已变化，需重新检查；旧检查不代表当前配置有效。</output> : null}
-			{fresh && check?.state === "loading" ? <output>正在检查配置，不读取业务数据…</output> : null}
-			{fresh && check?.state === "error" ? <p role="alert">{check.error}</p> : null}
+			{!editable ? (
+				<p role="alert" className="dmx-pipeline__error">
+					当前版本或执行目标尚不支持编辑这些步骤，原配置已保留。
+				</p>
+			) : null}
+			{issue ? (
+				<p role="alert" className="dmx-pipeline__error">
+					{issue}
+				</p>
+			) : null}
+			{message ? (
+				<p role="alert" className="dmx-pipeline__error">
+					{message}
+				</p>
+			) : null}
+			{check && !fresh ? (
+				<output className="dmx-pipeline__notice">配置、选中步骤或模型版本已变化，需重新检查；旧检查不代表当前配置有效。</output>
+			) : null}
+			{fresh && check?.state === "loading" ? (
+				<output className="dmx-pipeline__notice">正在检查配置，不读取业务数据…</output>
+			) : null}
+			{fresh && check?.state === "error" ? (
+				<p role="alert" className="dmx-pipeline__error">
+					{check.error}
+				</p>
+			) : null}
 			{fresh && check?.state === "success" ? (
-				<output>
+				<output className="dmx-pipeline__notice">
 					{check.selectedStepId ? `步骤 ${check.selectedStepId} 及必要上游的声明检查通过` : "步骤及声明字段检查通过"}
 					；尚未连接数据源、生成运行结果或执行质量检测。
 				</output>
 			) : null}
-			{orchestration && !orchestrationFresh ? <output>加工步骤已更新，请重新点击“编排编译预览”刷新多阶段计划。</output> : null}
-			{orchestrationFresh && orchestration?.state === "loading" ? <output>正在编译多阶段编排计划（仅静态编译，不执行）…</output> : null}
-			{orchestrationFresh && orchestration?.state === "error" ? <p role="alert">{orchestration.error}</p> : null}
+			{orchestration && !orchestrationFresh ? (
+				<output className="dmx-pipeline__notice">加工步骤已更新，请重新点击“编排编译预览”刷新多阶段计划。</output>
+			) : null}
+			{orchestrationFresh && orchestration?.state === "loading" ? (
+				<output className="dmx-pipeline__notice">正在编译多阶段编排计划（仅静态编译，不执行）…</output>
+			) : null}
+			{orchestrationFresh && orchestration?.state === "error" ? (
+				<p role="alert" className="dmx-pipeline__error">
+					{orchestration.error}
+				</p>
+			) : null}
 			{orchestrationFresh && orchestration?.state === "success" && orchestration.value ? (
 				<ModelTransformOrchestrationPlan plan={orchestration.value.plan} />
 			) : null}
+			{confirmingExit ? (
+				<div role="alert" className="dmx-pipeline__confirm">
+					<p>
+						{sourceFreeOrchestration
+							? "退出多步骤独立编排将清空当前画布步骤并切回「仅创建表结构（空表）」策略。确认继续？"
+							: "将清空当前多步骤加工配置并返回基础可视化配置。确认继续？"}
+					</p>
+					<div className="dmx-pipeline__confirm-actions">
+						<Button
+							danger
+							onClick={() => {
+								setConfirmingExit(false);
+								onRestore();
+							}}
+						>
+							确认返回基础配置
+						</Button>
+						<Button onClick={() => setConfirmingExit(false)}>取消</Button>
+					</div>
+				</div>
+			) : null}
 			{confirmingLiveExec && !orchestrateDryRun ? (
-				<div role="alert" className="rounded border border-amber-300 bg-amber-50 p-3 text-xs">
+				<div role="alert" className="dmx-pipeline__confirm">
 					<p>执行将按编排提交相关任务。上游任务完成后，系统继续处理依赖阶段。</p>
-					<div className="mt-2 flex gap-2">
+					<div className="dmx-pipeline__confirm-actions">
 						<Button
 							onClick={() => {
 								setConfirmingLiveExec(false);
@@ -559,11 +646,19 @@ export function ModelTransformPipelineEditor({
 					</div>
 				</div>
 			) : null}
-			{run && !execFresh ? <output>加工步骤已更新，请重新执行预演以检查当前配置。</output> : null}
-			{execFresh && run?.phase === "submitting" ? (
-				<output>{run.dryRun ? "正在预演执行多阶段编排…" : "正在提交多阶段编排…"}</output>
+			{run && !execFresh ? (
+				<output className="dmx-pipeline__notice">加工步骤已更新，请重新执行预演以检查当前配置。</output>
 			) : null}
-			{execFresh && run?.phase === "failed" ? <p role="alert">{run.message}</p> : null}
+			{execFresh && run?.phase === "submitting" ? (
+				<output className="dmx-pipeline__notice">
+					{run.dryRun ? "正在预演执行多阶段编排…" : "正在提交多阶段编排…"}
+				</output>
+			) : null}
+			{execFresh && run?.phase === "failed" ? (
+				<p role="alert" className="dmx-pipeline__error">
+					{run.message}
+				</p>
+			) : null}
 			{execFresh && run?.phase === "result" ? (
 				<ModelTransformOrchestrationRunResult
 					value={run.value}
@@ -572,123 +667,270 @@ export function ModelTransformPipelineEditor({
 					onResume={resume}
 				/>
 			) : null}
-			{!schemaSaved ? <small>可以先编辑步骤；保存当前模型字段设计后再使用服务端步骤检查。</small> : null}
-			{node ? <ModelNodePreviewPanel draft={draft} selectedStepId={node.id} schemaSaved={schemaSaved} /> : null}
+			{!schemaSaved ? (
+				<small className="dmx-pipeline__hint">可以先编辑步骤；保存当前模型字段设计后再使用服务端步骤检查或编排预览。</small>
+			) : null}
+			{node ? (
+				sourceFreeOrchestration ? (
+					<div className="dmx-pipeline__inline-note">
+						无绑定源独立编排不支持按源表批次取样；请点击上方「编排编译预览」检查多阶段 SQL / 脚本 / 加载计划，或勾选「预演模式（Dry-Run）」后点击「执行编排」。
+					</div>
+				) : (
+					<ModelNodePreviewPanel draft={draft} selectedStepId={node.id} schemaSaved={schemaSaved} />
+				)
+			) : null}
 			<div className="dmx-pipeline__layout">
-				<aside>
+				<aside className="dmx-pipeline__sidebar">
 					<ol aria-label="加工步骤">
 						{pipeline.nodes.map((item) => (
 							<li key={item.id}>
 								<button type="button" aria-pressed={node?.id === item.id} onClick={() => setSelected(item.id)}>
-									{labels[item.kind] || item.kind} · {item.id}
+									<span>
+										{labels[item.kind] || item.kind} · {item.id}
+									</span>
 									<small>{item.inputs.length ? `输入：${item.inputs.join("、")}` : "起始步骤"}</small>
 								</button>
 							</li>
 						))}
 					</ol>
-					<label>
-						添加步骤类型
-						<select value={kind} disabled={!editable} onChange={(e) => setKind(e.target.value)}>
-							{PIPELINE_KINDS.filter((k) => k !== "BASELINE").map((k) => (
-								<option key={k} value={k}>
-									{labels[k]}
-								</option>
-							))}
-						</select>
-					</label>
-					<Button disabled={!editable || pipeline.nodes.length >= 64} onClick={add}>
-						添加步骤
-					</Button>
+					<div className="dmx-pipeline__add-box">
+						<label className="dmx-pipeline__field">
+							<span>添加步骤类型</span>
+							<select
+								value={availableStepKinds.includes(kind as (typeof availableStepKinds)[number]) ? kind : "FILTER"}
+								disabled={!editable}
+								onChange={(e) => setKind(e.target.value)}
+							>
+								{availableStepKinds.map((k) => (
+									<option key={k} value={k}>
+										{labels[k]}
+									</option>
+								))}
+							</select>
+						</label>
+						<Button disabled={!editable || pipeline.nodes.length >= 64} onClick={add}>
+							添加步骤
+						</Button>
+					</div>
 				</aside>
 				<div className="dmx-pipeline__detail">
 					{node ? (
 						<>
-							<header className="dmx-pipeline__toolbar">
+							<header className="dmx-pipeline__detail-header">
 								<strong>
 									{labels[node.kind] || node.kind} · {node.id}
 								</strong>
-								<Button
-									disabled={
-										!schemaSaved ||
-										multiStage ||
-										inputCount < 1 ||
-										pipeline.version !== 1 ||
-										!context.implementationCapabilities.settingKeys.includes("pipeline") ||
-										(fresh && check?.state === "loading")
-									}
-									onClick={() => void inspect(node.id)}
-								>
-									检查此步骤
-								</Button>
-								<Button
-									disabled={!editable || !movePipelineStep(pipeline, node.id)}
-									onClick={() => {
-										const next = movePipelineStep(pipeline, node.id);
-										if (next) apply(next);
-									}}
-								>
-									前移加工步骤
-								</Button>
-								<Button
-									disabled={!editable || (node.kind === "TARGET" && node.id === pipeline.output)}
-									onClick={remove}
-								>
-									删除步骤
-								</Button>
+								<div className="dmx-pipeline__actions">
+									<Button
+										disabled={
+											!schemaSaved ||
+											multiStage ||
+											inputCount < 1 ||
+											pipeline.version !== 1 ||
+											!context.implementationCapabilities.settingKeys.includes("pipeline") ||
+											(fresh && check?.state === "loading")
+										}
+										title={inspectDisabledReason}
+										onClick={() => void inspect(node.id)}
+									>
+										检查此步骤
+									</Button>
+									<Button
+										disabled={!editable || !movePipelineStep(pipeline, node.id)}
+										onClick={() => {
+											const next = movePipelineStep(pipeline, node.id);
+											if (next) apply(next);
+										}}
+									>
+										前移加工步骤
+									</Button>
+									<Button
+										danger
+										disabled={!editable || (node.kind === "TARGET" && node.id === pipeline.output)}
+										onClick={remove}
+									>
+										删除步骤
+									</Button>
+								</div>
 							</header>
-							<fieldset disabled={!editable}>
+							<fieldset className="dmx-pipeline__form" disabled={!editable}>
 								{node.inputs.map((input, index) => (
 									// biome-ignore lint/suspicious/noArrayIndexKey: JOIN sides and ordered UNION input slots use positional identity; values are controlled.
-									<label key={index}>
-										输入{index + 1}
-										<select
-											value={input}
-											onChange={(e) =>
-												change({ ...node, inputs: node.inputs.map((v, i) => (i === index ? e.target.value : v)) })
-											}
-										>
-											<option value="">请选择步骤</option>
-											{input && !pipeline.nodes.some((n) => n.id === input) ? (
-												<option value={input}>{input}（已移除）</option>
+									<label className="dmx-pipeline__field" key={index}>
+										<span>输入 {index + 1}</span>
+										<div className="dmx-pipeline__field-row">
+											<select
+												aria-label={`输入${index + 1}`}
+												value={input}
+												onChange={(e) =>
+													change({ ...node, inputs: node.inputs.map((v, i) => (i === index ? e.target.value : v)) })
+												}
+											>
+												<option value="">请选择步骤</option>
+												{input && !pipeline.nodes.some((n) => n.id === input) ? (
+													<option value={input}>{input}（已移除）</option>
+												) : null}
+												{pipeline.nodes
+													.filter((n) => n.id !== node.id && n.kind !== "TARGET")
+													.map((n) => (
+														<option key={n.id} value={n.id}>
+															{labels[n.kind] || n.kind} · {n.id}
+														</option>
+													))}
+											</select>
+											{(node.kind === "UNION" && node.inputs.length > 2) ||
+											["QUERY", "SCRIPT", "BULK_LOAD"].includes(node.kind) ? (
+												<Button
+													danger
+													onClick={() => change({ ...node, inputs: node.inputs.filter((_, i) => i !== index) })}
+												>
+													移除此输入
+												</Button>
 											) : null}
-											{pipeline.nodes
-												.filter((n) => n.id !== node.id && n.kind !== "TARGET")
-												.map((n) => (
-													<option key={n.id} value={n.id}>
-														{labels[n.kind] || n.kind} · {n.id}
-													</option>
-												))}
-										</select>
-										{(node.kind === "UNION" && node.inputs.length > 2) ||
-										["QUERY", "SCRIPT", "BULK_LOAD"].includes(node.kind) ? (
-											<Button onClick={() => change({ ...node, inputs: node.inputs.filter((_, i) => i !== index) })}>
-												移除此输入
-											</Button>
-										) : null}
+										</div>
 									</label>
 								))}
 								{node.kind === "UNION" || ["QUERY", "SCRIPT", "BULK_LOAD"].includes(node.kind) ? (
-									<Button
-										disabled={node.inputs.length >= 8}
-										onClick={() => change({ ...node, inputs: [...node.inputs, ""] })}
-									>
-										{node.kind === "UNION" ? "增加合并输入" : "增加上游依赖"}
-									</Button>
+									<div className="dmx-pipeline__rows-footer">
+										<Button
+											disabled={node.inputs.length >= 8}
+											onClick={() => change({ ...node, inputs: [...node.inputs, ""] })}
+										>
+											{node.kind === "UNION" ? "增加合并输入" : "增加上游依赖"}
+										</Button>
+									</div>
 								) : null}
 								{editable ? (
 									node.kind === "QUERY" ? (
-										<div className="space-y-2">
-											<label>
-												只读查询语句（SELECT / WITH，禁止 DDL/DML 与分号）
-												<textarea
-													rows={5}
-													value={typeof node.config.sql === "string" ? node.config.sql : ""}
-													placeholder="SELECT id, amount FROM ods.orders WHERE amount > 0"
-													onChange={(e) => patchNodeConfig({ sql: e.target.value })}
-												/>
-											</label>
-											<small>服务端编排编译器将通过 JSqlParser 严格校验只读语句，禁止分号与写操作。</small>
-										</div>
+										(() => {
+											const declaredFields = Array.isArray(node.config.fields)
+												? (node.config.fields as Array<{ name?: string; dataType?: string }>)
+												: [];
+											const updateQueryFields = (nextRows: Array<{ name: string; dataType: string }>) =>
+												patchNodeConfig({ fields: nextRows.length ? nextRows : undefined });
+											return (
+												<div className="dmx-pipeline__section">
+													<label className="dmx-pipeline__field">
+														<span>只读查询语句（SELECT / WITH，禁止 DDL/DML 与分号）</span>
+														<textarea
+															rows={5}
+															value={typeof node.config.sql === "string" ? node.config.sql : ""}
+															placeholder="SELECT id, amount FROM ods.orders WHERE amount > 0"
+															onChange={(e) => patchNodeConfig({ sql: e.target.value })}
+														/>
+													</label>
+													<div className="dmx-pipeline__section-card">
+														<div className="dmx-pipeline__rows-header">
+															<strong>查询输出字段声明（可选）</strong>
+															<div className="dmx-pipeline__actions">
+																<Button
+																	disabled={!draft.fields.some((f) => f.name.trim())}
+																	onClick={() =>
+																		updateQueryFields(
+																			draft.fields
+																				.filter((f) => f.name.trim())
+																				.map((f) => ({
+																					name: f.name.trim(),
+																					dataType: f.dataType.trim() || "STRING",
+																				})),
+																		)
+																	}
+																>
+																	按模型字段填充
+																</Button>
+																<Button
+																	disabled={declaredFields.length >= 200}
+																	onClick={() =>
+																		updateQueryFields([
+																			...declaredFields.map((r) => ({
+																				name: String(r.name || ""),
+																				dataType: String(r.dataType || "STRING"),
+																			})),
+																			{ name: "", dataType: "STRING" },
+																		])
+																	}
+																>
+																	添加输出字段
+																</Button>
+															</div>
+														</div>
+														{declaredFields.length > 0 ? (
+															<div className="dmx-visual-transform__table-wrap">
+																<table className="dmx-visual-transform__table">
+																	<thead>
+																		<tr>
+																			<th>字段名</th>
+																			<th>声明类型</th>
+																			<th>操作</th>
+																		</tr>
+																	</thead>
+																	<tbody>
+																		{declaredFields.map((row, idx) => (
+																			// biome-ignore lint/suspicious/noArrayIndexKey: declared query output column order is positional.
+																			<tr key={idx}>
+																				<td>
+																					<input
+																						aria-label={`查询输出字段 ${idx + 1} 名称`}
+																						value={typeof row.name === "string" ? row.name : ""}
+																						placeholder="如 id"
+																						onChange={(e) =>
+																							updateQueryFields(
+																								declaredFields.map((item, i) => ({
+																									name: i === idx ? e.target.value : String(item.name || ""),
+																									dataType: String(item.dataType || "STRING"),
+																								})),
+																							)
+																						}
+																					/>
+																				</td>
+																				<td>
+																					<input
+																						aria-label={`查询输出字段 ${idx + 1} 类型`}
+																						value={typeof row.dataType === "string" ? row.dataType : "STRING"}
+																						placeholder="STRING"
+																						onChange={(e) =>
+																							updateQueryFields(
+																								declaredFields.map((item, i) => ({
+																									name: String(item.name || ""),
+																									dataType:
+																										i === idx ? e.target.value : String(item.dataType || "STRING"),
+																								})),
+																							)
+																						}
+																					/>
+																				</td>
+																				<td>
+																					<Button
+																						danger
+																						onClick={() =>
+																							updateQueryFields(
+																								declaredFields
+																									.filter((_, i) => i !== idx)
+																									.map((item) => ({
+																										name: String(item.name || ""),
+																										dataType: String(item.dataType || "STRING"),
+																									})),
+																							)
+																						}
+																					>
+																						删除行
+																					</Button>
+																				</td>
+																			</tr>
+																		))}
+																	</tbody>
+																</table>
+															</div>
+														) : (
+															<small>
+																未声明输出字段时将直接透传查询结果列；声明后可供下游过滤、映射、去重与输出节点快速勾选字段。
+															</small>
+														)}
+													</div>
+													<small>服务端编排编译器将通过 JSqlParser 严格校验只读语句，禁止分号与写操作。</small>
+												</div>
+											);
+										})()
 									) : node.kind === "SCRIPT" ? (
 										(() => {
 											const currentScriptType =
@@ -698,9 +940,9 @@ export function ModelTransformPipelineEditor({
 												currentScriptType === "SPARK" || selectedAsset?.scriptType === "SPARK";
 											const versions = scriptVersionsById[activeScriptId] || [];
 											return (
-												<div className="space-y-2">
-													<div className="flex flex-wrap items-center justify-between gap-2">
-														<span className="text-xs font-medium">脚本资产引用（State-Pull）</span>
+												<div className="dmx-pipeline__section">
+													<div className="dmx-pipeline__rows-header">
+														<strong>脚本资产引用（State-Pull）</strong>
 														<Button
 															disabled={scriptCatalog.state === "loading"}
 															onClick={() => void loadScriptCatalog()}
@@ -709,17 +951,17 @@ export function ModelTransformPipelineEditor({
 														</Button>
 													</div>
 													{scriptCatalog.error ? (
-														<p role="alert" className="text-xs text-amber-700">
+														<p role="alert" className="dmx-pipeline__error">
 															{scriptCatalog.error}
 														</p>
 													) : null}
 													{hasSparkReference ? (
-														<p role="alert" className="text-xs text-red-700">
+														<p role="alert" className="dmx-pipeline__error">
 															当前节点引用了不可用的 SPARK 引擎，请切换为 SQL / PYTHON / SHELL 脚本。
 														</p>
 													) : null}
-													<label>
-														选择脚本资产（State-Pull）
+													<label className="dmx-pipeline__field">
+														<span>选择脚本资产（State-Pull）</span>
 														<select
 															aria-label="选择脚本资产"
 															value={activeScriptId}
@@ -748,16 +990,16 @@ export function ModelTransformPipelineEditor({
 															))}
 														</select>
 													</label>
-													<label>
-														脚本资产标识（scriptId）
+													<label className="dmx-pipeline__field">
+														<span>脚本资产标识（scriptId）</span>
 														<input
 															value={typeof node.config.scriptId === "string" ? node.config.scriptId : ""}
 															placeholder="请输入或从上方选择脚本 UUID"
 															onChange={(e) => patchNodeConfig({ scriptId: e.target.value.trim() })}
 														/>
 													</label>
-													<label>
-														脚本语言（scriptType）
+													<label className="dmx-pipeline__field">
+														<span>脚本语言（scriptType）</span>
 														<select
 															aria-label="脚本语言"
 															value={currentScriptType === "SPARK" ? "" : currentScriptType}
@@ -774,8 +1016,8 @@ export function ModelTransformPipelineEditor({
 														</select>
 													</label>
 													{versions.length > 0 ? (
-														<label>
-															选择脚本版本
+														<label className="dmx-pipeline__field">
+															<span>选择脚本版本</span>
 															<select
 																aria-label="选择脚本版本"
 																value={typeof node.config.versionNo === "number" ? node.config.versionNo : 1}
@@ -794,8 +1036,8 @@ export function ModelTransformPipelineEditor({
 															</select>
 														</label>
 													) : null}
-													<label>
-														脚本版本号（versionNo）
+													<label className="dmx-pipeline__field">
+														<span>脚本版本号（versionNo）</span>
 														<input
 															type="number"
 															min={1}
@@ -809,8 +1051,8 @@ export function ModelTransformPipelineEditor({
 															}}
 														/>
 													</label>
-													<label>
-														超时秒数（timeoutSeconds，可选 1–300）
+													<label className="dmx-pipeline__field">
+														<span>超时秒数（timeoutSeconds，可选 1–300）</span>
 														<input
 															type="number"
 															min={1}
@@ -850,9 +1092,9 @@ export function ModelTransformPipelineEditor({
 											const selectedTask = admittedBulkTasks.find((t) => String(t.id) === currentTaskId);
 											const selectedDefaults = selectedTask ? extractBulkLoadTaskDefaults(selectedTask) : null;
 											return (
-												<div className="space-y-2">
-													<div className="flex flex-wrap items-center justify-between gap-2">
-														<span className="text-xs font-medium">已准入接入任务引用（State-Pull）</span>
+												<div className="dmx-pipeline__section">
+													<div className="dmx-pipeline__rows-header">
+														<strong>已准入接入任务引用（State-Pull）</strong>
 														<Button
 															disabled={bulkTaskCatalog.state === "loading"}
 															onClick={() => void loadBulkTaskCatalog()}
@@ -861,12 +1103,12 @@ export function ModelTransformPipelineEditor({
 														</Button>
 													</div>
 													{bulkTaskCatalog.error ? (
-														<p role="alert" className="text-xs text-amber-700">
+														<p role="alert" className="dmx-pipeline__error">
 															{bulkTaskCatalog.error}
 														</p>
 													) : null}
-													<label>
-														选择已准入接入任务（State-Pull）
+													<label className="dmx-pipeline__field">
+														<span>选择已准入接入任务（State-Pull）</span>
 														<select
 															aria-label="选择已准入接入任务"
 															value={currentTaskId}
@@ -909,12 +1151,12 @@ export function ModelTransformPipelineEditor({
 														</select>
 													</label>
 													{selectedDefaults ? (
-														<div className="rounded border border-slate-200 bg-slate-50 px-2 py-1 text-xs text-slate-700">
+														<div className="dmx-pipeline__inline-note">
 															来源库标识：<span>{selectedDefaults.sourceBadge}</span>
 														</div>
 													) : null}
-													<label>
-														已准入的接入任务编号
+													<label className="dmx-pipeline__field">
+														<span>已准入的接入任务编号</span>
 														<input
 															value={currentTaskId}
 															inputMode="numeric"
@@ -922,24 +1164,24 @@ export function ModelTransformPipelineEditor({
 															onChange={(e) => patchNodeConfig({ ingestionTaskId: e.target.value.trim() })}
 														/>
 													</label>
-													<label>
-														目标 Schema（targetSchema）
+													<label className="dmx-pipeline__field">
+														<span>目标 Schema（targetSchema）</span>
 														<input
 															value={typeof node.config.targetSchema === "string" ? node.config.targetSchema : ""}
 															placeholder="例如 ods"
 															onChange={(e) => patchNodeConfig({ targetSchema: e.target.value.trim() })}
 														/>
 													</label>
-													<label>
-														目标表名（targetTable）
+													<label className="dmx-pipeline__field">
+														<span>目标表名（targetTable）</span>
 														<input
 															value={typeof node.config.targetTable === "string" ? node.config.targetTable : ""}
 															placeholder="例如 ods_orders_raw"
 															onChange={(e) => patchNodeConfig({ targetTable: e.target.value.trim() })}
 														/>
 													</label>
-													<label>
-														加载模式（loadMode）
+													<label className="dmx-pipeline__field">
+														<span>加载模式（loadMode）</span>
 														<select
 															value={
 																typeof node.config.loadMode === "string" ? node.config.loadMode : "INCREMENTAL"
@@ -978,10 +1220,10 @@ export function ModelTransformPipelineEditor({
 												renderBaseline={renderBaseline}
 											/>
 											{node.kind === "TARGET" && (multiStage || hasBranchSplit) ? (
-												<div className="mt-2 space-y-2 rounded border border-slate-200 p-2">
+												<div className="dmx-pipeline__section-card">
 													<strong>多目标编排产出配置（可选）</strong>
-													<label>
-														目标 Schema（targetSchema）
+													<label className="dmx-pipeline__field">
+														<span>目标 Schema（targetSchema）</span>
 														<input
 															value={typeof node.config.targetSchema === "string" ? node.config.targetSchema : ""}
 															placeholder="例如 dwd"
@@ -991,8 +1233,8 @@ export function ModelTransformPipelineEditor({
 															}}
 														/>
 													</label>
-													<label>
-														目标表名（targetTable）
+													<label className="dmx-pipeline__field">
+														<span>目标表名（targetTable）</span>
 														<input
 															value={typeof node.config.targetTable === "string" ? node.config.targetTable : ""}
 															placeholder="例如 dwd_target_branch"
@@ -1002,8 +1244,8 @@ export function ModelTransformPipelineEditor({
 															}}
 														/>
 													</label>
-													<label>
-														条件分支标识（branchKey，留空按连接顺序匹配）
+													<label className="dmx-pipeline__field">
+														<span>条件分支标识（branchKey，留空按连接顺序匹配）</span>
 														<input
 															value={typeof node.config.branchKey === "string" ? node.config.branchKey : ""}
 															placeholder="例如 high_value 或 ELSE"
@@ -1021,20 +1263,24 @@ export function ModelTransformPipelineEditor({
 									<pre>{JSON.stringify(node.config, null, 2)}</pre>
 								)}
 							</fieldset>
-							<details open>
+							<details open className="dmx-pipeline__schema">
 								<summary>本步骤字段（{inspected ? "服务端声明检查" : "配置声明，待检查"}）</summary>
-								<ul>
-									{(inspected?.fields || fields).map((f, i) => (
-										<li key={`${f.name}:${i}`}>
-											{f.name || "未命名"} · {f.dataType}
-										</li>
-									))}
-								</ul>
+								{(inspected?.fields || fields).length > 0 ? (
+									<ul className="dmx-pipeline__field-list">
+										{(inspected?.fields || fields).map((f, i) => (
+											<li key={`${f.name}:${i}`}>
+												{f.name || "未命名"} · {f.dataType}
+											</li>
+										))}
+									</ul>
+								) : (
+									<small>当前步骤尚未声明输出字段。</small>
+								)}
 								<small>这不是数据样本或实际扫描结果。</small>
 							</details>
 						</>
 					) : (
-						<p>尚未选择加工步骤。</p>
+						<p className="dmx-pipeline__inline-note">尚未选择加工步骤。</p>
 					)}
 				</div>
 			</div>

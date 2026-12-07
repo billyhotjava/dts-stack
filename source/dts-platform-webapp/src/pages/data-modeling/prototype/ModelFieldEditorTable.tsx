@@ -208,25 +208,28 @@ export function ModelFieldEditorTable({
 						const bindingUnavailable =
 							standardValue && !standards.some((standard) => `${standard.id}@${standard.version}` === standardValue);
 						return (
-							<><select
-								aria-label={`字段 ${index + 1} 标准`}
-								disabled={readOnly || !field.name.trim()}
-								onChange={(event) => onStandardChange(index, event.target.value)}
-								value={standardValue}
-							>
-								<option value="">不关联</option>
-								{bindingUnavailable ? (
-									<option value={standardValue} disabled>
-										{currentStandard?.name || "已关联标准"} · v{binding?.standardElementVersion}
-										{currentStandard ? `（当前 v${currentStandard.version}，请核对）` : "（当前列表未找到，请核对）"}
-									</option>
-								) : null}
-								{standards.map((standard) => (
-									<option key={`${standard.id}@${standard.version}`} value={`${standard.id}@${standard.version}`}>
-										{standard.name} · {standard.code} · v{standard.version}
-									</option>
-								))}
-							</select><ModelReferenceMaintenanceButton area="standards" fieldName={field.name}/></>
+							<div className="dmx-field-standard-cell">
+								<select
+									aria-label={`字段 ${index + 1} 标准`}
+									disabled={readOnly || !field.name.trim()}
+									onChange={(event) => onStandardChange(index, event.target.value)}
+									value={standardValue}
+								>
+									<option value="">不关联</option>
+									{bindingUnavailable ? (
+										<option value={standardValue} disabled>
+											{currentStandard?.name || "已关联标准"} · v{binding?.standardElementVersion}
+											{currentStandard ? `（当前 v${currentStandard.version}，请核对）` : "（当前列表未找到，请核对）"}
+										</option>
+									) : null}
+									{standards.map((standard) => (
+										<option key={`${standard.id}@${standard.version}`} value={`${standard.id}@${standard.version}`}>
+											{standard.name} · {standard.code} · v{standard.version}
+										</option>
+									))}
+								</select>
+								<ModelReferenceMaintenanceButton area="standards" fieldName={field.name} />
+							</div>
 						);
 					},
 				},

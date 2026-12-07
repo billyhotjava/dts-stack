@@ -191,6 +191,93 @@ class ModelImplementationInputPolicyTest {
     }
 
     @Test
+    void allowsSourceFreePipelineOrchestrationForCanonicalModelsAndRejectsInvalidPayloads() {
+        ModelImplementationInputPolicy adapter = adapter(mock(ModelSpecSourceValidationPort.class));
+        Map<String, Object> queryPipeline = Map.of(
+            "version", 1,
+            "output", "target",
+            "nodes", List.of(
+                Map.of(
+                    "id", "query_1",
+                    "kind", "QUERY",
+                    "inputs", List.of(),
+                    "config", Map.of(
+                        "sql", "SELECT 1 AS id",
+                        "fields", List.of(Map.of("name", "id", "dataType", "BIGINT"))
+                    )
+                ),
+                Map.of(
+                    "id", "target",
+                    "kind", "TARGET",
+                    "inputs", List.of("query_1"),
+                    "config", Map.of("fields", List.of("id"))
+                )
+            )
+        );
+        SaveImplementationCommand validCommand = new SaveImplementationCommand(
+            InputMode.GENERATED,
+            List.of(new GeneratedInput(ModelImplementationInputPolicy.PIPELINE_ORCHESTRATION_GENERATOR, Map.of())),
+            List.of(),
+            Map.of("pipeline", queryPipeline),
+            ImplementationMode.DESIGNER_GENERATED,
+            "table",
+            "orch-valid"
+        );
+        for (ModelType type : List.of(ModelType.FACT, ModelType.DIMENSION, ModelType.SUMMARY, ModelType.APPLICATION)) {
+            ModelSpecView spec = owner(type);
+            when(spec.fields()).thenReturn(List.of(
+                new ModelSpecContract.ModelField("id", "主键", "BIGINT", false, null, ModelSpecContract.FieldRole.KEY, "INTERNAL", null, false, null)
+            ));
+            assertThat(adapter.validate(TENANT, spec, validCommand).valid()).isTrue();
+        }
+
+        // Missing pipeline is rejected
+        ModelSpecView fact = owner(ModelType.FACT);
+        when(fact.fields()).thenReturn(List.of(
+            new ModelSpecContract.ModelField("id", "主键", "BIGINT", false, null, ModelSpecContract.FieldRole.KEY, "INTERNAL", null, false, null)
+        ));
+        assertThat(adapter.validate(TENANT, fact, generated(ModelImplementationInputPolicy.PIPELINE_ORCHESTRATION_GENERATOR)).code())
+            .isEqualTo("MODEL_IMPLEMENTATION_INPUT_KIND_NOT_ALLOWED");
+
+        // Unbound SOURCE inside source-free orchestration is rejected at SaveImplementationCommand construction
+        Map<String, Object> invalidSourcePipeline = Map.of(
+            "version", 1,
+            "output", "target",
+            "nodes", List.of(
+                Map.of(
+                    "id", "src",
+                    "kind", "SOURCE",
+                    "inputs", List.of(),
+                    "config", Map.of("inputIndex", 0, "fields", List.of(Map.of("name", "id", "sourceField", "id", "dataType", "bigint")))
+                ),
+                Map.of(
+                    "id", "query_1",
+                    "kind", "QUERY",
+                    "inputs", List.of("src"),
+                    "config", Map.of("sql", "SELECT 1 AS id")
+                ),
+                Map.of(
+                    "id", "target",
+                    "kind", "TARGET",
+                    "inputs", List.of("query_1"),
+                    "config", Map.of("fields", List.of("id"))
+                )
+            )
+        );
+        assertThatThrownBy(() -> new SaveImplementationCommand(
+            InputMode.GENERATED,
+            List.of(new GeneratedInput(ModelImplementationInputPolicy.PIPELINE_ORCHESTRATION_GENERATOR, Map.of())),
+            List.of(),
+            Map.of("pipeline", invalidSourcePipeline),
+            ImplementationMode.DESIGNER_GENERATED,
+            "table",
+            "orch-invalid-src"
+        ))
+            .isInstanceOf(ModelingDbtCompiler.CompileException.class)
+            .hasMessageContaining("INPUT_UNKNOWN");
+    }
+
+    @Test
     void delegatesSourceAuthorizationAndPropagatesDenialBeforeResolvingInputs() {
         var policy = adapter(mock(ModelSpecSourceValidationPort.class));
         var guard = mock(ModelingSourceScopeGuard.class);

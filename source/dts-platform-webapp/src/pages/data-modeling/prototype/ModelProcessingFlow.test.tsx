@@ -90,3 +90,67 @@ it("node selection locates the existing filter form and preserves the draft unti
 	expect(onChange).toHaveBeenCalledTimes(1);
 	expect(onChange.mock.calls[0][0].filters).toHaveLength(1);
 });
+it("adapts steps for GENERATED schema-only and multi-step orchestration modes", async () => {
+	const el = document.createElement("div");
+	document.body.append(el);
+	const root = createRoot(el);
+	roots.push(root);
+
+	const generatedDraft = {
+		...(emptyModelDraft("fact", context) as ModelSpecDraft),
+		implementationInputMode: "GENERATED" as const,
+		generationStrategyType: "SCHEMA_ONLY" as const,
+		physicalName: "dwd_empty_demo",
+		fields: [{ name: "record_id", dataType: "varchar", role: "KEY" as const, nullable: false, securityLevel: "INTERNAL" }],
+	};
+	await act(async () =>
+		root.render(
+			<ModelImplementationForm
+				draft={generatedDraft}
+				context={context}
+				validationErrors={{}}
+				onChange={vi.fn()}
+				onSourcesChanged={vi.fn()}
+				onViewChange={vi.fn()}
+			/>,
+		),
+	);
+	expect(el.querySelectorAll("[data-processing-step]")).toHaveLength(2);
+	expect(el.textContent).toContain("仅建空表结构");
+	expect(el.querySelectorAll('[data-processing-step="FILTER"]')).toHaveLength(0);
+
+	const orchestrationDraft = {
+		...generatedDraft,
+		generationStrategyType: "PIPELINE_ORCHESTRATION" as const,
+		pipeline: {
+			version: 1,
+			output: "target",
+			nodes: [
+				{ id: "query_1", kind: "QUERY", inputs: [], config: { sql: "SELECT 1 AS record_id" } },
+				{ id: "target", kind: "TARGET", inputs: ["query_1"], config: { fields: ["record_id"] } },
+			],
+		},
+	};
+	await act(async () =>
+		root.render(
+			<ModelImplementationForm
+				draft={orchestrationDraft}
+				context={{
+					...context,
+					implementationCapabilities: {
+						...context.implementationCapabilities,
+						inputModesByModelType: { FACT: ["PHYSICAL_ASSET", "GENERATED"] },
+						settingKeys: ["deduplication", "pipeline"],
+					},
+				}}
+				validationErrors={{}}
+				onChange={vi.fn()}
+				onSourcesChanged={vi.fn()}
+				onViewChange={vi.fn()}
+			/>,
+		),
+	);
+	expect(el.querySelectorAll("[data-processing-step]")).toHaveLength(3);
+	expect(el.querySelectorAll('[data-processing-step="PIPELINE"]')).toHaveLength(1);
+	expect(el.textContent).toContain("2 个步骤");
+});

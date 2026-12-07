@@ -84,4 +84,20 @@ describe("canonical transformation settings", () => {
 			expect(() => modelTransformationSettings(d, {})).toThrow();
 		},
 	);
+
+	it("omits empty relationshipIntents and unrelated retained keys for SCHEMA_ONLY models", () => {
+		const schemaOnlyDraft = {
+			...draft(),
+			implementationInputMode: "GENERATED" as const,
+			generationStrategyType: "SCHEMA_ONLY" as const,
+			deduplicateBy: [],
+			deduplication: null,
+			relationshipIntents: [],
+		} as unknown as ModelSpecDraft;
+		expect(modelTransformationSettings(schemaOnlyDraft, { retentionDays: 30 })).toEqual({
+			targetPhysicalName: "payment",
+			loadStrategy: "FULL",
+			partitionFields: [],
+		});
+	});
 });

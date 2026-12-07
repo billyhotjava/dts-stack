@@ -100,6 +100,8 @@ class ModelSchemaOnlySupportTest {
         assertThat(ModelSchemaOnlySupport.validSettings("view", settings())).isFalse();
         assertThat(ModelSchemaOnlySupport.validSettings("table", Map.of("targetPhysicalName", "ods_orders", "loadStrategy", "INCREMENTAL"))).isFalse();
         assertThat(ModelSchemaOnlySupport.validSettings("table", Map.of("targetPhysicalName", "ods_orders", "loadStrategy", "FULL", "filters", List.of()))).isFalse();
+        assertThat(ModelSchemaOnlySupport.validSettings("table", Map.of("targetPhysicalName", "ods_orders", "loadStrategy", "FULL", "partitionFields", List.of(), "relationshipIntents", List.of()))).isTrue();
+        assertThat(ModelSchemaOnlySupport.validSettings("table", Map.of("targetPhysicalName", "ods_orders", "loadStrategy", "FULL", "partitionFields", List.of(), "relationshipIntents", List.of(Map.of("dimensionModelSpecId", "dim-1"))))).isFalse();
     }
 
     @Test
