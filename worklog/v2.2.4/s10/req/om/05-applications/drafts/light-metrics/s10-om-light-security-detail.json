@@ -267,7 +267,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "linear-gradient(to right, #087F78 4px, transparent 4px)",
+        "fillColor": "linear-gradient(to right, #13734F 4px, transparent 4px)",
         "borderColor": "transparent",
         "borderWidth": "0",
         "radius": "0"
@@ -307,7 +307,7 @@
         "text": "135 单",
         "fontSize": 37,
         "fontWeight": "700",
-        "color": "#087F78",
+        "color": "#13734F",
         "textAlign": "flex-start"
       }
     },
@@ -941,7 +941,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "linear-gradient(to right, #087F78 4px, transparent 4px)",
+        "fillColor": "linear-gradient(to right, #13734F 4px, transparent 4px)",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 0
@@ -979,7 +979,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#ECF8F6",
+        "fillColor": "#EAF7EF",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 10
@@ -1000,7 +1000,7 @@
         "text": "128 条",
         "fontSize": 33,
         "fontWeight": "700",
-        "color": "#087F78",
+        "color": "#13734F",
         "textAlign": "flex-start"
       }
     },
@@ -1065,7 +1065,7 @@
           }
         ],
         "seriesColors": [
-          "#087F78"
+          "#13734F"
         ],
         "horizontal": true,
         "legendDisplay": "hide",
@@ -1248,8 +1248,8 @@
         "seriesLabelPosition": "outside",
         "seriesLabelFontSize": 16,
         "seriesColors": [
-          "#BE6253",
-          "#BF882E",
+          "#3D4E7B",
+          "#336DCE",
           "#6759BC"
         ],
         "legend": {

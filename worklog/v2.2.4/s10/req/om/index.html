@@ -88,7 +88,7 @@
     .screen-frame img { display: block; width: 100%; height: auto; }
     .screen-hotspot {
       position: absolute;
-      top: var(--hotspot-top, 54.62963%);
+      top: var(--hotspot-top);
       left: var(--hotspot-left);
       width: var(--hotspot-width, 4.89583%);
       height: var(--hotspot-height, 3.14815%);
@@ -165,7 +165,7 @@
   <main class="wrap">
     <section class="hero">
       <h1>运维数据治理与实施方案</h1>
-      <p>围绕系统建设、信息安全、运维与技术支撑、局域网网络安全四个板块，先接通工单，再补齐年度工作成果的数据来源。</p>
+      <p>年度大屏重点展示 ERP 三期、PLM 二期和 BI 的建设验收与交付成果，同时汇报信息安全、运维与技术支撑，以及专用网络科研课题。</p>
       <div class="hero-actions">
         <a class="primary" href="#screens">查看年度大屏</a>
         <a href="01-planning/运维工作大屏-数据收集模板.xlsx">下载数据收集模板</a>
@@ -174,20 +174,19 @@
 
     <section class="section" id="metrics" aria-labelledby="metrics-heading">
       <h2 id="metrics-heading">指标口径</h2>
-      <p>年度成果按 1–12 月累计。工单按办结月统计，建设成果按实际验收月统计，甘特图展示已验收节点的实际时间。</p>
+      <p>年度成果按 1–12 月汇总。系统建设按系统展示，以里程碑实际验收月归期。科研课题的阶段任务按确认完成月统计，阶段成果按评审通过月统计。信息安全和运维工单按办结月统计。</p>
       <div class="table-wrap" tabindex="0" role="region" aria-label="指标与来源表">
         <table>
           <thead><tr><th scope="col">板块</th><th scope="col">主要指标</th><th scope="col">取数依据</th></tr></thead>
           <tbody>
-            <tr><th scope="row">工单总览</th><td>年度办结总量、各月办结量和四类工作构成</td><td>工单编号、工作板块、办结状态及日期</td></tr>
-            <tr><th scope="row">系统建设</th><td>项目办结量、季度验收量、关键节点与交付成果</td><td>项目、里程碑编号、实际验收月份及成果台账</td></tr>
+            <tr><th scope="row">系统建设</th><td>3 个建设系统、34 个已验收里程碑。按系统查看季度验收矩阵、关键节点时间轴与代表性交付</td><td>建设系统、里程碑编号、实际验收日期、交付物及验收记录</td></tr>
             <tr><th scope="row">信息安全</th><td>安全检查、整改复核、防火墙拦截、审计复核及 SIEM 已关闭事件</td><td>安全工单、防火墙日志、审计复核记录及安全中心事件导出</td></tr>
             <tr><th scope="row">运维与技术支撑</th><td>支撑工单、装机和故障恢复，以及设备借还、已完成配置变更、登录 Key 借还</td><td>工单、装机和故障记录，以及设备、变更和登录 Key 台账</td></tr>
-            <tr><th scope="row">局域网网络安全</th><td>虚拟局域网（VLAN）的网络分区实施、跨区访问策略核验及接入端口归属核验办结量</td><td>局域网工作分类、办结月份及验收记录</td></tr>
+            <tr><th scope="row">专用网络科研课题</th><td>按重大项目和子课题展示阶段进展。示例为 1 个重大项目、3 个子课题、12 项已完成阶段任务、6 项评审通过成果</td><td>项目及子课题编号、阶段、任务与成果编号、完成或评审日期</td></tr>
           </tbody>
         </table>
       </div>
-      <p class="check">每张工单只计入一个板块。安全设备记录、平台事件和运维台账按各自单位单独统计。装机台数按设备跨月去重，台次按完成记录累加。</p>
+      <p class="check">年度示例的 773 单由信息安全 188 单和运维与技术支撑 585 单构成。系统建设、科研阶段任务和成果使用各自台账统计。装机台数按设备跨月去重，台次按完成记录累加。</p>
       <details id="source-mapping">
         <summary>查看安全设备与运维台账取数示例</summary>
         <div class="table-wrap" tabindex="0" role="region" aria-label="设备日志和台账取数示例">
@@ -215,7 +214,7 @@
 
     <section class="section" id="screens" aria-labelledby="screens-heading">
       <h2 id="screens-heading">大屏</h2>
-      <p><strong>白色年度成果版</strong>使用 2026 年 1–12 月静态示例，包含年度总览和四个下钻页。点击大屏内的「查看详情」，或用图上方的入口切换。</p>
+      <p><strong>年度成果版</strong>使用 2026 年 1–12 月静态示例。总览重点展示系统建设，四个专题可通过「查看详情」或图上方的入口打开。</p>
       <div class="screen-explorer">
         <span id="screen-overview" hidden></span>
         <span id="screen-build" hidden></span>
@@ -227,16 +226,16 @@
           <a href="#screen-build" data-screen="build" data-image="05-applications/drafts/light-metrics/preview-build.jpg">系统建设</a>
           <a href="#screen-security" data-screen="security" data-image="05-applications/drafts/light-metrics/preview-security.jpg">信息安全</a>
           <a href="#screen-ops" data-screen="ops" data-image="05-applications/drafts/light-metrics/preview-ops.jpg">运维与技术支撑</a>
-          <a href="#screen-lan" data-screen="lan" data-image="05-applications/drafts/light-metrics/preview-lan.jpg">局域网网络安全</a>
+          <a href="#screen-lan" data-screen="lan" data-image="05-applications/drafts/light-metrics/preview-lan.jpg">专用网络科研课题（局域网）</a>
         </nav>
         <figure class="screen-preview">
           <div class="screen-border">
             <div class="screen-frame" id="screen-preview-frame" data-view="overview">
               <img id="screen-preview-image" src="05-applications/drafts/light-metrics/preview.jpg" alt="运维年度总览（静态示例）" width="1920" height="1080" loading="lazy">
-              <a class="screen-hotspot" data-screen-hotspot="build" href="#screen-build" aria-label="查看系统建设详情" style="--hotspot-left:19.0625%" hidden></a>
-              <a class="screen-hotspot" data-screen-hotspot="security" href="#screen-security" aria-label="查看信息安全详情" style="--hotspot-left:43.4375%" hidden></a>
-              <a class="screen-hotspot" data-screen-hotspot="ops" href="#screen-ops" aria-label="查看运维与技术支撑详情" style="--hotspot-left:67.8125%" hidden></a>
-              <a class="screen-hotspot" data-screen-hotspot="lan" href="#screen-lan" aria-label="查看局域网网络安全详情" style="--hotspot-left:92.1875%" hidden></a>
+              <a class="screen-hotspot" data-screen-hotspot="build" href="#screen-build" aria-label="查看系统建设详情" style="--hotspot-left:55.41667%; --hotspot-top:12.31481%" hidden></a>
+              <a class="screen-hotspot" data-screen-hotspot="security" href="#screen-security" aria-label="查看信息安全详情" style="--hotspot-left:92.1875%; --hotspot-top:12.31481%" hidden></a>
+              <a class="screen-hotspot" data-screen-hotspot="ops" href="#screen-ops" aria-label="查看运维与技术支撑详情" style="--hotspot-left:92.1875%; --hotspot-top:40.27778%" hidden></a>
+              <a class="screen-hotspot" data-screen-hotspot="lan" href="#screen-lan" aria-label="查看专用网络科研课题详情" style="--hotspot-left:92.1875%; --hotspot-top:68.24074%" hidden></a>
               <a class="screen-hotspot screen-hotspot--back" data-screen-hotspot="overview" href="#screen-overview" aria-label="返回年度总览" hidden></a>
             </div>
           </div>
@@ -250,11 +249,11 @@
       <details>
         <summary>下载年度成果版 DTS 配置</summary>
         <ul class="screen-list" aria-label="年度评审配置">
-          <li><a href="05-applications/drafts/light-metrics/s10-om-work-overview-light-metrics-demo.json">工作总览 JSON</a> · 年度指标与月度趋势</li>
+          <li><a href="05-applications/drafts/light-metrics/s10-om-work-overview-light-metrics-demo.json">工作总览 JSON</a> · 建设验收、运维工作与科研成果</li>
           <li><a href="05-applications/drafts/light-metrics/s10-om-light-build-detail.json">系统建设 JSON</a> · 季度验收、月度节点与成果</li>
           <li><a href="05-applications/drafts/light-metrics/s10-om-light-security-detail.json">信息安全 JSON</a> · 安全工单、防火墙、审计及 SIEM</li>
           <li><a href="05-applications/drafts/light-metrics/s10-om-light-ops-detail.json">运维与技术支撑 JSON</a> · 装机、故障恢复及运维台账</li>
-          <li><a href="05-applications/drafts/light-metrics/s10-om-light-lan-detail.json">局域网网络安全 JSON</a> · 虚拟局域网办结量与完成事项</li>
+          <li><a href="05-applications/drafts/light-metrics/s10-om-light-lan-detail.json">专用网络科研课题 JSON</a> · 项目层级、阶段任务与评审成果</li>
         </ul>
       </details>
       <details class="runtime">
@@ -290,7 +289,7 @@
         <a href="03-modeling/dbt/file-ods-contract.json">文件接入字段</a>
       </p>
       <h3 class="sources">年度版待补数据</h3>
-      <p>收集全年已办结工单、项目验收记录、局域网安全记录、装机和故障恢复记录，再补安全设备报表及设备借还、配置变更和登录 Key 台账。安全设备和平台可先导出 CSV，工作台账可先提供 Excel。用样表核对字段、动作和计数口径后，再确认接入方式。</p>
+      <p>系统建设以项目验收台账为来源。科研课题以重大项目、子课题的阶段任务和成果台账为来源。信息安全和运维与技术支撑可提供全年办结工单、设备报表及装机、故障恢复、设备借还、配置变更和登录 Key 台账，先用 Excel 或 CSV 样表核对字段和计数口径。</p>
     </section>
 
     <section class="section" id="implementation" aria-labelledby="implementation-heading">
@@ -301,7 +300,7 @@
         <li><strong>加工并对账。</strong>运行运维工单模型，检查批次日期、重复工单和状态日期关系，核对应用表 <code>public.biz_ads_om_ticket</code> 的新增、办结、待办和逾期。</li>
         <li><strong>绑定大屏并逐步接入年度数据。</strong>把现有工单屏配置中的 <code>{{DATABASE_ID}}</code> 替换为目标数仓数据源 ID。年度大屏先验收静态图表和四个下钻，确认年度台账后再加工月度指标并绑定。</li>
       </ol>
-      <p class="check"><strong>本机对账基线</strong> · 84 张工单样例近 30 天办结 41，重复导入后应用表仍为 84 行。年度静态版按 12 个月核对办结合计与专题分项。</p>
+      <p class="check"><strong>本机对账基线</strong> · 84 张工单样例近 30 天办结 41，重复导入后应用表仍为 84 行。年度静态版分别核对建设系统的验收记录、科研课题的完成与评审记录，以及信息安全和运维的月度办结量。</p>
       <p class="resources">
         <a href="06-delivery/om-dbt-model-20261207-r1-local-validation.zip">下载 dbt 模型包</a>
         <a href="06-delivery/om-platform-offline-check-20261207-r1.json">本机离线校验报告</a>

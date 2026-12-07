@@ -249,7 +249,7 @@
       "config": {
         "text": "246 台",
         "fontSize": 35,
-        "color": "#148076",
+        "color": "#6549AE",
         "fontWeight": "700",
         "textAlign": "flex-start"
       }
@@ -325,7 +325,7 @@
       "config": {
         "text": "268 台次",
         "fontSize": 35,
-        "color": "#148076",
+        "color": "#6549AE",
         "fontWeight": "700",
         "textAlign": "flex-start"
       }
@@ -401,7 +401,7 @@
       "config": {
         "text": "8 起",
         "fontSize": 35,
-        "color": "#9C621A",
+        "color": "#13734F",
         "fontWeight": "700",
         "textAlign": "flex-start"
       }
@@ -574,8 +574,8 @@
         "seriesLabelPosition": "none",
         "animation": false,
         "seriesColors": [
-          "#148076",
-          "#7BB4E9"
+          "#6549AE",
+          "#B8A1EE"
         ],
         "data": [
           {
@@ -602,7 +602,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#EAF6F3",
+        "fillColor": "#F3EEFB",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 9
@@ -641,7 +641,7 @@
       "config": {
         "text": "190 台次",
         "fontSize": 28,
-        "color": "#148076",
+        "color": "#6549AE",
         "fontWeight": "700",
         "textAlign": "flex-start"
       }
@@ -764,7 +764,7 @@
           }
         ],
         "seriesColors": [
-          "#9C621A"
+          "#13734F"
         ],
         "horizontal": false,
         "legendDisplay": "hide",
@@ -885,7 +885,7 @@
       "config": {
         "text": "成功备份任务 118 个",
         "fontSize": 16,
-        "color": "#148076",
+        "color": "#6549AE",
         "fontWeight": "650",
         "textAlign": "flex-start"
       }
@@ -1094,7 +1094,7 @@
       "config": {
         "text": "已归还 108 台次",
         "fontSize": 23,
-        "color": "#148076",
+        "color": "#6549AE",
         "fontWeight": "700",
         "textAlign": "flex-start"
       }
@@ -1149,7 +1149,7 @@
         ],
         "seriesColors": [
           "#2467C4",
-          "#148076"
+          "#6549AE"
         ],
         "horizontal": true,
         "stackMode": "off",
@@ -1228,7 +1228,7 @@
         "seriesLabelFontSize": 15,
         "seriesColors": [
           "#2467C4",
-          "#148076",
+          "#6549AE",
           "#8066BF"
         ],
         "chartPaddingTop": 11,
@@ -1302,7 +1302,7 @@
       "config": {
         "text": "已归还 44 件次",
         "fontSize": 23,
-        "color": "#148076",
+        "color": "#6549AE",
         "fontWeight": "700",
         "textAlign": "flex-start"
       }
@@ -1362,7 +1362,7 @@
         ],
         "seriesColors": [
           "#2467C4",
-          "#148076"
+          "#6549AE"
         ],
         "horizontal": false,
         "stackMode": "off",

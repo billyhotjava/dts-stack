@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "s10-om-light-build-detail",
   "name": "系统建设详情（运维评审）",
-  "description": "2026 年度系统建设专题，展示各项目已办结工单、季度验收成果、代表性节点实际验收月份及交付应用示例。静态示例数据。",
+  "description": "2026 年度系统建设专题（示例）。按建设系统展示季度验收矩阵、累计验收里程碑、代表性节点实际验收月份，以及已交付成果与应用。",
   "width": 1920,
   "height": 1080,
   "backgroundColor": "#EEF3F9",
@@ -23,7 +23,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "linear-gradient(90deg, #2F6FD6 0%, #4A90F0 60%, #5AA0F7 100%)",
+        "fillColor": "linear-gradient(90deg, #235DBD 0%, #2F6FD6 62%, #6752B8 100%)",
         "borderColor": "transparent",
         "borderWidth": "0",
         "radius": 18
@@ -50,7 +50,7 @@
     },
     {
       "id": "build-detail-name",
-      "name": "系统建设 · 年度工作成果",
+      "name": "系统建设 · 年度交付与验收",
       "type": "title",
       "x": 76,
       "y": 34,
@@ -60,7 +60,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "系统建设 · 年度工作成果",
+        "text": "系统建设 · 年度交付与验收",
         "fontSize": 44,
         "fontWeight": "700",
         "color": "#FFFFFF",
@@ -180,7 +180,7 @@
     },
     {
       "id": "build-detail-tile-0-name",
-      "name": "年度办结建设工单",
+      "name": "有验收成果的建设系统",
       "type": "title",
       "x": 64,
       "y": 152,
@@ -190,7 +190,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "年度办结建设工单",
+        "text": "有验收成果的建设系统",
         "fontSize": 18,
         "fontWeight": "600",
         "color": "#5A6878",
@@ -199,7 +199,7 @@
     },
     {
       "id": "build-detail-tile-0-value",
-      "name": "138 单",
+      "name": "3 个",
       "type": "title",
       "x": 63,
       "y": 188,
@@ -209,7 +209,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "138 单",
+        "text": "3 个",
         "fontSize": 37,
         "fontWeight": "700",
         "color": "#2F6FD6",
@@ -218,7 +218,7 @@
     },
     {
       "id": "build-detail-tile-0-caption",
-      "name": "按工单办结月份统计",
+      "name": "ERP 三期、PLM 二期、BI 系统建设",
       "type": "title",
       "x": 239,
       "y": 192,
@@ -228,7 +228,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "按工单办结月份统计",
+        "text": "ERP 三期、PLM 二期、BI 系统建设",
         "fontSize": 15,
         "fontWeight": "400",
         "color": "#5A6878",
@@ -267,7 +267,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "linear-gradient(to right, #13827B 0px, #13827B 4px, transparent 4px, transparent 100%)",
+        "fillColor": "linear-gradient(to right, #7656B8 0px, #7656B8 4px, transparent 4px, transparent 100%)",
         "borderColor": "transparent",
         "borderWidth": "0",
         "radius": "0"
@@ -307,13 +307,13 @@
         "text": "34 项",
         "fontSize": 37,
         "fontWeight": "700",
-        "color": "#13827B",
+        "color": "#7656B8",
         "textAlign": "flex-start"
       }
     },
     {
       "id": "build-detail-tile-1-caption",
-      "name": "按里程碑实际验收月份统计",
+      "name": "同一系统内按里程碑编号去重",
       "type": "title",
       "x": 865,
       "y": 192,
@@ -323,7 +323,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "按里程碑实际验收月份统计",
+        "text": "同一系统内按里程碑编号去重",
         "fontSize": 15,
         "fontWeight": "400",
         "color": "#5A6878",
@@ -362,7 +362,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "linear-gradient(to right, #2F6FD6 0px, #2F6FD6 4px, transparent 4px, transparent 100%)",
+        "fillColor": "linear-gradient(to right, #13734F 0px, #13734F 4px, transparent 4px, transparent 100%)",
         "borderColor": "transparent",
         "borderWidth": "0",
         "radius": "0"
@@ -370,7 +370,7 @@
     },
     {
       "id": "build-detail-tile-2-name",
-      "name": "有验收成果的建设项目",
+      "name": "第四季度已验收",
       "type": "title",
       "x": 1316,
       "y": 152,
@@ -380,7 +380,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "有验收成果的建设项目",
+        "text": "第四季度已验收",
         "fontSize": 18,
         "fontWeight": "600",
         "color": "#5A6878",
@@ -389,7 +389,7 @@
     },
     {
       "id": "build-detail-tile-2-value",
-      "name": "3 个",
+      "name": "14 项",
       "type": "title",
       "x": 1315,
       "y": 188,
@@ -399,16 +399,16 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "3 个",
+        "text": "14 项",
         "fontSize": 37,
         "fontWeight": "700",
-        "color": "#2F6FD6",
+        "color": "#13734F",
         "textAlign": "flex-start"
       }
     },
     {
       "id": "build-detail-tile-2-caption",
-      "name": "ERP 三期、PLM 二期、BI 系统建设",
+      "name": "按实际验收月份归入季度",
       "type": "title",
       "x": 1491,
       "y": 192,
@@ -418,7 +418,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "ERP 三期、PLM 二期、BI 系统建设",
+        "text": "按实际验收月份归入季度",
         "fontSize": 15,
         "fontWeight": "400",
         "color": "#5A6878",
@@ -426,8 +426,8 @@
       }
     },
     {
-      "id": "build-detail-panel-closed",
-      "name": "panel-closed",
+      "id": "build-detail-panel-matrix",
+      "name": "验收热力矩阵面板",
       "type": "shape",
       "x": 32,
       "y": 270,
@@ -445,7 +445,7 @@
       }
     },
     {
-      "id": "build-detail-panel-closed-accent",
+      "id": "build-detail-panel-matrix-accent",
       "name": "panel-closed-accent",
       "type": "shape",
       "x": 52,
@@ -464,18 +464,18 @@
       }
     },
     {
-      "id": "build-detail-heading-closed",
-      "name": "各项目工单办结量（单）",
+      "id": "build-detail-heading-matrix",
+      "name": "季度验收热力矩阵（项）",
       "type": "title",
       "x": 66,
       "y": 281,
-      "width": 862,
+      "width": 541,
       "height": 44,
       "zIndex": 10,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "各项目工单办结量（单）",
+        "text": "季度验收热力矩阵（项）",
         "fontSize": 24,
         "fontWeight": "700",
         "color": "#172F4C",
@@ -483,58 +483,877 @@
       }
     },
     {
-      "id": "build-detail-closed-bar-chart",
-      "name": "closed-bar-chart",
-      "type": "bar-chart",
-      "x": 56,
-      "y": 328,
-      "width": 871,
-      "height": 219,
+      "id": "build-detail-matrix-key",
+      "name": "同色深浅对应当季验收量",
+      "type": "title",
+      "x": 611,
+      "y": 287,
+      "width": 293,
+      "height": 32,
       "zIndex": 10,
       "locked": false,
       "visible": true,
       "config": {
-        "title": "",
-        "titleFontSize": 0,
-        "xAxisField": "project",
-        "xAxisData": [],
-        "series": [
-          {
-            "name": "办结工单",
-            "field": "count"
-          }
-        ],
-        "seriesColors": [
-          "#2F6FD6"
-        ],
-        "horizontal": true,
-        "legendDisplay": "hide",
-        "axisLabelColor": "#5A6878",
-        "axisFontSize": 16,
-        "chartPaddingTop": 14,
-        "chartPaddingRight": 42,
-        "chartPaddingBottom": 22,
-        "chartPaddingLeft": 16,
-        "seriesLabelPosition": "outside",
-        "animation": false,
-        "header": [
-          "project",
-          "count"
-        ],
-        "data": [
-          [
-            "BI系统建设",
-            39
-          ],
-          [
-            "PLM二期",
-            42
-          ],
-          [
-            "ERP三期",
-            57
-          ]
-        ]
+        "text": "同色深浅对应当季验收量",
+        "fontSize": 14,
+        "fontWeight": "500",
+        "color": "#516481",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "build-detail-matrix-head-system",
+      "name": "建设系统",
+      "type": "title",
+      "x": 59,
+      "y": 328,
+      "width": 145,
+      "height": 34,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "建设系统",
+        "fontSize": 15,
+        "fontWeight": "600",
+        "color": "#516481",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "build-detail-matrix-head-0",
+      "name": "一季度",
+      "type": "title",
+      "x": 224,
+      "y": 328,
+      "width": 128,
+      "height": 34,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "一季度",
+        "fontSize": 15,
+        "fontWeight": "600",
+        "color": "#516481",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "build-detail-matrix-head-1",
+      "name": "二季度",
+      "type": "title",
+      "x": 362,
+      "y": 328,
+      "width": 128,
+      "height": 34,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "二季度",
+        "fontSize": 15,
+        "fontWeight": "600",
+        "color": "#516481",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "build-detail-matrix-head-2",
+      "name": "三季度",
+      "type": "title",
+      "x": 500,
+      "y": 328,
+      "width": 128,
+      "height": 34,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "三季度",
+        "fontSize": 15,
+        "fontWeight": "600",
+        "color": "#516481",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "build-detail-matrix-head-3",
+      "name": "四季度",
+      "type": "title",
+      "x": 638,
+      "y": 328,
+      "width": 128,
+      "height": 34,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "四季度",
+        "fontSize": 15,
+        "fontWeight": "600",
+        "color": "#516481",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "build-detail-matrix-head-4",
+      "name": "全年",
+      "type": "title",
+      "x": 776,
+      "y": 328,
+      "width": 128,
+      "height": 34,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "全年",
+        "fontSize": 15,
+        "fontWeight": "600",
+        "color": "#516481",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "build-detail-matrix-system-0",
+      "name": "ERP 三期",
+      "type": "title",
+      "x": 59,
+      "y": 368,
+      "width": 155,
+      "height": 32,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "ERP 三期",
+        "fontSize": 17,
+        "fontWeight": "600",
+        "color": "#214A8B",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "build-detail-matrix-fill-0-0",
+      "name": "验收 1 项",
+      "type": "shape",
+      "x": 224,
+      "y": 368,
+      "width": 128,
+      "height": 32,
+      "zIndex": 3,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(47, 111, 214, 0.17)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 8
+      }
+    },
+    {
+      "id": "build-detail-matrix-value-0-0",
+      "name": "1",
+      "type": "title",
+      "x": 224,
+      "y": 368,
+      "width": 128,
+      "height": 32,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "1",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#172F4C",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "build-detail-matrix-fill-0-1",
+      "name": "验收 4 项",
+      "type": "shape",
+      "x": 362,
+      "y": 368,
+      "width": 128,
+      "height": 32,
+      "zIndex": 3,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(47, 111, 214, 0.49)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 8
+      }
+    },
+    {
+      "id": "build-detail-matrix-value-0-1",
+      "name": "4",
+      "type": "title",
+      "x": 362,
+      "y": 368,
+      "width": 128,
+      "height": 32,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "4",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#172F4C",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "build-detail-matrix-fill-0-2",
+      "name": "验收 3 项",
+      "type": "shape",
+      "x": 500,
+      "y": 368,
+      "width": 128,
+      "height": 32,
+      "zIndex": 3,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(47, 111, 214, 0.39)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 8
+      }
+    },
+    {
+      "id": "build-detail-matrix-value-0-2",
+      "name": "3",
+      "type": "title",
+      "x": 500,
+      "y": 368,
+      "width": 128,
+      "height": 32,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "3",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#172F4C",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "build-detail-matrix-fill-0-3",
+      "name": "验收 5 项",
+      "type": "shape",
+      "x": 638,
+      "y": 368,
+      "width": 128,
+      "height": 32,
+      "zIndex": 3,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(47, 111, 214, 0.59)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 8
+      }
+    },
+    {
+      "id": "build-detail-matrix-value-0-3",
+      "name": "5",
+      "type": "title",
+      "x": 638,
+      "y": 368,
+      "width": 128,
+      "height": 32,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "5",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#172F4C",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "build-detail-matrix-fill-0-annual",
+      "name": "验收 13 项",
+      "type": "shape",
+      "x": 776,
+      "y": 368,
+      "width": 128,
+      "height": 32,
+      "zIndex": 3,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(47, 111, 214, 0.13)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 8
+      }
+    },
+    {
+      "id": "build-detail-matrix-value-0-annual",
+      "name": "13",
+      "type": "title",
+      "x": 776,
+      "y": 368,
+      "width": 128,
+      "height": 32,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "13",
+        "fontSize": 20,
+        "fontWeight": "700",
+        "color": "#214A8B",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "build-detail-matrix-system-1",
+      "name": "PLM 二期",
+      "type": "title",
+      "x": 59,
+      "y": 411,
+      "width": 155,
+      "height": 32,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "PLM 二期",
+        "fontSize": 17,
+        "fontWeight": "600",
+        "color": "#0B5B3B",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "build-detail-matrix-fill-1-0",
+      "name": "验收 1 项",
+      "type": "shape",
+      "x": 224,
+      "y": 411,
+      "width": 128,
+      "height": 32,
+      "zIndex": 3,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(19, 115, 79, 0.17)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 8
+      }
+    },
+    {
+      "id": "build-detail-matrix-value-1-0",
+      "name": "1",
+      "type": "title",
+      "x": 224,
+      "y": 411,
+      "width": 128,
+      "height": 32,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "1",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#172F4C",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "build-detail-matrix-fill-1-1",
+      "name": "验收 2 项",
+      "type": "shape",
+      "x": 362,
+      "y": 411,
+      "width": 128,
+      "height": 32,
+      "zIndex": 3,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(19, 115, 79, 0.28)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 8
+      }
+    },
+    {
+      "id": "build-detail-matrix-value-1-1",
+      "name": "2",
+      "type": "title",
+      "x": 362,
+      "y": 411,
+      "width": 128,
+      "height": 32,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "2",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#172F4C",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "build-detail-matrix-fill-1-2",
+      "name": "验收 3 项",
+      "type": "shape",
+      "x": 500,
+      "y": 411,
+      "width": 128,
+      "height": 32,
+      "zIndex": 3,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(19, 115, 79, 0.39)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 8
+      }
+    },
+    {
+      "id": "build-detail-matrix-value-1-2",
+      "name": "3",
+      "type": "title",
+      "x": 500,
+      "y": 411,
+      "width": 128,
+      "height": 32,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "3",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#172F4C",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "build-detail-matrix-fill-1-3",
+      "name": "验收 5 项",
+      "type": "shape",
+      "x": 638,
+      "y": 411,
+      "width": 128,
+      "height": 32,
+      "zIndex": 3,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(19, 115, 79, 0.59)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 8
+      }
+    },
+    {
+      "id": "build-detail-matrix-value-1-3",
+      "name": "5",
+      "type": "title",
+      "x": 638,
+      "y": 411,
+      "width": 128,
+      "height": 32,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "5",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#172F4C",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "build-detail-matrix-fill-1-annual",
+      "name": "验收 11 项",
+      "type": "shape",
+      "x": 776,
+      "y": 411,
+      "width": 128,
+      "height": 32,
+      "zIndex": 3,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(19, 115, 79, 0.13)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 8
+      }
+    },
+    {
+      "id": "build-detail-matrix-value-1-annual",
+      "name": "11",
+      "type": "title",
+      "x": 776,
+      "y": 411,
+      "width": 128,
+      "height": 32,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "11",
+        "fontSize": 20,
+        "fontWeight": "700",
+        "color": "#0B5B3B",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "build-detail-matrix-system-2",
+      "name": "BI 系统建设",
+      "type": "title",
+      "x": 59,
+      "y": 454,
+      "width": 155,
+      "height": 32,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "BI 系统建设",
+        "fontSize": 17,
+        "fontWeight": "600",
+        "color": "#593E89",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "build-detail-matrix-fill-2-0",
+      "name": "验收 1 项",
+      "type": "shape",
+      "x": 224,
+      "y": 454,
+      "width": 128,
+      "height": 32,
+      "zIndex": 3,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(118, 86, 184, 0.17)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 8
+      }
+    },
+    {
+      "id": "build-detail-matrix-value-2-0",
+      "name": "1",
+      "type": "title",
+      "x": 224,
+      "y": 454,
+      "width": 128,
+      "height": 32,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "1",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#172F4C",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "build-detail-matrix-fill-2-1",
+      "name": "验收 3 项",
+      "type": "shape",
+      "x": 362,
+      "y": 454,
+      "width": 128,
+      "height": 32,
+      "zIndex": 3,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(118, 86, 184, 0.39)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 8
+      }
+    },
+    {
+      "id": "build-detail-matrix-value-2-1",
+      "name": "3",
+      "type": "title",
+      "x": 362,
+      "y": 454,
+      "width": 128,
+      "height": 32,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "3",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#172F4C",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "build-detail-matrix-fill-2-2",
+      "name": "验收 2 项",
+      "type": "shape",
+      "x": 500,
+      "y": 454,
+      "width": 128,
+      "height": 32,
+      "zIndex": 3,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(118, 86, 184, 0.28)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 8
+      }
+    },
+    {
+      "id": "build-detail-matrix-value-2-2",
+      "name": "2",
+      "type": "title",
+      "x": 500,
+      "y": 454,
+      "width": 128,
+      "height": 32,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "2",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#172F4C",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "build-detail-matrix-fill-2-3",
+      "name": "验收 4 项",
+      "type": "shape",
+      "x": 638,
+      "y": 454,
+      "width": 128,
+      "height": 32,
+      "zIndex": 3,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(118, 86, 184, 0.49)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 8
+      }
+    },
+    {
+      "id": "build-detail-matrix-value-2-3",
+      "name": "4",
+      "type": "title",
+      "x": 638,
+      "y": 454,
+      "width": 128,
+      "height": 32,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "4",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#172F4C",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "build-detail-matrix-fill-2-annual",
+      "name": "验收 10 项",
+      "type": "shape",
+      "x": 776,
+      "y": 454,
+      "width": 128,
+      "height": 32,
+      "zIndex": 3,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(118, 86, 184, 0.13)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 8
+      }
+    },
+    {
+      "id": "build-detail-matrix-value-2-annual",
+      "name": "10",
+      "type": "title",
+      "x": 776,
+      "y": 454,
+      "width": 128,
+      "height": 32,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "10",
+        "fontSize": 20,
+        "fontWeight": "700",
+        "color": "#593E89",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "build-detail-matrix-total-title",
+      "name": "合计",
+      "type": "title",
+      "x": 59,
+      "y": 502,
+      "width": 155,
+      "height": 32,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "合计",
+        "fontSize": 16,
+        "fontWeight": "700",
+        "color": "#516481",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "build-detail-matrix-total-0",
+      "name": "3",
+      "type": "title",
+      "x": 224,
+      "y": 502,
+      "width": 128,
+      "height": 32,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "3",
+        "fontSize": 20,
+        "fontWeight": "700",
+        "color": "#172F4C",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "build-detail-matrix-total-1",
+      "name": "9",
+      "type": "title",
+      "x": 362,
+      "y": 502,
+      "width": 128,
+      "height": 32,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "9",
+        "fontSize": 20,
+        "fontWeight": "700",
+        "color": "#172F4C",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "build-detail-matrix-total-2",
+      "name": "8",
+      "type": "title",
+      "x": 500,
+      "y": 502,
+      "width": 128,
+      "height": 32,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "8",
+        "fontSize": 20,
+        "fontWeight": "700",
+        "color": "#172F4C",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "build-detail-matrix-total-3",
+      "name": "14",
+      "type": "title",
+      "x": 638,
+      "y": 502,
+      "width": 128,
+      "height": 32,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "14",
+        "fontSize": 20,
+        "fontWeight": "700",
+        "color": "#172F4C",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "build-detail-matrix-total-4",
+      "name": "34",
+      "type": "title",
+      "x": 776,
+      "y": 502,
+      "width": 128,
+      "height": 32,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "34",
+        "fontSize": 20,
+        "fontWeight": "700",
+        "color": "#172F4C",
+        "textAlign": "center"
       }
     },
     {
@@ -569,7 +1388,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "linear-gradient(to right, #13827B 0px, #13827B 4px, transparent 4px, transparent 100%)",
+        "fillColor": "linear-gradient(to right, #7656B8 0px, #7656B8 4px, transparent 4px, transparent 100%)",
         "borderColor": "transparent",
         "borderWidth": "0",
         "radius": "0"
@@ -577,7 +1396,7 @@
     },
     {
       "id": "build-detail-heading-accepted",
-      "name": "季度验收里程碑（项）",
+      "name": "年内累计验收里程碑（项）",
       "type": "title",
       "x": 1003,
       "y": 281,
@@ -587,7 +1406,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "季度验收里程碑（项）",
+        "text": "年内累计验收里程碑（项）",
         "fontSize": 24,
         "fontWeight": "700",
         "color": "#172F4C",
@@ -595,9 +1414,9 @@
       }
     },
     {
-      "id": "build-detail-accepted-bar-chart",
-      "name": "季度验收里程碑",
-      "type": "bar-chart",
+      "id": "build-detail-accepted-line-chart",
+      "name": "年内累计验收里程碑",
+      "type": "line-chart",
       "x": 993,
       "y": 328,
       "width": 871,
@@ -608,83 +1427,56 @@
       "config": {
         "title": "",
         "titleFontSize": 0,
-        "xAxisField": "quarter",
         "xAxisData": [],
+        "xAxisField": "quarter",
         "series": [
           {
-            "name": "ERP 三期",
-            "field": "erp"
-          },
-          {
-            "name": "PLM 二期",
-            "field": "plm"
-          },
-          {
-            "name": "BI 系统建设",
-            "field": "bi"
+            "name": "累计验收",
+            "field": "milestones"
           }
         ],
         "seriesColors": [
-          "#2F6FD6",
-          "#13827B",
           "#7656B8"
         ],
-        "horizontal": false,
-        "legendDisplay": "show",
+        "lineSmooth": false,
+        "animation": false,
+        "showArea": true,
+        "legend": {
+          "show": false
+        },
         "axisLabelColor": "#5A6878",
         "axisFontSize": 16,
-        "chartPaddingTop": 36,
-        "chartPaddingRight": 28,
-        "chartPaddingBottom": 30,
-        "chartPaddingLeft": 22,
+        "legendFontSize": 16,
         "seriesLabelPosition": "outside",
-        "animation": false,
+        "chartPaddingTop": 31,
+        "chartPaddingRight": 35,
+        "chartPaddingBottom": 25,
+        "chartPaddingLeft": 14,
+        "xAxisLabelRotate": 0,
         "header": [
           "quarter",
-          "erp",
-          "plm",
-          "bi"
+          "milestones"
         ],
         "data": [
           [
-            "第一季度 · 3 项",
-            1,
-            1,
-            1
-          ],
-          [
-            "第二季度 · 9 项",
-            4,
-            2,
+            "一季度",
             3
           ],
           [
-            "第三季度 · 8 项",
-            3,
-            3,
-            2
+            "二季度",
+            12
           ],
           [
-            "第四季度 · 14 项",
-            5,
-            5,
-            4
+            "三季度",
+            20
+          ],
+          [
+            "四季度",
+            34
           ]
         ],
-        "stackMode": "stack",
-        "legend": {
-          "show": true,
-          "position": "top",
-          "color": "#5A6878"
-        },
-        "legendFontSize": 14,
-        "axisSeriesLabelStrategy": "none",
-        "barBorderRadius": 4,
-        "xAxis": {
-          "labelRotate": 0,
-          "labelOverflow": "none",
-          "labelIntervalMode": "all"
-        }
+        "seriesLabelFontSize": 15,
+        "axisSeriesLabelStrategy": "all"
       }
     },
     {
@@ -727,7 +1519,7 @@
     },
     {
       "id": "build-detail-heading-gantt",
-      "name": "代表性里程碑实际验收时间",
+      "name": "代表性里程碑实际实施与验收",
       "type": "title",
       "x": 66,
       "y": 596,
@@ -737,7 +1529,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "代表性里程碑实际验收时间",
+        "text": "代表性里程碑实际实施与验收",
         "fontSize": 24,
         "fontWeight": "700",
         "color": "#172F4C",
@@ -1538,7 +2330,7 @@
         "text": "PLM 二期",
         "fontSize": 17,
         "fontWeight": "600",
-        "color": "#096557",
+        "color": "#0B5B3B",
         "textAlign": "flex-start"
       }
     },
@@ -1574,7 +2366,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#D7F0EA",
+        "fillColor": "#DCF1E5",
         "borderColor": "transparent",
         "borderWidth": "0",
         "radius": 6
@@ -1595,7 +2387,7 @@
         "text": "2–6 月",
         "fontSize": 15,
         "fontWeight": "700",
-        "color": "#096557",
+        "color": "#0B5B3B",
         "textAlign": "center"
       }
     },
@@ -1612,7 +2404,7 @@
       "visible": true,
       "config": {
         "shapeType": "circle",
-        "fillColor": "#13827B",
+        "fillColor": "#13734F",
         "borderColor": "#FFFFFF",
         "borderWidth": 2,
         "radius": "0"
@@ -1652,7 +2444,7 @@
         "text": "PLM 二期",
         "fontSize": 17,
         "fontWeight": "600",
-        "color": "#096557",
+        "color": "#0B5B3B",
         "textAlign": "flex-start"
       }
     },
@@ -1688,7 +2480,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#D7F0EA",
+        "fillColor": "#DCF1E5",
         "borderColor": "transparent",
         "borderWidth": "0",
         "radius": 6
@@ -1709,7 +2501,7 @@
         "text": "9–11 月",
         "fontSize": 15,
         "fontWeight": "700",
-        "color": "#096557",
+        "color": "#0B5B3B",
         "textAlign": "center"
       }
     },
@@ -1726,7 +2518,7 @@
       "visible": true,
       "config": {
         "shapeType": "circle",
-        "fillColor": "#13827B",
+        "fillColor": "#13734F",
         "borderColor": "#FFFFFF",
         "borderWidth": 2,
         "radius": "0"
@@ -1962,7 +2754,7 @@
     },
     {
       "id": "build-detail-gantt-note",
-      "name": "色条为实际实施月份，圆点为验收月份。",
+      "name": "色条为实际实施月份，圆点为验收月份。以下为代表性节点。",
       "type": "title",
       "x": 55,
       "y": 977,
@@ -1972,7 +2764,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "色条为实际实施月份，圆点为验收月份。",
+        "text": "色条为实际实施月份，圆点为验收月份。以下为代表性节点。",
         "fontSize": 15,
         "fontWeight": "400",
         "color": "#5A6878",
@@ -2019,7 +2811,7 @@
     },
     {
       "id": "build-detail-heading-delivery",
-      "name": "已交付成果与应用",
+      "name": "已交付成果与应用示例",
       "type": "title",
       "x": 1226,
       "y": 596,
@@ -2029,7 +2821,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "已交付成果与应用",
+        "text": "已交付成果与应用示例",
         "fontSize": 24,
         "fontWeight": "700",
         "color": "#172F4C",
@@ -2049,7 +2841,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#F4F8FD",
+        "fillColor": "#DFECFC",
         "borderColor": "transparent",
         "borderWidth": "0",
         "radius": 10
@@ -2125,7 +2917,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#F4F8FD",
+        "fillColor": "#DCF1E5",
         "borderColor": "transparent",
         "borderWidth": "0",
         "radius": 10
@@ -2146,7 +2938,7 @@
         "text": "PLM 二期",
         "fontSize": 17,
         "fontWeight": "700",
-        "color": "#096557",
+        "color": "#0B5B3B",
         "textAlign": "flex-start"
       }
     },
@@ -2201,7 +2993,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#F4F8FD",
+        "fillColor": "#EEE6F9",
         "borderColor": "transparent",
         "borderWidth": "0",
         "radius": 10
