@@ -2023,6 +2023,21 @@
       "file": "06-delivery/packages/finance/finance-platform-offline-check-20261206-r6.json",
       "sha256": "28d68af9abfda5ca9caa5d824d8e06e3a563f42ac60f32dadc4d44c2c43baeb8",
       "origin": "ModelPackageOfflineCheck dts-model-import-rules/v1"
+    },
+    {
+      "file": "06-delivery/packages/finance/finance-dbt-model-20261206-r7-local-validation.zip",
+      "sha256": "7aeb2d78bcbfdb5561f058a31ebb106b530998d94940dcc2f1036f189f6fa918",
+      "origin": "local dbt validation from committed canonical source ecc99fb82670bd1e865d737f279d334dfe11ee6e"
+    },
+    {
+      "file": "06-delivery/packages/finance/finance-dbt-model-20261206-r7-local-validation.zip.sha256",
+      "sha256": "9fd48d951663d1a5aa8699962a0d85a44c1a23e18e263793534662c8ff45bc88",
+      "origin": "delivery-checksum"
+    },
+    {
+      "file": "06-delivery/packages/finance/finance-platform-offline-check-20261206-r7.json",
+      "sha256": "ab853ccd4e98e0116424af20627edb81a185be40cfbe963dee4f9286f7f45be8",
+      "origin": "ModelPackageOfflineCheck dts-model-import-rules/v1"
     }
   ],
   "equipmentRiskScreen": {

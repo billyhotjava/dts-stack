@@ -2759,12 +2759,12 @@
     {
       "path": "06-delivery/delivery-manifest.json",
       "kind": "support",
-      "sha256": "6ec9b84d436821c4b0df83b362a4d24bbfcc963e6e185fe53f92c3697a90b84c"
+      "sha256": "1927ebf50e6a4bed90074208af85268299d00d99021e0b1f2753665039e0bcc5"
     },
     {
       "path": "06-delivery/index.html",
       "kind": "support",
-      "sha256": "affb5206ab4298515236f0ee5fea9994af3acd4a38b342095a16738a304f36f4"
+      "sha256": "f7ecb2e91fc52496104c5d1cafcf18d92692e3e3868f95767d02ef50389433cc"
     },
     {
       "path": "06-delivery/packages/eqp/eqp-dbt-model-20261113-r2-integrated.zip",
@@ -2880,6 +2880,21 @@
       "path": "06-delivery/packages/finance/finance-platform-offline-check-20261206-r6.json",
       "kind": "support",
       "sha256": "28d68af9abfda5ca9caa5d824d8e06e3a563f42ac60f32dadc4d44c2c43baeb8"
+    },
+    {
+      "path": "06-delivery/packages/finance/finance-dbt-model-20261206-r7-local-validation.zip",
+      "kind": "model",
+      "sha256": "7aeb2d78bcbfdb5561f058a31ebb106b530998d94940dcc2f1036f189f6fa918"
+    },
+    {
+      "path": "06-delivery/packages/finance/finance-dbt-model-20261206-r7-local-validation.zip.sha256",
+      "kind": "support",
+      "sha256": "9fd48d951663d1a5aa8699962a0d85a44c1a23e18e263793534662c8ff45bc88"
+    },
+    {
+      "path": "06-delivery/packages/finance/finance-platform-offline-check-20261206-r7.json",
+      "kind": "support",
+      "sha256": "ab853ccd4e98e0116424af20627edb81a185be40cfbe963dee4f9286f7f45be8"
     },
     {
       "path": "06-delivery/packages/patent/patent-dbt-model-20261113-r4-integrated.zip",
