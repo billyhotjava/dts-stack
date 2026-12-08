@@ -168,6 +168,28 @@ it("reserves vertical clearance for enlarged indicator labels on compact radar c
 	expect(topTextEdge).toBeGreaterThanOrEqual(0);
 });
 
+it("reserves horizontal clearance for long indicator labels on narrow radar cards", async () => {
+	const option = await renderRadar(
+		{
+			indicator: [
+				{ name: "系统建设交付", max: 100 },
+				{ name: "纵深安全防护", max: 100 },
+				{ name: "核心系统稳行", max: 100 },
+				{ name: "终端与台账服务", max: 100 },
+				{ name: "专网科研攻关", max: 100 },
+			],
+			series: [{ name: "达成评分", data: [95, 96, 99, 94, 93] }],
+			legend: { show: false },
+			legendDisplay: "hide",
+			radarAxisNameFontSize: 12,
+		},
+		{ width: 348, height: 380 },
+	);
+	const [centerX] = option.radar.center;
+	const sideLabelWidth = 6 * 12;
+	expect(centerX - option.radar.radius - option.radar.axisNameGap - sideLabelWidth).toBeGreaterThanOrEqual(0);
+});
+
 it("exposes split radar label fields in radarChartSchema without mutating shared chart schemas", () => {
 	const radarSchema = COMPONENT_CONFIG_SCHEMAS["radar-chart"];
 	expect(radarSchema).toBeDefined();

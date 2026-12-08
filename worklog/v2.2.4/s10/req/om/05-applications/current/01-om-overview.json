@@ -1850,6 +1850,7 @@
         "title": "",
         "titleFontSize": 0,
         "staticEditMode": "json",
+        "showVisualMap": false,
         "visualMapMin": 0,
         "visualMapMax": 5,
         "visualMapColors": [
@@ -1864,9 +1865,9 @@
         "axisFontSize": 12,
         "axisLabelColor": "#334155",
         "chartPaddingTop": 10,
-        "chartPaddingBottom": 26,
-        "chartPaddingLeft": 82,
-        "chartPaddingRight": 20,
+        "chartPaddingBottom": 16,
+        "chartPaddingLeft": 12,
+        "chartPaddingRight": 18,
         "header": [
           "季度",
           "建设系统",
@@ -2395,8 +2396,8 @@
         "titleFontSize": 0,
         "staticEditMode": "json",
         "layout": "star",
-        "hubSymbolSize": 72,
-        "symbolSize": 56,
+        "hubSymbolSize": 78,
+        "symbolSize": 64,
         "seriesColors": [
           "#0EA5E9",
           "#818CF8",
@@ -2942,8 +2943,8 @@
         "titleFontSize": 0,
         "staticEditMode": "json",
         "polarMode": "rings",
-        "polarRadius": 88,
-        "barWidth": 11,
+        "polarRadius": 108,
+        "barWidth": 8,
         "centerText": "全域护航",
         "centerSubtext": "闭环归档",
         "seriesColors": [
@@ -3255,8 +3256,8 @@
         "barBorderRadius": 5,
         "chartPaddingTop": 10,
         "chartPaddingBottom": 36,
-        "chartPaddingLeft": 88,
-        "chartPaddingRight": 28,
+        "chartPaddingLeft": 12,
+        "chartPaddingRight": 24,
         "header": [
           "借还类别",
           "借出保障",

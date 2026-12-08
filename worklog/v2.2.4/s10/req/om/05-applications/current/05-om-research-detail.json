@@ -1324,6 +1324,9 @@
         "layout": "orthogonal",
         "orient": "LR",
         "symbolSize": 14,
+        "seriesColors": [
+          "#2563EB"
+        ],
         "seriesLabelFontSize": 12,
         "chartPaddingLeft": 150,
         "chartPaddingRight": 240,

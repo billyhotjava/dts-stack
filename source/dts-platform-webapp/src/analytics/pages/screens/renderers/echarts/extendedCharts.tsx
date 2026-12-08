@@ -264,6 +264,12 @@ export function renderExtendedChart(type: string, props: EChartsRendererProps): 
                 const ringMax = pickNum(c.polarMax) ?? Math.max(100, ...firstData.map((v) => Math.abs(Number(v) || 0)));
                 const centerText = typeof c.centerText === 'string' ? c.centerText : '';
                 const centerSubtext = typeof c.centerSubtext === 'string' ? c.centerSubtext : '';
+                const minDim = Math.max(80, Math.min(props.width, props.height));
+                const innerPct = 36;
+                const outerPct = Math.min(92, Math.max(76, Math.round((radius / Math.max(1, minDim / 2)) * 100)));
+                const bandPx = (minDim / 2) * ((outerPct - innerPct) / 100);
+                const maxSafeBarWidth = Math.max(4, Math.floor((bandPx / Math.max(1, categories.length)) * 0.62));
+                const ringBarWidth = Math.min(pickNum(c.barWidth) ?? maxSafeBarWidth, maxSafeBarWidth);
                 return renderEChartWithHandles({
                     ...themeOptions,
                     ...chartMotionOption,
@@ -273,7 +279,7 @@ export function renderExtendedChart(type: string, props: EChartsRendererProps): 
                             text: centerText,
                             subtext: centerSubtext || undefined,
                             left: 'center',
-                            top: 'middle',
+                            top: centerSubtext ? '42%' : 'middle',
                             itemGap: 4,
                             textStyle: { color: t.textPrimary, fontSize: 15, fontWeight: 700 },
                             subtextStyle: { color: t.textSecondary, fontSize: 11, fontWeight: 500 },
@@ -281,13 +287,14 @@ export function renderExtendedChart(type: string, props: EChartsRendererProps): 
                         : chartTitleLayout.titleOption,
                     polar: {
                         center: [plotCenterX, plotCenterY],
-                        radius: ['42%', `${Math.min(92, Math.max(66, Math.round((radius / Math.max(1, Math.min(props.width, props.height) / 2)) * 100)))}%`],
+                        radius: [`${innerPct}%`, `${outerPct}%`],
                     },
                     angleAxis: { max: ringMax, startAngle: 90, show: false },
                     radiusAxis: { type: 'category', data: categories, show: false },
                     tooltip: {
                         ...themeOptions.tooltip,
                         trigger: 'item',
+                        renderMode: 'richText',
                         formatter: (params: { name?: unknown; value?: unknown }) =>
                             `${formatDept(params?.name)}: ${params?.value ?? ''}`,
                     },
@@ -295,7 +302,7 @@ export function renderExtendedChart(type: string, props: EChartsRendererProps): 
                         type: 'bar',
                         coordinateSystem: 'polar',
                         roundCap: true,
-                        barWidth: pickNum(c.barWidth) ?? 10,
+                        barWidth: ringBarWidth,
                         barGap: '30%',
                         showBackground: true,
                         backgroundStyle: { color: 'rgba(148, 163, 184, 0.16)' },

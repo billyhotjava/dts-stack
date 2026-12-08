@@ -2538,7 +2538,7 @@
         "barBorderRadius": 5,
         "chartPaddingTop": 38,
         "chartPaddingBottom": 24,
-        "chartPaddingLeft": 88,
+        "chartPaddingLeft": 12,
         "chartPaddingRight": 28,
         "header": [
           "业务部门",

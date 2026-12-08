@@ -1035,7 +1035,25 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
             plotCenterY - (hasTitle ? 28 : 0) - (legendPosition === 'top' && legendVisible ? visualLegendReserve : 0),
             height - plotCenterY - (legendPosition === 'bottom' && legendVisible ? visualLegendReserve : 0),
         );
-        const radarMaxSafeRadius = Math.max(20, radarVerticalHalfSpace - radarLabelVerticalAllowance);
+        const radarIndicators = Array.isArray(c.indicator) ? (c.indicator as Array<{ name?: unknown }>) : [];
+        const longestRadarName = radarIndicators.reduce(
+            (max, item) => Math.max(max, String(item?.name ?? '').length),
+            0,
+        );
+        const radarLabelHorizontalAllowance = longestRadarName > 0
+            ? Math.min(Math.floor(plotWidth * 0.3), Math.ceil(longestRadarName * radarAxisNameFontSize * 0.95) + radarAxisNameGap + 6)
+            : radarAxisNameGap + 16;
+        const radarHorizontalHalfSpace = Math.min(
+            plotCenterX - (legendPosition === 'left' && legendVisible ? visualLegendReserve : 0),
+            width - plotCenterX - (legendPosition === 'right' && legendVisible ? visualLegendReserve : 0),
+        );
+        const radarMaxSafeRadius = Math.max(
+            20,
+            Math.min(
+                radarVerticalHalfSpace - radarLabelVerticalAllowance,
+                radarHorizontalHalfSpace - radarLabelHorizontalAllowance,
+            ),
+        );
         const radarBaseRadius = Math.max(20, Math.min(plotWidth, plotHeight) * 0.42 * chartScale);
         const radarRadius = Math.min(radarBaseRadius, radarMaxSafeRadius);
         const funnelLeft = Math.max(0, visualPadding.left + chartOffsetX);
@@ -1283,6 +1301,12 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
             case 'map-chart':
             case 'heatmap-chart':
             case 'graph-chart':
+            case 'candlestick-chart':
+            case 'boxplot-chart':
+            case 'parallel-chart':
+            case 'calendar-chart':
+            case 'themeRiver-chart':
+            case 'pictorialBar-chart':
             case 'effectScatter-chart':
             case 'lines-chart':
             case 'bar-racing-chart':

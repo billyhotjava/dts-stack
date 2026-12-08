@@ -562,10 +562,11 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
                     }),
                 },
                 visualMap: {
+                    show: c.showVisualMap !== false,
                     min: (c.visualMapMin as number) ?? 0,
                     max: (c.visualMapMax as number) ?? 100,
                     inRange: { color: (c.visualMapColors as string[]) || ['#313695', '#4575b4', '#74add1', '#abd9e9', '#fee090', '#fdae61', '#f46d43', '#d73027', '#a50026'] },
-                    calculable: true,
+                    calculable: c.showVisualMap !== false,
                     textStyle: { color: t.textSecondary },
                 },
                 series: [{
@@ -627,6 +628,17 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
             const rawLayout = String(c.layout ?? 'force');
             const isStarLayout = rawLayout === 'star';
             const palette = seriesColors.length > 0 ? seriesColors : t.echarts.colorPalette;
+            const blendHexTint = (hex: string, ratio = 0.14): string => {
+                const raw = hex.trim().replace(/^#/, '');
+                const full = raw.length === 3 ? raw.split('').map((ch) => ch + ch).join('') : raw;
+                if (!/^[0-9a-fA-F]{6}$/.test(full)) return isLightColor(t.textPrimary) ? '#1e293b' : '#eef6ff';
+                const r = parseInt(full.slice(0, 2), 16);
+                const g = parseInt(full.slice(2, 4), 16);
+                const b = parseInt(full.slice(4, 6), 16);
+                const base = isLightColor(t.textPrimary) ? 24 : 255;
+                const mix = (ch: number) => Math.round(base * (1 - ratio) + ch * ratio);
+                return `rgb(${mix(r)}, ${mix(g)}, ${mix(b)})`;
+            };
             const degreeMap = new Map<string, number>();
             for (const link of graphLinks) {
                 degreeMap.set(link.source, (degreeMap.get(link.source) ?? 0) + 1);
@@ -642,16 +654,17 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
                 }
             }
             const satellites = graphNodes.filter((n) => n.name !== hubName);
+            const satIndexByName = new Map(satellites.map((s, i) => [s.name, i]));
             const cx = width / 2;
             const cy = height / 2;
             const radius = Math.max(48, Math.min(width, height) * 0.34);
-            const hubSize = Number(c.hubSymbolSize) || 64;
-            const satSize = Number(c.symbolSize) || (isStarLayout ? 50 : 20);
-            const styledNodes = graphNodes.map((n, idx) => {
+            const hubSize = Number(c.hubSymbolSize) || 74;
+            const satSize = Number(c.symbolSize) || (isStarLayout ? 60 : 20);
+            const styledNodes = graphNodes.map((n) => {
                 const isHub = isStarLayout && n.name === hubName;
-                const satIdx = satellites.findIndex((s) => s.name === n.name);
+                const satIdx = satIndexByName.get(n.name) ?? -1;
                 const angle = -Math.PI / 2 + (2 * Math.PI * Math.max(0, satIdx)) / Math.max(1, satellites.length);
-                const accent = palette[(isHub ? 0 : satIdx + 1) % Math.max(1, palette.length)] || '#3A7BDB';
+                const accent = palette[(isHub ? 0 : Math.max(0, satIdx) + 1) % Math.max(1, palette.length)] || '#3A7BDB';
                 return {
                     ...n,
                     ...(isStarLayout
@@ -663,7 +676,7 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
                     symbolSize: n.symbolSize || (isHub ? hubSize : satSize),
                     itemStyle: isStarLayout
                         ? {
-                            color: `${accent}24`,
+                            color: blendHexTint(accent, isHub ? 0.18 : 0.14),
                             borderColor: accent,
                             borderWidth: isHub ? 2.4 : 2,
                         }
@@ -679,25 +692,43 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
                 };
             });
             const styledLinks = isStarLayout
-                ? graphLinks.map((link, idx) => ({
-                    ...link,
-                    lineStyle: {
-                        color: palette[(idx + 1) % Math.max(1, palette.length)] || t.echarts.splitLineColor,
-                        width: 2,
-                        opacity: 0.75,
-                        curveness: 0,
-                    },
-                }))
+                ? graphLinks.map((link, idx) => {
+                    const satName = link.target === hubName ? link.source : link.target;
+                    const satIdx = satIndexByName.get(satName);
+                    const colorIdx = satIdx != null ? satIdx + 1 : idx + 1;
+                    return {
+                        ...link,
+                        lineStyle: {
+                            color: palette[colorIdx % Math.max(1, palette.length)] || t.echarts.splitLineColor,
+                            width: 2,
+                            opacity: 0.78,
+                            curveness: 0,
+                        },
+                    };
+                })
                 : graphLinks;
+            const cleanGraphLabel = (raw: unknown) => formatDept(String(raw ?? '').replace(/\s*\n+\s*/g, ' · '));
             return renderEChartWithHandles({
                 ...themeOptions,
                 ...chartMotionOption,
                 ...(seriesColors.length > 0 ? { color: seriesColors } : {}),
                 title: chartTitleLayout.titleOption,
-                tooltip: { ...themeOptions.tooltip },
+                tooltip: {
+                    ...themeOptions.tooltip,
+                    renderMode: 'richText',
+                    formatter: (params: { dataType?: string; name?: unknown; value?: unknown; data?: { source?: unknown; target?: unknown; value?: unknown } }) => {
+                        if (params?.dataType === 'edge' && params.data) {
+                            const edgeVal = params.data.value ?? params.value;
+                            const suffix = edgeVal != null && String(edgeVal) !== '' ? `: ${edgeVal}` : '';
+                            return `${cleanGraphLabel(params.data.source)} → ${cleanGraphLabel(params.data.target)}${suffix}`;
+                        }
+                        return cleanGraphLabel(params?.name);
+                    },
+                },
                 series: [{
                     type: 'graph',
                     layout: isStarLayout ? 'none' : rawLayout,
+                    ...(isStarLayout ? { left: '14%', right: '14%', top: '13%', bottom: '13%' } : {}),
                     roam: isStarLayout ? false : c.roam !== false,
                     draggable: isStarLayout ? false : c.draggable !== false,
                     data: styledNodes,

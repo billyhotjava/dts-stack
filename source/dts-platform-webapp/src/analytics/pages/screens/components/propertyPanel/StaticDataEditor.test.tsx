@@ -78,5 +78,12 @@ describe("StaticDataEditor for imported tables", () => {
 		expect(textarea?.value).toContain('"月份"');
 		expect(textarea?.value).toContain('"运维支撑"');
 		expect(textarea?.value).toContain('"42"');
+
+		const resetBtn = Array.from(container.querySelectorAll("button")).find((b) => b.textContent?.includes("重置模板"));
+		expect(resetBtn).toBeDefined();
+		await act(async () => {
+			resetBtn!.click();
+		});
+		expect((container.querySelector("textarea") as HTMLTextAreaElement).value).toContain('"柱系列"');
 	});
 });

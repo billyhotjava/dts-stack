@@ -257,7 +257,13 @@ export function StaticDataEditor({ component, updateComponent }: {
                 <span>静态数据</span>
                 <span style={{ display: 'flex', gap: 8 }}>
                     <button type="button" style={{ background: 'none', border: 'none', color: 'var(--color-text-secondary)', cursor: 'pointer', fontSize: 13 }}
-                        onClick={() => { setHeaders(defaultTemplate.headers); setRows(defaultTemplate.rows); applyTableData(defaultTemplate.headers, defaultTemplate.rows); }}
+                        onClick={() => {
+                            setHeaders(defaultTemplate.headers);
+                            setRows(defaultTemplate.rows);
+                            setJsonText(JSON.stringify([defaultTemplate.headers, ...defaultTemplate.rows], null, 2));
+                            setJsonError(null);
+                            applyTableData(defaultTemplate.headers, defaultTemplate.rows);
+                        }}
                         title="重置为当前组件类型的示例数据"
                     >重置模板</button>
                     <button type="button" style={{ background: 'none', border: 'none', color: 'var(--color-primary, #509EE3)', cursor: 'pointer', fontSize: 13 }}

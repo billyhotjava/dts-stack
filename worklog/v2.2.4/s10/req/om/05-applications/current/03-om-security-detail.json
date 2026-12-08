@@ -1507,7 +1507,7 @@
         "barBorderRadius": 6,
         "chartPaddingTop": 24,
         "chartPaddingBottom": 24,
-        "chartPaddingLeft": 100,
+        "chartPaddingLeft": 12,
         "chartPaddingRight": 36,
         "header": [
           "审计复核类别",

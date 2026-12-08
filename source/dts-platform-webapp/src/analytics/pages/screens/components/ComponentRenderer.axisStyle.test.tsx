@@ -50,6 +50,8 @@ vi.mock("../hooks/useEChartsLoader", () => ({
 		"graph-chart",
 		"sankey-chart",
 		"tree-chart",
+		"sunburst-chart",
+		"polar-bar-chart",
 		"effectScatter-chart",
 		"lines-chart",
 		"bar-racing-chart",
@@ -196,6 +198,87 @@ it("renders the existing Sankey and tree presets dragged from the chart library"
 	});
 	expect(await renderChartOption("tree-chart", tree)).toMatchObject({
 		series: [{ type: "tree", data: [tree.data] }],
+	});
+});
+
+it("sanitizes Sankey self-loops, duplicates, and cycles and styles tree/star-graph/rings/heatmap cleanly", async () => {
+	const sankey = await renderChartOption("sankey-chart", {
+		rows: [
+			["阶段A", "阶段B", 10],
+			["阶段A", "阶段B", 5],
+			["阶段B", "阶段B", 3],
+			["阶段B", "阶段C", 8],
+			["阶段C", "阶段A", 4],
+			["阶段A", "阶段D", 0],
+		],
+	});
+	expect(sankey).toMatchObject({
+		series: [{
+			type: "sankey",
+			links: [
+				{ source: "阶段A", target: "阶段B", value: 15 },
+				{ source: "阶段B", target: "阶段C", value: 8 },
+			],
+		}],
+	});
+
+	const graph = await renderChartOption("graph-chart", {
+		layout: "star",
+		seriesColors: ["#0EA5E9", "#818CF8", "#10B981"],
+		rows: [
+			["运维中枢\n四大方向", "ERP三期\n13项验收", 13],
+			["运维中枢\n四大方向", "PLM二期\n11项验收", 11],
+		],
+	});
+	const graphSeries = (graph.series as Array<Record<string, unknown>>)[0];
+	const graphNodes = graphSeries.data as Array<{ itemStyle?: { color?: string } }>;
+	expect(graph.tooltip).toMatchObject({ renderMode: "richText" });
+	expect(graphNodes[0].itemStyle?.color).toMatch(/^rgb\(/);
+	expect(graphSeries.left).toBe("14%");
+
+	const tree = await renderChartOption("tree-chart", {
+		data: { name: "重大项目", children: [{ name: "子课题", children: [{ name: "成果" }] }] },
+	});
+	expect(tree).toMatchObject({
+		series: [{
+			type: "tree",
+			initialTreeDepth: -1,
+			label: { backgroundColor: expect.any(String) },
+		}],
+	});
+
+	const heatmap = await renderChartOption("heatmap-chart", {
+		showVisualMap: false,
+		rows: [["Q1", "ERP三期", 2]],
+	});
+	expect(heatmap).toMatchObject({ visualMap: { show: false } });
+
+	const rings = await renderChartOption(
+		"polar-bar-chart",
+		{
+			polarMode: "rings",
+			polarRadius: 108,
+			barWidth: 11,
+			centerText: "全域护航",
+			centerSubtext: "闭环归档",
+			categories: ["账号核查", "补丁加固", "边界拦截", "操作审计", "SIEM闭环"],
+			series: [{ name: "达标分", data: [99, 97, 98, 99, 100] }],
+		},
+		{ width: 242, height: 312 },
+	);
+	const ringSeries = (rings.series as Array<{ barWidth?: number }>)[0];
+	expect(rings.tooltip).toMatchObject({ renderMode: "richText" });
+	expect(ringSeries.barWidth).toBeLessThanOrEqual(8);
+
+	const sunburst = await renderChartOption("sunburst-chart", {
+		centerText: "1 重大",
+		centerSubtext: "12任务",
+		data: [{ name: "方案与需求", children: [{ name: "架构指标论证", value: 3 }] }],
+	});
+	expect(sunburst).toMatchObject({
+		tooltip: { renderMode: "richText" },
+		title: { top: "43%" },
+		series: [{ type: "sunburst", label: { rotate: "tangential", overflow: "truncate" } }],
 	});
 });
 

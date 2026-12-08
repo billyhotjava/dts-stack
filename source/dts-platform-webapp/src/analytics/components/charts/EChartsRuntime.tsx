@@ -40,6 +40,7 @@ import {
 	VisualMapComponent,
 } from "echarts/components";
 import * as echarts from "echarts/core";
+import { LegacyGridContainLabel } from "echarts/features";
 import { CanvasRenderer } from "echarts/renderers";
 import ReactEChartsCore from "echarts-for-react/lib/core";
 import { type CSSProperties, useEffect, useRef } from "react";
@@ -82,6 +83,7 @@ echarts.use([
 	ParallelChart,
 	PictorialBarChart,
 	ThemeRiverChart,
+	LegacyGridContainLabel,
 	CanvasRenderer,
 ]);
 

@@ -2253,7 +2253,7 @@
         "barBorderRadius": 5,
         "chartPaddingTop": 42,
         "chartPaddingBottom": 26,
-        "chartPaddingLeft": 110,
+        "chartPaddingLeft": 12,
         "chartPaddingRight": 36,
         "header": [
           "设备类别",
