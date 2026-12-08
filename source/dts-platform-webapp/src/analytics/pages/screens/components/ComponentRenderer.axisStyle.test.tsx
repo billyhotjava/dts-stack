@@ -2,6 +2,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, expect, it, vi } from "vitest";
+import { componentLibrary } from "../componentLibrary";
 import { renderAxisChart } from "../renderers/echarts/axisCharts";
 import { renderSpecialChart } from "../renderers/echarts/specialCharts";
 import type { EChartsRendererProps } from "../renderers/echarts/types";
@@ -45,6 +46,8 @@ vi.mock("../hooks/useEChartsLoader", () => ({
 		"scatter-chart",
 		"combo-chart",
 		"waterfall-chart",
+		"heatmap-chart",
+		"graph-chart",
 		"effectScatter-chart",
 		"lines-chart",
 		"bar-racing-chart",
@@ -119,6 +122,44 @@ async function renderChartOption(
 		dataZoom?: Array<Record<string, unknown>>;
 	};
 }
+
+it("dispatches heatmap and graph components to their ECharts renderers", async () => {
+	const heatmap = await renderChartOption("heatmap-chart", { rows: [["Q4", "ERP三期", 5]] });
+	expect(heatmap).toMatchObject({
+		xAxis: { data: ["Q4"] },
+		yAxis: { data: ["ERP三期"] },
+		tooltip: { renderMode: "richText" },
+		series: [{ type: "heatmap", data: [[0, 0, 5]] }],
+	});
+
+	const graph = await renderChartOption("graph-chart", {
+		layout: "star",
+		rows: [["运维中枢", "ERP三期", 13]],
+	});
+	expect(graph).toMatchObject({
+		series: [{
+			type: "graph",
+			layout: "none",
+			data: [{ name: "运维中枢" }, { name: "ERP三期" }],
+			links: [{ source: "运维中枢", target: "ERP三期", value: 13 }],
+		}],
+	});
+});
+
+it("renders the existing heatmap and graph presets dragged from the chart library", async () => {
+	const items = componentLibrary.flatMap((category) => category.items);
+	const heatmap = items.find((item) => item.type === "heatmap-chart")!.defaultConfig;
+	const graph = items.find((item) => item.type === "graph-chart")!.defaultConfig;
+
+	expect(await renderChartOption("heatmap-chart", heatmap)).toMatchObject({
+		xAxis: { data: heatmap.xAxisData },
+		yAxis: { data: heatmap.yAxisData },
+		series: [{ type: "heatmap", data: heatmap.data }],
+	});
+	expect(await renderChartOption("graph-chart", graph)).toMatchObject({
+		series: [{ type: "graph", data: graph.nodes, links: graph.links }],
+	});
+});
 
 it("bar-chart (vertical) controls X and Y fontSize, color, and rotate independently", async () => {
 	const both = await renderChartOption("bar-chart", {

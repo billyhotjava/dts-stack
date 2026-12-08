@@ -1279,7 +1279,8 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
             case 'wordcloud-chart':
             case 'waterfall-chart':
             case 'map-chart':
-            // 新增 ECharts 扩展图表（P2/P3）
+            case 'heatmap-chart':
+            case 'graph-chart':
             case 'effectScatter-chart':
             case 'lines-chart':
             case 'bar-racing-chart':
@@ -1290,8 +1291,7 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
             case 'scatter3D-chart':
             case 'line3D-chart':
             case 'surface-chart':
-            case 'map3D-chart':
-            {
+            case 'map3D-chart': {
                 const chartNode = renderECharts({
                     type, c, t, width, height, mode, componentId: component.id, runtime,
                     fontFamily: screenFontFamily,

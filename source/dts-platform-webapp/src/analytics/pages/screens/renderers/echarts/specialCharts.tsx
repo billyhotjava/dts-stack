@@ -477,11 +477,11 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
 
         case 'heatmap-chart': {
             /* eslint-disable @typescript-eslint/no-explicit-any */
-            const heatmapRows = Array.isArray(c.rows) ? (c.rows as Array<Record<string, any>>) : [];
+            const heatmapRows = Array.isArray(c.rows) ? (c.rows as Array<Record<string, any>>) : undefined;
             const xCatSet = new Set<string>();
             const yCatSet = new Set<string>();
             const heatmapParsed: Array<[string, string, number]> = [];
-            for (const row of heatmapRows) {
+            for (const row of heatmapRows ?? []) {
                 const vals = Array.isArray(row) ? row : Object.values(row);
                 const x = String(vals[0] ?? '');
                 const y = String(vals[1] ?? '');
@@ -490,9 +490,12 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
                 yCatSet.add(y);
                 heatmapParsed.push([x, y, v]);
             }
-            const xCategories = Array.from(xCatSet);
-            const yCategories = Array.from(yCatSet);
-            const heatmapData = heatmapParsed.map(([x, y, v]) => [xCategories.indexOf(x), yCategories.indexOf(y), v]);
+            // Library defaults and older screens store axis labels separately from indexed cells.
+            const xCategories = heatmapRows ? Array.from(xCatSet) : Array.isArray(c.xAxisData) ? c.xAxisData.map(String) : [];
+            const yCategories = heatmapRows ? Array.from(yCatSet) : Array.isArray(c.yAxisData) ? c.yAxisData.map(String) : [];
+            const heatmapData = heatmapRows
+                ? heatmapParsed.map(([x, y, v]) => [xCategories.indexOf(x), yCategories.indexOf(y), v])
+                : Array.isArray(c.data) ? c.data : [];
             const heatmapPlotWidth = Math.max(120, width - (Number(axisGrid?.left) || 0) - (Number(axisGrid?.right) || 0));
             const heatmapPlotHeight = Math.max(80, height - (Number(axisGrid?.top) || 0) - (Number(axisGrid?.bottom) || 0));
             const longestHeatmapX = xCategories.reduce((m, s) => Math.max(m, formatDept(s).length), 0);
@@ -509,6 +512,7 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
                 title: chartTitleLayout.titleOption,
                 tooltip: {
                     ...themeOptions.tooltip,
+                    renderMode: 'richText',
                     position: 'top',
                     formatter: (params: { value?: unknown }) => {
                         const val = Array.isArray(params?.value) ? params.value : [];
@@ -612,6 +616,13 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
                     }
                 }
                 graphNodes = Array.from(nodeSet).map(name => ({ name }));
+                // The component library stores its initial graph directly on the config.
+                if (!Array.isArray(c.rows) && Array.isArray(c.nodes)) {
+                    graphNodes = c.nodes as typeof graphNodes;
+                    if (graphLinks.length === 0 && Array.isArray(c.links)) {
+                        graphLinks = c.links as typeof graphLinks;
+                    }
+                }
             }
             const rawLayout = String(c.layout ?? 'force');
             const isStarLayout = rawLayout === 'star';
