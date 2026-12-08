@@ -271,11 +271,15 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
                     barVisibleCount,
                 ),
             };
+            const absValueLabel = Boolean(c.absValueLabel);
+            const baseValueAxisLabel = buildValueLabel(barHorizontal ? 'x' : 'y');
             const valueAxisConfig = {
                 type: 'value' as const,
                 axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
                 // Vertical bar: valueAxis = yAxis; horizontal bar: valueAxis = xAxis.
-                axisLabel: buildValueLabel(barHorizontal ? 'x' : 'y'),
+                axisLabel: absValueLabel
+                    ? { ...baseValueAxisLabel, formatter: (val: number | string) => String(Math.abs(Number(val) || 0)) }
+                    : baseValueAxisLabel,
                 splitLine: { lineStyle: { color: t.echarts.splitLineColor } },
             };
             const barGrid = barDataZoom
@@ -293,12 +297,28 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
                     trigger: 'axis',
                     confine: true,
                     axisPointer: { type: 'shadow' },
-                    formatter: axisTooltipFormatter,
+                    formatter: absValueLabel
+                        ? (params: unknown) => {
+                            const items = Array.isArray(params) ? params : [params];
+                            const head = String((items[0] as { axisValueLabel?: unknown; name?: unknown })?.axisValueLabel
+                                ?? (items[0] as { name?: unknown })?.name ?? '');
+                            const lines = items.map((it) => {
+                                const row = it as { marker?: string; seriesName?: string; value?: unknown };
+                                return `${row.marker ?? ''}${row.seriesName ?? ''}: ${Math.abs(Number(row.value) || 0)}`;
+                            });
+                            return [head, ...lines].join('<br/>');
+                        }
+                        : axisTooltipFormatter,
                 },
                 xAxis: barHorizontal ? valueAxisConfig : categoryAxisConfig,
                 yAxis: barHorizontal ? categoryAxisConfig : valueAxisConfig,
                 series: (Array.isArray(c.series) ? c.series as Array<{ name: string; data: number[] }> : []).map((s, idx) => {
                     const baseColor = seriesColors[idx] ?? t.echarts.colorPalette[idx % t.echarts.colorPalette.length];
+                    const isLeftDiverging = barHorizontal
+                        && Array.isArray(s.data)
+                        && s.data.length > 0
+                        && s.data.every((v) => Number(v) <= 0)
+                        && s.data.some((v) => Number(v) < 0);
                     return {
                         name: s.name,
                         type: 'bar',
@@ -306,17 +326,19 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
                         stack: barStackGroup,
                         label: {
                             show: axisSeriesLabelShow && (resolvedAxisSeriesLabelStrategy === 'all' || idx === 0),
-                            position: barHorizontal ? 'right' : axisBarLabelPosition,
+                            position: barHorizontal ? (isLeftDiverging ? 'left' : 'right') : axisBarLabelPosition,
                             color: axisBarLabelColor,
                             fontSize: seriesLabelFontSize,
                             distance: isTinyCanvas ? 2 : 6,
-                            formatter: axisSeriesLabelFormatter,
+                            formatter: absValueLabel
+                                ? (p: { value?: unknown }) => String(Math.abs(Number(p?.value) || 0))
+                                : axisSeriesLabelFormatter,
                         },
                         labelLayout: { hideOverlap: String(c.axisSeriesLabelStrategy ?? 'auto').trim().toLowerCase() !== 'all' },
                         itemStyle: {
-                            // c.barBorderRadius 控制圆角，横向柱子顶部在右，纵向柱子顶部在上
+                            // c.barBorderRadius 控制圆角，横向柱子顶部在右(负向蝴蝶图在左)，纵向柱子顶部在上
                             borderRadius: barHorizontal
-                                ? [0, barBorderRadius, barBorderRadius, 0]
+                                ? (isLeftDiverging ? [barBorderRadius, 0, 0, barBorderRadius] : [0, barBorderRadius, barBorderRadius, 0])
                                 : [barBorderRadius, barBorderRadius, 0, 0],
                             color: seriesColors[idx]
                                 ? {
@@ -425,7 +447,8 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
         }
 
         case 'combo-chart': {
-            const comboSeries = Array.isArray(c.series) ? (c.series as Array<{ name: string; type: 'bar' | 'line'; yAxisIndex?: number; data: number[] }>) : [];
+            const comboSeries = Array.isArray(c.series) ? (c.series as Array<{ name: string; type: 'bar' | 'line'; yAxisIndex?: number; stack?: string; data: number[] }>) : [];
+            const comboBarStack = String(c.stackMode ?? 'off') !== 'off' ? 'total' : undefined;
             const comboCategories = Array.isArray(c.xAxisData) ? (c.xAxisData as string[]) : [];
             const comboYAxis = Array.isArray(c.yAxis)
                 ? (c.yAxis as Array<Record<string, unknown>>)
@@ -489,6 +512,7 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
                     name: s.name,
                     type: s.type || 'bar',
                     yAxisIndex: s.yAxisIndex || 0,
+                    ...((s.type || 'bar') === 'bar' && (s.stack || comboBarStack) ? { stack: s.stack || comboBarStack } : {}),
                     data: s.data,
                     smooth: s.type === 'line',
                     label: {

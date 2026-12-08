@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Modal, Input, Select } from "antd";
-import { countFilePlaceholders } from "../screenImportFile";
+import { countFilePlaceholders, countRequiredFilePlaceholders } from "../screenImportFile";
 import { DatabaseIdPicker } from "./DatabaseIdPicker";
 
 /**
@@ -73,6 +73,7 @@ export function CreateScreenIntakeModal({
 	const [domainId, setDomainId] = useState<string | undefined>(defaultDomainId);
 	const [file, setFile] = useState<File | undefined>(undefined);
 	const [placeholderCount, setPlaceholderCount] = useState(0);
+	const [requiredPlaceholderCount, setRequiredPlaceholderCount] = useState(0);
 	const [databaseId, setDatabaseId] = useState<number | undefined>(undefined);
 	const [submitting, setSubmitting] = useState(false);
 
@@ -84,6 +85,7 @@ export function CreateScreenIntakeModal({
 			setDomainId(defaultDomainId);
 			setFile(undefined);
 			setPlaceholderCount(0);
+			setRequiredPlaceholderCount(0);
 			setDatabaseId(undefined);
 			setSubmitting(false);
 		}
@@ -98,17 +100,24 @@ export function CreateScreenIntakeModal({
 		!trimmedName ||
 		!classification ||
 		(mode === "import" && !file) ||
-		(placeholderCount > 0 && !databaseId) ||
+		(requiredPlaceholderCount > 0 && !databaseId) ||
 		submitting;
 
 	const chooseFile = (next: File | undefined) => {
 		setFile(next);
 		setPlaceholderCount(0);
+		setRequiredPlaceholderCount(0);
 		setDatabaseId(undefined);
 		if (!next) return;
-		void countFilePlaceholders(next)
-			.then(setPlaceholderCount)
-			.catch(() => setPlaceholderCount(0));
+		void Promise.all([countFilePlaceholders(next), countRequiredFilePlaceholders(next)])
+			.then(([total, required]) => {
+				setPlaceholderCount(total);
+				setRequiredPlaceholderCount(required);
+			})
+			.catch(() => {
+				setPlaceholderCount(0);
+				setRequiredPlaceholderCount(0);
+			});
 	};
 
 	const handleOk = async () => {

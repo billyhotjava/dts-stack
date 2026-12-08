@@ -613,26 +613,88 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
                 }
                 graphNodes = Array.from(nodeSet).map(name => ({ name }));
             }
+            const rawLayout = String(c.layout ?? 'force');
+            const isStarLayout = rawLayout === 'star';
+            const palette = seriesColors.length > 0 ? seriesColors : t.echarts.colorPalette;
+            const degreeMap = new Map<string, number>();
+            for (const link of graphLinks) {
+                degreeMap.set(link.source, (degreeMap.get(link.source) ?? 0) + 1);
+                degreeMap.set(link.target, (degreeMap.get(link.target) ?? 0) + 1);
+            }
+            let hubName = graphNodes[0]?.name ?? '';
+            let maxDeg = -1;
+            for (const n of graphNodes) {
+                const deg = degreeMap.get(n.name) ?? 0;
+                if (deg > maxDeg) {
+                    maxDeg = deg;
+                    hubName = n.name;
+                }
+            }
+            const satellites = graphNodes.filter((n) => n.name !== hubName);
+            const cx = width / 2;
+            const cy = height / 2;
+            const radius = Math.max(48, Math.min(width, height) * 0.34);
+            const hubSize = Number(c.hubSymbolSize) || 64;
+            const satSize = Number(c.symbolSize) || (isStarLayout ? 50 : 20);
+            const styledNodes = graphNodes.map((n, idx) => {
+                const isHub = isStarLayout && n.name === hubName;
+                const satIdx = satellites.findIndex((s) => s.name === n.name);
+                const angle = -Math.PI / 2 + (2 * Math.PI * Math.max(0, satIdx)) / Math.max(1, satellites.length);
+                const accent = palette[(isHub ? 0 : satIdx + 1) % Math.max(1, palette.length)] || '#3A7BDB';
+                return {
+                    ...n,
+                    ...(isStarLayout
+                        ? {
+                            x: isHub ? cx : cx + radius * Math.cos(angle),
+                            y: isHub ? cy : cy + radius * Math.sin(angle),
+                        }
+                        : {}),
+                    symbolSize: n.symbolSize || (isHub ? hubSize : satSize),
+                    itemStyle: isStarLayout
+                        ? {
+                            color: `${accent}24`,
+                            borderColor: accent,
+                            borderWidth: isHub ? 2.4 : 2,
+                        }
+                        : undefined,
+                    label: {
+                        show: true,
+                        position: isStarLayout ? 'inside' : ((c.labelPosition as 'inside' | 'right' | 'top' | 'bottom') || 'right'),
+                        color: t.textPrimary,
+                        fontSize: isHub ? (seriesLabelFontSize || 12) + 1 : (seriesLabelFontSize || 11),
+                        fontWeight: isHub ? 700 : 600,
+                        lineHeight: 14,
+                    },
+                };
+            });
+            const styledLinks = isStarLayout
+                ? graphLinks.map((link, idx) => ({
+                    ...link,
+                    lineStyle: {
+                        color: palette[(idx + 1) % Math.max(1, palette.length)] || t.echarts.splitLineColor,
+                        width: 2,
+                        opacity: 0.75,
+                        curveness: 0,
+                    },
+                }))
+                : graphLinks;
             return renderEChartWithHandles({
                 ...themeOptions,
                 ...chartMotionOption,
+                ...(seriesColors.length > 0 ? { color: seriesColors } : {}),
                 title: chartTitleLayout.titleOption,
                 tooltip: { ...themeOptions.tooltip },
                 series: [{
                     type: 'graph',
-                    layout: (c.layout as string) || 'force',
-                    roam: c.roam !== false,
-                    draggable: c.draggable !== false,
-                    data: graphNodes.map(n => ({
-                        ...n,
-                        symbolSize: n.symbolSize || (c.symbolSize as number) || 20,
-                        label: { show: true, color: t.textPrimary, fontSize: seriesLabelFontSize },
-                    })),
-                    links: graphLinks,
+                    layout: isStarLayout ? 'none' : rawLayout,
+                    roam: isStarLayout ? false : c.roam !== false,
+                    draggable: isStarLayout ? false : c.draggable !== false,
+                    data: styledNodes,
+                    links: styledLinks,
                     force: { repulsion: (c.repulsion as number) || 200, edgeLength: [50, 200] },
                     emphasis: { focus: 'adjacency' },
-                    lineStyle: { curveness: 0.3, color: t.echarts.splitLineColor },
-                    label: { show: true, position: 'right', color: t.textPrimary, fontSize: seriesLabelFontSize },
+                    lineStyle: { curveness: isStarLayout ? 0 : 0.3, color: t.echarts.splitLineColor },
+                    label: { show: true, position: isStarLayout ? 'inside' : 'right', color: t.textPrimary, fontSize: seriesLabelFontSize },
                 }],
             }, echartsClickHandler);
             /* eslint-enable @typescript-eslint/no-explicit-any */

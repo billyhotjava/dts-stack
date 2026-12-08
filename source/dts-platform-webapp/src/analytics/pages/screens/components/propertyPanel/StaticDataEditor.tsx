@@ -31,16 +31,23 @@ const STATIC_DATA_TEMPLATES: Record<string, { headers: string[]; rows: string[][
     'tree-chart': { headers: ['父节点', '子节点', '数值'], rows: [['专网重大项目', '子课题一', '4'], ['专网重大项目', '子课题二', '5']] },
     'polar-bar-chart': { headers: ['分类', '系列A'], rows: [['Q1', '41'], ['Q2', '46'], ['Q3', '48'], ['Q4', '47']] },
     'polar-line-chart': { headers: ['分类', '系列A'], rows: [['Q1', '41'], ['Q2', '46'], ['Q3', '48'], ['Q4', '47']] },
+    'combo-chart': { headers: ['月份', '柱系列', '线系列'], rows: [['1月', '42', '66'], ['2月', '38', '61'], ['3月', '48', '80']] },
+    'water-level': { headers: ['指标名称', 'value'], rows: [['核心可用率', '99.95']] },
+    'percent-pond': { headers: ['指标名称', 'value'], rows: [['完成率', '100']] },
 };
 
 const STATIC_DATA_HINTS: Record<string, string> = {
     'bar-chart': '第1列=X轴标签，其余列=数值系列',
     'line-chart': '第1列=X轴标签，其余列=数值系列',
+    'combo-chart': '第1列=X轴标签，其余列=柱/线系列数值',
     'pie-chart': '第1列=名称，第2列=数值',
+    'funnel-chart': '第1列=阶段名称，第2列=数值',
     'table': '所有列直接展示为表格',
     'number-card': '第1列=标签，第2列=数值',
     'gauge-chart': '第1列=标签，第2列=数值(0-100)',
-    'radar-chart': '第1列=维度名，其余列=各系列数值',
+    'water-level': '第1列=标签，第2列=百分比数值(0-100)',
+    'percent-pond': '第1列=标签，第2列=百分比数值(0-100)',
+    'radar-chart': '第1列=维度名，其余列=各系列数值(可选max列)',
     'scatter-chart': '第1列=X值，第2列=Y值',
     'gantt-chart': '按列编辑项目分组、节点名称、计划/实际起止日期与责任组',
     'sankey-chart': '第1列=来源节点，第2列=目标节点，第3列=流向数值',
@@ -53,6 +60,42 @@ const STATIC_DATA_HINTS: Record<string, string> = {
     'polar-line-chart': '第1列=极坐标分类，其余列=数值系列',
 };
 
+function inferHeadersFromComponentConfig(componentType: string, config: Record<string, unknown>): string[] | null {
+    const fm = config._fieldMapping as { dimension?: string; measures?: string[] } | undefined;
+    if (fm && (fm.dimension || (Array.isArray(fm.measures) && fm.measures.length > 0))) {
+        const cols = [
+            ...(fm.dimension ? [String(fm.dimension)] : ['维度']),
+            ...(Array.isArray(fm.measures) ? fm.measures.map(String) : []),
+            ...(componentType === 'radar-chart' ? ['max'] : []),
+        ];
+        if (cols.length >= 2) return cols;
+    }
+    if (componentType === 'bar-chart' || componentType === 'line-chart' || componentType === 'combo-chart'
+        || componentType === 'polar-bar-chart' || componentType === 'polar-line-chart') {
+        const xField = typeof config.xAxisField === 'string' && config.xAxisField.trim() ? config.xAxisField.trim() : undefined;
+        const series = Array.isArray(config.series) ? (config.series as Array<{ field?: string; name?: string }>) : [];
+        const seriesFields = series.map((s) => (s.field || s.name || '').trim()).filter(Boolean);
+        if (xField && seriesFields.length > 0) {
+            return [xField, ...seriesFields];
+        }
+    }
+    if (componentType === 'gantt-chart' && config.ganttFields && typeof config.ganttFields === 'object') {
+        const gf = config.ganttFields as Record<string, unknown>;
+        const seen = new Set<string>();
+        const orderedKeys = ['majorProjectName', 'subprojectName', 'name', 'stage', 'planStart', 'planEnd', 'planDate', 'actualStart', 'actualDate', 'owner', 'delayDays'];
+        for (const k of orderedKeys) {
+            const v = typeof gf[k] === 'string' ? gf[k].trim() : '';
+            if (v) seen.add(v);
+        }
+        if (seen.size >= 3) return Array.from(seen);
+    }
+    if ((componentType === 'number-card' || componentType === 'gauge-chart' || componentType === 'water-level')
+        && typeof config.valueField === 'string' && config.valueField.trim()) {
+        return ['指标名称', config.valueField.trim()];
+    }
+    return null;
+}
+
 export function StaticDataEditor({ component, updateComponent }: {
     component: ScreenComponent;
     updateComponent: (id: string, updates: Partial<ScreenComponent>) => void;
@@ -64,7 +107,8 @@ export function StaticDataEditor({ component, updateComponent }: {
     const isNativeTable = !pluginMeta
         && (componentType === 'table' || componentType === 'scroll-board')
         && String(config.renderMode ?? '').trim().toLowerCase() !== 'delay-reason-matrix';
-    const [mode, setMode] = useState<'table' | 'json'>('table');
+    const initialJsonMode = config.staticEditMode === 'json' && !isNativeTable;
+    const [mode, setMode] = useState<'table' | 'json'>(initialJsonMode ? 'json' : 'table');
 
     const defaultTemplate = STATIC_DATA_TEMPLATES[componentType] || { headers: ['列1', '列2', '列3'], rows: [['', '', ''], ['', '', '']] };
 
@@ -81,6 +125,8 @@ export function StaticDataEditor({ component, updateComponent }: {
             // Named bindings use the source field as a key. The display alias stays in the column style.
             return columnMeta.map((column) => /^\d+$/.test(column.key) ? column.title : column.key);
         }
+        const inferred = inferHeadersFromComponentConfig(componentType, config);
+        if (inferred) return inferred;
         return defaultTemplate.headers;
     });
     const [rows, setRows] = useState<string[][]>(() => {
@@ -107,9 +153,14 @@ export function StaticDataEditor({ component, updateComponent }: {
                 return financeRows.map((row) => Object.values(row).map((cell) => String(cell ?? '')));
             }
         }
+        if (headers.length !== defaultTemplate.headers.length) {
+            return [headers.map(() => '')];
+        }
         return defaultTemplate.rows;
     });
-    const [jsonText, setJsonText] = useState('');
+    const [jsonText, setJsonText] = useState(() =>
+        initialJsonMode ? JSON.stringify([headers, ...rows], null, 2) : '',
+    );
     const [jsonError, setJsonError] = useState<string | null>(null);
 
     // Sync to component config

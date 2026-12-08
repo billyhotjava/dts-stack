@@ -83,7 +83,9 @@ export function mapCardDataToConfig(
 
     switch (type) {
         case 'number-card':
-        case 'gauge-chart': {
+        case 'gauge-chart':
+        case 'water-level':
+        case 'percent-pond': {
             const valueSourceMode = String(config?.valueSourceMode ?? 'data').trim().toLowerCase();
             if (valueSourceMode === 'manual') {
                 return {};
@@ -96,7 +98,16 @@ export function mapCardDataToConfig(
                     return { value: toNumber(lastRow?.[colIdx]) };
                 }
             }
-            return { value: toNumber(rows[0]?.[0]) };
+            const firstCell = rows[0]?.[0];
+            const secondCell = cols.length >= 2 ? rows[0]?.[1] : undefined;
+            if (
+                secondCell !== undefined
+                && !Number.isFinite(Number(firstCell))
+                && Number.isFinite(Number(secondCell))
+            ) {
+                return { value: toNumber(secondCell) };
+            }
+            return { value: toNumber(firstCell) };
         }
 
         case 'line-chart':
@@ -270,6 +281,23 @@ export function mapCardDataToConfig(
             };
         }
 
+        case 'radar-chart': {
+            const maxIdx = cols.findIndex((c) => c.name.toLowerCase() === 'max');
+            const measureIndices = cols
+                .map((_, idx) => idx)
+                .filter((idx) => idx !== 0 && idx !== maxIdx);
+            if (measureIndices.length === 0) return {};
+            const indicator = rows.map((row) => ({
+                name: String(row[0] ?? ''),
+                ...(maxIdx >= 0 ? { max: toNumber(row[maxIdx]) || 100 } : {}),
+            }));
+            const series = measureIndices.map((mIdx) => ({
+                name: cols[mIdx].display_name || cols[mIdx].name,
+                data: rows.map((row) => toNumber(row[mIdx])),
+            }));
+            return { indicator, series };
+        }
+
         case 'sankey-chart':
         case 'graph-chart':
         case 'heatmap-chart': {
@@ -381,7 +409,7 @@ function mapAxisChart(
     isComboChart = false,
 ): Record<string, unknown> {
     const xField = config?.xAxisField as string | undefined;
-    const cfgSeries = config?.series as Array<{ field?: string; name?: string; type?: 'bar' | 'line'; yAxisIndex?: number }> | undefined;
+    const cfgSeries = config?.series as Array<{ field?: string; name?: string; type?: 'bar' | 'line'; yAxisIndex?: number; stack?: string }> | undefined;
 
     // Resolve x-axis column index
     // A single-column result (e.g. `select 1` / `select count(*)`) has no category column: draw that column
@@ -407,7 +435,11 @@ function mapAxisChart(
                 const colIdx = cols.findIndex((c) => c.name === s.field);
                 return {
                     name: s.name || s.field!,
-                    ...(isComboChart ? { type: s.type ?? 'bar', yAxisIndex: s.yAxisIndex ?? 0 } : {}),
+                    ...(isComboChart ? {
+                        type: s.type ?? 'bar',
+                        yAxisIndex: s.yAxisIndex ?? 0,
+                        ...(s.stack ? { stack: s.stack } : {}),
+                    } : {}),
                     data: rows.map((row) => isComboChart && row[colIdx] == null ? null : toNumber(row[colIdx])),
                 };
             });

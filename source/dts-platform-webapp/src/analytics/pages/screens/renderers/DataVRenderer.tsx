@@ -68,6 +68,8 @@ export function renderDataV({ type, c, width, height, t, fontFamily, orgShortNam
             return (
                 <WaterLevel
                     value={c.value as number}
+                    wavePercent={c.wavePercent as number | undefined}
+                    subtitle={c.subtitle as string | undefined}
                     shape={c.shape as string}
                     color={c.color as string[]}
                     textColor={c.textColor as string | undefined}

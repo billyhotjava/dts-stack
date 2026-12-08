@@ -2,6 +2,8 @@ import React, { useMemo } from 'react';
 
 interface WaterLevelProps {
   value?: number;
+  wavePercent?: number;
+  subtitle?: string;
   shape?: string;
   color?: string[];
   textColor?: string;
@@ -16,6 +18,8 @@ const WAVE_STYLE: React.CSSProperties = {
 
 export const WaterLevel: React.FC<WaterLevelProps> = ({
   value = 0,
+  wavePercent,
+  subtitle,
   shape = 'round',
   color,
   textColor,
@@ -23,7 +27,10 @@ export const WaterLevel: React.FC<WaterLevelProps> = ({
   width,
   height,
 }) => {
-  const clamped = Math.max(0, Math.min(100, value));
+  const clamped = Math.max(0, Math.min(100, Number.isFinite(Number(value)) ? Number(value) : 0));
+  const effectiveWave = wavePercent !== undefined && Number.isFinite(Number(wavePercent))
+    ? Math.max(8, Math.min(92, Number(wavePercent)))
+    : clamped;
   const primary = color?.[0] ?? '#409eff';
   const secondary = color?.[1] ?? primary;
 
@@ -32,7 +39,7 @@ export const WaterLevel: React.FC<WaterLevelProps> = ({
   const wavePath = useMemo(() => {
     const w = width * 2;
     const amplitude = 6;
-    const waterY = height * (1 - clamped / 100);
+    const waterY = height * (1 - effectiveWave / 100);
     return [
       `M0,${waterY}`,
       `Q${w / 8},${waterY - amplitude} ${w / 4},${waterY}`,
@@ -43,7 +50,7 @@ export const WaterLevel: React.FC<WaterLevelProps> = ({
       `L0,${height}`,
       'Z',
     ].join(' ');
-  }, [width, height, clamped]);
+  }, [width, height, effectiveWave]);
 
   const keyframesId = 'waterlevel-wave';
 
@@ -84,17 +91,24 @@ export const WaterLevel: React.FC<WaterLevelProps> = ({
           position: 'absolute',
           inset: 0,
           display: 'flex',
+          flexDirection: 'column',
           alignItems: 'center',
           justifyContent: 'center',
           color: textColor || '#fff',
-          fontSize: Math.min(width, height) * 0.2,
-          fontWeight: 700,
-          textShadow: '0 1px 4px rgba(0,0,0,0.4)',
+          fontSize: Math.min(width, height) * 0.19,
+          fontWeight: 800,
+          textShadow: textColor ? 'none' : '0 1px 4px rgba(0,0,0,0.4)',
           zIndex: 1,
           pointerEvents: 'none',
+          lineHeight: 1.2,
         }}
       >
-        {clamped}%
+        <span>{clamped}%</span>
+        {subtitle ? (
+          <span style={{ fontSize: Math.max(11, Math.min(width, height) * 0.105), fontWeight: 600, opacity: 0.78, marginTop: 2 }}>
+            {subtitle}
+          </span>
+        ) : null}
       </div>
     </div>
   );

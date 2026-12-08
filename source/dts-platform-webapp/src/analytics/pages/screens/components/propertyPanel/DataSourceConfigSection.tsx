@@ -85,7 +85,16 @@ export function renderDataSourceConfig(
     const setType = (nextType: string) => {
         if (!isTypeAllowed(nextType as DataSourceType)) return;
         if (nextType === 'static') {
-            setDataSource(undefined);
+            const preservedSql = resolveSqlConfig(ds);
+            setDataSource(
+                preservedSql
+                    ? ({
+                        type: 'static',
+                        sourceType: 'static',
+                        sqlConfig: preservedSql,
+                    } as unknown as DataSourceConfig)
+                    : undefined,
+            );
             return;
         }
         if (nextType === 'card') {

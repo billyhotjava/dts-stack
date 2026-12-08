@@ -128,7 +128,10 @@ export function renderPieChart(type: string, props: EChartsRendererProps): React
             });
         }
 
-        case 'funnel-chart':
+        case 'funnel-chart': {
+            const funnelData = (c.data as Array<{ name: string; value: number }>) || [];
+            const autoMax = Math.max(1, ...funnelData.map((item) => Math.abs(Number(item?.value ?? 0))));
+            const funnelMax = typeof c.funnelMax === 'number' && Number.isFinite(c.funnelMax) ? c.funnelMax : autoMax;
             return renderEChartWithHandles({
                 ...themeOptions,
                 ...chartMotionOption,
@@ -148,9 +151,11 @@ export function renderPieChart(type: string, props: EChartsRendererProps): React
                     top: funnelTop,
                     bottom: funnelBottom,
                     min: 0,
-                    max: 100,
-                    sort: 'descending',
-                    gap: 2,
+                    max: funnelMax,
+                    minSize: typeof c.minSize === 'string' ? c.minSize : '22%',
+                    maxSize: typeof c.maxSize === 'string' ? c.maxSize : '96%',
+                    sort: (c.funnelSort as 'descending' | 'ascending' | 'none') || 'descending',
+                    gap: 3,
                     label: {
                         show: funnelLabelShow,
                         position: funnelLabelPosition,
@@ -166,9 +171,10 @@ export function renderPieChart(type: string, props: EChartsRendererProps): React
                         length: seriesLabelLineLength,
                         length2: seriesLabelLineLength2,
                     },
-                    data: c.data as Array<{ name: string; value: number }>,
+                    data: funnelData,
                 }],
             }, echartsClickHandler);
+        }
 
         default:
             return null;
