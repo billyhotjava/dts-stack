@@ -295,7 +295,121 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
 
                 // Build mapMode-specific ECharts options
                 let mapOption: Record<string, unknown>;
-                if (mapMode === 'bubble' || mapMode === 'scatter') {
+                const isSvgMapMode = mapMode === 'svg' || (typeof c.svgMap === 'string' && c.svgMap.trim().length > 0);
+                if (isSvgMapMode) {
+                    const scatterData = (c.scatterData as Array<{
+                        name: string;
+                        value: [number, number, number?];
+                        status?: string;
+                        detail?: string;
+                    }>) || [];
+                    const flowData = (c.flowData as Array<{
+                        from: { name: string; coord: [number, number] };
+                        to: { name: string; coord: [number, number] };
+                        value?: number;
+                    }>) || [];
+                    const statusColor = (status?: string) => {
+                        if (status === 'alert' || status === 'high') return '#ef4444';
+                        if (status === 'warn' || status === 'medium') return '#f59e0b';
+                        return '#10b981';
+                    };
+                    const regionByName = new Map(regions.map((item) => [String(item.name ?? ''), item] as const));
+                    const geoRegions = regions.map((item) => {
+                        const rName = String(item.name ?? '');
+                        const areaColor = typeof item.areaColor === 'string' && item.areaColor.trim() ? item.areaColor.trim() : undefined;
+                        const borderColor = typeof item.borderColor === 'string' && item.borderColor.trim() ? item.borderColor.trim() : undefined;
+                        return {
+                            name: rName,
+                            itemStyle: {
+                                ...(areaColor ? { areaColor } : {}),
+                                ...(borderColor ? { borderColor, borderWidth: 1.5 } : {}),
+                            },
+                            emphasis: {
+                                itemStyle: {
+                                    areaColor: areaColor || 'rgba(59,130,246,0.22)',
+                                    borderColor: borderColor || '#2563eb',
+                                    borderWidth: 2,
+                                },
+                            },
+                        };
+                    });
+                    const svgSeries: Array<Record<string, unknown>> = [];
+                    if (flowData.length > 0) {
+                        svgSeries.push({
+                            type: 'lines',
+                            coordinateSystem: 'geo',
+                            zlevel: 2,
+                            data: flowData.map((f) => ({
+                                name: `${f.from?.name ?? ''} → ${f.to?.name ?? ''}`,
+                                coords: [f.from.coord, f.to.coord],
+                                value: f.value,
+                            })),
+                            lineStyle: { color: '#3b82f6', width: 2, curveness: 0.16, opacity: 0.65 },
+                            effect: { show: true, period: 4, trailLength: 0.25, symbol: 'arrow', symbolSize: 6, color: '#2563eb' },
+                        });
+                    }
+                    if (scatterData.length > 0) {
+                        svgSeries.push({
+                            type: 'effectScatter',
+                            coordinateSystem: 'geo',
+                            zlevel: 3,
+                            rippleEffect: { brushType: 'stroke', scale: 2.6 },
+                            symbolSize: (val: number[]) => Math.max(9, Math.min(20, 8 + Math.sqrt(Math.abs(val?.[2] ?? 4)) * 1.6)),
+                            data: scatterData.map((d) => ({
+                                name: d.name,
+                                value: d.value,
+                                status: d.status,
+                                detail: d.detail,
+                                itemStyle: { color: statusColor(d.status) },
+                            })),
+                            label: {
+                                show: true,
+                                formatter: '{b}',
+                                position: 'right',
+                                color: t.textPrimary,
+                                fontSize: 11,
+                                fontWeight: 600,
+                                distance: 5,
+                            },
+                        });
+                    }
+                    mapOption = {
+                        ...themeOptions,
+                        ...chartMotionOption,
+                        title: baseTitle,
+                        tooltip: {
+                            ...themeOptions.tooltip,
+                            trigger: 'item',
+                            confine: true,
+                            formatter: (p: Record<string, unknown>) => {
+                                const name = String(p?.name ?? '');
+                                const dataObj = (p?.data && typeof p.data === 'object' ? p.data : undefined) as Record<string, unknown> | undefined;
+                                if (dataObj?.detail) {
+                                    return `<b>${name}</b><br/>${String(dataObj.detail)}`;
+                                }
+                                const region = regionByName.get(name);
+                                if (region) {
+                                    const summary = typeof region.summary === 'string' && region.summary.trim()
+                                        ? `<br/>${region.summary.trim()}`
+                                        : '';
+                                    const val = region.value != null ? `：${region.value}` : '';
+                                    return `<b>${name}</b>${val}${summary}`;
+                                }
+                                return name;
+                            },
+                        },
+                        geo: {
+                            map: mapName,
+                            roam: c.roam === true,
+                            layoutCenter: ['50%', '50%'],
+                            layoutSize: '96%',
+                            selectedMode: false,
+                            tooltip: { show: true },
+                            regions: geoRegions,
+                        },
+                        series: svgSeries,
+                    };
+                } else if (mapMode === 'bubble' || mapMode === 'scatter') {
                     const scatterData = (c.scatterData as Array<{ name: string; value: [number, number, number] }>) || [];
                     const sizeRange = (c.bubbleSizeRange as [number, number]) || (mapMode === 'scatter' ? [6, 6] : [8, 40]);
                     const maxMag = Math.max(1, ...scatterData.map(d => Math.abs(d.value?.[2] ?? 0)));

@@ -141,6 +141,10 @@ export const DRILLABLE_TYPES: Set<ComponentType> = new Set([
 	"treemap-chart",
 	"sunburst-chart",
 	"map-chart",
+	"matrix-chart",
+	"bullet-chart",
+	"range-bar-chart",
+	"chord-chart",
 	"table",
 	"scroll-board",
 	"number-card",
@@ -206,6 +210,11 @@ export type ComponentType =
 	| "line3D-chart"
 	| "surface-chart"
 	| "map3D-chart"
+	// ECharts 6 & 业务扩展图表
+	| "matrix-chart"
+	| "bullet-chart"
+	| "range-bar-chart"
+	| "chord-chart"
 	// DataV 装饰
 	| "border-box"
 	| "decoration"

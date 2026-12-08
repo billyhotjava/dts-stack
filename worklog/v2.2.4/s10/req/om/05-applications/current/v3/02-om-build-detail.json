@@ -1,0 +1,1355 @@
+{
+  "schemaVersion": 2,
+  "id": "s10-om-v3-build",
+  "name": "运维与信息化年度大屏（v3）-系统建设",
+  "description": "运维与信息化年度工作成果大屏 v3（系统建设：原生甘特泳道、季度累计曲线、半圆环构成与交付成果）",
+  "classification": "INTERNAL",
+  "width": 1920,
+  "height": 1080,
+  "backgroundColor": "#EEF3F9",
+  "theme": "glacier",
+  "globalVariables": [],
+  "components": [
+    {
+      "id": "v3-bd-header-bg",
+      "type": "shape",
+      "name": "标题栏背景",
+      "x": 20,
+      "y": 12,
+      "width": 1880,
+      "height": 84,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(90deg, #2563EB 0%, #3B82F6 58%, #5AA0F7 100%)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 18
+      }
+    },
+    {
+      "id": "v3-bd-header-title",
+      "type": "title",
+      "name": "大屏主标题",
+      "x": 44,
+      "y": 20,
+      "width": 560,
+      "height": 38,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "系统建设 · 年度实施与验收专题",
+        "fontSize": 26,
+        "fontWeight": "700",
+        "color": "#FFFFFF",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "v3-bd-header-subtitle",
+      "type": "title",
+      "name": "大屏副标题",
+      "x": 44,
+      "y": 58,
+      "width": 580,
+      "height": 24,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "ERP 三期 · PLM 二期 · BI 决策平台 34 项验收里程碑、泳道甘特与业务赋能成果（v3）",
+        "fontSize": 13,
+        "fontWeight": "400",
+        "color": "rgba(255, 255, 255, 0.88)",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "v3-bd-header-date",
+      "type": "datetime",
+      "name": "当前时间",
+      "x": 1686,
+      "y": 34,
+      "width": 196,
+      "height": 36,
+      "zIndex": 16,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "format": "YYYY-MM-DD HH:mm",
+        "fontSize": 15,
+        "color": "#FFFFFF",
+        "fontWeight": "600"
+      }
+    },
+    {
+      "id": "v3-bd-nav-overview-bg",
+      "type": "shape",
+      "name": "导航底-全域总览",
+      "x": 646,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255, 255, 255, 0.16)",
+        "borderColor": "rgba(255, 255, 255, 0.45)",
+        "borderWidth": 1,
+        "radius": 20
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-全域总览",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-全域总览"
+        }
+      ]
+    },
+    {
+      "id": "v3-bd-nav-overview-txt",
+      "type": "title",
+      "name": "导航-全域总览",
+      "x": 646,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 25,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "全域总览",
+        "fontSize": 15,
+        "fontWeight": "600",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-全域总览",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-全域总览"
+        }
+      ]
+    },
+    {
+      "id": "v3-bd-nav-build-bg",
+      "type": "shape",
+      "name": "导航底-① 系统建设",
+      "x": 814,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#FFFFFF",
+        "borderWidth": 1,
+        "radius": 20
+      }
+    },
+    {
+      "id": "v3-bd-nav-build-txt",
+      "type": "title",
+      "name": "导航-① 系统建设",
+      "x": 814,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 25,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "① 系统建设",
+        "fontSize": 15,
+        "fontWeight": "700",
+        "color": "#2563EB",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "v3-bd-nav-security-bg",
+      "type": "shape",
+      "name": "导航底-② 信息安全",
+      "x": 982,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255, 255, 255, 0.16)",
+        "borderColor": "rgba(255, 255, 255, 0.45)",
+        "borderWidth": 1,
+        "radius": 20
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-信息安全与审计",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-信息安全与审计"
+        }
+      ]
+    },
+    {
+      "id": "v3-bd-nav-security-txt",
+      "type": "title",
+      "name": "导航-② 信息安全",
+      "x": 982,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 25,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "② 信息安全",
+        "fontSize": 15,
+        "fontWeight": "600",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-信息安全与审计",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-信息安全与审计"
+        }
+      ]
+    },
+    {
+      "id": "v3-bd-nav-support-bg",
+      "type": "shape",
+      "name": "导航底-③ 运维资产",
+      "x": 1150,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255, 255, 255, 0.16)",
+        "borderColor": "rgba(255, 255, 255, 0.45)",
+        "borderWidth": 1,
+        "radius": 20
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-运维支撑与资产",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-运维支撑与资产"
+        }
+      ]
+    },
+    {
+      "id": "v3-bd-nav-support-txt",
+      "type": "title",
+      "name": "导航-③ 运维资产",
+      "x": 1150,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 25,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "③ 运维资产",
+        "fontSize": 15,
+        "fontWeight": "600",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-运维支撑与资产",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-运维支撑与资产"
+        }
+      ]
+    },
+    {
+      "id": "v3-bd-nav-research-bg",
+      "type": "shape",
+      "name": "导航底-④ 专网科研",
+      "x": 1318,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255, 255, 255, 0.16)",
+        "borderColor": "rgba(255, 255, 255, 0.45)",
+        "borderWidth": 1,
+        "radius": 20
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-专网科研",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-专网科研"
+        }
+      ]
+    },
+    {
+      "id": "v3-bd-nav-research-txt",
+      "type": "title",
+      "name": "导航-④ 专网科研",
+      "x": 1318,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 25,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "④ 专网科研",
+        "fontSize": 15,
+        "fontWeight": "600",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-专网科研",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-专网科研"
+        }
+      ]
+    },
+    {
+      "id": "v3-bd-nav-team-bg",
+      "type": "shape",
+      "name": "导航底-⑤ 队伍保障",
+      "x": 1486,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255, 255, 255, 0.16)",
+        "borderColor": "rgba(255, 255, 255, 0.45)",
+        "borderWidth": 1,
+        "radius": 20
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-队伍保障",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-队伍保障"
+        }
+      ]
+    },
+    {
+      "id": "v3-bd-nav-team-txt",
+      "type": "title",
+      "name": "导航-⑤ 队伍保障",
+      "x": 1486,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 25,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "⑤ 队伍保障",
+        "fontSize": 15,
+        "fontWeight": "600",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-队伍保障",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-队伍保障"
+        }
+      ]
+    },
+    {
+      "id": "v3-bd-kpi-1",
+      "type": "number-card",
+      "name": "年度建设核心系统",
+      "x": 20,
+      "y": 108,
+      "width": 300,
+      "height": 98,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "年度建设核心系统",
+        "value": 3,
+        "prefix": "",
+        "suffix": " 个",
+        "precision": 0,
+        "valueField": "数值",
+        "staticEditMode": "table",
+        "header": [
+          "指标名称",
+          "数值"
+        ],
+        "data": [
+          [
+            "年度建设核心系统",
+            "3"
+          ]
+        ],
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#475569",
+        "valueColor": "#2563EB",
+        "backgroundColor": "#FFFFFF",
+        "borderRadius": 14,
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1
+      }
+    },
+    {
+      "id": "v3-bd-kpi-2",
+      "type": "number-card",
+      "name": "已验收建设里程碑",
+      "x": 336,
+      "y": 108,
+      "width": 300,
+      "height": 98,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "已验收建设里程碑",
+        "value": 34,
+        "prefix": "",
+        "suffix": " 项",
+        "precision": 0,
+        "valueField": "数值",
+        "staticEditMode": "table",
+        "header": [
+          "指标名称",
+          "数值"
+        ],
+        "data": [
+          [
+            "已验收建设里程碑",
+            "34"
+          ]
+        ],
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#475569",
+        "valueColor": "#0D9488",
+        "backgroundColor": "#FFFFFF",
+        "borderRadius": 14,
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1
+      }
+    },
+    {
+      "id": "v3-bd-kpi-3",
+      "type": "number-card",
+      "name": "ERP 三期已验收",
+      "x": 652,
+      "y": 108,
+      "width": 300,
+      "height": 98,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "ERP 三期已验收",
+        "value": 13,
+        "prefix": "",
+        "suffix": " 项",
+        "precision": 0,
+        "valueField": "数值",
+        "staticEditMode": "table",
+        "header": [
+          "指标名称",
+          "数值"
+        ],
+        "data": [
+          [
+            "ERP 三期已验收",
+            "13"
+          ]
+        ],
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#475569",
+        "valueColor": "#2563EB",
+        "backgroundColor": "#FFFFFF",
+        "borderRadius": 14,
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1
+      }
+    },
+    {
+      "id": "v3-bd-kpi-4",
+      "type": "number-card",
+      "name": "PLM 二期已验收",
+      "x": 968,
+      "y": 108,
+      "width": 300,
+      "height": 98,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "PLM 二期已验收",
+        "value": 11,
+        "prefix": "",
+        "suffix": " 项",
+        "precision": 0,
+        "valueField": "数值",
+        "staticEditMode": "table",
+        "header": [
+          "指标名称",
+          "数值"
+        ],
+        "data": [
+          [
+            "PLM 二期已验收",
+            "11"
+          ]
+        ],
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#475569",
+        "valueColor": "#4F46E5",
+        "backgroundColor": "#FFFFFF",
+        "borderRadius": 14,
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1
+      }
+    },
+    {
+      "id": "v3-bd-kpi-5",
+      "type": "number-card",
+      "name": "BI 平台已验收",
+      "x": 1284,
+      "y": 108,
+      "width": 300,
+      "height": 98,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "BI 平台已验收",
+        "value": 10,
+        "prefix": "",
+        "suffix": " 项",
+        "precision": 0,
+        "valueField": "数值",
+        "staticEditMode": "table",
+        "header": [
+          "指标名称",
+          "数值"
+        ],
+        "data": [
+          [
+            "BI 平台已验收",
+            "10"
+          ]
+        ],
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#475569",
+        "valueColor": "#0284C7",
+        "backgroundColor": "#FFFFFF",
+        "borderRadius": 14,
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1
+      }
+    },
+    {
+      "id": "v3-bd-kpi-6",
+      "type": "number-card",
+      "name": "跨系统贯通接口",
+      "x": 1600,
+      "y": 108,
+      "width": 300,
+      "height": 98,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "跨系统贯通接口",
+        "value": 16,
+        "prefix": "",
+        "suffix": " 个",
+        "precision": 0,
+        "valueField": "数值",
+        "staticEditMode": "table",
+        "header": [
+          "指标名称",
+          "数值"
+        ],
+        "data": [
+          [
+            "跨系统贯通接口",
+            "16"
+          ]
+        ],
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#475569",
+        "valueColor": "#D97706",
+        "backgroundColor": "#FFFFFF",
+        "borderRadius": 14,
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1
+      }
+    },
+    {
+      "id": "v3-bd-gantt-p-bg",
+      "type": "shape",
+      "name": "三大系统 12 项核心建设实施与验收甘特看板-面板底",
+      "x": 20,
+      "y": 220,
+      "width": 1260,
+      "height": 456,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1,
+        "radius": 16
+      }
+    },
+    {
+      "id": "v3-bd-gantt-p-bar",
+      "type": "shape",
+      "name": "三大系统 12 项核心建设实施与验收甘特看板-强调条",
+      "x": 36,
+      "y": 236,
+      "width": 5,
+      "height": 22,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#2563EB",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 3
+      }
+    },
+    {
+      "id": "v3-bd-gantt-p-title",
+      "type": "title",
+      "name": "三大系统 12 项核心建设实施与验收甘特看板-标题",
+      "x": 48,
+      "y": 232,
+      "width": 1216,
+      "height": 30,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "三大系统 12 项核心建设实施与验收甘特看板",
+        "fontSize": 17,
+        "fontWeight": "700",
+        "color": "#0F172A",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "v3-bd-gantt",
+      "type": "gantt-chart",
+      "name": "三大系统建设实施甘特看板",
+      "x": 32,
+      "y": 266,
+      "width": 1236,
+      "height": 398,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "renderMode": "board",
+        "defaultZoom": "quarter",
+        "sideTextColor": "#1E293B",
+        "backgroundColor": "transparent",
+        "ganttAxisFontSize": 13,
+        "ganttLabelFontSize": 13,
+        "staticEditMode": "table",
+        "ganttFields": {
+          "majorProjectName": "所属系统",
+          "subprojectName": "业务模块",
+          "name": "里程碑事项",
+          "stage": "节点类型",
+          "planStart": "计划开始日",
+          "planEnd": "计划完成日",
+          "planDate": "计划完成日",
+          "actualStart": "实际开始日",
+          "actualDate": "实际验收日",
+          "owner": "责任岗位",
+          "delayDays": "偏差天数"
+        },
+        "header": [
+          "所属系统",
+          "业务模块",
+          "里程碑事项",
+          "节点类型",
+          "计划开始日",
+          "计划完成日",
+          "实际开始日",
+          "实际验收日",
+          "责任岗位",
+          "偏差天数"
+        ],
+        "data": [
+          [
+            "ERP 三期经营核心系统",
+            "主数据治理",
+            "物料与客商主数据同源治理验收",
+            "建设任务",
+            "2026-01-10",
+            "2026-03-20",
+            "2026-01-10",
+            "2026-03-15",
+            "主数据治理岗",
+            "-5"
+          ],
+          [
+            "ERP 三期经营核心系统",
+            "供应链贯通",
+            "采购合同与入库结算闭环验收",
+            "建设任务",
+            "2026-03-01",
+            "2026-05-28",
+            "2026-03-01",
+            "2026-05-25",
+            "供应链实施岗",
+            "-3"
+          ],
+          [
+            "ERP 三期经营核心系统",
+            "生产制造",
+            "车间生产工单与成本核算上线",
+            "建设任务",
+            "2026-05-15",
+            "2026-08-30",
+            "2026-05-15",
+            "2026-08-30",
+            "制造与成本岗",
+            "0"
+          ],
+          [
+            "ERP 三期经营核心系统",
+            "业财一体",
+            "业财一体化总账自动对账验收",
+            "建设任务",
+            "2026-08-20",
+            "2026-11-30",
+            "2026-08-20",
+            "2026-11-28",
+            "业财集成岗",
+            "-2"
+          ],
+          [
+            "PLM 二期研发管理平台",
+            "图档受控",
+            "三维研发图档全生命周期受控上线",
+            "建设任务",
+            "2026-01-18",
+            "2026-04-12",
+            "2026-01-18",
+            "2026-04-10",
+            "PLM研发实施岗",
+            "-2"
+          ],
+          [
+            "PLM 二期研发管理平台",
+            "BOM协同",
+            "设计EBOM向制造MBOM转换贯通",
+            "建设任务",
+            "2026-04-05",
+            "2026-07-20",
+            "2026-04-05",
+            "2026-07-18",
+            "BOM工艺协同岗",
+            "-2"
+          ],
+          [
+            "PLM 二期研发管理平台",
+            "工程变更",
+            "ECN工程变更闭环审批流上线",
+            "建设任务",
+            "2026-06-25",
+            "2026-09-26",
+            "2026-06-25",
+            "2026-09-26",
+            "工程变更管理岗",
+            "0"
+          ],
+          [
+            "PLM 二期研发管理平台",
+            "跨系同步",
+            "研发物料与ERP编码实时同步验收",
+            "建设任务",
+            "2026-09-10",
+            "2026-12-08",
+            "2026-09-10",
+            "2026-12-05",
+            "跨系接口开发岗",
+            "-3"
+          ],
+          [
+            "BI 数据治理与决策平台",
+            "数仓底座",
+            "统一数仓ODS-DWD-ADS模型上线",
+            "建设任务",
+            "2026-02-01",
+            "2026-06-15",
+            "2026-02-01",
+            "2026-06-12",
+            "数仓架构建设岗",
+            "-3"
+          ],
+          [
+            "BI 数据治理与决策平台",
+            "供应链域",
+            "供应链与采购执行专题报表上线",
+            "建设任务",
+            "2026-05-20",
+            "2026-08-15",
+            "2026-05-20",
+            "2026-08-15",
+            "供应链BI分析岗",
+            "0"
+          ],
+          [
+            "BI 数据治理与决策平台",
+            "经营驾驶舱",
+            "领导经营决策多维驾驶舱投用",
+            "建设任务",
+            "2026-08-01",
+            "2026-10-30",
+            "2026-08-01",
+            "2026-10-28",
+            "驾驶舱可视化岗",
+            "-2"
+          ],
+          [
+            "BI 数据治理与决策平台",
+            "运维主题",
+            "运维与安全年度成果主题大屏验收",
+            "建设任务",
+            "2026-10-15",
+            "2026-12-18",
+            "2026-10-15",
+            "2026-12-18",
+            "大屏产品实施岗",
+            "0"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "v3-bd-combo-p-bg",
+      "type": "shape",
+      "name": "季度验收推进与累计曲线-面板底",
+      "x": 1296,
+      "y": 220,
+      "width": 604,
+      "height": 456,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1,
+        "radius": 16
+      }
+    },
+    {
+      "id": "v3-bd-combo-p-bar",
+      "type": "shape",
+      "name": "季度验收推进与累计曲线-强调条",
+      "x": 1312,
+      "y": 236,
+      "width": 5,
+      "height": 22,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#0D9488",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 3
+      }
+    },
+    {
+      "id": "v3-bd-combo-p-title",
+      "type": "title",
+      "name": "季度验收推进与累计曲线-标题",
+      "x": 1324,
+      "y": 232,
+      "width": 560,
+      "height": 30,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "季度验收推进与累计曲线",
+        "fontSize": 17,
+        "fontWeight": "700",
+        "color": "#0F172A",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "v3-bd-quarter-combo",
+      "type": "combo-chart",
+      "name": "季度验收与累计曲线",
+      "x": 1308,
+      "y": 266,
+      "width": 580,
+      "height": 398,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "axisFontSize": 14,
+        "legendFontSize": 13,
+        "seriesLabelFontSize": 13,
+        "seriesColors": [
+          "#3B82F6",
+          "#0D9488"
+        ],
+        "staticEditMode": "table",
+        "xAxisField": "季度",
+        "series": [
+          {
+            "name": "当季验收",
+            "field": "当季验收",
+            "type": "bar",
+            "yAxisIndex": 0
+          },
+          {
+            "name": "累计验收",
+            "field": "累计验收",
+            "type": "line",
+            "yAxisIndex": 1
+          }
+        ],
+        "header": [
+          "季度",
+          "当季验收",
+          "累计验收"
+        ],
+        "data": [
+          [
+            "Q1",
+            "7",
+            "7"
+          ],
+          [
+            "Q2",
+            "9",
+            "16"
+          ],
+          [
+            "Q3",
+            "10",
+            "26"
+          ],
+          [
+            "Q4",
+            "8",
+            "34"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "v3-bd-pie-p-bg",
+      "type": "shape",
+      "name": "34 项建设工作类型构成（半圆环）-面板底",
+      "x": 20,
+      "y": 692,
+      "width": 540,
+      "height": 368,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1,
+        "radius": 16
+      }
+    },
+    {
+      "id": "v3-bd-pie-p-bar",
+      "type": "shape",
+      "name": "34 项建设工作类型构成（半圆环）-强调条",
+      "x": 36,
+      "y": 708,
+      "width": 5,
+      "height": 22,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#4F46E5",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 3
+      }
+    },
+    {
+      "id": "v3-bd-pie-p-title",
+      "type": "title",
+      "name": "34 项建设工作类型构成（半圆环）-标题",
+      "x": 48,
+      "y": 704,
+      "width": 496,
+      "height": 30,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "34 项建设工作类型构成（半圆环）",
+        "fontSize": 17,
+        "fontWeight": "700",
+        "color": "#0F172A",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "v3-bd-type-pie",
+      "type": "pie-chart",
+      "name": "建设工作类型半圆环",
+      "x": 32,
+      "y": 738,
+      "width": 516,
+      "height": 310,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "halfDonut": true,
+        "seriesLabelFontSize": 13,
+        "legendFontSize": 13,
+        "seriesColors": [
+          "#2563EB",
+          "#0D9488",
+          "#7C3AED",
+          "#F59E0B"
+        ],
+        "staticEditMode": "table",
+        "header": [
+          "工作类型",
+          "已验收里程碑数"
+        ],
+        "data": [
+          [
+            "核心业务流程",
+            "13"
+          ],
+          [
+            "跨系统接口贯通",
+            "9"
+          ],
+          [
+            "数据治理与报表",
+            "7"
+          ],
+          [
+            "权限与合规加固",
+            "5"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "v3-bd-empower-p-bg",
+      "type": "shape",
+      "name": "六大业务部门数字化赋能成效-面板底",
+      "x": 576,
+      "y": 692,
+      "width": 600,
+      "height": 368,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1,
+        "radius": 16
+      }
+    },
+    {
+      "id": "v3-bd-empower-p-bar",
+      "type": "shape",
+      "name": "六大业务部门数字化赋能成效-强调条",
+      "x": 592,
+      "y": 708,
+      "width": 5,
+      "height": 22,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#0284C7",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 3
+      }
+    },
+    {
+      "id": "v3-bd-empower-p-title",
+      "type": "title",
+      "name": "六大业务部门数字化赋能成效-标题",
+      "x": 604,
+      "y": 704,
+      "width": 556,
+      "height": 30,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "六大业务部门数字化赋能成效",
+        "fontSize": 17,
+        "fontWeight": "700",
+        "color": "#0F172A",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "v3-bd-empower-bar",
+      "type": "bar-chart",
+      "name": "部门数字化赋能条形图",
+      "x": 588,
+      "y": 738,
+      "width": 576,
+      "height": 310,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "horizontal": true,
+        "showBackground": true,
+        "axisFontSize": 13,
+        "legendFontSize": 13,
+        "seriesLabelFontSize": 12,
+        "seriesColors": [
+          "#2563EB",
+          "#10B981"
+        ],
+        "staticEditMode": "table",
+        "header": [
+          "业务部门",
+          "启用线上流程",
+          "投用主题报表"
+        ],
+        "data": [
+          [
+            "研发技术部",
+            "14",
+            "9"
+          ],
+          [
+            "生产制造部",
+            "12",
+            "10"
+          ],
+          [
+            "采购供应链",
+            "11",
+            "8"
+          ],
+          [
+            "财务经营部",
+            "9",
+            "7"
+          ],
+          [
+            "质量保证部",
+            "8",
+            "5"
+          ],
+          [
+            "综合管理部",
+            "6",
+            "3"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "v3-bd-deliv-p-bg",
+      "type": "shape",
+      "name": "三大系统代表性交付成果与应用-面板底",
+      "x": 1192,
+      "y": 692,
+      "width": 708,
+      "height": 368,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1,
+        "radius": 16
+      }
+    },
+    {
+      "id": "v3-bd-deliv-p-bar",
+      "type": "shape",
+      "name": "三大系统代表性交付成果与应用-强调条",
+      "x": 1208,
+      "y": 708,
+      "width": 5,
+      "height": 22,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#2563EB",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 3
+      }
+    },
+    {
+      "id": "v3-bd-deliv-p-title",
+      "type": "title",
+      "name": "三大系统代表性交付成果与应用-标题",
+      "x": 1220,
+      "y": 704,
+      "width": 664,
+      "height": 30,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "三大系统代表性交付成果与应用",
+        "fontSize": 17,
+        "fontWeight": "700",
+        "color": "#0F172A",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "v3-bd-deliv-table",
+      "type": "table",
+      "name": "三大系统交付成果明细表",
+      "x": 1204,
+      "y": 740,
+      "width": 684,
+      "height": 308,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "fontSize": 14,
+        "headerFontSize": 14,
+        "headerRowHeight": 38,
+        "wrapText": true,
+        "enableSort": false,
+        "enablePagination": false,
+        "freezeHeader": true,
+        "headerBackground": "#EFF6FF",
+        "headerColor": "#1E293B",
+        "bodyColor": "#334155",
+        "bodyBackground": "#FFFFFF",
+        "oddRowBackground": "#FFFFFF",
+        "evenRowBackground": "#F8FAFC",
+        "borderColor": "#E2E8F0",
+        "staticEditMode": "table",
+        "columns": [
+          {
+            "key": "建设系统",
+            "label": "建设系统",
+            "width": 120,
+            "align": "center"
+          },
+          {
+            "key": "代表性交付成果",
+            "label": "代表性交付成果",
+            "width": 250,
+            "align": "left"
+          },
+          {
+            "key": "运行网络与业务成效",
+            "label": "运行网络与业务成效",
+            "width": 294,
+            "align": "left"
+          }
+        ],
+        "header": [
+          "建设系统",
+          "代表性交付成果",
+          "运行网络与业务成效"
+        ],
+        "data": [
+          [
+            "ERP 三期",
+            "主数据同源治理、采购生产业财闭环",
+            "部署于N网，贯通16个接口，月结对账提效60%"
+          ],
+          [
+            "PLM 二期",
+            "三维图档受控、EBOM→MBOM转换与ECN闭环",
+            "部署于N网/B网受控域，设计变更周期缩短35%"
+          ],
+          [
+            "BI 决策平台",
+            "统一数仓底座与42张主题经营/运维报表",
+            "部署于N网，覆盖6大业务部门日常经营与运维汇报"
+          ]
+        ]
+      }
+    }
+  ]
+}

@@ -17,6 +17,12 @@ const lineChartSchema: ComponentConfigSchema = {
             { label: '堆叠', value: 'stack' },
         ], defaultValue: 'off' },
         { key: 'smooth', label: '平滑曲线', type: 'boolean', group: 'chart', defaultValue: true },
+        { key: 'step', label: '阶梯折线', type: 'select', group: 'chart', options: [
+            { label: '关闭', value: '' },
+            { label: '起点阶梯', value: 'start' },
+            { label: '中点阶梯', value: 'middle' },
+            { label: '终点阶梯', value: 'end' },
+        ], defaultValue: '' },
         { key: 'showArea', label: '面积填充', type: 'boolean', group: 'chart', defaultValue: true },
         { key: 'lineWidth', label: '线宽', type: 'number', group: 'chart', min: 1, max: 6, step: 0.5, defaultValue: 2.5 },
         { key: 'enableDataZoom', label: '启用缩放滑块', type: 'boolean', group: 'behavior', defaultValue: false },
@@ -48,7 +54,11 @@ const barChartSchema: ComponentConfigSchema = {
         { key: 'stackMode', label: '堆叠模式', type: 'select', group: 'chart', options: [
             { label: '关闭', value: 'off' },
             { label: '堆叠', value: 'stack' },
+            { label: '100% 百分比堆叠', value: 'percent' },
         ], defaultValue: 'off' },
+        { key: 'diverging', label: '双向蝴蝶对比', type: 'boolean', group: 'chart', defaultValue: false },
+        { key: 'showBackground', label: '显示背景槽', type: 'boolean', group: 'chart', defaultValue: false },
+        { key: 'enableAxisBreak', label: '自动断轴(v6)', type: 'boolean', group: 'chart', defaultValue: false },
         { key: 'barBorderRadius', label: '柱子圆角', type: 'number', group: 'chart', min: 0, max: 16, step: 1, defaultValue: 6 },
         { key: 'enableDataZoom', label: '启用缩放滑块', type: 'boolean', group: 'behavior', defaultValue: false },
         {
@@ -76,6 +86,7 @@ const pieChartSchema: ComponentConfigSchema = {
             { label: '按半径', value: 'radius' },
             { label: '按面积', value: 'area' },
         ], defaultValue: '' },
+        { key: 'halfDonut', label: '半圆环模式', type: 'boolean', group: 'chart', defaultValue: false },
         { key: 'padAngle', label: '扇形间距', type: 'number', group: 'chart', min: 0, max: 10, step: 0.5, defaultValue: 2 },
         { key: 'pieBorderRadius', label: '扇形圆角', type: 'number', group: 'chart', min: 0, max: 20, step: 1, defaultValue: 6 },
     ],
@@ -86,9 +97,17 @@ const gaugeChartSchema: ComponentConfigSchema = {
     groups: [STANDARD_GROUPS.chart, STANDARD_GROUPS.appearance, STANDARD_GROUPS.layout, STANDARD_GROUPS.behavior, STANDARD_GROUPS.advanced],
     fields: [
         ...ECHARTS_COMMON_FIELDS,
+        { key: 'gaugeVariant', label: '仪表盘样式', type: 'select', group: 'chart', options: [
+            { label: '标准指针盘', value: 'default' },
+            { label: '紧凑半圆盘', value: 'semicircle' },
+            { label: '多环进度盘', value: 'ring' },
+            { label: '分段告警盘', value: 'stage' },
+            { label: '评级仪表盘', value: 'grade' },
+        ], defaultValue: 'default' },
         { key: 'min',         label: '最小值',   type: 'number', group: 'chart', defaultValue: 0 },
         { key: 'max',         label: '最大值',   type: 'number', group: 'chart', defaultValue: 100 },
         { key: 'value',       label: '当前值',   type: 'number', group: 'chart' },
+        { key: 'unit',        label: '数值单位', type: 'text',   group: 'chart', defaultValue: '%' },
     ],
 };
 
@@ -100,6 +119,8 @@ const scatterChartSchema: ComponentConfigSchema = {
         ...AXIS_CHART_FIELDS,
         { key: 'xAxisName', label: 'X 轴名称', type: 'text', group: 'chart' },
         { key: 'yAxisName', label: 'Y 轴名称', type: 'text', group: 'chart' },
+        { key: 'freeYAxis', label: '自由数值Y轴', type: 'boolean', group: 'chart', defaultValue: false },
+        { key: 'jitter',    label: '蜂群抖动(v6)', type: 'number', group: 'chart', min: 0, max: 60, defaultValue: 0 },
         { key: 'enableVisualMap', label: '启用视觉映射', type: 'boolean', group: 'chart', defaultValue: false },
         { key: 'visualMapMin', label: '映射最小值', type: 'number', group: 'chart',
             showIf: (c) => c.enableVisualMap === true },
@@ -169,7 +190,11 @@ const mapChartSchema: ComponentConfigSchema = {
             { label: '热力图',   value: 'heatmap' },
             { label: '散点图',   value: 'scatter' },
             { label: '流向图',   value: 'flow' },
+            { label: '自定义SVG底图', value: 'svg' },
         ], defaultValue: 'region' },
+        { key: 'svgMap', label: 'SVG 底图源码', type: 'textarea', group: 'advanced',
+            showIf: (config) => config.mapMode === 'svg',
+        },
         { key: 'mapName',              label: '地图名称',       type: 'text',    group: 'chart' },
         { key: 'regions',              label: '区域数据',       type: 'json',    group: 'chart' },
         { key: 'enableRegionDrill',    label: '启用区域下钻',   type: 'boolean', group: 'behavior', defaultValue: true },
@@ -673,6 +698,54 @@ const map3DChartSchema: ComponentConfigSchema = {
     ],
 };
 
+// ECharts 6 & 业务扩展图表
+const matrixChartSchema: ComponentConfigSchema = {
+    type: 'matrix-chart',
+    groups: [STANDARD_GROUPS.chart, STANDARD_GROUPS.appearance, STANDARD_GROUPS.layout, STANDARD_GROUPS.behavior, STANDARD_GROUPS.advanced],
+    fields: [
+        ...ECHARTS_COMMON_FIELDS,
+        { key: 'cornerLabel', label: '左上角标题', type: 'text', group: 'chart', placeholder: '对象/分类' },
+        { key: 'normalizeByColumn', label: '按列独立着色', type: 'boolean', group: 'chart', defaultValue: false },
+        { key: 'lowColor', label: '低值底色', type: 'color', group: 'appearance' },
+        { key: 'highColor', label: '高值主色', type: 'color', group: 'appearance' },
+        { key: 'cellFontSize', label: '格内字号', type: 'number', group: 'appearance', min: 10, max: 20, defaultValue: 13 },
+    ],
+};
+
+const bulletChartSchema: ComponentConfigSchema = {
+    type: 'bullet-chart',
+    groups: [STANDARD_GROUPS.chart, STANDARD_GROUPS.appearance, STANDARD_GROUPS.layout, STANDARD_GROUPS.behavior, STANDARD_GROUPS.advanced],
+    fields: [
+        ...ECHARTS_COMMON_FIELDS,
+        { key: 'unit', label: '数值单位', type: 'text', group: 'chart', defaultValue: '%' },
+        { key: 'cellFontSize', label: '标签字号', type: 'number', group: 'appearance', min: 10, max: 20, defaultValue: 13 },
+    ],
+};
+
+const rangeBarChartSchema: ComponentConfigSchema = {
+    type: 'range-bar-chart',
+    groups: [STANDARD_GROUPS.chart, STANDARD_GROUPS.appearance, STANDARD_GROUPS.layout, STANDARD_GROUPS.behavior, STANDARD_GROUPS.advanced],
+    fields: [
+        ...ECHARTS_COMMON_FIELDS,
+        { key: 'axisMode', label: '横轴类型', type: 'select', group: 'chart', options: [
+            { label: '月份 (1–12月)', value: 'month' },
+            { label: '通用数值区间', value: 'numeric' },
+        ], defaultValue: 'month' },
+        { key: 'unit', label: '刻度单位', type: 'text', group: 'chart', defaultValue: '月' },
+        { key: 'min', label: '横轴起点', type: 'number', group: 'chart' },
+        { key: 'max', label: '横轴终点', type: 'number', group: 'chart' },
+    ],
+};
+
+const chordChartSchema: ComponentConfigSchema = {
+    type: 'chord-chart',
+    groups: [STANDARD_GROUPS.chart, STANDARD_GROUPS.appearance, STANDARD_GROUPS.layout, STANDARD_GROUPS.behavior, STANDARD_GROUPS.advanced],
+    fields: [
+        ...ECHARTS_COMMON_FIELDS,
+        { key: 'padAngle', label: '节点间距', type: 'number', group: 'chart', min: 0, max: 12, step: 0.5, defaultValue: 2 },
+    ],
+};
+
 export const CHART_SCHEMAS: ComponentConfigSchema[] = [
     lineChartSchema,
     barChartSchema,
@@ -710,4 +783,9 @@ export const CHART_SCHEMAS: ComponentConfigSchema[] = [
     line3DChartSchema,
     surfaceChartSchema,
     map3DChartSchema,
+    // ECharts 6 & 业务扩展图表
+    matrixChartSchema,
+    bulletChartSchema,
+    rangeBarChartSchema,
+    chordChartSchema,
 ];

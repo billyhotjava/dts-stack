@@ -47,6 +47,11 @@ public class ScreenSpecValidator {
             "polar-line-chart",
             "polar-bar-chart",
             "liquidFill-chart",
+            // ECharts 6 & 业务扩展图表
+            "matrix-chart",
+            "bullet-chart",
+            "range-bar-chart",
+            "chord-chart",
             // DataV 装饰
             "border-box",
             "decoration",

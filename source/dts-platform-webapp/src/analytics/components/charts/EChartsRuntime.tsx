@@ -2,6 +2,7 @@ import {
 	BarChart,
 	BoxplotChart,
 	CandlestickChart,
+	ChordChart,
 	CustomChart,
 	EffectScatterChart,
 	FunnelChart,
@@ -29,8 +30,10 @@ import {
 	GeoComponent,
 	GridComponent,
 	LegendComponent,
+	MarkAreaComponent,
 	MarkLineComponent,
 	MarkPointComponent,
+	MatrixComponent,
 	ParallelComponent,
 	PolarComponent,
 	SingleAxisComponent,
@@ -40,7 +43,7 @@ import {
 	VisualMapComponent,
 } from "echarts/components";
 import * as echarts from "echarts/core";
-import { LegacyGridContainLabel } from "echarts/features";
+import { AxisBreak, LabelLayout, LegacyGridContainLabel, ScatterJitter } from "echarts/features";
 import { CanvasRenderer } from "echarts/renderers";
 import ReactEChartsCore from "echarts-for-react/lib/core";
 import { type CSSProperties, useEffect, useRef } from "react";
@@ -59,6 +62,8 @@ echarts.use([
 	CalendarComponent,
 	ParallelComponent,
 	SingleAxisComponent,
+	MatrixComponent,
+	MarkAreaComponent,
 	MarkLineComponent,
 	MarkPointComponent,
 	LineChart,
@@ -77,15 +82,21 @@ echarts.use([
 	GraphChart,
 	SankeyChart,
 	TreeChart,
+	ChordChart,
 	CustomChart,
 	BoxplotChart,
 	CandlestickChart,
 	ParallelChart,
 	PictorialBarChart,
 	ThemeRiverChart,
+	AxisBreak,
+	LabelLayout,
+	ScatterJitter,
 	LegacyGridContainLabel,
 	CanvasRenderer,
 ]);
+
+const registeredSvgMaps = new Set<string>();
 
 export function registerEChartsMap(mapName: string, geoJson: unknown): boolean {
 	const name = String(mapName || "").trim();
@@ -96,9 +107,13 @@ export function registerEChartsMap(mapName: string, geoJson: unknown): boolean {
 		getMap?: (id: string) => unknown;
 		registerMap?: (id: string, data: unknown) => void;
 	};
+	const isSvgMap = typeof (geoJson as { svg?: unknown }).svg === "string";
 	try {
-		if (!api.getMap?.(name)) {
+		if (isSvgMap || !api.getMap?.(name)) {
 			api.registerMap?.(name, geoJson);
+			if (isSvgMap) {
+				registeredSvgMaps.add(name);
+			}
 		}
 		return true;
 	} catch {
@@ -110,6 +125,9 @@ export function hasEChartsMap(mapName: string): boolean {
 	const name = String(mapName || "").trim();
 	if (!name) {
 		return false;
+	}
+	if (registeredSvgMaps.has(name)) {
+		return true;
 	}
 	const api = echarts as unknown as {
 		getMap?: (id: string) => unknown;

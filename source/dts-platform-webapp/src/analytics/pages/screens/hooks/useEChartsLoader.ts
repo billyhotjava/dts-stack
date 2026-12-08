@@ -19,6 +19,8 @@ const ECHART_COMPONENT_TYPES = new Set([
     'heatmap-chart', 'graph-chart', 'candlestick-chart', 'boxplot-chart',
     'parallel-chart', 'calendar-chart', 'tree-chart',
     'themeRiver-chart', 'pictorialBar-chart',
+    // ECharts 6 & 业务扩展图表
+    'matrix-chart', 'bullet-chart', 'range-bar-chart', 'chord-chart',
 ]);
 
 const ECHART_3D_TYPES = new Set([
@@ -95,6 +97,13 @@ export function useEChartsLoader(
         if (type !== 'map-chart' || !registerMapFn) return;
         const mapName = String(config.mapName || config.mapScope || 'dts-map').trim();
         if (!mapName) return;
+        const svgMap = typeof config.svgMap === 'string' ? config.svgMap.trim() : '';
+        if (svgMap) {
+            if (registerMapFn(mapName, { svg: svgMap })) {
+                setMapReadyVersion((v) => v + 1);
+            }
+            return;
+        }
         const geoJson = config.geoJson;
         const geoJsonUrlRaw = typeof config.geoJsonUrl === 'string' ? config.geoJsonUrl.trim() : '';
         const presetAllowed = config.usePresetGeoJson !== false;

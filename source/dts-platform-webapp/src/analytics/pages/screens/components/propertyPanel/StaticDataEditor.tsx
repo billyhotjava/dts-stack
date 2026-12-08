@@ -35,6 +35,46 @@ const STATIC_DATA_TEMPLATES: Record<string, { headers: string[]; rows: string[][
     'combo-chart': { headers: ['月份', '柱系列', '线系列'], rows: [['1月', '42', '66'], ['2月', '38', '61'], ['3月', '48', '80']] },
     'water-level': { headers: ['指标名称', 'value'], rows: [['核心可用率', '99.95']] },
     'percent-pond': { headers: ['指标名称', 'value'], rows: [['完成率', '100']] },
+    'matrix-chart': {
+        headers: ['对象类型', '1月', '2月', '3月', '合计'],
+        rows: [
+            ['机房设施', '3', '4', '4', '11'],
+            ['服务器与存储', '3', '5', '4', '12'],
+            ['网络与安全设备', '4', '4', '5', '13'],
+        ],
+    },
+    'bullet-chart': {
+        headers: ['指标名称', '实际值', '目标值', '上限', '展示标签'],
+        rows: [
+            ['B网设备审计', '13', '14', '14', '13/14 (92.9%)'],
+            ['N网设备审计', '24', '25', '25', '24/25 (96.0%)'],
+            ['A网设备审计', '9', '10', '10', '9/10 (90.0%)'],
+        ],
+    },
+    'range-bar-chart': {
+        headers: ['里程碑', '开始月', '结束月', '确认月', '所属系统'],
+        rows: [
+            ['ERP · 主数据治理', '1', '4', '4', 'ERP 三期'],
+            ['PLM · 图文档受控', '2', '6', '6', 'PLM 二期'],
+            ['BI · 指标口径确认', '3', '6', '6', 'BI 平台'],
+        ],
+    },
+    'chord-chart': {
+        headers: ['源节点', '目标节点', '流向权重'],
+        rows: [
+            ['B网', '核心机房', '18'],
+            ['N网', '核心机房', '32'],
+            ['A网', '核心机房', '14'],
+        ],
+    },
+    'map-chart': {
+        headers: ['区域名称', '数值', '说明'],
+        rows: [
+            ['B网', '52', '涉密网核心保障区'],
+            ['N网', '89', '集团内网业务核心区'],
+            ['A网', '42', '互联网边界接入区'],
+        ],
+    },
 };
 
 const STATIC_DATA_HINTS: Record<string, string> = {
@@ -59,6 +99,11 @@ const STATIC_DATA_HINTS: Record<string, string> = {
     'tree-chart': '前N-1列=多级树节点路径，最后1列=数值',
     'polar-bar-chart': '第1列=极坐标分类，其余列=数值系列',
     'polar-line-chart': '第1列=极坐标分类，其余列=数值系列',
+    'matrix-chart': '第1列=行分类，其余列=列分类数值或“已审/应审”分数（支持合计列）',
+    'bullet-chart': '第1列=指标名，第2列=实际值(或a/b分数)，第3列=目标值，第4列=上限，第5列=标签',
+    'range-bar-chart': '第1列=任务名，第2列=开始，第3列=结束，第4列=确认节点，第5列=分组',
+    'chord-chart': '第1列=源节点，第2列=目标节点，第3列=交互权重',
+    'map-chart': '第1列=区域名，第2列=数值，第3列=悬停摘要说明',
 };
 
 function inferHeadersFromComponentConfig(componentType: string, config: Record<string, unknown>): string[] | null {

@@ -301,7 +301,11 @@ class ScreenSpecValidatorTest {
                     {"id": "c-sankey", "type": "sankey-chart", "x": 0, "y": 0, "width": 400, "height": 300},
                     {"id": "c-tree", "type": "tree-chart", "x": 0, "y": 0, "width": 400, "height": 300},
                     {"id": "c-heatmap", "type": "heatmap-chart", "x": 0, "y": 0, "width": 400, "height": 300},
-                    {"id": "c-polar", "type": "polar-bar-chart", "x": 0, "y": 0, "width": 400, "height": 300}
+                    {"id": "c-polar", "type": "polar-bar-chart", "x": 0, "y": 0, "width": 400, "height": 300},
+                    {"id": "c-matrix", "type": "matrix-chart", "x": 0, "y": 0, "width": 500, "height": 320},
+                    {"id": "c-bullet", "type": "bullet-chart", "x": 0, "y": 0, "width": 500, "height": 280},
+                    {"id": "c-range", "type": "range-bar-chart", "x": 0, "y": 0, "width": 560, "height": 300},
+                    {"id": "c-chord", "type": "chord-chart", "x": 0, "y": 0, "width": 420, "height": 360}
                   ]
                 }
                 """);

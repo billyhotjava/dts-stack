@@ -1317,7 +1317,11 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
             case 'scatter3D-chart':
             case 'line3D-chart':
             case 'surface-chart':
-            case 'map3D-chart': {
+            case 'map3D-chart':
+            case 'matrix-chart':
+            case 'bullet-chart':
+            case 'range-bar-chart':
+            case 'chord-chart': {
                 const chartNode = renderECharts({
                     type, c, t, width, height, mode, componentId: component.id, runtime,
                     fontFamily: screenFontFamily,

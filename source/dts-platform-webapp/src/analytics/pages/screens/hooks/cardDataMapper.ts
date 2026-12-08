@@ -90,6 +90,13 @@ export function mapCardDataToConfig(
             if (valueSourceMode === 'manual') {
                 return {};
             }
+            if (type === 'gauge-chart' && String(config?.gaugeVariant ?? '').trim().toLowerCase() === 'ring' && rows.length >= 2 && cols.length >= 2) {
+                const rings = rows.map((row) => ({
+                    name: String(row[0] ?? ''),
+                    value: toNumber(row[1]),
+                }));
+                return { rings, value: rings[0]?.value ?? 0 };
+            }
             const vf = config?.valueField as string | undefined;
             if (vf) {
                 const colIdx = cols.findIndex((c) => c.name === vf);
@@ -127,13 +134,26 @@ export function mapCardDataToConfig(
             };
         }
 
-        case 'map-chart':
+        case 'map-chart': {
+            const existingRegions = Array.isArray(config?.regions)
+                ? (config.regions as Array<Record<string, unknown>>)
+                : [];
+            const existingByName = new Map(existingRegions.map((r) => [String(r.name ?? ''), r] as const));
             return {
-                regions: rows.map((row) => ({
-                    name: String(row[0] ?? ''),
-                    value: toNumber(row[1]),
-                })),
+                regions: rows.map((row) => {
+                    const name = String(row[0] ?? '');
+                    const prev = existingByName.get(name);
+                    return {
+                        ...(prev || {}),
+                        name,
+                        value: toNumber(row[1]),
+                        ...(cols.length >= 3 && row[2] != null && String(row[2]).trim() !== ''
+                            ? { summary: String(row[2]) }
+                            : {}),
+                    };
+                }),
             };
+        }
 
         case 'scroll-board':
         case 'table': {
@@ -300,6 +320,7 @@ export function mapCardDataToConfig(
 
         case 'sankey-chart':
         case 'graph-chart':
+        case 'chord-chart':
         case 'heatmap-chart': {
             const fallbackValue = type === 'heatmap-chart' ? 0 : 1;
             return {
@@ -309,6 +330,71 @@ export function mapCardDataToConfig(
                     row[2] != null && String(row[2]).trim() !== '' ? toNumber(row[2]) : fallbackValue,
                 ]),
             };
+        }
+
+        case 'matrix-chart': {
+            const xCategories = cols.slice(1).map((c) => c.display_name || c.name);
+            const yCategories = rows.map((row, idx) => String(row[0] ?? `行${idx + 1}`));
+            const matrixRows = rows.map((row) => row.slice(1).map((cell) => String(cell ?? '')));
+            return {
+                xCategories,
+                yCategories,
+                matrixRows,
+                cornerLabel: cols[0]?.display_name || cols[0]?.name || '',
+            };
+        }
+
+        case 'bullet-chart': {
+            const items = rows.map((row, idx) => {
+                const name = String(row[0] ?? `指标${idx + 1}`);
+                const rawActual = String(row[1] ?? '').trim();
+                const frac = /^\s*(-?\d+(?:\.\d+)?)\s*[/／]\s*(\d+(?:\.\d+)?)\s*$/.exec(rawActual);
+                if (frac) {
+                    const actual = Number(frac[1]);
+                    const max = Number(frac[2]) || 100;
+                    const target = cols.length >= 3 && row[2] != null && String(row[2]).trim() !== '' ? toNumber(row[2]) : max;
+                    const displayLabel = cols.length >= 4 && row[3] != null && String(row[3]).trim() !== ''
+                        ? String(row[3])
+                        : `${rawActual} (${((actual / max) * 100).toFixed(1)}%)`;
+                    return { name, actual, target, max, displayLabel };
+                }
+                const actual = toNumber(row[1]);
+                const target = cols.length >= 3 && row[2] != null && String(row[2]).trim() !== '' ? toNumber(row[2]) : 100;
+                const max = cols.length >= 4 && row[3] != null && String(row[3]).trim() !== ''
+                    ? Math.max(actual, target, toNumber(row[3]))
+                    : Math.max(actual, target, 100);
+                const displayLabel = cols.length >= 5 && row[4] != null && String(row[4]).trim() !== ''
+                    ? String(row[4])
+                    : undefined;
+                return { name, actual, target, max, ...(displayLabel ? { displayLabel } : {}) };
+            });
+            return { items };
+        }
+
+        case 'range-bar-chart': {
+            const items = rows.map((row, idx) => {
+                const name = String(row[0] ?? `任务${idx + 1}`);
+                const start = toNumber(row[1]);
+                const end = Math.max(start, toNumber(row[2]));
+                const milestone = cols.length >= 4 && row[3] != null && String(row[3]).trim() !== ''
+                    ? toNumber(row[3])
+                    : end;
+                const group = cols.length >= 5 && row[4] != null && String(row[4]).trim() !== ''
+                    ? String(row[4])
+                    : undefined;
+                const label = cols.length >= 6 && row[5] != null && String(row[5]).trim() !== ''
+                    ? String(row[5])
+                    : undefined;
+                return {
+                    name,
+                    start,
+                    end,
+                    milestone,
+                    ...(group ? { group } : {}),
+                    ...(label ? { label } : {}),
+                };
+            });
+            return { items };
         }
 
         case 'treemap-chart':

@@ -1,0 +1,1853 @@
+{
+  "schemaVersion": 2,
+  "id": "s10-om-v3-overview",
+  "name": "运维与信息化年度大屏（v3）-全域总览",
+  "description": "运维与信息化年度工作成果大屏 v3（全域总览：B/N/A三网态势、矩阵热力、合规子弹图、区间窗口与风险闭环）",
+  "classification": "INTERNAL",
+  "width": 1920,
+  "height": 1080,
+  "backgroundColor": "#EEF3F9",
+  "theme": "glacier",
+  "globalVariables": [],
+  "components": [
+    {
+      "id": "v3-ov-header-bg",
+      "type": "shape",
+      "name": "标题栏背景",
+      "x": 20,
+      "y": 12,
+      "width": 1880,
+      "height": 84,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(90deg, #2563EB 0%, #3B82F6 58%, #5AA0F7 100%)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 18
+      }
+    },
+    {
+      "id": "v3-ov-header-title",
+      "type": "title",
+      "name": "大屏主标题",
+      "x": 44,
+      "y": 20,
+      "width": 560,
+      "height": 38,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "运维与信息化年度工作成果大屏",
+        "fontSize": 26,
+        "fontWeight": "700",
+        "color": "#FFFFFF",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "v3-ov-header-subtitle",
+      "type": "title",
+      "name": "大屏副标题",
+      "x": 44,
+      "y": 58,
+      "width": 580,
+      "height": 24,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "B网(涉密) · N网(集团内网) · A网(互联网) 三网全域态势与年度成果总览（v3）",
+        "fontSize": 13,
+        "fontWeight": "400",
+        "color": "rgba(255, 255, 255, 0.88)",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "v3-ov-header-date",
+      "type": "datetime",
+      "name": "当前时间",
+      "x": 1686,
+      "y": 34,
+      "width": 196,
+      "height": 36,
+      "zIndex": 16,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "format": "YYYY-MM-DD HH:mm",
+        "fontSize": 15,
+        "color": "#FFFFFF",
+        "fontWeight": "600"
+      }
+    },
+    {
+      "id": "v3-ov-nav-overview-bg",
+      "type": "shape",
+      "name": "导航底-全域总览",
+      "x": 646,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#FFFFFF",
+        "borderWidth": 1,
+        "radius": 20
+      }
+    },
+    {
+      "id": "v3-ov-nav-overview-txt",
+      "type": "title",
+      "name": "导航-全域总览",
+      "x": 646,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 25,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "全域总览",
+        "fontSize": 15,
+        "fontWeight": "700",
+        "color": "#2563EB",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "v3-ov-nav-build-bg",
+      "type": "shape",
+      "name": "导航底-① 系统建设",
+      "x": 814,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255, 255, 255, 0.16)",
+        "borderColor": "rgba(255, 255, 255, 0.45)",
+        "borderWidth": 1,
+        "radius": 20
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-系统建设",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-系统建设"
+        }
+      ]
+    },
+    {
+      "id": "v3-ov-nav-build-txt",
+      "type": "title",
+      "name": "导航-① 系统建设",
+      "x": 814,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 25,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "① 系统建设",
+        "fontSize": 15,
+        "fontWeight": "600",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-系统建设",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-系统建设"
+        }
+      ]
+    },
+    {
+      "id": "v3-ov-nav-security-bg",
+      "type": "shape",
+      "name": "导航底-② 信息安全",
+      "x": 982,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255, 255, 255, 0.16)",
+        "borderColor": "rgba(255, 255, 255, 0.45)",
+        "borderWidth": 1,
+        "radius": 20
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-信息安全与审计",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-信息安全与审计"
+        }
+      ]
+    },
+    {
+      "id": "v3-ov-nav-security-txt",
+      "type": "title",
+      "name": "导航-② 信息安全",
+      "x": 982,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 25,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "② 信息安全",
+        "fontSize": 15,
+        "fontWeight": "600",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-信息安全与审计",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-信息安全与审计"
+        }
+      ]
+    },
+    {
+      "id": "v3-ov-nav-support-bg",
+      "type": "shape",
+      "name": "导航底-③ 运维资产",
+      "x": 1150,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255, 255, 255, 0.16)",
+        "borderColor": "rgba(255, 255, 255, 0.45)",
+        "borderWidth": 1,
+        "radius": 20
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-运维支撑与资产",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-运维支撑与资产"
+        }
+      ]
+    },
+    {
+      "id": "v3-ov-nav-support-txt",
+      "type": "title",
+      "name": "导航-③ 运维资产",
+      "x": 1150,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 25,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "③ 运维资产",
+        "fontSize": 15,
+        "fontWeight": "600",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-运维支撑与资产",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-运维支撑与资产"
+        }
+      ]
+    },
+    {
+      "id": "v3-ov-nav-research-bg",
+      "type": "shape",
+      "name": "导航底-④ 专网科研",
+      "x": 1318,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255, 255, 255, 0.16)",
+        "borderColor": "rgba(255, 255, 255, 0.45)",
+        "borderWidth": 1,
+        "radius": 20
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-专网科研",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-专网科研"
+        }
+      ]
+    },
+    {
+      "id": "v3-ov-nav-research-txt",
+      "type": "title",
+      "name": "导航-④ 专网科研",
+      "x": 1318,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 25,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "④ 专网科研",
+        "fontSize": 15,
+        "fontWeight": "600",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-专网科研",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-专网科研"
+        }
+      ]
+    },
+    {
+      "id": "v3-ov-nav-team-bg",
+      "type": "shape",
+      "name": "导航底-⑤ 队伍保障",
+      "x": 1486,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255, 255, 255, 0.16)",
+        "borderColor": "rgba(255, 255, 255, 0.45)",
+        "borderWidth": 1,
+        "radius": 20
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-队伍保障",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-队伍保障"
+        }
+      ]
+    },
+    {
+      "id": "v3-ov-nav-team-txt",
+      "type": "title",
+      "name": "导航-⑤ 队伍保障",
+      "x": 1486,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 25,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "⑤ 队伍保障",
+        "fontSize": 15,
+        "fontWeight": "600",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-队伍保障",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-队伍保障"
+        }
+      ]
+    },
+    {
+      "id": "v3-ov-kpi-1",
+      "type": "number-card",
+      "name": "纳管设备与系统",
+      "x": 20,
+      "y": 108,
+      "width": 300,
+      "height": 98,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "纳管设备与系统",
+        "value": 386,
+        "prefix": "",
+        "suffix": " 台/套",
+        "precision": 0,
+        "valueField": "数值",
+        "staticEditMode": "table",
+        "header": [
+          "指标名称",
+          "数值"
+        ],
+        "data": [
+          [
+            "纳管设备与系统",
+            "386"
+          ]
+        ],
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#475569",
+        "valueColor": "#2563EB",
+        "backgroundColor": "#FFFFFF",
+        "borderRadius": 14,
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-运维支撑与资产",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-运维支撑与资产"
+        }
+      ]
+    },
+    {
+      "id": "v3-ov-kpi-2",
+      "type": "number-card",
+      "name": "核心系统全年可用率",
+      "x": 336,
+      "y": 108,
+      "width": 300,
+      "height": 98,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "核心系统全年可用率",
+        "value": 99.95,
+        "prefix": "",
+        "suffix": "%",
+        "precision": 2,
+        "valueField": "数值",
+        "staticEditMode": "table",
+        "header": [
+          "指标名称",
+          "数值"
+        ],
+        "data": [
+          [
+            "核心系统全年可用率",
+            "99.95"
+          ]
+        ],
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#475569",
+        "valueColor": "#0D9488",
+        "backgroundColor": "#FFFFFF",
+        "borderRadius": 14,
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-运维支撑与资产",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-运维支撑与资产"
+        }
+      ]
+    },
+    {
+      "id": "v3-ov-kpi-3",
+      "type": "number-card",
+      "name": "运维支撑年度办结",
+      "x": 652,
+      "y": 108,
+      "width": 300,
+      "height": 98,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "运维支撑年度办结",
+        "value": 585,
+        "prefix": "",
+        "suffix": " 单",
+        "precision": 0,
+        "valueField": "数值",
+        "staticEditMode": "table",
+        "header": [
+          "指标名称",
+          "数值"
+        ],
+        "data": [
+          [
+            "运维支撑年度办结",
+            "585"
+          ]
+        ],
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#475569",
+        "valueColor": "#2563EB",
+        "backgroundColor": "#FFFFFF",
+        "borderRadius": 14,
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-运维支撑与资产",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-运维支撑与资产"
+        }
+      ]
+    },
+    {
+      "id": "v3-ov-kpi-4",
+      "type": "number-card",
+      "name": "定时审计报告归档",
+      "x": 968,
+      "y": 108,
+      "width": 300,
+      "height": 98,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "定时审计报告归档",
+        "value": 24,
+        "prefix": "",
+        "suffix": " 份",
+        "precision": 0,
+        "valueField": "数值",
+        "staticEditMode": "table",
+        "header": [
+          "指标名称",
+          "数值"
+        ],
+        "data": [
+          [
+            "定时审计报告归档",
+            "24"
+          ]
+        ],
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#475569",
+        "valueColor": "#4F46E5",
+        "backgroundColor": "#FFFFFF",
+        "borderRadius": 14,
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-信息安全与审计",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-信息安全与审计"
+        }
+      ]
+    },
+    {
+      "id": "v3-ov-kpi-5",
+      "type": "number-card",
+      "name": "系统建设验收里程碑",
+      "x": 1284,
+      "y": 108,
+      "width": 300,
+      "height": 98,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "系统建设验收里程碑",
+        "value": 34,
+        "prefix": "",
+        "suffix": " 项",
+        "precision": 0,
+        "valueField": "数值",
+        "staticEditMode": "table",
+        "header": [
+          "指标名称",
+          "数值"
+        ],
+        "data": [
+          [
+            "系统建设验收里程碑",
+            "34"
+          ]
+        ],
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#475569",
+        "valueColor": "#0284C7",
+        "backgroundColor": "#FFFFFF",
+        "borderRadius": 14,
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-系统建设",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-系统建设"
+        }
+      ]
+    },
+    {
+      "id": "v3-ov-kpi-6",
+      "type": "number-card",
+      "name": "入网·配置·升级作业",
+      "x": 1600,
+      "y": 108,
+      "width": 300,
+      "height": 98,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "入网·配置·升级作业",
+        "value": 105,
+        "prefix": "",
+        "suffix": " 次",
+        "precision": 0,
+        "valueField": "数值",
+        "staticEditMode": "table",
+        "header": [
+          "指标名称",
+          "数值"
+        ],
+        "data": [
+          [
+            "入网·配置·升级作业",
+            "105"
+          ]
+        ],
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#475569",
+        "valueColor": "#D97706",
+        "backgroundColor": "#FFFFFF",
+        "borderRadius": 14,
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-运维支撑与资产",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-运维支撑与资产"
+        }
+      ]
+    },
+    {
+      "id": "v3-ov-netmat-bg",
+      "type": "shape",
+      "name": "三网核心运维工作矩阵（B / N / A）-面板底",
+      "x": 20,
+      "y": 220,
+      "width": 540,
+      "height": 418,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1,
+        "radius": 16
+      }
+    },
+    {
+      "id": "v3-ov-netmat-bar",
+      "type": "shape",
+      "name": "三网核心运维工作矩阵（B / N / A）-强调条",
+      "x": 36,
+      "y": 236,
+      "width": 5,
+      "height": 22,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#2563EB",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 3
+      }
+    },
+    {
+      "id": "v3-ov-netmat-title",
+      "type": "title",
+      "name": "三网核心运维工作矩阵（B / N / A）-标题",
+      "x": 48,
+      "y": 232,
+      "width": 408,
+      "height": 30,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "三网核心运维工作矩阵（B / N / A）",
+        "fontSize": 17,
+        "fontWeight": "700",
+        "color": "#0F172A",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "v3-ov-netmat-more",
+      "type": "title",
+      "name": "三网核心运维工作矩阵（B / N / A）-跳转",
+      "x": 458,
+      "y": 234,
+      "width": 88,
+      "height": 26,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "专题详情 →",
+        "fontSize": 13,
+        "fontWeight": "700",
+        "color": "#2563EB",
+        "textAlign": "flex-end"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-运维支撑与资产",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-运维支撑与资产"
+        }
+      ]
+    },
+    {
+      "id": "v3-ov-network-matrix",
+      "type": "matrix-chart",
+      "name": "三网核心运维工作矩阵",
+      "x": 32,
+      "y": 266,
+      "width": 516,
+      "height": 360,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "cornerLabel": "运维动作",
+        "normalizeByColumn": false,
+        "lowColor": "#EFF6FF",
+        "highColor": "#2563EB",
+        "axisFontSize": 13,
+        "cellFontSize": 14,
+        "staticEditMode": "table",
+        "header": [
+          "运维动作",
+          "B网(涉密)",
+          "N网(内网)",
+          "A网(互联)",
+          "合计"
+        ],
+        "data": [
+          [
+            "巡检保养",
+            "52",
+            "89",
+            "42",
+            "183"
+          ],
+          [
+            "设备入网",
+            "6",
+            "14",
+            "7",
+            "27"
+          ],
+          [
+            "配置变更",
+            "9",
+            "18",
+            "9",
+            "36"
+          ],
+          [
+            "设备升级",
+            "10",
+            "23",
+            "9",
+            "42"
+          ],
+          [
+            "权限审批",
+            "18",
+            "35",
+            "12",
+            "65"
+          ],
+          [
+            "审计报告",
+            "6",
+            "10",
+            "8",
+            "24"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "v3-ov-svg-bg",
+      "type": "shape",
+      "name": "B / N / A 三网隔离架构与核心机房态势-面板底",
+      "x": 576,
+      "y": 220,
+      "width": 780,
+      "height": 418,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1,
+        "radius": 16
+      }
+    },
+    {
+      "id": "v3-ov-svg-bar",
+      "type": "shape",
+      "name": "B / N / A 三网隔离架构与核心机房态势-强调条",
+      "x": 592,
+      "y": 236,
+      "width": 5,
+      "height": 22,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#4F46E5",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 3
+      }
+    },
+    {
+      "id": "v3-ov-svg-title",
+      "type": "title",
+      "name": "B / N / A 三网隔离架构与核心机房态势-标题",
+      "x": 604,
+      "y": 232,
+      "width": 648,
+      "height": 30,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "B / N / A 三网隔离架构与核心机房态势",
+        "fontSize": 17,
+        "fontWeight": "700",
+        "color": "#0F172A",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "v3-ov-svg-more",
+      "type": "title",
+      "name": "B / N / A 三网隔离架构与核心机房态势-跳转",
+      "x": 1254,
+      "y": 234,
+      "width": 88,
+      "height": 26,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "专题详情 →",
+        "fontSize": 13,
+        "fontWeight": "700",
+        "color": "#2563EB",
+        "textAlign": "flex-end"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-信息安全与审计",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-信息安全与审计"
+        }
+      ]
+    },
+    {
+      "id": "v3-ov-three-net-svg",
+      "type": "map-chart",
+      "name": "三网隔离架构SVG态势图",
+      "x": 588,
+      "y": 266,
+      "width": 756,
+      "height": 360,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "mapMode": "svg",
+        "mapName": "om-three-network-v3",
+        "roam": false,
+        "svgMap": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 760 350\">\n  <defs>\n    <linearGradient id=\"bg-idc\" x1=\"0\" y1=\"0\" x2=\"1\" y2=\"0\">\n      <stop offset=\"0%\" stop-color=\"#EFF6FF\"/>\n      <stop offset=\"100%\" stop-color=\"#DBEAFE\"/>\n    </linearGradient>\n    <linearGradient id=\"bg-b\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n      <stop offset=\"0%\" stop-color=\"#EEF2FF\"/>\n      <stop offset=\"100%\" stop-color=\"#E0E7FF\"/>\n    </linearGradient>\n    <linearGradient id=\"bg-n\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n      <stop offset=\"0%\" stop-color=\"#ECFDF5\"/>\n      <stop offset=\"100%\" stop-color=\"#D1FAE5\"/>\n    </linearGradient>\n    <linearGradient id=\"bg-a\" x1=\"0\" y1=\"0\" x2=\"0\" y2=\"1\">\n      <stop offset=\"0%\" stop-color=\"#FFFBEB\"/>\n      <stop offset=\"100%\" stop-color=\"#FEF3C7\"/>\n    </linearGradient>\n  </defs>\n  <rect x=\"0\" y=\"0\" width=\"760\" height=\"350\" rx=\"12\" fill=\"#F8FAFC\"/>\n\n  <!-- B网 (涉密网) -->\n  <g name=\"B网(涉密网)\">\n    <rect x=\"18\" y=\"16\" width=\"226\" height=\"222\" rx=\"14\" fill=\"url(#bg-b)\" stroke=\"#4F46E5\" stroke-width=\"2\"/>\n    <rect x=\"30\" y=\"28\" width=\"202\" height=\"32\" rx=\"8\" fill=\"#4F46E5\"/>\n    <text x=\"131\" y=\"49\" text-anchor=\"middle\" fill=\"#FFFFFF\" font-size=\"14\" font-weight=\"700\">B 网 · 涉密网（高密管控）</text>\n    <text x=\"34\" y=\"84\" fill=\"#312E81\" font-size=\"12\" font-weight=\"600\">核心设备：14 台 · 应用：6 套</text>\n    <text x=\"34\" y=\"106\" fill=\"#3730A3\" font-size=\"12\">• 涉密终端与登录 Key 绑定</text>\n    <text x=\"34\" y=\"126\" fill=\"#3730A3\" font-size=\"12\">• 入网审批 6 台 · 权限审批 18 单</text>\n    <text x=\"34\" y=\"146\" fill=\"#3730A3\" font-size=\"12\">• 定时审计报告 6 份（设备 13/14）</text>\n    <text x=\"34\" y=\"166\" fill=\"#3730A3\" font-size=\"12\">• 巡检保养 52 单 · 升级 10 台次</text>\n    <rect x=\"34\" y=\"186\" width=\"194\" height=\"36\" rx=\"8\" fill=\"#FFFFFF\" fill-opacity=\"0.85\" stroke=\"#818CF8\"/>\n    <text x=\"131\" y=\"209\" text-anchor=\"middle\" fill=\"#4338CA\" font-size=\"12\" font-weight=\"700\">物理隔离 · 审计覆盖 92.9%</text>\n  </g>\n\n  <!-- N网 (集团内部网) -->\n  <g name=\"N网(集团内网)\">\n    <rect x=\"267\" y=\"16\" width=\"226\" height=\"222\" rx=\"14\" fill=\"url(#bg-n)\" stroke=\"#0D9488\" stroke-width=\"2\"/>\n    <rect x=\"279\" y=\"28\" width=\"202\" height=\"32\" rx=\"8\" fill=\"#0D9488\"/>\n    <text x=\"380\" y=\"49\" text-anchor=\"middle\" fill=\"#FFFFFF\" font-size=\"14\" font-weight=\"700\">N 网 · 集团内网（核心业务）</text>\n    <text x=\"283\" y=\"84\" fill=\"#134E4A\" font-size=\"12\" font-weight=\"600\">核心设备：25 台 · 应用：8 套</text>\n    <text x=\"283\" y=\"106\" fill=\"#115E59\" font-size=\"12\">• ERP / PLM / BI / IAM 集群</text>\n    <text x=\"283\" y=\"126\" fill=\"#115E59\" font-size=\"12\">• 终端装机 192 台 · 打印复印 28 台</text>\n    <text x=\"283\" y=\"146\" fill=\"#115E59\" font-size=\"12\">• 定时审计报告 10 份（设备 24/25）</text>\n    <text x=\"283\" y=\"166\" fill=\"#115E59\" font-size=\"12\">• 巡检 89 单 · 权限审批 35 单</text>\n    <rect x=\"283\" y=\"186\" width=\"194\" height=\"36\" rx=\"8\" fill=\"#FFFFFF\" fill-opacity=\"0.85\" stroke=\"#5EEAD4\"/>\n    <text x=\"380\" y=\"209\" text-anchor=\"middle\" fill=\"#0F766E\" font-size=\"12\" font-weight=\"700\">可用率 99.95% · 审计 96.0%</text>\n  </g>\n\n  <!-- A网 (互联网接入网) -->\n  <g name=\"A网(互联网)\">\n    <rect x=\"516\" y=\"16\" width=\"226\" height=\"222\" rx=\"14\" fill=\"url(#bg-a)\" stroke=\"#D97706\" stroke-width=\"2\"/>\n    <rect x=\"528\" y=\"28\" width=\"202\" height=\"32\" rx=\"8\" fill=\"#D97706\"/>\n    <text x=\"629\" y=\"49\" text-anchor=\"middle\" fill=\"#FFFFFF\" font-size=\"14\" font-weight=\"700\">A 网 · 互联网接入（边界防护）</text>\n    <text x=\"532\" y=\"84\" fill=\"#78350F\" font-size=\"12\" font-weight=\"600\">核心设备：10 台 · 应用：3 套</text>\n    <text x=\"532\" y=\"106\" fill=\"#92400E\" font-size=\"12\">• 防火墙全年拦截 18,240 条</text>\n    <text x=\"532\" y=\"126\" fill=\"#92400E\" font-size=\"12\">• 安全产品 / 堡垒机 / SIEM 联动</text>\n    <text x=\"532\" y=\"146\" fill=\"#92400E\" font-size=\"12\">• 定时审计报告 8 份（设备 9/10）</text>\n    <text x=\"532\" y=\"166\" fill=\"#92400E\" font-size=\"12\">• 入网 7 台 · 升级 9 台次 · 巡检 42 单</text>\n    <rect x=\"532\" y=\"186\" width=\"194\" height=\"36\" rx=\"8\" fill=\"#FFFFFF\" fill-opacity=\"0.85\" stroke=\"#FCD34D\"/>\n    <text x=\"629\" y=\"209\" text-anchor=\"middle\" fill=\"#B45309\" font-size=\"12\" font-weight=\"700\">SIEM 结案 36 起 · 审计 90.0%</text>\n  </g>\n\n  <!-- 核心机房与共用基础设施底座 -->\n  <g name=\"核心机房基础设施\">\n    <rect x=\"18\" y=\"256\" width=\"724\" height=\"78\" rx=\"14\" fill=\"url(#bg-idc)\" stroke=\"#2563EB\" stroke-width=\"2\"/>\n    <text x=\"40\" y=\"284\" fill=\"#1E3A8A\" font-size=\"14\" font-weight=\"700\">核心机房与共用底座（动环 / UPS / 服务器 / 核心交换机 / 防火墙 / 备份容灾）</text>\n    <text x=\"40\" y=\"310\" fill=\"#1E40AF\" font-size=\"12\">机房巡检 46 单 · 备份策略 118 个 · 演练达标 100% · 设备外借在租 12 台 · 登录 Key 在借 4 件</text>\n  </g>\n</svg>",
+        "staticEditMode": "table",
+        "header": [
+          "区域名称",
+          "运维作业量",
+          "态势说明"
+        ],
+        "data": [
+          [
+            "B网(涉密网)",
+            "101",
+            "设备14台·应用6套·审计覆盖13/14·Key在借2件"
+          ],
+          [
+            "N网(集团内网)",
+            "189",
+            "设备25台·应用8套·ERP/PLM/BI可用率99.95%"
+          ],
+          [
+            "A网(互联网)",
+            "87",
+            "设备10台·防火墙拦截18,240条·SIEM结案36起"
+          ],
+          [
+            "核心机房基础设施",
+            "164",
+            "机房巡检46单·备份118个·演练达标100%"
+          ]
+        ],
+        "regions": [
+          {
+            "name": "B网(涉密网)",
+            "value": 101,
+            "areaColor": "#E0E7FF",
+            "borderColor": "#4F46E5",
+            "summary": "设备14台·应用6套·审计覆盖13/14·Key在借2件"
+          },
+          {
+            "name": "N网(集团内网)",
+            "value": 189,
+            "areaColor": "#D1FAE5",
+            "borderColor": "#0D9488",
+            "summary": "设备25台·应用8套·ERP/PLM/BI可用率99.95%"
+          },
+          {
+            "name": "A网(互联网)",
+            "value": 87,
+            "areaColor": "#FEF3C7",
+            "borderColor": "#D97706",
+            "summary": "设备10台·防火墙拦截18,240条·SIEM结案36起"
+          },
+          {
+            "name": "核心机房基础设施",
+            "value": 164,
+            "areaColor": "#DBEAFE",
+            "borderColor": "#2563EB",
+            "summary": "机房巡检46单·备份118个·演练达标100%"
+          }
+        ],
+        "scatterData": [
+          {
+            "name": "B网审计缺口(1台)",
+            "value": [
+              210,
+              204,
+              14
+            ],
+            "status": "warn",
+            "detail": "B网设备审计 13/14，剩余1台待复核"
+          },
+          {
+            "name": "N网业务正常",
+            "value": [
+              460,
+              204,
+              25
+            ],
+            "status": "ok",
+            "detail": "N网核心系统全年可用率 99.95%"
+          },
+          {
+            "name": "A网边界防护",
+            "value": [
+              708,
+              204,
+              10
+            ],
+            "status": "ok",
+            "detail": "防火墙拦截 18,240 条，高危事件已全部结案"
+          },
+          {
+            "name": "备份缺备岗",
+            "value": [
+              696,
+              295,
+              8
+            ],
+            "status": "warn",
+            "detail": "备份容灾平台当前仅配置主岗，待核定备岗"
+          }
+        ],
+        "flowData": [
+          {
+            "from": {
+              "name": "核心机房",
+              "coord": [
+                131,
+                256
+              ]
+            },
+            "to": {
+              "name": "B网",
+              "coord": [
+                131,
+                232
+              ]
+            },
+            "value": 14
+          },
+          {
+            "from": {
+              "name": "核心机房",
+              "coord": [
+                380,
+                256
+              ]
+            },
+            "to": {
+              "name": "N网",
+              "coord": [
+                380,
+                232
+              ]
+            },
+            "value": 25
+          },
+          {
+            "from": {
+              "name": "核心机房",
+              "coord": [
+                629,
+                256
+              ]
+            },
+            "to": {
+              "name": "A网",
+              "coord": [
+                629,
+                232
+              ]
+            },
+            "value": 10
+          }
+        ]
+      }
+    },
+    {
+      "id": "v3-ov-bullet-bg",
+      "type": "shape",
+      "name": "审计覆盖、巡检与主备达标水位-面板底",
+      "x": 1372,
+      "y": 220,
+      "width": 528,
+      "height": 418,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1,
+        "radius": 16
+      }
+    },
+    {
+      "id": "v3-ov-bullet-bar",
+      "type": "shape",
+      "name": "审计覆盖、巡检与主备达标水位-强调条",
+      "x": 1388,
+      "y": 236,
+      "width": 5,
+      "height": 22,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#0D9488",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 3
+      }
+    },
+    {
+      "id": "v3-ov-bullet-title",
+      "type": "title",
+      "name": "审计覆盖、巡检与主备达标水位-标题",
+      "x": 1400,
+      "y": 232,
+      "width": 396,
+      "height": 30,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "审计覆盖、巡检与主备达标水位",
+        "fontSize": 17,
+        "fontWeight": "700",
+        "color": "#0F172A",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "v3-ov-bullet-more",
+      "type": "title",
+      "name": "审计覆盖、巡检与主备达标水位-跳转",
+      "x": 1798,
+      "y": 234,
+      "width": 88,
+      "height": 26,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "专题详情 →",
+        "fontSize": 13,
+        "fontWeight": "700",
+        "color": "#2563EB",
+        "textAlign": "flex-end"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-信息安全与审计",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-信息安全与审计"
+        }
+      ]
+    },
+    {
+      "id": "v3-ov-compliance-bullet",
+      "type": "bullet-chart",
+      "name": "三网合规与覆盖达标子弹图",
+      "x": 1384,
+      "y": 266,
+      "width": 504,
+      "height": 360,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "unit": "%",
+        "axisFontSize": 13,
+        "cellFontSize": 13,
+        "seriesColors": [
+          "#0D9488",
+          "#F59E0B",
+          "#EF4444"
+        ],
+        "staticEditMode": "table",
+        "header": [
+          "达标项",
+          "实际值",
+          "目标值",
+          "上限",
+          "展示标签"
+        ],
+        "data": [
+          [
+            "B网设备审计",
+            "13",
+            "14",
+            "14",
+            "13/14 (92.9%)"
+          ],
+          [
+            "N网设备审计",
+            "24",
+            "25",
+            "25",
+            "24/25 (96.0%)"
+          ],
+          [
+            "A网设备审计",
+            "9",
+            "10",
+            "10",
+            "9/10 (90.0%)"
+          ],
+          [
+            "三网应用审计",
+            "14",
+            "17",
+            "17",
+            "14/17 (82.4%)"
+          ],
+          [
+            "巡检按期达成",
+            "98.4",
+            "98",
+            "100",
+            "98.4%"
+          ],
+          [
+            "关键系统主备",
+            "4",
+            "5",
+            "5",
+            "4/5 (80.0%)"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "v3-ov-trend-bg",
+      "type": "shape",
+      "name": "1–12 月全域运维、安全与作业产出趋势-面板底",
+      "x": 20,
+      "y": 654,
+      "width": 616,
+      "height": 406,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1,
+        "radius": 16
+      }
+    },
+    {
+      "id": "v3-ov-trend-bar",
+      "type": "shape",
+      "name": "1–12 月全域运维、安全与作业产出趋势-强调条",
+      "x": 36,
+      "y": 670,
+      "width": 5,
+      "height": 22,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#2563EB",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 3
+      }
+    },
+    {
+      "id": "v3-ov-trend-title",
+      "type": "title",
+      "name": "1–12 月全域运维、安全与作业产出趋势-标题",
+      "x": 48,
+      "y": 666,
+      "width": 484,
+      "height": 30,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "1–12 月全域运维、安全与作业产出趋势",
+        "fontSize": 17,
+        "fontWeight": "700",
+        "color": "#0F172A",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "v3-ov-trend-more",
+      "type": "title",
+      "name": "1–12 月全域运维、安全与作业产出趋势-跳转",
+      "x": 534,
+      "y": 668,
+      "width": 88,
+      "height": 26,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "专题详情 →",
+        "fontSize": 13,
+        "fontWeight": "700",
+        "color": "#2563EB",
+        "textAlign": "flex-end"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-运维支撑与资产",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-运维支撑与资产"
+        }
+      ]
+    },
+    {
+      "id": "v3-ov-monthly-combo",
+      "type": "combo-chart",
+      "name": "月度运维安全产出趋势",
+      "x": 32,
+      "y": 700,
+      "width": 592,
+      "height": 348,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "stackMode": "stack",
+        "axisFontSize": 13,
+        "legendFontSize": 13,
+        "seriesLabelFontSize": 12,
+        "seriesColors": [
+          "#3B82F6",
+          "#10B981",
+          "#F59E0B",
+          "#1E3A8A"
+        ],
+        "staticEditMode": "table",
+        "xAxisField": "月份",
+        "series": [
+          {
+            "name": "运维支撑",
+            "field": "运维支撑",
+            "type": "bar",
+            "stack": "total",
+            "yAxisIndex": 0
+          },
+          {
+            "name": "安全检查与审计",
+            "field": "安全检查与审计",
+            "type": "bar",
+            "stack": "total",
+            "yAxisIndex": 0
+          },
+          {
+            "name": "入网配置升级",
+            "field": "入网配置升级",
+            "type": "bar",
+            "stack": "total",
+            "yAxisIndex": 0
+          },
+          {
+            "name": "月度总产出",
+            "field": "月度总产出",
+            "type": "line",
+            "yAxisIndex": 1
+          }
+        ],
+        "header": [
+          "月份",
+          "运维支撑",
+          "安全检查与审计",
+          "入网配置升级",
+          "月度总产出"
+        ],
+        "data": [
+          [
+            "1月",
+            "42",
+            "18",
+            "7",
+            "67"
+          ],
+          [
+            "2月",
+            "38",
+            "19",
+            "6",
+            "63"
+          ],
+          [
+            "3月",
+            "48",
+            "22",
+            "9",
+            "79"
+          ],
+          [
+            "4月",
+            "46",
+            "24",
+            "8",
+            "78"
+          ],
+          [
+            "5月",
+            "50",
+            "25",
+            "9",
+            "84"
+          ],
+          [
+            "6月",
+            "54",
+            "28",
+            "10",
+            "92"
+          ],
+          [
+            "7月",
+            "49",
+            "27",
+            "9",
+            "85"
+          ],
+          [
+            "8月",
+            "51",
+            "29",
+            "9",
+            "89"
+          ],
+          [
+            "9月",
+            "52",
+            "30",
+            "10",
+            "92"
+          ],
+          [
+            "10月",
+            "48",
+            "28",
+            "9",
+            "85"
+          ],
+          [
+            "11月",
+            "55",
+            "32",
+            "10",
+            "97"
+          ],
+          [
+            "12月",
+            "52",
+            "30",
+            "9",
+            "91"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "v3-ov-range-bg",
+      "type": "shape",
+      "name": "三大系统年度实施与验收窗口（1–12月）-面板底",
+      "x": 652,
+      "y": 654,
+      "width": 616,
+      "height": 406,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1,
+        "radius": 16
+      }
+    },
+    {
+      "id": "v3-ov-range-bar",
+      "type": "shape",
+      "name": "三大系统年度实施与验收窗口（1–12月）-强调条",
+      "x": 668,
+      "y": 670,
+      "width": 5,
+      "height": 22,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#0284C7",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 3
+      }
+    },
+    {
+      "id": "v3-ov-range-title",
+      "type": "title",
+      "name": "三大系统年度实施与验收窗口（1–12月）-标题",
+      "x": 680,
+      "y": 666,
+      "width": 484,
+      "height": 30,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "三大系统年度实施与验收窗口（1–12月）",
+        "fontSize": 17,
+        "fontWeight": "700",
+        "color": "#0F172A",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "v3-ov-range-more",
+      "type": "title",
+      "name": "三大系统年度实施与验收窗口（1–12月）-跳转",
+      "x": 1166,
+      "y": 668,
+      "width": 88,
+      "height": 26,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "专题详情 →",
+        "fontSize": 13,
+        "fontWeight": "700",
+        "color": "#2563EB",
+        "textAlign": "flex-end"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-系统建设",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-系统建设"
+        }
+      ]
+    },
+    {
+      "id": "v3-ov-build-range",
+      "type": "range-bar-chart",
+      "name": "三大系统年度实施区间条",
+      "x": 664,
+      "y": 700,
+      "width": 592,
+      "height": 348,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "axisMode": "month",
+        "unit": "月",
+        "min": 1,
+        "max": 12,
+        "axisFontSize": 13,
+        "cellFontSize": 12,
+        "legendFontSize": 13,
+        "seriesColors": [
+          "#2563EB",
+          "#0D9488",
+          "#7C3AED"
+        ],
+        "staticEditMode": "table",
+        "header": [
+          "里程碑",
+          "开始月",
+          "结束月",
+          "确认月",
+          "所属系统"
+        ],
+        "data": [
+          [
+            "ERP · 主数据治理",
+            "1",
+            "4",
+            "4",
+            "ERP 三期"
+          ],
+          [
+            "ERP · 业务流程验收",
+            "7",
+            "9",
+            "9",
+            "ERP 三期"
+          ],
+          [
+            "PLM · 图文档与流程",
+            "2",
+            "6",
+            "6",
+            "PLM 二期"
+          ],
+          [
+            "PLM · 变更流程验收",
+            "8",
+            "11",
+            "11",
+            "PLM 二期"
+          ],
+          [
+            "BI · 指标口径确认",
+            "3",
+            "6",
+            "6",
+            "BI 平台"
+          ],
+          [
+            "BI · 生产报表发布",
+            "7",
+            "10",
+            "10",
+            "BI 平台"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "v3-ov-risk-bg",
+      "type": "shape",
+      "name": "待闭环风险、外借余量与资源预警-面板底",
+      "x": 1284,
+      "y": 654,
+      "width": 616,
+      "height": 406,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1,
+        "radius": 16
+      }
+    },
+    {
+      "id": "v3-ov-risk-bar",
+      "type": "shape",
+      "name": "待闭环风险、外借余量与资源预警-强调条",
+      "x": 1300,
+      "y": 670,
+      "width": 5,
+      "height": 22,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#D97706",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 3
+      }
+    },
+    {
+      "id": "v3-ov-risk-title",
+      "type": "title",
+      "name": "待闭环风险、外借余量与资源预警-标题",
+      "x": 1312,
+      "y": 666,
+      "width": 484,
+      "height": 30,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "待闭环风险、外借余量与资源预警",
+        "fontSize": 17,
+        "fontWeight": "700",
+        "color": "#0F172A",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "v3-ov-risk-more",
+      "type": "title",
+      "name": "待闭环风险、外借余量与资源预警-跳转",
+      "x": 1798,
+      "y": 668,
+      "width": 88,
+      "height": 26,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "专题详情 →",
+        "fontSize": 13,
+        "fontWeight": "700",
+        "color": "#2563EB",
+        "textAlign": "flex-end"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-队伍保障",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-队伍保障"
+        }
+      ]
+    },
+    {
+      "id": "v3-ov-risk-table",
+      "type": "table",
+      "name": "待闭环风险与资源余量表",
+      "x": 1296,
+      "y": 702,
+      "width": 592,
+      "height": 346,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "fontSize": 14,
+        "headerFontSize": 14,
+        "headerRowHeight": 40,
+        "rowHeight": 56,
+        "wrapText": true,
+        "enableSort": false,
+        "enablePagination": false,
+        "freezeHeader": true,
+        "headerBackground": "#EFF6FF",
+        "headerColor": "#1E293B",
+        "bodyColor": "#334155",
+        "bodyBackground": "#FFFFFF",
+        "oddRowBackground": "#FFFFFF",
+        "evenRowBackground": "#F8FAFC",
+        "borderColor": "#E2E8F0",
+        "rowHoverBackground": "#E0F2FE",
+        "staticEditMode": "table",
+        "columns": [
+          {
+            "key": "事项",
+            "label": "事项",
+            "width": 140,
+            "align": "left"
+          },
+          {
+            "key": "当前状态",
+            "label": "当前状态",
+            "width": 120,
+            "align": "center"
+          },
+          {
+            "key": "涉及网络与说明",
+            "label": "涉及网络与说明",
+            "width": 232,
+            "align": "left"
+          },
+          {
+            "key": "级别",
+            "label": "级别",
+            "width": 80,
+            "align": "center"
+          }
+        ],
+        "conditionalRules": [
+          {
+            "columnKey": "级别",
+            "operator": "=",
+            "value": "关注",
+            "color": "#B45309",
+            "background": "#FEF3C7",
+            "fontWeight": 700
+          },
+          {
+            "columnKey": "级别",
+            "operator": "=",
+            "value": "预警",
+            "color": "#B91C1C",
+            "background": "#FEE2E2",
+            "fontWeight": 700
+          },
+          {
+            "columnKey": "级别",
+            "operator": "=",
+            "value": "正常",
+            "color": "#0F766E",
+            "background": "#CCFBF1",
+            "fontWeight": 700
+          }
+        ],
+        "header": [
+          "事项",
+          "当前状态",
+          "涉及网络与说明",
+          "级别"
+        ],
+        "data": [
+          [
+            "设备外借/出租",
+            "在外 12 台",
+            "借出120/归还108（笔记本6·台式机4·光驱2）",
+            "关注"
+          ],
+          [
+            "终端登录 Key",
+            "在借 4 件",
+            "借出48/归还44（B网涉密Key 2件·N网2件）",
+            "关注"
+          ],
+          [
+            "定期审计缺口",
+            "3设备 / 3应用",
+            "B网1设备1应用·N网1设备1应用·A网1设备1应用",
+            "预警"
+          ],
+          [
+            "关键系统备岗",
+            "覆盖 4 / 5",
+            "备份容灾平台待核定备岗（团队较去年-3人）",
+            "预警"
+          ],
+          [
+            "权限回收复核",
+            "待清理 4 单",
+            "审批65单·开通/回收61次·4单临期复核",
+            "关注"
+          ]
+        ]
+      }
+    }
+  ]
+}
