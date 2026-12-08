@@ -44,6 +44,38 @@ export function TableConfig({ component, onChange }: {
                 />
             </div>
             <div className="property-row flex items-center mb-3">
+                <label className="property-label w-20 text-xs text-text-secondary">表头行高</label>
+                <input
+                    type="number"
+                    className="property-input flex-1 px-2.5 py-1.5 border border-border-default rounded bg-surface-card text-text-primary text-xs focus:outline-none focus:border-brand"
+                    min={24}
+                    max={200}
+                    placeholder="自适应"
+                    value={typeof config.headerRowHeight === 'number' ? config.headerRowHeight : ''}
+                    onChange={(e) => onChange('headerRowHeight', e.target.value ? Number(e.target.value) : undefined)}
+                />
+            </div>
+            <div className="property-row flex items-center mb-3">
+                <label className="property-label w-20 text-xs text-text-secondary">行高</label>
+                <input
+                    type="number"
+                    className="property-input flex-1 px-2.5 py-1.5 border border-border-default rounded bg-surface-card text-text-primary text-xs focus:outline-none focus:border-brand"
+                    min={24}
+                    max={300}
+                    placeholder="自适应"
+                    value={typeof config.rowHeight === 'number' ? config.rowHeight : ''}
+                    onChange={(e) => onChange('rowHeight', e.target.value ? Number(e.target.value) : undefined)}
+                />
+            </div>
+            <div className="property-row flex items-center mb-3">
+                <label className="property-label w-20 text-xs text-text-secondary">自动换行</label>
+                <input
+                    type="checkbox"
+                    checked={config.wrapText !== false}
+                    onChange={(e) => onChange('wrapText', e.target.checked)}
+                />
+            </div>
+            <div className="property-row flex items-center mb-3">
                 <label className="property-label w-20 text-xs text-text-secondary">表头对齐</label>
                 <select
                     className="property-input flex-1 px-2.5 py-1.5 border border-border-default rounded bg-surface-card text-text-primary text-xs focus:outline-none focus:border-brand"

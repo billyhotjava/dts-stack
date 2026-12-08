@@ -202,12 +202,16 @@ const SchemaConfigRenderer: React.FC<SchemaConfigRendererProps> = ({ schema, con
       // 动态数据源优先消费 ComponentRenderer 回写的 _sourceColumns。
       // 静态表格没有回写列信息时,从 header/data 推导同一份列元数据,让样式 Tab 也能同步和选择列。
       const sourceColumns = resolveColumnStyleSourceColumns(config);
+      const defaultWrap = String(config.renderMode ?? '').trim().toLowerCase() === 'scroll'
+        ? config.wrapText === true
+        : config.wrapText !== false;
       return (
         <FieldRow key={field.key} label={field.label}>
           <ColumnStyleEditor
             value={val as ColumnConfig[] | undefined}
             onChange={(v) => onChange(field.key, v)}
             sourceColumns={sourceColumns}
+            defaultWrap={defaultWrap}
           />
         </FieldRow>
       );

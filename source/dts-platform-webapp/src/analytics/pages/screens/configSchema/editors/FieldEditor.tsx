@@ -421,7 +421,13 @@ const FieldEditor: React.FC<FieldEditorProps> = ({ field, value, onChange, theme
     }
 
     case 'boolean':
-      return <Switch size="small" checked={!!value} onChange={(v) => onChange(v)} />;
+      return (
+        <Switch
+          size="small"
+          checked={typeof value === 'boolean' ? value : Boolean(field.defaultValue)}
+          onChange={(v) => onChange(v)}
+        />
+      );
 
     case 'select':
       return (

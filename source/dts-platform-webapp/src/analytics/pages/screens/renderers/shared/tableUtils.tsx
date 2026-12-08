@@ -546,6 +546,74 @@ export function resizeTableColumnConfig({
     ));
 }
 
+export function resolveTableRowHeight(
+    value: unknown,
+    options?: { min?: number; max?: number },
+): number | undefined {
+    if (value == null || value === '') return undefined;
+    const raw = Number(value);
+    if (!Number.isFinite(raw) || raw <= 0) return undefined;
+    const min = Math.max(16, Number(options?.min ?? 24) || 24);
+    const max = Math.max(min, Number(options?.max ?? 300) || 300);
+    return Math.max(min, Math.min(max, Math.round(raw)));
+}
+
+export function resolveTableRowHeightMap(
+    raw: unknown,
+    options?: { min?: number; max?: number },
+): Record<string, number> {
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) {
+        return {};
+    }
+    const result: Record<string, number> = {};
+    for (const [key, value] of Object.entries(raw as Record<string, unknown>)) {
+        const trimmedKey = key.trim();
+        if (!trimmedKey) continue;
+        const resolved = resolveTableRowHeight(value, options);
+        if (resolved != null) {
+            result[trimmedKey] = resolved;
+        }
+    }
+    return result;
+}
+
+export function resizeTableRowHeightConfig({
+    rowHeights,
+    rowKey,
+    heightPx,
+    minHeight = 24,
+    maxHeight = 300,
+}: {
+    rowHeights?: Record<string, unknown>;
+    rowKey: string | number;
+    heightPx: number | null | undefined;
+    minHeight?: number;
+    maxHeight?: number;
+}): Record<string, number> | undefined {
+    const normalizedKey = String(rowKey).trim();
+    if (!normalizedKey) {
+        const current = resolveTableRowHeightMap(rowHeights, { min: minHeight, max: maxHeight });
+        return Object.keys(current).length > 0 ? current : undefined;
+    }
+    const next = resolveTableRowHeightMap(rowHeights, { min: minHeight, max: maxHeight });
+    if (heightPx == null) {
+        delete next[normalizedKey];
+        return Object.keys(next).length > 0 ? next : undefined;
+    }
+    const clamped = resolveTableRowHeight(heightPx, { min: minHeight, max: maxHeight });
+    if (clamped == null) {
+        return Object.keys(next).length > 0 ? next : undefined;
+    }
+    next[normalizedKey] = clamped;
+    return next;
+}
+
+export function resolveTableCellPaddingY(rowHeightPx: number | undefined, fontSize: number): number {
+    if (rowHeightPx == null) return 8;
+    const safeFont = Math.max(10, Number(fontSize) || 14);
+    return Math.max(2, Math.min(8, Math.floor((rowHeightPx - safeFont * 1.35) / 2)));
+}
+
 export function formatTableCell(value: unknown, formatter: ColumnFormatter, baseType?: string): string {
     if (value == null) return '';
 
@@ -601,11 +669,11 @@ export function ThemedScrollTable({ config, tokens, onRowClick, isRowInteractive
     const evenRowBGC = config.evenRowBGC as string || tokens.scrollBoard.evenRowBg;
     const textColor = tokens.scrollBoard.textColor;
     const headerColor = resolveTextColor(config.headerColor as string | undefined, textColor);
-    const headerHeight = 35;
+    const headerHeight = resolveTableRowHeight(config.headerRowHeight, { min: 24, max: 200 }) ?? 35;
 
     // Auto-scroll animation
     const [offset, setOffset] = useState(0);
-    const rowHeight = 38;
+    const rowHeight = resolveTableRowHeight(config.rowHeight, { min: 24, max: 300 }) ?? 38;
     const visibleHeight = rowNum * rowHeight;
     const needScroll = allData.length > rowNum;
 
@@ -694,7 +762,7 @@ export function ThemedScrollTable({ config, tokens, onRowClick, isRowInteractive
                     color: headerColor, position: 'relative',
                 }}>
                     {headers.map((h, i) => (
-                        <div key={i} style={{
+                        <div key={i} title={h || undefined} style={{
                             ...getColumnLayout(i),
                             padding: '0 10px',
                             whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
@@ -728,8 +796,8 @@ export function ThemedScrollTable({ config, tokens, onRowClick, isRowInteractive
                             onClick={() => onRowClick?.(row.cells, row.originalIndex)}
                             style={{
                                 display: 'flex',
+                                alignItems: 'center',
                                 height: rowHeight,
-                                lineHeight: `${rowHeight}px`,
                                 background: row.originalIndex % 2 === 0 ? evenRowBGC : oddRowBGC,
                                 cursor: isRowInteractive ? 'pointer' : 'default',
                             }}
@@ -737,11 +805,18 @@ export function ThemedScrollTable({ config, tokens, onRowClick, isRowInteractive
                             {headers.map((_, ci) => {
                                 const rawCell = row.cells[ci] == null ? '' : String(row.cells[ci]);
                                 const displayCell = formatOrgShortName(rawCell, orgShortNameMap);
+                                const wrapCell = columnMeta?.[ci]?.wrap === true;
                                 return (
                                     <div key={ci} title={rawCell || undefined} style={{
                                         ...getColumnLayout(ci),
-                                        padding: '0 10px',
-                                        whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis',
+                                        padding: wrapCell ? '2px 10px' : '0 10px',
+                                        lineHeight: wrapCell ? 1.3 : `${rowHeight}px`,
+                                        maxHeight: rowHeight,
+                                        whiteSpace: wrapCell ? 'normal' : 'nowrap',
+                                        overflow: 'hidden',
+                                        textOverflow: wrapCell ? undefined : 'ellipsis',
+                                        overflowWrap: wrapCell ? 'anywhere' : undefined,
+                                        wordBreak: wrapCell ? 'break-word' : undefined,
                                     }}>{displayCell}</div>
                                 );
                             })}
@@ -755,9 +830,10 @@ export function ThemedScrollTable({ config, tokens, onRowClick, isRowInteractive
 
 export function resolveBoundTableData(
     config: Record<string, unknown>,
-    options?: { defaultAlign?: ColumnAlign },
+    options?: { defaultAlign?: ColumnAlign; defaultWrap?: boolean },
 ): ResolvedTableData {
     const defaultAlign = options?.defaultAlign ?? 'left';
+    const defaultWrap = options?.defaultWrap ?? false;
     const rawHeaderAlign = config.headerAlign;
     const globalHeaderAlign: ColumnAlign | undefined =
         rawHeaderAlign === 'left' || rawHeaderAlign === 'center' || rawHeaderAlign === 'right'
@@ -791,7 +867,7 @@ export function resolveBoundTableData(
                 align: normalizeColumnAlign(col.align, defaultAlign),
                 headerAlign: colHeaderAlign ?? globalHeaderAlign,
                 ...widthConfig,
-                wrap: col.wrap === true,
+                wrap: typeof col.wrap === 'boolean' ? col.wrap : defaultWrap,
                 formatter: normalizeColumnFormatter(col.formatter),
                 sortable: resolveColumnSortable(col),
                 frozen: col.frozen === true,
@@ -831,7 +907,7 @@ export function resolveBoundTableData(
                 align: normalizeColumnAlign(col.align, defaultAlign),
                 headerAlign: colHeaderAlign ?? globalHeaderAlign,
                 ...resolveColumnWidth(col),
-                wrap: col.wrap === true,
+                wrap: typeof col.wrap === 'boolean' ? col.wrap : defaultWrap,
                 formatter: normalizeColumnFormatter(col.formatter),
                 sortable: resolveColumnSortable(col),
                 frozen: col.frozen === true,
@@ -863,7 +939,7 @@ export function resolveBoundTableData(
         title,
         align: defaultAlign,
         headerAlign: globalHeaderAlign,
-        wrap: false,
+        wrap: defaultWrap,
         formatter: 'auto',
         metricNote: resolveColumnNote(undefined, title, String(idx)),
     }));

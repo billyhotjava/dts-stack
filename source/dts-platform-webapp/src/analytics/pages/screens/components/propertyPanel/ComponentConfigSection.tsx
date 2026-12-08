@@ -79,13 +79,29 @@ function renderComponentConfigBody(
             schema={schema}
             config={(selectedComponent.config as Record<string, unknown>) ?? {}}
             onChange={(key, value) => {
-                updateComponent(selectedComponent.id, (prev) => ({
-                    config: setByPath(
+                updateComponent(selectedComponent.id, (prev) => {
+                    const nextConfig = setByPath(
                         prev.config as Record<string, unknown>,
                         key,
                         value,
-                    ),
-                }));
+                    );
+                    if (
+                        selectedComponent.type === 'table'
+                        && key === 'wrapText'
+                        && typeof value === 'boolean'
+                        && Array.isArray(nextConfig.columns)
+                    ) {
+                        nextConfig.columns = nextConfig.columns.map((col) => {
+                            if (!col || typeof col !== 'object') return col;
+                            const { wrap: _removedWrap, ...rest } = col as Record<string, unknown>;
+                            return rest;
+                        });
+                    }
+                    if (selectedComponent.type === 'table' && key === 'rowHeight') {
+                        delete nextConfig.rowHeights;
+                    }
+                    return { config: nextConfig };
+                });
             }}
             theme={theme}
             customTheme={customTheme}

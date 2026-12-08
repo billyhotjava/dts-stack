@@ -35,6 +35,8 @@ export interface ColumnStyleEditorProps {
    * 提供时,字段 Key 改为下拉,并支持"从数据源同步列"一键填充。
    */
   sourceColumns?: SourceColumnMeta[];
+  /** 表级自动换行默认值，列未显式配置 wrap 时沿用。 */
+  defaultWrap?: boolean;
 }
 
 const LabelRow: React.FC<{ label: string; children: React.ReactNode }> = ({ label, children }) => (
@@ -52,7 +54,7 @@ function resolveEditableColumnLabel(col: ColumnConfig): string | undefined {
   return col.label || col.alias;
 }
 
-const ColumnStyleEditor: React.FC<ColumnStyleEditorProps> = ({ value = [], onChange, sourceColumns }) => {
+const ColumnStyleEditor: React.FC<ColumnStyleEditorProps> = ({ value = [], onChange, sourceColumns, defaultWrap = false }) => {
   // 为每个列生成一个稳定的内部 uid,只在内部使用,不污染数据。
   const uidsRef = useRef<string[]>([]);
   const uids = useMemo(() => {
@@ -254,7 +256,7 @@ const ColumnStyleEditor: React.FC<ColumnStyleEditorProps> = ({ value = [], onCha
             <Switch size="small" checked={col.sortable !== false} onChange={(v) => updateAt(idx, { sortable: v })} />
           </LabelRow>
           <LabelRow label="自动换行">
-            <Switch size="small" checked={!!col.wrap} onChange={(v) => updateAt(idx, { wrap: v })} />
+            <Switch size="small" checked={typeof col.wrap === 'boolean' ? col.wrap : defaultWrap} onChange={(v) => updateAt(idx, { wrap: v })} />
           </LabelRow>
           <LabelRow label="格式化">
             <Select

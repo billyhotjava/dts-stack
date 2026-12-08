@@ -10,6 +10,9 @@ import {
     resolveTableRowConditionalStyle,
     resolveTableColumnResizePreview,
     resizeTableColumnConfig,
+    resolveTableRowHeight,
+    resizeTableRowHeightConfig,
+    resolveTableCellPaddingY,
 } from './tableUtils';
 
 test('estimateTablePlaceholderRowCount fills visible table height with placeholder rows', () => {
@@ -284,4 +287,52 @@ test('resolveTableConditionalStyle adds font emphasis only when the rule sets it
         color: '#fff',
         background: '#d9363e',
     });
+});
+
+test('resolveBoundTableData applies defaultWrap while respecting explicit column wrap overrides', () => {
+    const wrappedByDefault = resolveBoundTableData(
+        {
+            header: ['列1', '列2'],
+            data: [['长内容', '123']],
+        },
+        { defaultWrap: true },
+    );
+    assert.deepEqual(wrappedByDefault.columnMeta.map((m) => m.wrap), [true, true]);
+
+    const withExplicitOverride = resolveBoundTableData(
+        {
+            header: ['列1', '列2'],
+            columns: [
+                { key: '0', label: '列1' },
+                { key: '1', label: '列2', wrap: false },
+            ],
+            data: [['长内容', '123']],
+        },
+        { defaultWrap: true },
+    );
+    assert.deepEqual(withExplicitOverride.columnMeta.map((m) => m.wrap), [true, false]);
+});
+
+test('resolveTableRowHeight and resizeTableRowHeightConfig clamp and clean row heights', () => {
+    assert.equal(resolveTableRowHeight(undefined), undefined);
+    assert.equal(resolveTableRowHeight(0), undefined);
+    assert.equal(resolveTableRowHeight(12), 24);
+    assert.equal(resolveTableRowHeight(54.6), 55);
+    assert.equal(resolveTableRowHeight(500), 300);
+
+    const added = resizeTableRowHeightConfig({ rowHeights: undefined, rowKey: 0, heightPx: 72 });
+    assert.deepEqual(added, { '0': 72 });
+
+    const updated = resizeTableRowHeightConfig({ rowHeights: added, rowKey: '1', heightPx: 18 });
+    assert.deepEqual(updated, { '0': 72, '1': 24 });
+
+    const removedOne = resizeTableRowHeightConfig({ rowHeights: updated, rowKey: '0', heightPx: null });
+    assert.deepEqual(removedOne, { '1': 24 });
+
+    const removedAll = resizeTableRowHeightConfig({ rowHeights: removedOne, rowKey: '1', heightPx: null });
+    assert.equal(removedAll, undefined);
+
+    assert.equal(resolveTableCellPaddingY(undefined, 13), 8);
+    assert.equal(resolveTableCellPaddingY(26, 13), 4);
+    assert.equal(resolveTableCellPaddingY(64, 13), 8);
 });

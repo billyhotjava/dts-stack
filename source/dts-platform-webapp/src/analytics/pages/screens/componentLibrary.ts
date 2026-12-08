@@ -1017,6 +1017,7 @@ export const componentLibrary: ComponentCategory[] = [
                     bodyBackground: 'transparent',
                     borderColor: '#94a3b8',
                     fontSize: 13,
+                    wrapText: true,
                 },
             },
             {
