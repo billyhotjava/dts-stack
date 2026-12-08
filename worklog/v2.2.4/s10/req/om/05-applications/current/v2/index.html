@@ -1,0 +1,976 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>运维年度工作成果 · 白色评审版</title>
+<style>
+:root {
+  font-family: "Microsoft YaHei", "Noto Sans CJK SC", "PingFang SC", system-ui, sans-serif;
+  color: #172a46;
+  background: #edf2f9;
+  font-synthesis: none;
+  --blue: #4169cb;
+  --green: #287c72;
+  --purple: #6852ae;
+  --ink: #172a46;
+  --muted: #506580;
+  --line: #e1e8f2;
+}
+* { box-sizing: border-box; }
+body { margin: 0; }
+main {
+  width: var(--canvas-width, 1920px);
+  height: var(--canvas-height, 1080px);
+  overflow: hidden;
+  margin-inline: auto;
+}
+a { color: #2654a1; text-decoration: none; }
+a:focus-visible { outline: 3px solid #315ebb; outline-offset: 3px; }
+h1, h2, h3, p { margin: 0; }
+[hidden] { display: none !important; }
+.screen {
+  width: 1920px;
+  min-height: 1080px;
+  padding: 18px 30px;
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+  transform-origin: top left;
+  transform: scale(var(--canvas-scale, 1));
+  --accent: var(--blue);
+  --tint: #eff4ff;
+}
+.screen--security { --accent: var(--green); --tint: #eaf6f2; }
+.screen--research { --accent: var(--purple); --tint: #f2edfc; }
+.masthead {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 30px;
+  justify-content: space-between;
+  min-height: 80px;
+  padding: 0 28px;
+  border-radius: 15px;
+  color: #fff;
+  background: linear-gradient(105deg, #3c63c5, #6491ed);
+  box-shadow: 0 2px 5px #17386719;
+}
+.masthead h1 { font-size: 39px; padding-left: 17px; border-left: 4px solid #d9e7ff; line-height: 1.08; }
+.screen--research .masthead { background: linear-gradient(105deg, #554198, #7d68ca); }
+.period { display: flex; align-items: center; gap: 17px; font-size: 17px; font-weight: 700; white-space: nowrap; margin-left: auto; }
+.period b { color: #23457e; padding: 5px 12px; border-radius: 7px; background: #f0f5ff; }
+.back, .jump {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  color: #2855a3;
+  background: #eff5ff;
+  border: 1px solid #d7e3f5;
+  border-radius: 8px;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.2;
+  padding: 8px 13px;
+  white-space: nowrap;
+}
+.back { background: #f8fbff; padding: 11px 18px; }
+.back:hover, .jump:hover { background: #e4eeff; }
+.kpis, .grid { display: grid; gap: 15px; }
+.kpis { grid-auto-flow: column; grid-auto-columns: 1fr; }
+.grid { grid-template-columns: var(--columns, 1fr 1fr); }
+.kpi, .panel {
+  background: #fff;
+  border: 1px solid var(--line);
+  border-radius: 14px;
+  min-width: 0;
+}
+.kpi { padding: 12px 19px; min-height: 98px; display: flex; flex-direction: column; justify-content: center; gap: 3px; }
+.kpi > span { border-left: 3px solid var(--accent); padding-left: 8px; font-size: 17px; font-weight: 700; color: var(--muted); }
+.kpi > strong { color: var(--accent); font-size: 33px; line-height: 1.15; font-variant-numeric: tabular-nums; }
+.kpi > small, .note { color: var(--muted); font-size: 14px; line-height: 1.5; }
+.panel { padding: 16px 20px; position: relative; }
+.panel h2 { margin: 0 0 12px; font-size: 24px; line-height: 1.22; }
+.panel h2::before { display: inline-block; content: ""; width: 4px; height: .9em; margin-right: 9px; border-radius: 4px; background: var(--accent); vertical-align: -.06em; }
+.panel h3 { font-size: 18px; }
+.panel-head { display: flex; align-items: flex-start; justify-content: space-between; gap: 12px; margin-bottom: 12px; }
+.panel-head h2 { margin: 0; }
+table { width: 100%; border-spacing: 0; border-collapse: separate; color: var(--ink); font-variant-numeric: tabular-nums; }
+th, td { padding: 10px 13px; border-bottom: 1px solid var(--line); text-align: left; line-height: 1.28; }
+thead th { background: #e8f0fd; color: #314e79; font-weight: 700; }
+thead th:first-child { border-radius: 8px 0 0 0; }
+thead th:last-child { border-radius: 0 8px 0 0; }
+tbody tr:nth-child(even) { background: #f7f9fd; }
+tbody th { font-weight: 650; }
+canvas.trend { display: block; width: 100%; height: 183px; }
+.ink-green { --accent: var(--green); --tint: #e9f5f1; }
+.ink-purple { --accent: var(--purple); --tint: #f2edfc; }
+
+.overview-headline { display: flex; align-items: center; gap: 22px; }
+.overview-headline p { padding-left: 22px; border-left: 1px solid #c7dbff; font-size: 17px; color: #f0f6ff; }
+.overview-kpis .kpi { min-height: 104px; }
+.overview-kpis .kpi > strong { font-size: 36px; }
+.overview-main > .panel { min-height: 373px; }
+.overview-main { --columns: 1.64fr 1fr; }
+.milestones {
+  margin-top: 16px;
+  display: grid;
+  grid-template-columns: 146px repeat(12, minmax(0, 1fr));
+  grid-template-rows: 36px repeat(3, 53px);
+  column-gap: 0;
+  align-items: stretch;
+  position: relative;
+}
+.milestone-month {
+  color: var(--muted);
+  text-align: center;
+  font-size: 15px;
+  border-bottom: 1px solid var(--line);
+  grid-row: 1;
+}
+.milestone-row { grid-column: 2 / -1; align-self: stretch; background: repeating-linear-gradient(to right, #e9eff8 0, #e9eff8 1px, #fff 1px, #fff calc(100% / 12)); border-bottom: 1px solid #edf1f7; border-right: 1px solid #e9eff8; }
+.milestone-name { align-self: center; font-size: 17px; font-weight: 750; }
+.milestone-bar { align-self: center; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 5px; min-height: 30px; padding: 2px 9px; margin: 2px 3px; border-radius: 7px; background: var(--bg); font-size: 14px; font-weight: 750; color: var(--fg); }
+.milestone-bar i { display: block; flex: 0 0 10px; height: 10px; border-radius: 50%; background: currentColor; border: 1px solid #fff; }
+.blue-bar { --bg: #dce9ff; --fg: #315fb3; }
+.green-bar { --bg: #d8eee9; --fg: #276b63; }
+.purple-bar { --bg: #eae1fa; --fg: #5b449b; }
+.overview-build-outcomes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px; margin-top: 13px; }
+.overview-build-outcomes div { background: #f1f5fc; border-radius: 9px; padding: 8px 11px; font-size: 15px; }
+.overview-build-outcomes strong { display: block; font-size: 19px; color: #3153a2; line-height: 1.3; }
+.net-summary { margin-top: 13px; font-size: 17px; }
+.net-summary th, .net-summary td { padding: 8px 12px; }
+.net-summary td, .net-summary thead th:not(:first-child) { text-align: center; }
+.net-summary tbody td { font-size: 20px; font-weight: 750; }
+.net-summary th small { font-size: 12px; display: block; font-weight: 500; }
+.net-summary td:last-child, .net-summary thead th:last-child { background: #edf3fc; color: #2f5092; }
+.overview-topics { --columns: repeat(4, 1fr); }
+.topic { height: 321px; }
+.topic .panel-head { align-items: center; }
+.topic .panel-head h2 { font-size: 23px; }
+.topic-highlight { min-height: 61px; border-radius: 8px; background: var(--tint); color: var(--accent); font-size: 15px; font-weight: 700; display: flex; flex-direction: column; justify-content: center; padding: 7px 13px; }
+.topic-highlight strong { font-size: 25px; line-height: 1.28; }
+.topic-bars { list-style: none; padding: 0; margin: 14px 0 0; }
+.topic-bars li { display: grid; grid-template-columns: 82px minmax(0, 1fr) 30px; align-items: center; gap: 8px; min-height: 39px; font-size: 15px; }
+.topic-bars i { display: block; height: 15px; width: var(--w); border-radius: 4px; background: linear-gradient(90deg, var(--accent), var(--end, #96b2eb)); }
+.topic-bars b { color: var(--accent); text-align: right; }
+.topic-list { margin: 11px 0 0; padding: 0; }
+.topic-list div { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid var(--line); gap: 6px; font-size: 16px; }
+.topic-list dd { margin: 0; font-weight: 750; color: var(--accent); }
+.topic .note { margin-top: 11px; }
+.overview-team { min-height: 72px; display: flex; align-items: center; gap: 16px; padding-block: 12px; }
+.overview-team h2 { white-space: nowrap; font-size: 21px; margin: 0; }
+.overview-team strong { color: #365bb5; font-size: 23px; white-space: nowrap; }
+.overview-team p { color: var(--muted); font-size: 16px; }
+.overview-team .jump { margin-left: auto; }
+@media print {
+  main { width: auto; height: auto; overflow: visible; }
+  .screen { transform: none; }
+  .back, .jump { visibility: hidden; }
+}
+
+  .om-timeline { margin-top: 24px; --name-w: 124px; --node-w: 155px; color: #264060; }
+  .om-time-row { display: grid; grid-template-columns: var(--name-w) var(--node-w) minmax(0,1fr); align-items: stretch; min-height: 49px; border-bottom: 1px solid #dee8f5; }
+  .om-time-row > b, .om-time-row > span { display: flex; align-items: center; padding-right: 10px; }
+  .om-time-row b { color: var(--bar-ink,#305db5); font-weight: 760; }
+  .om-time-row > span { color: #233955; }
+  .om-time-header { min-height: 33px; font-size: 16px; color: #566c89; }
+  .om-time-header > b { color: inherit; font-weight: 700; }
+  .om-months { display: grid; grid-template-columns: repeat(12,1fr); align-items: center; color: #566c89; text-align: center; }
+  .om-time-band { position: relative; min-height: 47px; background-image: linear-gradient(to right,#e7edf7 1px,transparent 1px); background-size: calc(100% / 12) 100%; }
+  .om-time-flag { position: absolute; left: var(--left); width: var(--width); height: 26px; top: 11px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 6px; color: var(--bar-ink,#305db5); background: var(--bar-soft,#e2ebfd); font-weight: 750; font-size: 15px; white-space: nowrap; }
+  .om-time-flag::after { position: absolute; right: 7px; content: ''; width: 12px; height: 12px; border: 2px solid white; border-radius: 50%; background: var(--bar-ink,#305db5); }
+  .om-time-flag.om-time-single { justify-content: flex-start; padding-left: 5px; }
+  .om-time-flag.om-time-single::after { width: 8px; height: 8px; right: 3px; }
+  .om-build-erp, .om-research-plan { --bar-ink:#3e67c3; --bar-soft:#e1ebfd; }
+  .om-build-plm, .om-research-review { --bar-ink:#23816f; --bar-soft:#dcf2ea; }
+  .om-build-bi, .om-research-test { --bar-ink:#7055bb; --bar-soft:#ebe3fc; }
+  .om-project-note { margin: 18px 0 0; color: #536a88; font-size: 16px; }
+  .om-build-analysis { min-height: 444px; }
+  .om-build-deliverables { min-height: 310px; }
+  .om-system-bars { display: grid; gap: 30px; margin: 44px 0 28px; padding: 0; list-style: none; }
+  .om-system-bars li { display: grid; grid-template-columns: 95px minmax(0,1fr) 45px; align-items: center; gap: 12px; color: var(--bar-ink); font-weight: 750; }
+  .om-system-bars .om-bar-track { background: #edf2fa; height: 25px; border-radius: 5px; overflow: hidden; }
+  .om-system-bars .om-bar-track i { height: 100%; display: block; width: var(--length); background: linear-gradient(90deg,var(--bar-ink), var(--bar-soft)); border-radius: 5px; }
+  .om-system-bars .om-bar-qty { text-align: right; font-size: 22px; }
+  .om-build-uses { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 16px; margin: 22px 0 0; }
+  .om-build-uses article { padding: 21px 23px; border-radius: 11px; background-color: var(--bar-soft); border-top: 3px solid var(--bar-ink); }
+  .om-build-uses span { color: var(--bar-ink); font-weight: 750; }
+  .om-build-uses h3 { font-size: 23px; margin: 11px 0; line-height: 1.35; }
+  .om-build-uses p { color: #3f5775; margin: 0; line-height: 1.55; }
+  .om-tree-panel { min-height: 350px; }
+  .om-tree-layout {
+    display: grid;
+    grid-template-columns: 332px 322px minmax(0, 1fr);
+    grid-template-rows: repeat(3, 78px);
+    gap: 12px 156px;
+    position: relative;
+    max-width: 1560px;
+    margin: 17px auto 6px;
+  }
+  .om-tree-connections { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+  .om-tree-root, .om-tree-branch, .om-tree-outputs { position: relative; min-width: 0; }
+  .om-tree-root, .om-tree-branch { align-self: center; border-radius: 12px; }
+  .om-tree-root {
+    grid-area: 1 / 1 / 4 / 2;
+    padding: 17px 20px;
+    border: 1px solid #8172c5;
+    border-left: 5px solid #6554ac;
+    background: #f1edfc;
+    color: #3f357d;
+  }
+  .om-tree-root b, .om-tree-root span { display: block; }
+  .om-tree-root b { margin: 3px 0 5px; font-size: 24px; }
+  .om-tree-root span { font-size: 15px; }
+  .om-tree-group { display: contents; }
+  .om-tree-branch {
+    grid-column: 2;
+    border: 1px solid var(--bar-ink);
+    background: var(--bar-soft);
+    padding: 10px 15px;
+  }
+  .om-tree-branch b { display: block; color: var(--bar-ink); font-size: 20px; }
+  .om-tree-branch span { color: #405b79; font-size: 16px; }
+  .om-tree-outputs { grid-column: 3; display: grid; grid-template-rows: repeat(2, 1fr); gap: 2px; list-style: none; margin: 0; padding: 0; }
+  .om-tree-output { display: flex; align-items: center; gap: 11px; font-size: 18px; font-weight: 700; }
+  .om-tree-output i { display: block; width: 13px; height: 13px; flex: 0 0 13px; border-radius: 50%; background: #38a77c; }
+  .om-tree-month { color: var(--bar-ink); background: var(--bar-soft); padding: 2px 7px; border-radius: 5px; white-space: nowrap; font-size: 15px; }
+.om-research-time { min-height: 396px; }
+.om-research-time .om-timeline { --name-w: 156px; --node-w: 289px; margin-top: 16px; }
+
+#security .sec-primary {
+    grid-template-columns: 1.2fr 1fr;
+    height: 320px;
+}
+#security .sec-lower {
+    grid-template-columns: .9fr 1.2fr .9fr;
+    height: 389px;
+}
+#security .sec-primary canvas { height: 245px; }
+#security .sec-lower canvas { height: 199px; }
+#security .sec-eyebrow {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    margin: 15px 0 10px;
+}
+#security .sec-eyebrow strong { font-size: 23px; font-weight: 750; }
+#security .sec-eyebrow span,
+#security .sec-note { font-size: 15px; color: #566780; }
+#security .sec-note { margin: 10px 0 0; }
+#security .sec-total {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 12px;
+    padding: 10px 15px;
+    margin: 0 0 13px;
+    border-radius: 8px;
+    background: #edf3ff;
+}
+#security .sec-total span { color: #455874; font-size: 16px; }
+#security .sec-total strong {
+    color: #3461bd;
+    font-size: 28px;
+    line-height: 1.15;
+    white-space: nowrap;
+    font-variant-numeric: tabular-nums;
+}
+#security .sec-total.sec-total--green { background: #eaf6f3; }
+#security .sec-total.sec-total--green strong { color: #2a8073; }
+#security .sec-total.sec-total--purple { background: #f1edfb; }
+#security .sec-total.sec-total--purple strong { color: #6b55c2; }
+#security table { width: 100%; }
+#security .sec-audit-table th:not(:first-child),
+#security .sec-audit-table td:not(:first-child) { text-align: center; }
+#security .sec-audit-table tfoot th,
+#security .sec-audit-table tfoot td { background: #eaf4f2; font-weight: 750; }
+#security .sec-event-body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 28px;
+    padding: 17px 0;
+}
+#security .sec-event-ring {
+    position: relative;
+    width: 155px;
+    height: 155px;
+    flex: 0 0 155px;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: conic-gradient(#6956c1 0 58.333%, #5482d4 58.333% 88.889%, #2a8d80 88.889% 100%);
+}
+#security .sec-event-ring::before {
+    content: "";
+    position: absolute;
+    inset: 23px;
+    border-radius: 50%;
+    background: #fff;
+}
+#security .sec-event-ring span {
+    position: relative;
+    color: #6250b7;
+    font-size: 25px;
+    font-weight: 750;
+}
+#security .sec-event-legend { margin: 0; padding: 0; list-style: none; }
+#security .sec-event-legend li {
+    display: grid;
+    grid-template-columns: 10px 3.2em 2.8em;
+    align-items: center;
+    gap: 9px;
+    margin: 10px 0;
+    color: #425470;
+    font-size: 17px;
+}
+#security .sec-event-legend i {
+    width: 10px;
+    height: 10px;
+    border-radius: 3px;
+    background: var(--swatch);
+}
+
+.screen--ops .ops-main { --columns: 1.18fr 1fr; min-height: 350px; }
+.screen--ops .ops-ledger-block { flex:1; display:flex; flex-direction:column; gap:11px; padding:13px 15px 15px; border-radius:14px; border:1px solid #dae6f6; background:#eaf1fb; }
+.screen--ops .ops-ledger-heading { display:flex; align-items:center; justify-content:space-between; gap:12px; padding:0 2px; }
+.screen--ops .ops-ledger-heading h2 { font-size:23px; }
+.screen--ops .ops-ledgers { --columns: 1.08fr .84fr 1.2fr; flex:1; }
+.screen--ops .ops-main h2,.screen--ops .ops-ledgers h2 { margin-bottom:12px; }
+.screen--ops .ops-help { font-size:16px; color:#526480; margin:0 0 12px; }
+.screen--ops .ops-heat { border-spacing:5px; border-collapse:separate; table-layout:fixed; width:100%; }
+.screen--ops .ops-heat th,.screen--ops .ops-heat td { text-align:center; padding:8px 2px; border:0; background:#f2f6fc; font-size:16px; height:38px; }
+.screen--ops .ops-heat th:first-child { text-align:left; padding-left:9px; width:145px; }
+.screen--ops .ops-heat td { font-weight:750; border-radius:5px; }
+.screen--ops .ops-heat td.heat-2 { background:#ebf4fd; color:#2b4e90; }
+.screen--ops .ops-heat td.heat-3 { background:#d8e7fc; color:#2b4e90; }
+.screen--ops .ops-heat td.heat-4 { background:#a8c8f7; color:#173f77; }
+.screen--ops .ops-heat td.heat-5 { background:#709be6; color:#102d53; }
+.screen--ops .ops-heat td.sum { background:#e4effb; color:#284f89; }
+.screen--ops .ops-network th,.screen--ops .ops-network td { padding:7px 10px; text-align:center; line-height:1.2; }
+.screen--ops .ops-network th:first-child,.screen--ops .ops-network td:first-child { text-align:left; }
+.screen--ops .ops-network td:last-child { color:#2d63b9; font-weight:800; }
+.screen--ops .ops-workline { color:#506385; font-size:16px; margin:13px 0 0; }
+.screen--ops .ops-workline b { font-size:18px; color:#2c62b3; }
+.screen--ops .ops-totals { display:flex; flex-wrap:wrap; gap:10px 26px; font-weight:750; font-size:20px; margin:2px 0 18px; }
+.screen--ops .ops-out { color:#3665c6; }
+.screen--ops .ops-return { color:#267e72; }
+.screen--ops .ops-device-row { display:grid; grid-template-columns:76px 1fr; gap:8px; align-items:center; margin:13px 0; font-size:17px; }
+.screen--ops .ops-device-pair { display:grid; gap:5px; }
+.screen--ops .ops-device-bar { display:flex; align-items:center; gap:7px; min-height:17px; }
+.screen--ops .ops-device-bar i { display:block; height:14px; width:var(--w); border-radius:0 5px 5px 0; background:linear-gradient(90deg,#4b73ce,#7ea3e8); }
+.screen--ops .ops-device-bar:nth-child(2) i { background:linear-gradient(90deg,#3b9589,#7db6ac); }
+.screen--ops .ops-device-bar b { font-size:14px; }
+.screen--ops .ops-change-bar { height:24px; display:flex; overflow:hidden; border-radius:5px; margin:25px 0 15px; }
+.screen--ops .ops-change-bar span:nth-child(1) { background:#4c76cd; }
+.screen--ops .ops-change-bar span:nth-child(2) { background:#49a193; }
+.screen--ops .ops-change-bar span:nth-child(3) { background:#8d75ce; }
+.screen--ops .ops-change-detail { display:grid; margin:0; gap:13px; }
+.screen--ops .ops-change-detail div { display:grid; grid-template-columns:1fr auto; border-bottom:1px solid #e6edf8; padding-bottom:8px; }
+.screen--ops .ops-change-detail dd { margin:0; font-weight:750; color:#233c64; }
+.screen--ops .ops-key-chart { display:grid; grid-template-columns:repeat(12,minmax(0,1fr)); gap:4px; margin-top:17px; }
+.screen--ops .ops-key-month { min-width:0; text-align:center; }
+.screen--ops .ops-key-month small { display:block; margin:5px 0 0; font-size:13px; white-space:nowrap; color:#526480; }
+.screen--ops .ops-key-bars { display:flex; align-items:flex-end; justify-content:center; gap:2px; height:115px; border-bottom:1px solid #d4e2f5; }
+.screen--ops .ops-key-bars span { height:calc(17px + var(--count) * 14px); display:block; width:43%; max-width:24px; color:#fff; background:#4c76cd; border-radius:4px 4px 0 0; font-size:12px; font-weight:750; line-height:17px; }
+.screen--ops .ops-key-bars span:nth-child(2) { background:#438f84; }
+.screen--ops .ops-foot { color:#526480; font-size:15px; margin:14px 0 0; }
+
+.screen--team .team-main { --columns: .92fr 1.2fr; min-height:350px; }
+.screen--team > .panel { flex:1; }
+.screen--team .team-main h2 { margin-bottom:14px; }
+.screen--team .team-legend { margin:0 0 20px; color:#506384; font-size:16px; }
+.screen--team .team-legend span { display:inline-block; margin-right:20px; }
+.screen--team .team-legend i { display:inline-block; width:11px; height:11px; border-radius:3px; background:#5480d6; margin-right:6px; }
+.screen--team .team-legend span:nth-child(2) i { background:#b2c8ed; }
+.screen--team .team-people { display:grid; gap:20px; padding-top:12px; }
+.screen--team .team-person-row { display:grid; grid-template-columns:135px 1fr; margin-bottom:7px; gap:10px; align-items:center; font-size:18px; }
+.screen--team .team-person-row strong { color:#263e67; }
+.screen--team .team-person-pair { display:grid; gap:6px; }
+.screen--team .team-person-bar { display:flex; align-items:center; gap:9px; min-height:20px; }
+.screen--team .team-person-bar i { display:block; width:var(--w); height:19px; border-radius:0 5px 5px 0; background:#5480d6; }
+.screen--team .team-person-bar:nth-child(2) i { background:#b2c8ed; }
+.screen--team .team-person-bar b { color:#294774; font-size:15px; }
+.screen--team .team-duty td,.screen--team .team-duty th { text-align:left; vertical-align:middle; padding:12px 10px; }
+.screen--team .team-owner td,.screen--team .team-owner th { text-align:left; vertical-align:middle; padding:11px 14px; }
+.screen--team .team-badge { border-radius:5px; padding:4px 8px; background:#e6f4ef; color:#176854; font-weight:750; white-space:nowrap; }
+.screen--team .team-badge.pending { background:#edf0fc; color:#534aa3; }
+.screen--team .team-foot { color:#526480; font-size:15px; margin:14px 0 0; }
+</style>
+</head>
+<body>
+<main>
+<section class="screen screen--overview" id="overview" aria-label="年度总览">
+  <header class="masthead">
+    <div class="overview-headline">
+      <h1>运维年度工作成果</h1>
+      <p>系统建设 / 信息安全 / 运维与技术支撑 / 专网科研与局域网安全</p>
+    </div>
+    <div class="period"><b>示例数据</b><span>2026 年度 · 1–12 月</span></div>
+  </header>
+
+  <div class="kpis overview-kpis">
+    <div class="kpi"><span>系统建设已验收里程碑</span><strong>34 项</strong><small>ERP 三期 13 · PLM 二期 11 · BI 10</small></div>
+    <div class="kpi ink-green"><span>全年工单办结</span><strong>911 单</strong><small>建设配套 138 · 信息安全 188 · 运维 585</small></div>
+    <div class="kpi ink-purple"><span>已归档审计报告</span><strong>24 份</strong><small>覆盖三张网络 · 按报告编号去重</small></div>
+    <div class="kpi"><span>终端装机交付</span><strong>246 台</strong><small>累计装机 268 台次</small></div>
+    <div class="kpi ink-green"><span>设备入网生效</span><strong>27 台</strong><small>以登记和生效确认记录为准</small></div>
+  </div>
+
+  <div class="grid overview-main">
+    <article class="panel">
+      <div class="panel-head"><h2>系统建设 · 年度实施与验收</h2><a class="jump" href="#build" aria-label="查看系统建设详情">查看详情 ›</a></div>
+      <p class="note">色条为代表性里程碑实施月份，圆点为实际验收月。</p>
+      <div class="milestones" role="img" aria-label="ERP 三期 4月和9月验收，PLM 二期 6月和11月验收，BI 6月和10月验收">
+        <span class="milestone-month" style="grid-column:2">1 月</span><span class="milestone-month" style="grid-column:3">2 月</span>
+        <span class="milestone-month" style="grid-column:4">3 月</span><span class="milestone-month" style="grid-column:5">4 月</span>
+        <span class="milestone-month" style="grid-column:6">5 月</span><span class="milestone-month" style="grid-column:7">6 月</span>
+        <span class="milestone-month" style="grid-column:8">7 月</span><span class="milestone-month" style="grid-column:9">8 月</span>
+        <span class="milestone-month" style="grid-column:10">9 月</span><span class="milestone-month" style="grid-column:11">10 月</span>
+        <span class="milestone-month" style="grid-column:12">11 月</span><span class="milestone-month" style="grid-column:13">12 月</span>
+        <span class="milestone-name" style="grid-row:2">ERP 三期</span><span class="milestone-row" style="grid-row:2"></span>
+        <span class="milestone-bar blue-bar" style="grid-row:2;grid-column:2 / 6">主数据治理<i></i></span>
+        <span class="milestone-bar blue-bar" style="grid-row:2;grid-column:9 / 11">业务流程<i></i></span>
+        <span class="milestone-name" style="grid-row:3">PLM 二期</span><span class="milestone-row" style="grid-row:3"></span>
+        <span class="milestone-bar green-bar" style="grid-row:3;grid-column:3 / 8">图文档与流程配置<i></i></span>
+        <span class="milestone-bar green-bar" style="grid-row:3;grid-column:10 / 13">变更流程验收<i></i></span>
+        <span class="milestone-name" style="grid-row:4">BI 系统建设</span><span class="milestone-row" style="grid-row:4"></span>
+        <span class="milestone-bar purple-bar" style="grid-row:4;grid-column:4 / 8">指标口径确认<i></i></span>
+        <span class="milestone-bar purple-bar" style="grid-row:4;grid-column:9 / 12">生产报表发布<i></i></span>
+      </div>
+      <div class="overview-build-outcomes">
+        <div><strong>ERP · 13 项</strong>应用主数据规范与业务流程</div>
+        <div><strong>PLM · 11 项</strong>交付产品变更及审批配置</div>
+        <div><strong>BI · 10 项</strong>上线经营报表与配套指标</div>
+      </div>
+    </article>
+
+    <article class="panel ink-green">
+      <div class="panel-head"><h2>三网工作完成量</h2></div>
+      <table class="net-summary">
+        <thead><tr><th scope="col">年度指标</th><th scope="col">B 网<small>涉密网</small></th><th scope="col">N 网<small>集团内部网</small></th><th scope="col">A 网<small>互联网接入网</small></th><th scope="col">合计</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">巡检保养（单）</th><td>52</td><td>89</td><td>42</td><td>183</td></tr>
+          <tr><th scope="row">设备入网（台）</th><td>6</td><td>14</td><td>7</td><td>27</td></tr>
+          <tr><th scope="row">配置变更（单）</th><td>9</td><td>18</td><td>9</td><td>36</td></tr>
+          <tr><th scope="row">设备升级（台次）</th><td>10</td><td>23</td><td>9</td><td>42</td></tr>
+          <tr><th scope="row">审计报告归档（份）</th><td>6</td><td>10</td><td>8</td><td>24</td></tr>
+        </tbody>
+      </table>
+      <p class="note" style="margin-top:11px">各指标按实际完成确认统计，三网按同一口径汇总。</p>
+    </article>
+  </div>
+
+  <div class="grid overview-topics">
+    <article class="panel topic">
+      <div class="panel-head"><h2>系统建设</h2><a class="jump" href="#build">查看详情 ›</a></div>
+      <div class="topic-highlight">有验收成果的建设项目<strong>3 个</strong></div>
+      <ul class="topic-bars" aria-label="各系统已验收里程碑">
+        <li>ERP 三期 <i style="--w:100%"></i><b>13</b></li>
+        <li>PLM 二期 <i style="--w:84.62%"></i><b>11</b></li>
+        <li>BI 平台 <i style="--w:76.92%"></i><b>10</b></li>
+      </ul>
+      <p class="note">已验收里程碑 · 单位为项</p>
+    </article>
+    <article class="panel topic ink-green">
+      <div class="panel-head"><h2>信息安全</h2><a class="jump" href="#security">查看详情 ›</a></div>
+      <div class="topic-highlight">安全检查与整改复核办结<strong>188 单</strong></div>
+      <dl class="topic-list">
+        <div><dt>安全检查办结</dt><dd>135 单</dd></div>
+        <div><dt>整改复核办结</dt><dd>53 单</dd></div>
+        <div><dt>安全中心事件结案</dt><dd>36 起</dd></div>
+      </dl>
+      <p class="note">详情还可查看防火墙拦截和审计记录。</p>
+    </article>
+    <article class="panel topic">
+      <div class="panel-head"><h2>运维与技术支撑</h2><a class="jump" href="#ops">查看详情 ›</a></div>
+      <div class="topic-highlight">运维工单年度办结<strong>585 单</strong></div>
+      <dl class="topic-list">
+        <div><dt>重大故障已恢复</dt><dd>8 起</dd></div>
+        <div><dt>设备借出／归还</dt><dd>120／108 台次</dd></div>
+        <div><dt>登录 Key 借出／归还</dt><dd>48／44 件次</dd></div>
+      </dl>
+      <p class="note">设备、变更与 Key 台账在详情单列。</p>
+    </article>
+    <article class="panel topic ink-purple">
+      <div class="panel-head"><h2>专网科研与局域网安全</h2><a class="jump" href="#research">查看详情 ›</a></div>
+      <div class="topic-highlight">装备配套局域网 · 已确认阶段成果<strong>6 项</strong></div>
+      <dl class="topic-list">
+        <div><dt>需求与方案评审</dt><dd>4 项任务</dd></div>
+        <div><dt>阶段交付与评审</dt><dd>5 项任务</dd></div>
+        <div><dt>局域网安全验收</dt><dd>3 项任务</dd></div>
+      </dl>
+      <p class="note">1 项重大项目 · 3 个子课题 · 12 项阶段任务已完成</p>
+    </article>
+  </div>
+  <aside class="panel overview-team" aria-label="队伍保障摘要">
+    <h2>队伍保障</h2>
+    <strong>18 人</strong>
+    <p>较上年末减少 3 人 · 建设组 6 人 · 安全组 4 人 · 运维支撑组 8 人 · 关键系统主备覆盖 4／5</p>
+    <a class="jump" href="#team">查看队伍与职责 ›</a>
+  </aside>
+</section>
+
+<section class="screen screen--build" id="build" hidden>
+<header class="masthead"><h1>系统建设 · 年度工作成果</h1><div class="period">示例数据 <span>2026 年度 · 1–12 月</span></div><a class="back" href="#overview">‹ 返回总览</a></header>
+<div class="kpis"><div class="kpi"><span>有验收成果的建设项目</span><strong>3 个</strong><small>ERP 三期 · PLM 二期 · BI 系统建设</small></div>
+<div class="kpi"><span>年度已验收里程碑</span><strong>34 项</strong><small>按实际验收月份统计</small></div>
+<div class="kpi"><span>已上线主题报表</span><strong>42 张</strong><small>BI 建设交付成果</small></div></div>
+<div class="grid om-build-analysis" style="--columns:1.95fr 1fr">
+  <article class="panel">
+    <h2>代表性里程碑实际验收时间</h2>
+    <div class="om-timeline" role="table" aria-label="2026 年阶段进度与完成月份"><div class="om-time-row om-time-header" role="row"><b role="columnheader">项目</b><span role="columnheader">里程碑</span><div class="om-months" role="presentation"><span role="columnheader">1月</span><span role="columnheader">2月</span><span role="columnheader">3月</span><span role="columnheader">4月</span><span role="columnheader">5月</span><span role="columnheader">6月</span><span role="columnheader">7月</span><span role="columnheader">8月</span><span role="columnheader">9月</span><span role="columnheader">10月</span><span role="columnheader">11月</span><span role="columnheader">12月</span></div></div><div class="om-time-row om-build-erp" role="row"><b role="rowheader">ERP 三期</b><span role="cell">主数据治理</span><div class="om-time-band" role="cell" aria-label="实施 1–4月，4月确认"><span class="om-time-flag" style="--left:calc(0.000000% + 5px);--width:calc(33.333333% - 10px)" aria-hidden="true">1–4月</span></div></div><div class="om-time-row om-build-erp" role="row"><b role="rowheader">ERP 三期</b><span role="cell">业务流程验收</span><div class="om-time-band" role="cell" aria-label="实施 8–9月，9月确认"><span class="om-time-flag" style="--left:calc(58.333333% + 5px);--width:calc(16.666667% - 10px)" aria-hidden="true">8–9月</span></div></div><div class="om-time-row om-build-plm" role="row"><b role="rowheader">PLM 二期</b><span role="cell">流程配置</span><div class="om-time-band" role="cell" aria-label="实施 2–6月，6月确认"><span class="om-time-flag" style="--left:calc(8.333333% + 5px);--width:calc(41.666667% - 10px)" aria-hidden="true">2–6月</span></div></div><div class="om-time-row om-build-plm" role="row"><b role="rowheader">PLM 二期</b><span role="cell">变更流程验收</span><div class="om-time-band" role="cell" aria-label="实施 9–11月，11月确认"><span class="om-time-flag" style="--left:calc(66.666667% + 5px);--width:calc(25.000000% - 10px)" aria-hidden="true">9–11月</span></div></div><div class="om-time-row om-build-bi" role="row"><b role="rowheader">BI 系统建设</b><span role="cell">指标口径确认</span><div class="om-time-band" role="cell" aria-label="实施 3–6月，6月确认"><span class="om-time-flag" style="--left:calc(16.666667% + 5px);--width:calc(33.333333% - 10px)" aria-hidden="true">3–6月</span></div></div><div class="om-time-row om-build-bi" role="row"><b role="rowheader">BI 系统建设</b><span role="cell">生产报表发布</span><div class="om-time-band" role="cell" aria-label="实施 8–10月，10月确认"><span class="om-time-flag" style="--left:calc(58.333333% + 5px);--width:calc(25.000000% - 10px)" aria-hidden="true">8–10月</span></div></div></div>
+    <p class="om-project-note">色条为实际实施月份，圆点为实际验收月。展示 6 项代表性里程碑。</p>
+  </article>
+  <article class="panel">
+    <h2>各系统已验收里程碑（项）</h2>
+    <ul class="om-system-bars"><li class="om-build-erp" aria-label="ERP 三期验收 13 项"><span>ERP 三期</span><span class="om-bar-track" aria-hidden="true"><i style="--length:86.666667%"></i></span><b class="om-bar-qty">13</b></li><li class="om-build-plm" aria-label="PLM 二期验收 11 项"><span>PLM 二期</span><span class="om-bar-track" aria-hidden="true"><i style="--length:73.333333%"></i></span><b class="om-bar-qty">11</b></li><li class="om-build-bi" aria-label="BI 系统建设验收 10 项"><span>BI 系统建设</span><span class="om-bar-track" aria-hidden="true"><i style="--length:66.666667%"></i></span><b class="om-bar-qty">10</b></li></ul>
+    <p class="om-project-note">项目配套工单办结 138 单，按工单办结月份统计。</p>
+  </article>
+</div>
+<div class="panel om-build-deliverables">
+  <h2>已交付成果与应用</h2>
+  <div class="om-build-uses"><article class="om-build-erp"><span>ERP 三期</span><h3>交付主数据规范和业务流程配置</h3><p>应用于采购和生产的基础数据管理。</p></article><article class="om-build-plm"><span>PLM 二期</span><h3>验收产品变更流程和审批配置</h3><p>用于受理并审批产品设计变更。</p></article><article class="om-build-bi"><span>BI 系统建设</span><h3>上线生产报表及配套指标</h3><p>支撑采购、生产和财务等岗位的日常分析。</p></article></div>
+</div>
+</section>
+
+<section class="screen screen--security" id="security" hidden>
+  <header class="masthead">
+    <h1>信息安全 · 年度工作成果</h1>
+    <div class="period">示例数据 <span>2026 年度 · 1–12 月</span></div>
+    <a class="back" href="#overview">‹ 返回总览</a>
+  </header>
+  <div class="kpis">
+    <article class="kpi"><span>已办结安全工单</span><strong>188 单</strong><small>安全检查与整改复核</small></article>
+    <article class="kpi"><span>已完成安全检查</span><strong style="color:#2a8073">135 单</strong><small>账号、终端与系统安全检查</small></article>
+    <article class="kpi"><span>已完成整改复核</span><strong style="color:#6b55c2">53 单</strong><small>按整改复核办结月份统计</small></article>
+  </div>
+  <div class="grid sec-primary" style="--columns:1.2fr 1fr">
+    <article class="panel">
+      <h2>信息安全工单月度办结</h2>
+      <canvas class="trend" data-labels="1月,2月,3月,4月,5月,6月,7月,8月,9月,10月,11月,12月" data-values="10,11,11,13,14,15,17,19,19,21,22,16" data-color="#4d76ce" data-unit="单" aria-label="全年安全工单月度办结合计188单"></canvas>
+    </article>
+    <article class="panel">
+      <h2>信息安全办结示例</h2>
+      <table aria-label="信息安全办结示例">
+        <thead><tr><th scope="col">月份</th><th scope="col">工作内容</th><th scope="col">完成结果</th></tr></thead>
+        <tbody>
+          <tr><td>3 月</td><td>系统账号权限检查</td><td>完成权限复核及记录归档</td></tr>
+          <tr><td>6 月</td><td>终端补丁核查</td><td>核对安装情况并完成记录</td></tr>
+          <tr><td>9 月</td><td>超期账号整改复核</td><td>复核已确认的账号清理结果</td></tr>
+          <tr><td>11 月</td><td>终端安全加固验收</td><td>验收加固结果并归档材料</td></tr>
+        </tbody>
+      </table>
+    </article>
+  </div>
+  <div class="sec-eyebrow">
+    <strong>安全设备与平台成果</strong>
+    <span>日志、报告、复核记录和事件分别统计</span>
+  </div>
+  <div class="grid sec-lower" style="--columns:.9fr 1.2fr .9fr">
+    <article class="panel">
+      <h2>防火墙拦截记录</h2>
+      <div class="sec-total"><strong>18,240 条</strong><span>全年拦截日志</span></div>
+      <canvas class="trend" data-labels="1月,2月,3月,4月,5月,6月,7月,8月,9月,10月,11月,12月" data-values="1320,1370,1430,1430,1450,1500,1510,1560,1650,1630,1690,1700" data-color="#5482d4" data-unit="条" aria-label="全年防火墙拦截日志月度趋势，合计18240条"></canvas>
+      <p class="sec-note">按日志记录月份统计</p>
+    </article>
+    <article class="panel">
+      <h2>三网审计归档与覆盖</h2>
+      <div class="sec-total sec-total--green"><strong>24 份</strong><span>已归档审计报告</span></div>
+      <table class="sec-audit-table" aria-label="三网审计报告、复核记录及对象覆盖">
+        <thead><tr><th scope="col">网络</th><th scope="col">报告（份）</th><th scope="col">复核（条）</th><th scope="col">设备</th><th scope="col">应用系统</th></tr></thead>
+        <tbody>
+          <tr><th scope="row">B 网</th><td>6</td><td>38</td><td>13／14</td><td>5／6</td></tr>
+          <tr><th scope="row">N 网</th><td>10</td><td>60</td><td>24／25</td><td>7／8</td></tr>
+          <tr><th scope="row">A 网</th><td>8</td><td>30</td><td>9／10</td><td>2／3</td></tr>
+        </tbody>
+        <tfoot><tr><th scope="row">合计</th><td>24</td><td>128</td><td>46／49</td><td>14／17</td></tr></tfoot>
+      </table>
+      <p class="sec-note">覆盖按已审计对象／应审计对象统计</p>
+    </article>
+    <article class="panel">
+      <h2>安全中心（SIEM）已结案事件</h2>
+      <div class="sec-total sec-total--purple"><strong>36 起</strong><span>全年确认并结案</span></div>
+      <div class="sec-event-body">
+        <div class="sec-event-ring" aria-hidden="true"><span>36 起</span></div>
+        <ul class="sec-event-legend" aria-label="已结案事件的等级构成">
+          <li style="--swatch:#6956c1"><i></i><span>低级</span><b>21 起</b></li>
+          <li style="--swatch:#5482d4"><i></i><span>中级</span><b>11 起</b></li>
+          <li style="--swatch:#2a8d80"><i></i><span>高级</span><b>4 起</b></li>
+        </ul>
+      </div>
+      <p class="sec-note">按结案时间和事件级别归类</p>
+    </article>
+  </div>
+</section>
+
+<section class="screen screen--ops" id="ops" hidden>
+<header class="masthead"><h1>运维与技术支撑</h1><div class="period">示例数据 <span>2026 年度 · 1–12 月</span></div><a class="back" href="#overview">‹ 返回总览</a></header>
+<div class="kpis">
+  <div class="kpi"><span>年度办结运维工单</span><strong>585 单</strong><small>技术支撑 306 · 巡检保养 183 · 故障处理 96</small></div>
+  <div class="kpi"><span>已完成装机</span><strong>246 台</strong><small>按年度设备去重</small></div>
+  <div class="kpi"><span>已完成装机作业</span><strong>268 台次</strong><small>新装 190 台次 · 重装 78 台次</small></div>
+  <div class="kpi"><span>重大故障已恢复</span><strong>8 起</strong><small>按故障编号统计</small></div>
+</div>
+<div class="grid ops-main">
+  <section class="panel">
+    <h2>巡检保养 · 月份与对象</h2>
+    <p class="ops-help">183 单已完成，按主要运维对象和办结月份统计</p>
+    <table class="ops-heat">
+      <thead><tr><th scope="col">对象类型</th><th scope="col">1月</th><th scope="col">2月</th><th scope="col">3月</th><th scope="col">4月</th><th scope="col">5月</th><th scope="col">6月</th><th scope="col">7月</th><th scope="col">8月</th><th scope="col">9月</th><th scope="col">10月</th><th scope="col">11月</th><th scope="col">12月</th><th scope="col">合计</th></tr></thead>
+      <tbody><tr><th scope="row">机房设施</th><td class="heat-3">3</td><td class="heat-3">3</td><td class="heat-4">4</td><td class="heat-4">4</td><td class="heat-4">4</td><td class="heat-4">4</td><td class="heat-4">4</td><td class="heat-4">4</td><td class="heat-4">4</td><td class="heat-4">4</td><td class="heat-4">4</td><td class="heat-4">4</td><td class="sum">46</td></tr>
+<tr><th scope="row">服务器与存储</th><td class="heat-3">3</td><td class="heat-3">3</td><td class="heat-3">3</td><td class="heat-3">3</td><td class="heat-4">4</td><td class="heat-4">4</td><td class="heat-4">4</td><td class="heat-5">5</td><td class="heat-4">4</td><td class="heat-5">5</td><td class="heat-5">5</td><td class="heat-4">4</td><td class="sum">47</td></tr>
+<tr><th scope="row">网络与安全设备</th><td class="heat-3">3</td><td class="heat-3">3</td><td class="heat-4">4</td><td class="heat-4">4</td><td class="heat-4">4</td><td class="heat-4">4</td><td class="heat-5">5</td><td class="heat-5">5</td><td class="heat-5">5</td><td class="heat-5">5</td><td class="heat-5">5</td><td class="heat-5">5</td><td class="sum">52</td></tr>
+<tr><th scope="row">PC 与办公外设</th><td class="heat-3">3</td><td class="heat-2">2</td><td class="heat-3">3</td><td class="heat-3">3</td><td class="heat-3">3</td><td class="heat-3">3</td><td class="heat-3">3</td><td class="heat-3">3</td><td class="heat-4">4</td><td class="heat-4">4</td><td class="heat-4">4</td><td class="heat-3">3</td><td class="sum">38</td></tr></tbody>
+    </table>
+    <p class="ops-workline">已完成保障工作&nbsp; <b>21 次</b> 生产发布 &nbsp; <b>118 个</b> 备份任务</p>
+  </section>
+  <section class="panel">
+    <h2>三网保障工作完成量</h2>
+    <table class="ops-network">
+      <thead><tr><th scope="col">已完成工作</th><th scope="col">B 网</th><th scope="col">N 网</th><th scope="col">A 网</th><th scope="col">合计</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">巡检保养（单）</th><td>52</td><td>89</td><td>42</td><td>183</td></tr>
+        <tr><th scope="row">设备入网生效（台）</th><td>6</td><td>14</td><td>7</td><td>27</td></tr>
+        <tr><th scope="row">配置变更验证通过（单）</th><td>9</td><td>18</td><td>9</td><td>36</td></tr>
+        <tr><th scope="row">设备升级（台次）</th><td>10</td><td>23</td><td>9</td><td>42</td></tr>
+        <tr><th scope="row">权限审批办结（单）</th><td>18</td><td>35</td><td>12</td><td>65</td></tr>
+        <tr><th scope="row">授权开通或回收（次）</th><td>17</td><td>33</td><td>11</td><td>61</td></tr>
+      </tbody>
+    </table>
+    <p class="ops-foot">审批按决定时间归期，权限开通或回收按实际执行时间归期。</p>
+  </section>
+</div>
+<section class="ops-ledger-block">
+<div class="ops-ledger-heading"><h2>设备、配置与登录 Key 台账</h2><p class="note">按已完成台账记录归期</p></div>
+<div class="grid ops-ledgers">
+  <section class="panel">
+    <h2>设备借还</h2>
+    <div class="ops-totals"><span class="ops-out">已借出 120 台次</span><span class="ops-return">已归还 108 台次</span></div>
+    <div role="img" aria-label="笔记本借出72归还66，光驱借出18归还16，台式机借出30归还26，单位台次">
+      <div class="ops-device-row"><span>笔记本</span><div class="ops-device-pair"><div class="ops-device-bar"><i style="--w:90%"></i><b>72</b></div><div class="ops-device-bar"><i style="--w:82.5%"></i><b>66</b></div></div></div>
+      <div class="ops-device-row"><span>光驱</span><div class="ops-device-pair"><div class="ops-device-bar"><i style="--w:22.5%"></i><b>18</b></div><div class="ops-device-bar"><i style="--w:20%"></i><b>16</b></div></div></div>
+      <div class="ops-device-row"><span>台式机</span><div class="ops-device-pair"><div class="ops-device-bar"><i style="--w:37.5%"></i><b>30</b></div><div class="ops-device-bar"><i style="--w:32.5%"></i><b>26</b></div></div></div>
+    </div>
+    <p class="ops-foot">按设备类型和借还签收月份分别汇总。</p>
+  </section>
+  <section class="panel">
+    <h2>系统配置变更</h2>
+    <div class="ops-totals"><span class="ops-out">已完成 36 单</span></div>
+    <div class="ops-change-bar" aria-hidden="true"><span style="flex:18"></span><span style="flex:12"></span><span style="flex:6"></span></div>
+    <dl class="ops-change-detail">
+      <div><dt>应用参数</dt><dd>18 单</dd></div>
+      <div><dt>运行环境</dt><dd>12 单</dd></div>
+      <div><dt>调度配置</dt><dd>6 单</dd></div>
+    </dl>
+    <p class="ops-foot">按实施完成且验证通过的变更记录统计。</p>
+  </section>
+  <section class="panel">
+    <h2>登录 Key 借还</h2>
+    <div class="ops-totals"><span class="ops-out">已借出 48 件次</span><span class="ops-return">已归还 44 件次</span></div>
+    <div class="ops-key-chart" aria-label="登录 Key 月度借还，蓝色借出，绿色归还">
+      <div class="ops-key-month"><div class="ops-key-bars"><span style="--count:2" title="借出 2 件次">2</span><span style="--count:2" title="归还 2 件次">2</span></div><small>1月</small></div>
+<div class="ops-key-month"><div class="ops-key-bars"><span style="--count:3" title="借出 3 件次">3</span><span style="--count:2" title="归还 2 件次">2</span></div><small>2月</small></div>
+<div class="ops-key-month"><div class="ops-key-bars"><span style="--count:4" title="借出 4 件次">4</span><span style="--count:4" title="归还 4 件次">4</span></div><small>3月</small></div>
+<div class="ops-key-month"><div class="ops-key-bars"><span style="--count:3" title="借出 3 件次">3</span><span style="--count:3" title="归还 3 件次">3</span></div><small>4月</small></div>
+<div class="ops-key-month"><div class="ops-key-bars"><span style="--count:4" title="借出 4 件次">4</span><span style="--count:3" title="归还 3 件次">3</span></div><small>5月</small></div>
+<div class="ops-key-month"><div class="ops-key-bars"><span style="--count:4" title="借出 4 件次">4</span><span style="--count:4" title="归还 4 件次">4</span></div><small>6月</small></div>
+<div class="ops-key-month"><div class="ops-key-bars"><span style="--count:4" title="借出 4 件次">4</span><span style="--count:3" title="归还 3 件次">3</span></div><small>7月</small></div>
+<div class="ops-key-month"><div class="ops-key-bars"><span style="--count:4" title="借出 4 件次">4</span><span style="--count:4" title="归还 4 件次">4</span></div><small>8月</small></div>
+<div class="ops-key-month"><div class="ops-key-bars"><span style="--count:4" title="借出 4 件次">4</span><span style="--count:4" title="归还 4 件次">4</span></div><small>9月</small></div>
+<div class="ops-key-month"><div class="ops-key-bars"><span style="--count:5" title="借出 5 件次">5</span><span style="--count:4" title="归还 4 件次">4</span></div><small>10月</small></div>
+<div class="ops-key-month"><div class="ops-key-bars"><span style="--count:5" title="借出 5 件次">5</span><span style="--count:5" title="归还 5 件次">5</span></div><small>11月</small></div>
+<div class="ops-key-month"><div class="ops-key-bars"><span style="--count:6" title="借出 6 件次">6</span><span style="--count:6" title="归还 6 件次">6</span></div><small>12月</small></div>
+    </div>
+    <p class="ops-foot">按签收月份汇总，每次借出和归还分别计量。</p>
+  </section>
+</div>
+</section>
+</section>
+
+<section class="screen screen--research" id="research" hidden>
+  <header class="masthead">
+    <h1>专网科研与局域网安全 · 年度工作成果</h1>
+    <div class="period">示例数据 <span>2026 年度 · 1–12 月</span></div>
+    <a class="back" href="#overview">‹ 返回总览</a>
+  </header>
+  <div class="kpis">
+    <div class="kpi"><span>重大项目</span><strong>1 项</strong><small>装备系统配套局域网课题</small></div>
+    <div class="kpi"><span>子课题</span><strong>3 个</strong><small>方案评审、阶段交付、安全验收</small></div>
+    <div class="kpi"><span>已完成阶段任务</span><strong>12 项</strong><small>其中局域网安全验收方向完成 3 项</small></div>
+    <div class="kpi"><span>已确认阶段成果</span><strong>6 项</strong><small>按实际评审或验收月份统计</small></div>
+  </div>
+
+  <article class="panel om-tree-panel">
+    <h2>重大项目成果分解树</h2>
+    <div class="om-tree-layout">
+      <canvas class="om-tree-connections" aria-hidden="true"></canvas>
+      <div class="om-tree-root">
+        <span>重大项目</span>
+        <b>装备系统配套局域网</b>
+        <span>12 项阶段任务 · 6 项阶段成果</span>
+      </div>
+      <div class="om-tree-group om-research-plan">
+        <div class="om-tree-branch"><b>需求与方案评审</b><span>已完成 4 项阶段任务</span></div>
+        <ul class="om-tree-outputs">
+          <li class="om-tree-output"><i aria-hidden="true"></i><span class="om-tree-month">3 月</span>需求确认清单</li>
+          <li class="om-tree-output"><i aria-hidden="true"></i><span class="om-tree-month">5 月</span>方案评审纪要</li>
+        </ul>
+      </div>
+      <div class="om-tree-group om-research-test">
+        <div class="om-tree-branch"><b>阶段交付与评审</b><span>已完成 5 项阶段任务</span></div>
+        <ul class="om-tree-outputs">
+          <li class="om-tree-output"><i aria-hidden="true"></i><span class="om-tree-month">7 月</span>阶段交付确认单</li>
+          <li class="om-tree-output"><i aria-hidden="true"></i><span class="om-tree-month">9 月</span>阶段评审记录</li>
+        </ul>
+      </div>
+      <div class="om-tree-group om-research-review">
+        <div class="om-tree-branch"><b>局域网安全验收</b><span>已完成 3 项阶段任务</span></div>
+        <ul class="om-tree-outputs">
+          <li class="om-tree-output"><i aria-hidden="true"></i><span class="om-tree-month">11 月</span>安全验收确认单</li>
+          <li class="om-tree-output"><i aria-hidden="true"></i><span class="om-tree-month">12 月</span>整改复核与归档记录</li>
+        </ul>
+      </div>
+    </div>
+  </article>
+
+  <article class="panel om-research-time">
+    <h2>阶段成果评审与验收月份</h2>
+    <div class="om-timeline" role="table" aria-label="2026 年评审与验收时间轴">
+      <div class="om-time-row om-time-header" role="row">
+        <b role="columnheader">子课题</b>
+        <span role="columnheader">阶段成果</span>
+        <div class="om-months" role="presentation">
+          <span role="columnheader">1月</span><span role="columnheader">2月</span><span role="columnheader">3月</span>
+          <span role="columnheader">4月</span><span role="columnheader">5月</span><span role="columnheader">6月</span>
+          <span role="columnheader">7月</span><span role="columnheader">8月</span><span role="columnheader">9月</span>
+          <span role="columnheader">10月</span><span role="columnheader">11月</span><span role="columnheader">12月</span>
+        </div>
+      </div>
+      <div class="om-time-row om-research-plan" role="row">
+        <b role="rowheader">需求与方案评审</b><span role="cell">需求确认清单</span>
+        <div class="om-time-band" role="cell"><span class="om-time-flag" style="--left:calc(0% + 5px);--width:calc(25% - 10px)" aria-label="1至3月实施，3月确认">1–3月</span></div>
+      </div>
+      <div class="om-time-row om-research-plan" role="row">
+        <b role="rowheader">需求与方案评审</b><span role="cell">方案评审纪要</span>
+        <div class="om-time-band" role="cell"><span class="om-time-flag" style="--left:calc(25% + 5px);--width:calc(16.666667% - 10px)" aria-label="4至5月实施，5月确认">4–5月</span></div>
+      </div>
+      <div class="om-time-row om-research-test" role="row">
+        <b role="rowheader">阶段交付与评审</b><span role="cell">阶段交付确认单</span>
+        <div class="om-time-band" role="cell"><span class="om-time-flag" style="--left:calc(41.666667% + 5px);--width:calc(16.666667% - 10px)" aria-label="6至7月实施，7月确认">6–7月</span></div>
+      </div>
+      <div class="om-time-row om-research-test" role="row">
+        <b role="rowheader">阶段交付与评审</b><span role="cell">阶段评审记录</span>
+        <div class="om-time-band" role="cell"><span class="om-time-flag" style="--left:calc(58.333333% + 5px);--width:calc(16.666667% - 10px)" aria-label="8至9月实施，9月确认">8–9月</span></div>
+      </div>
+      <div class="om-time-row om-research-review" role="row">
+        <b role="rowheader">局域网安全验收</b><span role="cell">安全验收确认单</span>
+        <div class="om-time-band" role="cell"><span class="om-time-flag" style="--left:calc(75% + 5px);--width:calc(16.666667% - 10px)" aria-label="10至11月实施，11月确认">10–11月</span></div>
+      </div>
+      <div class="om-time-row om-research-review" role="row">
+        <b role="rowheader">局域网安全验收</b><span role="cell">整改复核与归档记录</span>
+        <div class="om-time-band" role="cell"><span class="om-time-flag om-time-single" style="--left:calc(91.666667% + 5px);--width:calc(8.333333% - 10px)" aria-label="12月实施并确认">12月</span></div>
+      </div>
+    </div>
+    <p class="om-project-note">色条为实施月份，圆点为成果确认月份。</p>
+  </article>
+</section>
+
+<section class="screen screen--team" id="team" hidden>
+<header class="masthead"><h1>队伍保障与职责</h1><div class="period">示例数据 <span>2026 年度 · 1–12 月</span></div><a class="back" href="#overview">‹ 返回总览</a></header>
+<div class="kpis">
+  <div class="kpi"><span>运维团队实有人数</span><strong>18 人</strong><small>2026 年末，同一人员按主组统计</small></div>
+  <div class="kpi"><span>较上年末人数</span><strong>减少 3 人</strong><small>2025 年末 21 人</small></div>
+  <div class="kpi"><span>专业保障分组</span><strong>3 组</strong><small>应用建设 · 信息安全 · 运维支撑</small></div>
+  <div class="kpi"><span>关键系统主备覆盖</span><strong>4 / 5</strong><small>以两名不同人员分别承担主岗和备岗计算</small></div>
+</div>
+<div class="grid team-main">
+  <section class="panel">
+    <h2>分组人数对比</h2>
+    <p class="team-legend"><span><i></i>2026 年末</span><span><i></i>2025 年末</span></p>
+    <div class="team-people" role="img" aria-label="应用建设组6人，去年8人。信息安全组4人，去年5人。运维支撑组8人，去年8人。">
+      <div class="team-person-row"><strong>应用建设组</strong><div class="team-person-pair"><div class="team-person-bar"><i style="--w:63%"></i><b>6 人</b></div><div class="team-person-bar"><i style="--w:84%"></i><b>8 人</b></div></div></div>
+      <div class="team-person-row"><strong>信息安全组</strong><div class="team-person-pair"><div class="team-person-bar"><i style="--w:42%"></i><b>4 人</b></div><div class="team-person-bar"><i style="--w:52.5%"></i><b>5 人</b></div></div></div>
+      <div class="team-person-row"><strong>运维支撑组</strong><div class="team-person-pair"><div class="team-person-bar"><i style="--w:84%"></i><b>8 人</b></div><div class="team-person-bar"><i style="--w:84%"></i><b>8 人</b></div></div></div>
+    </div>
+  </section>
+  <section class="panel">
+    <h2>分组职责及保障对象</h2>
+    <table class="team-duty">
+      <thead><tr><th scope="col">责任组</th><th scope="col">主要职责</th><th scope="col">典型保障对象</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">应用建设组</th><td>系统建设、上线验收、接口与报表交付</td><td>ERP、PLM、BI</td></tr>
+        <tr><th scope="row">信息安全组</th><td>定期审计、安全检查、整改复核</td><td>边界设备、安全平台和应用审计</td></tr>
+        <tr><th scope="row">运维支撑组</th><td>巡检保养、接入、装机、设备与 Key 管理</td><td>机房、网络设备、服务器、办公终端</td></tr>
+      </tbody>
+    </table>
+    <p class="team-foot">各网职责范围由责任组按实际纳管对象确认。</p>
+  </section>
+</div>
+<section class="panel">
+  <h2>关键系统主备职责矩阵</h2>
+  <table class="team-owner">
+    <thead><tr><th scope="col">关键系统</th><th scope="col">责任组</th><th scope="col">主岗职责</th><th scope="col">备岗保障</th><th scope="col">覆盖情况</th></tr></thead>
+    <tbody>
+      <tr><th scope="row">ERP</th><td>应用建设组</td><td>业务流程与版本保障</td><td>故障接手与发布复核</td><td><span class="team-badge">已配置</span></td></tr>
+      <tr><th scope="row">PLM</th><td>应用建设组</td><td>图档流程及应用支持</td><td>发布验证与异常接手</td><td><span class="team-badge">已配置</span></td></tr>
+      <tr><th scope="row">BI</th><td>应用建设组</td><td>指标及报表服务保障</td><td>关键报表恢复与复核</td><td><span class="team-badge">已配置</span></td></tr>
+      <tr><th scope="row">统一身份认证</th><td>信息安全组</td><td>权限复核与认证保障</td><td>认证异常接手</td><td><span class="team-badge">已配置</span></td></tr>
+      <tr><th scope="row">备份容灾平台</th><td>运维支撑组</td><td>备份任务与恢复验证</td><td>待核定备岗</td><td><span class="team-badge pending">主岗覆盖</span></td></tr>
+    </tbody>
+  </table>
+  <p class="team-foot">以 2026 年末有效分工为准，按系统展示职责与替补覆盖。</p>
+</section>
+</section>
+
+</main>
+<script>
+const dashboard = document.querySelector("main");
+const screens = Array.from(dashboard.querySelectorAll(".screen"));
+
+function renderTrendChart(canvas) {
+  const values = canvas.dataset.values.split(",").map(Number);
+  const labels = canvas.dataset.labels.split(",");
+  const color = canvas.dataset.color;
+  const unit = canvas.dataset.unit;
+  const width = canvas.clientWidth;
+  const height = canvas.clientHeight;
+  const pixelRatio = window.devicePixelRatio || 1;
+  canvas.width = width * pixelRatio;
+  canvas.height = height * pixelRatio;
+
+  const context = canvas.getContext("2d");
+  context.scale(pixelRatio, pixelRatio);
+  context.font = "15px 'Noto Sans CJK SC', 'Microsoft YaHei', sans-serif";
+  const number = new Intl.NumberFormat("zh-CN");
+  const bottom = height - 35;
+  const top = 24;
+  const peak = Math.max(...values);
+  const approximateStep = peak / 4;
+  const magnitude = 10 ** Math.floor(Math.log10(Math.max(1, approximateStep)));
+  const step = Math.ceil(approximateStep / magnitude) * magnitude || 1;
+  const maximum = Math.max(step, Math.ceil(peak / step) * step);
+  const left = Math.max(45, context.measureText(number.format(maximum)).width + 14);
+  const right = width - 22;
+  const x = (index) => left + index * (right - left) / (values.length - 1);
+  const y = (value) => bottom - value * (bottom - top) / maximum;
+
+  context.fillStyle = "#506580";
+  context.strokeStyle = "#e2e9f4";
+  context.textAlign = "right";
+  for (let value = 0; value <= maximum; value += step) {
+    const level = Math.round(y(value)) + .5;
+    context.beginPath();
+    context.moveTo(left, level);
+    context.lineTo(right, level);
+    context.stroke();
+    context.fillText(number.format(value), left - 9, level + 5);
+  }
+  context.fillText(unit, width - 4, 15);
+  context.textAlign = "center";
+  labels.forEach((label, index) => context.fillText(label, x(index), height - 10));
+
+  const trace = () => values.forEach((value, index) => context.lineTo(x(index), y(value)));
+  const area = context.createLinearGradient(0, top, 0, bottom);
+  area.addColorStop(0, color + "48");
+  area.addColorStop(1, color + "08");
+  context.beginPath();
+  context.moveTo(left, bottom);
+  trace();
+  context.lineTo(right, bottom);
+  context.closePath();
+  context.fillStyle = area;
+  context.fill();
+
+  context.beginPath();
+  context.moveTo(left, y(values[0]));
+  trace();
+  context.strokeStyle = color;
+  context.lineWidth = 3;
+  context.stroke();
+  values.forEach((value, index) => {
+    context.beginPath();
+    context.arc(x(index), y(value), 4, 0, 2 * Math.PI);
+    context.fillStyle = "#fff";
+    context.fill();
+    context.stroke();
+    if (index === 0 || index === values.length - 1 || (value === peak && value > values[index - 1])) {
+      context.fillStyle = "#233957";
+      context.fillText(number.format(value), x(index), y(value) - 11);
+    }
+  });
+}
+
+function renderResearchTree(tree) {
+  const canvas = tree.querySelector(".om-tree-connections");
+  const bounds = tree.getBoundingClientRect();
+  const scale = bounds.width / canvas.clientWidth;
+  const pixelRatio = window.devicePixelRatio || 1;
+  canvas.width = canvas.clientWidth * pixelRatio;
+  canvas.height = canvas.clientHeight * pixelRatio;
+  const context = canvas.getContext("2d");
+  context.scale(pixelRatio, pixelRatio);
+
+  const point = (element, side) => {
+    const rect = element.getBoundingClientRect();
+    return [(rect[side] - bounds.left) / scale, (rect.top + rect.height / 2 - bounds.top) / scale];
+  };
+  const connect = ([fromX, fromY], [toX, toY], color, width, alpha) => {
+    const middleX = (fromX + toX) / 2;
+    context.beginPath();
+    context.moveTo(fromX, fromY);
+    context.bezierCurveTo(middleX, fromY, middleX, toY, toX, toY);
+    context.strokeStyle = color;
+    context.lineWidth = width;
+    context.globalAlpha = alpha;
+    context.stroke();
+  };
+
+  const origin = point(tree.querySelector(".om-tree-root"), "right");
+  tree.querySelectorAll(".om-tree-group").forEach((group) => {
+    const branch = group.querySelector(".om-tree-branch");
+    const color = getComputedStyle(branch).getPropertyValue("--bar-ink").trim();
+    connect(origin, point(branch, "left"), color, 3, 0.82);
+    const split = point(branch, "right");
+    group.querySelectorAll(".om-tree-output i").forEach((leaf) => {
+      connect(split, point(leaf, "left"), color, 2, 0.72);
+    });
+  });
+}
+
+function renderScreenCharts(screen) {
+  screen.querySelectorAll(".trend").forEach(renderTrendChart);
+  const tree = screen.querySelector(".om-tree-layout");
+  if (tree) renderResearchTree(tree);
+}
+
+function fitScreens() {
+  const scale = Math.max(0.54, Math.min(1, window.innerWidth / 1920, window.innerHeight / 1080));
+  dashboard.style.setProperty("--canvas-scale", String(scale));
+  dashboard.style.setProperty("--canvas-width", 1920 * scale + "px");
+  dashboard.style.setProperty("--canvas-height", 1080 * scale + "px");
+}
+
+function showScreen(focusHeading) {
+  const target = screens.find((screen) => "#" + screen.id === window.location.hash) || screens[0];
+  screens.forEach((screen) => { screen.hidden = screen !== target; });
+  renderScreenCharts(target);
+  window.scrollTo(0, 0);
+  if (focusHeading) {
+    const heading = target.querySelector("h1");
+    heading.tabIndex = -1;
+    heading.focus({ preventScroll: true });
+  }
+}
+
+window.addEventListener("hashchange", () => showScreen(true));
+window.addEventListener("resize", () => {
+  fitScreens();
+  renderScreenCharts(dashboard.querySelector(".screen:not([hidden])"));
+});
+fitScreens();
+showScreen(false);
+</script>
+</body>
+</html>

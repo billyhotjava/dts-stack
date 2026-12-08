@@ -201,6 +201,39 @@ it("renders the existing Sankey and tree presets dragged from the chart library"
 	});
 });
 
+it("renders the horizontal research tree with distinct project cards and wrapped outcome labels", async () => {
+	const data = { name: "项目", children: [
+		{ name: "子课题一", children: [{ name: "较长的成果标题用于确认窄画布上的标签换行", value: 2 }] },
+		{ name: "子课题二", children: [{ name: "阶段验收成果" }] },
+	] };
+	const option = await renderChartOption("tree-chart", {
+		data,
+		chartPaddingLeft: 168,
+		chartPaddingRight: 290,
+		seriesColors: ["#4184d2", "#23886f"],
+	}, { width: 420, height: 280 });
+	const [series] = option.series as { left: number; right: number }[];
+	expect(series.left + series.right).toBeLessThan(420);
+	expect(option).toMatchObject({ series: [{ type: "tree", data: [{
+		name: "项目", symbol: "roundRect", label: { position: "inside" }, children: [
+			{
+				name: "子课题一", symbol: "roundRect", lineStyle: { color: "#4184d2" }, children: [{
+					name: data.children[0].children[0].name, value: 2, symbol: "circle",
+					lineStyle: { color: "#4184d2" }, label: { position: "right", overflow: "breakAll" },
+				}],
+			},
+			{ name: "子课题二", symbol: "roundRect", lineStyle: { color: "#23886f" } },
+		],
+	}] }] });
+
+	const radial = await renderChartOption("tree-chart", { data, layout: "radial" });
+	expect((radial.series as { data: unknown }[])[0].data).toEqual([data]);
+
+	const styledData = { ...data, children: [{ name: "自定义分支", symbol: "diamond" }] };
+	const styled = await renderChartOption("tree-chart", { data: styledData });
+	expect((styled.series as { data: unknown }[])[0].data).toEqual([styledData]);
+});
+
 it("sanitizes Sankey self-loops, duplicates, and cycles and styles tree/star-graph/rings/heatmap cleanly", async () => {
 	const sankey = await renderChartOption("sankey-chart", {
 		rows: [

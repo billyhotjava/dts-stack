@@ -1770,14 +1770,14 @@
       <div class="bs-tooltip" id="bsTooltip" role="tooltip"></div>
 
       <div class="callout" id="v2-screen-json">
-        <strong>1. 正式版 · 对接 dbt 数仓应用层（<code>public.biz_ads_om_*</code> / <code>{{DATABASE_ID}}</code>）的 DTS 原生大屏 JSON（<code>05-applications/current/</code>，共 6 张）：</strong>
+        <strong>1. v1 DTS 原生大屏 · 6 张 JSON，对接 dbt 数仓应用层（<code>public.biz_ads_om_*</code> / <code>{{DATABASE_ID}}</code>）</strong>
         <div class="resources" style="margin-top:8px">
-          <a href="05-applications/current/01-om-overview.json" download>① 全域总览 (current/01-om-overview.json)</a>
-          <a href="05-applications/current/02-om-build-detail.json" download>② 系统建设 (current/02-om-build-detail.json)</a>
-          <a href="05-applications/current/03-om-security-detail.json" download>③ 信息安全 (current/03-om-security-detail.json)</a>
-          <a href="05-applications/current/04-om-support-detail.json" download>④ 运维支撑 (current/04-om-support-detail.json)</a>
-          <a href="05-applications/current/05-om-research-detail.json" download>⑤ 专网科研 (current/05-om-research-detail.json)</a>
-          <a href="05-applications/current/06-om-team-detail.json" download>⑥ 队伍保障 (current/06-om-team-detail.json)</a>
+          <a href="05-applications/current/v1/01-om-overview.json" download>① 全域总览</a>
+          <a href="05-applications/current/v1/02-om-build-detail.json" download>② 系统建设</a>
+          <a href="05-applications/current/v1/03-om-security-detail.json" download>③ 信息安全</a>
+          <a href="05-applications/current/v1/04-om-support-detail.json" download>④ 运维支撑</a>
+          <a href="05-applications/current/v1/05-om-research-detail.json" download>⑤ 专网科研</a>
+          <a href="05-applications/current/v1/06-om-team-detail.json" download>⑥ 队伍保障</a>
         </div>
         <div style="margin-top:12px">
           <strong>2. 静态可编辑版 · 免库可直接导入并在右侧面板编辑表格数据的 DTS 原生大屏 JSON（<code>05-applications/static-demo/</code>，共 6 张）：</strong>
@@ -1788,6 +1788,12 @@
             <a href="05-applications/static-demo/04-om-support-detail.json" download>④ 运维支撑 (static-demo/04-om-support-detail.json)</a>
             <a href="05-applications/static-demo/05-om-research-detail.json" download>⑤ 专网科研 (static-demo/05-om-research-detail.json)</a>
             <a href="05-applications/static-demo/06-om-team-detail.json" download>⑥ 队伍保障 (static-demo/06-om-team-detail.json)</a>
+          </div>
+        </div>
+        <div style="margin-top:12px">
+          <strong>3. v2 白色年度评审版 · 离线 HTML，含三网工作完成量与专网科研成果分解树</strong>
+          <div class="resources" style="margin-top:8px">
+            <a href="05-applications/current/v2/index.html">打开 v2 大屏</a>
           </div>
         </div>
       </div>
@@ -1980,7 +1986,7 @@
 
       <div class="callout">
         <strong>2. 年度四大方向成果台账收集：</strong>
-        在 <a href="01-planning/运维工作大屏-数据收集模板.xlsx">运维工作大屏-数据收集模板.xlsx</a>（已补齐全部 7 张工作表）基础上，按四大方向归集<strong>《系统建设里程碑与数字化赋能》</strong>、<strong>《专网科研阶段任务与评审成果》</strong>、<strong>《安全与运维工单及安全日志月报》</strong>、<strong>《终端装机与借还/变更台账及队伍职责保障》</strong>，即可完整驱动 <code>05-applications/current/</code> 全部 6 张正式大屏。
+        在 <a href="01-planning/运维工作大屏-数据收集模板.xlsx">运维工作大屏-数据收集模板.xlsx</a>（已补齐全部 7 张工作表）基础上，按四大方向归集<strong>《系统建设里程碑与数字化赋能》</strong>、<strong>《专网科研阶段任务与评审成果》</strong>、<strong>《安全与运维工单及安全日志月报》</strong>、<strong>《终端装机与借还/变更台账及队伍职责保障》</strong>，即可驱动 <code>05-applications/current/v1/</code> 下的 6 张 DTS 原生大屏。
       </div>
     </section>
 
@@ -1991,7 +1997,7 @@
         <li><strong>确认大屏主题与四大方向成果台账：</strong>核对各组全年已完成事项、里程碑验收记录、科研评审纪要及设备/介质服务汇总数。</li>
         <li><strong>登记 ODS 并导入台账：</strong>在 DTS 数据建模导入 dbt 包建立 7 张 <code>public.ods_om_*</code> 表，通过文件接入导入各组确认后的 Excel/CSV 台账。</li>
         <li><strong>dbt 数仓加工并对账：</strong>运行 <code>om_work_analytics</code> 模型生成 8 张 <code>public.biz_ads_om_*</code> 应用表，核对跨月装机设备去重、季度里程碑归期与分类工单办结总数。</li>
-        <li><strong>绑定 DTS 原生可视化图表发布：</strong>导入 <code>05-applications/current/01..06</code> JSON，将 <code>{{DATABASE_ID}}</code> 绑定为目标数仓数据源 ID，完成跨屏跳转与投屏验收。</li>
+        <li><strong>绑定 DTS 原生可视化图表发布。</strong>导入 <code>05-applications/current/v1/</code> 下的 6 份 JSON，将 <code>{{DATABASE_ID}}</code> 绑定为目标数仓数据源 ID，完成跨屏跳转与投屏验收。</li>
       </ol>
       <p class="resources">
         <a href="06-delivery/om-dbt-model-20261208-r1-local-validation.zip">下载已验证 dbt 模型包 (.zip)</a>

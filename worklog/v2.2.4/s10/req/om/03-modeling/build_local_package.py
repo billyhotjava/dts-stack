@@ -17,7 +17,7 @@ MODEL = Path(__file__).resolve().parent
 OM = MODEL.parent
 REPO = OM.parents[4]
 INGESTION = OM / '02-ingestion'
-CURRENT_SCREENS = OM / '05-applications/current'
+CURRENT_SCREENS = OM / '05-applications/current/v1'
 CHECKER = 'com.yuzhi.dts.platform.service.modeling.imports.check.ModelPackageOfflineCheck'
 BOOT_LOADER = 'org.springframework.boot.loader.launch.PropertiesLauncher'
 
