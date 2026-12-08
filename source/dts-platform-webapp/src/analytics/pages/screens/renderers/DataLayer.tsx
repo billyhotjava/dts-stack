@@ -13,6 +13,7 @@ import { useSharedStore } from '../hooks/useSharedStore';
 import { resolveNumberCardDataState } from "./numberCardDataState";
 import { mapCardDataToConfig } from '../hooks/cardDataMapper';
 import { applyFieldMapping } from '../hooks/fieldMappingTransform';
+import { readComponentPluginMeta } from '../plugins/runtime';
 import {
     normalizeParameterBindings, resolveDataSourceType,
     resolveComponentVariableVisibility,
@@ -55,6 +56,9 @@ export function useComponentData(
     );
     const effectiveDataSource = drillRuntimeEnabled ? drillState.effectiveDataSource : dataSource;
     const dataSourceType = useMemo(() => resolveDataSourceType(effectiveDataSource), [effectiveDataSource]);
+    const isStaticSource = !dataSourceType || dataSourceType === 'static';
+    const isStaticTable = isStaticSource && (type === 'table' || type === 'scroll-board')
+        && !readComponentPluginMeta(config);
     const sourceBindings = useMemo(() => {
         if (dataSourceType === "card") {
             return normalizeParameterBindings(effectiveDataSource?.cardConfig?.parameterBindings);
@@ -119,12 +123,15 @@ export function useComponentData(
         || resolveComponentVariableVisibility(config, runtime.values);
 
     // Existing source hook is the unified SQL/API/Card/Dataset/Metric adapter.
-    const { data: cardData, loading: cardLoading, error: cardError } = useCardDataSource(
+    const queryResult = useCardDataSource(
         visibleByVariableRule ? effectiveDataSource : undefined,
         undefined,
         mergedQueryParameters.length > 0 ? mergedQueryParameters : undefined,
         queryContext,
     );
+    const cardData = isStaticTable ? null : queryResult.data;
+    const cardLoading = !isStaticTable && queryResult.loading;
+    const cardError = isStaticTable ? null : queryResult.error;
 
     // Write component exports to shared store after data loads
     useEffect(() => {
@@ -148,6 +155,12 @@ export function useComponentData(
 
     // Merge card data into config: card data overrides data fields only, not display fields
     const effectiveConfig = useMemo(() => {
+        if (isStaticTable) {
+            // Inline table rows use the static column resolver, including positional
+            // fallback for imported bindings that refer to the previous query.
+            const { _sourceColumns, ...staticConfig } = config;
+            return staticConfig;
+        }
         if (type === "number-card") {
             if (String(config.valueSourceMode ?? "data").trim().toLowerCase() === "manual") return config;
             const state = resolveNumberCardDataState(dataSourceType, config, cardData, cardLoading, cardError);
@@ -156,7 +169,6 @@ export function useComponentData(
         // For static sources with inline header+data, construct CardData and map it.
         // Inline static rows must not leak into a SQL/Card/API source that has not returned data yet.
         let resolvedCardData = cardData;
-        const isStaticSource = !dataSourceType || dataSourceType === 'static';
         if (!resolvedCardData && isStaticSource && Array.isArray(config.header) && Array.isArray(config.data)) {
             const header = config.header as string[];
             const data = config.data as string[][];
@@ -181,7 +193,7 @@ export function useComponentData(
         }
         const mapped = mapCardDataToConfig(type, resolvedCardData, config);
         return { ...config, ...mapped };
-    }, [config, cardData, cardLoading, cardError, dataSourceType, type]);
+    }, [config, cardData, cardLoading, cardError, dataSourceType, isStaticSource, isStaticTable, type]);
 
     return {
         cardData,

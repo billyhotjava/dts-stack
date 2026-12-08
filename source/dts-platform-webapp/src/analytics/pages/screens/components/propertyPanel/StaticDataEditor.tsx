@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import { Plus, X } from 'lucide-react';
 import type { ScreenComponent } from '../../types';
+import { readComponentPluginMeta } from '../../plugins/runtime';
+import { resolveBoundTableData } from '../../renderers/shared/tableUtils';
 
 // Default templates per component type
 const STATIC_DATA_TEMPLATES: Record<string, { headers: string[]; rows: string[][] }> = {
@@ -33,8 +35,11 @@ export function StaticDataEditor({ component, updateComponent }: {
 }) {
     const config = component.config;
     const componentType = component.type;
-    const pluginMeta = config.__plugin as { pluginId?: string; componentId?: string } | undefined;
+    const pluginMeta = readComponentPluginMeta(config);
     const isFinanceSummaryTable = pluginMeta?.pluginId === 'finance-kit' && pluginMeta?.componentId === 'summary-table';
+    const isNativeTable = !pluginMeta
+        && (componentType === 'table' || componentType === 'scroll-board')
+        && String(config.renderMode ?? '').trim().toLowerCase() !== 'delay-reason-matrix';
     const [mode, setMode] = useState<'table' | 'json'>('table');
 
     const defaultTemplate = STATIC_DATA_TEMPLATES[componentType] || { headers: ['列1', '列2', '列3'], rows: [['', '', ''], ['', '', '']] };
@@ -47,10 +52,24 @@ export function StaticDataEditor({ component, updateComponent }: {
             const financeHeaders = config.headers as string[] | undefined;
             if (Array.isArray(financeHeaders) && financeHeaders.length > 0) return financeHeaders.map(String);
         }
+        if (isNativeTable && Array.isArray(config.columns) && config.columns.length > 0) {
+            const { columnMeta } = resolveBoundTableData({ columns: config.columns });
+            // Named bindings use the source field as a key. The display alias stays in the column style.
+            return columnMeta.map((column) => /^\d+$/.test(column.key) ? column.title : column.key);
+        }
         return defaultTemplate.headers;
     });
     const [rows, setRows] = useState<string[][]>(() => {
         const d = config.data as string[][] | undefined;
+        if (isNativeTable) {
+            if (!Array.isArray(d) || d.length === 0) return [headers.map(() => '')];
+            return d.map((row) => {
+                const cells = Array.isArray(row) ? row : [];
+                return Array.from({ length: Math.max(headers.length, cells.length) }, (_, index) =>
+                    String(cells[index] ?? ''),
+                );
+            });
+        }
         if (Array.isArray(d) && d.length > 0) return d.map((r) => Array.isArray(r) ? r.map(String) : []);
         if (isFinanceSummaryTable) {
             const financeRows = config.rows as Array<Record<string, unknown>> | undefined;
@@ -70,6 +89,7 @@ export function StaticDataEditor({ component, updateComponent }: {
                 ...config,
                 header: nextHeaders,
                 data: nextRows,
+                ...(isNativeTable ? { _sourceColumns: undefined } : {}),
                 ...(isFinanceSummaryTable
                     ? {
                         headers: nextHeaders,

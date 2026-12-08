@@ -1,0 +1,65 @@
+// @vitest-environment jsdom
+import { act } from "react";
+import { createRoot } from "react-dom/client";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { ScreenComponent } from "../../types";
+import { StaticDataEditor } from "./StaticDataEditor";
+
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+
+describe("StaticDataEditor for imported tables", () => {
+	let container: HTMLDivElement;
+	let root: ReturnType<typeof createRoot>;
+	const update = vi.fn();
+
+	beforeEach(() => {
+		container = document.createElement("div");
+		document.body.appendChild(container);
+		root = createRoot(container);
+		update.mockReset();
+	});
+
+	afterEach(async () => {
+		await act(async () => root.unmount());
+		container.remove();
+	});
+
+	async function render(config: ScreenComponent["config"], type: ScreenComponent["type"] = "table") {
+		const component = { id: "fr-active-table", type, config } as ScreenComponent;
+		await act(async () => root.render(<StaticDataEditor component={component} updateComponent={update} />));
+	}
+
+	const inputs = (section: string) => Array.from(container.querySelectorAll<HTMLInputElement>(`${section} input`));
+
+	it("seeds all imported table columns before the first inline edit", async () => {
+		const columns = [
+			{ source: "项目型号", alias: "项目型号", width: 110 },
+			{ source: "研究室", alias: "研究部门", width: 150 },
+			{ key: "总经费", label: "总经费", align: "right" },
+			{ source: "项目属性", alias: "项目属性" },
+		];
+		await render({ columns, _sourceColumns: [{ name: "旧字段" }] });
+		expect(inputs("thead").map((input) => input.value)).toEqual(["项目型号", "研究室", "总经费", "项目属性"]);
+		expect(inputs("tbody").map((input) => input.value)).toEqual(["", "", "", ""]);
+
+		const field = inputs("tbody")[3];
+		await act(async () => {
+			Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(field, "已验收");
+			field.dispatchEvent(new Event("input", { bubbles: true }));
+		});
+		expect(update).toHaveBeenLastCalledWith("fr-active-table", {
+			config: {
+				columns,
+				header: ["项目型号", "研究室", "总经费", "项目属性"],
+				data: [["", "", "", "已验收"]],
+				_sourceColumns: undefined,
+			},
+		});
+	});
+
+	it("keeps authored headers and makes every cell of a short row editable", async () => {
+		await render({ header: ["项目名称", "备注", "状态"], data: [["A", null]] }, "scroll-board");
+		expect(inputs("thead").map((input) => input.value)).toEqual(["项目名称", "备注", "状态"]);
+		expect(inputs("tbody").map((input) => input.value)).toEqual(["A", "", ""]);
+	});
+});
