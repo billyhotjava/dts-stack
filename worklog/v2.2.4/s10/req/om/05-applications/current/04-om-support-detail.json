@@ -144,7 +144,7 @@
       "visible": true,
       "config": {
         "text": "全域总览",
-        "fontSize": 14,
+        "fontSize": 15,
         "fontWeight": "500",
         "color": "#FFFFFF",
         "textAlign": "center"
@@ -196,7 +196,7 @@
       "visible": true,
       "config": {
         "text": "系统建设",
-        "fontSize": 14,
+        "fontSize": 15,
         "fontWeight": "500",
         "color": "#FFFFFF",
         "textAlign": "center"
@@ -248,7 +248,7 @@
       "visible": true,
       "config": {
         "text": "信息安全",
-        "fontSize": 14,
+        "fontSize": 15,
         "fontWeight": "500",
         "color": "#FFFFFF",
         "textAlign": "center"
@@ -293,7 +293,7 @@
       "visible": true,
       "config": {
         "text": "运维支撑",
-        "fontSize": 14,
+        "fontSize": 15,
         "fontWeight": "700",
         "color": "#1D4ED8",
         "textAlign": "center"
@@ -338,7 +338,7 @@
       "visible": true,
       "config": {
         "text": "专网科研",
-        "fontSize": 14,
+        "fontSize": 15,
         "fontWeight": "500",
         "color": "#FFFFFF",
         "textAlign": "center"
@@ -390,7 +390,7 @@
       "visible": true,
       "config": {
         "text": "队伍保障",
-        "fontSize": 14,
+        "fontSize": 15,
         "fontWeight": "500",
         "color": "#FFFFFF",
         "textAlign": "center"
@@ -482,10 +482,10 @@
       "id": "ops-kpi-1",
       "type": "number-card",
       "name": "运维服务工单办结",
-      "x": 36,
-      "y": 104,
-      "width": 214,
-      "height": 72,
+      "x": 32,
+      "y": 106,
+      "width": 218,
+      "height": 92,
       "zIndex": 5,
       "locked": false,
       "visible": true,
@@ -508,9 +508,9 @@
             "585"
           ]
         ],
-        "titleFontSize": 13,
-        "valueFontSize": 28,
-        "titleColor": "#475569",
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#334155",
         "valueColor": "#2563EB",
         "backgroundColor": "transparent"
       },
@@ -526,32 +526,13 @@
       }
     },
     {
-      "id": "ops-kpi-1-sub",
-      "type": "title",
-      "name": "支撑306 · 巡检183 · 恢复96",
-      "x": 40,
-      "y": 176,
-      "width": 214,
-      "height": 20,
-      "zIndex": 5,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "支撑306 · 巡检183 · 恢复96",
-        "fontSize": 12,
-        "fontWeight": "500",
-        "color": "#64748B",
-        "textAlign": "flex-start"
-      }
-    },
-    {
       "id": "ops-kpi-1-ring",
       "type": "shape",
       "name": "高效响应圆环",
       "x": 256,
       "y": 124,
-      "width": 54,
-      "height": 54,
+      "width": 56,
+      "height": 56,
       "zIndex": 4,
       "locked": false,
       "visible": true,
@@ -560,7 +541,7 @@
         "fillColor": "#2563EB14",
         "borderColor": "#2563EB",
         "borderWidth": 4,
-        "radius": 27
+        "radius": 28
       }
     },
     {
@@ -568,15 +549,15 @@
       "type": "title",
       "name": "高效响应",
       "x": 252,
-      "y": 140,
-      "width": 62,
+      "y": 141,
+      "width": 64,
       "height": 22,
       "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
         "text": "高效响应",
-        "fontSize": 11,
+        "fontSize": 12,
         "fontWeight": "700",
         "color": "#2563EB",
         "textAlign": "center"
@@ -605,10 +586,10 @@
       "id": "ops-kpi-2",
       "type": "number-card",
       "name": "终端标准化装机交付",
-      "x": 350,
-      "y": 104,
-      "width": 214,
-      "height": 72,
+      "x": 346,
+      "y": 106,
+      "width": 218,
+      "height": 92,
       "zIndex": 5,
       "locked": false,
       "visible": true,
@@ -631,9 +612,9 @@
             "246"
           ]
         ],
-        "titleFontSize": 13,
-        "valueFontSize": 28,
-        "titleColor": "#475569",
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#334155",
         "valueColor": "#0284C7",
         "backgroundColor": "transparent"
       },
@@ -649,32 +630,13 @@
       }
     },
     {
-      "id": "ops-kpi-2-sub",
-      "type": "title",
-      "name": "按设备编号跨月去重统计",
-      "x": 354,
-      "y": 176,
-      "width": 214,
-      "height": 20,
-      "zIndex": 5,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "按设备编号跨月去重统计",
-        "fontSize": 12,
-        "fontWeight": "500",
-        "color": "#64748B",
-        "textAlign": "flex-start"
-      }
-    },
-    {
       "id": "ops-kpi-2-ring",
       "type": "shape",
       "name": "终端保障圆环",
       "x": 570,
       "y": 124,
-      "width": 54,
-      "height": 54,
+      "width": 56,
+      "height": 56,
       "zIndex": 4,
       "locked": false,
       "visible": true,
@@ -683,7 +645,7 @@
         "fillColor": "#0284C714",
         "borderColor": "#0284C7",
         "borderWidth": 4,
-        "radius": 27
+        "radius": 28
       }
     },
     {
@@ -691,15 +653,15 @@
       "type": "title",
       "name": "终端保障",
       "x": 566,
-      "y": 140,
-      "width": 62,
+      "y": 141,
+      "width": 64,
       "height": 22,
       "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
         "text": "终端保障",
-        "fontSize": 11,
+        "fontSize": 12,
         "fontWeight": "700",
         "color": "#0284C7",
         "textAlign": "center"
@@ -728,10 +690,10 @@
       "id": "ops-kpi-3",
       "type": "number-card",
       "name": "累计装机服务台次",
-      "x": 664,
-      "y": 104,
-      "width": 214,
-      "height": 72,
+      "x": 660,
+      "y": 106,
+      "width": 218,
+      "height": 92,
       "zIndex": 5,
       "locked": false,
       "visible": true,
@@ -754,9 +716,9 @@
             "268"
           ]
         ],
-        "titleFontSize": 13,
-        "valueFontSize": 28,
-        "titleColor": "#475569",
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#334155",
         "valueColor": "#4F46E5",
         "backgroundColor": "transparent"
       },
@@ -772,32 +734,13 @@
       }
     },
     {
-      "id": "ops-kpi-3-sub",
-      "type": "title",
-      "name": "新机标准装机190 · 重装78",
-      "x": 668,
-      "y": 176,
-      "width": 214,
-      "height": 20,
-      "zIndex": 5,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "新机标准装机190 · 重装78",
-        "fontSize": 12,
-        "fontWeight": "500",
-        "color": "#64748B",
-        "textAlign": "flex-start"
-      }
-    },
-    {
       "id": "ops-kpi-3-ring",
       "type": "shape",
       "name": "一次交付圆环",
       "x": 884,
       "y": 124,
-      "width": 54,
-      "height": 54,
+      "width": 56,
+      "height": 56,
       "zIndex": 4,
       "locked": false,
       "visible": true,
@@ -806,7 +749,7 @@
         "fillColor": "#4F46E514",
         "borderColor": "#4F46E5",
         "borderWidth": 4,
-        "radius": 27
+        "radius": 28
       }
     },
     {
@@ -814,15 +757,15 @@
       "type": "title",
       "name": "一次交付",
       "x": 880,
-      "y": 140,
-      "width": 62,
+      "y": 141,
+      "width": 64,
       "height": 22,
       "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
         "text": "一次交付",
-        "fontSize": 11,
+        "fontSize": 12,
         "fontWeight": "700",
         "color": "#4F46E5",
         "textAlign": "center"
@@ -851,10 +794,10 @@
       "id": "ops-kpi-4",
       "type": "number-card",
       "name": "重大故障应急恢复",
-      "x": 978,
-      "y": 104,
-      "width": 214,
-      "height": 72,
+      "x": 974,
+      "y": 106,
+      "width": 218,
+      "height": 92,
       "zIndex": 5,
       "locked": false,
       "visible": true,
@@ -877,9 +820,9 @@
             "8"
           ]
         ],
-        "titleFontSize": 13,
-        "valueFontSize": 28,
-        "titleColor": "#475569",
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#334155",
         "valueColor": "#10B981",
         "backgroundColor": "transparent"
       },
@@ -895,32 +838,13 @@
       }
     },
     {
-      "id": "ops-kpi-4-sub",
-      "type": "title",
-      "name": "快速定位并恢复业务运行",
-      "x": 982,
-      "y": 176,
-      "width": 214,
-      "height": 20,
-      "zIndex": 5,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "快速定位并恢复业务运行",
-        "fontSize": 12,
-        "fontWeight": "500",
-        "color": "#64748B",
-        "textAlign": "flex-start"
-      }
-    },
-    {
       "id": "ops-kpi-4-ring",
       "type": "shape",
       "name": "应急闭环圆环",
       "x": 1198,
       "y": 124,
-      "width": 54,
-      "height": 54,
+      "width": 56,
+      "height": 56,
       "zIndex": 4,
       "locked": false,
       "visible": true,
@@ -929,7 +853,7 @@
         "fillColor": "#10B98114",
         "borderColor": "#10B981",
         "borderWidth": 4,
-        "radius": 27
+        "radius": 28
       }
     },
     {
@@ -937,15 +861,15 @@
       "type": "title",
       "name": "应急闭环",
       "x": 1194,
-      "y": 140,
-      "width": 62,
+      "y": 141,
+      "width": 64,
       "height": 22,
       "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
         "text": "应急闭环",
-        "fontSize": 11,
+        "fontSize": 12,
         "fontWeight": "700",
         "color": "#10B981",
         "textAlign": "center"
@@ -974,10 +898,10 @@
       "id": "ops-kpi-5",
       "type": "number-card",
       "name": "设备与Key借还服务",
-      "x": 1292,
-      "y": 104,
-      "width": 214,
-      "height": 72,
+      "x": 1288,
+      "y": 106,
+      "width": 218,
+      "height": 92,
       "zIndex": 5,
       "locked": false,
       "visible": true,
@@ -1000,9 +924,9 @@
             "320"
           ]
         ],
-        "titleFontSize": 13,
-        "valueFontSize": 28,
-        "titleColor": "#475569",
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#334155",
         "valueColor": "#0D9488",
         "backgroundColor": "transparent"
       },
@@ -1018,32 +942,13 @@
       }
     },
     {
-      "id": "ops-kpi-5-sub",
-      "type": "title",
-      "name": "办公设备228 · 登录Key 92",
-      "x": 1296,
-      "y": 176,
-      "width": 214,
-      "height": 20,
-      "zIndex": 5,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "办公设备228 · 登录Key 92",
-        "fontSize": 12,
-        "fontWeight": "500",
-        "color": "#64748B",
-        "textAlign": "flex-start"
-      }
-    },
-    {
       "id": "ops-kpi-5-ring",
       "type": "shape",
       "name": "台账规范圆环",
       "x": 1512,
       "y": 124,
-      "width": 54,
-      "height": 54,
+      "width": 56,
+      "height": 56,
       "zIndex": 4,
       "locked": false,
       "visible": true,
@@ -1052,7 +957,7 @@
         "fillColor": "#0D948814",
         "borderColor": "#0D9488",
         "borderWidth": 4,
-        "radius": 27
+        "radius": 28
       }
     },
     {
@@ -1060,15 +965,15 @@
       "type": "title",
       "name": "台账规范",
       "x": 1508,
-      "y": 140,
-      "width": 62,
+      "y": 141,
+      "width": 64,
       "height": 22,
       "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
         "text": "台账规范",
-        "fontSize": 11,
+        "fontSize": 12,
         "fontWeight": "700",
         "color": "#0D9488",
         "textAlign": "center"
@@ -1097,10 +1002,10 @@
       "id": "ops-kpi-6",
       "type": "number-card",
       "name": "生产环境配置变更",
-      "x": 1606,
-      "y": 104,
-      "width": 214,
-      "height": 72,
+      "x": 1602,
+      "y": 106,
+      "width": 218,
+      "height": 92,
       "zIndex": 5,
       "locked": false,
       "visible": true,
@@ -1123,9 +1028,9 @@
             "36"
           ]
         ],
-        "titleFontSize": 13,
-        "valueFontSize": 28,
-        "titleColor": "#475569",
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#334155",
         "valueColor": "#D97706",
         "backgroundColor": "transparent"
       },
@@ -1141,32 +1046,13 @@
       }
     },
     {
-      "id": "ops-kpi-6-sub",
-      "type": "title",
-      "name": "应用参数18 · 环境调度18",
-      "x": 1610,
-      "y": 176,
-      "width": 214,
-      "height": 20,
-      "zIndex": 5,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "应用参数18 · 环境调度18",
-        "fontSize": 12,
-        "fontWeight": "500",
-        "color": "#64748B",
-        "textAlign": "flex-start"
-      }
-    },
-    {
       "id": "ops-kpi-6-ring",
       "type": "shape",
       "name": "验证通过圆环",
       "x": 1826,
       "y": 124,
-      "width": 54,
-      "height": 54,
+      "width": 56,
+      "height": 56,
       "zIndex": 4,
       "locked": false,
       "visible": true,
@@ -1175,7 +1061,7 @@
         "fillColor": "#D9770614",
         "borderColor": "#D97706",
         "borderWidth": 4,
-        "radius": 27
+        "radius": 28
       }
     },
     {
@@ -1183,15 +1069,15 @@
       "type": "title",
       "name": "验证通过",
       "x": 1822,
-      "y": 140,
-      "width": 62,
+      "y": 141,
+      "width": 64,
       "height": 22,
       "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
         "text": "验证通过",
-        "fontSize": 11,
+        "fontSize": 12,
         "fontWeight": "700",
         "color": "#D97706",
         "textAlign": "center"
@@ -1240,15 +1126,15 @@
       "type": "title",
       "name": "四大核心系统稳定运行仪表簇与发布备份保障",
       "x": 52,
-      "y": 227,
+      "y": 226,
       "width": 778,
-      "height": 26,
+      "height": 28,
       "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
         "text": "四大核心系统稳定运行仪表簇与发布备份保障",
-        "fontSize": 16,
+        "fontSize": 18,
         "fontWeight": "700",
         "color": "#1E293B",
         "textAlign": "flex-start"
@@ -1293,7 +1179,7 @@
       "visible": true,
       "config": {
         "text": "← 总览",
-        "fontSize": 12,
+        "fontSize": 13,
         "fontWeight": "600",
         "color": "#2563EB",
         "textAlign": "center"
@@ -1319,6 +1205,7 @@
       "visible": true,
       "config": {
         "title": "ERP 核心系统",
+        "titleFontSize": 16,
         "value": 99.96,
         "min": 99,
         "max": 100,
@@ -1362,6 +1249,7 @@
       "visible": true,
       "config": {
         "title": "PLM 研发平台",
+        "titleFontSize": 16,
         "value": 99.94,
         "min": 99,
         "max": 100,
@@ -1405,6 +1293,7 @@
       "visible": true,
       "config": {
         "title": "BI 决策平台",
+        "titleFontSize": 16,
         "value": 99.97,
         "min": 99,
         "max": 100,
@@ -1448,6 +1337,7 @@
       "visible": true,
       "config": {
         "title": "IAM 统一认证",
+        "titleFontSize": 16,
         "value": 99.99,
         "min": 99,
         "max": 100,
@@ -1526,9 +1416,9 @@
             "118"
           ]
         ],
-        "titleFontSize": 13,
-        "valueFontSize": 28,
-        "titleColor": "#475569",
+        "titleFontSize": 16,
+        "valueFontSize": 32,
+        "titleColor": "#334155",
         "valueColor": "#0284C7",
         "backgroundColor": "transparent"
       },
@@ -1591,9 +1481,9 @@
             "21"
           ]
         ],
-        "titleFontSize": 13,
-        "valueFontSize": 28,
-        "titleColor": "#475569",
+        "titleFontSize": 16,
+        "valueFontSize": 32,
+        "titleColor": "#334155",
         "valueColor": "#10B981",
         "backgroundColor": "transparent"
       },
@@ -1656,9 +1546,9 @@
             "100"
           ]
         ],
-        "titleFontSize": 13,
-        "valueFontSize": 28,
-        "titleColor": "#475569",
+        "titleFontSize": 16,
+        "valueFontSize": 32,
+        "titleColor": "#334155",
         "valueColor": "#4F46E5",
         "backgroundColor": "transparent"
       },
@@ -1716,15 +1606,15 @@
       "type": "title",
       "name": "支撑工单(585) · 装机(268台次) · 变更(3",
       "x": 996,
-      "y": 227,
+      "y": 226,
       "width": 778,
-      "height": 26,
+      "height": 28,
       "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
         "text": "支撑工单(585) · 装机(268台次) · 变更(36) 双层工作结构环（合计 889 项）",
-        "fontSize": 16,
+        "fontSize": 18,
         "fontWeight": "700",
         "color": "#1E293B",
         "textAlign": "flex-start"
@@ -1758,7 +1648,7 @@
           "#2DD4BF",
           "#0284C7"
         ],
-        "seriesLabelFontSize": 12,
+        "seriesLabelFontSize": 14,
         "header": [
           "作业域",
           "细分类别",
@@ -1836,16 +1726,16 @@
       "id": "ops-note-tx-1",
       "type": "title",
       "name": "● 桌面与一线技术支撑：306 单（工单占比 52.3%",
-      "x": 1522,
-      "y": 310,
-      "width": 344,
-      "height": 24,
+      "x": 1518,
+      "y": 309,
+      "width": 354,
+      "height": 26,
       "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
         "text": "● 桌面与一线技术支撑：306 单（工单占比 52.3%）",
-        "fontSize": 13,
+        "fontSize": 14,
         "fontWeight": "600",
         "color": "#0284C7",
         "textAlign": "flex-start"
@@ -1874,16 +1764,16 @@
       "id": "ops-note-tx-2",
       "type": "title",
       "name": "● 核心系统例行预防巡检：183 单（覆盖全部生产系统）",
-      "x": 1522,
-      "y": 368,
-      "width": 344,
-      "height": 24,
+      "x": 1518,
+      "y": 367,
+      "width": 354,
+      "height": 26,
       "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
         "text": "● 核心系统例行预防巡检：183 单（覆盖全部生产系统）",
-        "fontSize": 13,
+        "fontSize": 14,
         "fontWeight": "600",
         "color": "#2563EB",
         "textAlign": "flex-start"
@@ -1912,16 +1802,16 @@
       "id": "ops-note-tx-3",
       "type": "title",
       "name": "● 故障应急响应快速恢复：96 单（含重大故障 8 起）",
-      "x": 1522,
-      "y": 426,
-      "width": 344,
-      "height": 24,
+      "x": 1518,
+      "y": 425,
+      "width": 354,
+      "height": 26,
       "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
         "text": "● 故障应急响应快速恢复：96 单（含重大故障 8 起）",
-        "fontSize": 13,
+        "fontSize": 14,
         "fontWeight": "600",
         "color": "#0D9488",
         "textAlign": "flex-start"
@@ -1950,16 +1840,16 @@
       "id": "ops-note-tx-4",
       "type": "title",
       "name": "● 终端标准化装机交付：246 台 / 268 台次（新",
-      "x": 1522,
-      "y": 484,
-      "width": 344,
-      "height": 24,
+      "x": 1518,
+      "y": 483,
+      "width": 354,
+      "height": 26,
       "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
         "text": "● 终端标准化装机交付：246 台 / 268 台次（新190/重78）",
-        "fontSize": 13,
+        "fontSize": 14,
         "fontWeight": "600",
         "color": "#4F46E5",
         "textAlign": "flex-start"
@@ -1988,16 +1878,16 @@
       "id": "ops-note-tx-5",
       "type": "title",
       "name": "● 生产环境配置变更闭环：36 单（参数18 / 环境调",
-      "x": 1522,
-      "y": 542,
-      "width": 344,
-      "height": 24,
+      "x": 1518,
+      "y": 541,
+      "width": 354,
+      "height": 26,
       "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
         "text": "● 生产环境配置变更闭环：36 单（参数18 / 环境调度18）",
-        "fontSize": 13,
+        "fontSize": 14,
         "fontWeight": "600",
         "color": "#059669",
         "textAlign": "flex-start"
@@ -2046,15 +1936,15 @@
       "type": "title",
       "name": "认证登录 Key 一至四季度借出与归还件次（借48 / ",
       "x": 52,
-      "y": 677,
+      "y": 676,
       "width": 778,
-      "height": 26,
+      "height": 28,
       "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
         "text": "认证登录 Key 一至四季度借出与归还件次（借48 / 还44）",
-        "fontSize": 16,
+        "fontSize": 18,
         "fontWeight": "700",
         "color": "#1E293B",
         "textAlign": "flex-start"
@@ -2098,15 +1988,16 @@
         "legend": {
           "show": true,
           "color": "#475569",
-          "position": "top"
+          "position": "top",
+          "fontSize": 15
         },
-        "legendFontSize": 12,
-        "axisFontSize": 12,
-        "axisLabelColor": "#475569",
+        "legendFontSize": 15,
+        "axisFontSize": 15,
+        "axisLabelColor": "#334155",
         "axisSeriesLabelStrategy": "all",
-        "seriesLabelFontSize": 12,
+        "seriesLabelFontSize": 15,
         "barBorderRadius": 5,
-        "chartPaddingTop": 42,
+        "chartPaddingTop": 48,
         "chartPaddingBottom": 26,
         "header": [
           "季度",
@@ -2195,15 +2086,15 @@
       "type": "title",
       "name": "办公设备分类借出与归还台次汇总（借120 / 还108，",
       "x": 996,
-      "y": 677,
+      "y": 676,
       "width": 778,
-      "height": 26,
+      "height": 28,
       "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
         "text": "办公设备分类借出与归还台次汇总（借120 / 还108，合计 228 台次）",
-        "fontSize": 16,
+        "fontSize": 18,
         "fontWeight": "700",
         "color": "#1E293B",
         "textAlign": "flex-start"
@@ -2243,15 +2134,16 @@
         "legend": {
           "show": true,
           "color": "#475569",
-          "position": "top"
+          "position": "top",
+          "fontSize": 15
         },
-        "legendFontSize": 12,
-        "axisFontSize": 13,
+        "legendFontSize": 15,
+        "axisFontSize": 15,
         "axisLabelColor": "#334155",
         "axisSeriesLabelStrategy": "all",
-        "seriesLabelFontSize": 13,
+        "seriesLabelFontSize": 15,
         "barBorderRadius": 5,
-        "chartPaddingTop": 42,
+        "chartPaddingTop": 48,
         "chartPaddingBottom": 26,
         "chartPaddingLeft": 12,
         "chartPaddingRight": 36,
