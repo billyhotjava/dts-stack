@@ -2,6 +2,7 @@
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { resolveBoundTableData } from "../../renderers/shared/tableUtils";
 import type { ScreenComponent } from "../../types";
 import { StaticDataEditor } from "./StaticDataEditor";
 
@@ -61,6 +62,42 @@ describe("StaticDataEditor for imported tables", () => {
 		await render({ header: ["项目名称", "备注", "状态"], data: [["A", null]] }, "scroll-board");
 		expect(inputs("thead").map((input) => input.value)).toEqual(["项目名称", "备注", "状态"]);
 		expect(inputs("tbody").map((input) => input.value)).toEqual(["A", "", ""]);
+	});
+
+	it.each(["table", "scroll-board"] as const)("opens %s in configured JSON mode and keeps column bindings on apply", async (type) => {
+		const columns = [
+			{ source: "项目", alias: "项目名称", width: "180px" },
+			{ source: "数量", alias: "完成数", align: "right" },
+		];
+		await render({
+			staticEditMode: "json",
+			header: ["项目", "数量"],
+			data: [["巡检", "12"]],
+			columns,
+			_sourceColumns: [{ name: "旧查询列" }],
+		}, type);
+
+		const textarea = container.querySelector("textarea")!;
+		expect(textarea).not.toBeNull();
+		expect(JSON.parse(textarea.value)).toEqual([["项目", "数量"], ["巡检", "12"]]);
+
+		const applyButton = Array.from(container.querySelectorAll("button")).find((button) => button.textContent === "应用 JSON");
+		await act(async () => {
+			Object.getOwnPropertyDescriptor(HTMLTextAreaElement.prototype, "value")?.set?.call(
+				textarea,
+				JSON.stringify([["数量", "项目"], [18, "维修"]]),
+			);
+			textarea.dispatchEvent(new Event("input", { bubbles: true }));
+		});
+		await act(async () => applyButton!.click());
+
+		const config = update.mock.lastCall?.[1].config;
+		expect(config).toMatchObject({ columns, _sourceColumns: undefined, staticEditMode: "json" });
+		expect(resolveBoundTableData(config)).toMatchObject({
+			header: ["项目名称", "完成数"],
+			data: [["维修", "18"]],
+			columnMeta: [{ widthCss: "180px" }, { align: "right" }],
+		});
 	});
 
 	it("opens in formatted JSON mode when staticEditMode is json and infers axis headers", async () => {

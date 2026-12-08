@@ -1,0 +1,2371 @@
+{
+  "schemaVersion": 1,
+  "id": "s10-om-v2-ops",
+  "name": "运维年度工作成果（v2）-运维与技术支撑",
+  "description": "白色年度评审版，2026 年 1–12 月示例数据。数据组件默认使用静态 JSON。",
+  "width": 1920,
+  "height": 1080,
+  "backgroundColor": "#EDF2F9",
+  "theme": "glacier",
+  "classification": "INTERNAL",
+  "globalVariables": [],
+  "components": [
+    {
+      "id": "masthead",
+      "type": "shape",
+      "name": "背景",
+      "x": 30,
+      "y": 18,
+      "width": 1860,
+      "height": 80,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(105deg, #3C63C5 0%, #6491ED 100%)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 15
+      }
+    },
+    {
+      "id": "header-rule",
+      "type": "shape",
+      "name": "背景",
+      "x": 57,
+      "y": 39,
+      "width": 4,
+      "height": 38,
+      "zIndex": 3,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#D9E7FF",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 2
+      }
+    },
+    {
+      "id": "header-title",
+      "type": "title",
+      "name": "运维与技术支撑",
+      "x": 77,
+      "y": 27,
+      "width": 1036,
+      "height": 62,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "运维与技术支撑",
+        "fontSize": 37,
+        "fontWeight": "700",
+        "color": "#FFFFFF",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "demo-badge",
+      "type": "shape",
+      "name": "背景",
+      "x": 1460,
+      "y": 40,
+      "width": 99,
+      "height": 35,
+      "zIndex": 3,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#F0F5FF",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 7
+      }
+    },
+    {
+      "id": "demo",
+      "type": "title",
+      "name": "示例数据",
+      "x": 1460,
+      "y": 40,
+      "width": 99,
+      "height": 35,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "示例数据",
+        "fontSize": 16,
+        "fontWeight": "700",
+        "color": "#23457E",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "period",
+      "type": "title",
+      "name": "2026 年度 · 1–12 月",
+      "x": 1572,
+      "y": 40,
+      "width": 181,
+      "height": 35,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "2026 年度 · 1–12 月",
+        "fontSize": 17,
+        "fontWeight": "700",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "back-bg",
+      "type": "shape",
+      "name": "背景",
+      "x": 1754,
+      "y": 39,
+      "width": 112,
+      "height": 38,
+      "zIndex": 7,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#F0F5FF",
+        "borderColor": "#D7E3F5",
+        "borderWidth": 1,
+        "radius": 8
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维年度工作成果（v2）"
+        }
+      ]
+    },
+    {
+      "id": "back",
+      "type": "title",
+      "name": "‹ 返回总览",
+      "x": 1754,
+      "y": 39,
+      "width": 112,
+      "height": 38,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "‹ 返回总览",
+        "fontSize": 15,
+        "fontWeight": "700",
+        "color": "#2855A3",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维年度工作成果（v2）"
+        }
+      ]
+    },
+    {
+      "id": "headline-1-bg",
+      "type": "shape",
+      "name": "背景",
+      "x": 30,
+      "y": 114,
+      "width": 453,
+      "height": 104,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DEE7F3",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "headline-1",
+      "type": "number-card",
+      "name": "年度办结运维工单",
+      "x": 39,
+      "y": 118,
+      "width": 435,
+      "height": 75,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "年度办结运维工单",
+        "titleFontSize": 17,
+        "backgroundColor": "transparent",
+        "value": 585,
+        "valueField": "value",
+        "valueSourceMode": "data",
+        "prefix": "",
+        "suffix": " 单",
+        "precision": 0,
+        "valueFontSize": 33,
+        "valueFontSizeRatio": 0,
+        "valueFontSizeMin": 33,
+        "valueFontSizeMax": 33,
+        "titleFontSizeRatio": 0,
+        "titleColor": "#506580",
+        "valueColor": "#4169CB",
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "value"
+        ],
+        "data": [
+          [
+            "年度办结运维工单",
+            "585"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "headline-1-note",
+      "type": "title",
+      "name": "技术支撑 306 · 巡检保养 183 · 故障处理 96",
+      "x": 42,
+      "y": 192,
+      "width": 429,
+      "height": 20,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "技术支撑 306 · 巡检保养 183 · 故障处理 96",
+        "fontSize": 14,
+        "fontWeight": "500",
+        "color": "#506580",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "headline-2-bg",
+      "type": "shape",
+      "name": "背景",
+      "x": 499,
+      "y": 114,
+      "width": 453,
+      "height": 104,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DEE7F3",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "headline-2",
+      "type": "number-card",
+      "name": "已完成装机",
+      "x": 508,
+      "y": 118,
+      "width": 435,
+      "height": 75,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "已完成装机",
+        "titleFontSize": 17,
+        "backgroundColor": "transparent",
+        "value": 246,
+        "valueField": "value",
+        "valueSourceMode": "data",
+        "prefix": "",
+        "suffix": " 台",
+        "precision": 0,
+        "valueFontSize": 33,
+        "valueFontSizeRatio": 0,
+        "valueFontSizeMin": 33,
+        "valueFontSizeMax": 33,
+        "titleFontSizeRatio": 0,
+        "titleColor": "#506580",
+        "valueColor": "#287C72",
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "value"
+        ],
+        "data": [
+          [
+            "已完成装机",
+            "246"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "headline-2-note",
+      "type": "title",
+      "name": "按年度设备去重",
+      "x": 511,
+      "y": 192,
+      "width": 429,
+      "height": 20,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "按年度设备去重",
+        "fontSize": 14,
+        "fontWeight": "500",
+        "color": "#506580",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "headline-3-bg",
+      "type": "shape",
+      "name": "背景",
+      "x": 968,
+      "y": 114,
+      "width": 453,
+      "height": 104,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DEE7F3",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "headline-3",
+      "type": "number-card",
+      "name": "已完成装机作业",
+      "x": 977,
+      "y": 118,
+      "width": 435,
+      "height": 75,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "已完成装机作业",
+        "titleFontSize": 17,
+        "backgroundColor": "transparent",
+        "value": 268,
+        "valueField": "value",
+        "valueSourceMode": "data",
+        "prefix": "",
+        "suffix": " 台次",
+        "precision": 0,
+        "valueFontSize": 33,
+        "valueFontSizeRatio": 0,
+        "valueFontSizeMin": 33,
+        "valueFontSizeMax": 33,
+        "titleFontSizeRatio": 0,
+        "titleColor": "#506580",
+        "valueColor": "#6852AE",
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "value"
+        ],
+        "data": [
+          [
+            "已完成装机作业",
+            "268"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "headline-3-note",
+      "type": "title",
+      "name": "新装 190 台次 · 重装 78 台次",
+      "x": 980,
+      "y": 192,
+      "width": 429,
+      "height": 20,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "新装 190 台次 · 重装 78 台次",
+        "fontSize": 14,
+        "fontWeight": "500",
+        "color": "#506580",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "headline-4-bg",
+      "type": "shape",
+      "name": "背景",
+      "x": 1437,
+      "y": 114,
+      "width": 453,
+      "height": 104,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DEE7F3",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "headline-4",
+      "type": "number-card",
+      "name": "重大故障已恢复",
+      "x": 1446,
+      "y": 118,
+      "width": 435,
+      "height": 75,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "重大故障已恢复",
+        "titleFontSize": 17,
+        "backgroundColor": "transparent",
+        "value": 8,
+        "valueField": "value",
+        "valueSourceMode": "data",
+        "prefix": "",
+        "suffix": " 起",
+        "precision": 0,
+        "valueFontSize": 33,
+        "valueFontSizeRatio": 0,
+        "valueFontSizeMin": 33,
+        "valueFontSizeMax": 33,
+        "titleFontSizeRatio": 0,
+        "titleColor": "#506580",
+        "valueColor": "#4169CB",
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "value"
+        ],
+        "data": [
+          [
+            "重大故障已恢复",
+            "8"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "headline-4-note",
+      "type": "title",
+      "name": "按故障编号统计",
+      "x": 1449,
+      "y": 192,
+      "width": 429,
+      "height": 20,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "按故障编号统计",
+        "fontSize": 14,
+        "fontWeight": "500",
+        "color": "#506580",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "ops-maintenance-panel-bg",
+      "type": "shape",
+      "name": "背景",
+      "x": 30,
+      "y": 245,
+      "width": 999,
+      "height": 369,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DEE7F3",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "ops-maintenance-panel-accent",
+      "type": "shape",
+      "name": "背景",
+      "x": 50,
+      "y": 264,
+      "width": 4,
+      "height": 24,
+      "zIndex": 3,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#4169CB",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 2
+      }
+    },
+    {
+      "id": "ops-maintenance-panel-title",
+      "type": "title",
+      "name": "巡检保养 · 月份与对象",
+      "x": 62,
+      "y": 256,
+      "width": 947,
+      "height": 40,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "巡检保养 · 月份与对象",
+        "fontSize": 23,
+        "fontWeight": "700",
+        "color": "#172A46",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ops-maintenance-note",
+      "type": "title",
+      "name": "按主要运维对象和办结月份统计",
+      "x": 51,
+      "y": 297,
+      "width": 790,
+      "height": 33,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "按主要运维对象和办结月份统计",
+        "fontSize": 17,
+        "fontWeight": "500",
+        "color": "#506580",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ops-maintenance",
+      "type": "table",
+      "name": "巡检保养月度热力矩阵",
+      "x": 51,
+      "y": 337,
+      "width": 957,
+      "height": 222,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "backgroundColor": "#FFFFFF",
+        "showHeader": true,
+        "freezeHeader": true,
+        "enableSort": false,
+        "enablePagination": false,
+        "fontSize": 17,
+        "headerFontSize": 16,
+        "rowHeight": 41,
+        "minColumnWidth": 48,
+        "headerBackground": "#E8F0FD",
+        "headerColor": "#314E79",
+        "bodyColor": "#172A46",
+        "bodyBackground": "#FFFFFF",
+        "oddRowBackground": "#FFFFFF",
+        "evenRowBackground": "#F5F8FC",
+        "rowHoverBackground": "#EAF1FC",
+        "borderColor": "#E2E8F0",
+        "columns": [
+          {
+            "source": "0",
+            "alias": "对象类型",
+            "align": "left",
+            "width": 154,
+            "widthUnit": "px"
+          },
+          {
+            "source": "1",
+            "alias": "1月",
+            "align": "center",
+            "width": 61,
+            "widthUnit": "px"
+          },
+          {
+            "source": "2",
+            "alias": "2月",
+            "align": "center",
+            "width": 61,
+            "widthUnit": "px"
+          },
+          {
+            "source": "3",
+            "alias": "3月",
+            "align": "center",
+            "width": 61,
+            "widthUnit": "px"
+          },
+          {
+            "source": "4",
+            "alias": "4月",
+            "align": "center",
+            "width": 61,
+            "widthUnit": "px"
+          },
+          {
+            "source": "5",
+            "alias": "5月",
+            "align": "center",
+            "width": 61,
+            "widthUnit": "px"
+          },
+          {
+            "source": "6",
+            "alias": "6月",
+            "align": "center",
+            "width": 61,
+            "widthUnit": "px"
+          },
+          {
+            "source": "7",
+            "alias": "7月",
+            "align": "center",
+            "width": 61,
+            "widthUnit": "px"
+          },
+          {
+            "source": "8",
+            "alias": "8月",
+            "align": "center",
+            "width": 61,
+            "widthUnit": "px"
+          },
+          {
+            "source": "9",
+            "alias": "9月",
+            "align": "center",
+            "width": 61,
+            "widthUnit": "px"
+          },
+          {
+            "source": "10",
+            "alias": "10月",
+            "align": "center",
+            "width": 61,
+            "widthUnit": "px"
+          },
+          {
+            "source": "11",
+            "alias": "11月",
+            "align": "center",
+            "width": 61,
+            "widthUnit": "px"
+          },
+          {
+            "source": "12",
+            "alias": "12月",
+            "align": "center",
+            "width": 61,
+            "widthUnit": "px"
+          },
+          {
+            "source": "13",
+            "alias": "合计",
+            "align": "center",
+            "width": 69,
+            "widthUnit": "px"
+          }
+        ],
+        "headerRowHeight": 41,
+        "conditionalRules": [
+          {
+            "columnTitle": "1月",
+            "operator": "==",
+            "value": 2,
+            "background": "#EBF4FD",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "1月",
+            "operator": "==",
+            "value": 3,
+            "background": "#D8E7FC",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "1月",
+            "operator": "==",
+            "value": 4,
+            "background": "#A8C8F7",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "1月",
+            "operator": "==",
+            "value": 5,
+            "background": "#709BE6",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "2月",
+            "operator": "==",
+            "value": 2,
+            "background": "#EBF4FD",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "2月",
+            "operator": "==",
+            "value": 3,
+            "background": "#D8E7FC",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "2月",
+            "operator": "==",
+            "value": 4,
+            "background": "#A8C8F7",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "2月",
+            "operator": "==",
+            "value": 5,
+            "background": "#709BE6",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "3月",
+            "operator": "==",
+            "value": 2,
+            "background": "#EBF4FD",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "3月",
+            "operator": "==",
+            "value": 3,
+            "background": "#D8E7FC",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "3月",
+            "operator": "==",
+            "value": 4,
+            "background": "#A8C8F7",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "3月",
+            "operator": "==",
+            "value": 5,
+            "background": "#709BE6",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "4月",
+            "operator": "==",
+            "value": 2,
+            "background": "#EBF4FD",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "4月",
+            "operator": "==",
+            "value": 3,
+            "background": "#D8E7FC",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "4月",
+            "operator": "==",
+            "value": 4,
+            "background": "#A8C8F7",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "4月",
+            "operator": "==",
+            "value": 5,
+            "background": "#709BE6",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "5月",
+            "operator": "==",
+            "value": 2,
+            "background": "#EBF4FD",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "5月",
+            "operator": "==",
+            "value": 3,
+            "background": "#D8E7FC",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "5月",
+            "operator": "==",
+            "value": 4,
+            "background": "#A8C8F7",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "5月",
+            "operator": "==",
+            "value": 5,
+            "background": "#709BE6",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "6月",
+            "operator": "==",
+            "value": 2,
+            "background": "#EBF4FD",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "6月",
+            "operator": "==",
+            "value": 3,
+            "background": "#D8E7FC",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "6月",
+            "operator": "==",
+            "value": 4,
+            "background": "#A8C8F7",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "6月",
+            "operator": "==",
+            "value": 5,
+            "background": "#709BE6",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "7月",
+            "operator": "==",
+            "value": 2,
+            "background": "#EBF4FD",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "7月",
+            "operator": "==",
+            "value": 3,
+            "background": "#D8E7FC",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "7月",
+            "operator": "==",
+            "value": 4,
+            "background": "#A8C8F7",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "7月",
+            "operator": "==",
+            "value": 5,
+            "background": "#709BE6",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "8月",
+            "operator": "==",
+            "value": 2,
+            "background": "#EBF4FD",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "8月",
+            "operator": "==",
+            "value": 3,
+            "background": "#D8E7FC",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "8月",
+            "operator": "==",
+            "value": 4,
+            "background": "#A8C8F7",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "8月",
+            "operator": "==",
+            "value": 5,
+            "background": "#709BE6",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "9月",
+            "operator": "==",
+            "value": 2,
+            "background": "#EBF4FD",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "9月",
+            "operator": "==",
+            "value": 3,
+            "background": "#D8E7FC",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "9月",
+            "operator": "==",
+            "value": 4,
+            "background": "#A8C8F7",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "9月",
+            "operator": "==",
+            "value": 5,
+            "background": "#709BE6",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "10月",
+            "operator": "==",
+            "value": 2,
+            "background": "#EBF4FD",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "10月",
+            "operator": "==",
+            "value": 3,
+            "background": "#D8E7FC",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "10月",
+            "operator": "==",
+            "value": 4,
+            "background": "#A8C8F7",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "10月",
+            "operator": "==",
+            "value": 5,
+            "background": "#709BE6",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "11月",
+            "operator": "==",
+            "value": 2,
+            "background": "#EBF4FD",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "11月",
+            "operator": "==",
+            "value": 3,
+            "background": "#D8E7FC",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "11月",
+            "operator": "==",
+            "value": 4,
+            "background": "#A8C8F7",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "11月",
+            "operator": "==",
+            "value": 5,
+            "background": "#709BE6",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "12月",
+            "operator": "==",
+            "value": 2,
+            "background": "#EBF4FD",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "12月",
+            "operator": "==",
+            "value": 3,
+            "background": "#D8E7FC",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "12月",
+            "operator": "==",
+            "value": 4,
+            "background": "#A8C8F7",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "12月",
+            "operator": "==",
+            "value": 5,
+            "background": "#709BE6",
+            "color": "#21497E",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "合计",
+            "operator": ">=",
+            "value": 0,
+            "background": "#E4EFFB",
+            "color": "#284F89",
+            "fontWeight": 700
+          }
+        ],
+        "staticEditMode": "json",
+        "header": [
+          "对象类型",
+          "1月",
+          "2月",
+          "3月",
+          "4月",
+          "5月",
+          "6月",
+          "7月",
+          "8月",
+          "9月",
+          "10月",
+          "11月",
+          "12月",
+          "合计"
+        ],
+        "data": [
+          [
+            "机房设施",
+            "3",
+            "3",
+            "4",
+            "4",
+            "4",
+            "4",
+            "4",
+            "4",
+            "4",
+            "4",
+            "4",
+            "4",
+            "46"
+          ],
+          [
+            "服务器与存储",
+            "3",
+            "3",
+            "3",
+            "3",
+            "4",
+            "4",
+            "4",
+            "5",
+            "4",
+            "5",
+            "5",
+            "4",
+            "47"
+          ],
+          [
+            "网络与安全设备",
+            "3",
+            "3",
+            "4",
+            "4",
+            "4",
+            "4",
+            "5",
+            "5",
+            "5",
+            "5",
+            "5",
+            "5",
+            "52"
+          ],
+          [
+            "PC 与办公外设",
+            "3",
+            "2",
+            "3",
+            "3",
+            "3",
+            "3",
+            "3",
+            "3",
+            "4",
+            "4",
+            "4",
+            "3",
+            "38"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "ops-service-note",
+      "type": "title",
+      "name": "已完成保障工作",
+      "x": 51,
+      "y": 567,
+      "width": 185,
+      "height": 34,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "已完成保障工作",
+        "fontSize": 18,
+        "fontWeight": "500",
+        "color": "#506580",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ops-release",
+      "type": "number-card",
+      "name": "生产发布",
+      "x": 226,
+      "y": 563,
+      "width": 106,
+      "height": 42,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 1,
+        "backgroundColor": "transparent",
+        "value": 21,
+        "prefix": "",
+        "suffix": " 次",
+        "precision": 0,
+        "valueField": "value",
+        "valueSourceMode": "data",
+        "titleFontSizeRatio": 0,
+        "valueFontSize": 22,
+        "valueFontSizeRatio": 0,
+        "valueColor": "#4D76CE",
+        "staticEditMode": "json",
+        "header": [
+          "指标",
+          "value"
+        ],
+        "data": [
+          [
+            "生产发布",
+            "21"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "ops-release-caption",
+      "type": "title",
+      "name": "生产发布",
+      "x": 343,
+      "y": 567,
+      "width": 115,
+      "height": 34,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "生产发布",
+        "fontSize": 17,
+        "fontWeight": "500",
+        "color": "#506580",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ops-backup",
+      "type": "number-card",
+      "name": "备份任务",
+      "x": 461,
+      "y": 563,
+      "width": 112,
+      "height": 42,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 1,
+        "backgroundColor": "transparent",
+        "value": 118,
+        "prefix": "",
+        "suffix": " 个",
+        "precision": 0,
+        "valueField": "value",
+        "valueSourceMode": "data",
+        "titleFontSizeRatio": 0,
+        "valueFontSize": 22,
+        "valueFontSizeRatio": 0,
+        "valueColor": "#287C72",
+        "staticEditMode": "json",
+        "header": [
+          "指标",
+          "value"
+        ],
+        "data": [
+          [
+            "备份任务",
+            "118"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "ops-backup-caption",
+      "type": "title",
+      "name": "备份任务",
+      "x": 585,
+      "y": 567,
+      "width": 115,
+      "height": 34,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "备份任务",
+        "fontSize": 17,
+        "fontWeight": "500",
+        "color": "#506580",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ops-network-panel-bg",
+      "type": "shape",
+      "name": "背景",
+      "x": 1044,
+      "y": 245,
+      "width": 846,
+      "height": 369,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DEE7F3",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "ops-network-panel-accent",
+      "type": "shape",
+      "name": "背景",
+      "x": 1064,
+      "y": 264,
+      "width": 4,
+      "height": 24,
+      "zIndex": 3,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#4169CB",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 2
+      }
+    },
+    {
+      "id": "ops-network-panel-title",
+      "type": "title",
+      "name": "三网保障工作完成量",
+      "x": 1076,
+      "y": 256,
+      "width": 794,
+      "height": 40,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "三网保障工作完成量",
+        "fontSize": 23,
+        "fontWeight": "700",
+        "color": "#172A46",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ops-network",
+      "type": "table",
+      "name": "三网保障工作完成量",
+      "x": 1065,
+      "y": 300,
+      "width": 804,
+      "height": 264,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "backgroundColor": "#FFFFFF",
+        "showHeader": true,
+        "freezeHeader": true,
+        "enableSort": false,
+        "enablePagination": false,
+        "fontSize": 17,
+        "headerFontSize": 16,
+        "rowHeight": 35,
+        "minColumnWidth": 85,
+        "headerBackground": "#E8F0FD",
+        "headerColor": "#314E79",
+        "bodyColor": "#172A46",
+        "bodyBackground": "#FFFFFF",
+        "oddRowBackground": "#FFFFFF",
+        "evenRowBackground": "#F5F8FC",
+        "rowHoverBackground": "#EAF1FC",
+        "borderColor": "#E2E8F0",
+        "columns": [
+          {
+            "source": "0",
+            "alias": "已完成工作",
+            "align": "left",
+            "width": 298,
+            "widthUnit": "px"
+          },
+          {
+            "source": "1",
+            "alias": "B 网",
+            "align": "center",
+            "width": 123,
+            "widthUnit": "px"
+          },
+          {
+            "source": "2",
+            "alias": "N 网",
+            "align": "center",
+            "width": 123,
+            "widthUnit": "px"
+          },
+          {
+            "source": "3",
+            "alias": "A 网",
+            "align": "center",
+            "width": 123,
+            "widthUnit": "px"
+          },
+          {
+            "source": "4",
+            "alias": "合计",
+            "align": "center",
+            "width": 135,
+            "widthUnit": "px"
+          }
+        ],
+        "headerRowHeight": 42,
+        "conditionalRules": [
+          {
+            "columnTitle": "合计",
+            "operator": ">=",
+            "value": 0,
+            "background": "#EDF4FF",
+            "fontWeight": 700,
+            "color": "#2D63B9"
+          }
+        ],
+        "staticEditMode": "json",
+        "header": [
+          "已完成工作",
+          "B 网",
+          "N 网",
+          "A 网",
+          "合计"
+        ],
+        "data": [
+          [
+            "巡检保养（单）",
+            "52",
+            "89",
+            "42",
+            "183"
+          ],
+          [
+            "设备入网生效（台）",
+            "6",
+            "14",
+            "7",
+            "27"
+          ],
+          [
+            "配置变更验证通过（单）",
+            "9",
+            "18",
+            "9",
+            "36"
+          ],
+          [
+            "设备升级（台次）",
+            "10",
+            "23",
+            "9",
+            "42"
+          ],
+          [
+            "权限审批办结（单）",
+            "18",
+            "35",
+            "12",
+            "65"
+          ],
+          [
+            "授权开通或回收（次）",
+            "17",
+            "33",
+            "11",
+            "61"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "ops-network-note",
+      "type": "title",
+      "name": "审批按决定时间归期，权限开通或回收按实际执行时间归期。",
+      "x": 1065,
+      "y": 572,
+      "width": 802,
+      "height": 27,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "审批按决定时间归期，权限开通或回收按实际执行时间归期。",
+        "fontSize": 17,
+        "fontWeight": "500",
+        "color": "#506580",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ops-ledger-wrap",
+      "type": "shape",
+      "name": "背景",
+      "x": 30,
+      "y": 629,
+      "width": 1860,
+      "height": 433,
+      "zIndex": 0,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#EAF1FB",
+        "borderColor": "#DAE6F6",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "ops-ledger-heading",
+      "type": "title",
+      "name": "设备、配置与登录 Key 台账",
+      "x": 46,
+      "y": 643,
+      "width": 640,
+      "height": 34,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "设备、配置与登录 Key 台账",
+        "fontSize": 24,
+        "fontWeight": "700",
+        "color": "#172A46",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ops-ledger-note",
+      "type": "title",
+      "name": "按已完成台账记录归期",
+      "x": 1458,
+      "y": 643,
+      "width": 414,
+      "height": 34,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "按已完成台账记录归期",
+        "fontSize": 17,
+        "fontWeight": "500",
+        "color": "#506580",
+        "textAlign": "right"
+      }
+    },
+    {
+      "id": "ops-assets-panel-bg",
+      "type": "shape",
+      "name": "背景",
+      "x": 46,
+      "y": 688,
+      "width": 622,
+      "height": 358,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DEE7F3",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "ops-assets-panel-accent",
+      "type": "shape",
+      "name": "背景",
+      "x": 66,
+      "y": 707,
+      "width": 4,
+      "height": 24,
+      "zIndex": 3,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#4169CB",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 2
+      }
+    },
+    {
+      "id": "ops-assets-panel-title",
+      "type": "title",
+      "name": "设备借还",
+      "x": 78,
+      "y": 699,
+      "width": 570,
+      "height": 40,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "设备借还",
+        "fontSize": 23,
+        "fontWeight": "700",
+        "color": "#172A46",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ops-assets-out",
+      "type": "number-card",
+      "name": "已借出",
+      "x": 65,
+      "y": 737,
+      "width": 156,
+      "height": 54,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 1,
+        "backgroundColor": "transparent",
+        "value": 120,
+        "prefix": "借出 ",
+        "suffix": " 台次",
+        "precision": 0,
+        "valueField": "value",
+        "valueSourceMode": "data",
+        "titleFontSizeRatio": 0,
+        "valueFontSize": 21,
+        "valueFontSizeRatio": 0,
+        "valueColor": "#4D76CE",
+        "staticEditMode": "json",
+        "header": [
+          "指标",
+          "value"
+        ],
+        "data": [
+          [
+            "已借出",
+            "120"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "ops-assets-in",
+      "type": "number-card",
+      "name": "已归还",
+      "x": 229,
+      "y": 737,
+      "width": 156,
+      "height": 54,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 1,
+        "backgroundColor": "transparent",
+        "value": 108,
+        "prefix": "归还 ",
+        "suffix": " 台次",
+        "precision": 0,
+        "valueField": "value",
+        "valueSourceMode": "data",
+        "titleFontSizeRatio": 0,
+        "valueFontSize": 21,
+        "valueFontSizeRatio": 0,
+        "valueColor": "#438F84",
+        "staticEditMode": "json",
+        "header": [
+          "指标",
+          "value"
+        ],
+        "data": [
+          [
+            "已归还",
+            "108"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "ops-assets",
+      "type": "bar-chart",
+      "name": "按设备类型划分的借还台账",
+      "x": 66,
+      "y": 796,
+      "width": 581,
+      "height": 199,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "backgroundColor": "transparent",
+        "horizontal": true,
+        "seriesColors": [
+          "#4D76CE",
+          "#438F84"
+        ],
+        "legendDisplay": "show",
+        "legendPosition": "top",
+        "legendFontSize": 15,
+        "chartPaddingLeft": 86,
+        "chartPaddingRight": 32,
+        "chartPaddingTop": 36,
+        "chartPaddingBottom": 28,
+        "axisFontSize": 14,
+        "seriesLabelFontSize": 14,
+        "axisSeriesLabelStrategy": "all",
+        "seriesLabelPosition": "outside",
+        "barWidth": 13,
+        "staticEditMode": "json",
+        "header": [
+          "设备类型",
+          "借出（台次）",
+          "归还（台次）"
+        ],
+        "data": [
+          [
+            "台式机",
+            "30",
+            "26"
+          ],
+          [
+            "光驱",
+            "18",
+            "16"
+          ],
+          [
+            "笔记本",
+            "72",
+            "66"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "ops-assets-note",
+      "type": "title",
+      "name": "按设备类型和借还签收月份分别汇总。",
+      "x": 66,
+      "y": 1000,
+      "width": 578,
+      "height": 29,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "按设备类型和借还签收月份分别汇总。",
+        "fontSize": 16,
+        "fontWeight": "500",
+        "color": "#506580",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ops-config-panel-bg",
+      "type": "shape",
+      "name": "背景",
+      "x": 683,
+      "y": 688,
+      "width": 484,
+      "height": 358,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DEE7F3",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "ops-config-panel-accent",
+      "type": "shape",
+      "name": "背景",
+      "x": 703,
+      "y": 707,
+      "width": 4,
+      "height": 24,
+      "zIndex": 3,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#4169CB",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 2
+      }
+    },
+    {
+      "id": "ops-config-panel-title",
+      "type": "title",
+      "name": "系统配置变更",
+      "x": 715,
+      "y": 699,
+      "width": 432,
+      "height": 40,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "系统配置变更",
+        "fontSize": 23,
+        "fontWeight": "700",
+        "color": "#172A46",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ops-config-total",
+      "type": "number-card",
+      "name": "已完成配置变更",
+      "x": 702,
+      "y": 737,
+      "width": 156,
+      "height": 54,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 1,
+        "backgroundColor": "transparent",
+        "value": 36,
+        "prefix": "已完成 ",
+        "suffix": " 单",
+        "precision": 0,
+        "valueField": "value",
+        "valueSourceMode": "data",
+        "titleFontSizeRatio": 0,
+        "valueFontSize": 21,
+        "valueFontSizeRatio": 0,
+        "valueColor": "#4D76CE",
+        "staticEditMode": "json",
+        "header": [
+          "指标",
+          "value"
+        ],
+        "data": [
+          [
+            "已完成配置变更",
+            "36"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "ops-config",
+      "type": "bar-chart",
+      "name": "配置变更完成量构成",
+      "x": 702,
+      "y": 794,
+      "width": 444,
+      "height": 75,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "backgroundColor": "transparent",
+        "horizontal": true,
+        "stackMode": "normal",
+        "seriesColors": [
+          "#4D76CE",
+          "#438F84",
+          "#8D75CE"
+        ],
+        "legendDisplay": "hide",
+        "chartPaddingLeft": 4,
+        "chartPaddingRight": 4,
+        "chartPaddingTop": 8,
+        "chartPaddingBottom": 8,
+        "xAxis": {
+          "show": false
+        },
+        "yAxis": {
+          "show": false
+        },
+        "seriesLabelPosition": "none",
+        "staticEditMode": "json",
+        "header": [
+          "已完成工作",
+          "应用参数",
+          "运行环境",
+          "调度配置"
+        ],
+        "data": [
+          [
+            "配置变更",
+            "18",
+            "12",
+            "6"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "ops-config-counts",
+      "type": "table",
+      "name": "配置变更完成量分类",
+      "x": 703,
+      "y": 873,
+      "width": 442,
+      "height": 122,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "backgroundColor": "#FFFFFF",
+        "showHeader": true,
+        "freezeHeader": true,
+        "enableSort": false,
+        "enablePagination": false,
+        "fontSize": 17,
+        "headerFontSize": 16,
+        "rowHeight": 29,
+        "minColumnWidth": 54,
+        "headerBackground": "#E8F0FD",
+        "headerColor": "#314E79",
+        "bodyColor": "#172A46",
+        "bodyBackground": "#FFFFFF",
+        "oddRowBackground": "#FFFFFF",
+        "evenRowBackground": "#F5F8FC",
+        "rowHoverBackground": "#EAF1FC",
+        "borderColor": "#E2E8F0",
+        "columns": [
+          {
+            "source": "0",
+            "alias": "变更类型",
+            "align": "left",
+            "width": 300,
+            "widthUnit": "px"
+          },
+          {
+            "source": "1",
+            "alias": "办结（单）",
+            "align": "center",
+            "width": 140,
+            "widthUnit": "px"
+          }
+        ],
+        "headerRowHeight": 31,
+        "conditionalRules": [
+          {
+            "columnTitle": "变更类型",
+            "operator": "==",
+            "value": "应用参数",
+            "color": "#4D76CE",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "变更类型",
+            "operator": "==",
+            "value": "运行环境",
+            "color": "#438F84",
+            "fontWeight": 700
+          },
+          {
+            "columnTitle": "变更类型",
+            "operator": "==",
+            "value": "调度配置",
+            "color": "#8D75CE",
+            "fontWeight": 700
+          }
+        ],
+        "staticEditMode": "json",
+        "header": [
+          "变更类型",
+          "办结（单）"
+        ],
+        "data": [
+          [
+            "应用参数",
+            "18"
+          ],
+          [
+            "运行环境",
+            "12"
+          ],
+          [
+            "调度配置",
+            "6"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "ops-config-note",
+      "type": "title",
+      "name": "按实施完成且验证通过的变更记录统计。",
+      "x": 703,
+      "y": 1000,
+      "width": 441,
+      "height": 29,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "按实施完成且验证通过的变更记录统计。",
+        "fontSize": 16,
+        "fontWeight": "500",
+        "color": "#506580",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ops-key-panel-bg",
+      "type": "shape",
+      "name": "背景",
+      "x": 1182,
+      "y": 688,
+      "width": 692,
+      "height": 358,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DEE7F3",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "ops-key-panel-accent",
+      "type": "shape",
+      "name": "背景",
+      "x": 1202,
+      "y": 707,
+      "width": 4,
+      "height": 24,
+      "zIndex": 3,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#4169CB",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 2
+      }
+    },
+    {
+      "id": "ops-key-panel-title",
+      "type": "title",
+      "name": "登录 Key 借还",
+      "x": 1214,
+      "y": 699,
+      "width": 640,
+      "height": 40,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "登录 Key 借还",
+        "fontSize": 23,
+        "fontWeight": "700",
+        "color": "#172A46",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ops-key-out",
+      "type": "number-card",
+      "name": "已借出",
+      "x": 1202,
+      "y": 737,
+      "width": 156,
+      "height": 54,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 1,
+        "backgroundColor": "transparent",
+        "value": 48,
+        "prefix": "借出 ",
+        "suffix": " 件次",
+        "precision": 0,
+        "valueField": "value",
+        "valueSourceMode": "data",
+        "titleFontSizeRatio": 0,
+        "valueFontSize": 21,
+        "valueFontSizeRatio": 0,
+        "valueColor": "#4D76CE",
+        "staticEditMode": "json",
+        "header": [
+          "指标",
+          "value"
+        ],
+        "data": [
+          [
+            "已借出",
+            "48"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "ops-key-in",
+      "type": "number-card",
+      "name": "已归还",
+      "x": 1374,
+      "y": 737,
+      "width": 156,
+      "height": 54,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 1,
+        "backgroundColor": "transparent",
+        "value": 44,
+        "prefix": "归还 ",
+        "suffix": " 件次",
+        "precision": 0,
+        "valueField": "value",
+        "valueSourceMode": "data",
+        "titleFontSizeRatio": 0,
+        "valueFontSize": 21,
+        "valueFontSizeRatio": 0,
+        "valueColor": "#438F84",
+        "staticEditMode": "json",
+        "header": [
+          "指标",
+          "value"
+        ],
+        "data": [
+          [
+            "已归还",
+            "44"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "ops-key",
+      "type": "bar-chart",
+      "name": "登录 Key 月度借出归还",
+      "x": 1202,
+      "y": 796,
+      "width": 651,
+      "height": 199,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "backgroundColor": "transparent",
+        "seriesColors": [
+          "#4D76CE",
+          "#438F84"
+        ],
+        "legendDisplay": "show",
+        "legendPosition": "top",
+        "legendFontSize": 15,
+        "chartPaddingLeft": 32,
+        "chartPaddingRight": 19,
+        "chartPaddingTop": 44,
+        "chartPaddingBottom": 28,
+        "axisFontSize": 14,
+        "seriesLabelFontSize": 13,
+        "axisSeriesLabelStrategy": "all",
+        "seriesLabelPosition": "outside",
+        "xAxisLabelInterval": 0,
+        "xAxisLabelRotate": 0,
+        "barWidth": 13,
+        "staticEditMode": "json",
+        "header": [
+          "月份",
+          "借出（件次）",
+          "归还（件次）"
+        ],
+        "data": [
+          [
+            "1月",
+            "2",
+            "2"
+          ],
+          [
+            "2月",
+            "3",
+            "2"
+          ],
+          [
+            "3月",
+            "4",
+            "4"
+          ],
+          [
+            "4月",
+            "3",
+            "3"
+          ],
+          [
+            "5月",
+            "4",
+            "3"
+          ],
+          [
+            "6月",
+            "4",
+            "4"
+          ],
+          [
+            "7月",
+            "4",
+            "3"
+          ],
+          [
+            "8月",
+            "4",
+            "4"
+          ],
+          [
+            "9月",
+            "4",
+            "4"
+          ],
+          [
+            "10月",
+            "5",
+            "4"
+          ],
+          [
+            "11月",
+            "5",
+            "5"
+          ],
+          [
+            "12月",
+            "6",
+            "6"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "ops-key-note",
+      "type": "title",
+      "name": "按签收月份汇总，每次借出和归还分别计量。",
+      "x": 1202,
+      "y": 1000,
+      "width": 648,
+      "height": 29,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "按签收月份汇总，每次借出和归还分别计量。",
+        "fontSize": 16,
+        "fontWeight": "500",
+        "color": "#506580",
+        "textAlign": "flex-start"
+      }
+    }
+  ]
+}

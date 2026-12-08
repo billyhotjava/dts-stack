@@ -108,7 +108,7 @@ export function StaticDataEditor({ component, updateComponent }: {
     const isNativeTable = !pluginMeta
         && (componentType === 'table' || componentType === 'scroll-board')
         && String(config.renderMode ?? '').trim().toLowerCase() !== 'delay-reason-matrix';
-    const initialJsonMode = config.staticEditMode === 'json' && !isNativeTable;
+    const initialJsonMode = config.staticEditMode === 'json';
     const [mode, setMode] = useState<'table' | 'json'>(initialJsonMode ? 'json' : 'table');
 
     const defaultTemplate = STATIC_DATA_TEMPLATES[componentType] || { headers: ['列1', '列2', '列3'], rows: [['', '', ''], ['', '', '']] };
