@@ -2,106 +2,68 @@
   "schemaVersion": 1,
   "id": "s10-om-v2-team",
   "name": "运维工作成果-队伍保障",
-  "description": "2026 年度运维队伍与关键系统职责保障专题大屏，100% 采用 datagovernance/05-applications 验证成熟组件。",
+  "description": "2026 年度运维队伍与关键系统职责保障专题大屏（财务冰川蓝模式），严格采用 datagovernance/05-applications 成熟组件。",
   "classification": "INTERNAL",
   "width": 1920,
   "height": 1080,
-  "backgroundColor": "#0b1220",
-  "theme": "enterprise-dark",
+  "backgroundColor": "#EEF3F9",
+  "theme": "glacier",
   "globalVariables": [],
   "components": [
     {
-      "id": "team-mast-bg",
+      "id": "team-header-bg",
       "type": "shape",
-      "name": "顶部导航栏背景",
-      "x": 0,
-      "y": 0,
-      "width": 1920,
-      "height": 64,
-      "zIndex": 5,
+      "name": "标题栏背景",
+      "x": 20,
+      "y": 14,
+      "width": 1880,
+      "height": 84,
+      "zIndex": 2,
       "locked": false,
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "linear-gradient(90deg, #0b1930 0%, #132c52 50%, #0b1930 100%)",
-        "borderColor": "rgba(56, 189, 248, 0.28)",
-        "borderWidth": 1,
-        "radius": 0
+        "fillColor": "linear-gradient(90deg, #2F6FD6 0%, #4A90F0 60%, #5AA0F7 100%)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 18
       }
     },
     {
-      "id": "team-logo-bg",
-      "type": "shape",
-      "name": "OM标识框",
-      "x": 20,
-      "y": 14,
-      "width": 36,
-      "height": 36,
+      "id": "team-header-title",
+      "type": "title",
+      "name": "大屏标题",
+      "x": 46,
+      "y": 22,
+      "width": 520,
+      "height": 38,
       "zIndex": 15,
       "locked": false,
       "visible": true,
       "config": {
-        "shapeType": "rect",
-        "fillColor": "rgba(56, 189, 248, 0.18)",
-        "borderColor": "#38bdf8",
-        "borderWidth": 1,
-        "radius": 8
-      }
-    },
-    {
-      "id": "team-logo-txt",
-      "type": "title",
-      "name": "OM标识",
-      "x": 20,
-      "y": 14,
-      "width": 36,
-      "height": 36,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "OM",
-        "fontSize": 15,
-        "fontWeight": "700",
-        "color": "#38bdf8",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "team-main-title",
-      "type": "title",
-      "name": "大屏主标题",
-      "x": 68,
-      "y": 8,
-      "width": 430,
-      "height": 30,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
         "text": "运维与信息化年度工作成果大屏",
-        "fontSize": 22,
+        "fontSize": 27,
         "fontWeight": "700",
-        "color": "#ffffff",
+        "color": "#FFFFFF",
         "textAlign": "flex-start"
       }
     },
     {
-      "id": "team-main-sub",
+      "id": "team-header-subtitle",
       "type": "title",
-      "name": "大屏副标题",
-      "x": 68,
-      "y": 36,
-      "width": 460,
-      "height": 20,
-      "zIndex": 20,
+      "name": "副标题",
+      "x": 46,
+      "y": 62,
+      "width": 560,
+      "height": 24,
+      "zIndex": 15,
       "locked": false,
       "visible": true,
       "config": {
         "text": "⑤ 队伍与职责保障专题 · 18 人专业团队 / 三大专业组 / 五大关键业务系统 AB 角 100% 双岗护航",
-        "fontSize": 12,
+        "fontSize": 13,
         "fontWeight": "400",
-        "color": "#93c5fd",
+        "color": "#E3EEFF",
         "textAlign": "flex-start"
       }
     },
@@ -109,17 +71,17 @@
       "id": "team-nav-overview-bg",
       "type": "shape",
       "name": "导航底-全域总览",
-      "x": 560,
-      "y": 14,
-      "width": 132,
+      "x": 640,
+      "y": 26,
+      "width": 136,
       "height": 36,
-      "zIndex": 25,
+      "zIndex": 22,
       "locked": false,
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "rgba(30, 41, 59, 0.85)",
-        "borderColor": "rgba(148, 163, 184, 0.35)",
+        "fillColor": "rgba(255, 255, 255, 0.18)",
+        "borderColor": "rgba(255, 255, 255, 0.52)",
         "borderWidth": 1,
         "radius": 18
       },
@@ -136,18 +98,18 @@
       "id": "team-nav-overview-txt",
       "type": "title",
       "name": "导航-全域总览",
-      "x": 560,
-      "y": 14,
-      "width": 132,
+      "x": 640,
+      "y": 26,
+      "width": 136,
       "height": 36,
-      "zIndex": 30,
+      "zIndex": 25,
       "locked": false,
       "visible": true,
       "config": {
         "text": "全域总览",
         "fontSize": 14,
         "fontWeight": "600",
-        "color": "#cbd5e1",
+        "color": "#FFFFFF",
         "textAlign": "center"
       },
       "actions": [
@@ -163,17 +125,17 @@
       "id": "team-nav-build-bg",
       "type": "shape",
       "name": "导航底-① 系统建设",
-      "x": 702,
-      "y": 14,
-      "width": 132,
+      "x": 786,
+      "y": 26,
+      "width": 136,
       "height": 36,
-      "zIndex": 25,
+      "zIndex": 22,
       "locked": false,
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "rgba(30, 41, 59, 0.85)",
-        "borderColor": "rgba(148, 163, 184, 0.35)",
+        "fillColor": "rgba(255, 255, 255, 0.18)",
+        "borderColor": "rgba(255, 255, 255, 0.52)",
         "borderWidth": 1,
         "radius": 18
       },
@@ -190,18 +152,18 @@
       "id": "team-nav-build-txt",
       "type": "title",
       "name": "导航-① 系统建设",
-      "x": 702,
-      "y": 14,
-      "width": 132,
+      "x": 786,
+      "y": 26,
+      "width": 136,
       "height": 36,
-      "zIndex": 30,
+      "zIndex": 25,
       "locked": false,
       "visible": true,
       "config": {
         "text": "① 系统建设",
         "fontSize": 14,
         "fontWeight": "600",
-        "color": "#cbd5e1",
+        "color": "#FFFFFF",
         "textAlign": "center"
       },
       "actions": [
@@ -217,17 +179,17 @@
       "id": "team-nav-security-bg",
       "type": "shape",
       "name": "导航底-② 信息安全",
-      "x": 844,
-      "y": 14,
-      "width": 132,
+      "x": 932,
+      "y": 26,
+      "width": 136,
       "height": 36,
-      "zIndex": 25,
+      "zIndex": 22,
       "locked": false,
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "rgba(30, 41, 59, 0.85)",
-        "borderColor": "rgba(148, 163, 184, 0.35)",
+        "fillColor": "rgba(255, 255, 255, 0.18)",
+        "borderColor": "rgba(255, 255, 255, 0.52)",
         "borderWidth": 1,
         "radius": 18
       },
@@ -244,18 +206,18 @@
       "id": "team-nav-security-txt",
       "type": "title",
       "name": "导航-② 信息安全",
-      "x": 844,
-      "y": 14,
-      "width": 132,
+      "x": 932,
+      "y": 26,
+      "width": 136,
       "height": 36,
-      "zIndex": 30,
+      "zIndex": 25,
       "locked": false,
       "visible": true,
       "config": {
         "text": "② 信息安全",
         "fontSize": 14,
         "fontWeight": "600",
-        "color": "#cbd5e1",
+        "color": "#FFFFFF",
         "textAlign": "center"
       },
       "actions": [
@@ -271,17 +233,17 @@
       "id": "team-nav-ops-bg",
       "type": "shape",
       "name": "导航底-③ 运维支撑",
-      "x": 986,
-      "y": 14,
-      "width": 132,
+      "x": 1078,
+      "y": 26,
+      "width": 136,
       "height": 36,
-      "zIndex": 25,
+      "zIndex": 22,
       "locked": false,
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "rgba(30, 41, 59, 0.85)",
-        "borderColor": "rgba(148, 163, 184, 0.35)",
+        "fillColor": "rgba(255, 255, 255, 0.18)",
+        "borderColor": "rgba(255, 255, 255, 0.52)",
         "borderWidth": 1,
         "radius": 18
       },
@@ -298,18 +260,18 @@
       "id": "team-nav-ops-txt",
       "type": "title",
       "name": "导航-③ 运维支撑",
-      "x": 986,
-      "y": 14,
-      "width": 132,
+      "x": 1078,
+      "y": 26,
+      "width": 136,
       "height": 36,
-      "zIndex": 30,
+      "zIndex": 25,
       "locked": false,
       "visible": true,
       "config": {
         "text": "③ 运维支撑",
         "fontSize": 14,
         "fontWeight": "600",
-        "color": "#cbd5e1",
+        "color": "#FFFFFF",
         "textAlign": "center"
       },
       "actions": [
@@ -325,17 +287,17 @@
       "id": "team-nav-lan-bg",
       "type": "shape",
       "name": "导航底-④ 专网科研",
-      "x": 1128,
-      "y": 14,
-      "width": 132,
+      "x": 1224,
+      "y": 26,
+      "width": 136,
       "height": 36,
-      "zIndex": 25,
+      "zIndex": 22,
       "locked": false,
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "rgba(30, 41, 59, 0.85)",
-        "borderColor": "rgba(148, 163, 184, 0.35)",
+        "fillColor": "rgba(255, 255, 255, 0.18)",
+        "borderColor": "rgba(255, 255, 255, 0.52)",
         "borderWidth": 1,
         "radius": 18
       },
@@ -352,18 +314,18 @@
       "id": "team-nav-lan-txt",
       "type": "title",
       "name": "导航-④ 专网科研",
-      "x": 1128,
-      "y": 14,
-      "width": 132,
+      "x": 1224,
+      "y": 26,
+      "width": 136,
       "height": 36,
-      "zIndex": 30,
+      "zIndex": 25,
       "locked": false,
       "visible": true,
       "config": {
         "text": "④ 专网科研",
         "fontSize": 14,
         "fontWeight": "600",
-        "color": "#cbd5e1",
+        "color": "#FFFFFF",
         "textAlign": "center"
       },
       "actions": [
@@ -379,17 +341,17 @@
       "id": "team-nav-team-bg",
       "type": "shape",
       "name": "导航底-⑤ 队伍保障",
-      "x": 1270,
-      "y": 14,
-      "width": 132,
+      "x": 1370,
+      "y": 26,
+      "width": 136,
       "height": 36,
-      "zIndex": 25,
+      "zIndex": 22,
       "locked": false,
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "linear-gradient(90deg, #2563eb 0%, #38bdf8 100%)",
-        "borderColor": "#7dd3fc",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#FFFFFF",
         "borderWidth": 1,
         "radius": 18
       }
@@ -398,36 +360,74 @@
       "id": "team-nav-team-txt",
       "type": "title",
       "name": "导航-⑤ 队伍保障",
-      "x": 1270,
-      "y": 14,
-      "width": 132,
+      "x": 1370,
+      "y": 26,
+      "width": 136,
       "height": 36,
-      "zIndex": 30,
+      "zIndex": 25,
       "locked": false,
       "visible": true,
       "config": {
         "text": "⑤ 队伍保障",
         "fontSize": 14,
         "fontWeight": "700",
-        "color": "#ffffff",
+        "color": "#1F57B8",
         "textAlign": "center"
       }
     },
     {
-      "id": "team-header-clock",
+      "id": "team-header-date",
       "type": "datetime",
-      "name": "当前时间",
-      "x": 1700,
-      "y": 14,
-      "width": 200,
-      "height": 36,
-      "zIndex": 20,
+      "name": "当前日期",
+      "x": 1696,
+      "y": 64,
+      "width": 184,
+      "height": 24,
+      "zIndex": 15,
       "locked": false,
       "visible": true,
       "config": {
         "format": "YYYY-MM-DD HH:mm",
-        "fontSize": 14,
-        "color": "#cbd5e1",
+        "fontSize": 13,
+        "color": "#E3EEFF",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "tm-kpi-1-bg",
+      "type": "shape",
+      "name": "运维信息化团队总人数卡片",
+      "x": 20,
+      "y": 108,
+      "width": 300,
+      "height": 106,
+      "zIndex": 3,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "tm-kpi-1-dot",
+      "type": "title",
+      "name": "运维信息化团队总人数标记",
+      "x": 278,
+      "y": 116,
+      "width": 28,
+      "height": 24,
+      "zIndex": 18,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 16,
+        "fontWeight": "400",
+        "color": "#3A7BDB",
         "textAlign": "flex-end"
       }
     },
@@ -435,11 +435,11 @@
       "id": "tm-kpi-1",
       "type": "number-card",
       "name": "运维信息化团队总人数",
-      "x": 20,
-      "y": 74,
-      "width": 301,
-      "height": 82,
-      "zIndex": 20,
+      "x": 28,
+      "y": 114,
+      "width": 284,
+      "height": 72,
+      "zIndex": 16,
       "locked": false,
       "visible": true,
       "config": {
@@ -459,22 +459,79 @@
             "18"
           ]
         ],
-        "titleFontSize": 13,
+        "titleFontSize": 14,
         "valueFontSize": 28,
-        "titleColor": "#94a3b8",
-        "valueColor": "#38bdf8",
-        "backgroundColor": "rgba(15, 27, 51, 0.92)"
+        "titleColor": "#5A6878",
+        "valueColor": "#2F6FD6",
+        "backgroundColor": "transparent"
+      }
+    },
+    {
+      "id": "tm-kpi-1-cap",
+      "type": "title",
+      "name": "运维信息化团队总人数说明",
+      "x": 36,
+      "y": 188,
+      "width": 268,
+      "height": 20,
+      "zIndex": 18,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "建设组 6 · 安全组 4 · 运维组 8",
+        "fontSize": 12,
+        "fontWeight": "600",
+        "color": "#3A7BDB",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "tm-kpi-2-bg",
+      "type": "shape",
+      "name": "应用系统建设组卡片",
+      "x": 336,
+      "y": 108,
+      "width": 300,
+      "height": 106,
+      "zIndex": 3,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "tm-kpi-2-dot",
+      "type": "title",
+      "name": "应用系统建设组标记",
+      "x": 594,
+      "y": 116,
+      "width": 28,
+      "height": 24,
+      "zIndex": 18,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 16,
+        "fontWeight": "400",
+        "color": "#4F6BED",
+        "textAlign": "flex-end"
       }
     },
     {
       "id": "tm-kpi-2",
       "type": "number-card",
       "name": "应用系统建设组",
-      "x": 335,
-      "y": 74,
-      "width": 301,
-      "height": 82,
-      "zIndex": 20,
+      "x": 344,
+      "y": 114,
+      "width": 284,
+      "height": 72,
+      "zIndex": 16,
       "locked": false,
       "visible": true,
       "config": {
@@ -494,22 +551,79 @@
             "6"
           ]
         ],
-        "titleFontSize": 13,
+        "titleFontSize": 14,
         "valueFontSize": 28,
-        "titleColor": "#94a3b8",
-        "valueColor": "#818cf8",
-        "backgroundColor": "rgba(15, 27, 51, 0.92)"
+        "titleColor": "#5A6878",
+        "valueColor": "#1E2833",
+        "backgroundColor": "transparent"
+      }
+    },
+    {
+      "id": "tm-kpi-2-cap",
+      "type": "title",
+      "name": "应用系统建设组说明",
+      "x": 352,
+      "y": 188,
+      "width": 268,
+      "height": 20,
+      "zIndex": 18,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "负责 ERP / PLM / BI 建设与演进",
+        "fontSize": 12,
+        "fontWeight": "600",
+        "color": "#4F6BED",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "tm-kpi-3-bg",
+      "type": "shape",
+      "name": "信息安全保障组卡片",
+      "x": 652,
+      "y": 108,
+      "width": 300,
+      "height": 106,
+      "zIndex": 3,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "tm-kpi-3-dot",
+      "type": "title",
+      "name": "信息安全保障组标记",
+      "x": 910,
+      "y": 116,
+      "width": 28,
+      "height": 24,
+      "zIndex": 18,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 16,
+        "fontWeight": "400",
+        "color": "#2FAE5E",
+        "textAlign": "flex-end"
       }
     },
     {
       "id": "tm-kpi-3",
       "type": "number-card",
       "name": "信息安全保障组",
-      "x": 650,
-      "y": 74,
-      "width": 301,
-      "height": 82,
-      "zIndex": 20,
+      "x": 660,
+      "y": 114,
+      "width": 284,
+      "height": 72,
+      "zIndex": 16,
       "locked": false,
       "visible": true,
       "config": {
@@ -529,22 +643,79 @@
             "4"
           ]
         ],
-        "titleFontSize": 13,
+        "titleFontSize": 14,
         "valueFontSize": 28,
-        "titleColor": "#94a3b8",
-        "valueColor": "#10b981",
-        "backgroundColor": "rgba(15, 27, 51, 0.92)"
+        "titleColor": "#5A6878",
+        "valueColor": "#1E2833",
+        "backgroundColor": "transparent"
+      }
+    },
+    {
+      "id": "tm-kpi-3-cap",
+      "type": "title",
+      "name": "信息安全保障组说明",
+      "x": 668,
+      "y": 188,
+      "width": 268,
+      "height": 20,
+      "zIndex": 18,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "负责边界防护、审计复核与 SIEM",
+        "fontSize": 12,
+        "fontWeight": "600",
+        "color": "#2FAE5E",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "tm-kpi-4-bg",
+      "type": "shape",
+      "name": "运维技术支撑组卡片",
+      "x": 968,
+      "y": 108,
+      "width": 300,
+      "height": 106,
+      "zIndex": 3,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "tm-kpi-4-dot",
+      "type": "title",
+      "name": "运维技术支撑组标记",
+      "x": 1226,
+      "y": 116,
+      "width": 28,
+      "height": 24,
+      "zIndex": 18,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 16,
+        "fontWeight": "400",
+        "color": "#2A9D8F",
+        "textAlign": "flex-end"
       }
     },
     {
       "id": "tm-kpi-4",
       "type": "number-card",
       "name": "运维技术支撑组",
-      "x": 965,
-      "y": 74,
-      "width": 301,
-      "height": 82,
-      "zIndex": 20,
+      "x": 976,
+      "y": 114,
+      "width": 284,
+      "height": 72,
+      "zIndex": 16,
       "locked": false,
       "visible": true,
       "config": {
@@ -564,22 +735,79 @@
             "8"
           ]
         ],
-        "titleFontSize": 13,
+        "titleFontSize": 14,
         "valueFontSize": 28,
-        "titleColor": "#94a3b8",
-        "valueColor": "#2dd4bf",
-        "backgroundColor": "rgba(15, 27, 51, 0.92)"
+        "titleColor": "#5A6878",
+        "valueColor": "#1E2833",
+        "backgroundColor": "transparent"
+      }
+    },
+    {
+      "id": "tm-kpi-4-cap",
+      "type": "title",
+      "name": "运维技术支撑组说明",
+      "x": 984,
+      "y": 188,
+      "width": 268,
+      "height": 20,
+      "zIndex": 18,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "负责终端装机、巡检、备份与台账",
+        "fontSize": 12,
+        "fontWeight": "600",
+        "color": "#2A9D8F",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "tm-kpi-5-bg",
+      "type": "shape",
+      "name": "关键系统AB角双岗率卡片",
+      "x": 1284,
+      "y": 108,
+      "width": 300,
+      "height": 106,
+      "zIndex": 3,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "tm-kpi-5-dot",
+      "type": "title",
+      "name": "关键系统AB角双岗率标记",
+      "x": 1542,
+      "y": 116,
+      "width": 28,
+      "height": 24,
+      "zIndex": 18,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 16,
+        "fontWeight": "400",
+        "color": "#2FAE5E",
+        "textAlign": "flex-end"
       }
     },
     {
       "id": "tm-kpi-5",
       "type": "number-card",
       "name": "关键系统AB角双岗率",
-      "x": 1280,
-      "y": 74,
-      "width": 301,
-      "height": 82,
-      "zIndex": 20,
+      "x": 1292,
+      "y": 114,
+      "width": 284,
+      "height": 72,
+      "zIndex": 16,
       "locked": false,
       "visible": true,
       "config": {
@@ -599,22 +827,79 @@
             "100"
           ]
         ],
-        "titleFontSize": 13,
+        "titleFontSize": 14,
         "valueFontSize": 28,
-        "titleColor": "#94a3b8",
-        "valueColor": "#34d399",
-        "backgroundColor": "rgba(15, 27, 51, 0.92)"
+        "titleColor": "#5A6878",
+        "valueColor": "#2FAE5E",
+        "backgroundColor": "transparent"
+      }
+    },
+    {
+      "id": "tm-kpi-5-cap",
+      "type": "title",
+      "name": "关键系统AB角双岗率说明",
+      "x": 1300,
+      "y": 188,
+      "width": 268,
+      "height": 20,
+      "zIndex": 18,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "五大核心系统主备双岗无盲区",
+        "fontSize": 12,
+        "fontWeight": "600",
+        "color": "#2FAE5E",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "tm-kpi-6-bg",
+      "type": "shape",
+      "name": "协同赋能业务部门卡片",
+      "x": 1600,
+      "y": 108,
+      "width": 300,
+      "height": 106,
+      "zIndex": 3,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "tm-kpi-6-dot",
+      "type": "title",
+      "name": "协同赋能业务部门标记",
+      "x": 1858,
+      "y": 116,
+      "width": 28,
+      "height": 24,
+      "zIndex": 18,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 16,
+        "fontWeight": "400",
+        "color": "#E39A2D",
+        "textAlign": "flex-end"
       }
     },
     {
       "id": "tm-kpi-6",
       "type": "number-card",
       "name": "协同赋能业务部门",
-      "x": 1595,
-      "y": 74,
-      "width": 305,
-      "height": 82,
-      "zIndex": 20,
+      "x": 1608,
+      "y": 114,
+      "width": 284,
+      "height": 72,
+      "zIndex": 16,
       "locked": false,
       "visible": true,
       "config": {
@@ -634,38 +919,57 @@
             "12"
           ]
         ],
-        "titleFontSize": 13,
+        "titleFontSize": 14,
         "valueFontSize": 28,
-        "titleColor": "#94a3b8",
-        "valueColor": "#fbbf24",
-        "backgroundColor": "rgba(15, 27, 51, 0.92)"
+        "titleColor": "#5A6878",
+        "valueColor": "#1E2833",
+        "backgroundColor": "transparent"
       }
     },
     {
-      "id": "tm-p-group-bg",
+      "id": "tm-kpi-6-cap",
+      "type": "title",
+      "name": "协同赋能业务部门说明",
+      "x": 1616,
+      "y": 188,
+      "width": 268,
+      "height": 20,
+      "zIndex": 18,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "研发/生产/采购/财务/质量全覆盖",
+        "fontSize": 12,
+        "fontWeight": "600",
+        "color": "#E39A2D",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "tm-p-group-panel",
       "type": "shape",
-      "name": "三大专业组人员结构与年度工作产出对比-面板",
+      "name": "三大专业组人员结构与年度工作产出对比背景",
       "x": 20,
-      "y": 168,
+      "y": 226,
       "width": 932,
-      "height": 420,
-      "zIndex": 4,
+      "height": 396,
+      "zIndex": 3,
       "locked": false,
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "rgba(15, 27, 51, 0.88)",
-        "borderColor": "rgba(56, 189, 248, 0.22)",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
         "borderWidth": 1,
-        "radius": 12
+        "radius": 14
       }
     },
     {
       "id": "tm-p-group-accent",
       "type": "shape",
-      "name": "三大专业组人员结构与年度工作产出对比-色标",
-      "x": 34,
-      "y": 181,
+      "name": "三大专业组人员结构与年度工作产出对比色标",
+      "x": 36,
+      "y": 241,
       "width": 4,
       "height": 18,
       "zIndex": 15,
@@ -673,7 +977,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#38bdf8",
+        "fillColor": "#3A7BDB",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 2
@@ -682,19 +986,19 @@
     {
       "id": "tm-p-group-title",
       "type": "title",
-      "name": "三大专业组人员结构与年度工作产出对比",
-      "x": 46,
-      "y": 176,
-      "width": 896,
+      "name": "三大专业组人员结构与年度工作产出对比标题",
+      "x": 48,
+      "y": 236,
+      "width": 892,
       "height": 28,
       "zIndex": 20,
       "locked": false,
       "visible": true,
       "config": {
         "text": "三大专业组人员结构与年度工作产出对比",
-        "fontSize": 16,
+        "fontSize": 17,
         "fontWeight": "700",
-        "color": "#f1f5f9",
+        "color": "#1E2833",
         "textAlign": "flex-start"
       }
     },
@@ -703,14 +1007,15 @@
       "type": "bar-chart",
       "name": "三大专业组配置与年度产出指数",
       "x": 34,
-      "y": 214,
+      "y": 270,
       "width": 904,
-      "height": 358,
+      "height": 338,
       "zIndex": 20,
       "locked": false,
       "visible": true,
       "config": {
         "title": "",
+        "titleFontSize": 0,
         "horizontal": false,
         "stackMode": "off",
         "xAxisField": "专业组",
@@ -775,41 +1080,46 @@
           }
         ],
         "seriesColors": [
-          "#38bdf8",
-          "#818cf8",
-          "#10b981"
+          "#3A7BDB",
+          "#4F6BED",
+          "#2A9D8F"
         ],
-        "axisLabelColor": "#cbd5e1",
-        "axisFontSize": 12,
+        "legend": {
+          "show": true,
+          "color": "#5A6878"
+        },
         "legendDisplay": "auto",
+        "legendFontSize": 12,
+        "axisLabelColor": "#5A6878",
+        "axisFontSize": 12,
         "barBorderRadius": 5
       }
     },
     {
-      "id": "tm-p-radar-bg",
+      "id": "tm-p-radar-panel",
       "type": "shape",
-      "name": "五大关键业务系统护航综合评分雷达 & 专项保障投入-面板",
+      "name": "五大关键业务系统护航评分雷达 & 专项保障投入背景",
       "x": 966,
-      "y": 168,
+      "y": 226,
       "width": 934,
-      "height": 420,
-      "zIndex": 4,
+      "height": 396,
+      "zIndex": 3,
       "locked": false,
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "rgba(15, 27, 51, 0.88)",
-        "borderColor": "rgba(56, 189, 248, 0.22)",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
         "borderWidth": 1,
-        "radius": 12
+        "radius": 14
       }
     },
     {
       "id": "tm-p-radar-accent",
       "type": "shape",
-      "name": "五大关键业务系统护航综合评分雷达 & 专项保障投入-色标",
-      "x": 980,
-      "y": 181,
+      "name": "五大关键业务系统护航评分雷达 & 专项保障投入色标",
+      "x": 982,
+      "y": 241,
       "width": 4,
       "height": 18,
       "zIndex": 15,
@@ -817,7 +1127,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#10b981",
+        "fillColor": "#2A9D8F",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 2
@@ -826,19 +1136,19 @@
     {
       "id": "tm-p-radar-title",
       "type": "title",
-      "name": "五大关键业务系统护航综合评分雷达 & 专项保障投入",
-      "x": 992,
-      "y": 176,
-      "width": 898,
+      "name": "五大关键业务系统护航评分雷达 & 专项保障投入标题",
+      "x": 994,
+      "y": 236,
+      "width": 894,
       "height": 28,
       "zIndex": 20,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "五大关键业务系统护航综合评分雷达 & 专项保障投入",
-        "fontSize": 16,
+        "text": "五大关键业务系统护航评分雷达 & 专项保障投入",
+        "fontSize": 17,
         "fontWeight": "700",
-        "color": "#f1f5f9",
+        "color": "#1E2833",
         "textAlign": "flex-start"
       }
     },
@@ -847,14 +1157,15 @@
       "type": "radar-chart",
       "name": "五大关键系统运行护航评分雷达",
       "x": 980,
-      "y": 214,
+      "y": 270,
       "width": 420,
-      "height": 358,
+      "height": 338,
       "zIndex": 20,
       "locked": false,
       "visible": true,
       "config": {
         "title": "",
+        "titleFontSize": 0,
         "header": [
           "维度",
           "达成评分",
@@ -928,26 +1239,31 @@
           }
         ],
         "seriesColors": [
-          "#10b981"
+          "#3A7BDB"
         ],
         "radarAxisNameFontSize": 12,
-        "radarAxisNameColor": "#cbd5e1",
+        "radarAxisNameColor": "#334155",
+        "legend": {
+          "show": false,
+          "color": "#5A6878"
+        },
         "legendDisplay": "hide"
       }
     },
     {
       "id": "tm-spec-hbar",
       "type": "bar-chart",
-      "name": "全年七大重点专项保障投入人天",
+      "name": "全年六大重点专项保障投入人天",
       "x": 1412,
-      "y": 214,
+      "y": 270,
       "width": 474,
-      "height": 358,
+      "height": 338,
       "zIndex": 20,
       "locked": false,
       "visible": true,
       "config": {
         "title": "",
+        "titleFontSize": 0,
         "horizontal": true,
         "stackMode": "off",
         "xAxisField": "重点保障专项",
@@ -961,12 +1277,12 @@
             "186"
           ],
           [
-            "PLM-ERP接口贯通联调",
-            "154"
-          ],
-          [
             "研发办公终端批量装机",
             "168"
+          ],
+          [
+            "PLM-ERP接口贯通联调",
+            "154"
           ],
           [
             "年度网络安全专项加固",
@@ -983,8 +1299,8 @@
         ],
         "xAxisData": [
           "ERP三期上线切换护航",
-          "PLM-ERP接口贯通联调",
           "研发办公终端批量装机",
+          "PLM-ERP接口贯通联调",
           "年度网络安全专项加固",
           "专网科研联调环境保障",
           "核心数据库容灾恢复演练"
@@ -995,8 +1311,8 @@
             "field": "投入保障人天",
             "data": [
               186.0,
-              154.0,
               168.0,
+              154.0,
               142.0,
               128.0,
               96.0
@@ -1004,39 +1320,44 @@
           }
         ],
         "seriesColors": [
-          "#2dd4bf"
+          "#2A9D8F"
         ],
-        "axisLabelColor": "#cbd5e1",
-        "axisFontSize": 12,
+        "legend": {
+          "show": false,
+          "color": "#5A6878"
+        },
         "legendDisplay": "hide",
+        "legendFontSize": 12,
+        "axisLabelColor": "#5A6878",
+        "axisFontSize": 12,
         "barBorderRadius": 5
       }
     },
     {
-      "id": "tm-p-table-bg",
+      "id": "tm-p-table-panel",
       "type": "shape",
-      "name": "五大关键业务系统 AB 角主备双岗配置与年度运行保障成效矩阵-面板",
+      "name": "五大关键业务系统 AB 角主备双岗配置与年度运行保障成效明细背景",
       "x": 20,
-      "y": 602,
+      "y": 634,
       "width": 1880,
-      "height": 464,
-      "zIndex": 4,
+      "height": 432,
+      "zIndex": 3,
       "locked": false,
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "rgba(15, 27, 51, 0.88)",
-        "borderColor": "rgba(56, 189, 248, 0.22)",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
         "borderWidth": 1,
-        "radius": 12
+        "radius": 14
       }
     },
     {
       "id": "tm-p-table-accent",
       "type": "shape",
-      "name": "五大关键业务系统 AB 角主备双岗配置与年度运行保障成效矩阵-色标",
-      "x": 34,
-      "y": 615,
+      "name": "五大关键业务系统 AB 角主备双岗配置与年度运行保障成效明细色标",
+      "x": 36,
+      "y": 649,
       "width": 4,
       "height": 18,
       "zIndex": 15,
@@ -1044,7 +1365,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#fbbf24",
+        "fillColor": "#3A7BDB",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 2
@@ -1053,38 +1374,38 @@
     {
       "id": "tm-p-table-title",
       "type": "title",
-      "name": "五大关键业务系统 AB 角主备双岗配置与年度运行保障成效矩阵",
-      "x": 46,
-      "y": 610,
-      "width": 1660,
+      "name": "五大关键业务系统 AB 角主备双岗配置与年度运行保障成效明细标题",
+      "x": 48,
+      "y": 644,
+      "width": 1650,
       "height": 28,
       "zIndex": 20,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "五大关键业务系统 AB 角主备双岗配置与年度运行保障成效矩阵",
-        "fontSize": 16,
+        "text": "五大关键业务系统 AB 角主备双岗配置与年度运行保障成效明细",
+        "fontSize": 17,
         "fontWeight": "700",
-        "color": "#f1f5f9",
+        "color": "#1E2833",
         "textAlign": "flex-start"
       }
     },
     {
       "id": "tm-p-table-sub",
       "type": "title",
-      "name": "五大关键业务系统 AB 角主备双岗配置与年度运行保障成效矩阵-副标",
-      "x": 1680,
-      "y": 610,
-      "width": 206,
+      "name": "五大关键业务系统 AB 角主备双岗配置与年度运行保障成效明细-说明",
+      "x": 1674,
+      "y": 644,
+      "width": 210,
       "height": 28,
       "zIndex": 20,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "静态表可直接编辑各系统主备职责与运行指标",
+        "text": "静态表格可直接编辑各系统职责与成效",
         "fontSize": 12,
         "fontWeight": "500",
-        "color": "#94a3b8",
+        "color": "#5A6878",
         "textAlign": "flex-end"
       }
     },
@@ -1093,14 +1414,15 @@
       "type": "table",
       "name": "关键业务系统主备岗保障矩阵",
       "x": 36,
-      "y": 650,
+      "y": 680,
       "width": 1848,
-      "height": 398,
+      "height": 372,
       "zIndex": 20,
       "locked": false,
       "visible": true,
       "config": {
         "title": "",
+        "titleFontSize": 0,
         "header": [
           "关键系统/平台",
           "责任专业组",
@@ -1151,19 +1473,24 @@
             "118个备份任务达标 · 恢复演练100%通过"
           ]
         ],
-        "fontSize": 13,
-        "headerAlign": "left",
-        "headerColor": "#93c5fd",
-        "headerBackground": "#162847",
-        "bodyColor": "#e2e8f0",
-        "bodyBackground": "rgba(15, 27, 51, 0.0)",
-        "oddRowBackground": "rgba(15, 27, 51, 0.0)",
-        "evenRowBackground": "rgba(148, 163, 184, 0.07)",
-        "borderColor": "rgba(148, 163, 184, 0.16)",
+        "showHeader": true,
+        "freezeHeader": true,
         "enableSort": true,
         "enablePagination": false,
         "pageSize": 6,
-        "freezeHeader": true
+        "fontSize": 14,
+        "headerFontSize": 14,
+        "headerAlign": "left",
+        "headerBackground": "#DCE6F2",
+        "headerColor": "#1E2833",
+        "bodyColor": "#2B3746",
+        "backgroundColor": "#FFFFFF",
+        "bodyBackground": "#FFFFFF",
+        "oddRowBackground": "#FFFFFF",
+        "evenRowBackground": "#F5F8FC",
+        "stripeColor": "#F5F8FC",
+        "rowHoverBackground": "#EAF1FC",
+        "borderColor": "#E2E7EE"
       }
     }
   ]
