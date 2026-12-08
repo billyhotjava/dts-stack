@@ -62,4 +62,21 @@ describe("StaticDataEditor for imported tables", () => {
 		expect(inputs("thead").map((input) => input.value)).toEqual(["项目名称", "备注", "状态"]);
 		expect(inputs("tbody").map((input) => input.value)).toEqual(["A", "", ""]);
 	});
+
+	it("opens in formatted JSON mode when staticEditMode is json and infers axis headers", async () => {
+		await render(
+			{
+				staticEditMode: "json",
+				xAxisField: "月份",
+				series: [{ field: "运维支撑" }, { field: "安全检查" }],
+				data: [["1月", "42", "14"]],
+			},
+			"combo-chart",
+		);
+		const textarea = container.querySelector("textarea") as HTMLTextAreaElement | null;
+		expect(textarea).not.toBeNull();
+		expect(textarea?.value).toContain('"月份"');
+		expect(textarea?.value).toContain('"运维支撑"');
+		expect(textarea?.value).toContain('"42"');
+	});
 });

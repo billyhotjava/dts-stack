@@ -1,7 +1,13 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from "vitest";
 import { bindDatabasePlaceholders, DATABASE_PLACEHOLDER } from "./screenConfigMerge";
-import { countDatabasePlaceholders, countFilePlaceholders, readScreenImportFile } from "./screenImportFile";
+import {
+	countDatabasePlaceholders,
+	countFilePlaceholders,
+	countRequiredDatabasePlaceholders,
+	countRequiredFilePlaceholders,
+	readScreenImportFile,
+} from "./screenImportFile";
 import { normalizeScreenConfig } from "./screenSpec";
 
 const sql = (id: string, databaseId: number | string) => ({
@@ -47,5 +53,32 @@ describe("screen import file", () => {
 		expect(countDatabasePlaceholders(config)).toBe(0);
 		expect(config.components.map((item) => item.dataSource?.sqlConfig?.databaseId)).toEqual([9, 7]);
 		expect(config.pages?.[0].components[0].dataSource?.sqlConfig?.databaseId).toBe(9);
+	});
+
+	it("does not require a database at import when placeholders only live on static standby sqlConfig", async () => {
+		const hybrid = {
+			id: "s10-om-overview",
+			name: "运维总览",
+			components: [
+				{
+					...sql("static-standby", DATABASE_PLACEHOLDER),
+					dataSource: {
+						type: "static",
+						sourceType: "static",
+						sqlConfig: { databaseId: DATABASE_PLACEHOLDER, query: "select 1" },
+					},
+				},
+			],
+		};
+		const hybridFile = new File([JSON.stringify(hybrid)], "01-om-overview.json", { type: "application/json" });
+		const parsed = await readScreenImportFile(hybridFile);
+		expect(parsed.placeholderCount).toBe(1);
+		expect(parsed.requiredPlaceholderCount).toBe(0);
+		expect(await countRequiredFilePlaceholders(hybridFile)).toBe(0);
+		const config = normalizeScreenConfig(hybrid, { id: "" }).config;
+		expect(countRequiredDatabasePlaceholders(config)).toBe(0);
+		bindDatabasePlaceholders(config, 12);
+		expect(countDatabasePlaceholders(config)).toBe(0);
+		expect(config.components[0].dataSource?.sqlConfig?.databaseId).toBe(12);
 	});
 });

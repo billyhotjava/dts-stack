@@ -19,6 +19,8 @@ export interface ParsedScreenImport {
 	revision: string | null;
 	/** Database ids still set to {{DATABASE_ID}}, counted on the parsed object. */
 	placeholderCount: number;
+	/** Active SQL/database placeholders that require a database binding immediately on import. */
+	requiredPlaceholderCount: number;
 }
 
 export async function readScreenImportFile(file: File): Promise<ParsedScreenImport> {
@@ -36,6 +38,7 @@ export async function readScreenImportFile(file: File): Promise<ParsedScreenImpo
 		sourceKey: typeof id === "string" && SOURCE_KEY_PATTERN.test(id.trim()) ? id.trim() : null,
 		revision: file.name.replace(/\.json$/i, "") || null,
 		placeholderCount: countDatabasePlaceholders(normalized),
+		requiredPlaceholderCount: countRequiredDatabasePlaceholders(normalized),
 	};
 }
 

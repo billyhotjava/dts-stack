@@ -6,7 +6,7 @@ export function renderHierarchyChart(type: string, props: EChartsRendererProps):
     const {
         c, t,
         renderEChartWithHandles,
-        themeOptions, chartMotionOption, chartTitleLayout,
+        themeOptions, chartMotionOption, chartTitleLayout, seriesColors,
         seriesLabelFontSize,
         echartsClickHandler,
         orgShortNameMap,
@@ -39,21 +39,38 @@ export function renderHierarchyChart(type: string, props: EChartsRendererProps):
                 }],
             }, echartsClickHandler);
 
-        case 'sunburst-chart':
+        case 'sunburst-chart': {
+            const sunburstRadius = Array.isArray(c.sunburstRadius) && c.sunburstRadius.length === 2
+                ? [String(c.sunburstRadius[0]), String(c.sunburstRadius[1])]
+                : ['28%', '90%'];
+            const centerText = typeof c.centerText === 'string' ? c.centerText : '';
+            const centerSubtext = typeof c.centerSubtext === 'string' ? c.centerSubtext : '';
             return renderEChartWithHandles({
                 ...themeOptions,
                 ...chartMotionOption,
-                title: chartTitleLayout.titleOption,
+                ...(seriesColors.length > 0 ? { color: seriesColors } : {}),
+                title: centerText
+                    ? {
+                        text: centerText,
+                        subtext: centerSubtext || undefined,
+                        left: 'center',
+                        top: 'middle',
+                        itemGap: 4,
+                        textStyle: { color: t.textPrimary, fontSize: 16, fontWeight: 700 },
+                        subtextStyle: { color: t.textSecondary, fontSize: 12, fontWeight: 500 },
+                    }
+                    : chartTitleLayout.titleOption,
                 tooltip: { trigger: 'item', formatter: formatItemTooltip },
                 series: [{
                     type: 'sunburst',
                     data: c.data as Array<{ name: string; value?: number; children?: unknown[] }>,
-                    radius: ['15%', '90%'],
+                    radius: sunburstRadius,
                     label: { show: true, color: t.textPrimary, fontSize: seriesLabelFontSize || 11, rotate: 'radial', formatter: formatItemName },
-                    itemStyle: { borderWidth: 1, borderColor: t.echarts.splitLineColor },
+                    itemStyle: { borderWidth: 2, borderRadius: 4, borderColor: '#ffffff' },
                     emphasis: { focus: 'ancestor' },
                 }],
             }, echartsClickHandler);
+        }
 
         case 'sankey-chart': {
             const sankeyRows = Array.isArray(c.rows) ? (c.rows as Array<Record<string, unknown>>) : [];
@@ -74,6 +91,7 @@ export function renderHierarchyChart(type: string, props: EChartsRendererProps):
             return renderEChartWithHandles({
                 ...themeOptions,
                 ...chartMotionOption,
+                ...(seriesColors.length > 0 ? { color: seriesColors } : {}),
                 title: chartTitleLayout.titleOption,
                 tooltip: {
                     ...themeOptions.tooltip,
@@ -87,6 +105,10 @@ export function renderHierarchyChart(type: string, props: EChartsRendererProps):
                 },
                 series: [{
                     type: 'sankey',
+                    left: typeof c.chartPaddingLeft === 'number' ? c.chartPaddingLeft : 24,
+                    right: typeof c.chartPaddingRight === 'number' ? c.chartPaddingRight : 120,
+                    top: typeof c.chartPaddingTop === 'number' ? c.chartPaddingTop : 16,
+                    bottom: typeof c.chartPaddingBottom === 'number' ? c.chartPaddingBottom : 16,
                     data: sankeyNodes,
                     links: sankeyLinks,
                     nodeAlign: (c.nodeAlign as string) || 'justify',
@@ -111,9 +133,11 @@ export function renderHierarchyChart(type: string, props: EChartsRendererProps):
             } else if (c.data && typeof c.data === 'object' && !Array.isArray(c.data)) {
                 treeData = c.data as Record<string, unknown>;
             }
+            const treeOrient = (c.orient as string) || 'LR';
             return renderEChartWithHandles({
                 ...themeOptions,
                 ...chartMotionOption,
+                ...(seriesColors.length > 0 ? { color: seriesColors } : {}),
                 title: chartTitleLayout.titleOption,
                 tooltip: {
                     ...themeOptions.tooltip,
@@ -125,9 +149,13 @@ export function renderHierarchyChart(type: string, props: EChartsRendererProps):
                 },
                 series: [{
                     type: 'tree',
+                    left: typeof c.chartPaddingLeft === 'number' ? c.chartPaddingLeft : (treeOrient === 'LR' ? '16%' : '8%'),
+                    right: typeof c.chartPaddingRight === 'number' ? c.chartPaddingRight : (treeOrient === 'LR' ? '26%' : '8%'),
+                    top: typeof c.chartPaddingTop === 'number' ? c.chartPaddingTop : '8%',
+                    bottom: typeof c.chartPaddingBottom === 'number' ? c.chartPaddingBottom : '8%',
                     data: [treeData],
                     layout: (c.layout as string) || 'orthogonal',
-                    orient: (c.orient as string) || 'LR',
+                    orient: treeOrient,
                     expandAndCollapse: c.expandAndCollapse !== false,
                     symbolSize: (c.symbolSize as number) || 14,
                     label: {

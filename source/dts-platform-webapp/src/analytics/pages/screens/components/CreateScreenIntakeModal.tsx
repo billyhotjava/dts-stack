@@ -196,11 +196,18 @@ export function CreateScreenIntakeModal({
 				{mode === "import" && placeholderCount > 0 && (
 					<div data-testid="import-database">
 						<div style={{ fontSize: 13, fontWeight: 500, marginBottom: 6 }}>
-							查询数据库 <span style={{ color: "#ff4d4f" }}>*</span>
+							查询数据库{" "}
+							{requiredPlaceholderCount > 0 ? (
+								<span style={{ color: "#ff4d4f" }}>*</span>
+							) : (
+								<span style={{ color: "var(--color-text-tertiary, #6b7280)", fontWeight: 400 }}>（可选）</span>
+							)}
 						</div>
 						<DatabaseIdPicker value={databaseId ?? 0} onChange={setDatabaseId} />
 						<div style={{ fontSize: 12, color: "var(--color-text-tertiary, #6b7280)", marginTop: 6 }}>
-							文件里有 {placeholderCount} 处数据源需要绑定数据库，将全部使用此数据库。
+							{requiredPlaceholderCount > 0
+								? `文件里有 ${placeholderCount} 处数据源需要绑定数据库，将全部使用此数据库。`
+								: `文件预置了 ${placeholderCount} 处 SQL 数据源（默认使用内置静态 JSON 样例，可不选数据库直接导入；若此刻选库则一并绑定）。`}
 						</div>
 					</div>
 				)}

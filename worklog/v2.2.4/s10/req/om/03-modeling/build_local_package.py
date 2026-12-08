@@ -164,17 +164,28 @@ def exercise_database(work, project, pg_image, dbt_image):
     def verify_current_screens():
         screen_files = sorted(CURRENT_SCREENS.glob('*.json'))
         verified_queries = 0
+        static_default_widgets = 0
         for sf in screen_files:
             doc = json.loads(sf.read_text(encoding='utf-8'))
             for comp in doc.get('components', []):
                 ds = comp.get('dataSource') or {}
-                if ds.get('type') == 'sql' or ds.get('sourceType') == 'sql':
-                    sql = ds['sqlConfig']['query'].strip().rstrip(';')
+                sql_cfg = ds.get('sqlConfig') or {}
+                raw_query = (sql_cfg.get('query') or '').strip()
+                if ds.get('type') == 'static' and raw_query:
+                    static_default_widgets += 1
+                if raw_query or ds.get('type') == 'sql' or ds.get('sourceType') == 'sql':
+                    sql = raw_query.rstrip(';')
+                    if not sql:
+                        raise RuntimeError(f'Screen {sf.name} widget {comp["id"]} has empty sqlConfig.query')
                     row_cnt = int(psql(f'SELECT count(*) FROM ({sql}) _q;'))
                     if row_cnt <= 0:
                         raise RuntimeError(f'Screen {sf.name} widget {comp["id"]} returned 0 rows')
                     verified_queries += 1
-        return {'screensVerified': len(screen_files), 'sqlQueriesExecuted': verified_queries}
+        return {
+            'screensVerified': len(screen_files),
+            'sqlQueriesExecuted': verified_queries,
+            'hybridStaticDefaultWidgets': static_default_widgets,
+        }
 
     try:
         for _ in range(40):

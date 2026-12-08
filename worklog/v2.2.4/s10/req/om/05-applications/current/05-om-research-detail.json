@@ -2,22 +2,22 @@
   "schemaVersion": 1,
   "id": "s10-om-research-detail",
   "name": "运维工作成果-专网科研",
-  "description": "④ 专用网络科研课题专题大屏，对接 public.biz_ads_om_research_task / biz_ads_om_monthly_trend。",
-  "classification": "INTERNAL",
+  "description": "④ 专用网络科研课题专题大屏（对齐 index-v2.html 成果分解树、旭日环与甘特推进轴），默认静态 JSON 样例可零库预览，预置 dbt SQL 查询。",
   "width": 1920,
   "height": 1080,
   "backgroundColor": "#EEF3F9",
   "theme": "glacier",
+  "classification": "INTERNAL",
   "globalVariables": [],
   "components": [
     {
-      "id": "lan-header-bg",
+      "id": "hdr-banner",
       "type": "shape",
-      "name": "标题栏背景",
-      "x": 20,
-      "y": 12,
-      "width": 1880,
-      "height": 84,
+      "name": "顶部导航蓝条",
+      "x": 24,
+      "y": 16,
+      "width": 1872,
+      "height": 72,
       "zIndex": 2,
       "locked": false,
       "visible": true,
@@ -26,272 +26,302 @@
         "fillColor": "linear-gradient(90deg, #2F6FD6 0%, #4A90F0 60%, #5AA0F7 100%)",
         "borderColor": "transparent",
         "borderWidth": 0,
-        "radius": 18
+        "radius": 16
       }
     },
     {
-      "id": "lan-header-title",
+      "id": "hdr-logo-bg",
+      "type": "shape",
+      "name": "OM标识框",
+      "x": 42,
+      "y": 32,
+      "width": 40,
+      "height": 40,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255,255,255,0.22)",
+        "borderColor": "rgba(255,255,255,0.45)",
+        "borderWidth": 1,
+        "radius": 10
+      }
+    },
+    {
+      "id": "hdr-logo-tx",
       "type": "title",
-      "name": "大屏标题",
-      "x": 46,
-      "y": 20,
-      "width": 520,
-      "height": 38,
-      "zIndex": 15,
+      "name": "OM",
+      "x": 42,
+      "y": 36,
+      "width": 40,
+      "height": 32,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "OM",
+        "fontSize": 17,
+        "fontWeight": "800",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "hdr-title",
+      "type": "title",
+      "name": "运维与信息化年度工作成果大屏",
+      "x": 94,
+      "y": 24,
+      "width": 460,
+      "height": 34,
+      "zIndex": 6,
       "locked": false,
       "visible": true,
       "config": {
         "text": "运维与信息化年度工作成果大屏",
-        "fontSize": 27,
+        "fontSize": 25,
         "fontWeight": "700",
         "color": "#FFFFFF",
         "textAlign": "flex-start"
       }
     },
     {
-      "id": "lan-header-subtitle",
+      "id": "hdr-sub",
       "type": "title",
-      "name": "副标题",
-      "x": 46,
-      "y": 60,
-      "width": 580,
-      "height": 24,
-      "zIndex": 15,
+      "name": "④ 专用网络科研课题专题 · 重大项目→子课题→评审成果",
+      "x": 94,
+      "y": 58,
+      "width": 520,
+      "height": 22,
+      "zIndex": 6,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "④ 专用网络科研课题专题 · 1 重大项目 / 3 子课题 / 12 阶段任务 / 6 过审成果 · 全部数据可在「数据 → 静态数据」编辑",
-        "fontSize": 13,
-        "fontWeight": "400",
-        "color": "#E3EEFF",
+        "text": "④ 专用网络科研课题专题 · 重大项目→子课题→评审成果分解树、课题旭日环与甘特推进轴",
+        "fontSize": 12,
+        "fontWeight": "500",
+        "color": "rgba(255,255,255,0.88)",
         "textAlign": "flex-start"
       }
     },
     {
-      "id": "lan-nav-overview-bg",
+      "id": "nav-pill-bg-1",
       "type": "shape",
-      "name": "导航底-全域总览",
-      "x": 640,
-      "y": 24,
-      "width": 136,
+      "name": "导航-全域总览",
+      "x": 670,
+      "y": 34,
+      "width": 104,
       "height": 36,
-      "zIndex": 22,
+      "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "rgba(255, 255, 255, 0.18)",
-        "borderColor": "rgba(255, 255, 255, 0.52)",
+        "fillColor": "rgba(255,255,255,0.16)",
+        "borderColor": "rgba(255,255,255,0.34)",
         "borderWidth": 1,
         "radius": 18
       },
       "actions": [
         {
           "type": "jump-url",
-          "label": "跳转至运维与信息化年度工作成果大屏",
           "jumpOpenMode": "self",
           "jumpUrlTemplate": "screen-ref:运维与信息化年度工作成果大屏"
         }
       ]
     },
     {
-      "id": "lan-nav-overview-txt",
+      "id": "nav-pill-tx-1",
       "type": "title",
-      "name": "导航-全域总览",
-      "x": 640,
-      "y": 24,
-      "width": 136,
-      "height": 36,
-      "zIndex": 25,
+      "name": "全域总览",
+      "x": 670,
+      "y": 38,
+      "width": 104,
+      "height": 28,
+      "zIndex": 6,
       "locked": false,
       "visible": true,
       "config": {
         "text": "全域总览",
         "fontSize": 14,
-        "fontWeight": "600",
+        "fontWeight": "500",
         "color": "#FFFFFF",
         "textAlign": "center"
       },
       "actions": [
         {
           "type": "jump-url",
-          "label": "跳转至运维与信息化年度工作成果大屏",
           "jumpOpenMode": "self",
           "jumpUrlTemplate": "screen-ref:运维与信息化年度工作成果大屏"
         }
       ]
     },
     {
-      "id": "lan-nav-build-bg",
+      "id": "nav-pill-bg-2",
       "type": "shape",
-      "name": "导航底-① 系统建设",
-      "x": 786,
-      "y": 24,
-      "width": 136,
+      "name": "导航-系统建设",
+      "x": 784,
+      "y": 34,
+      "width": 104,
       "height": 36,
-      "zIndex": 22,
+      "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "rgba(255, 255, 255, 0.18)",
-        "borderColor": "rgba(255, 255, 255, 0.52)",
+        "fillColor": "rgba(255,255,255,0.16)",
+        "borderColor": "rgba(255,255,255,0.34)",
         "borderWidth": 1,
         "radius": 18
       },
       "actions": [
         {
           "type": "jump-url",
-          "label": "跳转至运维工作成果-系统建设",
           "jumpOpenMode": "self",
           "jumpUrlTemplate": "screen-ref:运维工作成果-系统建设"
         }
       ]
     },
     {
-      "id": "lan-nav-build-txt",
+      "id": "nav-pill-tx-2",
       "type": "title",
-      "name": "导航-① 系统建设",
-      "x": 786,
-      "y": 24,
-      "width": 136,
-      "height": 36,
-      "zIndex": 25,
+      "name": "系统建设",
+      "x": 784,
+      "y": 38,
+      "width": 104,
+      "height": 28,
+      "zIndex": 6,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "① 系统建设",
+        "text": "系统建设",
         "fontSize": 14,
-        "fontWeight": "600",
+        "fontWeight": "500",
         "color": "#FFFFFF",
         "textAlign": "center"
       },
       "actions": [
         {
           "type": "jump-url",
-          "label": "跳转至运维工作成果-系统建设",
           "jumpOpenMode": "self",
           "jumpUrlTemplate": "screen-ref:运维工作成果-系统建设"
         }
       ]
     },
     {
-      "id": "lan-nav-security-bg",
+      "id": "nav-pill-bg-3",
       "type": "shape",
-      "name": "导航底-② 信息安全",
-      "x": 932,
-      "y": 24,
-      "width": 136,
+      "name": "导航-信息安全",
+      "x": 898,
+      "y": 34,
+      "width": 104,
       "height": 36,
-      "zIndex": 22,
+      "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "rgba(255, 255, 255, 0.18)",
-        "borderColor": "rgba(255, 255, 255, 0.52)",
+        "fillColor": "rgba(255,255,255,0.16)",
+        "borderColor": "rgba(255,255,255,0.34)",
         "borderWidth": 1,
         "radius": 18
       },
       "actions": [
         {
           "type": "jump-url",
-          "label": "跳转至运维工作成果-信息安全",
           "jumpOpenMode": "self",
           "jumpUrlTemplate": "screen-ref:运维工作成果-信息安全"
         }
       ]
     },
     {
-      "id": "lan-nav-security-txt",
+      "id": "nav-pill-tx-3",
       "type": "title",
-      "name": "导航-② 信息安全",
-      "x": 932,
-      "y": 24,
-      "width": 136,
-      "height": 36,
-      "zIndex": 25,
+      "name": "信息安全",
+      "x": 898,
+      "y": 38,
+      "width": 104,
+      "height": 28,
+      "zIndex": 6,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "② 信息安全",
+        "text": "信息安全",
         "fontSize": 14,
-        "fontWeight": "600",
+        "fontWeight": "500",
         "color": "#FFFFFF",
         "textAlign": "center"
       },
       "actions": [
         {
           "type": "jump-url",
-          "label": "跳转至运维工作成果-信息安全",
           "jumpOpenMode": "self",
           "jumpUrlTemplate": "screen-ref:运维工作成果-信息安全"
         }
       ]
     },
     {
-      "id": "lan-nav-ops-bg",
+      "id": "nav-pill-bg-4",
       "type": "shape",
-      "name": "导航底-③ 运维支撑",
-      "x": 1078,
-      "y": 24,
-      "width": 136,
+      "name": "导航-运维支撑",
+      "x": 1012,
+      "y": 34,
+      "width": 104,
       "height": 36,
-      "zIndex": 22,
+      "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "rgba(255, 255, 255, 0.18)",
-        "borderColor": "rgba(255, 255, 255, 0.52)",
+        "fillColor": "rgba(255,255,255,0.16)",
+        "borderColor": "rgba(255,255,255,0.34)",
         "borderWidth": 1,
         "radius": 18
       },
       "actions": [
         {
           "type": "jump-url",
-          "label": "跳转至运维工作成果-运维支撑",
           "jumpOpenMode": "self",
           "jumpUrlTemplate": "screen-ref:运维工作成果-运维支撑"
         }
       ]
     },
     {
-      "id": "lan-nav-ops-txt",
+      "id": "nav-pill-tx-4",
       "type": "title",
-      "name": "导航-③ 运维支撑",
-      "x": 1078,
-      "y": 24,
-      "width": 136,
-      "height": 36,
-      "zIndex": 25,
+      "name": "运维支撑",
+      "x": 1012,
+      "y": 38,
+      "width": 104,
+      "height": 28,
+      "zIndex": 6,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "③ 运维支撑",
+        "text": "运维支撑",
         "fontSize": 14,
-        "fontWeight": "600",
+        "fontWeight": "500",
         "color": "#FFFFFF",
         "textAlign": "center"
       },
       "actions": [
         {
           "type": "jump-url",
-          "label": "跳转至运维工作成果-运维支撑",
           "jumpOpenMode": "self",
           "jumpUrlTemplate": "screen-ref:运维工作成果-运维支撑"
         }
       ]
     },
     {
-      "id": "lan-nav-lan-bg",
+      "id": "nav-pill-bg-5",
       "type": "shape",
-      "name": "导航底-④ 专网科研",
-      "x": 1224,
-      "y": 24,
-      "width": 136,
+      "name": "导航-专网科研",
+      "x": 1126,
+      "y": 34,
+      "width": 104,
       "height": 36,
-      "zIndex": 22,
+      "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
@@ -303,129 +333,190 @@
       }
     },
     {
-      "id": "lan-nav-lan-txt",
+      "id": "nav-pill-tx-5",
       "type": "title",
-      "name": "导航-④ 专网科研",
-      "x": 1224,
-      "y": 24,
-      "width": 136,
-      "height": 36,
-      "zIndex": 25,
+      "name": "专网科研",
+      "x": 1126,
+      "y": 38,
+      "width": 104,
+      "height": 28,
+      "zIndex": 6,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "④ 专网科研",
+        "text": "专网科研",
         "fontSize": 14,
         "fontWeight": "700",
-        "color": "#1F57B8",
+        "color": "#1D4ED8",
         "textAlign": "center"
       }
     },
     {
-      "id": "lan-nav-team-bg",
+      "id": "nav-pill-bg-6",
       "type": "shape",
-      "name": "导航底-⑤ 队伍保障",
-      "x": 1370,
-      "y": 24,
-      "width": 136,
+      "name": "导航-队伍保障",
+      "x": 1240,
+      "y": 34,
+      "width": 104,
       "height": 36,
-      "zIndex": 22,
+      "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "rgba(255, 255, 255, 0.18)",
-        "borderColor": "rgba(255, 255, 255, 0.52)",
+        "fillColor": "rgba(255,255,255,0.16)",
+        "borderColor": "rgba(255,255,255,0.34)",
         "borderWidth": 1,
         "radius": 18
       },
       "actions": [
         {
           "type": "jump-url",
-          "label": "跳转至运维工作成果-队伍保障",
           "jumpOpenMode": "self",
           "jumpUrlTemplate": "screen-ref:运维工作成果-队伍保障"
         }
       ]
     },
     {
-      "id": "lan-nav-team-txt",
+      "id": "nav-pill-tx-6",
       "type": "title",
-      "name": "导航-⑤ 队伍保障",
-      "x": 1370,
-      "y": 24,
-      "width": 136,
-      "height": 36,
-      "zIndex": 25,
+      "name": "队伍保障",
+      "x": 1240,
+      "y": 38,
+      "width": 104,
+      "height": 28,
+      "zIndex": 6,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "⑤ 队伍保障",
+        "text": "队伍保障",
         "fontSize": 14,
-        "fontWeight": "600",
+        "fontWeight": "500",
         "color": "#FFFFFF",
         "textAlign": "center"
       },
       "actions": [
         {
           "type": "jump-url",
-          "label": "跳转至运维工作成果-队伍保障",
           "jumpOpenMode": "self",
           "jumpUrlTemplate": "screen-ref:运维工作成果-队伍保障"
         }
       ]
     },
     {
-      "id": "lan-header-date",
+      "id": "hdr-period",
+      "type": "title",
+      "name": "统计周期：2026 年度（1–12 月）",
+      "x": 1450,
+      "y": 30,
+      "width": 250,
+      "height": 22,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "统计周期：2026 年度（1–12 月）",
+        "fontSize": 13,
+        "fontWeight": "500",
+        "color": "rgba(255,255,255,0.92)",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "hdr-clock",
       "type": "datetime",
-      "name": "当前日期",
-      "x": 1696,
-      "y": 62,
-      "width": 184,
+      "name": "系统时间",
+      "x": 1710,
+      "y": 30,
+      "width": 168,
       "height": 24,
-      "zIndex": 15,
+      "zIndex": 6,
       "locked": false,
       "visible": true,
       "config": {
         "format": "YYYY-MM-DD HH:mm",
         "fontSize": 13,
-        "color": "#E3EEFF",
+        "color": "rgba(255,255,255,0.92)",
         "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "hdr-mode",
+      "type": "title",
+      "name": "支持静态JSON编辑 · 预置dbt SQL",
+      "x": 1548,
+      "y": 54,
+      "width": 330,
+      "height": 20,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "支持静态JSON编辑 · 预置dbt SQL",
+        "fontSize": 11,
+        "fontWeight": "500",
+        "color": "rgba(255,255,255,0.82)",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "lan-kpi-1-bg",
+      "type": "shape",
+      "name": "承担重大科研项目底卡",
+      "x": 24,
+      "y": 100,
+      "width": 300,
+      "height": 104,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
       }
     },
     {
       "id": "lan-kpi-1",
       "type": "number-card",
       "name": "承担重大科研项目",
-      "x": 20,
-      "y": 106,
-      "width": 300,
-      "height": 106,
-      "zIndex": 12,
+      "x": 36,
+      "y": 104,
+      "width": 214,
+      "height": 72,
+      "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
         "title": "承担重大科研项目",
-        "value": 0,
+        "value": 1,
         "prefix": "",
         "suffix": " 项",
         "precision": 0,
         "valueField": "value",
-        "titleFontSize": 14,
-        "valueFontSize": 28,
-        "titleColor": "#5A6878",
-        "valueColor": "#2F6FD6",
-        "backgroundColor": "#FFFFFF",
         "valueSourceMode": "data",
-        "metricNote": {
-          "displayName": "承担重大科研项目",
-          "sourceTable": "public.biz_ads_om_research_task",
-          "frequency": "随离线台账导入与 dbt 模型构建刷新"
-        }
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "value"
+        ],
+        "data": [
+          [
+            "承担重大科研项目",
+            "1"
+          ]
+        ],
+        "titleFontSize": 13,
+        "valueFontSize": 28,
+        "titleColor": "#475569",
+        "valueColor": "#D97706",
+        "backgroundColor": "transparent"
       },
       "dataSource": {
-        "type": "sql",
-        "sourceType": "sql",
+        "type": "static",
+        "sourceType": "static",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
           "query": "SELECT count(DISTINCT major_project_code) AS value FROM public.biz_ads_om_research_task",
@@ -435,95 +526,120 @@
       }
     },
     {
-      "id": "lan-kpi-1-top",
-      "type": "shape",
-      "name": "承担重大科研项目顶标",
-      "x": 38,
-      "y": 106,
-      "width": 36,
+      "id": "lan-kpi-1-sub",
+      "type": "title",
+      "name": "依附专用设备服务特定场景",
+      "x": 40,
+      "y": 176,
+      "width": 214,
       "height": 20,
-      "zIndex": 18,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "依附专用设备服务特定场景",
+        "fontSize": 12,
+        "fontWeight": "500",
+        "color": "#64748B",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "lan-kpi-1-ring",
+      "type": "shape",
+      "name": "牵头攻关圆环",
+      "x": 256,
+      "y": 124,
+      "width": 54,
+      "height": 54,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "circle",
+        "fillColor": "#D9770614",
+        "borderColor": "#D97706",
+        "borderWidth": 4,
+        "radius": 27
+      }
+    },
+    {
+      "id": "lan-kpi-1-ring-tx",
+      "type": "title",
+      "name": "牵头攻关",
+      "x": 252,
+      "y": 140,
+      "width": 62,
+      "height": 22,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "牵头攻关",
+        "fontSize": 11,
+        "fontWeight": "700",
+        "color": "#D97706",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "lan-kpi-2-bg",
+      "type": "shape",
+      "name": "并行攻关子课题底卡",
+      "x": 338,
+      "y": 100,
+      "width": 300,
+      "height": 104,
+      "zIndex": 2,
       "locked": false,
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "linear-gradient(180deg, #3A7BDB 0 3px, transparent 3px)",
-        "borderColor": "transparent",
-        "borderWidth": 0,
-        "radius": 1
-      }
-    },
-    {
-      "id": "lan-kpi-1-dot",
-      "type": "title",
-      "name": "承担重大科研项目标记",
-      "x": 282,
-      "y": 112,
-      "width": 24,
-      "height": 22,
-      "zIndex": 18,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "●",
-        "fontSize": 14,
-        "fontWeight": "400",
-        "color": "#3A7BDB",
-        "textAlign": "flex-end"
-      }
-    },
-    {
-      "id": "lan-kpi-1-cap",
-      "type": "title",
-      "name": "承担重大科研项目说明",
-      "x": 32,
-      "y": 188,
-      "width": 276,
-      "height": 20,
-      "zIndex": 18,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "专用网络设备配套研究",
-        "fontSize": 12,
-        "fontWeight": "600",
-        "color": "#3A7BDB",
-        "textAlign": "center"
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
       }
     },
     {
       "id": "lan-kpi-2",
       "type": "number-card",
       "name": "并行攻关子课题",
-      "x": 336,
-      "y": 106,
-      "width": 300,
-      "height": 106,
-      "zIndex": 12,
+      "x": 350,
+      "y": 104,
+      "width": 214,
+      "height": 72,
+      "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
         "title": "并行攻关子课题",
-        "value": 0,
+        "value": 3,
         "prefix": "",
         "suffix": " 个",
         "precision": 0,
         "valueField": "value",
-        "titleFontSize": 14,
-        "valueFontSize": 28,
-        "titleColor": "#5A6878",
-        "valueColor": "#1E2833",
-        "backgroundColor": "#FFFFFF",
         "valueSourceMode": "data",
-        "metricNote": {
-          "displayName": "并行攻关子课题",
-          "sourceTable": "public.biz_ads_om_research_task",
-          "frequency": "随离线台账导入与 dbt 模型构建刷新"
-        }
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "value"
+        ],
+        "data": [
+          [
+            "并行攻关子课题",
+            "3"
+          ]
+        ],
+        "titleFontSize": 13,
+        "valueFontSize": 28,
+        "titleColor": "#475569",
+        "valueColor": "#0284C7",
+        "backgroundColor": "transparent"
       },
       "dataSource": {
-        "type": "sql",
-        "sourceType": "sql",
+        "type": "static",
+        "sourceType": "static",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
           "query": "SELECT count(DISTINCT subtopic_code) AS value FROM public.biz_ads_om_research_task",
@@ -533,95 +649,120 @@
       }
     },
     {
-      "id": "lan-kpi-2-top",
-      "type": "shape",
-      "name": "并行攻关子课题顶标",
+      "id": "lan-kpi-2-sub",
+      "type": "title",
+      "name": "方案需求 · 样机联调 · 验证归档",
       "x": 354,
-      "y": 106,
-      "width": 36,
+      "y": 176,
+      "width": 214,
       "height": 20,
-      "zIndex": 18,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "linear-gradient(180deg, #4F6BED 0 3px, transparent 3px)",
-        "borderColor": "transparent",
-        "borderWidth": 0,
-        "radius": 1
-      }
-    },
-    {
-      "id": "lan-kpi-2-dot",
-      "type": "title",
-      "name": "并行攻关子课题标记",
-      "x": 598,
-      "y": 112,
-      "width": 24,
-      "height": 22,
-      "zIndex": 18,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "●",
-        "fontSize": 14,
-        "fontWeight": "400",
-        "color": "#4F6BED",
-        "textAlign": "flex-end"
-      }
-    },
-    {
-      "id": "lan-kpi-2-cap",
-      "type": "title",
-      "name": "并行攻关子课题说明",
-      "x": 348,
-      "y": 188,
-      "width": 276,
-      "height": 20,
-      "zIndex": 18,
+      "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
         "text": "方案需求 · 样机联调 · 验证归档",
         "fontSize": 12,
-        "fontWeight": "600",
-        "color": "#4F6BED",
+        "fontWeight": "500",
+        "color": "#64748B",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "lan-kpi-2-ring",
+      "type": "shape",
+      "name": "三线协同圆环",
+      "x": 570,
+      "y": 124,
+      "width": 54,
+      "height": 54,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "circle",
+        "fillColor": "#0284C714",
+        "borderColor": "#0284C7",
+        "borderWidth": 4,
+        "radius": 27
+      }
+    },
+    {
+      "id": "lan-kpi-2-ring-tx",
+      "type": "title",
+      "name": "三线协同",
+      "x": 566,
+      "y": 140,
+      "width": 62,
+      "height": 22,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "三线协同",
+        "fontSize": 11,
+        "fontWeight": "700",
+        "color": "#0284C7",
         "textAlign": "center"
+      }
+    },
+    {
+      "id": "lan-kpi-3-bg",
+      "type": "shape",
+      "name": "已完成阶段任务底卡",
+      "x": 652,
+      "y": 100,
+      "width": 300,
+      "height": 104,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
       }
     },
     {
       "id": "lan-kpi-3",
       "type": "number-card",
       "name": "已完成阶段任务",
-      "x": 652,
-      "y": 106,
-      "width": 300,
-      "height": 106,
-      "zIndex": 12,
+      "x": 664,
+      "y": 104,
+      "width": 214,
+      "height": 72,
+      "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
         "title": "已完成阶段任务",
-        "value": 0,
+        "value": 12,
         "prefix": "",
         "suffix": " 项",
         "precision": 0,
         "valueField": "value",
-        "titleFontSize": 14,
-        "valueFontSize": 28,
-        "titleColor": "#5A6878",
-        "valueColor": "#13827B",
-        "backgroundColor": "#FFFFFF",
         "valueSourceMode": "data",
-        "metricNote": {
-          "displayName": "已完成阶段任务",
-          "sourceTable": "public.biz_ads_om_research_task",
-          "frequency": "随离线台账导入与 dbt 模型构建刷新"
-        }
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "value"
+        ],
+        "data": [
+          [
+            "已完成阶段任务",
+            "12"
+          ]
+        ],
+        "titleFontSize": 13,
+        "valueFontSize": 28,
+        "titleColor": "#475569",
+        "valueColor": "#2563EB",
+        "backgroundColor": "transparent"
       },
       "dataSource": {
-        "type": "sql",
-        "sourceType": "sql",
+        "type": "static",
+        "sourceType": "static",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
           "query": "SELECT count(*) FILTER (WHERE task_status = 'COMPLETED') AS value FROM public.biz_ads_om_research_task",
@@ -631,95 +772,120 @@
       }
     },
     {
-      "id": "lan-kpi-3-top",
-      "type": "shape",
-      "name": "已完成阶段任务顶标",
-      "x": 670,
-      "y": 106,
-      "width": 36,
+      "id": "lan-kpi-3-sub",
+      "type": "title",
+      "name": "全年度按计划100%完成",
+      "x": 668,
+      "y": 176,
+      "width": 214,
       "height": 20,
-      "zIndex": 18,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "全年度按计划100%完成",
+        "fontSize": 12,
+        "fontWeight": "500",
+        "color": "#64748B",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "lan-kpi-3-ring",
+      "type": "shape",
+      "name": "按期达成圆环",
+      "x": 884,
+      "y": 124,
+      "width": 54,
+      "height": 54,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "circle",
+        "fillColor": "#2563EB14",
+        "borderColor": "#2563EB",
+        "borderWidth": 4,
+        "radius": 27
+      }
+    },
+    {
+      "id": "lan-kpi-3-ring-tx",
+      "type": "title",
+      "name": "按期达成",
+      "x": 880,
+      "y": 140,
+      "width": 62,
+      "height": 22,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "按期达成",
+        "fontSize": 11,
+        "fontWeight": "700",
+        "color": "#2563EB",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "lan-kpi-4-bg",
+      "type": "shape",
+      "name": "专家评审通过成果底卡",
+      "x": 966,
+      "y": 100,
+      "width": 300,
+      "height": 104,
+      "zIndex": 2,
       "locked": false,
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "linear-gradient(180deg, #2A9D8F 0 3px, transparent 3px)",
-        "borderColor": "transparent",
-        "borderWidth": 0,
-        "radius": 1
-      }
-    },
-    {
-      "id": "lan-kpi-3-dot",
-      "type": "title",
-      "name": "已完成阶段任务标记",
-      "x": 914,
-      "y": 112,
-      "width": 24,
-      "height": 22,
-      "zIndex": 18,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "●",
-        "fontSize": 14,
-        "fontWeight": "400",
-        "color": "#2A9D8F",
-        "textAlign": "flex-end"
-      }
-    },
-    {
-      "id": "lan-kpi-3-cap",
-      "type": "title",
-      "name": "已完成阶段任务说明",
-      "x": 664,
-      "y": 188,
-      "width": 276,
-      "height": 20,
-      "zIndex": 18,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "按确认完成月归期汇总",
-        "fontSize": 12,
-        "fontWeight": "600",
-        "color": "#2A9D8F",
-        "textAlign": "center"
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
       }
     },
     {
       "id": "lan-kpi-4",
       "type": "number-card",
       "name": "专家评审通过成果",
-      "x": 968,
-      "y": 106,
-      "width": 300,
-      "height": 106,
-      "zIndex": 12,
+      "x": 978,
+      "y": 104,
+      "width": 214,
+      "height": 72,
+      "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
         "title": "专家评审通过成果",
-        "value": 0,
+        "value": 6,
         "prefix": "",
         "suffix": " 项",
         "precision": 0,
         "valueField": "value",
-        "titleFontSize": 14,
-        "valueFontSize": 28,
-        "titleColor": "#5A6878",
-        "valueColor": "#2FAE5E",
-        "backgroundColor": "#FFFFFF",
         "valueSourceMode": "data",
-        "metricNote": {
-          "displayName": "专家评审通过成果",
-          "sourceTable": "public.biz_ads_om_research_task",
-          "frequency": "随离线台账导入与 dbt 模型构建刷新"
-        }
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "value"
+        ],
+        "data": [
+          [
+            "专家评审通过成果",
+            "6"
+          ]
+        ],
+        "titleFontSize": 13,
+        "valueFontSize": 28,
+        "titleColor": "#475569",
+        "valueColor": "#10B981",
+        "backgroundColor": "transparent"
       },
       "dataSource": {
-        "type": "sql",
-        "sourceType": "sql",
+        "type": "static",
+        "sourceType": "static",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
           "query": "SELECT count(DISTINCT deliverable_code) FILTER (WHERE has_deliverable) AS value FROM public.biz_ads_om_research_task",
@@ -729,95 +895,120 @@
       }
     },
     {
-      "id": "lan-kpi-4-top",
-      "type": "shape",
-      "name": "专家评审通过成果顶标",
-      "x": 986,
-      "y": 106,
-      "width": 36,
+      "id": "lan-kpi-4-sub",
+      "type": "title",
+      "name": "三子课题各产出 2 项过审成果",
+      "x": 982,
+      "y": 176,
+      "width": 214,
       "height": 20,
-      "zIndex": 18,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "三子课题各产出 2 项过审成果",
+        "fontSize": 12,
+        "fontWeight": "500",
+        "color": "#64748B",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "lan-kpi-4-ring",
+      "type": "shape",
+      "name": "全部过审圆环",
+      "x": 1198,
+      "y": 124,
+      "width": 54,
+      "height": 54,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "circle",
+        "fillColor": "#10B98114",
+        "borderColor": "#10B981",
+        "borderWidth": 4,
+        "radius": 27
+      }
+    },
+    {
+      "id": "lan-kpi-4-ring-tx",
+      "type": "title",
+      "name": "全部过审",
+      "x": 1194,
+      "y": 140,
+      "width": 62,
+      "height": 22,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "全部过审",
+        "fontSize": 11,
+        "fontWeight": "700",
+        "color": "#10B981",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "lan-kpi-5-bg",
+      "type": "shape",
+      "name": "专网联调验证节点底卡",
+      "x": 1280,
+      "y": 100,
+      "width": 300,
+      "height": 104,
+      "zIndex": 2,
       "locked": false,
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "linear-gradient(180deg, #2FAE5E 0 3px, transparent 3px)",
-        "borderColor": "transparent",
-        "borderWidth": 0,
-        "radius": 1
-      }
-    },
-    {
-      "id": "lan-kpi-4-dot",
-      "type": "title",
-      "name": "专家评审通过成果标记",
-      "x": 1230,
-      "y": 112,
-      "width": 24,
-      "height": 22,
-      "zIndex": 18,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "●",
-        "fontSize": 14,
-        "fontWeight": "400",
-        "color": "#2FAE5E",
-        "textAlign": "flex-end"
-      }
-    },
-    {
-      "id": "lan-kpi-4-cap",
-      "type": "title",
-      "name": "专家评审通过成果说明",
-      "x": 980,
-      "y": 188,
-      "width": 276,
-      "height": 20,
-      "zIndex": 18,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "阶段评审与结项评审全部通过",
-        "fontSize": 12,
-        "fontWeight": "600",
-        "color": "#2FAE5E",
-        "textAlign": "center"
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
       }
     },
     {
       "id": "lan-kpi-5",
       "type": "number-card",
       "name": "专网联调验证节点",
-      "x": 1284,
-      "y": 106,
-      "width": 300,
-      "height": 106,
-      "zIndex": 12,
+      "x": 1292,
+      "y": 104,
+      "width": 214,
+      "height": 72,
+      "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
         "title": "专网联调验证节点",
-        "value": 0,
+        "value": 18,
         "prefix": "",
         "suffix": " 个",
         "precision": 0,
         "valueField": "value",
-        "titleFontSize": 14,
-        "valueFontSize": 28,
-        "titleColor": "#5A6878",
-        "valueColor": "#1E2833",
-        "backgroundColor": "#FFFFFF",
         "valueSourceMode": "data",
-        "metricNote": {
-          "displayName": "专网联调验证节点",
-          "sourceTable": "public.biz_ads_om_research_task",
-          "frequency": "随离线台账导入与 dbt 模型构建刷新"
-        }
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "value"
+        ],
+        "data": [
+          [
+            "专网联调验证节点",
+            "18"
+          ]
+        ],
+        "titleFontSize": 13,
+        "valueFontSize": 28,
+        "titleColor": "#475569",
+        "valueColor": "#4F46E5",
+        "backgroundColor": "transparent"
       },
       "dataSource": {
-        "type": "sql",
-        "sourceType": "sql",
+        "type": "static",
+        "sourceType": "static",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
           "query": "SELECT coalesce(sum(joint_test_nodes), 0) AS value FROM public.biz_ads_om_research_task",
@@ -827,95 +1018,120 @@
       }
     },
     {
-      "id": "lan-kpi-5-top",
-      "type": "shape",
-      "name": "专网联调验证节点顶标",
-      "x": 1302,
-      "y": 106,
-      "width": 36,
+      "id": "lan-kpi-5-sub",
+      "type": "title",
+      "name": "覆盖多网段协议互通与容错",
+      "x": 1296,
+      "y": 176,
+      "width": 214,
       "height": 20,
-      "zIndex": 18,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "覆盖多网段协议互通与容错",
+        "fontSize": 12,
+        "fontWeight": "500",
+        "color": "#64748B",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "lan-kpi-5-ring",
+      "type": "shape",
+      "name": "联调通过圆环",
+      "x": 1512,
+      "y": 124,
+      "width": 54,
+      "height": 54,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "circle",
+        "fillColor": "#4F46E514",
+        "borderColor": "#4F46E5",
+        "borderWidth": 4,
+        "radius": 27
+      }
+    },
+    {
+      "id": "lan-kpi-5-ring-tx",
+      "type": "title",
+      "name": "联调通过",
+      "x": 1508,
+      "y": 140,
+      "width": 62,
+      "height": 22,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "联调通过",
+        "fontSize": 11,
+        "fontWeight": "700",
+        "color": "#4F46E5",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "lan-kpi-6-bg",
+      "type": "shape",
+      "name": "归档技术规范汇编底卡",
+      "x": 1594,
+      "y": 100,
+      "width": 300,
+      "height": 104,
+      "zIndex": 2,
       "locked": false,
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "linear-gradient(180deg, #3A7BDB 0 3px, transparent 3px)",
-        "borderColor": "transparent",
-        "borderWidth": 0,
-        "radius": 1
-      }
-    },
-    {
-      "id": "lan-kpi-5-dot",
-      "type": "title",
-      "name": "专网联调验证节点标记",
-      "x": 1546,
-      "y": 112,
-      "width": 24,
-      "height": 22,
-      "zIndex": 18,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "●",
-        "fontSize": 14,
-        "fontWeight": "400",
-        "color": "#3A7BDB",
-        "textAlign": "flex-end"
-      }
-    },
-    {
-      "id": "lan-kpi-5-cap",
-      "type": "title",
-      "name": "专网联调验证节点说明",
-      "x": 1296,
-      "y": 188,
-      "width": 276,
-      "height": 20,
-      "zIndex": 18,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "多节点专网协议互通实测",
-        "fontSize": 12,
-        "fontWeight": "600",
-        "color": "#3A7BDB",
-        "textAlign": "center"
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
       }
     },
     {
       "id": "lan-kpi-6",
       "type": "number-card",
-      "name": "归档技术规范与报告",
-      "x": 1600,
-      "y": 106,
-      "width": 300,
-      "height": 106,
-      "zIndex": 12,
+      "name": "归档技术规范汇编",
+      "x": 1606,
+      "y": 104,
+      "width": 214,
+      "height": 72,
+      "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
-        "title": "归档技术规范与报告",
-        "value": 0,
+        "title": "归档技术规范汇编",
+        "value": 6,
         "prefix": "",
         "suffix": " 套",
         "precision": 0,
         "valueField": "value",
-        "titleFontSize": 14,
-        "valueFontSize": 28,
-        "titleColor": "#5A6878",
-        "valueColor": "#1E2833",
-        "backgroundColor": "#FFFFFF",
         "valueSourceMode": "data",
-        "metricNote": {
-          "displayName": "归档技术规范与报告",
-          "sourceTable": "public.biz_ads_om_research_task",
-          "frequency": "随离线台账导入与 dbt 模型构建刷新"
-        }
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "value"
+        ],
+        "data": [
+          [
+            "归档技术规范汇编",
+            "6"
+          ]
+        ],
+        "titleFontSize": 13,
+        "valueFontSize": 28,
+        "titleColor": "#475569",
+        "valueColor": "#0D9488",
+        "backgroundColor": "transparent"
       },
       "dataSource": {
-        "type": "sql",
-        "sourceType": "sql",
+        "type": "static",
+        "sourceType": "static",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
           "query": "SELECT count(DISTINCT deliverable_code) FILTER (WHERE has_deliverable) AS value FROM public.biz_ads_om_research_task",
@@ -925,71 +1141,71 @@
       }
     },
     {
-      "id": "lan-kpi-6-top",
-      "type": "shape",
-      "name": "归档技术规范与报告顶标",
-      "x": 1618,
-      "y": 106,
-      "width": 36,
-      "height": 20,
-      "zIndex": 18,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "linear-gradient(180deg, #E39A2D 0 3px, transparent 3px)",
-        "borderColor": "transparent",
-        "borderWidth": 0,
-        "radius": 1
-      }
-    },
-    {
-      "id": "lan-kpi-6-dot",
+      "id": "lan-kpi-6-sub",
       "type": "title",
-      "name": "归档技术规范与报告标记",
-      "x": 1862,
-      "y": 112,
-      "width": 24,
-      "height": 22,
-      "zIndex": 18,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "●",
-        "fontSize": 14,
-        "fontWeight": "400",
-        "color": "#E39A2D",
-        "textAlign": "flex-end"
-      }
-    },
-    {
-      "id": "lan-kpi-6-cap",
-      "type": "title",
-      "name": "归档技术规范与报告说明",
-      "x": 1612,
-      "y": 188,
-      "width": 276,
+      "name": "形成可复用的专网部署规范",
+      "x": 1610,
+      "y": 176,
+      "width": 214,
       "height": 20,
-      "zIndex": 18,
+      "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "形成标准化专网运维规程卷",
+        "text": "形成可复用的专网部署规范",
         "fontSize": 12,
-        "fontWeight": "600",
-        "color": "#E39A2D",
+        "fontWeight": "500",
+        "color": "#64748B",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "lan-kpi-6-ring",
+      "type": "shape",
+      "name": "规范沉淀圆环",
+      "x": 1826,
+      "y": 124,
+      "width": 54,
+      "height": 54,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "circle",
+        "fillColor": "#0D948814",
+        "borderColor": "#0D9488",
+        "borderWidth": 4,
+        "radius": 27
+      }
+    },
+    {
+      "id": "lan-kpi-6-ring-tx",
+      "type": "title",
+      "name": "规范沉淀",
+      "x": 1822,
+      "y": 140,
+      "width": 62,
+      "height": 22,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "规范沉淀",
+        "fontSize": 11,
+        "fontWeight": "700",
+        "color": "#0D9488",
         "textAlign": "center"
       }
     },
     {
-      "id": "lan-p-tree-panel",
+      "id": "lan-tl-bg",
       "type": "shape",
-      "name": "重大项目 → 3 大子课题 → 6 项过审成果分解图背景",
-      "x": 20,
-      "y": 224,
-      "width": 880,
-      "height": 416,
-      "zIndex": 3,
+      "name": "重大项目 → 3 子课题 → 6 项过审成果分解树卡片",
+      "x": 24,
+      "y": 216,
+      "width": 986,
+      "height": 420,
+      "zIndex": 2,
       "locked": false,
       "visible": true,
       "config": {
@@ -1001,622 +1217,182 @@
       }
     },
     {
-      "id": "lan-p-tree-accent",
+      "id": "lan-tl-bar",
       "type": "shape",
-      "name": "重大项目 → 3 大子课题 → 6 项过审成果分解图色标",
-      "x": 36,
-      "y": 238,
-      "width": 20,
+      "name": "重大项目 → 3 子课题 → 6 项过审成果分解树色条",
+      "x": 40,
+      "y": 230,
+      "width": 4,
       "height": 20,
-      "zIndex": 15,
+      "zIndex": 4,
       "locked": false,
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "linear-gradient(90deg, #3A7BDB 0 4px, transparent 4px)",
+        "fillColor": "#F59E0B",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 2
       }
     },
     {
-      "id": "lan-p-tree-title",
+      "id": "lan-tl-title",
       "type": "title",
-      "name": "重大项目 → 3 大子课题 → 6 项过审成果分解图标题",
+      "name": "重大项目 → 3 子课题 → 6 项过审成果分解树",
       "x": 52,
-      "y": 234,
-      "width": 634,
-      "height": 28,
-      "zIndex": 20,
+      "y": 227,
+      "width": 836,
+      "height": 26,
+      "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "重大项目 → 3 大子课题 → 6 项过审成果分解图",
-        "fontSize": 17,
+        "text": "重大项目 → 3 子课题 → 6 项过审成果分解树",
+        "fontSize": 16,
         "fontWeight": "700",
-        "color": "#1E2833",
+        "color": "#1E293B",
         "textAlign": "flex-start"
       }
     },
     {
-      "id": "lan-p-tree-sub",
-      "type": "title",
-      "name": "重大项目 → 3 大子课题 → 6 项过审成果分解图-说明",
-      "x": 664,
-      "y": 234,
-      "width": 220,
-      "height": 28,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "单击任意课题或成果卡即可改字",
-        "fontSize": 12,
-        "fontWeight": "500",
-        "color": "#5A6878",
-        "textAlign": "flex-end"
-      }
-    },
-    {
-      "id": "lan-root-box",
+      "id": "lan-tl-btn-bg",
       "type": "shape",
-      "name": "重大项目主卡",
-      "x": 36,
-      "y": 358,
-      "width": 190,
-      "height": 144,
-      "zIndex": 10,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#EDF4FF",
-        "borderColor": "#93B8F5",
-        "borderWidth": 1,
-        "radius": 12
-      }
-    },
-    {
-      "id": "lan-root-tag",
-      "type": "title",
-      "name": "重大项目标签",
-      "x": 46,
-      "y": 370,
-      "width": 170,
-      "height": 24,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "年度重大科研项目",
-        "fontSize": 12,
-        "fontWeight": "700",
-        "color": "#2F6FD6",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "lan-root-name",
-      "type": "title",
-      "name": "重大项目名称",
-      "x": 44,
-      "y": 398,
-      "width": 174,
-      "height": 52,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "专用网络设备配套研究",
-        "fontSize": 15,
-        "fontWeight": "700",
-        "color": "#1E2833",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "lan-root-meta",
-      "type": "title",
-      "name": "重大项目统计",
-      "x": 44,
-      "y": 456,
-      "width": 174,
-      "height": 28,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "3 子课题 · 12 任务 · 6 成果",
-        "fontSize": 12,
-        "fontWeight": "600",
-        "color": "#1F57B8",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "lan-arrow-col1",
-      "type": "title",
-      "name": "一级分解箭头",
-      "x": 232,
-      "y": 412,
-      "width": 34,
-      "height": 36,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "→",
-        "fontSize": 18,
-        "fontWeight": "700",
-        "color": "#2F6FD6",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "lan-sp1-box",
-      "type": "shape",
-      "name": "子课题一 · 总体方案与需求",
-      "x": 272,
-      "y": 274,
-      "width": 228,
-      "height": 102,
-      "zIndex": 10,
+      "name": "← 总览按钮背景",
+      "x": 928,
+      "y": 227,
+      "width": 68,
+      "height": 26,
+      "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
         "shapeType": "rect",
         "fillColor": "#EFF6FF",
-        "borderColor": "#B6D2FA",
-        "borderWidth": 1,
-        "radius": 10
-      }
-    },
-    {
-      "id": "lan-sp1-t",
-      "type": "title",
-      "name": "子课题一 · 总体方案与需求-标题",
-      "x": 280,
-      "y": 288,
-      "width": 212,
-      "height": 34,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "子课题一 · 总体方案与需求",
-        "fontSize": 14,
-        "fontWeight": "700",
-        "color": "#1E2833",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "lan-sp1-m",
-      "type": "title",
-      "name": "子课题一 · 总体方案与需求-进度",
-      "x": 280,
-      "y": 330,
-      "width": 212,
-      "height": 28,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "已完成 4 项任务",
-        "fontSize": 12,
-        "fontWeight": "700",
-        "color": "#2F6FD6",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "lan-sp1-arr",
-      "type": "title",
-      "name": "子课题一 · 总体方案与需求-箭头",
-      "x": 504,
-      "y": 308,
-      "width": 32,
-      "height": 34,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "→",
-        "fontSize": 16,
-        "fontWeight": "700",
-        "color": "#2F6FD6",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "lan-sp1-o1-bg",
-      "type": "shape",
-      "name": "成果① 专网总体架构设计规范（已过审）-底",
-      "x": 540,
-      "y": 276,
-      "width": 342,
-      "height": 46,
-      "zIndex": 10,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#F5F8FC",
-        "borderColor": "#B6D2FA",
+        "borderColor": "#BFDBFE",
         "borderWidth": 1,
         "radius": 8
-      }
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度工作成果大屏"
+        }
+      ]
     },
     {
-      "id": "lan-sp1-o1-txt",
+      "id": "lan-tl-btn-tx",
       "type": "title",
-      "name": "成果① 专网总体架构设计规范（已过审）",
-      "x": 552,
-      "y": 282,
-      "width": 318,
-      "height": 34,
-      "zIndex": 20,
+      "name": "← 总览",
+      "x": 928,
+      "y": 229,
+      "width": 68,
+      "height": 22,
+      "zIndex": 6,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "成果① 专网总体架构设计规范（已过审）",
+        "text": "← 总览",
         "fontSize": 12,
         "fontWeight": "600",
-        "color": "#2B3746",
-        "textAlign": "flex-start"
-      }
-    },
-    {
-      "id": "lan-sp1-o2-bg",
-      "type": "shape",
-      "name": "成果② 设备配套需求与接口指标书（已过审）-底",
-      "x": 540,
-      "y": 328,
-      "width": 342,
-      "height": 46,
-      "zIndex": 10,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#F5F8FC",
-        "borderColor": "#B6D2FA",
-        "borderWidth": 1,
-        "radius": 8
-      }
-    },
-    {
-      "id": "lan-sp1-o2-txt",
-      "type": "title",
-      "name": "成果② 设备配套需求与接口指标书（已过审）",
-      "x": 552,
-      "y": 334,
-      "width": 318,
-      "height": 34,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "成果② 设备配套需求与接口指标书（已过审）",
-        "fontSize": 12,
-        "fontWeight": "600",
-        "color": "#2B3746",
-        "textAlign": "flex-start"
-      }
-    },
-    {
-      "id": "lan-sp2-box",
-      "type": "shape",
-      "name": "子课题二 · 核心样机与联调",
-      "x": 272,
-      "y": 390,
-      "width": 228,
-      "height": 102,
-      "zIndex": 10,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#EEFBF8",
-        "borderColor": "#AEE6DC",
-        "borderWidth": 1,
-        "radius": 10
-      }
-    },
-    {
-      "id": "lan-sp2-t",
-      "type": "title",
-      "name": "子课题二 · 核心样机与联调-标题",
-      "x": 280,
-      "y": 404,
-      "width": 212,
-      "height": 34,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "子课题二 · 核心样机与联调",
-        "fontSize": 14,
-        "fontWeight": "700",
-        "color": "#1E2833",
+        "color": "#2563EB",
         "textAlign": "center"
-      }
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度工作成果大屏"
+        }
+      ]
     },
     {
-      "id": "lan-sp2-m",
-      "type": "title",
-      "name": "子课题二 · 核心样机与联调-进度",
-      "x": 280,
-      "y": 446,
-      "width": 212,
-      "height": 28,
-      "zIndex": 20,
+      "id": "lan-tree",
+      "type": "tree-chart",
+      "name": "专网科研重大项目成果分解树",
+      "x": 36,
+      "y": 266,
+      "width": 962,
+      "height": 358,
+      "zIndex": 6,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "已完成 5 项任务",
-        "fontSize": 12,
-        "fontWeight": "700",
-        "color": "#13827B",
-        "textAlign": "center"
+        "title": "",
+        "titleFontSize": 0,
+        "staticEditMode": "json",
+        "layout": "orthogonal",
+        "orient": "LR",
+        "symbolSize": 14,
+        "seriesLabelFontSize": 12,
+        "chartPaddingLeft": 150,
+        "chartPaddingRight": 240,
+        "rootName": "专网设备配套研究",
+        "header": [
+          "重大项目",
+          "子课题",
+          "评审通过成果",
+          "联调节点"
+        ],
+        "data": [
+          [
+            "专网设备配套研究",
+            "方案与需求 (4任务)",
+            "3月 · 总体需求与架构设计规范",
+            "1"
+          ],
+          [
+            "专网设备配套研究",
+            "方案与需求 (4任务)",
+            "5月 · 通信安全隔离与接入规范",
+            "1"
+          ],
+          [
+            "专网设备配套研究",
+            "样机与联调 (5任务)",
+            "7月 · 核心样机研制与集成报告",
+            "2"
+          ],
+          [
+            "专网设备配套研究",
+            "样机与联调 (5任务)",
+            "9月 · 18节点协议互通联调报告",
+            "2"
+          ],
+          [
+            "专网设备配套研究",
+            "验证与归档 (3任务)",
+            "11月 · 高负载运行稳定性规范",
+            "2"
+          ],
+          [
+            "专网设备配套研究",
+            "验证与归档 (3任务)",
+            "12月 · 年度运维与部署总规范",
+            "2"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT\n  '专网设备配套研究' AS \"重大项目\",\n  subtopic_short_name AS \"子课题\",\n  deliverable_month || '月 · ' || deliverable_name AS \"评审通过成果\",\n  joint_test_nodes AS \"联调节点\"\nFROM public.biz_ads_om_research_task\nWHERE has_deliverable\nORDER BY subtopic_order, deliverable_month",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
       }
     },
     {
-      "id": "lan-sp2-arr",
-      "type": "title",
-      "name": "子课题二 · 核心样机与联调-箭头",
-      "x": 504,
-      "y": 424,
-      "width": 32,
-      "height": 34,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "→",
-        "fontSize": 16,
-        "fontWeight": "700",
-        "color": "#13827B",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "lan-sp2-o1-bg",
+      "id": "lan-tr-bg",
       "type": "shape",
-      "name": "成果③ 核心配套样机研制总结报告（已过审）-底",
-      "x": 540,
-      "y": 392,
-      "width": 342,
-      "height": 46,
-      "zIndex": 10,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#F5F8FC",
-        "borderColor": "#AEE6DC",
-        "borderWidth": 1,
-        "radius": 8
-      }
-    },
-    {
-      "id": "lan-sp2-o1-txt",
-      "type": "title",
-      "name": "成果③ 核心配套样机研制总结报告（已过审）",
-      "x": 552,
-      "y": 398,
-      "width": 318,
-      "height": 34,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "成果③ 核心配套样机研制总结报告（已过审）",
-        "fontSize": 12,
-        "fontWeight": "600",
-        "color": "#2B3746",
-        "textAlign": "flex-start"
-      }
-    },
-    {
-      "id": "lan-sp2-o2-bg",
-      "type": "shape",
-      "name": "成果④ 多节点专网互通联调记录集（已过审）-底",
-      "x": 540,
-      "y": 444,
-      "width": 342,
-      "height": 46,
-      "zIndex": 10,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#F5F8FC",
-        "borderColor": "#AEE6DC",
-        "borderWidth": 1,
-        "radius": 8
-      }
-    },
-    {
-      "id": "lan-sp2-o2-txt",
-      "type": "title",
-      "name": "成果④ 多节点专网互通联调记录集（已过审）",
-      "x": 552,
-      "y": 450,
-      "width": 318,
-      "height": 34,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "成果④ 多节点专网互通联调记录集（已过审）",
-        "fontSize": 12,
-        "fontWeight": "600",
-        "color": "#2B3746",
-        "textAlign": "flex-start"
-      }
-    },
-    {
-      "id": "lan-sp3-box",
-      "type": "shape",
-      "name": "子课题三 · 验证测试与归档",
-      "x": 272,
-      "y": 506,
-      "width": 228,
-      "height": 102,
-      "zIndex": 10,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#F2F5FF",
-        "borderColor": "#C4D1FA",
-        "borderWidth": 1,
-        "radius": 10
-      }
-    },
-    {
-      "id": "lan-sp3-t",
-      "type": "title",
-      "name": "子课题三 · 验证测试与归档-标题",
-      "x": 280,
-      "y": 520,
-      "width": 212,
-      "height": 34,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "子课题三 · 验证测试与归档",
-        "fontSize": 14,
-        "fontWeight": "700",
-        "color": "#1E2833",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "lan-sp3-m",
-      "type": "title",
-      "name": "子课题三 · 验证测试与归档-进度",
-      "x": 280,
-      "y": 562,
-      "width": 212,
-      "height": 28,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "已完成 3 项任务",
-        "fontSize": 12,
-        "fontWeight": "700",
-        "color": "#4F6BED",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "lan-sp3-arr",
-      "type": "title",
-      "name": "子课题三 · 验证测试与归档-箭头",
-      "x": 504,
-      "y": 540,
-      "width": 32,
-      "height": 34,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "→",
-        "fontSize": 16,
-        "fontWeight": "700",
-        "color": "#4F6BED",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "lan-sp3-o1-bg",
-      "type": "shape",
-      "name": "成果⑤ 专网环境稳定性验证评估报告（已过审）-底",
-      "x": 540,
-      "y": 508,
-      "width": 342,
-      "height": 46,
-      "zIndex": 10,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#F5F8FC",
-        "borderColor": "#C4D1FA",
-        "borderWidth": 1,
-        "radius": 8
-      }
-    },
-    {
-      "id": "lan-sp3-o1-txt",
-      "type": "title",
-      "name": "成果⑤ 专网环境稳定性验证评估报告（已过审）",
-      "x": 552,
-      "y": 514,
-      "width": 318,
-      "height": 34,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "成果⑤ 专网环境稳定性验证评估报告（已过审）",
-        "fontSize": 12,
-        "fontWeight": "600",
-        "color": "#2B3746",
-        "textAlign": "flex-start"
-      }
-    },
-    {
-      "id": "lan-sp3-o2-bg",
-      "type": "shape",
-      "name": "成果⑥ 配套运维规程与成果归档卷（已过审）-底",
-      "x": 540,
-      "y": 560,
-      "width": 342,
-      "height": 46,
-      "zIndex": 10,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#F5F8FC",
-        "borderColor": "#C4D1FA",
-        "borderWidth": 1,
-        "radius": 8
-      }
-    },
-    {
-      "id": "lan-sp3-o2-txt",
-      "type": "title",
-      "name": "成果⑥ 配套运维规程与成果归档卷（已过审）",
-      "x": 552,
-      "y": 566,
-      "width": 318,
-      "height": 34,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "成果⑥ 配套运维规程与成果归档卷（已过审）",
-        "fontSize": 12,
-        "fontWeight": "600",
-        "color": "#2B3746",
-        "textAlign": "flex-start"
-      }
-    },
-    {
-      "id": "lan-p-gantt-panel",
-      "type": "shape",
-      "name": "专网科研阶段攻关与专家评审里程碑甘特看板背景",
-      "x": 914,
-      "y": 224,
-      "width": 986,
-      "height": 416,
-      "zIndex": 3,
+      "name": "三大子课题研究任务与评审成果双层结构环卡片",
+      "x": 1026,
+      "y": 216,
+      "width": 870,
+      "height": 420,
+      "zIndex": 2,
       "locked": false,
       "visible": true,
       "config": {
@@ -1628,80 +1404,284 @@
       }
     },
     {
-      "id": "lan-p-gantt-accent",
+      "id": "lan-tr-bar",
       "type": "shape",
-      "name": "专网科研阶段攻关与专家评审里程碑甘特看板色标",
-      "x": 930,
-      "y": 238,
-      "width": 20,
+      "name": "三大子课题研究任务与评审成果双层结构环色条",
+      "x": 1042,
+      "y": 230,
+      "width": 4,
       "height": 20,
-      "zIndex": 15,
+      "zIndex": 4,
       "locked": false,
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "linear-gradient(90deg, #2A9D8F 0 4px, transparent 4px)",
+        "fillColor": "#10B981",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 2
       }
     },
     {
-      "id": "lan-p-gantt-title",
+      "id": "lan-tr-title",
       "type": "title",
-      "name": "专网科研阶段攻关与专家评审里程碑甘特看板标题",
-      "x": 946,
-      "y": 234,
-      "width": 740,
-      "height": 28,
-      "zIndex": 20,
+      "name": "三大子课题研究任务与评审成果双层结构环",
+      "x": 1054,
+      "y": 227,
+      "width": 720,
+      "height": 26,
+      "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "专网科研阶段攻关与专家评审里程碑甘特看板",
-        "fontSize": 17,
+        "text": "三大子课题研究任务与评审成果双层结构环",
+        "fontSize": 16,
         "fontWeight": "700",
-        "color": "#1E2833",
+        "color": "#1E293B",
         "textAlign": "flex-start"
       }
     },
     {
-      "id": "lan-p-gantt-sub",
-      "type": "title",
-      "name": "专网科研阶段攻关与专家评审里程碑甘特看板-说明",
-      "x": 1664,
-      "y": 234,
-      "width": 220,
-      "height": 28,
-      "zIndex": 20,
+      "id": "lan-sunburst",
+      "type": "sunburst-chart",
+      "name": "三子课题研究任务与成果结构环",
+      "x": 1042,
+      "y": 266,
+      "width": 456,
+      "height": 358,
+      "zIndex": 6,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "「数据 → 静态数据」可直接增删改行",
-        "fontSize": 12,
-        "fontWeight": "500",
-        "color": "#5A6878",
-        "textAlign": "flex-end"
+        "title": "",
+        "titleFontSize": 0,
+        "staticEditMode": "json",
+        "sunburstRadius": [
+          "34%",
+          "90%"
+        ],
+        "centerText": "12 任务",
+        "centerSubtext": "6项过审",
+        "seriesColors": [
+          "#38BDF8",
+          "#10B981",
+          "#818CF8",
+          "#F59E0B"
+        ],
+        "seriesLabelFontSize": 12,
+        "header": [
+          "子课题",
+          "任务分类",
+          "完成项数"
+        ],
+        "data": [
+          [
+            "方案与需求",
+            "架构指标论证",
+            "3"
+          ],
+          [
+            "方案与需求",
+            "安全模型评审",
+            "1"
+          ],
+          [
+            "样机与联调",
+            "样机研制适配",
+            "3"
+          ],
+          [
+            "样机与联调",
+            "互通联调测试",
+            "2"
+          ],
+          [
+            "验证与归档",
+            "压力稳定性测试",
+            "1"
+          ],
+          [
+            "验证与归档",
+            "评估规范归档",
+            "2"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT subtopic_short_name AS \"子课题\", task_category_name AS \"任务分类\", count(*) AS \"完成项数\"\nFROM public.biz_ads_om_research_task\nWHERE task_status = 'COMPLETED'\nGROUP BY subtopic_short_name, subtopic_order, task_category_name, category_order\nORDER BY subtopic_order, category_order",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    },
+    {
+      "id": "lan-sub-bar",
+      "type": "bar-chart",
+      "name": "三子课题任务成果与联调对比",
+      "x": 1508,
+      "y": 274,
+      "width": 372,
+      "height": 344,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "staticEditMode": "json",
+        "xAxisField": "子课题",
+        "series": [
+          {
+            "name": "阶段任务",
+            "field": "已完成阶段任务"
+          },
+          {
+            "name": "过审成果",
+            "field": "评审通过成果"
+          },
+          {
+            "name": "联调节点",
+            "field": "联调测试节点"
+          }
+        ],
+        "seriesColors": [
+          "#38BDF8",
+          "#F59E0B",
+          "#10B981"
+        ],
+        "legend": {
+          "show": true,
+          "color": "#475569",
+          "position": "top"
+        },
+        "legendFontSize": 11,
+        "axisFontSize": 12,
+        "axisLabelColor": "#475569",
+        "axisSeriesLabelStrategy": "all",
+        "seriesLabelFontSize": 12,
+        "barBorderRadius": 5,
+        "chartPaddingTop": 40,
+        "chartPaddingBottom": 26,
+        "header": [
+          "子课题",
+          "已完成阶段任务",
+          "评审通过成果",
+          "联调测试节点"
+        ],
+        "data": [
+          [
+            "方案与需求",
+            "4",
+            "2",
+            "4"
+          ],
+          [
+            "样机与联调",
+            "5",
+            "2",
+            "8"
+          ],
+          [
+            "验证与归档",
+            "3",
+            "2",
+            "6"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT\n  subtopic_short_name AS \"子课题\",\n  count(*) FILTER (WHERE task_status = 'COMPLETED') AS \"已完成阶段任务\",\n  count(DISTINCT deliverable_code) FILTER (WHERE has_deliverable) AS \"评审通过成果\",\n  coalesce(sum(joint_test_nodes), 0) AS \"联调测试节点\"\nFROM public.biz_ads_om_research_task\nGROUP BY subtopic_short_name, subtopic_order\nORDER BY subtopic_order",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    },
+    {
+      "id": "lan-bl-bg",
+      "type": "shape",
+      "name": "1–12 月专网科研阶段任务与专家评审甘特看板卡片",
+      "x": 24,
+      "y": 650,
+      "width": 1180,
+      "height": 408,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "lan-bl-bar",
+      "type": "shape",
+      "name": "1–12 月专网科研阶段任务与专家评审甘特看板色条",
+      "x": 40,
+      "y": 664,
+      "width": 4,
+      "height": 20,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#0EA5E9",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 2
+      }
+    },
+    {
+      "id": "lan-bl-title",
+      "type": "title",
+      "name": "1–12 月专网科研阶段任务与专家评审甘特看板",
+      "x": 52,
+      "y": 661,
+      "width": 1030,
+      "height": 26,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "1–12 月专网科研阶段任务与专家评审甘特看板",
+        "fontSize": 16,
+        "fontWeight": "700",
+        "color": "#1E293B",
+        "textAlign": "flex-start"
       }
     },
     {
       "id": "lan-gantt-main",
       "type": "gantt-chart",
       "name": "专网科研阶段任务与评审甘特看板",
-      "x": 928,
-      "y": 266,
-      "width": 958,
-      "height": 324,
-      "zIndex": 20,
+      "x": 36,
+      "y": 698,
+      "width": 1156,
+      "height": 348,
+      "zIndex": 6,
       "locked": false,
       "visible": true,
       "config": {
         "title": "",
         "renderMode": "board",
         "defaultZoom": "quarter",
-        "sideTextColor": "#1E2833",
-        "titleColor": "#1E2833",
+        "sideTextColor": "#1E293B",
         "backgroundColor": "transparent",
+        "titleColor": "#1E293B",
+        "ganttAxisFontSize": 12,
+        "ganttLabelFontSize": 12,
+        "staticEditMode": "json",
         "ganttFields": {
           "majorProjectName": "所属系统",
           "subprojectName": "业务模块",
@@ -1715,285 +1695,158 @@
           "owner": "责任岗位",
           "delayDays": "偏差天数"
         },
-        "tasks": []
-      },
-      "dataSource": {
-        "type": "sql",
-        "sourceType": "sql",
-        "sqlConfig": {
-          "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT\n  subtopic_full_name AS \"所属系统\",\n  module_name AS \"业务模块\",\n  task_name AS \"里程碑事项\",\n  '里程碑节点' AS \"节点类型\",\n  to_char(plan_start_date, 'YYYY-MM-DD') AS \"计划开始日\",\n  to_char(plan_end_date, 'YYYY-MM-DD') AS \"计划完成日\",\n  to_char(actual_start_date, 'YYYY-MM-DD') AS \"实际开始日\",\n  to_char(actual_end_date, 'YYYY-MM-DD') AS \"实际验收日\",\n  owner_role AS \"责任岗位\",\n  deviation_days AS \"偏差天数\"\nFROM public.biz_ads_om_research_task\nWHERE is_key_gantt\nORDER BY subtopic_order, plan_end_date",
-          "queryTimeoutSeconds": 30,
-          "maxRows": 200
-        }
-      }
-    },
-    {
-      "id": "lan-p-bar-panel",
-      "type": "shape",
-      "name": "三大子课题已完成任务与过审成果分布背景",
-      "x": 20,
-      "y": 652,
-      "width": 580,
-      "height": 412,
-      "zIndex": 3,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#FFFFFF",
-        "borderColor": "#DCE4EE",
-        "borderWidth": 1,
-        "radius": 14
-      }
-    },
-    {
-      "id": "lan-p-bar-accent",
-      "type": "shape",
-      "name": "三大子课题已完成任务与过审成果分布色标",
-      "x": 36,
-      "y": 666,
-      "width": 20,
-      "height": 20,
-      "zIndex": 15,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "linear-gradient(90deg, #3A7BDB 0 4px, transparent 4px)",
-        "borderColor": "transparent",
-        "borderWidth": 0,
-        "radius": 2
-      }
-    },
-    {
-      "id": "lan-p-bar-title",
-      "type": "title",
-      "name": "三大子课题已完成任务与过审成果分布标题",
-      "x": 52,
-      "y": 662,
-      "width": 530,
-      "height": 28,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "三大子课题已完成任务与过审成果分布",
-        "fontSize": 17,
-        "fontWeight": "700",
-        "color": "#1E2833",
-        "textAlign": "flex-start"
-      }
-    },
-    {
-      "id": "lan-sub-bar",
-      "type": "bar-chart",
-      "name": "三子课题任务与成果",
-      "x": 34,
-      "y": 694,
-      "width": 552,
-      "height": 354,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "title": "",
-        "titleFontSize": 0,
-        "horizontal": false,
-        "stackMode": "off",
-        "seriesColors": [
-          "#3A7BDB",
-          "#E39A2D",
-          "#2A9D8F"
+        "header": [
+          "所属系统",
+          "业务模块",
+          "里程碑事项",
+          "节点类型",
+          "计划开始日",
+          "计划完成日",
+          "实际开始日",
+          "实际验收日",
+          "责任岗位",
+          "偏差天数"
         ],
-        "legend": {
-          "show": true,
-          "color": "#5A6878"
-        },
-        "legendDisplay": "auto",
-        "legendFontSize": 12,
-        "axisLabelColor": "#5A6878",
-        "axisFontSize": 12,
-        "xAxisLabelRotate": 0,
-        "chartPaddingTop": 38,
-        "chartPaddingBottom": 26,
-        "barBorderRadius": 5,
-        "xAxisData": [],
-        "xAxisField": "子课题",
-        "series": [
-          {
-            "name": "已完成阶段任务",
-            "field": "已完成阶段任务"
-          },
-          {
-            "name": "评审通过成果",
-            "field": "评审通过成果"
-          },
-          {
-            "name": "联调测试节点",
-            "field": "联调测试节点"
-          }
+        "data": [
+          [
+            "子课题一 · 总体方案与需求",
+            "需求论证",
+            "专网总体需求调研与架构论证评审",
+            "里程碑节点",
+            "2026-01-15",
+            "2026-03-22",
+            "2026-01-15",
+            "2026-03-20",
+            "网络架构论证岗",
+            "-2"
+          ],
+          [
+            "子课题一 · 总体方案与需求",
+            "安全模型",
+            "专网通信隔离与接入控制模型专家评审",
+            "里程碑节点",
+            "2026-03-10",
+            "2026-05-20",
+            "2026-03-10",
+            "2026-05-18",
+            "专网安全设计岗",
+            "-2"
+          ],
+          [
+            "子课题二 · 核心样机与联调",
+            "样机研制",
+            "专用接入控制核心样机硬件集成测试",
+            "里程碑节点",
+            "2026-05-06",
+            "2026-07-25",
+            "2026-05-06",
+            "2026-07-25",
+            "硬件样机集成岗",
+            "0"
+          ],
+          [
+            "子课题二 · 核心样机与联调",
+            "互通联调",
+            "18节点专网协议互通联调专家评审",
+            "里程碑节点",
+            "2026-07-12",
+            "2026-09-30",
+            "2026-07-12",
+            "2026-09-28",
+            "专网联调测试岗",
+            "-2"
+          ],
+          [
+            "子课题三 · 验证测试与归档",
+            "运行验证",
+            "高负载专网连续运行验证评估过审",
+            "里程碑节点",
+            "2026-09-15",
+            "2026-11-20",
+            "2026-09-15",
+            "2026-11-18",
+            "稳定性验证岗",
+            "-2"
+          ],
+          [
+            "子课题三 · 验证测试与归档",
+            "成果归档",
+            "年度6套技术规范与成果归档总评审",
+            "里程碑节点",
+            "2026-10-10",
+            "2026-12-15",
+            "2026-10-10",
+            "2026-12-15",
+            "科研成果归档岗",
+            "0"
+          ]
         ]
       },
       "dataSource": {
-        "type": "sql",
-        "sourceType": "sql",
+        "type": "static",
+        "sourceType": "static",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT\n  subtopic_short_name AS \"子课题\",\n  count(*) FILTER (WHERE task_status = 'COMPLETED') AS \"已完成阶段任务\",\n  count(DISTINCT deliverable_code) FILTER (WHERE has_deliverable) AS \"评审通过成果\",\n  coalesce(sum(joint_test_nodes), 0) AS \"联调测试节点\"\nFROM public.biz_ads_om_research_task\nGROUP BY subtopic_short_name, subtopic_order\nORDER BY subtopic_order",
+          "query": "SELECT\n  subtopic_full_name AS \"所属系统\", module_name AS \"业务模块\", task_name AS \"里程碑事项\",\n  '里程碑节点' AS \"节点类型\",\n  to_char(plan_start_date, 'YYYY-MM-DD') AS \"计划开始日\",\n  to_char(plan_end_date, 'YYYY-MM-DD') AS \"计划完成日\",\n  to_char(actual_start_date, 'YYYY-MM-DD') AS \"实际开始日\",\n  to_char(actual_end_date, 'YYYY-MM-DD') AS \"实际验收日\",\n  owner_role AS \"责任岗位\", deviation_days AS \"偏差天数\"\nFROM public.biz_ads_om_research_task\nWHERE is_key_gantt\nORDER BY subtopic_order, plan_end_date",
           "queryTimeoutSeconds": 30,
           "maxRows": 200
         }
       }
     },
     {
-      "id": "lan-p-pie-panel",
+      "id": "lan-br-bg",
       "type": "shape",
-      "name": "12 项已完成科研任务工作类型构成背景",
-      "x": 614,
-      "y": 652,
-      "width": 560,
-      "height": 412,
-      "zIndex": 3,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#FFFFFF",
-        "borderColor": "#DCE4EE",
-        "borderWidth": 1,
-        "radius": 14
-      }
-    },
-    {
-      "id": "lan-p-pie-accent",
-      "type": "shape",
-      "name": "12 项已完成科研任务工作类型构成色标",
-      "x": 630,
-      "y": 666,
-      "width": 20,
-      "height": 20,
-      "zIndex": 15,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "linear-gradient(90deg, #4F6BED 0 4px, transparent 4px)",
-        "borderColor": "transparent",
-        "borderWidth": 0,
-        "radius": 2
-      }
-    },
-    {
-      "id": "lan-p-pie-title",
-      "type": "title",
-      "name": "12 项已完成科研任务工作类型构成标题",
-      "x": 646,
-      "y": 662,
-      "width": 510,
-      "height": 28,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "12 项已完成科研任务工作类型构成",
-        "fontSize": 17,
-        "fontWeight": "700",
-        "color": "#1E2833",
-        "textAlign": "flex-start"
-      }
-    },
-    {
-      "id": "lan-task-pie",
-      "type": "pie-chart",
-      "name": "12项科研任务工作类型占比",
-      "x": 628,
-      "y": 694,
-      "width": 532,
-      "height": 354,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "title": "",
-        "seriesColors": [
-          "#3A7BDB",
-          "#2A9D8F",
-          "#4F6BED",
-          "#E39A2D"
-        ],
-        "legendDisplay": "hide",
-        "seriesLabelPosition": "outside",
-        "seriesLabelFontSize": 12,
-        "pieInnerRadius": "36%",
-        "pieOuterRadius": "58%",
-        "data": []
-      },
-      "dataSource": {
-        "type": "sql",
-        "sourceType": "sql",
-        "sqlConfig": {
-          "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT task_category_name AS \"任务类别\", count(*) AS \"已完成项数\"\nFROM public.biz_ads_om_research_task\nWHERE task_status = 'COMPLETED'\nGROUP BY task_category_name, category_order\nORDER BY category_order",
-          "queryTimeoutSeconds": 30,
-          "maxRows": 200
-        }
-      }
-    },
-    {
-      "id": "lan-p-line-panel",
-      "type": "shape",
-      "name": "1–12 月科研阶段任务累计完成与成果过审演进曲线背景",
-      "x": 1188,
-      "y": 652,
-      "width": 712,
-      "height": 412,
-      "zIndex": 3,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#FFFFFF",
-        "borderColor": "#DCE4EE",
-        "borderWidth": 1,
-        "radius": 14
-      }
-    },
-    {
-      "id": "lan-p-line-accent",
-      "type": "shape",
-      "name": "1–12 月科研阶段任务累计完成与成果过审演进曲线色标",
-      "x": 1204,
-      "y": 666,
-      "width": 20,
-      "height": 20,
-      "zIndex": 15,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "linear-gradient(90deg, #2FAE5E 0 4px, transparent 4px)",
-        "borderColor": "transparent",
-        "borderWidth": 0,
-        "radius": 2
-      }
-    },
-    {
-      "id": "lan-p-line-title",
-      "type": "title",
-      "name": "1–12 月科研阶段任务累计完成与成果过审演进曲线标题",
+      "name": "1–12 月科研任务与成果累计演进卡片",
       "x": 1220,
-      "y": 662,
-      "width": 662,
-      "height": 28,
-      "zIndex": 20,
+      "y": 650,
+      "width": 676,
+      "height": 408,
+      "zIndex": 2,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "1–12 月科研阶段任务累计完成与成果过审演进曲线",
-        "fontSize": 17,
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "lan-br-bar",
+      "type": "shape",
+      "name": "1–12 月科研任务与成果累计演进色条",
+      "x": 1236,
+      "y": 664,
+      "width": 4,
+      "height": 20,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#6366F1",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 2
+      }
+    },
+    {
+      "id": "lan-br-title",
+      "type": "title",
+      "name": "1–12 月科研任务与成果累计演进",
+      "x": 1248,
+      "y": 661,
+      "width": 526,
+      "height": 26,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "1–12 月科研任务与成果累计演进",
+        "fontSize": 16,
         "fontWeight": "700",
-        "color": "#1E2833",
+        "color": "#1E293B",
         "textAlign": "flex-start"
       }
     },
@@ -2001,32 +1854,17 @@
       "id": "lan-month-line",
       "type": "line-chart",
       "name": "1-12月科研任务与成果累计演进",
-      "x": 1204,
-      "y": 694,
-      "width": 680,
-      "height": 354,
-      "zIndex": 20,
+      "x": 1234,
+      "y": 702,
+      "width": 648,
+      "height": 344,
+      "zIndex": 6,
       "locked": false,
       "visible": true,
       "config": {
         "title": "",
-        "smooth": true,
-        "showArea": true,
-        "seriesColors": [
-          "#3A7BDB",
-          "#2FAE5E"
-        ],
-        "legend": {
-          "show": true,
-          "color": "#5A6878"
-        },
-        "legendDisplay": "auto",
-        "legendFontSize": 12,
-        "axisLabelColor": "#5A6878",
-        "axisFontSize": 12,
-        "chartPaddingTop": 42,
-        "chartPaddingBottom": 26,
-        "xAxisData": [],
+        "titleFontSize": 0,
+        "staticEditMode": "json",
         "xAxisField": "月份",
         "series": [
           {
@@ -2037,14 +1875,97 @@
             "name": "累计过审科研成果",
             "field": "累计过审科研成果"
           }
+        ],
+        "seriesColors": [
+          "#38BDF8",
+          "#F59E0B"
+        ],
+        "smooth": true,
+        "showArea": true,
+        "legend": {
+          "show": true,
+          "color": "#475569",
+          "position": "top"
+        },
+        "legendFontSize": 12,
+        "axisFontSize": 12,
+        "axisLabelColor": "#475569",
+        "chartPaddingTop": 42,
+        "chartPaddingBottom": 26,
+        "header": [
+          "月份",
+          "累计完成阶段任务",
+          "累计过审科研成果"
+        ],
+        "data": [
+          [
+            "1月",
+            "1",
+            "0"
+          ],
+          [
+            "2月",
+            "2",
+            "0"
+          ],
+          [
+            "3月",
+            "3",
+            "1"
+          ],
+          [
+            "4月",
+            "4",
+            "1"
+          ],
+          [
+            "5月",
+            "5",
+            "2"
+          ],
+          [
+            "6月",
+            "6",
+            "2"
+          ],
+          [
+            "7月",
+            "7",
+            "3"
+          ],
+          [
+            "8月",
+            "8",
+            "3"
+          ],
+          [
+            "9月",
+            "9",
+            "4"
+          ],
+          [
+            "10月",
+            "10",
+            "4"
+          ],
+          [
+            "11月",
+            "11",
+            "5"
+          ],
+          [
+            "12月",
+            "12",
+            "6"
+          ]
         ]
       },
       "dataSource": {
-        "type": "sql",
-        "sourceType": "sql",
+        "type": "static",
+        "sourceType": "static",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT\n  month_label AS \"月份\",\n  cum_research_task_cnt AS \"累计完成阶段任务\",\n  cum_research_deliverable_cnt AS \"累计过审科研成果\"\nFROM public.biz_ads_om_monthly_trend\nORDER BY month_no",
+          "query": "SELECT month_label AS \"月份\", cum_research_task_cnt AS \"累计完成阶段任务\", cum_research_deliverable_cnt AS \"累计过审科研成果\"\nFROM public.biz_ads_om_monthly_trend\nORDER BY month_no",
           "queryTimeoutSeconds": 30,
           "maxRows": 200
         }

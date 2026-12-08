@@ -258,6 +258,55 @@ export function renderExtendedChart(type: string, props: EChartsRendererProps): 
             const series = asArray<{ name: string; data: number[] }>(c.series);
             const categories = asArray<string>(c.categories, series[0]?.data?.map((_, i) => String(i + 1)) ?? []);
             const radius = pickNum(c.polarRadius) ?? Math.min(180, (props.width + props.height) / 6);
+            if (isBar && c.polarMode === 'rings') {
+                const palette = seriesColors.length > 0 ? seriesColors : t.echarts.colorPalette;
+                const firstData = series[0]?.data ?? [];
+                const ringMax = pickNum(c.polarMax) ?? Math.max(100, ...firstData.map((v) => Math.abs(Number(v) || 0)));
+                const centerText = typeof c.centerText === 'string' ? c.centerText : '';
+                const centerSubtext = typeof c.centerSubtext === 'string' ? c.centerSubtext : '';
+                return renderEChartWithHandles({
+                    ...themeOptions,
+                    ...chartMotionOption,
+                    color: palette,
+                    title: centerText
+                        ? {
+                            text: centerText,
+                            subtext: centerSubtext || undefined,
+                            left: 'center',
+                            top: 'middle',
+                            itemGap: 4,
+                            textStyle: { color: t.textPrimary, fontSize: 15, fontWeight: 700 },
+                            subtextStyle: { color: t.textSecondary, fontSize: 11, fontWeight: 500 },
+                        }
+                        : chartTitleLayout.titleOption,
+                    polar: {
+                        center: [plotCenterX, plotCenterY],
+                        radius: ['42%', `${Math.min(92, Math.max(66, Math.round((radius / Math.max(1, Math.min(props.width, props.height) / 2)) * 100)))}%`],
+                    },
+                    angleAxis: { max: ringMax, startAngle: 90, show: false },
+                    radiusAxis: { type: 'category', data: categories, show: false },
+                    tooltip: {
+                        ...themeOptions.tooltip,
+                        trigger: 'item',
+                        formatter: (params: { name?: unknown; value?: unknown }) =>
+                            `${formatDept(params?.name)}: ${params?.value ?? ''}`,
+                    },
+                    series: [{
+                        type: 'bar',
+                        coordinateSystem: 'polar',
+                        roundCap: true,
+                        barWidth: pickNum(c.barWidth) ?? 10,
+                        barGap: '30%',
+                        showBackground: true,
+                        backgroundStyle: { color: 'rgba(148, 163, 184, 0.16)' },
+                        data: categories.map((cat, idx) => ({
+                            name: cat,
+                            value: Number(firstData[idx] ?? 0),
+                            itemStyle: { color: palette[idx % palette.length] },
+                        })),
+                    }],
+                }, echartsClickHandler);
+            }
             return renderEChartWithHandles({
                 ...themeOptions,
                 ...chartMotionOption,

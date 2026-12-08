@@ -375,3 +375,56 @@ test('sankey-chart, sunburst-chart, and polar-bar-chart: maps tabular rows clean
     });
     assert.deepStrictEqual(polar.categories, ['Q1', 'Q2']);
 });
+
+test('radar-chart, water-level, number-card 2-col, and stacked combo-chart: map static and SQL rows cleanly', () => {
+    const radar = mapCardDataToConfig('radar-chart', {
+        cols: [
+            { name: '维度', display_name: '维度', base_type: 'type/Text' },
+            { name: '达成评分', display_name: '达成评分', base_type: 'type/Float' },
+            { name: 'max', display_name: 'max', base_type: 'type/Float' },
+        ],
+        rows: [['系统建设交付', '95', '100'], ['纵深安全防护', '96', '100']],
+    });
+    assert.deepStrictEqual(radar.indicator, [
+        { name: '系统建设交付', max: 100 },
+        { name: '纵深安全防护', max: 100 },
+    ]);
+    assert.deepStrictEqual(radar.series, [{ name: '达成评分', data: [95, 96] }]);
+
+    const water = mapCardDataToConfig('water-level', {
+        cols: [
+            { name: '指标名称', display_name: '指标名称', base_type: 'type/Text' },
+            { name: 'value', display_name: 'value', base_type: 'type/Text' },
+        ],
+        rows: [['核心系统全年可用率', '99.95']],
+    }, { valueField: 'value' });
+    assert.deepStrictEqual(water, { value: 99.95 });
+
+    const card = mapCardDataToConfig('number-card', {
+        cols: [
+            { name: '指标名称', display_name: '指标名称', base_type: 'type/Text' },
+            { name: '数值', display_name: '数值', base_type: 'type/Text' },
+        ],
+        rows: [['系统建设验收成果', '34']],
+    }, { valueSourceMode: 'data' });
+    assert.deepStrictEqual(card, { value: 34 });
+
+    const combo = mapCardDataToConfig('combo-chart', {
+        cols: [
+            { name: '月份', display_name: '月份', base_type: 'type/Text' },
+            { name: '运维', display_name: '运维', base_type: 'type/Integer' },
+            { name: '总计', display_name: '总计', base_type: 'type/Integer' },
+        ],
+        rows: [['1月', 42, 59]],
+    }, {
+        xAxisField: '月份',
+        series: [
+            { field: '运维', name: '运维支撑', type: 'bar', stack: 'total' },
+            { field: '总计', name: '趋势', type: 'line' },
+        ],
+    });
+    assert.deepStrictEqual(combo.series, [
+        { name: '运维支撑', type: 'bar', stack: 'total', data: [42] },
+        { name: '趋势', type: 'line', data: [59] },
+    ]);
+});

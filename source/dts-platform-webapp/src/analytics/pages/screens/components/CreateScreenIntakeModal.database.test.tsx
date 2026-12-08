@@ -129,4 +129,56 @@ describe("CreateScreenIntakeModal query database (F1-T06)", () => {
 		await chooseFile({ components: [component("a", 7)] });
 		expect(document.querySelector('[data-testid="import-database"]')).toBeNull();
 	});
+
+	it("allows zero-database import when placeholders only exist in standby static sqlConfig", async () => {
+		const onSubmit = vi.fn();
+		root = createRoot(document.body.appendChild(document.createElement("div")));
+		act(() =>
+			root?.render(
+				createElement(CreateScreenIntakeModal, {
+					open: true,
+					mode: "import",
+					defaultName: "运维成果大屏",
+					okText: "确认导入",
+					onCancel: vi.fn(),
+					onSubmit,
+				}),
+			),
+		);
+		await chooseFile({
+			components: [
+				{
+					id: "ov-kpi-1",
+					type: "number-card",
+					dataSource: {
+						type: "static",
+						sourceType: "static",
+						sqlConfig: { databaseId: "{{DATABASE_ID}}", query: "SELECT 34 AS value" },
+					},
+				},
+			],
+		});
+		expect(document.body.textContent).toContain("默认使用内置静态 JSON 样例，可不选数据库直接导入");
+
+		// Pick 内部 in the classification select so only classification is required.
+		const selectors = document.querySelectorAll(".ant-select-selector");
+		await act(async () => {
+			selectors[selectors.length - 1].dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+			await new Promise((resolve) => setTimeout(resolve, 20));
+		});
+		const internal = [...document.querySelectorAll(".ant-select-item-option")].find((option) =>
+			option.textContent?.startsWith("内部"),
+		) as HTMLElement;
+		await act(async () => {
+			internal.click();
+			await new Promise((resolve) => setTimeout(resolve, 20));
+		});
+
+		expect(okButton().disabled).toBe(false);
+		await act(async () => {
+			okButton().click();
+		});
+		expect(onSubmit).toHaveBeenCalledWith(expect.objectContaining({ classification: "INTERNAL", name: "运维成果大屏" }));
+		expect(onSubmit.mock.calls[0][0].databaseId).toBeUndefined();
+	});
 });

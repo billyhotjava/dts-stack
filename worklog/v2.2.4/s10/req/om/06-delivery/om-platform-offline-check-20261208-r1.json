@@ -1,7 +1,7 @@
 {
   "rules": "dts-model-import-rules/v1",
   "archive": "om-dbt-model-20261208-r1-local-validation.zip",
-  "packageChecksum": "6c9c0db3507221e92fdaac25185427e910af46d79d07b41fa91e9d784082b39a",
+  "packageChecksum": "b5100184b6a6c3463374d7d2fc03796bebcb84c63701c5a2c279540d2abc6706",
   "models": 27,
   "technicalNodes": 517,
   "errors": 0,
@@ -27,7 +27,7 @@
       "files": []
     }
   ],
-  "archiveSha256": "7f9f2b26fc2277a9fc07fa29899c6f76b007a15a98658a9756b21581155e7fca",
+  "archiveSha256": "3a818cddc8d06123e04906b21d93e7afbd6ec229159047b8a91b37efae686f18",
   "localVerification": {
     "postgresVersion": "17.6 (Debian 17.6-2.pgdg13+1)",
     "validatedBuilds": 2,
@@ -75,7 +75,8 @@
     },
     "screenSqlVerification": {
       "screensVerified": 6,
-      "sqlQueriesExecuted": 84
+      "sqlQueriesExecuted": 72,
+      "hybridStaticDefaultWidgets": 72
     },
     "dbtVersion": "1.10.22",
     "dockerArchitecture": "amd64",

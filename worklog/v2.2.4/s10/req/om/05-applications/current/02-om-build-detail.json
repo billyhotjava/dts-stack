@@ -2,22 +2,22 @@
   "schemaVersion": 1,
   "id": "s10-om-build-detail",
   "name": "运维工作成果-系统建设",
-  "description": "① 系统建设专题大屏，对接 public.biz_ads_om_build_milestone / biz_ads_om_build_empower / biz_ads_om_monthly_trend。",
-  "classification": "INTERNAL",
+  "description": "① 系统建设专题大屏（对齐 index-v2.html 六模块布局），默认静态 JSON 样例可零库预览，预置 dbt SQL 查询。",
   "width": 1920,
   "height": 1080,
   "backgroundColor": "#EEF3F9",
   "theme": "glacier",
+  "classification": "INTERNAL",
   "globalVariables": [],
   "components": [
     {
-      "id": "build-header-bg",
+      "id": "hdr-banner",
       "type": "shape",
-      "name": "标题栏背景",
-      "x": 20,
-      "y": 12,
-      "width": 1880,
-      "height": 84,
+      "name": "顶部导航蓝条",
+      "x": 24,
+      "y": 16,
+      "width": 1872,
+      "height": 72,
       "zIndex": 2,
       "locked": false,
       "visible": true,
@@ -26,110 +26,146 @@
         "fillColor": "linear-gradient(90deg, #2F6FD6 0%, #4A90F0 60%, #5AA0F7 100%)",
         "borderColor": "transparent",
         "borderWidth": 0,
-        "radius": 18
+        "radius": 16
       }
     },
     {
-      "id": "build-header-title",
+      "id": "hdr-logo-bg",
+      "type": "shape",
+      "name": "OM标识框",
+      "x": 42,
+      "y": 32,
+      "width": 40,
+      "height": 40,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255,255,255,0.22)",
+        "borderColor": "rgba(255,255,255,0.45)",
+        "borderWidth": 1,
+        "radius": 10
+      }
+    },
+    {
+      "id": "hdr-logo-tx",
       "type": "title",
-      "name": "大屏标题",
-      "x": 46,
-      "y": 20,
-      "width": 520,
-      "height": 38,
-      "zIndex": 15,
+      "name": "OM",
+      "x": 42,
+      "y": 36,
+      "width": 40,
+      "height": 32,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "OM",
+        "fontSize": 17,
+        "fontWeight": "800",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "hdr-title",
+      "type": "title",
+      "name": "运维与信息化年度工作成果大屏",
+      "x": 94,
+      "y": 24,
+      "width": 460,
+      "height": 34,
+      "zIndex": 6,
       "locked": false,
       "visible": true,
       "config": {
         "text": "运维与信息化年度工作成果大屏",
-        "fontSize": 27,
+        "fontSize": 25,
         "fontWeight": "700",
         "color": "#FFFFFF",
         "textAlign": "flex-start"
       }
     },
     {
-      "id": "build-header-subtitle",
+      "id": "hdr-sub",
       "type": "title",
-      "name": "副标题",
-      "x": 46,
-      "y": 60,
-      "width": 580,
-      "height": 24,
-      "zIndex": 15,
+      "name": "① 系统建设专题 · ERP 三期 / PLM 二期 /",
+      "x": 94,
+      "y": 58,
+      "width": 520,
+      "height": 22,
+      "zIndex": 6,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "① 系统建设专题 · ERP 三期 / PLM 二期 / BI 平台 34 项已验收成果 · 全部数据均可在「数据 → 静态数据」直接编辑",
-        "fontSize": 13,
-        "fontWeight": "400",
-        "color": "#E3EEFF",
+        "text": "① 系统建设专题 · ERP 三期 / PLM 二期 / BI 平台 34 项已验收工作成果全景",
+        "fontSize": 12,
+        "fontWeight": "500",
+        "color": "rgba(255,255,255,0.88)",
         "textAlign": "flex-start"
       }
     },
     {
-      "id": "build-nav-overview-bg",
+      "id": "nav-pill-bg-1",
       "type": "shape",
-      "name": "导航底-全域总览",
-      "x": 640,
-      "y": 24,
-      "width": 136,
+      "name": "导航-全域总览",
+      "x": 670,
+      "y": 34,
+      "width": 104,
       "height": 36,
-      "zIndex": 22,
+      "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "rgba(255, 255, 255, 0.18)",
-        "borderColor": "rgba(255, 255, 255, 0.52)",
+        "fillColor": "rgba(255,255,255,0.16)",
+        "borderColor": "rgba(255,255,255,0.34)",
         "borderWidth": 1,
         "radius": 18
       },
       "actions": [
         {
           "type": "jump-url",
-          "label": "跳转至运维与信息化年度工作成果大屏",
           "jumpOpenMode": "self",
           "jumpUrlTemplate": "screen-ref:运维与信息化年度工作成果大屏"
         }
       ]
     },
     {
-      "id": "build-nav-overview-txt",
+      "id": "nav-pill-tx-1",
       "type": "title",
-      "name": "导航-全域总览",
-      "x": 640,
-      "y": 24,
-      "width": 136,
-      "height": 36,
-      "zIndex": 25,
+      "name": "全域总览",
+      "x": 670,
+      "y": 38,
+      "width": 104,
+      "height": 28,
+      "zIndex": 6,
       "locked": false,
       "visible": true,
       "config": {
         "text": "全域总览",
         "fontSize": 14,
-        "fontWeight": "600",
+        "fontWeight": "500",
         "color": "#FFFFFF",
         "textAlign": "center"
       },
       "actions": [
         {
           "type": "jump-url",
-          "label": "跳转至运维与信息化年度工作成果大屏",
           "jumpOpenMode": "self",
           "jumpUrlTemplate": "screen-ref:运维与信息化年度工作成果大屏"
         }
       ]
     },
     {
-      "id": "build-nav-build-bg",
+      "id": "nav-pill-bg-2",
       "type": "shape",
-      "name": "导航底-① 系统建设",
-      "x": 786,
-      "y": 24,
-      "width": 136,
+      "name": "导航-系统建设",
+      "x": 784,
+      "y": 34,
+      "width": 104,
       "height": 36,
-      "zIndex": 22,
+      "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
@@ -141,855 +177,297 @@
       }
     },
     {
-      "id": "build-nav-build-txt",
+      "id": "nav-pill-tx-2",
       "type": "title",
-      "name": "导航-① 系统建设",
-      "x": 786,
-      "y": 24,
-      "width": 136,
-      "height": 36,
-      "zIndex": 25,
+      "name": "系统建设",
+      "x": 784,
+      "y": 38,
+      "width": 104,
+      "height": 28,
+      "zIndex": 6,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "① 系统建设",
+        "text": "系统建设",
         "fontSize": 14,
         "fontWeight": "700",
-        "color": "#1F57B8",
+        "color": "#1D4ED8",
         "textAlign": "center"
       }
     },
     {
-      "id": "build-nav-security-bg",
+      "id": "nav-pill-bg-3",
       "type": "shape",
-      "name": "导航底-② 信息安全",
-      "x": 932,
-      "y": 24,
-      "width": 136,
+      "name": "导航-信息安全",
+      "x": 898,
+      "y": 34,
+      "width": 104,
       "height": 36,
-      "zIndex": 22,
+      "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "rgba(255, 255, 255, 0.18)",
-        "borderColor": "rgba(255, 255, 255, 0.52)",
+        "fillColor": "rgba(255,255,255,0.16)",
+        "borderColor": "rgba(255,255,255,0.34)",
         "borderWidth": 1,
         "radius": 18
       },
       "actions": [
         {
           "type": "jump-url",
-          "label": "跳转至运维工作成果-信息安全",
           "jumpOpenMode": "self",
           "jumpUrlTemplate": "screen-ref:运维工作成果-信息安全"
         }
       ]
     },
     {
-      "id": "build-nav-security-txt",
+      "id": "nav-pill-tx-3",
       "type": "title",
-      "name": "导航-② 信息安全",
-      "x": 932,
-      "y": 24,
-      "width": 136,
-      "height": 36,
-      "zIndex": 25,
+      "name": "信息安全",
+      "x": 898,
+      "y": 38,
+      "width": 104,
+      "height": 28,
+      "zIndex": 6,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "② 信息安全",
+        "text": "信息安全",
         "fontSize": 14,
-        "fontWeight": "600",
+        "fontWeight": "500",
         "color": "#FFFFFF",
         "textAlign": "center"
       },
       "actions": [
         {
           "type": "jump-url",
-          "label": "跳转至运维工作成果-信息安全",
           "jumpOpenMode": "self",
           "jumpUrlTemplate": "screen-ref:运维工作成果-信息安全"
         }
       ]
     },
     {
-      "id": "build-nav-ops-bg",
+      "id": "nav-pill-bg-4",
       "type": "shape",
-      "name": "导航底-③ 运维支撑",
-      "x": 1078,
-      "y": 24,
-      "width": 136,
+      "name": "导航-运维支撑",
+      "x": 1012,
+      "y": 34,
+      "width": 104,
       "height": 36,
-      "zIndex": 22,
+      "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "rgba(255, 255, 255, 0.18)",
-        "borderColor": "rgba(255, 255, 255, 0.52)",
+        "fillColor": "rgba(255,255,255,0.16)",
+        "borderColor": "rgba(255,255,255,0.34)",
         "borderWidth": 1,
         "radius": 18
       },
       "actions": [
         {
           "type": "jump-url",
-          "label": "跳转至运维工作成果-运维支撑",
           "jumpOpenMode": "self",
           "jumpUrlTemplate": "screen-ref:运维工作成果-运维支撑"
         }
       ]
     },
     {
-      "id": "build-nav-ops-txt",
+      "id": "nav-pill-tx-4",
       "type": "title",
-      "name": "导航-③ 运维支撑",
-      "x": 1078,
-      "y": 24,
-      "width": 136,
-      "height": 36,
-      "zIndex": 25,
+      "name": "运维支撑",
+      "x": 1012,
+      "y": 38,
+      "width": 104,
+      "height": 28,
+      "zIndex": 6,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "③ 运维支撑",
+        "text": "运维支撑",
         "fontSize": 14,
-        "fontWeight": "600",
+        "fontWeight": "500",
         "color": "#FFFFFF",
         "textAlign": "center"
       },
       "actions": [
         {
           "type": "jump-url",
-          "label": "跳转至运维工作成果-运维支撑",
           "jumpOpenMode": "self",
           "jumpUrlTemplate": "screen-ref:运维工作成果-运维支撑"
         }
       ]
     },
     {
-      "id": "build-nav-lan-bg",
+      "id": "nav-pill-bg-5",
       "type": "shape",
-      "name": "导航底-④ 专网科研",
-      "x": 1224,
-      "y": 24,
-      "width": 136,
+      "name": "导航-专网科研",
+      "x": 1126,
+      "y": 34,
+      "width": 104,
       "height": 36,
-      "zIndex": 22,
+      "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "rgba(255, 255, 255, 0.18)",
-        "borderColor": "rgba(255, 255, 255, 0.52)",
+        "fillColor": "rgba(255,255,255,0.16)",
+        "borderColor": "rgba(255,255,255,0.34)",
         "borderWidth": 1,
         "radius": 18
       },
       "actions": [
         {
           "type": "jump-url",
-          "label": "跳转至运维工作成果-专网科研",
           "jumpOpenMode": "self",
           "jumpUrlTemplate": "screen-ref:运维工作成果-专网科研"
         }
       ]
     },
     {
-      "id": "build-nav-lan-txt",
+      "id": "nav-pill-tx-5",
       "type": "title",
-      "name": "导航-④ 专网科研",
-      "x": 1224,
-      "y": 24,
-      "width": 136,
-      "height": 36,
-      "zIndex": 25,
+      "name": "专网科研",
+      "x": 1126,
+      "y": 38,
+      "width": 104,
+      "height": 28,
+      "zIndex": 6,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "④ 专网科研",
+        "text": "专网科研",
         "fontSize": 14,
-        "fontWeight": "600",
+        "fontWeight": "500",
         "color": "#FFFFFF",
         "textAlign": "center"
       },
       "actions": [
         {
           "type": "jump-url",
-          "label": "跳转至运维工作成果-专网科研",
           "jumpOpenMode": "self",
           "jumpUrlTemplate": "screen-ref:运维工作成果-专网科研"
         }
       ]
     },
     {
-      "id": "build-nav-team-bg",
+      "id": "nav-pill-bg-6",
       "type": "shape",
-      "name": "导航底-⑤ 队伍保障",
-      "x": 1370,
-      "y": 24,
-      "width": 136,
+      "name": "导航-队伍保障",
+      "x": 1240,
+      "y": 34,
+      "width": 104,
       "height": 36,
-      "zIndex": 22,
+      "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "rgba(255, 255, 255, 0.18)",
-        "borderColor": "rgba(255, 255, 255, 0.52)",
+        "fillColor": "rgba(255,255,255,0.16)",
+        "borderColor": "rgba(255,255,255,0.34)",
         "borderWidth": 1,
         "radius": 18
       },
       "actions": [
         {
           "type": "jump-url",
-          "label": "跳转至运维工作成果-队伍保障",
           "jumpOpenMode": "self",
           "jumpUrlTemplate": "screen-ref:运维工作成果-队伍保障"
         }
       ]
     },
     {
-      "id": "build-nav-team-txt",
+      "id": "nav-pill-tx-6",
       "type": "title",
-      "name": "导航-⑤ 队伍保障",
-      "x": 1370,
-      "y": 24,
-      "width": 136,
-      "height": 36,
-      "zIndex": 25,
+      "name": "队伍保障",
+      "x": 1240,
+      "y": 38,
+      "width": 104,
+      "height": 28,
+      "zIndex": 6,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "⑤ 队伍保障",
+        "text": "队伍保障",
         "fontSize": 14,
-        "fontWeight": "600",
+        "fontWeight": "500",
         "color": "#FFFFFF",
         "textAlign": "center"
       },
       "actions": [
         {
           "type": "jump-url",
-          "label": "跳转至运维工作成果-队伍保障",
           "jumpOpenMode": "self",
           "jumpUrlTemplate": "screen-ref:运维工作成果-队伍保障"
         }
       ]
     },
     {
-      "id": "build-header-date",
+      "id": "hdr-period",
+      "type": "title",
+      "name": "统计周期：2026 年度（1–12 月）",
+      "x": 1450,
+      "y": 30,
+      "width": 250,
+      "height": 22,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "统计周期：2026 年度（1–12 月）",
+        "fontSize": 13,
+        "fontWeight": "500",
+        "color": "rgba(255,255,255,0.92)",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "hdr-clock",
       "type": "datetime",
-      "name": "当前日期",
-      "x": 1696,
-      "y": 62,
-      "width": 184,
+      "name": "系统时间",
+      "x": 1710,
+      "y": 30,
+      "width": 168,
       "height": 24,
-      "zIndex": 15,
+      "zIndex": 6,
       "locked": false,
       "visible": true,
       "config": {
         "format": "YYYY-MM-DD HH:mm",
         "fontSize": 13,
-        "color": "#E3EEFF",
+        "color": "rgba(255,255,255,0.92)",
         "textAlign": "flex-end"
       }
     },
     {
-      "id": "bd-kpi-1",
-      "type": "number-card",
-      "name": "年度建设核心系统",
-      "x": 20,
-      "y": 106,
+      "id": "hdr-mode",
+      "type": "title",
+      "name": "支持静态JSON编辑 · 预置dbt SQL",
+      "x": 1548,
+      "y": 54,
+      "width": 330,
+      "height": 20,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "支持静态JSON编辑 · 预置dbt SQL",
+        "fontSize": 11,
+        "fontWeight": "500",
+        "color": "rgba(255,255,255,0.82)",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "bd-kpi-1-bg",
+      "type": "shape",
+      "name": "年度建设核心系统底卡",
+      "x": 24,
+      "y": 100,
       "width": 300,
-      "height": 106,
-      "zIndex": 12,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "title": "年度建设核心系统",
-        "value": 0,
-        "prefix": "",
-        "suffix": " 个",
-        "precision": 0,
-        "valueField": "value",
-        "titleFontSize": 14,
-        "valueFontSize": 28,
-        "titleColor": "#5A6878",
-        "valueColor": "#2F6FD6",
-        "backgroundColor": "#FFFFFF",
-        "valueSourceMode": "data",
-        "metricNote": {
-          "displayName": "年度建设核心系统",
-          "sourceTable": "public.biz_ads_om_build_milestone",
-          "frequency": "随离线台账导入与 dbt 模型构建刷新"
-        }
-      },
-      "dataSource": {
-        "type": "sql",
-        "sourceType": "sql",
-        "sqlConfig": {
-          "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT count(DISTINCT system_code) AS value FROM public.biz_ads_om_build_milestone",
-          "queryTimeoutSeconds": 30,
-          "maxRows": 200
-        }
-      }
-    },
-    {
-      "id": "bd-kpi-1-top",
-      "type": "shape",
-      "name": "年度建设核心系统顶标",
-      "x": 38,
-      "y": 106,
-      "width": 36,
-      "height": 20,
-      "zIndex": 18,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "linear-gradient(180deg, #3A7BDB 0 3px, transparent 3px)",
-        "borderColor": "transparent",
-        "borderWidth": 0,
-        "radius": 1
-      }
-    },
-    {
-      "id": "bd-kpi-1-dot",
-      "type": "title",
-      "name": "年度建设核心系统标记",
-      "x": 282,
-      "y": 112,
-      "width": 24,
-      "height": 22,
-      "zIndex": 18,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "●",
-        "fontSize": 14,
-        "fontWeight": "400",
-        "color": "#3A7BDB",
-        "textAlign": "flex-end"
-      }
-    },
-    {
-      "id": "bd-kpi-1-cap",
-      "type": "title",
-      "name": "年度建设核心系统说明",
-      "x": 32,
-      "y": 188,
-      "width": 276,
-      "height": 20,
-      "zIndex": 18,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "ERP 三期 · PLM 二期 · BI 平台",
-        "fontSize": 12,
-        "fontWeight": "600",
-        "color": "#3A7BDB",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "bd-kpi-2",
-      "type": "number-card",
-      "name": "已验收建设里程碑",
-      "x": 336,
-      "y": 106,
-      "width": 300,
-      "height": 106,
-      "zIndex": 12,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "title": "已验收建设里程碑",
-        "value": 0,
-        "prefix": "",
-        "suffix": " 项",
-        "precision": 0,
-        "valueField": "value",
-        "titleFontSize": 14,
-        "valueFontSize": 28,
-        "titleColor": "#5A6878",
-        "valueColor": "#2FAE5E",
-        "backgroundColor": "#FFFFFF",
-        "valueSourceMode": "data",
-        "metricNote": {
-          "displayName": "已验收建设里程碑",
-          "sourceTable": "public.biz_ads_om_build_milestone",
-          "frequency": "随离线台账导入与 dbt 模型构建刷新"
-        }
-      },
-      "dataSource": {
-        "type": "sql",
-        "sourceType": "sql",
-        "sqlConfig": {
-          "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT count(*) FILTER (WHERE acceptance_status = 'ACCEPTED') AS value FROM public.biz_ads_om_build_milestone",
-          "queryTimeoutSeconds": 30,
-          "maxRows": 200
-        }
-      }
-    },
-    {
-      "id": "bd-kpi-2-top",
-      "type": "shape",
-      "name": "已验收建设里程碑顶标",
-      "x": 354,
-      "y": 106,
-      "width": 36,
-      "height": 20,
-      "zIndex": 18,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "linear-gradient(180deg, #2FAE5E 0 3px, transparent 3px)",
-        "borderColor": "transparent",
-        "borderWidth": 0,
-        "radius": 1
-      }
-    },
-    {
-      "id": "bd-kpi-2-dot",
-      "type": "title",
-      "name": "已验收建设里程碑标记",
-      "x": 598,
-      "y": 112,
-      "width": 24,
-      "height": 22,
-      "zIndex": 18,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "●",
-        "fontSize": 14,
-        "fontWeight": "400",
-        "color": "#2FAE5E",
-        "textAlign": "flex-end"
-      }
-    },
-    {
-      "id": "bd-kpi-2-cap",
-      "type": "title",
-      "name": "已验收建设里程碑说明",
-      "x": 348,
-      "y": 188,
-      "width": 276,
-      "height": 20,
-      "zIndex": 18,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "按实际验收确认归期汇总",
-        "fontSize": 12,
-        "fontWeight": "600",
-        "color": "#2FAE5E",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "bd-kpi-3",
-      "type": "number-card",
-      "name": "ERP三期已验收节点",
-      "x": 652,
-      "y": 106,
-      "width": 300,
-      "height": 106,
-      "zIndex": 12,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "title": "ERP三期已验收节点",
-        "value": 0,
-        "prefix": "",
-        "suffix": " 项",
-        "precision": 0,
-        "valueField": "value",
-        "titleFontSize": 14,
-        "valueFontSize": 28,
-        "titleColor": "#5A6878",
-        "valueColor": "#1E2833",
-        "backgroundColor": "#FFFFFF",
-        "valueSourceMode": "data",
-        "metricNote": {
-          "displayName": "ERP三期已验收节点",
-          "sourceTable": "public.biz_ads_om_build_milestone",
-          "frequency": "随离线台账导入与 dbt 模型构建刷新"
-        }
-      },
-      "dataSource": {
-        "type": "sql",
-        "sourceType": "sql",
-        "sqlConfig": {
-          "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT count(*) FILTER (WHERE system_code = 'ERP3' AND acceptance_status = 'ACCEPTED') AS value FROM public.biz_ads_om_build_milestone",
-          "queryTimeoutSeconds": 30,
-          "maxRows": 200
-        }
-      }
-    },
-    {
-      "id": "bd-kpi-3-top",
-      "type": "shape",
-      "name": "ERP三期已验收节点顶标",
-      "x": 670,
-      "y": 106,
-      "width": 36,
-      "height": 20,
-      "zIndex": 18,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "linear-gradient(180deg, #3A7BDB 0 3px, transparent 3px)",
-        "borderColor": "transparent",
-        "borderWidth": 0,
-        "radius": 1
-      }
-    },
-    {
-      "id": "bd-kpi-3-dot",
-      "type": "title",
-      "name": "ERP三期已验收节点标记",
-      "x": 914,
-      "y": 112,
-      "width": 24,
-      "height": 22,
-      "zIndex": 18,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "●",
-        "fontSize": 14,
-        "fontWeight": "400",
-        "color": "#3A7BDB",
-        "textAlign": "flex-end"
-      }
-    },
-    {
-      "id": "bd-kpi-3-cap",
-      "type": "title",
-      "name": "ERP三期已验收节点说明",
-      "x": 664,
-      "y": 188,
-      "width": 276,
-      "height": 20,
-      "zIndex": 18,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "采购-库存-生产-财务全链贯通",
-        "fontSize": 12,
-        "fontWeight": "600",
-        "color": "#3A7BDB",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "bd-kpi-4",
-      "type": "number-card",
-      "name": "PLM二期已验收节点",
-      "x": 968,
-      "y": 106,
-      "width": 300,
-      "height": 106,
-      "zIndex": 12,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "title": "PLM二期已验收节点",
-        "value": 0,
-        "prefix": "",
-        "suffix": " 项",
-        "precision": 0,
-        "valueField": "value",
-        "titleFontSize": 14,
-        "valueFontSize": 28,
-        "titleColor": "#5A6878",
-        "valueColor": "#1E2833",
-        "backgroundColor": "#FFFFFF",
-        "valueSourceMode": "data",
-        "metricNote": {
-          "displayName": "PLM二期已验收节点",
-          "sourceTable": "public.biz_ads_om_build_milestone",
-          "frequency": "随离线台账导入与 dbt 模型构建刷新"
-        }
-      },
-      "dataSource": {
-        "type": "sql",
-        "sourceType": "sql",
-        "sqlConfig": {
-          "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT count(*) FILTER (WHERE system_code = 'PLM2' AND acceptance_status = 'ACCEPTED') AS value FROM public.biz_ads_om_build_milestone",
-          "queryTimeoutSeconds": 30,
-          "maxRows": 200
-        }
-      }
-    },
-    {
-      "id": "bd-kpi-4-top",
-      "type": "shape",
-      "name": "PLM二期已验收节点顶标",
-      "x": 986,
-      "y": 106,
-      "width": 36,
-      "height": 20,
-      "zIndex": 18,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "linear-gradient(180deg, #4F6BED 0 3px, transparent 3px)",
-        "borderColor": "transparent",
-        "borderWidth": 0,
-        "radius": 1
-      }
-    },
-    {
-      "id": "bd-kpi-4-dot",
-      "type": "title",
-      "name": "PLM二期已验收节点标记",
-      "x": 1230,
-      "y": 112,
-      "width": 24,
-      "height": 22,
-      "zIndex": 18,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "●",
-        "fontSize": 14,
-        "fontWeight": "400",
-        "color": "#4F6BED",
-        "textAlign": "flex-end"
-      }
-    },
-    {
-      "id": "bd-kpi-4-cap",
-      "type": "title",
-      "name": "PLM二期已验收节点说明",
-      "x": 980,
-      "y": 188,
-      "width": 276,
-      "height": 20,
-      "zIndex": 18,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "图档生命周期与 EBOM/MBOM 协同",
-        "fontSize": 12,
-        "fontWeight": "600",
-        "color": "#4F6BED",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "bd-kpi-5",
-      "type": "number-card",
-      "name": "BI平台已验收节点",
-      "x": 1284,
-      "y": 106,
-      "width": 300,
-      "height": 106,
-      "zIndex": 12,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "title": "BI平台已验收节点",
-        "value": 0,
-        "prefix": "",
-        "suffix": " 项",
-        "precision": 0,
-        "valueField": "value",
-        "titleFontSize": 14,
-        "valueFontSize": 28,
-        "titleColor": "#5A6878",
-        "valueColor": "#1E2833",
-        "backgroundColor": "#FFFFFF",
-        "valueSourceMode": "data",
-        "metricNote": {
-          "displayName": "BI平台已验收节点",
-          "sourceTable": "public.biz_ads_om_build_milestone",
-          "frequency": "随离线台账导入与 dbt 模型构建刷新"
-        }
-      },
-      "dataSource": {
-        "type": "sql",
-        "sourceType": "sql",
-        "sqlConfig": {
-          "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT count(*) FILTER (WHERE system_code = 'BI' AND acceptance_status = 'ACCEPTED') AS value FROM public.biz_ads_om_build_milestone",
-          "queryTimeoutSeconds": 30,
-          "maxRows": 200
-        }
-      }
-    },
-    {
-      "id": "bd-kpi-5-top",
-      "type": "shape",
-      "name": "BI平台已验收节点顶标",
-      "x": 1302,
-      "y": 106,
-      "width": 36,
-      "height": 20,
-      "zIndex": 18,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "linear-gradient(180deg, #2A9D8F 0 3px, transparent 3px)",
-        "borderColor": "transparent",
-        "borderWidth": 0,
-        "radius": 1
-      }
-    },
-    {
-      "id": "bd-kpi-5-dot",
-      "type": "title",
-      "name": "BI平台已验收节点标记",
-      "x": 1546,
-      "y": 112,
-      "width": 24,
-      "height": 22,
-      "zIndex": 18,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "●",
-        "fontSize": 14,
-        "fontWeight": "400",
-        "color": "#2A9D8F",
-        "textAlign": "flex-end"
-      }
-    },
-    {
-      "id": "bd-kpi-5-cap",
-      "type": "title",
-      "name": "BI平台已验收节点说明",
-      "x": 1296,
-      "y": 188,
-      "width": 276,
-      "height": 20,
-      "zIndex": 18,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "ODS-DWD-ADS 数仓与 42 张主题报表",
-        "fontSize": 12,
-        "fontWeight": "600",
-        "color": "#2A9D8F",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "bd-kpi-6",
-      "type": "number-card",
-      "name": "跨系统贯通标准接口",
-      "x": 1600,
-      "y": 106,
-      "width": 300,
-      "height": 106,
-      "zIndex": 12,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "title": "跨系统贯通标准接口",
-        "value": 0,
-        "prefix": "",
-        "suffix": " 个",
-        "precision": 0,
-        "valueField": "value",
-        "titleFontSize": 14,
-        "valueFontSize": 28,
-        "titleColor": "#5A6878",
-        "valueColor": "#1E2833",
-        "backgroundColor": "#FFFFFF",
-        "valueSourceMode": "data",
-        "metricNote": {
-          "displayName": "跨系统贯通标准接口",
-          "sourceTable": "public.biz_ads_om_build_empower",
-          "frequency": "随离线台账导入与 dbt 模型构建刷新"
-        }
-      },
-      "dataSource": {
-        "type": "sql",
-        "sourceType": "sql",
-        "sqlConfig": {
-          "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT coalesce(sum(interface_count), 0) AS value FROM public.biz_ads_om_build_empower",
-          "queryTimeoutSeconds": 30,
-          "maxRows": 200
-        }
-      }
-    },
-    {
-      "id": "bd-kpi-6-top",
-      "type": "shape",
-      "name": "跨系统贯通标准接口顶标",
-      "x": 1618,
-      "y": 106,
-      "width": 36,
-      "height": 20,
-      "zIndex": 18,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "linear-gradient(180deg, #E39A2D 0 3px, transparent 3px)",
-        "borderColor": "transparent",
-        "borderWidth": 0,
-        "radius": 1
-      }
-    },
-    {
-      "id": "bd-kpi-6-dot",
-      "type": "title",
-      "name": "跨系统贯通标准接口标记",
-      "x": 1862,
-      "y": 112,
-      "width": 24,
-      "height": 22,
-      "zIndex": 18,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "●",
-        "fontSize": 14,
-        "fontWeight": "400",
-        "color": "#E39A2D",
-        "textAlign": "flex-end"
-      }
-    },
-    {
-      "id": "bd-kpi-6-cap",
-      "type": "title",
-      "name": "跨系统贯通标准接口说明",
-      "x": 1612,
-      "y": 188,
-      "width": 276,
-      "height": 20,
-      "zIndex": 18,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "1.8 万条物料客商主数据同源同步",
-        "fontSize": 12,
-        "fontWeight": "600",
-        "color": "#E39A2D",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "bd-p-gantt-panel",
-      "type": "shape",
-      "name": "三大系统 12 项核心建设里程碑验收甘特看板背景",
-      "x": 20,
-      "y": 224,
-      "width": 1140,
-      "height": 424,
-      "zIndex": 3,
+      "height": 104,
+      "zIndex": 2,
       "locked": false,
       "visible": true,
       "config": {
@@ -1001,80 +479,854 @@
       }
     },
     {
-      "id": "bd-p-gantt-accent",
-      "type": "shape",
-      "name": "三大系统 12 项核心建设里程碑验收甘特看板色标",
+      "id": "bd-kpi-1",
+      "type": "number-card",
+      "name": "年度建设核心系统",
       "x": 36,
-      "y": 238,
-      "width": 20,
+      "y": 104,
+      "width": 214,
+      "height": 72,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "年度建设核心系统",
+        "value": 3,
+        "prefix": "",
+        "suffix": " 个",
+        "precision": 0,
+        "valueField": "value",
+        "valueSourceMode": "data",
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "value"
+        ],
+        "data": [
+          [
+            "年度建设核心系统",
+            "3"
+          ]
+        ],
+        "titleFontSize": 13,
+        "valueFontSize": 28,
+        "titleColor": "#475569",
+        "valueColor": "#4F46E5",
+        "backgroundColor": "transparent"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT count(DISTINCT system_code) AS value FROM public.biz_ads_om_build_milestone",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    },
+    {
+      "id": "bd-kpi-1-sub",
+      "type": "title",
+      "name": "ERP 三期 · PLM 二期 · BI",
+      "x": 40,
+      "y": 176,
+      "width": 214,
       "height": 20,
-      "zIndex": 15,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "ERP 三期 · PLM 二期 · BI",
+        "fontSize": 12,
+        "fontWeight": "500",
+        "color": "#64748B",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "bd-kpi-1-ring",
+      "type": "shape",
+      "name": "核心矩阵圆环",
+      "x": 256,
+      "y": 124,
+      "width": 54,
+      "height": 54,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "circle",
+        "fillColor": "#4F46E514",
+        "borderColor": "#4F46E5",
+        "borderWidth": 4,
+        "radius": 27
+      }
+    },
+    {
+      "id": "bd-kpi-1-ring-tx",
+      "type": "title",
+      "name": "核心矩阵",
+      "x": 252,
+      "y": 140,
+      "width": 62,
+      "height": 22,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "核心矩阵",
+        "fontSize": 11,
+        "fontWeight": "700",
+        "color": "#4F46E5",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "bd-kpi-2-bg",
+      "type": "shape",
+      "name": "已验收建设里程碑底卡",
+      "x": 338,
+      "y": 100,
+      "width": 300,
+      "height": 104,
+      "zIndex": 2,
       "locked": false,
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "linear-gradient(90deg, #3A7BDB 0 4px, transparent 4px)",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "bd-kpi-2",
+      "type": "number-card",
+      "name": "已验收建设里程碑",
+      "x": 350,
+      "y": 104,
+      "width": 214,
+      "height": 72,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "已验收建设里程碑",
+        "value": 34,
+        "prefix": "",
+        "suffix": " 项",
+        "precision": 0,
+        "valueField": "value",
+        "valueSourceMode": "data",
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "value"
+        ],
+        "data": [
+          [
+            "已验收建设里程碑",
+            "34"
+          ]
+        ],
+        "titleFontSize": 13,
+        "valueFontSize": 28,
+        "titleColor": "#475569",
+        "valueColor": "#10B981",
+        "backgroundColor": "transparent"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT count(*) FILTER (WHERE acceptance_status = 'ACCEPTED') AS value FROM public.biz_ads_om_build_milestone",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    },
+    {
+      "id": "bd-kpi-2-sub",
+      "type": "title",
+      "name": "100% 按期或提前通过验收",
+      "x": 354,
+      "y": 176,
+      "width": 214,
+      "height": 20,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "100% 按期或提前通过验收",
+        "fontSize": 12,
+        "fontWeight": "500",
+        "color": "#64748B",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "bd-kpi-2-ring",
+      "type": "shape",
+      "name": "全部过审圆环",
+      "x": 570,
+      "y": 124,
+      "width": 54,
+      "height": 54,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "circle",
+        "fillColor": "#10B98114",
+        "borderColor": "#10B981",
+        "borderWidth": 4,
+        "radius": 27
+      }
+    },
+    {
+      "id": "bd-kpi-2-ring-tx",
+      "type": "title",
+      "name": "全部过审",
+      "x": 566,
+      "y": 140,
+      "width": 62,
+      "height": 22,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "全部过审",
+        "fontSize": 11,
+        "fontWeight": "700",
+        "color": "#10B981",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "bd-kpi-3-bg",
+      "type": "shape",
+      "name": "ERP三期已验收节点底卡",
+      "x": 652,
+      "y": 100,
+      "width": 300,
+      "height": 104,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "bd-kpi-3",
+      "type": "number-card",
+      "name": "ERP三期已验收节点",
+      "x": 664,
+      "y": 104,
+      "width": 214,
+      "height": 72,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "ERP三期已验收节点",
+        "value": 13,
+        "prefix": "",
+        "suffix": " 项",
+        "precision": 0,
+        "valueField": "value",
+        "valueSourceMode": "data",
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "value"
+        ],
+        "data": [
+          [
+            "ERP三期已验收节点",
+            "13"
+          ]
+        ],
+        "titleFontSize": 13,
+        "valueFontSize": 28,
+        "titleColor": "#475569",
+        "valueColor": "#2563EB",
+        "backgroundColor": "transparent"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT count(*) FILTER (WHERE system_code = 'ERP3' AND acceptance_status = 'ACCEPTED') AS value FROM public.biz_ads_om_build_milestone",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    },
+    {
+      "id": "bd-kpi-3-sub",
+      "type": "title",
+      "name": "主数据·采购·生产·业财贯通",
+      "x": 668,
+      "y": 176,
+      "width": 214,
+      "height": 20,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "主数据·采购·生产·业财贯通",
+        "fontSize": 12,
+        "fontWeight": "500",
+        "color": "#64748B",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "bd-kpi-3-ring",
+      "type": "shape",
+      "name": "经营核心圆环",
+      "x": 884,
+      "y": 124,
+      "width": 54,
+      "height": 54,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "circle",
+        "fillColor": "#2563EB14",
+        "borderColor": "#2563EB",
+        "borderWidth": 4,
+        "radius": 27
+      }
+    },
+    {
+      "id": "bd-kpi-3-ring-tx",
+      "type": "title",
+      "name": "经营核心",
+      "x": 880,
+      "y": 140,
+      "width": 62,
+      "height": 22,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "经营核心",
+        "fontSize": 11,
+        "fontWeight": "700",
+        "color": "#2563EB",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "bd-kpi-4-bg",
+      "type": "shape",
+      "name": "PLM二期已验收节点底卡",
+      "x": 966,
+      "y": 100,
+      "width": 300,
+      "height": 104,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "bd-kpi-4",
+      "type": "number-card",
+      "name": "PLM二期已验收节点",
+      "x": 978,
+      "y": 104,
+      "width": 214,
+      "height": 72,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "PLM二期已验收节点",
+        "value": 11,
+        "prefix": "",
+        "suffix": " 项",
+        "precision": 0,
+        "valueField": "value",
+        "valueSourceMode": "data",
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "value"
+        ],
+        "data": [
+          [
+            "PLM二期已验收节点",
+            "11"
+          ]
+        ],
+        "titleFontSize": 13,
+        "valueFontSize": 28,
+        "titleColor": "#475569",
+        "valueColor": "#0284C7",
+        "backgroundColor": "transparent"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT count(*) FILTER (WHERE system_code = 'PLM2' AND acceptance_status = 'ACCEPTED') AS value FROM public.biz_ads_om_build_milestone",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    },
+    {
+      "id": "bd-kpi-4-sub",
+      "type": "title",
+      "name": "三维图档·BOM协同·ECN变更",
+      "x": 982,
+      "y": 176,
+      "width": 214,
+      "height": 20,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "三维图档·BOM协同·ECN变更",
+        "fontSize": 12,
+        "fontWeight": "500",
+        "color": "#64748B",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "bd-kpi-4-ring",
+      "type": "shape",
+      "name": "研发源头圆环",
+      "x": 1198,
+      "y": 124,
+      "width": 54,
+      "height": 54,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "circle",
+        "fillColor": "#0284C714",
+        "borderColor": "#0284C7",
+        "borderWidth": 4,
+        "radius": 27
+      }
+    },
+    {
+      "id": "bd-kpi-4-ring-tx",
+      "type": "title",
+      "name": "研发源头",
+      "x": 1194,
+      "y": 140,
+      "width": 62,
+      "height": 22,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "研发源头",
+        "fontSize": 11,
+        "fontWeight": "700",
+        "color": "#0284C7",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "bd-kpi-5-bg",
+      "type": "shape",
+      "name": "BI平台已验收节点底卡",
+      "x": 1280,
+      "y": 100,
+      "width": 300,
+      "height": 104,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "bd-kpi-5",
+      "type": "number-card",
+      "name": "BI平台已验收节点",
+      "x": 1292,
+      "y": 104,
+      "width": 214,
+      "height": 72,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "BI平台已验收节点",
+        "value": 10,
+        "prefix": "",
+        "suffix": " 项",
+        "precision": 0,
+        "valueField": "value",
+        "valueSourceMode": "data",
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "value"
+        ],
+        "data": [
+          [
+            "BI平台已验收节点",
+            "10"
+          ]
+        ],
+        "titleFontSize": 13,
+        "valueFontSize": 28,
+        "titleColor": "#475569",
+        "valueColor": "#059669",
+        "backgroundColor": "transparent"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT count(*) FILTER (WHERE system_code = 'BI' AND acceptance_status = 'ACCEPTED') AS value FROM public.biz_ads_om_build_milestone",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    },
+    {
+      "id": "bd-kpi-5-sub",
+      "type": "title",
+      "name": "统一数仓与 42 张主题报表",
+      "x": 1296,
+      "y": 176,
+      "width": 214,
+      "height": 20,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "统一数仓与 42 张主题报表",
+        "fontSize": 12,
+        "fontWeight": "500",
+        "color": "#64748B",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "bd-kpi-5-ring",
+      "type": "shape",
+      "name": "决策中枢圆环",
+      "x": 1512,
+      "y": 124,
+      "width": 54,
+      "height": 54,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "circle",
+        "fillColor": "#05966914",
+        "borderColor": "#059669",
+        "borderWidth": 4,
+        "radius": 27
+      }
+    },
+    {
+      "id": "bd-kpi-5-ring-tx",
+      "type": "title",
+      "name": "决策中枢",
+      "x": 1508,
+      "y": 140,
+      "width": 62,
+      "height": 22,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "决策中枢",
+        "fontSize": 11,
+        "fontWeight": "700",
+        "color": "#059669",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "bd-kpi-6-bg",
+      "type": "shape",
+      "name": "跨系统贯通标准接口底卡",
+      "x": 1594,
+      "y": 100,
+      "width": 300,
+      "height": 104,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "bd-kpi-6",
+      "type": "number-card",
+      "name": "跨系统贯通标准接口",
+      "x": 1606,
+      "y": 104,
+      "width": 214,
+      "height": 72,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "跨系统贯通标准接口",
+        "value": 16,
+        "prefix": "",
+        "suffix": " 个",
+        "precision": 0,
+        "valueField": "value",
+        "valueSourceMode": "data",
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "value"
+        ],
+        "data": [
+          [
+            "跨系统贯通标准接口",
+            "16"
+          ]
+        ],
+        "titleFontSize": 13,
+        "valueFontSize": 28,
+        "titleColor": "#475569",
+        "valueColor": "#D97706",
+        "backgroundColor": "transparent"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT coalesce(sum(interface_count), 0) AS value FROM public.biz_ads_om_build_empower",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    },
+    {
+      "id": "bd-kpi-6-sub",
+      "type": "title",
+      "name": "1.8 万条物料客商主数据同源",
+      "x": 1610,
+      "y": 176,
+      "width": 214,
+      "height": 20,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "1.8 万条物料客商主数据同源",
+        "fontSize": 12,
+        "fontWeight": "500",
+        "color": "#64748B",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "bd-kpi-6-ring",
+      "type": "shape",
+      "name": "数据贯通圆环",
+      "x": 1826,
+      "y": 124,
+      "width": 54,
+      "height": 54,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "circle",
+        "fillColor": "#D9770614",
+        "borderColor": "#D97706",
+        "borderWidth": 4,
+        "radius": 27
+      }
+    },
+    {
+      "id": "bd-kpi-6-ring-tx",
+      "type": "title",
+      "name": "数据贯通",
+      "x": 1822,
+      "y": 140,
+      "width": 62,
+      "height": 22,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "数据贯通",
+        "fontSize": 11,
+        "fontWeight": "700",
+        "color": "#D97706",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "bd-lt-bg",
+      "type": "shape",
+      "name": "三大系统 12 项核心建设工作实施与验收甘特看板（共验收 34 项）卡片",
+      "x": 24,
+      "y": 216,
+      "width": 724,
+      "height": 558,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "bd-lt-bar",
+      "type": "shape",
+      "name": "三大系统 12 项核心建设工作实施与验收甘特看板（共验收 34 项）色条",
+      "x": 40,
+      "y": 230,
+      "width": 4,
+      "height": 20,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#6366F1",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 2
       }
     },
     {
-      "id": "bd-p-gantt-title",
+      "id": "bd-lt-title",
       "type": "title",
-      "name": "三大系统 12 项核心建设里程碑验收甘特看板标题",
+      "name": "三大系统 12 项核心建设工作实施与验收甘特看板（共验收",
       "x": 52,
-      "y": 234,
-      "width": 894,
-      "height": 28,
-      "zIndex": 20,
+      "y": 227,
+      "width": 574,
+      "height": 26,
+      "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "三大系统 12 项核心建设里程碑验收甘特看板",
-        "fontSize": 17,
+        "text": "三大系统 12 项核心建设工作实施与验收甘特看板（共验收 34 项）",
+        "fontSize": 16,
         "fontWeight": "700",
-        "color": "#1E2833",
+        "color": "#1E293B",
         "textAlign": "flex-start"
       }
     },
     {
-      "id": "bd-p-gantt-sub",
-      "type": "title",
-      "name": "三大系统 12 项核心建设里程碑验收甘特看板-说明",
-      "x": 924,
-      "y": 234,
-      "width": 220,
-      "height": 28,
-      "zIndex": 20,
+      "id": "bd-lt-btn-bg",
+      "type": "shape",
+      "name": "← 总览按钮背景",
+      "x": 666,
+      "y": 227,
+      "width": 68,
+      "height": 26,
+      "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "「数据 → 静态数据」可直接增删改行",
+        "shapeType": "rect",
+        "fillColor": "#EFF6FF",
+        "borderColor": "#BFDBFE",
+        "borderWidth": 1,
+        "radius": 8
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度工作成果大屏"
+        }
+      ]
+    },
+    {
+      "id": "bd-lt-btn-tx",
+      "type": "title",
+      "name": "← 总览",
+      "x": 666,
+      "y": 229,
+      "width": 68,
+      "height": 22,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "← 总览",
         "fontSize": 12,
-        "fontWeight": "500",
-        "color": "#5A6878",
-        "textAlign": "flex-end"
-      }
+        "fontWeight": "600",
+        "color": "#2563EB",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度工作成果大屏"
+        }
+      ]
     },
     {
       "id": "bd-gantt-main",
       "type": "gantt-chart",
       "name": "12项核心建设里程碑甘特看板",
-      "x": 34,
+      "x": 36,
       "y": 266,
-      "width": 1112,
-      "height": 332,
-      "zIndex": 20,
+      "width": 700,
+      "height": 496,
+      "zIndex": 6,
       "locked": false,
       "visible": true,
       "config": {
         "title": "",
         "renderMode": "board",
         "defaultZoom": "quarter",
-        "sideTextColor": "#1E2833",
-        "titleColor": "#1E2833",
+        "sideTextColor": "#1E293B",
         "backgroundColor": "transparent",
+        "titleColor": "#1E293B",
+        "ganttAxisFontSize": 12,
+        "ganttLabelFontSize": 12,
+        "staticEditMode": "json",
         "ganttFields": {
           "majorProjectName": "所属系统",
           "subprojectName": "业务模块",
@@ -1088,28 +1340,185 @@
           "owner": "责任岗位",
           "delayDays": "偏差天数"
         },
-        "tasks": []
+        "header": [
+          "所属系统",
+          "业务模块",
+          "里程碑事项",
+          "节点类型",
+          "计划开始日",
+          "计划完成日",
+          "实际开始日",
+          "实际验收日",
+          "责任岗位",
+          "偏差天数"
+        ],
+        "data": [
+          [
+            "ERP 三期经营核心系统",
+            "主数据治理",
+            "物料与客商主数据同源治理验收",
+            "里程碑节点",
+            "2026-01-10",
+            "2026-03-20",
+            "2026-01-10",
+            "2026-03-15",
+            "主数据治理岗",
+            "-5"
+          ],
+          [
+            "ERP 三期经营核心系统",
+            "供应链贯通",
+            "采购合同与入库结算流程贯通验收",
+            "里程碑节点",
+            "2026-03-10",
+            "2026-05-28",
+            "2026-03-10",
+            "2026-05-25",
+            "供应链实施岗",
+            "-3"
+          ],
+          [
+            "ERP 三期经营核心系统",
+            "生产制造",
+            "车间生产工单与成本核算上线验收",
+            "里程碑节点",
+            "2026-06-01",
+            "2026-08-30",
+            "2026-06-01",
+            "2026-08-30",
+            "制造与成本岗",
+            "0"
+          ],
+          [
+            "ERP 三期经营核心系统",
+            "业财一体",
+            "业财一体化总账自动凭证投用验收",
+            "里程碑节点",
+            "2026-09-05",
+            "2026-11-30",
+            "2026-09-05",
+            "2026-11-28",
+            "业财集成岗",
+            "-2"
+          ],
+          [
+            "PLM 二期研发管理平台",
+            "图档受控",
+            "三维研发图档全生命周期受控验收",
+            "里程碑节点",
+            "2026-01-18",
+            "2026-04-12",
+            "2026-01-18",
+            "2026-04-10",
+            "PLM研发实施岗",
+            "-2"
+          ],
+          [
+            "PLM 二期研发管理平台",
+            "BOM协同",
+            "设计EBOM向制造MBOM自动转换验收",
+            "里程碑节点",
+            "2026-04-20",
+            "2026-07-20",
+            "2026-04-20",
+            "2026-07-18",
+            "BOM工艺协同岗",
+            "-2"
+          ],
+          [
+            "PLM 二期研发管理平台",
+            "工程变更",
+            "ECN工程变更闭环电子审批流验收",
+            "里程碑节点",
+            "2026-07-10",
+            "2026-09-26",
+            "2026-07-10",
+            "2026-09-26",
+            "工程变更管理岗",
+            "0"
+          ],
+          [
+            "PLM 二期研发管理平台",
+            "跨系同步",
+            "研发物料与ERP编码实时同步验收",
+            "里程碑节点",
+            "2026-09-28",
+            "2026-12-08",
+            "2026-09-28",
+            "2026-12-05",
+            "跨系接口开发岗",
+            "-3"
+          ],
+          [
+            "BI 数据治理与决策平台",
+            "数仓底座",
+            "统一数仓ODS-DWD-ADS标准建模验收",
+            "里程碑节点",
+            "2026-03-05",
+            "2026-06-15",
+            "2026-03-05",
+            "2026-06-12",
+            "数仓架构建模岗",
+            "-3"
+          ],
+          [
+            "BI 数据治理与决策平台",
+            "供应链域",
+            "供应链与采购执行主题看板上线验收",
+            "里程碑节点",
+            "2026-05-20",
+            "2026-08-15",
+            "2026-05-20",
+            "2026-08-15",
+            "供应链BI分析岗",
+            "0"
+          ],
+          [
+            "BI 数据治理与决策平台",
+            "科研财务域",
+            "科研项目与经费执行驾驶舱投用验收",
+            "里程碑节点",
+            "2026-08-10",
+            "2026-10-30",
+            "2026-08-10",
+            "2026-10-28",
+            "科研财务BI岗",
+            "-2"
+          ],
+          [
+            "BI 数据治理与决策平台",
+            "质量运维域",
+            "质量目标与运维成果主题大屏发布验收",
+            "里程碑节点",
+            "2026-10-12",
+            "2026-12-18",
+            "2026-10-12",
+            "2026-12-16",
+            "数据可视化岗",
+            "-2"
+          ]
+        ]
       },
       "dataSource": {
-        "type": "sql",
-        "sourceType": "sql",
+        "type": "static",
+        "sourceType": "static",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT\n  system_name AS \"所属系统\",\n  module_name AS \"业务模块\",\n  milestone_name AS \"里程碑事项\",\n  '里程碑节点' AS \"节点类型\",\n  to_char(plan_start_date, 'YYYY-MM-DD') AS \"计划开始日\",\n  to_char(plan_end_date, 'YYYY-MM-DD') AS \"计划完成日\",\n  to_char(actual_start_date, 'YYYY-MM-DD') AS \"实际开始日\",\n  to_char(actual_end_date, 'YYYY-MM-DD') AS \"实际验收日\",\n  owner_role AS \"责任岗位\",\n  deviation_days AS \"偏差天数\"\nFROM public.biz_ads_om_build_milestone\nWHERE is_key_gantt\nORDER BY system_order, plan_end_date",
+          "query": "SELECT\n  system_name AS \"所属系统\", module_name AS \"业务模块\", milestone_name AS \"里程碑事项\",\n  '里程碑节点' AS \"节点类型\",\n  to_char(plan_start_date, 'YYYY-MM-DD') AS \"计划开始日\",\n  to_char(plan_end_date, 'YYYY-MM-DD') AS \"计划完成日\",\n  to_char(actual_start_date, 'YYYY-MM-DD') AS \"实际开始日\",\n  to_char(actual_end_date, 'YYYY-MM-DD') AS \"实际验收日\",\n  owner_role AS \"责任岗位\", deviation_days AS \"偏差天数\"\nFROM public.biz_ads_om_build_milestone\nWHERE is_key_gantt\nORDER BY system_order, plan_end_date",
           "queryTimeoutSeconds": 30,
           "maxRows": 200
         }
       }
     },
     {
-      "id": "bd-p-arch-panel",
+      "id": "bd-lb-bg",
       "type": "shape",
-      "name": "PLM → ERP → BI 跨系统流程与数据贯通成效背景",
-      "x": 1174,
-      "y": 224,
-      "width": 726,
-      "height": 424,
-      "zIndex": 3,
+      "name": "三大系统标志性交付成果包卡片",
+      "x": 24,
+      "y": 788,
+      "width": 724,
+      "height": 270,
+      "zIndex": 2,
       "locked": false,
       "visible": true,
       "config": {
@@ -1121,780 +1530,800 @@
       }
     },
     {
-      "id": "bd-p-arch-accent",
+      "id": "bd-lb-bar",
       "type": "shape",
-      "name": "PLM → ERP → BI 跨系统流程与数据贯通成效色标",
-      "x": 1190,
-      "y": 238,
-      "width": 20,
+      "name": "三大系统标志性交付成果包色条",
+      "x": 40,
+      "y": 802,
+      "width": 4,
       "height": 20,
-      "zIndex": 15,
+      "zIndex": 4,
       "locked": false,
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "linear-gradient(90deg, #4F6BED 0 4px, transparent 4px)",
+        "fillColor": "#F59E0B",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 2
       }
     },
     {
-      "id": "bd-p-arch-title",
+      "id": "bd-lb-title",
       "type": "title",
-      "name": "PLM → ERP → BI 跨系统流程与数据贯通成效标题",
-      "x": 1206,
-      "y": 234,
-      "width": 480,
-      "height": 28,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "PLM → ERP → BI 跨系统流程与数据贯通成效",
-        "fontSize": 17,
-        "fontWeight": "700",
-        "color": "#1E2833",
-        "textAlign": "flex-start"
-      }
-    },
-    {
-      "id": "bd-p-arch-sub",
-      "type": "title",
-      "name": "PLM → ERP → BI 跨系统流程与数据贯通成效-说明",
-      "x": 1664,
-      "y": 234,
-      "width": 220,
-      "height": 28,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "数据源：dbt 数仓应用层 biz_ads_om_*",
-        "fontSize": 12,
-        "fontWeight": "500",
-        "color": "#5A6878",
-        "textAlign": "flex-end"
-      }
-    },
-    {
-      "id": "bd-arch-plm-box",
-      "type": "shape",
-      "name": "PLM 二期 · 研发源头-框",
-      "x": 1192,
-      "y": 274,
-      "width": 198,
-      "height": 168,
-      "zIndex": 10,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#F2F5FF",
-        "borderColor": "#C4D1FA",
-        "borderWidth": 1,
-        "radius": 12
-      }
-    },
-    {
-      "id": "bd-arch-plm-t",
-      "type": "title",
-      "name": "PLM 二期 · 研发源头",
-      "x": 1200,
-      "y": 284,
-      "width": 182,
-      "height": 26,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "PLM 二期 · 研发源头",
-        "fontSize": 14,
-        "fontWeight": "700",
-        "color": "#1E2833",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "bd-arch-plm-b-bg",
-      "type": "shape",
-      "name": "PLM 二期 · 研发源头-徽章底",
-      "x": 1213,
-      "y": 316,
-      "width": 156,
-      "height": 26,
-      "zIndex": 15,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#FFFFFF",
-        "borderColor": "#C4D1FA",
-        "borderWidth": 1,
-        "radius": 13
-      }
-    },
-    {
-      "id": "bd-arch-plm-b-txt",
-      "type": "title",
-      "name": "PLM 二期 · 研发源头-徽章",
-      "x": 1213,
-      "y": 316,
-      "width": 156,
-      "height": 26,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "11 项里程碑已验收",
-        "fontSize": 12,
-        "fontWeight": "700",
-        "color": "#4F6BED",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "bd-arch-plm-d1",
-      "type": "title",
-      "name": "PLM 二期 · 研发源头-说明1",
-      "x": 1200,
-      "y": 352,
-      "width": 182,
-      "height": 34,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "三维图档受控 · EBOM转换",
-        "fontSize": 12,
-        "fontWeight": "500",
-        "color": "#2B3746",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "bd-arch-plm-d2",
-      "type": "title",
-      "name": "PLM 二期 · 研发源头-说明2",
-      "x": 1200,
-      "y": 388,
-      "width": 182,
-      "height": 34,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "ECN工程变更单全程电子化",
-        "fontSize": 12,
-        "fontWeight": "500",
-        "color": "#5A6878",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "bd-arch-erp-box",
-      "type": "shape",
-      "name": "ERP 三期 · 经营核心-框",
-      "x": 1438,
-      "y": 274,
-      "width": 198,
-      "height": 168,
-      "zIndex": 10,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#EDF4FF",
-        "borderColor": "#B6D2FA",
-        "borderWidth": 1,
-        "radius": 12
-      }
-    },
-    {
-      "id": "bd-arch-erp-t",
-      "type": "title",
-      "name": "ERP 三期 · 经营核心",
-      "x": 1446,
-      "y": 284,
-      "width": 182,
-      "height": 26,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "ERP 三期 · 经营核心",
-        "fontSize": 14,
-        "fontWeight": "700",
-        "color": "#1E2833",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "bd-arch-erp-b-bg",
-      "type": "shape",
-      "name": "ERP 三期 · 经营核心-徽章底",
-      "x": 1459,
-      "y": 316,
-      "width": 156,
-      "height": 26,
-      "zIndex": 15,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#FFFFFF",
-        "borderColor": "#B6D2FA",
-        "borderWidth": 1,
-        "radius": 13
-      }
-    },
-    {
-      "id": "bd-arch-erp-b-txt",
-      "type": "title",
-      "name": "ERP 三期 · 经营核心-徽章",
-      "x": 1459,
-      "y": 316,
-      "width": 156,
-      "height": 26,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "13 项里程碑已验收",
-        "fontSize": 12,
-        "fontWeight": "700",
-        "color": "#2F6FD6",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "bd-arch-erp-d1",
-      "type": "title",
-      "name": "ERP 三期 · 经营核心-说明1",
-      "x": 1446,
-      "y": 352,
-      "width": 182,
-      "height": 34,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "采购-库存-生产-财务贯通",
-        "fontSize": 12,
-        "fontWeight": "500",
-        "color": "#2B3746",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "bd-arch-erp-d2",
-      "type": "title",
-      "name": "ERP 三期 · 经营核心-说明2",
-      "x": 1446,
-      "y": 388,
-      "width": 182,
-      "height": 34,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "1.8万条物料客商主数据同源",
-        "fontSize": 12,
-        "fontWeight": "500",
-        "color": "#5A6878",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "bd-arch-bi-box",
-      "type": "shape",
-      "name": "BI 平台 · 决策中枢-框",
-      "x": 1684,
-      "y": 274,
-      "width": 198,
-      "height": 168,
-      "zIndex": 10,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#EEFBF8",
-        "borderColor": "#AEE6DC",
-        "borderWidth": 1,
-        "radius": 12
-      }
-    },
-    {
-      "id": "bd-arch-bi-t",
-      "type": "title",
-      "name": "BI 平台 · 决策中枢",
-      "x": 1692,
-      "y": 284,
-      "width": 182,
-      "height": 26,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "BI 平台 · 决策中枢",
-        "fontSize": 14,
-        "fontWeight": "700",
-        "color": "#1E2833",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "bd-arch-bi-b-bg",
-      "type": "shape",
-      "name": "BI 平台 · 决策中枢-徽章底",
-      "x": 1705,
-      "y": 316,
-      "width": 156,
-      "height": 26,
-      "zIndex": 15,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#FFFFFF",
-        "borderColor": "#AEE6DC",
-        "borderWidth": 1,
-        "radius": 13
-      }
-    },
-    {
-      "id": "bd-arch-bi-b-txt",
-      "type": "title",
-      "name": "BI 平台 · 决策中枢-徽章",
-      "x": 1705,
-      "y": 316,
-      "width": 156,
-      "height": 26,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "10 项里程碑已验收",
-        "fontSize": 12,
-        "fontWeight": "700",
-        "color": "#2A9D8F",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "bd-arch-bi-d1",
-      "type": "title",
-      "name": "BI 平台 · 决策中枢-说明1",
-      "x": 1692,
-      "y": 352,
-      "width": 182,
-      "height": 34,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "5大业务域数仓标准化落库",
-        "fontSize": 12,
-        "fontWeight": "500",
-        "color": "#2B3746",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "bd-arch-bi-d2",
-      "type": "title",
-      "name": "BI 平台 · 决策中枢-说明2",
-      "x": 1692,
-      "y": 388,
-      "width": 182,
-      "height": 34,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "42张经营与科研报表投用",
-        "fontSize": 12,
-        "fontWeight": "500",
-        "color": "#5A6878",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "bd-conn-1-bg",
-      "type": "shape",
-      "name": "PLM至ERP连线标",
-      "x": 1397,
-      "y": 344,
-      "width": 34,
-      "height": 26,
-      "zIndex": 25,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#DCEAFE",
-        "borderColor": "#93B8F5",
-        "borderWidth": 1,
-        "radius": 13
-      }
-    },
-    {
-      "id": "bd-conn-1-txt",
-      "type": "title",
-      "name": "PLM至ERP箭头",
-      "x": 1397,
-      "y": 344,
-      "width": 34,
-      "height": 26,
-      "zIndex": 30,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "→",
-        "fontSize": 15,
-        "fontWeight": "700",
-        "color": "#1F57B8",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "bd-conn-2-bg",
-      "type": "shape",
-      "name": "ERP至BI连线标",
-      "x": 1643,
-      "y": 344,
-      "width": 34,
-      "height": 26,
-      "zIndex": 25,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#D9F5EE",
-        "borderColor": "#88D9C8",
-        "borderWidth": 1,
-        "radius": 13
-      }
-    },
-    {
-      "id": "bd-conn-2-txt",
-      "type": "title",
-      "name": "ERP至BI箭头",
-      "x": 1643,
-      "y": 344,
-      "width": 34,
-      "height": 26,
-      "zIndex": 30,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "→",
-        "fontSize": 15,
-        "fontWeight": "700",
-        "color": "#13827B",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "bd-int-1-bg",
-      "type": "shape",
-      "name": "BOM与变更自动同步链路-底",
-      "x": 1192,
-      "y": 456,
-      "width": 690,
-      "height": 46,
-      "zIndex": 10,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#F5F8FC",
-        "borderColor": "#DCE4EE",
-        "borderWidth": 1,
-        "radius": 10
-      }
-    },
-    {
-      "id": "bd-int-1-k",
-      "type": "title",
-      "name": "BOM与变更自动同步链路",
-      "x": 1206,
-      "y": 463,
-      "width": 236,
-      "height": 32,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "BOM与变更自动同步链路",
-        "fontSize": 13,
-        "fontWeight": "700",
-        "color": "#4F6BED",
-        "textAlign": "flex-start"
-      }
-    },
-    {
-      "id": "bd-int-1-v",
-      "type": "title",
-      "name": "BOM与变更自动同步链路-成效",
-      "x": 1446,
-      "y": 463,
-      "width": 422,
-      "height": 32,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "6 个实时接口 · 研发至生产零手工二次录入",
-        "fontSize": 13,
-        "fontWeight": "500",
-        "color": "#2B3746",
-        "textAlign": "flex-end"
-      }
-    },
-    {
-      "id": "bd-int-2-bg",
-      "type": "shape",
-      "name": "业财与供应链数据贯通链路-底",
-      "x": 1192,
-      "y": 512,
-      "width": 690,
-      "height": 46,
-      "zIndex": 10,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#F5F8FC",
-        "borderColor": "#DCE4EE",
-        "borderWidth": 1,
-        "radius": 10
-      }
-    },
-    {
-      "id": "bd-int-2-k",
-      "type": "title",
-      "name": "业财与供应链数据贯通链路",
-      "x": 1206,
-      "y": 519,
-      "width": 236,
-      "height": 32,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "业财与供应链数据贯通链路",
-        "fontSize": 13,
-        "fontWeight": "700",
-        "color": "#2F6FD6",
-        "textAlign": "flex-start"
-      }
-    },
-    {
-      "id": "bd-int-2-v",
-      "type": "title",
-      "name": "业财与供应链数据贯通链路-成效",
-      "x": 1446,
-      "y": 519,
-      "width": 422,
-      "height": 32,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "10 个标准接口 · 采购入库至总账凭证自动生成",
-        "fontSize": 13,
-        "fontWeight": "500",
-        "color": "#2B3746",
-        "textAlign": "flex-end"
-      }
-    },
-    {
-      "id": "bd-int-3-bg",
-      "type": "shape",
-      "name": "T+1 数仓入湖与主题指标集-底",
-      "x": 1192,
-      "y": 568,
-      "width": 690,
-      "height": 46,
-      "zIndex": 10,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#F5F8FC",
-        "borderColor": "#DCE4EE",
-        "borderWidth": 1,
-        "radius": 10
-      }
-    },
-    {
-      "id": "bd-int-3-k",
-      "type": "title",
-      "name": "T+1 数仓入湖与主题指标集",
-      "x": 1206,
-      "y": 575,
-      "width": 236,
-      "height": 32,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "T+1 数仓入湖与主题指标集",
-        "fontSize": 13,
-        "fontWeight": "700",
-        "color": "#2A9D8F",
-        "textAlign": "flex-start"
-      }
-    },
-    {
-      "id": "bd-int-3-v",
-      "type": "title",
-      "name": "T+1 数仓入湖与主题指标集-成效",
-      "x": 1446,
-      "y": 575,
-      "width": 422,
-      "height": 32,
-      "zIndex": 20,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "覆盖项目/财务/质量/设备/运维 5 大数据域分析",
-        "fontSize": 13,
-        "fontWeight": "500",
-        "color": "#2B3746",
-        "textAlign": "flex-end"
-      }
-    },
-    {
-      "id": "bd-p-qtrend-panel",
-      "type": "shape",
-      "name": "1–12 月累计验收里程碑跃升曲线 (34项)背景",
-      "x": 20,
-      "y": 660,
-      "width": 616,
-      "height": 404,
-      "zIndex": 3,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#FFFFFF",
-        "borderColor": "#DCE4EE",
-        "borderWidth": 1,
-        "radius": 14
-      }
-    },
-    {
-      "id": "bd-p-qtrend-accent",
-      "type": "shape",
-      "name": "1–12 月累计验收里程碑跃升曲线 (34项)色标",
-      "x": 36,
-      "y": 674,
-      "width": 20,
-      "height": 20,
-      "zIndex": 15,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "linear-gradient(90deg, #3A7BDB 0 4px, transparent 4px)",
-        "borderColor": "transparent",
-        "borderWidth": 0,
-        "radius": 2
-      }
-    },
-    {
-      "id": "bd-p-qtrend-title",
-      "type": "title",
-      "name": "1–12 月累计验收里程碑跃升曲线 (34项)标题",
+      "name": "三大系统标志性交付成果包",
       "x": 52,
-      "y": 670,
-      "width": 566,
-      "height": 28,
-      "zIndex": 20,
+      "y": 799,
+      "width": 574,
+      "height": 26,
+      "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "1–12 月累计验收里程碑跃升曲线 (34项)",
-        "fontSize": 17,
+        "text": "三大系统标志性交付成果包",
+        "fontSize": 16,
         "fontWeight": "700",
-        "color": "#1E2833",
+        "color": "#1E293B",
         "textAlign": "flex-start"
       }
     },
     {
-      "id": "bd-cum-line",
-      "type": "line-chart",
-      "name": "1-12月分系统累计验收里程碑",
-      "x": 34,
-      "y": 700,
-      "width": 588,
-      "height": 350,
-      "zIndex": 20,
+      "id": "bd-deliv-erp-bg",
+      "type": "shape",
+      "name": "ERP 三期",
+      "x": 40,
+      "y": 844,
+      "width": 218,
+      "height": 196,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#EEF2FF",
+        "borderColor": "#4F46E540",
+        "borderWidth": 1,
+        "radius": 12
+      }
+    },
+    {
+      "id": "bd-deliv-erp-t",
+      "type": "title",
+      "name": "ERP 三期",
+      "x": 54,
+      "y": 858,
+      "width": 120,
+      "height": 26,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "ERP 三期",
+        "fontSize": 16,
+        "fontWeight": "800",
+        "color": "#4F46E5",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "bd-deliv-erp-c",
+      "type": "title",
+      "name": "13 项验收",
+      "x": 164,
+      "y": 860,
+      "width": 82,
+      "height": 22,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "13 项验收",
+        "fontSize": 13,
+        "fontWeight": "700",
+        "color": "#334155",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "bd-deliv-erp-d",
+      "type": "title",
+      "name": "5类主数据规范 · 14条采购生产流 · 业财自动凭证",
+      "x": 54,
+      "y": 902,
+      "width": 190,
+      "height": 120,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "5类主数据规范 · 14条采购生产流 · 业财自动凭证",
+        "fontSize": 13,
+        "fontWeight": "500",
+        "color": "#1E293B",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "bd-deliv-plm-bg",
+      "type": "shape",
+      "name": "PLM 二期",
+      "x": 278,
+      "y": 844,
+      "width": 218,
+      "height": 196,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#E0F2FE",
+        "borderColor": "#0284C740",
+        "borderWidth": 1,
+        "radius": 12
+      }
+    },
+    {
+      "id": "bd-deliv-plm-t",
+      "type": "title",
+      "name": "PLM 二期",
+      "x": 292,
+      "y": 858,
+      "width": 120,
+      "height": 26,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "PLM 二期",
+        "fontSize": 16,
+        "fontWeight": "800",
+        "color": "#0284C7",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "bd-deliv-plm-c",
+      "type": "title",
+      "name": "11 项验收",
+      "x": 402,
+      "y": 860,
+      "width": 82,
+      "height": 22,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "11 项验收",
+        "fontSize": 13,
+        "fontWeight": "700",
+        "color": "#334155",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "bd-deliv-plm-d",
+      "type": "title",
+      "name": "1.2万图档受控 · ECN工程变更闭环 · PLM↔E",
+      "x": 292,
+      "y": 902,
+      "width": 190,
+      "height": 120,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "1.2万图档受控 · ECN工程变更闭环 · PLM↔ERP同步",
+        "fontSize": 13,
+        "fontWeight": "500",
+        "color": "#1E293B",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "bd-deliv-bi-bg",
+      "type": "shape",
+      "name": "BI 决策系统",
+      "x": 516,
+      "y": 844,
+      "width": 218,
+      "height": 196,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#DCFCE7",
+        "borderColor": "#05966940",
+        "borderWidth": 1,
+        "radius": 12
+      }
+    },
+    {
+      "id": "bd-deliv-bi-t",
+      "type": "title",
+      "name": "BI 决策系统",
+      "x": 530,
+      "y": 858,
+      "width": 120,
+      "height": 26,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "BI 决策系统",
+        "fontSize": 16,
+        "fontWeight": "800",
+        "color": "#059669",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "bd-deliv-bi-c",
+      "type": "title",
+      "name": "10 项验收",
+      "x": 640,
+      "y": 860,
+      "width": 82,
+      "height": 22,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "10 项验收",
+        "fontSize": 13,
+        "fontWeight": "700",
+        "color": "#334155",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "bd-deliv-bi-d",
+      "type": "title",
+      "name": "5大主题数仓域 · 68项指标口径 · 42张主题报表",
+      "x": 530,
+      "y": 902,
+      "width": 190,
+      "height": 120,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "5大主题数仓域 · 68项指标口径 · 42张主题报表",
+        "fontSize": 13,
+        "fontWeight": "500",
+        "color": "#1E293B",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "bd-ct-bg",
+      "type": "shape",
+      "name": "跨系统业务与数据贯通架构成果图卡片",
+      "x": 764,
+      "y": 216,
+      "width": 558,
+      "height": 416,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "bd-ct-bar",
+      "type": "shape",
+      "name": "跨系统业务与数据贯通架构成果图色条",
+      "x": 780,
+      "y": 230,
+      "width": 4,
+      "height": 20,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#0EA5E9",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 2
+      }
+    },
+    {
+      "id": "bd-ct-title",
+      "type": "title",
+      "name": "跨系统业务与数据贯通架构成果图",
+      "x": 792,
+      "y": 227,
+      "width": 408,
+      "height": 26,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "跨系统业务与数据贯通架构成果图",
+        "fontSize": 16,
+        "fontWeight": "700",
+        "color": "#1E293B",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "bd-arch-plm",
+      "type": "shape",
+      "name": "PLM 二期",
+      "x": 784,
+      "y": 286,
+      "width": 158,
+      "height": 168,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#E0F2FE",
+        "borderColor": "#0284C7",
+        "borderWidth": 2,
+        "radius": 12
+      }
+    },
+    {
+      "id": "bd-arch-plm-h",
+      "type": "title",
+      "name": "PLM 二期",
+      "x": 784,
+      "y": 304,
+      "width": 158,
+      "height": 28,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "PLM 二期",
+        "fontSize": 17,
+        "fontWeight": "800",
+        "color": "#0284C7",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "bd-arch-plm-s1",
+      "type": "title",
+      "name": "设计/工艺BOM",
+      "x": 792,
+      "y": 344,
+      "width": 142,
+      "height": 24,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "设计/工艺BOM",
+        "fontSize": 13,
+        "fontWeight": "600",
+        "color": "#1E293B",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "bd-arch-plm-s2",
+      "type": "title",
+      "name": "1.2万图档受控",
+      "x": 792,
+      "y": 384,
+      "width": 142,
+      "height": 24,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "1.2万图档受控",
+        "fontSize": 13,
+        "fontWeight": "700",
+        "color": "#0284C7",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "bd-arch-erp",
+      "type": "shape",
+      "name": "ERP 三期",
+      "x": 964,
+      "y": 286,
+      "width": 158,
+      "height": 168,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#EEF2FF",
+        "borderColor": "#4F46E5",
+        "borderWidth": 2,
+        "radius": 12
+      }
+    },
+    {
+      "id": "bd-arch-erp-h",
+      "type": "title",
+      "name": "ERP 三期",
+      "x": 964,
+      "y": 304,
+      "width": 158,
+      "height": 28,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "ERP 三期",
+        "fontSize": 17,
+        "fontWeight": "800",
+        "color": "#4F46E5",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "bd-arch-erp-s1",
+      "type": "title",
+      "name": "采购·生产·仓储",
+      "x": 972,
+      "y": 344,
+      "width": 142,
+      "height": 24,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "采购·生产·仓储",
+        "fontSize": 13,
+        "fontWeight": "600",
+        "color": "#1E293B",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "bd-arch-erp-s2",
+      "type": "title",
+      "name": "14条核心流程",
+      "x": 972,
+      "y": 384,
+      "width": 142,
+      "height": 24,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "14条核心流程",
+        "fontSize": 13,
+        "fontWeight": "700",
+        "color": "#4F46E5",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "bd-arch-bi",
+      "type": "shape",
+      "name": "BI 决策平台",
+      "x": 1144,
+      "y": 286,
+      "width": 158,
+      "height": 168,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#DCFCE7",
+        "borderColor": "#059669",
+        "borderWidth": 2,
+        "radius": 12
+      }
+    },
+    {
+      "id": "bd-arch-bi-h",
+      "type": "title",
+      "name": "BI 决策平台",
+      "x": 1144,
+      "y": 304,
+      "width": 158,
+      "height": 28,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "BI 决策平台",
+        "fontSize": 17,
+        "fontWeight": "800",
+        "color": "#059669",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "bd-arch-bi-s1",
+      "type": "title",
+      "name": "68项统一指标",
+      "x": 1152,
+      "y": 344,
+      "width": 142,
+      "height": 24,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "68项统一指标",
+        "fontSize": 13,
+        "fontWeight": "600",
+        "color": "#1E293B",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "bd-arch-bi-s2",
+      "type": "title",
+      "name": "42张主题报表",
+      "x": 1152,
+      "y": 384,
+      "width": 142,
+      "height": 24,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "42张主题报表",
+        "fontSize": 13,
+        "fontWeight": "700",
+        "color": "#059669",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "bd-arch-a1",
+      "type": "title",
+      "name": "→",
+      "x": 942,
+      "y": 350,
+      "width": 22,
+      "height": 30,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "→",
+        "fontSize": 22,
+        "fontWeight": "800",
+        "color": "#0284C7",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "bd-arch-a2",
+      "type": "title",
+      "name": "→",
+      "x": 1122,
+      "y": 350,
+      "width": 22,
+      "height": 30,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "→",
+        "fontSize": 22,
+        "fontWeight": "800",
+        "color": "#059669",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "bd-arch-base",
+      "type": "shape",
+      "name": "统一主数据底座",
+      "x": 784,
+      "y": 492,
+      "width": 518,
+      "height": 118,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFBEB",
+        "borderColor": "#F59E0B",
+        "borderWidth": 1,
+        "radius": 12
+      }
+    },
+    {
+      "id": "bd-arch-base-h",
+      "type": "title",
+      "name": "统一主数据标准库 (1.8万条) · 跨系统接口贯通 (",
+      "x": 796,
+      "y": 512,
+      "width": 494,
+      "height": 28,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "统一主数据标准库 (1.8万条) · 跨系统接口贯通 (16个) · IAM统一认证",
+        "fontSize": 14,
+        "fontWeight": "700",
+        "color": "#B45309",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "bd-arch-base-s",
+      "type": "title",
+      "name": "全面打通「研发设计 → 采购排产 → 仓储业财 → 经营",
+      "x": 796,
+      "y": 554,
+      "width": 494,
+      "height": 26,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "全面打通「研发设计 → 采购排产 → 仓储业财 → 经营分析」全数字链路",
+        "fontSize": 13,
+        "fontWeight": "500",
+        "color": "#475569",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "bd-cb-bg",
+      "type": "shape",
+      "name": "季度验收推进柱图与年内累计跃升曲线卡片",
+      "x": 764,
+      "y": 646,
+      "width": 558,
+      "height": 412,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "bd-cb-bar",
+      "type": "shape",
+      "name": "季度验收推进柱图与年内累计跃升曲线色条",
+      "x": 780,
+      "y": 660,
+      "width": 4,
+      "height": 20,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#10B981",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 2
+      }
+    },
+    {
+      "id": "bd-cb-title",
+      "type": "title",
+      "name": "季度验收推进柱图与年内累计跃升曲线",
+      "x": 792,
+      "y": 657,
+      "width": 408,
+      "height": 26,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "季度验收推进柱图与年内累计跃升曲线",
+        "fontSize": 16,
+        "fontWeight": "700",
+        "color": "#1E293B",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "bd-quarter-combo",
+      "type": "combo-chart",
+      "name": "季度验收推进与年内累计跃升曲线",
+      "x": 778,
+      "y": 698,
+      "width": 530,
+      "height": 346,
+      "zIndex": 6,
       "locked": false,
       "visible": true,
       "config": {
         "title": "",
-        "smooth": true,
-        "showArea": true,
+        "titleFontSize": 0,
+        "staticEditMode": "json",
+        "xAxisField": "季度",
+        "series": [
+          {
+            "name": "当季验收里程碑",
+            "field": "当季验收",
+            "type": "bar"
+          },
+          {
+            "name": "年内累计验收",
+            "field": "累计验收",
+            "type": "line"
+          }
+        ],
         "seriesColors": [
-          "#2F6FD6",
-          "#4F6BED",
-          "#2A9D8F",
-          "#E39A2D"
+          "#38BDF8",
+          "#F59E0B"
         ],
         "legend": {
           "show": true,
-          "color": "#5A6878"
+          "color": "#475569",
+          "position": "top"
         },
-        "legendDisplay": "auto",
         "legendFontSize": 12,
-        "axisLabelColor": "#5A6878",
         "axisFontSize": 12,
-        "chartPaddingTop": 42,
+        "axisLabelColor": "#475569",
+        "axisSeriesLabelStrategy": "all",
+        "seriesLabelFontSize": 12,
+        "chartPaddingTop": 44,
         "chartPaddingBottom": 26,
-        "xAxisData": [],
-        "xAxisField": "月份",
-        "series": [
-          {
-            "name": "全系统累计验收",
-            "field": "全系统累计验收"
-          },
-          {
-            "name": "ERP三期累计",
-            "field": "ERP三期累计"
-          },
-          {
-            "name": "PLM二期累计",
-            "field": "PLM二期累计"
-          },
-          {
-            "name": "BI平台累计",
-            "field": "BI平台累计"
-          }
+        "header": [
+          "季度",
+          "当季验收",
+          "累计验收"
+        ],
+        "data": [
+          [
+            "一季度",
+            "5",
+            "5"
+          ],
+          [
+            "二季度",
+            "8",
+            "13"
+          ],
+          [
+            "三季度",
+            "9",
+            "22"
+          ],
+          [
+            "四季度",
+            "12",
+            "34"
+          ]
         ]
       },
       "dataSource": {
-        "type": "sql",
-        "sourceType": "sql",
+        "type": "static",
+        "sourceType": "static",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT\n  month_label AS \"月份\",\n  cum_build_total_cnt AS \"全系统累计验收\",\n  cum_build_erp_cnt AS \"ERP三期累计\",\n  cum_build_plm_cnt AS \"PLM二期累计\",\n  cum_build_bi_cnt AS \"BI平台累计\"\nFROM public.biz_ads_om_monthly_trend\nORDER BY month_no",
+          "query": "WITH q AS (\n  SELECT quarter_code, min(month_no) AS ord, sum(build_total_cnt) AS q_cnt, max(cum_build_total_cnt) AS cum_cnt\n  FROM public.biz_ads_om_monthly_trend\n  GROUP BY quarter_code\n)\nSELECT CASE quarter_code WHEN 'Q1' THEN '一季度' WHEN 'Q2' THEN '二季度' WHEN 'Q3' THEN '三季度' ELSE '四季度' END AS \"季度\",\n  q_cnt AS \"当季验收\", cum_cnt AS \"累计验收\"\nFROM q ORDER BY ord",
           "queryTimeoutSeconds": 30,
           "maxRows": 200
         }
       }
     },
     {
-      "id": "bd-p-type-panel",
+      "id": "bd-rt-bg",
       "type": "shape",
-      "name": "34 项已验收工作内容分类占比背景",
-      "x": 652,
-      "y": 660,
-      "width": 616,
-      "height": 404,
-      "zIndex": 3,
+      "name": "34 项里程碑建设工作内容构成卡片",
+      "x": 1338,
+      "y": 216,
+      "width": 558,
+      "height": 416,
+      "zIndex": 2,
       "locked": false,
       "visible": true,
       "config": {
@@ -1906,72 +2335,100 @@
       }
     },
     {
-      "id": "bd-p-type-accent",
+      "id": "bd-rt-bar",
       "type": "shape",
-      "name": "34 项已验收工作内容分类占比色标",
-      "x": 668,
-      "y": 674,
-      "width": 20,
+      "name": "34 项里程碑建设工作内容构成色条",
+      "x": 1354,
+      "y": 230,
+      "width": 4,
       "height": 20,
-      "zIndex": 15,
+      "zIndex": 4,
       "locked": false,
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "linear-gradient(90deg, #2A9D8F 0 4px, transparent 4px)",
+        "fillColor": "#6366F1",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 2
       }
     },
     {
-      "id": "bd-p-type-title",
+      "id": "bd-rt-title",
       "type": "title",
-      "name": "34 项已验收工作内容分类占比标题",
-      "x": 684,
-      "y": 670,
-      "width": 566,
-      "height": 28,
-      "zIndex": 20,
+      "name": "34 项里程碑建设工作内容构成",
+      "x": 1366,
+      "y": 227,
+      "width": 408,
+      "height": 26,
+      "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "34 项已验收工作内容分类占比",
-        "fontSize": 17,
+        "text": "34 项里程碑建设工作内容构成",
+        "fontSize": 16,
         "fontWeight": "700",
-        "color": "#1E2833",
+        "color": "#1E293B",
         "textAlign": "flex-start"
       }
     },
     {
       "id": "bd-type-pie",
       "type": "pie-chart",
-      "name": "34项建设工作类型构成",
-      "x": 666,
-      "y": 700,
-      "width": 588,
-      "height": 350,
-      "zIndex": 20,
+      "name": "34项建设工作内容构成",
+      "x": 1352,
+      "y": 268,
+      "width": 530,
+      "height": 348,
+      "zIndex": 6,
       "locked": false,
       "visible": true,
       "config": {
         "title": "",
+        "titleFontSize": 0,
+        "staticEditMode": "json",
         "seriesColors": [
-          "#3A7BDB",
-          "#2A9D8F",
-          "#4F6BED",
-          "#E39A2D"
+          "#6366F1",
+          "#38BDF8",
+          "#10B981",
+          "#F59E0B"
         ],
-        "legendDisplay": "hide",
+        "pieInnerRadius": "46%",
+        "pieOuterRadius": "74%",
         "seriesLabelPosition": "outside",
-        "seriesLabelFontSize": 12,
-        "pieInnerRadius": "36%",
-        "pieOuterRadius": "58%",
-        "data": []
+        "seriesLabelFontSize": 13,
+        "legend": {
+          "show": true,
+          "color": "#475569",
+          "position": "bottom"
+        },
+        "legendFontSize": 12,
+        "header": [
+          "工作类型",
+          "已验收里程碑数"
+        ],
+        "data": [
+          [
+            "业务流程构建",
+            "12"
+          ],
+          [
+            "数仓指标建模",
+            "8"
+          ],
+          [
+            "标准接口贯通",
+            "7"
+          ],
+          [
+            "权限切换上线",
+            "7"
+          ]
+        ]
       },
       "dataSource": {
-        "type": "sql",
-        "sourceType": "sql",
+        "type": "static",
+        "sourceType": "static",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
           "query": "SELECT work_category_name AS \"工作类型\", count(*) AS \"已验收里程碑数\"\nFROM public.biz_ads_om_build_milestone\nWHERE acceptance_status = 'ACCEPTED'\nGROUP BY work_category_name, category_order\nORDER BY category_order",
@@ -1981,14 +2438,14 @@
       }
     },
     {
-      "id": "bd-p-dept-panel",
+      "id": "bd-rb-bg",
       "type": "shape",
-      "name": "六大业务部门上线流程与主题报表启用量背景",
-      "x": 1282,
-      "y": 660,
-      "width": 618,
-      "height": 404,
-      "zIndex": 3,
+      "name": "六大业务部门数字化赋能成效（流程与报表启用量）卡片",
+      "x": 1338,
+      "y": 646,
+      "width": 558,
+      "height": 412,
+      "zIndex": 2,
       "locked": false,
       "visible": true,
       "config": {
@@ -2000,40 +2457,40 @@
       }
     },
     {
-      "id": "bd-p-dept-accent",
+      "id": "bd-rb-bar",
       "type": "shape",
-      "name": "六大业务部门上线流程与主题报表启用量色标",
-      "x": 1298,
-      "y": 674,
-      "width": 20,
+      "name": "六大业务部门数字化赋能成效（流程与报表启用量）色条",
+      "x": 1354,
+      "y": 660,
+      "width": 4,
       "height": 20,
-      "zIndex": 15,
+      "zIndex": 4,
       "locked": false,
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "linear-gradient(90deg, #2FAE5E 0 4px, transparent 4px)",
+        "fillColor": "#0D9488",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 2
       }
     },
     {
-      "id": "bd-p-dept-title",
+      "id": "bd-rb-title",
       "type": "title",
-      "name": "六大业务部门上线流程与主题报表启用量标题",
-      "x": 1314,
-      "y": 670,
-      "width": 568,
-      "height": 28,
-      "zIndex": 20,
+      "name": "六大业务部门数字化赋能成效（流程与报表启用量）",
+      "x": 1366,
+      "y": 657,
+      "width": 408,
+      "height": 26,
+      "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "六大业务部门上线流程与主题报表启用量",
-        "fontSize": 17,
+        "text": "六大业务部门数字化赋能成效（流程与报表启用量）",
+        "fontSize": 16,
         "fontWeight": "700",
-        "color": "#1E2833",
+        "color": "#1E293B",
         "textAlign": "flex-start"
       }
     },
@@ -2041,35 +2498,18 @@
       "id": "bd-dept-hbar",
       "type": "bar-chart",
       "name": "六大部门数字化赋能成效",
-      "x": 1296,
-      "y": 700,
-      "width": 590,
-      "height": 350,
-      "zIndex": 20,
+      "x": 1352,
+      "y": 698,
+      "width": 530,
+      "height": 346,
+      "zIndex": 6,
       "locked": false,
       "visible": true,
       "config": {
         "title": "",
         "titleFontSize": 0,
+        "staticEditMode": "json",
         "horizontal": true,
-        "stackMode": "off",
-        "seriesColors": [
-          "#3A7BDB",
-          "#2A9D8F"
-        ],
-        "legend": {
-          "show": true,
-          "color": "#5A6878"
-        },
-        "legendDisplay": "auto",
-        "legendFontSize": 12,
-        "axisLabelColor": "#5A6878",
-        "axisFontSize": 12,
-        "xAxisLabelRotate": 0,
-        "chartPaddingTop": 38,
-        "chartPaddingBottom": 26,
-        "barBorderRadius": 5,
-        "xAxisData": [],
         "xAxisField": "业务部门",
         "series": [
           {
@@ -2080,14 +2520,70 @@
             "name": "投用分析报表数",
             "field": "投用分析报表数"
           }
+        ],
+        "seriesColors": [
+          "#3A7BDB",
+          "#10B981"
+        ],
+        "legend": {
+          "show": true,
+          "color": "#475569",
+          "position": "top"
+        },
+        "legendFontSize": 12,
+        "axisFontSize": 12,
+        "axisLabelColor": "#334155",
+        "axisSeriesLabelStrategy": "all",
+        "seriesLabelFontSize": 12,
+        "barBorderRadius": 5,
+        "chartPaddingTop": 38,
+        "chartPaddingBottom": 24,
+        "chartPaddingLeft": 88,
+        "chartPaddingRight": 28,
+        "header": [
+          "业务部门",
+          "启用线上流程数",
+          "投用分析报表数"
+        ],
+        "data": [
+          [
+            "综合运维部",
+            "4",
+            "4"
+          ],
+          [
+            "质量管理部",
+            "5",
+            "6"
+          ],
+          [
+            "财务资产部",
+            "6",
+            "9"
+          ],
+          [
+            "采购供应链",
+            "7",
+            "8"
+          ],
+          [
+            "生产制造部",
+            "8",
+            "7"
+          ],
+          [
+            "研发设计部",
+            "9",
+            "8"
+          ]
         ]
       },
       "dataSource": {
-        "type": "sql",
-        "sourceType": "sql",
+        "type": "static",
+        "sourceType": "static",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "SELECT\n  dept_name AS \"业务部门\",\n  online_flow_count AS \"启用线上流程数\",\n  online_report_count AS \"投用分析报表数\"\nFROM public.biz_ads_om_build_empower\nORDER BY sort_order",
+          "query": "SELECT dept_name AS \"业务部门\", online_flow_count AS \"启用线上流程数\", online_report_count AS \"投用分析报表数\"\nFROM public.biz_ads_om_build_empower\nORDER BY sort_order DESC",
           "queryTimeoutSeconds": 30,
           "maxRows": 200
         }
