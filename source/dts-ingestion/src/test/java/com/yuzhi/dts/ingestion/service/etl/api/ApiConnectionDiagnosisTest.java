@@ -279,6 +279,76 @@ class ApiConnectionDiagnosisTest {
             assertThat(check).containsEntry("item", "认证方式").containsEntry("status", "FAIL"));
     }
 
+    @Test
+    @SuppressWarnings("unchecked")
+    void enhancedDiagnosticsSurfaceCodeHintsProxyHeadersAndNewAuthMetadataKeys() {
+        String loginOkNew =
+            "event=api_jwt_login_ok method=POST endpoint=http://10.1.1.5:8081/nccloud/opm/accesstoken query_keys=[grant_type, client_id] status=200 elapsed_ms=35 auth_len=36 expires_in_path=data.expires_in expires_in_type=INTEGER expires_in_raw=1000000 ttl_sec=1000 server=nginx/1.30.8 via=1.1 edge-gw content_type=application/json;charset=utf-8 content_encoding=gzip content_length=180 trace_id=- envelope=top_keys=[success, code, data] success=BOOLEAN:true code=1000000000";
+        String callFailNew =
+            "event=api_http_call_validation_failed resource=task_101 page=1 attempt=1 method=POST endpoint=http://10.1.1.5:8081/nccloud/api/pim/bi/queryData query_keys=[] auth=jwtLogin auth_source=LOGIN sent_headers=[client_id, signature, repeat_check, ucg_flag, Content-Type, access_token] req_content_type=application/json;charset=utf-8 req_body_bytes=2 has_opm_sig=true sig_source=default_headers req_body_sha8=44136fa3 status=200 elapsed_ms=25 resp_bytes=92 server=nginx/1.30.8 via=1.1 edge-gw content_type=application/json content_encoding=- content_length=92 trace_id=- resp_date=\"Fri, 04 Dec 2026 09:10:00 GMT\" error_code=API_RUNTIME_BUSINESS_ERROR retryable_auth_failure=false message=API 返回业务失败，成功标识与配置不符，success 为布尔值 false，code=4001";
+        String validationMissingHeader =
+            "event=api_response_validation_failed check=successPath status=200 attempt=1 path=success expected_type=Boolean expected_val=true actual_type=BOOLEAN actual_val=false auth_expired_hint=false envelope=top_keys=[success, code, message, errorStack] success=BOOLEAN:false code=4001 msg_field=message(len=18) msg_hint=MISSING_AUTH_HEADER msg_clues=[MISSING_AUTH_HEADER, AUTH_OR_PERMISSION_ERROR] has_error_stack=true";
+
+        Map<String, Object> result = ApiConnectionDiagnosis.analyze(
+            opmSourceConfig(),
+            opmResource("{}"),
+            Map.of("connected", true, "httpStatus", 200, "previewStatus", "invalid_sample", "errorCode", "API_RUNTIME_BUSINESS_ERROR"),
+            List.of(loginOkNew, callFailNew, validationMissingHeader)
+        );
+
+        assertThat(verdict(result)).containsEntry("code", "DIAG_SUCCESS_FALSE_BIZ_ERROR");
+        assertThat(String.valueOf(verdict(result).get("title")))
+            .contains("success=false")
+            .contains("code=4001")
+            .contains("MISSING_AUTH_HEADER");
+        assertThat(String.valueOf(verdict(result).get("advice")))
+            .contains("underscores_in_headers on")
+            .contains("nginx/1.30.8")
+            .contains("errorStack")
+            .contains("[MISSING_AUTH_HEADER, AUTH_OR_PERMISSION_ERROR]");
+
+        Map<String, Object> loginStep = steps(result).stream().filter(s -> "取令牌".equals(s.get("name"))).findFirst().orElseThrow();
+        assertThat((Map<String, Object>) loginStep.get("fields"))
+            .containsEntry("auth_len", "36")
+            .containsEntry("via", "1.1 edge-gw")
+            .containsEntry("content_encoding", "gzip")
+            .containsEntry("content_length", "180");
+
+        Map<String, Object> callStep = steps(result).stream().filter(s -> "业务调用".equals(s.get("name"))).findFirst().orElseThrow();
+        assertThat((Map<String, Object>) callStep.get("fields"))
+            .containsEntry("auth_source", "LOGIN")
+            .containsEntry("retryable_auth_failure", "false")
+            .containsEntry("via", "1.1 edge-gw")
+            .containsEntry("content_length", "92")
+            .doesNotContainKey("content_encoding");
+
+        Map<String, Object> valStep = steps(result).stream().filter(s -> "响应校验".equals(s.get("name"))).findFirst().orElseThrow();
+        assertThat((Map<String, Object>) valStep.get("fields"))
+            .containsEntry("auth_expired_hint", "false")
+            .containsEntry("code", "4001")
+            .containsEntry("msg_hint", "MISSING_AUTH_HEADER")
+            .containsEntry("msg_clues", "[MISSING_AUTH_HEADER, AUTH_OR_PERMISSION_ERROR]");
+
+        // Verify new OPM hints produce targeted guidance
+        Map<String, String> newHints = Map.of(
+            "USER_CONTEXT_ERROR", "默认 NCC 用户",
+            "APP_OR_CLIENT_DISABLED", "应用状态",
+            "ENDPOINT_OR_API_NOT_FOUND", "接口路径",
+            "EMPTY_OR_NO_DATA", "无数据"
+        );
+        newHints.forEach((hint, expectedPhrase) -> {
+            String ev = "event=api_response_validation_failed check=successPath status=200 attempt=1 path=success expected_type=Boolean expected_val=true actual_type=BOOLEAN actual_val=false auth_expired_hint=false envelope=top_keys=[success, code, message] success=BOOLEAN:false code=5002 msg_field=message(len=12) msg_hint=" + hint;
+            Map<String, Object> diag = ApiConnectionDiagnosis.analyze(
+                opmSourceConfig(),
+                opmResource("{}"),
+                Map.of("connected", true, "httpStatus", 200, "previewStatus", "invalid_sample"),
+                List.of(loginOkNew, callFailNew, ev)
+            );
+            assertThat(String.valueOf(verdict(diag).get("title"))).contains("code=5002").contains(hint);
+            assertThat(String.valueOf(verdict(diag).get("advice"))).contains(expectedPhrase);
+        });
+    }
+
     private static String code(Map<String, Object> testResponse, String... events) {
         return String.valueOf(verdict(ApiConnectionDiagnosis.analyze(opmSourceConfig(), opmResource("{}"), testResponse, List.of(events))).get("code"));
     }

@@ -835,7 +835,10 @@ class ApiConnectorContractResourceTest {
             assertThat(events).isNotEmpty().allSatisfy(event -> {
                 assertThat(event.runId()).isEqualTo(body.get("runId"));
                 assertThat(event.dataSourceId()).isEqualTo(id.toString());
+                assertThat(event.message()).doesNotContain("event=api_connection_diagnose_done");
             });
+            assertThat(events).anySatisfy(event -> assertThat(event.message()).startsWith("event=api_connection_test_start "));
+            assertThat(events).anySatisfy(event -> assertThat(event.message()).startsWith("event=api_connection_test_failed "));
             assertThat(String.valueOf(body))
                 .doesNotContain(loginSig).doesNotContain(bizSig).doesNotContain(secret).doesNotContain(token).doesNotContain("SECRET_NOTE");
 
@@ -1058,6 +1061,11 @@ class ApiConnectorContractResourceTest {
             assertThat(String.valueOf(opmBody))
                 .doesNotContain(loginSig).doesNotContain(savedBizSig).doesNotContain(overrideBizSig)
                 .doesNotContain(secret).doesNotContain(token).doesNotContain("C-001");
+            List<ApiDiagnosticEventBuffer.Event> opmEvents = (List<ApiDiagnosticEventBuffer.Event>) opmBody.get("events");
+            assertThat(opmEvents)
+                .anySatisfy(event -> assertThat(event.message()).startsWith("event=api_connection_test_start ").contains("task_id=101"))
+                .anySatisfy(event -> assertThat(event.message()).startsWith("event=api_connection_test_ok ").contains("task_id=101"))
+                .noneSatisfy(event -> assertThat(event.message()).startsWith("event=api_task_diagnose_done "));
 
             // Per-task 5s cooldown blocks immediate repeat
             assertThatThrownBy(() -> taskDiagnosisResource.diagnoseTask(101L, new ApiConnectorContractResource.ApiTaskDiagnoseRequest(true, null, null)))

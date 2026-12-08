@@ -19,7 +19,7 @@ RELOAD_SERVICES=()
 usage(){
   cat <<EOF
 Usage: $0 [--mode images|local] [--no-webapp] [--analytics] [--analytics-dev] [--force-airflow-build] [--no-backend-hot] [--no-watch] [--backend-only]
-       $0 --reload [dts-platform|dts-admin|dts-ingestion|dts-common|all]
+       $0 --reload [dts-platform|dts-admin|dts-ingestion|dts-analytics|dts-common|all]
        $0 --watch
 EOF
 }
@@ -63,7 +63,7 @@ determine_enabled_services(){
 }
 
 clean_maven_targets(){
-  for module in dts-admin dts-platform dts-common dts-ingestion; do
+  for module in dts-admin dts-platform dts-common dts-ingestion dts-analytics; do
     local module_target="source/${module}/target"
     if [[ -d "${module_target}" ]]; then
       echo "[dev-up] Removing stale build output: ${module_target}"
@@ -223,23 +223,25 @@ compile_backend_hot() {
   shift
   local requested=("$@")
   if [[ ${#requested[@]} -eq 0 ]]; then
-    requested=(dts-platform dts-admin dts-ingestion)
+    requested=(dts-platform dts-admin dts-ingestion dts-analytics)
   fi
 
   local need_common=0
   local need_platform=0
   local need_admin=0
   local need_ingestion=0
+  local need_analytics=0
   local svc
   for svc in "${requested[@]}"; do
     case "${svc}" in
       dts-platform|platform) need_platform=1 ;;
       dts-admin|admin) need_admin=1 ;;
       dts-ingestion|ingestion) need_ingestion=1 ;;
-      dts-common|common) need_common=1; need_platform=1; need_admin=1; need_ingestion=1 ;;
-      all) need_common=1; need_platform=1; need_admin=1; need_ingestion=1 ;;
+      dts-analytics|analytics) need_analytics=1 ;;
+      dts-common|common) need_common=1; need_platform=1; need_admin=1; need_ingestion=1; need_analytics=1 ;;
+      all) need_common=1; need_platform=1; need_admin=1; need_ingestion=1; need_analytics=1 ;;
       *)
-        echo "[dev-up] Unsupported backend hot-reload target: ${svc} (expected dts-platform|dts-admin|dts-ingestion|dts-common|all)" >&2
+        echo "[dev-up] Unsupported backend hot-reload target: ${svc} (expected dts-platform|dts-admin|dts-ingestion|dts-analytics|dts-common|all)" >&2
         return 1
         ;;
     esac
@@ -255,10 +257,13 @@ compile_backend_hot() {
     if [[ "${need_ingestion}" == "1" ]] && ! backend_module_needs_compile dts-ingestion; then
       need_ingestion=0
     fi
+    if [[ "${need_analytics}" == "1" ]] && ! backend_module_needs_compile dts-analytics; then
+      need_analytics=0
+    fi
     if [[ ! -d "${SCRIPT_DIR}/source/dts-common/target/classes" ]]; then
       need_common=1
-    elif [[ -d "${SCRIPT_DIR}/source/dts-common/src/main" && ( "${need_platform}" == "1" || "${need_admin}" == "1" || "${need_ingestion}" == "1" ) ]]; then
-      for svc in dts-platform dts-admin dts-ingestion; do
+    elif [[ -d "${SCRIPT_DIR}/source/dts-common/src/main" && ( "${need_platform}" == "1" || "${need_admin}" == "1" || "${need_ingestion}" == "1" || "${need_analytics}" == "1" ) ]]; then
+      for svc in dts-platform dts-admin dts-ingestion dts-analytics; do
         local svc_stamp="${SCRIPT_DIR}/source/${svc}/target/.dev-hot/reload.stamp"
         if [[ ! -f "${svc_stamp}" ]] || \
            find "${SCRIPT_DIR}/source/dts-common/src/main" -type f -newer "${svc_stamp}" -print -quit 2>/dev/null | grep -q .; then
@@ -292,9 +297,14 @@ compile_backend_hot() {
     non_common_mods+=(dts-ingestion)
     stamp_mods+=(dts-ingestion)
   fi
+  if [[ "${need_analytics}" == "1" ]]; then
+    compile_mods+=(dts-analytics)
+    non_common_mods+=(dts-analytics)
+    stamp_mods+=(dts-analytics)
+  fi
 
   if [[ ${#compile_mods[@]} -eq 0 ]]; then
-    echo "[dev-up] Backend hot-reload classes already up to date (dts-platform, dts-admin, dts-ingestion)."
+    echo "[dev-up] Backend hot-reload classes already up to date (dts-platform, dts-admin, dts-ingestion, dts-analytics)."
     return 0
   fi
 
@@ -380,6 +390,7 @@ watch_map = {
     "dts-platform": os.path.join(repo_root, "source", "dts-platform", "src", "main"),
     "dts-admin": os.path.join(repo_root, "source", "dts-admin", "src", "main"),
     "dts-ingestion": os.path.join(repo_root, "source", "dts-ingestion", "src", "main"),
+    "dts-analytics": os.path.join(repo_root, "source", "dts-analytics", "src", "main"),
 }
 ignore_suffixes = (".swp", ".swo", ".tmp", "~", ".bak")
 
@@ -679,22 +690,22 @@ fi
 
 if [[ "$MODE" == "local" && "${BACKEND_ONLY}" == "1" ]]; then
   if [[ "${BACKEND_HOT}" == "1" ]]; then
-    compile_backend_hot 0 dts-platform dts-admin dts-ingestion
+    compile_backend_hot 0 dts-platform dts-admin dts-ingestion dts-analytics
     export DTS_DEV_BACKEND_RELOAD="true"
     export DTS_DEV_JDWP_ENABLED="${DTS_DEV_JDWP_ENABLED:-true}"
-    echo "[dev-up] Switching dts-admin, dts-platform & dts-ingestion to backend hot-reload (--no-deps) ..."
+    echo "[dev-up] Switching dts-admin, dts-platform, dts-ingestion & dts-analytics to backend hot-reload (--no-deps) ..."
   else
     export DTS_DEV_BACKEND_RELOAD="false"
-    echo "[dev-up] Switching dts-admin, dts-platform & dts-ingestion back to baked JAR mode (--no-deps) ..."
+    echo "[dev-up] Switching dts-admin, dts-platform, dts-ingestion & dts-analytics back to baked JAR mode (--no-deps) ..."
   fi
-  "${compose_cmd[@]}" "${compose_files[@]}" up -d --no-deps dts-admin dts-platform dts-ingestion
+  "${compose_cmd[@]}" "${compose_files[@]}" up -d --no-deps dts-admin dts-platform dts-ingestion dts-analytics
   if [[ "${BACKEND_HOT}" == "1" ]]; then
     if [[ "${BACKEND_WATCH}" == "1" ]]; then
       start_backend_watcher
     fi
     echo "[dev-up] Backend hot-reload active:"
-    echo "  - JDWP HotSwap (0s method-body reload): dts-platform=127.0.0.1:${DTS_DEV_PLATFORM_JDWP_PORT:-5005}, dts-admin=127.0.0.1:${DTS_DEV_ADMIN_JDWP_PORT:-5006}, dts-ingestion=127.0.0.1:${DTS_DEV_INGESTION_JDWP_PORT:-5007}"
-    echo "  - Manual reload: ./dev-up.sh --reload [dts-platform|dts-admin|dts-ingestion|dts-common]"
+    echo "  - JDWP HotSwap (0s method-body reload): dts-platform=127.0.0.1:${DTS_DEV_PLATFORM_JDWP_PORT:-5005}, dts-admin=127.0.0.1:${DTS_DEV_ADMIN_JDWP_PORT:-5006}, dts-ingestion=127.0.0.1:${DTS_DEV_INGESTION_JDWP_PORT:-5007}, dts-analytics=127.0.0.1:${DTS_DEV_ANALYTICS_JDWP_PORT:-5008}"
+    echo "  - Manual reload: ./dev-up.sh --reload [dts-platform|dts-admin|dts-ingestion|dts-analytics|dts-common]"
     echo "  - Revert to baked JARs: ./dev-up.sh --mode local --backend-only --no-backend-hot"
   else
     stop_backend_watcher "$(dev_backend_state_dir)"
@@ -819,10 +830,10 @@ done
 
 if [[ "$MODE" == "local" ]]; then
   if [[ "${BACKEND_HOT}" == "1" ]]; then
-    compile_backend_hot 0 dts-platform dts-admin dts-ingestion
+    compile_backend_hot 0 dts-platform dts-admin dts-ingestion dts-analytics
     export DTS_DEV_BACKEND_RELOAD="true"
     export DTS_DEV_JDWP_ENABLED="${DTS_DEV_JDWP_ENABLED:-true}"
-    echo "[dev-up] Starting services with backend hot-reload (dts-platform, dts-admin, dts-ingestion) and Vite HMR ..."
+    echo "[dev-up] Starting services with backend hot-reload (dts-platform, dts-admin, dts-ingestion, dts-analytics) and Vite HMR ..."
   else
     export DTS_DEV_BACKEND_RELOAD="false"
     echo "[dev-up] Starting services with backend images and Vite HMR ..."
@@ -843,9 +854,9 @@ if [[ "$MODE" == "local" ]]; then
       start_backend_watcher
     fi
     echo "[dev-up] Backend hot-reload active:"
-    echo "  - JDWP HotSwap (0s method-body reload): dts-platform=127.0.0.1:${DTS_DEV_PLATFORM_JDWP_PORT:-5005}, dts-admin=127.0.0.1:${DTS_DEV_ADMIN_JDWP_PORT:-5006}, dts-ingestion=127.0.0.1:${DTS_DEV_INGESTION_JDWP_PORT:-5007}"
-    echo "  - Manual reload: ./dev-up.sh --reload [dts-platform|dts-admin|dts-ingestion|dts-common]"
-    echo "  - Revert to baked JARs: ./dev-up.sh --mode local --no-backend-hot (or ./start.sh dev dts-platform dts-admin dts-ingestion)"
+    echo "  - JDWP HotSwap (0s method-body reload): dts-platform=127.0.0.1:${DTS_DEV_PLATFORM_JDWP_PORT:-5005}, dts-admin=127.0.0.1:${DTS_DEV_ADMIN_JDWP_PORT:-5006}, dts-ingestion=127.0.0.1:${DTS_DEV_INGESTION_JDWP_PORT:-5007}, dts-analytics=127.0.0.1:${DTS_DEV_ANALYTICS_JDWP_PORT:-5008}"
+    echo "  - Manual reload: ./dev-up.sh --reload [dts-platform|dts-admin|dts-ingestion|dts-analytics|dts-common]"
+    echo "  - Revert to baked JARs: ./dev-up.sh --mode local --no-backend-hot (or ./start.sh dev dts-platform dts-admin dts-ingestion dts-analytics)"
   fi
 else
   echo "[dev-up] Starting source dev services with build ..."

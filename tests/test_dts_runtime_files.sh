@@ -160,6 +160,7 @@ LOCAL_SRC="${TMP_DIR}/local-repo"
 LOCAL_RT="${LOCAL_SRC}/.local/runtime"
 mkdir -p \
   "${LOCAL_SRC}/bin" \
+  "${LOCAL_SRC}/services/dts-pg/data/pgdata" \
   "${LOCAL_SRC}/services/dts-dbt/macros/dts_platform" \
   "${LOCAL_SRC}/services/dts-airflow/extra/dts_runtime" \
   "${LOCAL_RT}/services/dts-dbt/macros/dts_platform" \
@@ -180,7 +181,10 @@ printf 'site model\n' > "${LOCAL_RT}/services/dts-dbt/models/site.sql"
 printf 'site dag\n' > "${LOCAL_RT}/services/dts-airflow/dags/custom.py"
 printf 'old operator\n' > "${LOCAL_RT}/services/dts-airflow/extra/dts_runtime/ingestion_operator.py"
 
-dts_sync_local_runtime_services "${LOCAL_SRC}" "${LOCAL_RT}"
+chmod 000 "${LOCAL_SRC}/services/dts-pg/data/pgdata"
+dts_sync_local_runtime_services "${LOCAL_SRC}" "${LOCAL_RT}" 2>"${TMP_DIR}/local-sync.stderr"
+chmod 700 "${LOCAL_SRC}/services/dts-pg/data/pgdata"
+[[ ! -s "${TMP_DIR}/local-sync.stderr" ]] || { cat "${TMP_DIR}/local-sync.stderr" >&2; exit 1; }
 cmp "${LOCAL_SRC}/services/dts-dbt/macros/dts_platform/dts_data_run.sql" "${LOCAL_RT}/services/dts-dbt/macros/dts_platform/dts_data_run.sql"
 cmp "${LOCAL_SRC}/services/dts-dbt/macros/dts_platform/dts_platform_contract.sql" "${LOCAL_RT}/services/dts-dbt/macros/dts_platform/dts_platform_contract.sql"
 cmp "${LOCAL_SRC}/services/dts-dbt/run-model-build.sh" "${LOCAL_RT}/services/dts-dbt/run-model-build.sh"

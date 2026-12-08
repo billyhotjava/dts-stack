@@ -205,6 +205,19 @@ services:
       - "127.0.0.1:${DTS_DEV_INGESTION_JDWP_PORT:-5007}:5005"
     volumes:
       - ${DTS_DEV_SOURCE_DIR:-${PWD}/source}:/workspace-src:ro
+  dts-analytics:
+    <<: *backend-hot
+    environment:
+      DTS_DEV_BACKEND_RELOAD: ${DTS_DEV_BACKEND_RELOAD:-false}
+      DTS_DEV_EXTRA_JAVA_OPTS: ${DTS_DEV_EXTRA_JAVA_OPTS:-}
+      DTS_DEV_HOT_FALLBACK_CMD: "exec /docker-entrypoint.sh"
+      DTS_DEV_HOT_MAIN_CLASS: com.yuzhi.dts.analytics.DtsAnalyticsApp
+      DTS_DEV_HOT_MODULE: dts-analytics
+      DTS_DEV_JDWP_ENABLED: ${DTS_DEV_JDWP_ENABLED:-true}
+    ports: !override
+      - "127.0.0.1:${DTS_DEV_ANALYTICS_JDWP_PORT:-5008}:5005"
+    volumes:
+      - ${DTS_DEV_SOURCE_DIR:-${PWD}/source}:/workspace-src:ro
   dts-pg:
     environment:
       POSTGRES_HOST: /var/run/postgresql

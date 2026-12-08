@@ -1414,7 +1414,10 @@ class IngestionTaskProxyResourceTest {
             "target", Map.of("taskId", 42, "resourcePath", "/nccloud/api/pim/bi/queryCustomContract", "method", "POST"),
             "verdict", Map.of("code", "PASS_ALL_CHECKS"),
             "steps", java.util.List.of(Map.of("name", "业务调用", "fields", Map.of("auth_source", "LOGIN", "token_source", "LOGIN", "status", "200"))),
-            "events", java.util.List.of(Map.of("message", "event=api_jwt_login_ok status=200 token_len=36"))
+            "events", java.util.List.of(
+                Map.of("message", "event=api_jwt_login_ok status=200 token_len=36"),
+                Map.of("message", "event=api_jwt_login_ok status=200 auth_len=36 auth_source=LOGIN auth_expired_hint=false retryable_auth_failure=false")
+            )
         )));
 
         mockMvc.perform(post("/api/ingestion/tasks/42/diagnose")
@@ -1426,7 +1429,8 @@ class IngestionTaskProxyResourceTest {
             .andExpect(jsonPath("$.data.verdict.code").value("PASS_ALL_CHECKS"))
             .andExpect(jsonPath("$.data.steps[0].fields.auth_source").value("LOGIN"))
             .andExpect(jsonPath("$.data.steps[0].fields.token_source").doesNotExist())
-            .andExpect(jsonPath("$.data.events[0].message").value("event=api_jwt_login_ok status=200 token_len=[REDACTED]"));
+            .andExpect(jsonPath("$.data.events[0].message").value("event=api_jwt_login_ok status=200 token_len=[REDACTED]"))
+            .andExpect(jsonPath("$.data.events[1].message").value("event=api_jwt_login_ok status=200 auth_len=36 auth_source=LOGIN auth_expired_hint=false retryable_auth_failure=false"));
 
         verify(accessDecisionService).requireTaskAccess(42L, true);
         verify(auditService).auditActionStrict(eq("FOUNDATION_DATASOURCE_TEST"), eq(AuditStage.BEGIN), eq("42"), any());

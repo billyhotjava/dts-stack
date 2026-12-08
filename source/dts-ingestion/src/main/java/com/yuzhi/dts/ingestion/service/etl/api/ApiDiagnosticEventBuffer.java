@@ -28,7 +28,12 @@ public class ApiDiagnosticEventBuffer {
     public static final int CAPACITY = 500;
     static final int MAX_MESSAGE_CHARS = 4_000;
     private static final String MODULE_LOGGER = "com.yuzhi.dts.ingestion.service.etl.api";
+    private static final String RESOURCE_LOGGER = "com.yuzhi.dts.ingestion.web.rest.ApiConnectorContractResource";
     private static final String EVENT_PREFIX = "event=api_";
+    private static final List<String> EXCLUDED_EVENT_PREFIXES = List.of(
+        "event=api_connection_diagnose_done ",
+        "event=api_task_diagnose_done "
+    );
 
     public record Event(Instant time, String level, String logger, String runId, String dataSourceId, String message) {
         public Event(Instant time, String level, String logger, String runId, String message) {
@@ -49,6 +54,7 @@ public class ApiDiagnosticEventBuffer {
         appender.setName("API_DIAGNOSTIC_BUFFER");
         appender.start();
         context.getLogger(MODULE_LOGGER).addAppender(appender);
+        context.getLogger(RESOURCE_LOGGER).addAppender(appender);
     }
 
     @PreDestroy
@@ -57,6 +63,7 @@ public class ApiDiagnosticEventBuffer {
             return;
         }
         context.getLogger(MODULE_LOGGER).detachAppender(appender);
+        context.getLogger(RESOURCE_LOGGER).detachAppender(appender);
         appender.stop();
     }
 
@@ -98,6 +105,11 @@ public class ApiDiagnosticEventBuffer {
         String message = event.getFormattedMessage();
         if (message == null || !message.startsWith(EVENT_PREFIX)) {
             return;
+        }
+        for (String excluded : EXCLUDED_EVENT_PREFIXES) {
+            if (message.startsWith(excluded)) {
+                return;
+            }
         }
         if (message.length() > MAX_MESSAGE_CHARS) {
             message = message.substring(0, MAX_MESSAGE_CHARS) + "...";

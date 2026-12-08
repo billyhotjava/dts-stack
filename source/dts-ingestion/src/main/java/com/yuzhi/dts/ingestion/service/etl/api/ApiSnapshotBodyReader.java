@@ -73,6 +73,7 @@ final class ApiSnapshotBodyReader {
         String code;
         String msgField;
         String msgHint;
+        List<String> msgClues = List.of();
         boolean hasErrorStack;
 
         void recordTopKey(String name) {
@@ -109,6 +110,7 @@ final class ApiSnapshotBodyReader {
                         diag.code,
                         diag.msgField,
                         diag.msgHint,
+                        diag.msgClues,
                         diag.hasErrorStack
                     )
                 );
@@ -124,6 +126,7 @@ final class ApiSnapshotBodyReader {
                 diag.code,
                 diag.msgField,
                 diag.msgHint,
+                diag.msgClues,
                 diag.hasErrorStack
             );
             if (rows < 0) {
@@ -138,6 +141,7 @@ final class ApiSnapshotBodyReader {
                         diag.code,
                         diag.msgField,
                         diag.msgHint,
+                        diag.msgClues,
                         diag.hasErrorStack
                     )
                 );
@@ -156,6 +160,7 @@ final class ApiSnapshotBodyReader {
                         diag.code,
                         diag.msgField,
                         diag.msgHint,
+                        diag.msgClues,
                         diag.hasErrorStack
                     )
                 );
@@ -206,6 +211,7 @@ final class ApiSnapshotBodyReader {
                         if (diag.msgField == null && ApiDiagnosticLogSupport.SAFE_MESSAGE_FIELDS.contains(name)) {
                             diag.msgField = ApiDiagnosticLogSupport.formatMessageMeta(name, text);
                             diag.msgHint = ApiDiagnosticLogSupport.classifyMessageHint(text);
+                            diag.msgClues = ApiDiagnosticLogSupport.classifyMessageClues(text);
                         }
                         if (diag.code == null && ApiDiagnosticLogSupport.SAFE_CODE_FIELDS.contains(name)) {
                             String sanitized = ApiDiagnosticLogSupport.sanitizeCodeValue(text);
