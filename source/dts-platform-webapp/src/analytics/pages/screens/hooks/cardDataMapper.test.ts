@@ -424,7 +424,7 @@ test('radar-chart, water-level, number-card 2-col, and stacked combo-chart: map 
         ],
     });
     assert.deepStrictEqual(combo.series, [
-        { name: '运维支撑', type: 'bar', stack: 'total', data: [42] },
-        { name: '趋势', type: 'line', data: [59] },
+        { name: '运维支撑', type: 'bar', yAxisIndex: 0, stack: 'total', data: [42] },
+        { name: '趋势', type: 'line', yAxisIndex: 0, data: [59] },
     ]);
 });
