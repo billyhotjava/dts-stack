@@ -1,0 +1,1592 @@
+{
+  "schemaVersion": 1,
+  "id": "s10-om-v2-ops",
+  "name": "运维工作成果-运维支撑",
+  "description": "2026 年度运维工作成果可视化大屏（③ 运维支撑），采用 DTS 原生可视化图表组件构建，支持免升镜像导入并在大屏设计器右侧面板直接修改静态数据。",
+  "width": 1920,
+  "height": 1080,
+  "backgroundColor": "#06101f",
+  "theme": "dark-command",
+  "classification": "INTERNAL",
+  "globalVariables": [],
+  "components": [
+    {
+      "id": "ops-mast-bg",
+      "type": "section-panel",
+      "name": "顶部导航舱",
+      "x": 20,
+      "y": 10,
+      "width": 1880,
+      "height": 56,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "showHeader": false,
+        "borderStyle": "glow",
+        "borderColor": [
+          "#38bdf8"
+        ],
+        "borderWidth": 1,
+        "borderRadius": 10,
+        "backgroundColor": "rgba(9, 25, 48, 0.95)",
+        "backdropBlur": 6,
+        "shadow": "medium",
+        "padding": 0
+      }
+    },
+    {
+      "id": "ops-logo-box",
+      "type": "shape",
+      "name": "OM标识框",
+      "x": 34,
+      "y": 21,
+      "width": 34,
+      "height": 34,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(56, 189, 248, 0.2)",
+        "borderColor": "#38bdf8",
+        "borderWidth": 1,
+        "radius": 8
+      }
+    },
+    {
+      "id": "ops-logo-txt",
+      "type": "title",
+      "name": "OM标识",
+      "x": 34,
+      "y": 21,
+      "width": 34,
+      "height": 34,
+      "zIndex": 9,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "OM",
+        "fontSize": 13,
+        "fontWeight": "700",
+        "color": "#38bdf8",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "ops-main-title",
+      "type": "title",
+      "name": "大屏主标题",
+      "x": 78,
+      "y": 18,
+      "width": 430,
+      "height": 40,
+      "zIndex": 9,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "运维年度工作成果 · 运维与技术支撑专题",
+        "fontSize": 22,
+        "fontWeight": "700",
+        "color": "#ffffff",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ops-nav-bg-overview",
+      "type": "shape",
+      "name": "导航底-全域总览",
+      "x": 524,
+      "y": 22,
+      "width": 128,
+      "height": 32,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(30, 49, 78, 0.65)",
+        "borderColor": "rgba(148, 163, 184, 0.3)",
+        "borderWidth": 1,
+        "radius": 16
+      },
+      "groupId": "ops-nav-overview",
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "切换至全域总览",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度工作成果大屏"
+        }
+      ]
+    },
+    {
+      "id": "ops-nav-txt-overview",
+      "type": "title",
+      "name": "导航-全域总览",
+      "x": 524,
+      "y": 22,
+      "width": 128,
+      "height": 32,
+      "zIndex": 11,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "全域总览",
+        "fontSize": 13,
+        "fontWeight": "500",
+        "color": "#dbeafe",
+        "textAlign": "center"
+      },
+      "groupId": "ops-nav-overview",
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "切换至全域总览",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度工作成果大屏"
+        }
+      ]
+    },
+    {
+      "id": "ops-nav-bg-build",
+      "type": "shape",
+      "name": "导航底-① 系统建设",
+      "x": 662,
+      "y": 22,
+      "width": 128,
+      "height": 32,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(30, 49, 78, 0.65)",
+        "borderColor": "rgba(148, 163, 184, 0.3)",
+        "borderWidth": 1,
+        "radius": 16
+      },
+      "groupId": "ops-nav-build",
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "切换至① 系统建设",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-系统建设"
+        }
+      ]
+    },
+    {
+      "id": "ops-nav-txt-build",
+      "type": "title",
+      "name": "导航-① 系统建设",
+      "x": 662,
+      "y": 22,
+      "width": 128,
+      "height": 32,
+      "zIndex": 11,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "① 系统建设",
+        "fontSize": 13,
+        "fontWeight": "500",
+        "color": "#dbeafe",
+        "textAlign": "center"
+      },
+      "groupId": "ops-nav-build",
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "切换至① 系统建设",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-系统建设"
+        }
+      ]
+    },
+    {
+      "id": "ops-nav-bg-security",
+      "type": "shape",
+      "name": "导航底-② 信息安全",
+      "x": 800,
+      "y": 22,
+      "width": 128,
+      "height": 32,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(30, 49, 78, 0.65)",
+        "borderColor": "rgba(148, 163, 184, 0.3)",
+        "borderWidth": 1,
+        "radius": 16
+      },
+      "groupId": "ops-nav-security",
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "切换至② 信息安全",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-信息安全"
+        }
+      ]
+    },
+    {
+      "id": "ops-nav-txt-security",
+      "type": "title",
+      "name": "导航-② 信息安全",
+      "x": 800,
+      "y": 22,
+      "width": 128,
+      "height": 32,
+      "zIndex": 11,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "② 信息安全",
+        "fontSize": 13,
+        "fontWeight": "500",
+        "color": "#dbeafe",
+        "textAlign": "center"
+      },
+      "groupId": "ops-nav-security",
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "切换至② 信息安全",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-信息安全"
+        }
+      ]
+    },
+    {
+      "id": "ops-nav-bg-ops",
+      "type": "shape",
+      "name": "导航底-③ 运维支撑",
+      "x": 938,
+      "y": 22,
+      "width": 128,
+      "height": 32,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(135deg, #0284c7 0%, #2563eb 100%)",
+        "borderColor": "#7dd3fc",
+        "borderWidth": 1,
+        "radius": 16
+      },
+      "groupId": "ops-nav-ops"
+    },
+    {
+      "id": "ops-nav-txt-ops",
+      "type": "title",
+      "name": "导航-③ 运维支撑",
+      "x": 938,
+      "y": 22,
+      "width": 128,
+      "height": 32,
+      "zIndex": 11,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "③ 运维支撑",
+        "fontSize": 13,
+        "fontWeight": "700",
+        "color": "#ffffff",
+        "textAlign": "center"
+      },
+      "groupId": "ops-nav-ops"
+    },
+    {
+      "id": "ops-nav-bg-lan",
+      "type": "shape",
+      "name": "导航底-④ 专网科研",
+      "x": 1076,
+      "y": 22,
+      "width": 128,
+      "height": 32,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(30, 49, 78, 0.65)",
+        "borderColor": "rgba(148, 163, 184, 0.3)",
+        "borderWidth": 1,
+        "radius": 16
+      },
+      "groupId": "ops-nav-lan",
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "切换至④ 专网科研",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-专网科研"
+        }
+      ]
+    },
+    {
+      "id": "ops-nav-txt-lan",
+      "type": "title",
+      "name": "导航-④ 专网科研",
+      "x": 1076,
+      "y": 22,
+      "width": 128,
+      "height": 32,
+      "zIndex": 11,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "④ 专网科研",
+        "fontSize": 13,
+        "fontWeight": "500",
+        "color": "#dbeafe",
+        "textAlign": "center"
+      },
+      "groupId": "ops-nav-lan",
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "切换至④ 专网科研",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-专网科研"
+        }
+      ]
+    },
+    {
+      "id": "ops-nav-bg-team",
+      "type": "shape",
+      "name": "导航底-⑤ 队伍保障",
+      "x": 1214,
+      "y": 22,
+      "width": 128,
+      "height": 32,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(30, 49, 78, 0.65)",
+        "borderColor": "rgba(148, 163, 184, 0.3)",
+        "borderWidth": 1,
+        "radius": 16
+      },
+      "groupId": "ops-nav-team",
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "切换至⑤ 队伍保障",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-队伍保障"
+        }
+      ]
+    },
+    {
+      "id": "ops-nav-txt-team",
+      "type": "title",
+      "name": "导航-⑤ 队伍保障",
+      "x": 1214,
+      "y": 22,
+      "width": 128,
+      "height": 32,
+      "zIndex": 11,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "⑤ 队伍保障",
+        "fontSize": 13,
+        "fontWeight": "500",
+        "color": "#dbeafe",
+        "textAlign": "center"
+      },
+      "groupId": "ops-nav-team",
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "切换至⑤ 队伍保障",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-队伍保障"
+        }
+      ]
+    },
+    {
+      "id": "ops-period",
+      "type": "title",
+      "name": "统计周期",
+      "x": 1362,
+      "y": 22,
+      "width": 250,
+      "height": 32,
+      "zIndex": 9,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "统计周期：2026 年度（1–12 月）",
+        "fontSize": 13,
+        "fontWeight": "500",
+        "color": "#bae6fd",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "ops-clock",
+      "type": "datetime",
+      "name": "实时时钟",
+      "x": 1624,
+      "y": 22,
+      "width": 162,
+      "height": 32,
+      "zIndex": 9,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "format": "YYYY-MM-DD HH:mm:ss",
+        "fontSize": 12,
+        "color": "#93c5fd"
+      }
+    },
+    {
+      "id": "ops-back-ov-btn-bg",
+      "type": "shape",
+      "name": "← 返回总览-底框",
+      "x": 1794,
+      "y": 23,
+      "width": 94,
+      "height": 30,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(14, 116, 144, 0.28)",
+        "borderColor": "rgba(56, 189, 248, 0.65)",
+        "borderWidth": 1,
+        "radius": 6
+      },
+      "groupId": "ops-back-ov-btn-grp",
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "← 返回总览",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度工作成果大屏"
+        }
+      ]
+    },
+    {
+      "id": "ops-back-ov-btn-txt",
+      "type": "title",
+      "name": "← 返回总览",
+      "x": 1794,
+      "y": 23,
+      "width": 94,
+      "height": 30,
+      "zIndex": 13,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "← 返回总览",
+        "fontSize": 12,
+        "fontWeight": "600",
+        "color": "#7dd3fc",
+        "textAlign": "center"
+      },
+      "groupId": "ops-back-ov-btn-grp",
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "← 返回总览",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度工作成果大屏"
+        }
+      ]
+    },
+    {
+      "id": "ops-kpi-build",
+      "type": "stat-card",
+      "name": "系统建设验收成果",
+      "x": 20,
+      "y": 76,
+      "width": 303,
+      "height": 86,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "系统建设验收成果",
+        "value": "34",
+        "suffix": "项",
+        "trend": "none",
+        "trendValue": "ERP 13 · PLM 11 · BI 10",
+        "accentColor": "#818cf8",
+        "showAccentBar": true,
+        "valueColor": "#818cf8",
+        "titleColor": "#94a3b8",
+        "titleFontSize": 12,
+        "valueFontSize": 26,
+        "backgroundColor": "rgba(10, 24, 46, 0.9)",
+        "borderRadius": 10,
+        "shadow": "subtle"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "查看系统建设验收成果",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-系统建设"
+        }
+      ]
+    },
+    {
+      "id": "ops-kpi-sec",
+      "type": "stat-card",
+      "name": "安全检查与整改复核",
+      "x": 335,
+      "y": 76,
+      "width": 303,
+      "height": 86,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "安全检查与整改复核",
+        "value": "188",
+        "suffix": "单",
+        "trend": "none",
+        "trendValue": "检查135 · 复核53 · 审计128",
+        "accentColor": "#10b981",
+        "showAccentBar": true,
+        "valueColor": "#10b981",
+        "titleColor": "#94a3b8",
+        "titleFontSize": 12,
+        "valueFontSize": 26,
+        "backgroundColor": "rgba(10, 24, 46, 0.9)",
+        "borderRadius": 10,
+        "shadow": "subtle"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "查看安全检查与整改复核",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-信息安全"
+        }
+      ]
+    },
+    {
+      "id": "ops-kpi-sla",
+      "type": "stat-card",
+      "name": "核心系统运行保障",
+      "x": 651,
+      "y": 76,
+      "width": 303,
+      "height": 86,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "核心系统运行保障",
+        "value": "99.95",
+        "suffix": "%",
+        "trend": "none",
+        "trendValue": "发布21次 · 备份118个",
+        "accentColor": "#38bdf8",
+        "showAccentBar": true,
+        "valueColor": "#38bdf8",
+        "titleColor": "#94a3b8",
+        "titleFontSize": 12,
+        "valueFontSize": 26,
+        "backgroundColor": "rgba(10, 24, 46, 0.9)",
+        "borderRadius": 10,
+        "shadow": "subtle"
+      },
+      "actions": [
+        {
+          "type": "open-panel",
+          "label": "查看工作内容明细",
+          "panelTitle": "运维与技术支撑 · 全年保障工作内容",
+          "panelBodyTemplate": "【核心量化】办结工单 585 单 ｜ 终端装机 246 台(268台次) ｜ 配置变更 36 单 ｜ 发布21次 / 备份118个\n1. 日常技术支撑：办结桌面与软硬件技术支撑 306 单、系统例行巡检维护 183 单、故障应急响应恢复 96 单。\n2. 终端装机与借还：完成新设备部署 190 台次、系统重装优化 78 台次；办理设备与登录 Key 借还 320 次。\n3. 变更与容灾演练：完成应用参数(18)、运行环境(12)、调度配置(6)共 36 单验证变更及定期恢复演练。"
+        }
+      ]
+    },
+    {
+      "id": "ops-kpi-ops",
+      "type": "stat-card",
+      "name": "运维支撑与终端装机",
+      "x": 966,
+      "y": 76,
+      "width": 303,
+      "height": 86,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "运维支撑与终端装机",
+        "value": "585",
+        "suffix": "单",
+        "trend": "none",
+        "trendValue": "装机246台(268次) · 变更36单",
+        "accentColor": "#0ea5e9",
+        "showAccentBar": true,
+        "valueColor": "#0ea5e9",
+        "titleColor": "#94a3b8",
+        "titleFontSize": 12,
+        "valueFontSize": 26,
+        "backgroundColor": "rgba(10, 24, 46, 0.9)",
+        "borderRadius": 10,
+        "shadow": "subtle"
+      },
+      "actions": [
+        {
+          "type": "open-panel",
+          "label": "查看工作内容明细",
+          "panelTitle": "运维与技术支撑 · 全年保障工作内容",
+          "panelBodyTemplate": "【核心量化】办结工单 585 单 ｜ 终端装机 246 台(268台次) ｜ 配置变更 36 单 ｜ 发布21次 / 备份118个\n1. 日常技术支撑：办结桌面与软硬件技术支撑 306 单、系统例行巡检维护 183 单、故障应急响应恢复 96 单。\n2. 终端装机与借还：完成新设备部署 190 台次、系统重装优化 78 台次；办理设备与登录 Key 借还 320 次。\n3. 变更与容灾演练：完成应用参数(18)、运行环境(12)、调度配置(6)共 36 单验证变更及定期恢复演练。"
+        }
+      ]
+    },
+    {
+      "id": "ops-kpi-lan",
+      "type": "stat-card",
+      "name": "专网科研攻关成果",
+      "x": 1282,
+      "y": 76,
+      "width": 303,
+      "height": 86,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "专网科研攻关成果",
+        "value": "12",
+        "suffix": "项任务",
+        "trend": "none",
+        "trendValue": "1重大 · 3子课题 · 6成果过审",
+        "accentColor": "#fbbf24",
+        "showAccentBar": true,
+        "valueColor": "#fbbf24",
+        "titleColor": "#94a3b8",
+        "titleFontSize": 12,
+        "valueFontSize": 26,
+        "backgroundColor": "rgba(10, 24, 46, 0.9)",
+        "borderRadius": 10,
+        "shadow": "subtle"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "查看专网科研攻关成果",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-专网科研"
+        }
+      ]
+    },
+    {
+      "id": "ops-kpi-team",
+      "type": "stat-card",
+      "name": "台账服务与团队护航",
+      "x": 1597,
+      "y": 76,
+      "width": 303,
+      "height": 86,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "台账服务与团队护航",
+        "value": "320",
+        "suffix": "次",
+        "trend": "none",
+        "trendValue": "设备借还228 · Key 92 · 18人",
+        "accentColor": "#2dd4bf",
+        "showAccentBar": true,
+        "valueColor": "#2dd4bf",
+        "titleColor": "#94a3b8",
+        "titleFontSize": 12,
+        "valueFontSize": 26,
+        "backgroundColor": "rgba(10, 24, 46, 0.9)",
+        "borderRadius": 10,
+        "shadow": "subtle"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "查看台账服务与团队护航",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-队伍保障"
+        }
+      ]
+    },
+    {
+      "id": "ops-foot-bg",
+      "type": "section-panel",
+      "name": "底部重点工作摘要栏",
+      "x": 20,
+      "y": 1030,
+      "width": 1880,
+      "height": 38,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "showHeader": false,
+        "borderStyle": "solid",
+        "borderColor": [
+          "rgba(56, 189, 248, 0.24)"
+        ],
+        "borderWidth": 1,
+        "borderRadius": 8,
+        "backgroundColor": "rgba(9, 22, 42, 0.9)",
+        "padding": 0
+      }
+    },
+    {
+      "id": "ops-foot-lbl",
+      "type": "title",
+      "name": "重点工作标题",
+      "x": 34,
+      "y": 1035,
+      "width": 145,
+      "height": 28,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "四大方向重点工作：",
+        "fontSize": 12,
+        "fontWeight": "700",
+        "color": "#38bdf8",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ops-chip-bg-build",
+      "type": "shape",
+      "name": "摘要底-build",
+      "x": 182,
+      "y": 1036,
+      "width": 450,
+      "height": 26,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(129,140,248,0.16)",
+        "borderColor": "#818cf8",
+        "borderWidth": 1,
+        "radius": 13
+      },
+      "groupId": "ops-chip-build",
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至build",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-系统建设"
+        }
+      ]
+    },
+    {
+      "id": "ops-chip-txt-build",
+      "type": "title",
+      "name": "摘要-build",
+      "x": 190,
+      "y": 1036,
+      "width": 434,
+      "height": 26,
+      "zIndex": 9,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "系统建设：主数据治理 · 采购生产业财流 · PLM变更流 · BI 42张报表",
+        "fontSize": 11,
+        "fontWeight": "600",
+        "color": "#818cf8",
+        "textAlign": "center"
+      },
+      "groupId": "ops-chip-build",
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至build",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-系统建设"
+        }
+      ]
+    },
+    {
+      "id": "ops-chip-bg-security",
+      "type": "shape",
+      "name": "摘要底-security",
+      "x": 642,
+      "y": 1036,
+      "width": 415,
+      "height": 26,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(16,185,129,0.15)",
+        "borderColor": "#10b981",
+        "borderWidth": 1,
+        "radius": 13
+      },
+      "groupId": "ops-chip-security",
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至security",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-信息安全"
+        }
+      ]
+    },
+    {
+      "id": "ops-chip-txt-security",
+      "type": "title",
+      "name": "摘要-security",
+      "x": 650,
+      "y": 1036,
+      "width": 399,
+      "height": 26,
+      "zIndex": 9,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "信息安全：权限核查 · 补丁加固 · 防火墙拦截 · 审计与SIEM处置",
+        "fontSize": 11,
+        "fontWeight": "600",
+        "color": "#10b981",
+        "textAlign": "center"
+      },
+      "groupId": "ops-chip-security",
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至security",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-信息安全"
+        }
+      ]
+    },
+    {
+      "id": "ops-chip-bg-ops",
+      "type": "shape",
+      "name": "摘要底-ops",
+      "x": 1067,
+      "y": 1036,
+      "width": 450,
+      "height": 26,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(56,189,248,0.15)",
+        "borderColor": "#38bdf8",
+        "borderWidth": 1,
+        "radius": 13
+      },
+      "groupId": "ops-chip-ops",
+      "actions": [
+        {
+          "type": "open-panel",
+          "label": "查看工作内容明细",
+          "panelTitle": "运维与技术支撑 · 全年保障工作内容",
+          "panelBodyTemplate": "【核心量化】办结工单 585 单 ｜ 终端装机 246 台(268台次) ｜ 配置变更 36 单 ｜ 发布21次 / 备份118个\n1. 日常技术支撑：办结桌面与软硬件技术支撑 306 单、系统例行巡检维护 183 单、故障应急响应恢复 96 单。\n2. 终端装机与借还：完成新设备部署 190 台次、系统重装优化 78 台次；办理设备与登录 Key 借还 320 次。\n3. 变更与容灾演练：完成应用参数(18)、运行环境(12)、调度配置(6)共 36 单验证变更及定期恢复演练。"
+        }
+      ]
+    },
+    {
+      "id": "ops-chip-txt-ops",
+      "type": "title",
+      "name": "摘要-ops",
+      "x": 1075,
+      "y": 1036,
+      "width": 434,
+      "height": 26,
+      "zIndex": 9,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "运维支撑：桌面服务 · 装机246台 · 发布21次 · 备份118个 · 借还320次",
+        "fontSize": 11,
+        "fontWeight": "600",
+        "color": "#38bdf8",
+        "textAlign": "center"
+      },
+      "groupId": "ops-chip-ops",
+      "actions": [
+        {
+          "type": "open-panel",
+          "label": "查看工作内容明细",
+          "panelTitle": "运维与技术支撑 · 全年保障工作内容",
+          "panelBodyTemplate": "【核心量化】办结工单 585 单 ｜ 终端装机 246 台(268台次) ｜ 配置变更 36 单 ｜ 发布21次 / 备份118个\n1. 日常技术支撑：办结桌面与软硬件技术支撑 306 单、系统例行巡检维护 183 单、故障应急响应恢复 96 单。\n2. 终端装机与借还：完成新设备部署 190 台次、系统重装优化 78 台次；办理设备与登录 Key 借还 320 次。\n3. 变更与容灾演练：完成应用参数(18)、运行环境(12)、调度配置(6)共 36 单验证变更及定期恢复演练。"
+        }
+      ]
+    },
+    {
+      "id": "ops-chip-bg-lan",
+      "type": "shape",
+      "name": "摘要底-lan",
+      "x": 1527,
+      "y": 1036,
+      "width": 360,
+      "height": 26,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(251,191,36,0.15)",
+        "borderColor": "#fbbf24",
+        "borderWidth": 1,
+        "radius": 13
+      },
+      "groupId": "ops-chip-lan",
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至lan",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-专网科研"
+        }
+      ]
+    },
+    {
+      "id": "ops-chip-txt-lan",
+      "type": "title",
+      "name": "摘要-lan",
+      "x": 1535,
+      "y": 1036,
+      "width": 344,
+      "height": 26,
+      "zIndex": 9,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "专网科研：方案论证 · 样机联调 · 综合验证6项成果",
+        "fontSize": 11,
+        "fontWeight": "600",
+        "color": "#fbbf24",
+        "textAlign": "center"
+      },
+      "groupId": "ops-chip-lan",
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至lan",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-专网科研"
+        }
+      ]
+    },
+    {
+      "id": "ops-panel-gauges",
+      "type": "section-panel",
+      "name": "四大核心业务系统稳定运行仪表簇与发布/备份保障",
+      "x": 20,
+      "y": 174,
+      "width": 934,
+      "height": 434,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "四大核心业务系统稳定运行仪表簇与发布/备份保障",
+        "titleIcon": "",
+        "titleAlign": "left",
+        "showHeader": true,
+        "headerHeight": 38,
+        "headerBackground": "rgba(14, 34, 64, 0.55)",
+        "titleColor": "#eef6ff",
+        "borderStyle": "glow",
+        "borderColor": [
+          "#38bdf8"
+        ],
+        "borderWidth": 1,
+        "borderRadius": 10,
+        "backgroundColor": "rgba(10, 23, 44, 0.88)",
+        "backdropBlur": 4,
+        "shadow": "medium",
+        "padding": 10
+      }
+    },
+    {
+      "id": "ops-badge-gauges",
+      "type": "title",
+      "name": "标签-全年综合可用率 99.95%",
+      "x": 760,
+      "y": 181,
+      "width": 178,
+      "height": 24,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "全年综合可用率 99.95%",
+        "fontSize": 12,
+        "fontWeight": "600",
+        "color": "#7dd3fc",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "ops-g-erp",
+      "type": "gauge-chart",
+      "name": "ERP 稳定运行",
+      "x": 32,
+      "y": 218,
+      "width": 222,
+      "height": 248,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "ERP 稳定运行",
+        "valueSourceMode": "manual",
+        "min": 99,
+        "max": 100,
+        "value": 99.96,
+        "titleFontSize": 13,
+        "seriesColors": [
+          "#38bdf8",
+          "#2563eb"
+        ]
+      }
+    },
+    {
+      "id": "ops-g-plm",
+      "type": "gauge-chart",
+      "name": "PLM 稳定运行",
+      "x": 260,
+      "y": 218,
+      "width": 222,
+      "height": 248,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "PLM 稳定运行",
+        "valueSourceMode": "manual",
+        "min": 99,
+        "max": 100,
+        "value": 99.94,
+        "titleFontSize": 13,
+        "seriesColors": [
+          "#818cf8",
+          "#6366f1"
+        ]
+      }
+    },
+    {
+      "id": "ops-g-bi",
+      "type": "gauge-chart",
+      "name": "BI 稳定运行",
+      "x": 488,
+      "y": 218,
+      "width": 222,
+      "height": 248,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "BI 稳定运行",
+        "valueSourceMode": "manual",
+        "min": 99,
+        "max": 100,
+        "value": 99.93,
+        "titleFontSize": 13,
+        "seriesColors": [
+          "#10b981",
+          "#059669"
+        ]
+      }
+    },
+    {
+      "id": "ops-g-iam",
+      "type": "gauge-chart",
+      "name": "IAM 统一认证",
+      "x": 716,
+      "y": 218,
+      "width": 222,
+      "height": 248,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "IAM 统一认证",
+        "valueSourceMode": "manual",
+        "min": 99,
+        "max": 100,
+        "value": 99.99,
+        "titleFontSize": 13,
+        "seriesColors": [
+          "#2dd4bf",
+          "#0d9488"
+        ]
+      }
+    },
+    {
+      "id": "ops-rel-lbl",
+      "type": "title",
+      "name": "生产发布与故障恢复说明",
+      "x": 44,
+      "y": 484,
+      "width": 520,
+      "height": 36,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "生产版本发布与应急恢复：全年平稳发布 21 次 · 重大故障恢复 8 起",
+        "fontSize": 14,
+        "fontWeight": "600",
+        "color": "#e2e8f0",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ops-rel-pond",
+      "type": "percent-pond",
+      "name": "生产发布一次达标率",
+      "x": 590,
+      "y": 480,
+      "width": 340,
+      "height": 42,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "value": 100,
+        "colors": [
+          "#10b981",
+          "#34d399"
+        ],
+        "borderWidth": 2,
+        "borderRadius": 6,
+        "textColor": "#ffffff"
+      }
+    },
+    {
+      "id": "ops-bak-lbl",
+      "type": "title",
+      "name": "数据备份与恢复演练说明",
+      "x": 44,
+      "y": 544,
+      "width": 520,
+      "height": 36,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "数据备份与恢复演练验证：自动化备份任务 118 个 · 演练验证全达标",
+        "fontSize": 14,
+        "fontWeight": "600",
+        "color": "#e2e8f0",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ops-bak-pond",
+      "type": "percent-pond",
+      "name": "备份恢复演练达标率",
+      "x": 590,
+      "y": 540,
+      "width": 340,
+      "height": 42,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "value": 100,
+        "colors": [
+          "#0284c7",
+          "#38bdf8"
+        ],
+        "borderWidth": 2,
+        "borderRadius": 6,
+        "textColor": "#ffffff"
+      }
+    },
+    {
+      "id": "ops-panel-struct",
+      "type": "section-panel",
+      "name": "支撑工单(585单) · 终端装机(268台次) · 配置变更(36单) 年度作业结构",
+      "x": 966,
+      "y": 174,
+      "width": 934,
+      "height": 434,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "支撑工单(585单) · 终端装机(268台次) · 配置变更(36单) 年度作业结构",
+        "titleIcon": "",
+        "titleAlign": "left",
+        "showHeader": true,
+        "headerHeight": 38,
+        "headerBackground": "rgba(14, 34, 64, 0.55)",
+        "titleColor": "#eef6ff",
+        "borderStyle": "glow",
+        "borderColor": [
+          "#818cf8"
+        ],
+        "borderWidth": 1,
+        "borderRadius": 10,
+        "backgroundColor": "rgba(10, 23, 44, 0.88)",
+        "backdropBlur": 4,
+        "shadow": "medium",
+        "padding": 10
+      }
+    },
+    {
+      "id": "ops-badge-struct",
+      "type": "title",
+      "name": "标签-年度作业合计 889 项",
+      "x": 1726,
+      "y": 181,
+      "width": 158,
+      "height": 24,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "年度作业合计 889 项",
+        "fontSize": 12,
+        "fontWeight": "600",
+        "color": "#c7d2fe",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "ops-chart-sunburst",
+      "type": "sunburst-chart",
+      "name": "运维年度作业双层结构旭日图",
+      "x": 978,
+      "y": 218,
+      "width": 430,
+      "height": 378,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "seriesLabelFontSize": 11,
+        "data": [
+          {
+            "name": "运维工单(585)",
+            "itemStyle": {
+              "color": "#0284c7"
+            },
+            "children": [
+              {
+                "name": "桌面技术支撑(306)",
+                "value": 306,
+                "itemStyle": {
+                  "color": "#38bdf8"
+                }
+              },
+              {
+                "name": "系统巡检维护(183)",
+                "value": 183,
+                "itemStyle": {
+                  "color": "#0ea5e9"
+                }
+              },
+              {
+                "name": "故障应急恢复(96)",
+                "value": 96,
+                "itemStyle": {
+                  "color": "#2dd4bf"
+                }
+              }
+            ]
+          },
+          {
+            "name": "终端装机(268)",
+            "itemStyle": {
+              "color": "#4f46e5"
+            },
+            "children": [
+              {
+                "name": "新设备装机(190)",
+                "value": 190,
+                "itemStyle": {
+                  "color": "#818cf8"
+                }
+              },
+              {
+                "name": "系统重装优化(78)",
+                "value": 78,
+                "itemStyle": {
+                  "color": "#a5b4fc"
+                }
+              }
+            ]
+          },
+          {
+            "name": "配置变更(36)",
+            "itemStyle": {
+              "color": "#059669"
+            },
+            "children": [
+              {
+                "name": "应用参数变更(18)",
+                "value": 18,
+                "itemStyle": {
+                  "color": "#10b981"
+                }
+              },
+              {
+                "name": "运行环境变更(12)",
+                "value": 12,
+                "itemStyle": {
+                  "color": "#34d399"
+                }
+              },
+              {
+                "name": "调度配置变更(6)",
+                "value": 6,
+                "itemStyle": {
+                  "color": "#6ee7b7"
+                }
+              }
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "ops-chart-ranking",
+      "type": "scroll-ranking",
+      "name": "运维细分作业量排行",
+      "x": 1420,
+      "y": 224,
+      "width": 464,
+      "height": 368,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "rowNum": 7,
+        "duration": 12,
+        "color": [
+          "#38bdf8",
+          "#10b981"
+        ],
+        "textColor": "#e2e8f0",
+        "header": [
+          "运维细分工作事项",
+          "全年完成数量"
+        ],
+        "data": [
+          [
+            "桌面与软硬件技术支撑(单)",
+            "306"
+          ],
+          [
+            "终端新设备标准化装机(台次)",
+            "190"
+          ],
+          [
+            "核心系统例行巡检维护(单)",
+            "183"
+          ],
+          [
+            "系统与网络故障应急恢复(单)",
+            "96"
+          ],
+          [
+            "终端系统重装与性能优化(台次)",
+            "78"
+          ],
+          [
+            "应用参数生产配置变更(单)",
+            "18"
+          ],
+          [
+            "运行环境与调度配置变更(单)",
+            "18"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "ops-panel-key",
+      "type": "section-panel",
+      "name": "身份认证登录 Key 一至四季度借出保障与归还核销（借48 / 还44 件次）",
+      "x": 20,
+      "y": 620,
+      "width": 934,
+      "height": 400,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "身份认证登录 Key 一至四季度借出保障与归还核销（借48 / 还44 件次）",
+        "titleIcon": "",
+        "titleAlign": "left",
+        "showHeader": true,
+        "headerHeight": 38,
+        "headerBackground": "rgba(14, 34, 64, 0.55)",
+        "titleColor": "#eef6ff",
+        "borderStyle": "glow",
+        "borderColor": [
+          "#2dd4bf"
+        ],
+        "borderWidth": 1,
+        "borderRadius": 10,
+        "backgroundColor": "rgba(10, 23, 44, 0.88)",
+        "backdropBlur": 4,
+        "shadow": "medium",
+        "padding": 10
+      }
+    },
+    {
+      "id": "ops-chart-key",
+      "type": "bar-chart",
+      "name": "登录Key四季度借还对比柱图",
+      "x": 34,
+      "y": 662,
+      "width": 906,
+      "height": 346,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "horizontal": false,
+        "stackMode": "off",
+        "barBorderRadius": 5,
+        "axisSeriesLabelStrategy": "all",
+        "seriesLabelFontSize": 12,
+        "seriesColors": [
+          "#38bdf8",
+          "#10b981"
+        ],
+        "legendPosition": "top",
+        "chartPaddingTop": 38,
+        "chartPaddingLeft": 16,
+        "chartPaddingRight": 16,
+        "chartPaddingBottom": 14,
+        "header": [
+          "季度",
+          "登录Key借出领用(件次)",
+          "登录Key归还核销(件次)"
+        ],
+        "data": [
+          [
+            "一季度",
+            "9",
+            "8"
+          ],
+          [
+            "二季度",
+            "11",
+            "10"
+          ],
+          [
+            "三季度",
+            "12",
+            "11"
+          ],
+          [
+            "四季度",
+            "16",
+            "15"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "ops-panel-dev",
+      "type": "section-panel",
+      "name": "办公设备分类借出保障与归还核验入库对比（借120 / 还108 台次）",
+      "x": 966,
+      "y": 620,
+      "width": 934,
+      "height": 400,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "办公设备分类借出保障与归还核验入库对比（借120 / 还108 台次）",
+        "titleIcon": "",
+        "titleAlign": "left",
+        "showHeader": true,
+        "headerHeight": 38,
+        "headerBackground": "rgba(14, 34, 64, 0.55)",
+        "titleColor": "#eef6ff",
+        "borderStyle": "glow",
+        "borderColor": [
+          "#0ea5e9"
+        ],
+        "borderWidth": 1,
+        "borderRadius": 10,
+        "backgroundColor": "rgba(10, 23, 44, 0.88)",
+        "backdropBlur": 4,
+        "shadow": "medium",
+        "padding": 10
+      }
+    },
+    {
+      "id": "ops-chart-dev",
+      "type": "bar-chart",
+      "name": "办公设备分类借还横向对比图",
+      "x": 980,
+      "y": 662,
+      "width": 906,
+      "height": 346,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "horizontal": true,
+        "stackMode": "off",
+        "barBorderRadius": 5,
+        "axisSeriesLabelStrategy": "all",
+        "seriesLabelFontSize": 12,
+        "seriesColors": [
+          "#38bdf8",
+          "#10b981"
+        ],
+        "legendPosition": "top",
+        "chartPaddingTop": 38,
+        "chartPaddingLeft": 16,
+        "chartPaddingRight": 30,
+        "chartPaddingBottom": 14,
+        "header": [
+          "办公设备类别",
+          "借出确认(台次)",
+          "归还核验(台次)"
+        ],
+        "data": [
+          [
+            "外置光驱设备",
+            "18",
+            "16"
+          ],
+          [
+            "台式机设备",
+            "30",
+            "26"
+          ],
+          [
+            "笔记本电脑",
+            "72",
+            "66"
+          ]
+        ]
+      }
+    }
+  ]
+}

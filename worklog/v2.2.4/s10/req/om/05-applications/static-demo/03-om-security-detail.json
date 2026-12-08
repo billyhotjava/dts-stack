@@ -1,0 +1,1536 @@
+{
+  "schemaVersion": 1,
+  "id": "s10-om-v2-security",
+  "name": "运维工作成果-信息安全",
+  "description": "2026 年度运维工作成果可视化大屏（② 信息安全），采用 DTS 原生可视化图表组件构建，支持免升镜像导入并在大屏设计器右侧面板直接修改静态数据。",
+  "width": 1920,
+  "height": 1080,
+  "backgroundColor": "#06101f",
+  "theme": "dark-command",
+  "classification": "INTERNAL",
+  "globalVariables": [],
+  "components": [
+    {
+      "id": "security-mast-bg",
+      "type": "section-panel",
+      "name": "顶部导航舱",
+      "x": 20,
+      "y": 10,
+      "width": 1880,
+      "height": 56,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "showHeader": false,
+        "borderStyle": "glow",
+        "borderColor": [
+          "#38bdf8"
+        ],
+        "borderWidth": 1,
+        "borderRadius": 10,
+        "backgroundColor": "rgba(9, 25, 48, 0.95)",
+        "backdropBlur": 6,
+        "shadow": "medium",
+        "padding": 0
+      }
+    },
+    {
+      "id": "security-logo-box",
+      "type": "shape",
+      "name": "OM标识框",
+      "x": 34,
+      "y": 21,
+      "width": 34,
+      "height": 34,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(56, 189, 248, 0.2)",
+        "borderColor": "#38bdf8",
+        "borderWidth": 1,
+        "radius": 8
+      }
+    },
+    {
+      "id": "security-logo-txt",
+      "type": "title",
+      "name": "OM标识",
+      "x": 34,
+      "y": 21,
+      "width": 34,
+      "height": 34,
+      "zIndex": 9,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "OM",
+        "fontSize": 13,
+        "fontWeight": "700",
+        "color": "#38bdf8",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "security-main-title",
+      "type": "title",
+      "name": "大屏主标题",
+      "x": 78,
+      "y": 18,
+      "width": 430,
+      "height": 40,
+      "zIndex": 9,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "运维年度工作成果 · 信息安全专题",
+        "fontSize": 22,
+        "fontWeight": "700",
+        "color": "#ffffff",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "security-nav-bg-overview",
+      "type": "shape",
+      "name": "导航底-全域总览",
+      "x": 524,
+      "y": 22,
+      "width": 128,
+      "height": 32,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(30, 49, 78, 0.65)",
+        "borderColor": "rgba(148, 163, 184, 0.3)",
+        "borderWidth": 1,
+        "radius": 16
+      },
+      "groupId": "security-nav-overview",
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "切换至全域总览",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度工作成果大屏"
+        }
+      ]
+    },
+    {
+      "id": "security-nav-txt-overview",
+      "type": "title",
+      "name": "导航-全域总览",
+      "x": 524,
+      "y": 22,
+      "width": 128,
+      "height": 32,
+      "zIndex": 11,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "全域总览",
+        "fontSize": 13,
+        "fontWeight": "500",
+        "color": "#dbeafe",
+        "textAlign": "center"
+      },
+      "groupId": "security-nav-overview",
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "切换至全域总览",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度工作成果大屏"
+        }
+      ]
+    },
+    {
+      "id": "security-nav-bg-build",
+      "type": "shape",
+      "name": "导航底-① 系统建设",
+      "x": 662,
+      "y": 22,
+      "width": 128,
+      "height": 32,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(30, 49, 78, 0.65)",
+        "borderColor": "rgba(148, 163, 184, 0.3)",
+        "borderWidth": 1,
+        "radius": 16
+      },
+      "groupId": "security-nav-build",
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "切换至① 系统建设",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-系统建设"
+        }
+      ]
+    },
+    {
+      "id": "security-nav-txt-build",
+      "type": "title",
+      "name": "导航-① 系统建设",
+      "x": 662,
+      "y": 22,
+      "width": 128,
+      "height": 32,
+      "zIndex": 11,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "① 系统建设",
+        "fontSize": 13,
+        "fontWeight": "500",
+        "color": "#dbeafe",
+        "textAlign": "center"
+      },
+      "groupId": "security-nav-build",
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "切换至① 系统建设",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-系统建设"
+        }
+      ]
+    },
+    {
+      "id": "security-nav-bg-security",
+      "type": "shape",
+      "name": "导航底-② 信息安全",
+      "x": 800,
+      "y": 22,
+      "width": 128,
+      "height": 32,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(135deg, #0284c7 0%, #2563eb 100%)",
+        "borderColor": "#7dd3fc",
+        "borderWidth": 1,
+        "radius": 16
+      },
+      "groupId": "security-nav-security"
+    },
+    {
+      "id": "security-nav-txt-security",
+      "type": "title",
+      "name": "导航-② 信息安全",
+      "x": 800,
+      "y": 22,
+      "width": 128,
+      "height": 32,
+      "zIndex": 11,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "② 信息安全",
+        "fontSize": 13,
+        "fontWeight": "700",
+        "color": "#ffffff",
+        "textAlign": "center"
+      },
+      "groupId": "security-nav-security"
+    },
+    {
+      "id": "security-nav-bg-ops",
+      "type": "shape",
+      "name": "导航底-③ 运维支撑",
+      "x": 938,
+      "y": 22,
+      "width": 128,
+      "height": 32,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(30, 49, 78, 0.65)",
+        "borderColor": "rgba(148, 163, 184, 0.3)",
+        "borderWidth": 1,
+        "radius": 16
+      },
+      "groupId": "security-nav-ops",
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "切换至③ 运维支撑",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-运维支撑"
+        }
+      ]
+    },
+    {
+      "id": "security-nav-txt-ops",
+      "type": "title",
+      "name": "导航-③ 运维支撑",
+      "x": 938,
+      "y": 22,
+      "width": 128,
+      "height": 32,
+      "zIndex": 11,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "③ 运维支撑",
+        "fontSize": 13,
+        "fontWeight": "500",
+        "color": "#dbeafe",
+        "textAlign": "center"
+      },
+      "groupId": "security-nav-ops",
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "切换至③ 运维支撑",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-运维支撑"
+        }
+      ]
+    },
+    {
+      "id": "security-nav-bg-lan",
+      "type": "shape",
+      "name": "导航底-④ 专网科研",
+      "x": 1076,
+      "y": 22,
+      "width": 128,
+      "height": 32,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(30, 49, 78, 0.65)",
+        "borderColor": "rgba(148, 163, 184, 0.3)",
+        "borderWidth": 1,
+        "radius": 16
+      },
+      "groupId": "security-nav-lan",
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "切换至④ 专网科研",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-专网科研"
+        }
+      ]
+    },
+    {
+      "id": "security-nav-txt-lan",
+      "type": "title",
+      "name": "导航-④ 专网科研",
+      "x": 1076,
+      "y": 22,
+      "width": 128,
+      "height": 32,
+      "zIndex": 11,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "④ 专网科研",
+        "fontSize": 13,
+        "fontWeight": "500",
+        "color": "#dbeafe",
+        "textAlign": "center"
+      },
+      "groupId": "security-nav-lan",
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "切换至④ 专网科研",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-专网科研"
+        }
+      ]
+    },
+    {
+      "id": "security-nav-bg-team",
+      "type": "shape",
+      "name": "导航底-⑤ 队伍保障",
+      "x": 1214,
+      "y": 22,
+      "width": 128,
+      "height": 32,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(30, 49, 78, 0.65)",
+        "borderColor": "rgba(148, 163, 184, 0.3)",
+        "borderWidth": 1,
+        "radius": 16
+      },
+      "groupId": "security-nav-team",
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "切换至⑤ 队伍保障",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-队伍保障"
+        }
+      ]
+    },
+    {
+      "id": "security-nav-txt-team",
+      "type": "title",
+      "name": "导航-⑤ 队伍保障",
+      "x": 1214,
+      "y": 22,
+      "width": 128,
+      "height": 32,
+      "zIndex": 11,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "⑤ 队伍保障",
+        "fontSize": 13,
+        "fontWeight": "500",
+        "color": "#dbeafe",
+        "textAlign": "center"
+      },
+      "groupId": "security-nav-team",
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "切换至⑤ 队伍保障",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-队伍保障"
+        }
+      ]
+    },
+    {
+      "id": "security-period",
+      "type": "title",
+      "name": "统计周期",
+      "x": 1362,
+      "y": 22,
+      "width": 250,
+      "height": 32,
+      "zIndex": 9,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "统计周期：2026 年度（1–12 月）",
+        "fontSize": 13,
+        "fontWeight": "500",
+        "color": "#bae6fd",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "security-clock",
+      "type": "datetime",
+      "name": "实时时钟",
+      "x": 1624,
+      "y": 22,
+      "width": 162,
+      "height": 32,
+      "zIndex": 9,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "format": "YYYY-MM-DD HH:mm:ss",
+        "fontSize": 12,
+        "color": "#93c5fd"
+      }
+    },
+    {
+      "id": "security-back-ov-btn-bg",
+      "type": "shape",
+      "name": "← 返回总览-底框",
+      "x": 1794,
+      "y": 23,
+      "width": 94,
+      "height": 30,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(14, 116, 144, 0.28)",
+        "borderColor": "rgba(56, 189, 248, 0.65)",
+        "borderWidth": 1,
+        "radius": 6
+      },
+      "groupId": "security-back-ov-btn-grp",
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "← 返回总览",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度工作成果大屏"
+        }
+      ]
+    },
+    {
+      "id": "security-back-ov-btn-txt",
+      "type": "title",
+      "name": "← 返回总览",
+      "x": 1794,
+      "y": 23,
+      "width": 94,
+      "height": 30,
+      "zIndex": 13,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "← 返回总览",
+        "fontSize": 12,
+        "fontWeight": "600",
+        "color": "#7dd3fc",
+        "textAlign": "center"
+      },
+      "groupId": "security-back-ov-btn-grp",
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "← 返回总览",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度工作成果大屏"
+        }
+      ]
+    },
+    {
+      "id": "security-kpi-build",
+      "type": "stat-card",
+      "name": "系统建设验收成果",
+      "x": 20,
+      "y": 76,
+      "width": 303,
+      "height": 86,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "系统建设验收成果",
+        "value": "34",
+        "suffix": "项",
+        "trend": "none",
+        "trendValue": "ERP 13 · PLM 11 · BI 10",
+        "accentColor": "#818cf8",
+        "showAccentBar": true,
+        "valueColor": "#818cf8",
+        "titleColor": "#94a3b8",
+        "titleFontSize": 12,
+        "valueFontSize": 26,
+        "backgroundColor": "rgba(10, 24, 46, 0.9)",
+        "borderRadius": 10,
+        "shadow": "subtle"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "查看系统建设验收成果",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-系统建设"
+        }
+      ]
+    },
+    {
+      "id": "security-kpi-sec",
+      "type": "stat-card",
+      "name": "安全检查与整改复核",
+      "x": 335,
+      "y": 76,
+      "width": 303,
+      "height": 86,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "安全检查与整改复核",
+        "value": "188",
+        "suffix": "单",
+        "trend": "none",
+        "trendValue": "检查135 · 复核53 · 审计128",
+        "accentColor": "#10b981",
+        "showAccentBar": true,
+        "valueColor": "#10b981",
+        "titleColor": "#94a3b8",
+        "titleFontSize": 12,
+        "valueFontSize": 26,
+        "backgroundColor": "rgba(10, 24, 46, 0.9)",
+        "borderRadius": 10,
+        "shadow": "subtle"
+      },
+      "actions": [
+        {
+          "type": "open-panel",
+          "label": "查看工作内容明细",
+          "panelTitle": "信息安全 · 全年重点防护工作内容",
+          "panelBodyTemplate": "【核心量化】安全检查与整改 188 单 ｜ 边界拦截 18,240 条 ｜ 合规审计复核 128 条 ｜ SIEM 关闭 36 起\n1. 例行安全检查（135单）：开展关键系统账号与特权核查、终端补丁安装巡检、服务器基线配置核验。\n2. 整改加固复核（53单）：完成临时授权账号规范清理、终端安全基线加固验收与配置闭环归档。\n3. 审计与平台研判：完成登录(54)、权限(46)、关键操作(28)审计复核，确认关闭 SIEM 安全事件 36 起。"
+        }
+      ]
+    },
+    {
+      "id": "security-kpi-sla",
+      "type": "stat-card",
+      "name": "核心系统运行保障",
+      "x": 651,
+      "y": 76,
+      "width": 303,
+      "height": 86,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "核心系统运行保障",
+        "value": "99.95",
+        "suffix": "%",
+        "trend": "none",
+        "trendValue": "发布21次 · 备份118个",
+        "accentColor": "#38bdf8",
+        "showAccentBar": true,
+        "valueColor": "#38bdf8",
+        "titleColor": "#94a3b8",
+        "titleFontSize": 12,
+        "valueFontSize": 26,
+        "backgroundColor": "rgba(10, 24, 46, 0.9)",
+        "borderRadius": 10,
+        "shadow": "subtle"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "查看核心系统运行保障",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-运维支撑"
+        }
+      ]
+    },
+    {
+      "id": "security-kpi-ops",
+      "type": "stat-card",
+      "name": "运维支撑与终端装机",
+      "x": 966,
+      "y": 76,
+      "width": 303,
+      "height": 86,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "运维支撑与终端装机",
+        "value": "585",
+        "suffix": "单",
+        "trend": "none",
+        "trendValue": "装机246台(268次) · 变更36单",
+        "accentColor": "#0ea5e9",
+        "showAccentBar": true,
+        "valueColor": "#0ea5e9",
+        "titleColor": "#94a3b8",
+        "titleFontSize": 12,
+        "valueFontSize": 26,
+        "backgroundColor": "rgba(10, 24, 46, 0.9)",
+        "borderRadius": 10,
+        "shadow": "subtle"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "查看运维支撑与终端装机",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-运维支撑"
+        }
+      ]
+    },
+    {
+      "id": "security-kpi-lan",
+      "type": "stat-card",
+      "name": "专网科研攻关成果",
+      "x": 1282,
+      "y": 76,
+      "width": 303,
+      "height": 86,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "专网科研攻关成果",
+        "value": "12",
+        "suffix": "项任务",
+        "trend": "none",
+        "trendValue": "1重大 · 3子课题 · 6成果过审",
+        "accentColor": "#fbbf24",
+        "showAccentBar": true,
+        "valueColor": "#fbbf24",
+        "titleColor": "#94a3b8",
+        "titleFontSize": 12,
+        "valueFontSize": 26,
+        "backgroundColor": "rgba(10, 24, 46, 0.9)",
+        "borderRadius": 10,
+        "shadow": "subtle"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "查看专网科研攻关成果",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-专网科研"
+        }
+      ]
+    },
+    {
+      "id": "security-kpi-team",
+      "type": "stat-card",
+      "name": "台账服务与团队护航",
+      "x": 1597,
+      "y": 76,
+      "width": 303,
+      "height": 86,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "台账服务与团队护航",
+        "value": "320",
+        "suffix": "次",
+        "trend": "none",
+        "trendValue": "设备借还228 · Key 92 · 18人",
+        "accentColor": "#2dd4bf",
+        "showAccentBar": true,
+        "valueColor": "#2dd4bf",
+        "titleColor": "#94a3b8",
+        "titleFontSize": 12,
+        "valueFontSize": 26,
+        "backgroundColor": "rgba(10, 24, 46, 0.9)",
+        "borderRadius": 10,
+        "shadow": "subtle"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "查看台账服务与团队护航",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-队伍保障"
+        }
+      ]
+    },
+    {
+      "id": "security-foot-bg",
+      "type": "section-panel",
+      "name": "底部重点工作摘要栏",
+      "x": 20,
+      "y": 1030,
+      "width": 1880,
+      "height": 38,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "showHeader": false,
+        "borderStyle": "solid",
+        "borderColor": [
+          "rgba(56, 189, 248, 0.24)"
+        ],
+        "borderWidth": 1,
+        "borderRadius": 8,
+        "backgroundColor": "rgba(9, 22, 42, 0.9)",
+        "padding": 0
+      }
+    },
+    {
+      "id": "security-foot-lbl",
+      "type": "title",
+      "name": "重点工作标题",
+      "x": 34,
+      "y": 1035,
+      "width": 145,
+      "height": 28,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "四大方向重点工作：",
+        "fontSize": 12,
+        "fontWeight": "700",
+        "color": "#38bdf8",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "security-chip-bg-build",
+      "type": "shape",
+      "name": "摘要底-build",
+      "x": 182,
+      "y": 1036,
+      "width": 450,
+      "height": 26,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(129,140,248,0.16)",
+        "borderColor": "#818cf8",
+        "borderWidth": 1,
+        "radius": 13
+      },
+      "groupId": "security-chip-build",
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至build",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-系统建设"
+        }
+      ]
+    },
+    {
+      "id": "security-chip-txt-build",
+      "type": "title",
+      "name": "摘要-build",
+      "x": 190,
+      "y": 1036,
+      "width": 434,
+      "height": 26,
+      "zIndex": 9,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "系统建设：主数据治理 · 采购生产业财流 · PLM变更流 · BI 42张报表",
+        "fontSize": 11,
+        "fontWeight": "600",
+        "color": "#818cf8",
+        "textAlign": "center"
+      },
+      "groupId": "security-chip-build",
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至build",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-系统建设"
+        }
+      ]
+    },
+    {
+      "id": "security-chip-bg-security",
+      "type": "shape",
+      "name": "摘要底-security",
+      "x": 642,
+      "y": 1036,
+      "width": 415,
+      "height": 26,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(16,185,129,0.15)",
+        "borderColor": "#10b981",
+        "borderWidth": 1,
+        "radius": 13
+      },
+      "groupId": "security-chip-security",
+      "actions": [
+        {
+          "type": "open-panel",
+          "label": "查看工作内容明细",
+          "panelTitle": "信息安全 · 全年重点防护工作内容",
+          "panelBodyTemplate": "【核心量化】安全检查与整改 188 单 ｜ 边界拦截 18,240 条 ｜ 合规审计复核 128 条 ｜ SIEM 关闭 36 起\n1. 例行安全检查（135单）：开展关键系统账号与特权核查、终端补丁安装巡检、服务器基线配置核验。\n2. 整改加固复核（53单）：完成临时授权账号规范清理、终端安全基线加固验收与配置闭环归档。\n3. 审计与平台研判：完成登录(54)、权限(46)、关键操作(28)审计复核，确认关闭 SIEM 安全事件 36 起。"
+        }
+      ]
+    },
+    {
+      "id": "security-chip-txt-security",
+      "type": "title",
+      "name": "摘要-security",
+      "x": 650,
+      "y": 1036,
+      "width": 399,
+      "height": 26,
+      "zIndex": 9,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "信息安全：权限核查 · 补丁加固 · 防火墙拦截 · 审计与SIEM处置",
+        "fontSize": 11,
+        "fontWeight": "600",
+        "color": "#10b981",
+        "textAlign": "center"
+      },
+      "groupId": "security-chip-security",
+      "actions": [
+        {
+          "type": "open-panel",
+          "label": "查看工作内容明细",
+          "panelTitle": "信息安全 · 全年重点防护工作内容",
+          "panelBodyTemplate": "【核心量化】安全检查与整改 188 单 ｜ 边界拦截 18,240 条 ｜ 合规审计复核 128 条 ｜ SIEM 关闭 36 起\n1. 例行安全检查（135单）：开展关键系统账号与特权核查、终端补丁安装巡检、服务器基线配置核验。\n2. 整改加固复核（53单）：完成临时授权账号规范清理、终端安全基线加固验收与配置闭环归档。\n3. 审计与平台研判：完成登录(54)、权限(46)、关键操作(28)审计复核，确认关闭 SIEM 安全事件 36 起。"
+        }
+      ]
+    },
+    {
+      "id": "security-chip-bg-ops",
+      "type": "shape",
+      "name": "摘要底-ops",
+      "x": 1067,
+      "y": 1036,
+      "width": 450,
+      "height": 26,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(56,189,248,0.15)",
+        "borderColor": "#38bdf8",
+        "borderWidth": 1,
+        "radius": 13
+      },
+      "groupId": "security-chip-ops",
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至ops",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-运维支撑"
+        }
+      ]
+    },
+    {
+      "id": "security-chip-txt-ops",
+      "type": "title",
+      "name": "摘要-ops",
+      "x": 1075,
+      "y": 1036,
+      "width": 434,
+      "height": 26,
+      "zIndex": 9,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "运维支撑：桌面服务 · 装机246台 · 发布21次 · 备份118个 · 借还320次",
+        "fontSize": 11,
+        "fontWeight": "600",
+        "color": "#38bdf8",
+        "textAlign": "center"
+      },
+      "groupId": "security-chip-ops",
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至ops",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-运维支撑"
+        }
+      ]
+    },
+    {
+      "id": "security-chip-bg-lan",
+      "type": "shape",
+      "name": "摘要底-lan",
+      "x": 1527,
+      "y": 1036,
+      "width": 360,
+      "height": 26,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(251,191,36,0.15)",
+        "borderColor": "#fbbf24",
+        "borderWidth": 1,
+        "radius": 13
+      },
+      "groupId": "security-chip-lan",
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至lan",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-专网科研"
+        }
+      ]
+    },
+    {
+      "id": "security-chip-txt-lan",
+      "type": "title",
+      "name": "摘要-lan",
+      "x": 1535,
+      "y": 1036,
+      "width": 344,
+      "height": 26,
+      "zIndex": 9,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "专网科研：方案论证 · 样机联调 · 综合验证6项成果",
+        "fontSize": 11,
+        "fontWeight": "600",
+        "color": "#fbbf24",
+        "textAlign": "center"
+      },
+      "groupId": "security-chip-lan",
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至lan",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-专网科研"
+        }
+      ]
+    },
+    {
+      "id": "sec-panel-sankey",
+      "type": "section-panel",
+      "name": "安全工作全链路流向桑基图（工作来源 → 专项核查加固 → 归档成果）",
+      "x": 20,
+      "y": 174,
+      "width": 956,
+      "height": 434,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "安全工作全链路流向桑基图（工作来源 → 专项核查加固 → 归档成果）",
+        "titleIcon": "",
+        "titleAlign": "left",
+        "showHeader": true,
+        "headerHeight": 38,
+        "headerBackground": "rgba(14, 34, 64, 0.55)",
+        "titleColor": "#eef6ff",
+        "borderStyle": "glow",
+        "borderColor": [
+          "#10b981"
+        ],
+        "borderWidth": 1,
+        "borderRadius": 10,
+        "backgroundColor": "rgba(10, 23, 44, 0.88)",
+        "backdropBlur": 4,
+        "shadow": "medium",
+        "padding": 10
+      }
+    },
+    {
+      "id": "sec-badge-sankey",
+      "type": "title",
+      "name": "标签-352 项安全作业全闭环",
+      "x": 796,
+      "y": 181,
+      "width": 164,
+      "height": 24,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "352 项安全作业全闭环",
+        "fontSize": 12,
+        "fontWeight": "600",
+        "color": "#6ee7b7",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "sec-chart-sankey",
+      "type": "sankey-chart",
+      "name": "信息安全全链路桑基图",
+      "x": 34,
+      "y": 218,
+      "width": 928,
+      "height": 378,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "nodeAlign": "justify",
+        "orient": "horizontal",
+        "draggable": true,
+        "seriesLabelFontSize": 12,
+        "rows": [
+          [
+            "例行安全检查(135)",
+            "账号与特权核查(116)",
+            62
+          ],
+          [
+            "例行安全检查(135)",
+            "终端补丁与基线加固(122)",
+            73
+          ],
+          [
+            "专项加固与审计(181)",
+            "账号与特权核查(116)",
+            54
+          ],
+          [
+            "专项加固与审计(181)",
+            "终端补丁与基线加固(122)",
+            49
+          ],
+          [
+            "专项加固与审计(181)",
+            "操作审计与告警处置(114)",
+            78
+          ],
+          [
+            "SIEM平台研判(36)",
+            "操作审计与告警处置(114)",
+            36
+          ],
+          [
+            "账号与特权核查(116)",
+            "检查核验归档(135单)",
+            76
+          ],
+          [
+            "账号与特权核查(116)",
+            "审计与整改复核(181项)",
+            40
+          ],
+          [
+            "终端补丁与基线加固(122)",
+            "检查核验归档(135单)",
+            59
+          ],
+          [
+            "终端补丁与基线加固(122)",
+            "审计与整改复核(181项)",
+            63
+          ],
+          [
+            "操作审计与告警处置(114)",
+            "审计与整改复核(181项)",
+            78
+          ],
+          [
+            "操作审计与告警处置(114)",
+            "SIEM确认关闭(36起)",
+            36
+          ]
+        ]
+      }
+    },
+    {
+      "id": "sec-panel-audit",
+      "type": "section-panel",
+      "name": "合规审计复核归档分类（128 条）",
+      "x": 988,
+      "y": 174,
+      "width": 450,
+      "height": 434,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "合规审计复核归档分类（128 条）",
+        "titleIcon": "",
+        "titleAlign": "left",
+        "showHeader": true,
+        "headerHeight": 38,
+        "headerBackground": "rgba(14, 34, 64, 0.55)",
+        "titleColor": "#eef6ff",
+        "borderStyle": "glow",
+        "borderColor": [
+          "#38bdf8"
+        ],
+        "borderWidth": 1,
+        "borderRadius": 10,
+        "backgroundColor": "rgba(10, 23, 44, 0.88)",
+        "backdropBlur": 4,
+        "shadow": "medium",
+        "padding": 10
+      }
+    },
+    {
+      "id": "sec-chart-audit",
+      "type": "bar-chart",
+      "name": "合规审计复核分类条形图",
+      "x": 1000,
+      "y": 218,
+      "width": 426,
+      "height": 378,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "horizontal": true,
+        "stackMode": "off",
+        "barBorderRadius": 6,
+        "axisSeriesLabelStrategy": "all",
+        "seriesLabelFontSize": 13,
+        "legendDisplay": "hide",
+        "seriesColors": [
+          "#38bdf8"
+        ],
+        "chartPaddingTop": 24,
+        "chartPaddingLeft": 12,
+        "chartPaddingRight": 32,
+        "chartPaddingBottom": 20,
+        "header": [
+          "审计复核类别",
+          "完成复核归档条数"
+        ],
+        "data": [
+          [
+            "关键操作审计复核",
+            "28"
+          ],
+          [
+            "系统权限变更复核",
+            "46"
+          ],
+          [
+            "特权与日常登录复核",
+            "54"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "sec-panel-siem",
+      "type": "section-panel",
+      "name": "SIEM 平台已关闭安全事件分级（36 起）",
+      "x": 1450,
+      "y": 174,
+      "width": 450,
+      "height": 434,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "SIEM 平台已关闭安全事件分级（36 起）",
+        "titleIcon": "",
+        "titleAlign": "left",
+        "showHeader": true,
+        "headerHeight": 38,
+        "headerBackground": "rgba(14, 34, 64, 0.55)",
+        "titleColor": "#eef6ff",
+        "borderStyle": "glow",
+        "borderColor": [
+          "#818cf8"
+        ],
+        "borderWidth": 1,
+        "borderRadius": 10,
+        "backgroundColor": "rgba(10, 23, 44, 0.88)",
+        "backdropBlur": 4,
+        "shadow": "medium",
+        "padding": 10
+      }
+    },
+    {
+      "id": "sec-chart-siem",
+      "type": "pie-chart",
+      "name": "SIEM已关闭事件分级环图",
+      "x": 1462,
+      "y": 218,
+      "width": 426,
+      "height": 378,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "padAngle": 3,
+        "pieBorderRadius": 6,
+        "seriesLabelFontSize": 12,
+        "legendPosition": "bottom",
+        "seriesColors": [
+          "#38bdf8",
+          "#818cf8",
+          "#fbbf24"
+        ],
+        "header": [
+          "事件级别",
+          "已确认关闭起数"
+        ],
+        "data": [
+          [
+            "低危告警研判关闭(21起)",
+            "21"
+          ],
+          [
+            "中危事件处置关闭(11起)",
+            "11"
+          ],
+          [
+            "高危事件联动关闭(4起)",
+            "4"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "sec-panel-fw",
+      "type": "section-panel",
+      "name": "一至四季度防火墙边界去重拦截日志量（全年 18,240 条）",
+      "x": 20,
+      "y": 620,
+      "width": 740,
+      "height": 400,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "一至四季度防火墙边界去重拦截日志量（全年 18,240 条）",
+        "titleIcon": "",
+        "titleAlign": "left",
+        "showHeader": true,
+        "headerHeight": 38,
+        "headerBackground": "rgba(14, 34, 64, 0.55)",
+        "titleColor": "#eef6ff",
+        "borderStyle": "glow",
+        "borderColor": [
+          "#0ea5e9"
+        ],
+        "borderWidth": 1,
+        "borderRadius": 10,
+        "backgroundColor": "rgba(10, 23, 44, 0.88)",
+        "backdropBlur": 4,
+        "shadow": "medium",
+        "padding": 10
+      }
+    },
+    {
+      "id": "sec-chart-fw",
+      "type": "bar-chart",
+      "name": "四季度防火墙边界拦截柱图",
+      "x": 34,
+      "y": 662,
+      "width": 712,
+      "height": 346,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "horizontal": false,
+        "stackMode": "off",
+        "barBorderRadius": 6,
+        "axisSeriesLabelStrategy": "all",
+        "seriesLabelFontSize": 13,
+        "legendDisplay": "hide",
+        "seriesColors": [
+          "#0ea5e9"
+        ],
+        "chartPaddingTop": 28,
+        "chartPaddingLeft": 16,
+        "chartPaddingRight": 16,
+        "chartPaddingBottom": 14,
+        "header": [
+          "季度",
+          "防火墙边界去重拦截条数"
+        ],
+        "data": [
+          [
+            "一季度",
+            "4120"
+          ],
+          [
+            "二季度",
+            "4380"
+          ],
+          [
+            "三季度",
+            "4720"
+          ],
+          [
+            "四季度",
+            "5020"
+          ]
+        ]
+      }
+    },
+    {
+      "id": "sec-panel-monthly",
+      "type": "section-panel",
+      "name": "1–12 月安全检查(135单)与整改复核(53单)办结月度趋势（合计 188 单）",
+      "x": 772,
+      "y": 620,
+      "width": 1128,
+      "height": 400,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "1–12 月安全检查(135单)与整改复核(53单)办结月度趋势（合计 188 单）",
+        "titleIcon": "",
+        "titleAlign": "left",
+        "showHeader": true,
+        "headerHeight": 38,
+        "headerBackground": "rgba(14, 34, 64, 0.55)",
+        "titleColor": "#eef6ff",
+        "borderStyle": "glow",
+        "borderColor": [
+          "#10b981"
+        ],
+        "borderWidth": 1,
+        "borderRadius": 10,
+        "backgroundColor": "rgba(10, 23, 44, 0.88)",
+        "backdropBlur": 4,
+        "shadow": "medium",
+        "padding": 10
+      }
+    },
+    {
+      "id": "sec-badge-monthly",
+      "type": "title",
+      "name": "标签-11月峰值 22 单",
+      "x": 1746,
+      "y": 627,
+      "width": 138,
+      "height": 24,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "11月峰值 22 单",
+        "fontSize": 12,
+        "fontWeight": "600",
+        "color": "#34d399",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "sec-chart-monthly",
+      "type": "combo-chart",
+      "name": "1至12月安全检查与整改办结复合趋势",
+      "x": 786,
+      "y": 662,
+      "width": 1100,
+      "height": 346,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "axisSeriesLabelStrategy": "first",
+        "seriesLabelFontSize": 11,
+        "seriesColors": [
+          "#38bdf8",
+          "#818cf8",
+          "#10b981"
+        ],
+        "legendPosition": "top",
+        "chartPaddingTop": 38,
+        "chartPaddingLeft": 14,
+        "chartPaddingRight": 14,
+        "chartPaddingBottom": 14,
+        "header": [
+          "月份",
+          "安全检查办结",
+          "整改复核办结",
+          "月度安全办结合计"
+        ],
+        "data": [
+          [
+            "1月",
+            "7",
+            "3",
+            "10"
+          ],
+          [
+            "2月",
+            "8",
+            "3",
+            "11"
+          ],
+          [
+            "3月",
+            "8",
+            "3",
+            "11"
+          ],
+          [
+            "4月",
+            "9",
+            "4",
+            "13"
+          ],
+          [
+            "5月",
+            "10",
+            "4",
+            "14"
+          ],
+          [
+            "6月",
+            "11",
+            "4",
+            "15"
+          ],
+          [
+            "7月",
+            "12",
+            "5",
+            "17"
+          ],
+          [
+            "8月",
+            "14",
+            "5",
+            "19"
+          ],
+          [
+            "9月",
+            "13",
+            "6",
+            "19"
+          ],
+          [
+            "10月",
+            "15",
+            "6",
+            "21"
+          ],
+          [
+            "11月",
+            "16",
+            "6",
+            "22"
+          ],
+          [
+            "12月",
+            "12",
+            "4",
+            "16"
+          ]
+        ],
+        "series": [
+          {
+            "name": "安全检查办结",
+            "field": "安全检查办结",
+            "type": "bar",
+            "yAxisIndex": 0
+          },
+          {
+            "name": "整改复核办结",
+            "field": "整改复核办结",
+            "type": "bar",
+            "yAxisIndex": 0
+          },
+          {
+            "name": "月度安全办结合计",
+            "field": "月度安全办结合计",
+            "type": "line",
+            "yAxisIndex": 0
+          }
+        ],
+        "yAxis": [
+          {
+            "name": "办结工单(单)"
+          }
+        ]
+      }
+    }
+  ]
+}
