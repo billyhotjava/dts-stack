@@ -86,4 +86,24 @@ describe("StaticDataEditor for imported tables", () => {
 		});
 		expect((container.querySelector("textarea") as HTMLTextAreaElement).value).toContain('"柱系列"');
 	});
+
+	it("keeps wide multi-column tables horizontally scrollable with readable column widths and modal table editing", async () => {
+		const headers = ["所属系统", "业务模块", "里程碑事项", "节点类型", "计划开始日", "计划完成日", "实际开始日", "实际验收日", "责任岗位", "偏差天数"];
+		await render(
+			{
+				staticEditMode: "table",
+				header: headers,
+				data: [["ERP三期", "主数据", "同源治理", "建设任务", "2026-01-10", "2026-03-20", "2026-01-10", "2026-03-15", "主数据岗", "-5"]],
+			},
+			"gantt-chart",
+		);
+		const table = container.querySelector("table") as HTMLTableElement;
+		expect(table).not.toBeNull();
+		expect(table.style.width).toBe("max-content");
+		const headerCells = Array.from(container.querySelectorAll<HTMLTableCellElement>("thead th")).slice(1, -1);
+		expect(headerCells).toHaveLength(10);
+		expect(headerCells.every((cell) => Number.parseInt(cell.style.minWidth, 10) >= 120)).toBe(true);
+		const modalBtn = Array.from(container.querySelectorAll("button")).find((b) => b.textContent?.includes("表格弹窗"));
+		expect(modalBtn).toBeDefined();
+	});
 });

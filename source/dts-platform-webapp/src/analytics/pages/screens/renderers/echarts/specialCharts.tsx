@@ -98,6 +98,7 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
                             sideTextColor={typeof c.sideTextColor === 'string' ? c.sideTextColor : undefined}
                             dark={isLightColor(t.textPrimary)}
                             defaultZoom={defaultZoom}
+                            styleOptions={resolveGanttStyleOptions(c)}
                         />
                     </GanttDatabaseDay>
                 );

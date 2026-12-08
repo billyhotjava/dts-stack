@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import { Modal } from 'antd';
 import { Plus, X } from 'lucide-react';
 import type { ScreenComponent } from '../../types';
 import { readComponentPluginMeta } from '../../plugins/runtime';
@@ -162,6 +163,7 @@ export function StaticDataEditor({ component, updateComponent }: {
         initialJsonMode ? JSON.stringify([headers, ...rows], null, 2) : '',
     );
     const [jsonError, setJsonError] = useState<string | null>(null);
+    const [expandedOpen, setExpandedOpen] = useState(false);
 
     // Sync to component config
     const applyTableData = (nextHeaders: string[], nextRows: string[][]) => {
@@ -251,11 +253,245 @@ export function StaticDataEditor({ component, updateComponent }: {
         }
     };
 
+    const renderEditableTable = (expanded: boolean) => {
+        const colMinWidth = expanded ? 140 : (headers.length > 3 ? 120 : 88);
+        return (
+            <div className="border border-border-default rounded bg-surface-card">
+                <div style={{ overflow: 'auto', maxHeight: expanded ? '62vh' : 320 }}>
+                    <table
+                        className="bg-surface-card"
+                        style={{
+                            width: 'max-content',
+                            minWidth: '100%',
+                            borderCollapse: 'collapse',
+                            fontSize: 13,
+                            color: 'var(--color-text-primary, #e2e8f0)',
+                        }}
+                    >
+                        <thead>
+                            <tr>
+                                <th
+                                    className="bg-surface-card"
+                                    style={{
+                                        width: 32,
+                                        minWidth: 32,
+                                        position: 'sticky',
+                                        left: 0,
+                                        zIndex: 2,
+                                        padding: '4px 4px',
+                                        borderBottom: '1px solid var(--color-border, rgba(255,255,255,0.1))',
+                                        borderRight: '1px solid var(--color-border, rgba(255,255,255,0.08))',
+                                        fontSize: 10,
+                                        color: 'var(--color-text-tertiary)',
+                                    }}
+                                >#</th>
+                                {headers.map((h, ci) => (
+                                    <th
+                                        key={ci}
+                                        className="bg-surface-card"
+                                        style={{
+                                            minWidth: colMinWidth,
+                                            padding: 0,
+                                            borderBottom: '1px solid var(--color-border, rgba(255,255,255,0.1))',
+                                            borderRight: '1px solid var(--color-border, rgba(255,255,255,0.06))',
+                                            position: 'relative',
+                                        }}
+                                    >
+                                        <input
+                                            type="text"
+                                            value={h}
+                                            onChange={(e) => updateHeader(ci, e.target.value)}
+                                            style={{
+                                                width: '100%',
+                                                minWidth: colMinWidth,
+                                                border: 'none',
+                                                background: 'transparent',
+                                                padding: '6px 22px 6px 8px',
+                                                fontSize: 13,
+                                                fontWeight: 600,
+                                                outline: 'none',
+                                                boxSizing: 'border-box',
+                                                color: 'inherit',
+                                            }}
+                                        />
+                                        {headers.length > 1 && (
+                                            <button
+                                                type="button"
+                                                onClick={() => deleteColumn(ci)}
+                                                style={{
+                                                    position: 'absolute',
+                                                    top: '50%',
+                                                    right: 4,
+                                                    transform: 'translateY(-50%)',
+                                                    background: 'none',
+                                                    border: 'none',
+                                                    color: 'var(--color-text-tertiary)',
+                                                    cursor: 'pointer',
+                                                    lineHeight: 1,
+                                                    display: 'inline-flex',
+                                                    alignItems: 'center',
+                                                    justifyContent: 'center',
+                                                }}
+                                                title="删除列"
+                                                aria-label="删除列"
+                                            >
+                                                <X size={11} aria-hidden="true" />
+                                            </button>
+                                        )}
+                                    </th>
+                                ))}
+                                <th
+                                    className="bg-surface-card"
+                                    style={{
+                                        width: 32,
+                                        minWidth: 32,
+                                        padding: 0,
+                                        borderBottom: '1px solid var(--color-border, rgba(255,255,255,0.1))',
+                                    }}
+                                >
+                                    <button
+                                        type="button"
+                                        onClick={addColumn}
+                                        style={{
+                                            background: 'none',
+                                            border: 'none',
+                                            color: 'var(--color-primary, #509EE3)',
+                                            cursor: 'pointer',
+                                            padding: '2px 6px',
+                                            display: 'inline-flex',
+                                            alignItems: 'center',
+                                            justifyContent: 'center',
+                                        }}
+                                        title="添加列"
+                                        aria-label="添加列"
+                                    >
+                                        <Plus size={14} aria-hidden="true" />
+                                    </button>
+                                </th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            {rows.map((row, ri) => (
+                                <tr key={ri}>
+                                    <td
+                                        className="bg-surface-card"
+                                        style={{
+                                            position: 'sticky',
+                                            left: 0,
+                                            zIndex: 1,
+                                            padding: '2px 4px',
+                                            textAlign: 'center',
+                                            fontSize: 10,
+                                            color: 'var(--color-text-tertiary)',
+                                            borderBottom: '1px solid var(--color-border, rgba(255,255,255,0.1))',
+                                            borderRight: '1px solid var(--color-border, rgba(255,255,255,0.08))',
+                                            userSelect: 'none',
+                                        }}
+                                    >
+                                        {ri + 1}
+                                    </td>
+                                    {headers.map((_, ci) => (
+                                        <td
+                                            key={ci}
+                                            style={{
+                                                minWidth: colMinWidth,
+                                                padding: 0,
+                                                borderBottom: '1px solid var(--color-border, rgba(255,255,255,0.1))',
+                                                borderRight: '1px solid var(--color-border, rgba(255,255,255,0.06))',
+                                            }}
+                                        >
+                                            <input
+                                                type="text"
+                                                value={row[ci] ?? ''}
+                                                onChange={(e) => updateCell(ri, ci, e.target.value)}
+                                                style={{
+                                                    width: '100%',
+                                                    minWidth: colMinWidth,
+                                                    border: 'none',
+                                                    background: 'transparent',
+                                                    padding: '5px 8px',
+                                                    fontSize: 13,
+                                                    outline: 'none',
+                                                    boxSizing: 'border-box',
+                                                    color: 'inherit',
+                                                }}
+                                            />
+                                        </td>
+                                    ))}
+                                    <td
+                                        style={{
+                                            width: 32,
+                                            minWidth: 32,
+                                            padding: 0,
+                                            textAlign: 'center',
+                                            borderBottom: '1px solid var(--color-border, rgba(255,255,255,0.1))',
+                                        }}
+                                    >
+                                        {rows.length > 1 && (
+                                            <button
+                                                type="button"
+                                                onClick={() => deleteRow(ri)}
+                                                style={{
+                                                    background: 'none',
+                                                    border: 'none',
+                                                    color: 'var(--color-text-tertiary)',
+                                                    cursor: 'pointer',
+                                                    display: 'inline-flex',
+                                                    alignItems: 'center',
+                                                    justifyContent: 'center',
+                                                }}
+                                                title="删除行"
+                                                aria-label="删除行"
+                                            >
+                                                <X size={12} aria-hidden="true" />
+                                            </button>
+                                        )}
+                                    </td>
+                                </tr>
+                            ))}
+                        </tbody>
+                    </table>
+                </div>
+                <div className="bg-surface-card" style={{ padding: '4px 8px', borderTop: '1px solid var(--color-border, rgba(255,255,255,0.1))' }}>
+                    <button
+                        type="button"
+                        onClick={addRow}
+                        className="bg-surface-card"
+                        style={{
+                            border: '1px dashed var(--color-border, rgba(255,255,255,0.15))',
+                            borderRadius: 4,
+                            padding: '3px 12px',
+                            cursor: 'pointer',
+                            fontSize: 13,
+                            color: 'var(--color-primary, #509EE3)',
+                            width: '100%',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            gap: 6,
+                        }}
+                    >
+                        <Plus size={13} aria-hidden="true" />
+                        添加行
+                    </button>
+                </div>
+            </div>
+        );
+    };
+
     return (
         <>
             <div className="text-xs text-text-secondary mb-1" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
                 <span>静态数据</span>
                 <span style={{ display: 'flex', gap: 8 }}>
+                    <button
+                        type="button"
+                        style={{ background: 'none', border: 'none', color: 'var(--color-primary, #509EE3)', cursor: 'pointer', fontSize: 13 }}
+                        onClick={() => setExpandedOpen(true)}
+                        title="在宽屏弹窗中按表格编辑全部列"
+                    >
+                        表格弹窗
+                    </button>
                     <button type="button" style={{ background: 'none', border: 'none', color: 'var(--color-text-secondary)', cursor: 'pointer', fontSize: 13 }}
                         onClick={() => {
                             setHeaders(defaultTemplate.headers);
@@ -272,84 +508,7 @@ export function StaticDataEditor({ component, updateComponent }: {
                 </span>
             </div>
 
-            {mode === 'table' ? (
-                <div
-                    className="border border-border-default rounded bg-surface-card"
-                    style={{ overflow: 'auto', maxHeight: 320 }}
-                >
-                    <table
-                        className="bg-surface-card"
-                        style={{ width: '100%', borderCollapse: 'collapse', fontSize: 13, color: 'var(--color-text-primary, #e2e8f0)' }}
-                    >
-                        <thead>
-                            <tr>
-                                <th className="bg-surface-card" style={{ width: 28, padding: '4px 2px', borderBottom: '1px solid var(--color-border, rgba(255,255,255,0.1))', fontSize: 10, color: 'var(--color-text-tertiary)' }}>#</th>
-                                {headers.map((h, ci) => (
-                                    <th key={ci} className="bg-surface-card" style={{ padding: 0, borderBottom: '1px solid var(--color-border, rgba(255,255,255,0.1))', position: 'relative' }}>
-                                        <input
-                                            type="text"
-                                            value={h}
-                                            onChange={(e) => updateHeader(ci, e.target.value)}
-                                            style={{ width: '100%', border: 'none', background: 'transparent', padding: '6px 8px', fontSize: 13, fontWeight: 600, outline: 'none', boxSizing: 'border-box', color: 'inherit' }}
-                                        />
-                                        {headers.length > 1 && (
-                                            <button type="button" onClick={() => deleteColumn(ci)}
-                                                style={{ position: 'absolute', top: 0, right: 2, background: 'none', border: 'none', color: 'var(--color-text-tertiary)', cursor: 'pointer', lineHeight: 1, display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
-                                                title="删除列" aria-label="删除列">
-                                                <X size={11} aria-hidden="true" />
-                                            </button>
-                                        )}
-                                    </th>
-                                ))}
-                                <th className="bg-surface-card" style={{ width: 28, padding: 0, borderBottom: '1px solid var(--color-border, rgba(255,255,255,0.1))' }}>
-                                    <button type="button" onClick={addColumn}
-                                        style={{ background: 'none', border: 'none', color: 'var(--color-primary, #509EE3)', cursor: 'pointer', padding: '2px 6px', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
-                                        title="添加列" aria-label="添加列">
-                                        <Plus size={14} aria-hidden="true" />
-                                    </button>
-                                </th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {rows.map((row, ri) => (
-                                <tr key={ri}>
-                                    <td style={{ padding: '2px 4px', textAlign: 'center', fontSize: 10, color: 'var(--color-text-tertiary)', borderBottom: '1px solid var(--color-border, rgba(255,255,255,0.1))', userSelect: 'none' }}>
-                                        {ri + 1}
-                                    </td>
-                                    {row.slice(0, headers.length).map((cell, ci) => (
-                                        <td key={ci} style={{ padding: 0, borderBottom: '1px solid var(--color-border, rgba(255,255,255,0.1))' }}>
-                                            <input
-                                                type="text"
-                                                value={cell}
-                                                onChange={(e) => updateCell(ri, ci, e.target.value)}
-                                                style={{ width: '100%', border: 'none', background: 'transparent', padding: '5px 8px', fontSize: 13, outline: 'none', boxSizing: 'border-box', color: 'inherit' }}
-                                            />
-                                        </td>
-                                    ))}
-                                    <td style={{ padding: 0, textAlign: 'center', borderBottom: '1px solid var(--color-border, rgba(255,255,255,0.1))' }}>
-                                        {rows.length > 1 && (
-                                            <button type="button" onClick={() => deleteRow(ri)}
-                                                style={{ background: 'none', border: 'none', color: 'var(--color-text-tertiary)', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', justifyContent: 'center' }}
-                                                title="删除行" aria-label="删除行">
-                                                <X size={12} aria-hidden="true" />
-                                            </button>
-                                        )}
-                                    </td>
-                                </tr>
-                            ))}
-                        </tbody>
-                    </table>
-                    <div className="bg-surface-card" style={{ padding: '4px 8px', borderTop: '1px solid var(--color-border, rgba(255,255,255,0.1))' }}>
-                        <button type="button" onClick={addRow}
-                            className="bg-surface-card"
-                            style={{ border: '1px dashed var(--color-border, rgba(255,255,255,0.15))', borderRadius: 4, padding: '3px 12px', cursor: 'pointer', fontSize: 13, color: 'var(--color-primary, #509EE3)', width: '100%', display: 'inline-flex', alignItems: 'center', justifyContent: 'center', gap: 6 }}
-                        >
-                            <Plus size={13} aria-hidden="true" />
-                            添加行
-                        </button>
-                    </div>
-                </div>
-            ) : (
+            {mode === 'table' ? renderEditableTable(false) : (
                 <div className="border border-border-default rounded bg-surface-card p-2">
                     <textarea
                         className="property-input flex-1 px-2.5 py-1.5 border border-border-default rounded bg-surface-card text-text-primary text-xs focus:outline-none focus:border-brand"
@@ -364,6 +523,17 @@ export function StaticDataEditor({ component, updateComponent }: {
                     </button>
                 </div>
             )}
+
+            <Modal
+                open={expandedOpen}
+                title={`静态数据表格编辑（${headers.length} 列 × ${rows.length} 行）`}
+                width={1040}
+                footer={null}
+                onCancel={() => setExpandedOpen(false)}
+                destroyOnClose
+            >
+                {renderEditableTable(true)}
+            </Modal>
 
             <div style={{ fontSize: 10, color: 'var(--color-text-secondary)', padding: '4px 0', lineHeight: 1.4 }}>
                 {headers.length} 列 × {rows.length} 行

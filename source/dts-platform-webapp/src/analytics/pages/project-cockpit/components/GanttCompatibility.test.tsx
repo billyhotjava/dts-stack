@@ -228,3 +228,47 @@ it("applies the S10DC-216 timeline and task-column sizes only when the screen se
 	// Bar text is not part of the axis or task column and keeps following the scale (12px x 1.5).
 	expect(sized.bar).toContain("font-size:18px");
 });
+
+it("renders flat gantt swimlane bars for ranged tasks, keeps horizontal scroll inside maxHeight, and avoids clipping leading quarter tick", () => {
+	const html = renderToStaticMarkup(
+		<ProjectGanttBoard
+			maxHeight={496}
+			defaultZoom="quarter"
+			styleOptions={{ axisFontSize: 14, labelFontSize: 14 }}
+			tasks={[
+				{
+					id: "t-1",
+					name: "主数据同源治理验收",
+					type: "里程碑节点",
+					planStartDate: "2026-01-10",
+					planEndDate: "2026-03-20",
+					actualStartDate: "2026-01-10",
+					actualDate: "2026-03-15",
+					delayDays: -5,
+					owner: "主数据治理岗",
+					majorProjectName: "ERP 三期",
+				},
+				{
+					id: "t-2",
+					name: "年度收官验收",
+					type: "建设任务",
+					planStartDate: "2026-09-05",
+					planEndDate: "2026-12-18",
+					actualStartDate: "2026-09-05",
+					actualDate: "2026-12-16",
+					delayDays: -2,
+					owner: "业财集成岗",
+					majorProjectName: "ERP 三期",
+				},
+			]}
+		/>,
+	);
+	expect(html).toContain("height:496px");
+	expect(html).toContain("overflow-x:scroll");
+	expect(html).toContain("2026 Q1");
+	// Leading quarter label must not be positioned at negative left behind the sticky left grid.
+	expect(html).not.toMatch(/left:-\d/);
+	// Multi-day ranged tasks render swimlane bars (not diamond milestones) and negative delay stays blue (normal).
+	expect(html).not.toContain("rotate(45deg)");
+	expect(html).toContain("linear-gradient(90deg, #2f8cff, #1c74ff)");
+});
