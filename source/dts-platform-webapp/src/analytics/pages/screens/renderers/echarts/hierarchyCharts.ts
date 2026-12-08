@@ -73,7 +73,8 @@ export function renderHierarchyChart(type: string, props: EChartsRendererProps):
         }
 
         case 'sankey-chart': {
-            const sankeyRows = Array.isArray(c.rows) ? (c.rows as Array<Record<string, unknown>>) : [];
+            const hasMappedRows = Array.isArray(c.rows);
+            const sankeyRows = hasMappedRows ? (c.rows as Array<Record<string, unknown>>) : [];
             const sankeyNodeSet = new Set<string>();
             const sankeyLinks: Array<{ source: string; target: string; value: number }> = [];
             for (const row of sankeyRows) {
@@ -96,6 +97,7 @@ export function renderHierarchyChart(type: string, props: EChartsRendererProps):
                 tooltip: {
                     ...themeOptions.tooltip,
                     trigger: 'item',
+                    renderMode: 'richText',
                     formatter: (params: { dataType?: string; name?: unknown; value?: unknown; data?: { source?: unknown; target?: unknown } }) => {
                         if (params?.dataType === 'edge' && params.data) {
                             return `${formatDept(params.data.source)} -> ${formatDept(params.data.target)}: ${params?.value ?? ''}`;
@@ -109,8 +111,8 @@ export function renderHierarchyChart(type: string, props: EChartsRendererProps):
                     right: typeof c.chartPaddingRight === 'number' ? c.chartPaddingRight : 120,
                     top: typeof c.chartPaddingTop === 'number' ? c.chartPaddingTop : 16,
                     bottom: typeof c.chartPaddingBottom === 'number' ? c.chartPaddingBottom : 16,
-                    data: sankeyNodes,
-                    links: sankeyLinks,
+                    data: !hasMappedRows && Array.isArray(c.nodes) ? c.nodes : sankeyNodes,
+                    links: !hasMappedRows && Array.isArray(c.links) ? c.links : sankeyLinks,
                     nodeAlign: (c.nodeAlign as string) || 'justify',
                     orient: (c.orient as string) || 'horizontal',
                     draggable: c.draggable !== false,
@@ -142,6 +144,7 @@ export function renderHierarchyChart(type: string, props: EChartsRendererProps):
                 tooltip: {
                     ...themeOptions.tooltip,
                     trigger: 'item',
+                    renderMode: 'richText',
                     formatter: (params: { name?: unknown; value?: unknown }) =>
                         params?.value !== undefined
                             ? `${formatDept(params?.name)}: ${params.value}`

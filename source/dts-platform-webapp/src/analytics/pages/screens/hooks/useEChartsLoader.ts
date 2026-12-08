@@ -9,7 +9,7 @@ import { resolvePresetMapUrl, fetchGeoJsonWithCache } from '../renderers/shared/
 const ECHART_COMPONENT_TYPES = new Set([
     'line-chart', 'bar-chart', 'pie-chart', 'gauge-chart', 'gantt-chart',
     'radar-chart', 'funnel-chart', 'scatter-chart', 'map-chart', 'combo-chart',
-    'wordcloud-chart', 'treemap-chart', 'sunburst-chart', 'waterfall-chart',
+    'wordcloud-chart', 'treemap-chart', 'sunburst-chart', 'sankey-chart', 'waterfall-chart',
     'globe-chart', 'bar3d-chart', 'scatter3d-chart',
     // 新增图表（P2/P3）
     'effectScatter-chart', 'lines-chart', 'bar-racing-chart',

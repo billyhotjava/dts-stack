@@ -48,6 +48,8 @@ vi.mock("../hooks/useEChartsLoader", () => ({
 		"waterfall-chart",
 		"heatmap-chart",
 		"graph-chart",
+		"sankey-chart",
+		"tree-chart",
 		"effectScatter-chart",
 		"lines-chart",
 		"bar-racing-chart",
@@ -158,6 +160,42 @@ it("renders the existing heatmap and graph presets dragged from the chart librar
 	});
 	expect(await renderChartOption("graph-chart", graph)).toMatchObject({
 		series: [{ type: "graph", data: graph.nodes, links: graph.links }],
+	});
+});
+
+it("dispatches imported Sankey links and tree nodes to their ECharts renderers", async () => {
+	const sankey = await renderChartOption("sankey-chart", {
+		rows: [["安全检查", "整改复核", 53]],
+	});
+	expect(sankey).toMatchObject({
+		tooltip: { renderMode: "richText" },
+		series: [{
+			type: "sankey",
+			data: [{ name: "安全检查" }, { name: "整改复核" }],
+			links: [{ source: "安全检查", target: "整改复核", value: 53 }],
+		}],
+	});
+
+	const hierarchy = { name: "重大项目", children: [{ name: "子课题", children: [{ name: "评审成果" }] }] };
+	expect(await renderChartOption("tree-chart", { data: hierarchy })).toMatchObject({
+		tooltip: { renderMode: "richText" },
+		series: [{ type: "tree", data: [hierarchy] }],
+	});
+});
+
+it("renders the existing Sankey and tree presets dragged from the chart library", async () => {
+	const items = componentLibrary.flatMap((category) => category.items);
+	const sankey = items.find((item) => item.type === "sankey-chart")!.defaultConfig;
+	const tree = items.find((item) => item.type === "tree-chart")!.defaultConfig;
+
+	expect(await renderChartOption("sankey-chart", sankey)).toMatchObject({
+		series: [{ type: "sankey", data: sankey.nodes, links: sankey.links }],
+	});
+	expect(await renderChartOption("sankey-chart", { ...sankey, rows: [] })).toMatchObject({
+		series: [{ type: "sankey", data: [], links: [] }],
+	});
+	expect(await renderChartOption("tree-chart", tree)).toMatchObject({
+		series: [{ type: "tree", data: [tree.data] }],
 	});
 });
 

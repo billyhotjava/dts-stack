@@ -1276,6 +1276,8 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
             case 'combo-chart':
             case 'treemap-chart':
             case 'sunburst-chart':
+            case 'sankey-chart':
+            case 'tree-chart':
             case 'wordcloud-chart':
             case 'waterfall-chart':
             case 'map-chart':
