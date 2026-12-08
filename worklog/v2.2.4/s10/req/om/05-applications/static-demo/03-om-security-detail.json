@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "s10-om-v2-security",
   "name": "运维工作成果-信息安全",
-  "description": "2026 年度信息安全工作成果专题大屏（财务冰川蓝模式），严格采用 datagovernance/05-applications 成熟组件。",
+  "description": "2026 年度信息安全工作成果专题大屏（财务冰川蓝模式），全量图表数据均存储在静态数据表中，导入后可直接编辑。",
   "classification": "INTERNAL",
   "width": 1920,
   "height": 1080,
@@ -60,7 +60,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "② 信息安全专题 · 边界拦截 / 例行检查 / 整改加固 / 审计复核 / SIEM 研判全链路成果",
+        "text": "② 信息安全专题 · 边界拦截 / 例行检查 / 整改加固 / 审计复核 / SIEM 研判 · 全部数据可在「数据 → 静态数据」编辑",
         "fontSize": 13,
         "fontWeight": "400",
         "color": "#E3EEFF",
@@ -410,10 +410,10 @@
         "prefix": "",
         "suffix": " 单",
         "precision": 0,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -502,10 +502,10 @@
         "prefix": "",
         "suffix": " 单",
         "precision": 0,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -594,10 +594,10 @@
         "prefix": "",
         "suffix": " 单",
         "precision": 0,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -686,10 +686,10 @@
         "prefix": "",
         "suffix": " 条",
         "precision": 0,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -778,10 +778,10 @@
         "prefix": "",
         "suffix": " 条",
         "precision": 0,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -870,10 +870,10 @@
         "prefix": "",
         "suffix": " 起",
         "precision": 0,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -987,9 +987,9 @@
       "id": "sec-p-radar-title",
       "type": "title",
       "name": "五维安全防护效能雷达 & 188 单安全工单专项构成标题",
-      "x": 48,
+      "x": 52,
       "y": 234,
-      "width": 886,
+      "width": 882,
       "height": 28,
       "zIndex": 20,
       "locked": false,
@@ -1054,40 +1054,6 @@
             "达成评分"
           ]
         },
-        "indicator": [
-          {
-            "name": "特权账号核查",
-            "max": 100.0
-          },
-          {
-            "name": "终端补丁加固",
-            "max": 100.0
-          },
-          {
-            "name": "边界访问拦截",
-            "max": 100.0
-          },
-          {
-            "name": "合规操作审计",
-            "max": 100.0
-          },
-          {
-            "name": "SIEM研判闭环",
-            "max": 100.0
-          }
-        ],
-        "series": [
-          {
-            "name": "达成评分",
-            "data": [
-              99.0,
-              97.0,
-              98.0,
-              99.0,
-              100.0
-            ]
-          }
-        ],
         "seriesColors": [
           "#3A7BDB"
         ],
@@ -1113,8 +1079,6 @@
       "visible": true,
       "config": {
         "title": "",
-        "nameField": "安全专项类别",
-        "valueField": "办结工单数",
         "header": [
           "安全专项类别",
           "办结工单数"
@@ -1192,9 +1156,9 @@
       "id": "sec-p-qfw-title",
       "type": "title",
       "name": "Q1–Q4 边界防火墙去重拦截量（百条）与审计/SIEM 归档量标题",
-      "x": 994,
+      "x": 998,
       "y": 234,
-      "width": 888,
+      "width": 884,
       "height": 28,
       "zIndex": 20,
       "locked": false,
@@ -1223,7 +1187,6 @@
         "titleFontSize": 0,
         "horizontal": false,
         "stackMode": "off",
-        "xAxisField": "季度",
         "header": [
           "季度",
           "防火墙拦截(百条)",
@@ -1260,54 +1223,6 @@
             "33",
             "9"
           ]
-        ],
-        "xAxisData": [
-          "Q1",
-          "Q2",
-          "Q3",
-          "Q4"
-        ],
-        "series": [
-          {
-            "name": "防火墙拦截(百条)",
-            "field": "防火墙拦截(百条)",
-            "data": [
-              41.2,
-              46.8,
-              48.5,
-              45.9
-            ]
-          },
-          {
-            "name": "安全检查(单)",
-            "field": "安全检查(单)",
-            "data": [
-              31.0,
-              34.0,
-              36.0,
-              34.0
-            ]
-          },
-          {
-            "name": "审计复核(条)",
-            "field": "审计复核(条)",
-            "data": [
-              28.0,
-              32.0,
-              35.0,
-              33.0
-            ]
-          },
-          {
-            "name": "SIEM关闭(起)",
-            "field": "SIEM关闭(起)",
-            "data": [
-              8.0,
-              10.0,
-              9.0,
-              9.0
-            ]
-          }
         ],
         "seriesColors": [
           "#3A7BDB",
@@ -1371,9 +1286,9 @@
       "id": "sec-p-audit-title",
       "type": "title",
       "name": "128 条合规审计复核分类 & 36 起 SIEM 关闭事件分级标题",
-      "x": 48,
+      "x": 52,
       "y": 660,
-      "width": 886,
+      "width": 882,
       "height": 28,
       "zIndex": 20,
       "locked": false,
@@ -1402,7 +1317,6 @@
         "titleFontSize": 0,
         "horizontal": true,
         "stackMode": "off",
-        "xAxisField": "审计复核类别",
         "header": [
           "审计复核类别",
           "归档记录条数"
@@ -1420,22 +1334,6 @@
             "权限变更复核",
             "32"
           ]
-        ],
-        "xAxisData": [
-          "特权操作审计",
-          "系统登录核查",
-          "权限变更复核"
-        ],
-        "series": [
-          {
-            "name": "归档记录条数",
-            "field": "归档记录条数",
-            "data": [
-              52.0,
-              44.0,
-              32.0
-            ]
-          }
         ],
         "seriesColors": [
           "#2A9D8F"
@@ -1467,8 +1365,6 @@
       "visible": true,
       "config": {
         "title": "",
-        "nameField": "事件级别",
-        "valueField": "已关闭起数",
         "header": [
           "事件级别",
           "已关闭起数"
@@ -1541,9 +1437,9 @@
       "id": "sec-p-mline-title",
       "type": "title",
       "name": "1–12 月安全例行检查、整改加固与审计复核月度趋势标题",
-      "x": 994,
+      "x": 998,
       "y": 660,
-      "width": 888,
+      "width": 884,
       "height": 28,
       "zIndex": 20,
       "locked": false,
@@ -1571,7 +1467,6 @@
         "title": "",
         "smooth": true,
         "showArea": true,
-        "xAxisField": "月份",
         "header": [
           "月份",
           "例行安全检查",
@@ -1651,76 +1546,6 @@
             "11",
             "4"
           ]
-        ],
-        "xAxisData": [
-          "1月",
-          "2月",
-          "3月",
-          "4月",
-          "5月",
-          "6月",
-          "7月",
-          "8月",
-          "9月",
-          "10月",
-          "11月",
-          "12月"
-        ],
-        "series": [
-          {
-            "name": "例行安全检查",
-            "field": "例行安全检查",
-            "data": [
-              10.0,
-              9.0,
-              12.0,
-              11.0,
-              12.0,
-              13.0,
-              11.0,
-              10.0,
-              13.0,
-              11.0,
-              12.0,
-              11.0
-            ]
-          },
-          {
-            "name": "合规审计复核",
-            "field": "合规审计复核",
-            "data": [
-              9.0,
-              8.0,
-              11.0,
-              10.0,
-              11.0,
-              12.0,
-              11.0,
-              10.0,
-              12.0,
-              11.0,
-              12.0,
-              11.0
-            ]
-          },
-          {
-            "name": "隐患整改加固",
-            "field": "隐患整改加固",
-            "data": [
-              4.0,
-              3.0,
-              5.0,
-              4.0,
-              5.0,
-              6.0,
-              4.0,
-              4.0,
-              5.0,
-              4.0,
-              5.0,
-              4.0
-            ]
-          }
         ],
         "seriesColors": [
           "#3A7BDB",

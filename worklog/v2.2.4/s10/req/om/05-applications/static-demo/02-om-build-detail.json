@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "s10-om-v2-build",
   "name": "运维工作成果-系统建设",
-  "description": "2026 年度系统建设工作成果专题大屏（财务冰川蓝模式 + 项目管理同款甘特看板），严格采用 datagovernance/05-applications 成熟组件。",
+  "description": "2026 年度系统建设工作成果专题大屏（财务冰川蓝模式），含甘特图在内的全量图表数据均存储在静态数据表中，导入后可在右侧面板直接编辑。",
   "classification": "INTERNAL",
   "width": 1920,
   "height": 1080,
@@ -60,7 +60,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "① 系统建设专题 · ERP 三期 / PLM 二期 / BI 平台 34 项已验收工作成果全景",
+        "text": "① 系统建设专题 · ERP 三期 / PLM 二期 / BI 平台 34 项已验收成果 · 全部数据均可在「数据 → 静态数据」直接编辑",
         "fontSize": 13,
         "fontWeight": "400",
         "color": "#E3EEFF",
@@ -410,10 +410,10 @@
         "prefix": "",
         "suffix": " 个",
         "precision": 0,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -502,10 +502,10 @@
         "prefix": "",
         "suffix": " 项",
         "precision": 0,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -594,10 +594,10 @@
         "prefix": "",
         "suffix": " 项",
         "precision": 0,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -686,10 +686,10 @@
         "prefix": "",
         "suffix": " 项",
         "precision": 0,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -778,10 +778,10 @@
         "prefix": "",
         "suffix": " 项",
         "precision": 0,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -870,10 +870,10 @@
         "prefix": "",
         "suffix": " 个",
         "precision": 0,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -948,7 +948,7 @@
     {
       "id": "bd-p-gantt-panel",
       "type": "shape",
-      "name": "三大系统 12 项核心建设工作实施与验收甘特看板背景",
+      "name": "三大系统 12 项核心建设里程碑验收甘特看板背景",
       "x": 20,
       "y": 224,
       "width": 1140,
@@ -967,7 +967,7 @@
     {
       "id": "bd-p-gantt-accent",
       "type": "shape",
-      "name": "三大系统 12 项核心建设工作实施与验收甘特看板色标",
+      "name": "三大系统 12 项核心建设里程碑验收甘特看板色标",
       "x": 36,
       "y": 238,
       "width": 20,
@@ -986,16 +986,16 @@
     {
       "id": "bd-p-gantt-title",
       "type": "title",
-      "name": "三大系统 12 项核心建设工作实施与验收甘特看板标题",
-      "x": 48,
+      "name": "三大系统 12 项核心建设里程碑验收甘特看板标题",
+      "x": 52,
       "y": 234,
-      "width": 904,
+      "width": 894,
       "height": 28,
       "zIndex": 20,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "三大系统 12 项核心建设工作实施与验收甘特看板",
+        "text": "三大系统 12 项核心建设里程碑验收甘特看板",
         "fontSize": 17,
         "fontWeight": "700",
         "color": "#1E2833",
@@ -1005,16 +1005,16 @@
     {
       "id": "bd-p-gantt-sub",
       "type": "title",
-      "name": "三大系统 12 项核心建设工作实施与验收甘特看板-说明",
-      "x": 930,
+      "name": "三大系统 12 项核心建设里程碑验收甘特看板-说明",
+      "x": 924,
       "y": 234,
-      "width": 214,
+      "width": 220,
       "height": 28,
       "zIndex": 20,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "支持按系统分组折叠与日/周/月/季缩放",
+        "text": "「数据 → 静态数据」可直接增删改行",
         "fontSize": 12,
         "fontWeight": "500",
         "color": "#5A6878",
@@ -1024,7 +1024,7 @@
     {
       "id": "bd-gantt-main",
       "type": "gantt-chart",
-      "name": "12项核心建设工作验收甘特看板",
+      "name": "12项核心建设里程碑甘特看板",
       "x": 34,
       "y": 266,
       "width": 1112,
@@ -1039,236 +1039,148 @@
         "sideTextColor": "#1E2833",
         "titleColor": "#1E2833",
         "backgroundColor": "transparent",
-        "tasks": [
-          {
-            "id": "OM-G01",
-            "majorProjectName": "ERP 三期经营核心系统",
-            "subprojectName": "主数据治理",
-            "name": "物料与客商主数据同源治理",
-            "type": "建设任务",
-            "planStartDate": "2026-01-10",
-            "planEndDate": "2026-03-15",
-            "planDate": "2026-03-15",
-            "actualStartDate": "2026-01-10",
-            "actualDate": "2026-03-15",
-            "isCompleted": true,
-            "isOverdue": false,
-            "isIncomplete": false,
-            "delayDays": 0,
-            "riskLevel": "正常",
-            "owner": "应用建设组",
-            "status": "已验收"
-          },
-          {
-            "id": "OM-G02",
-            "majorProjectName": "ERP 三期经营核心系统",
-            "subprojectName": "供应链贯通",
-            "name": "采购合同与入库结算流程贯通",
-            "type": "建设任务",
-            "planStartDate": "2026-03-01",
-            "planEndDate": "2026-05-25",
-            "planDate": "2026-05-25",
-            "actualStartDate": "2026-03-01",
-            "actualDate": "2026-05-25",
-            "isCompleted": true,
-            "isOverdue": false,
-            "isIncomplete": false,
-            "delayDays": 0,
-            "riskLevel": "正常",
-            "owner": "应用建设组",
-            "status": "已验收"
-          },
-          {
-            "id": "OM-G03",
-            "majorProjectName": "ERP 三期经营核心系统",
-            "subprojectName": "生产制造",
-            "name": "车间生产工单与成本核算上线",
-            "type": "建设任务",
-            "planStartDate": "2026-05-10",
-            "planEndDate": "2026-08-30",
-            "planDate": "2026-08-30",
-            "actualStartDate": "2026-05-10",
-            "actualDate": "2026-08-30",
-            "isCompleted": true,
-            "isOverdue": false,
-            "isIncomplete": false,
-            "delayDays": 0,
-            "riskLevel": "正常",
-            "owner": "应用建设组",
-            "status": "已验收"
-          },
-          {
-            "id": "OM-G04",
-            "majorProjectName": "ERP 三期经营核心系统",
-            "subprojectName": "业财一体",
-            "name": "业财一体化总账自动凭证投用",
-            "type": "建设任务",
-            "planStartDate": "2026-08-15",
-            "planEndDate": "2026-11-28",
-            "planDate": "2026-11-28",
-            "actualStartDate": "2026-08-15",
-            "actualDate": "2026-11-28",
-            "isCompleted": true,
-            "isOverdue": false,
-            "isIncomplete": false,
-            "delayDays": 0,
-            "riskLevel": "正常",
-            "owner": "应用建设组",
-            "status": "已验收"
-          },
-          {
-            "id": "OM-G05",
-            "majorProjectName": "PLM 二期研发管理平台",
-            "subprojectName": "图档受控",
-            "name": "三维研发图档全生命周期受控",
-            "type": "建设任务",
-            "planStartDate": "2026-01-18",
-            "planEndDate": "2026-04-10",
-            "planDate": "2026-04-10",
-            "actualStartDate": "2026-01-18",
-            "actualDate": "2026-04-10",
-            "isCompleted": true,
-            "isOverdue": false,
-            "isIncomplete": false,
-            "delayDays": 0,
-            "riskLevel": "正常",
-            "owner": "应用建设组",
-            "status": "已验收"
-          },
-          {
-            "id": "OM-G06",
-            "majorProjectName": "PLM 二期研发管理平台",
-            "subprojectName": "BOM协同",
-            "name": "设计EBOM向制造MBOM自动转换",
-            "type": "建设任务",
-            "planStartDate": "2026-04-05",
-            "planEndDate": "2026-07-18",
-            "planDate": "2026-07-18",
-            "actualStartDate": "2026-04-05",
-            "actualDate": "2026-07-18",
-            "isCompleted": true,
-            "isOverdue": false,
-            "isIncomplete": false,
-            "delayDays": 0,
-            "riskLevel": "正常",
-            "owner": "应用建设组",
-            "status": "已验收"
-          },
-          {
-            "id": "OM-G07",
-            "majorProjectName": "PLM 二期研发管理平台",
-            "subprojectName": "工程变更",
-            "name": "ECN工程变更闭环电子审批流",
-            "type": "建设任务",
-            "planStartDate": "2026-07-01",
-            "planEndDate": "2026-09-26",
-            "planDate": "2026-09-26",
-            "actualStartDate": "2026-07-01",
-            "actualDate": "2026-09-26",
-            "isCompleted": true,
-            "isOverdue": false,
-            "isIncomplete": false,
-            "delayDays": 0,
-            "riskLevel": "正常",
-            "owner": "应用建设组",
-            "status": "已验收"
-          },
-          {
-            "id": "OM-G08",
-            "majorProjectName": "PLM 二期研发管理平台",
-            "subprojectName": "跨系同步",
-            "name": "研发物料与ERP编码实时同步",
-            "type": "建设任务",
-            "planStartDate": "2026-09-10",
-            "planEndDate": "2026-12-05",
-            "planDate": "2026-12-05",
-            "actualStartDate": "2026-09-10",
-            "actualDate": "2026-12-05",
-            "isCompleted": true,
-            "isOverdue": false,
-            "isIncomplete": false,
-            "delayDays": 0,
-            "riskLevel": "正常",
-            "owner": "应用建设组",
-            "status": "已验收"
-          },
-          {
-            "id": "OM-G09",
-            "majorProjectName": "BI 数据治理与决策平台",
-            "subprojectName": "数仓底座",
-            "name": "统一数仓ODS-DWD-ADS标准建模",
-            "type": "建设任务",
-            "planStartDate": "2026-02-01",
-            "planEndDate": "2026-05-12",
-            "planDate": "2026-05-12",
-            "actualStartDate": "2026-02-01",
-            "actualDate": "2026-05-12",
-            "isCompleted": true,
-            "isOverdue": false,
-            "isIncomplete": false,
-            "delayDays": 0,
-            "riskLevel": "正常",
-            "owner": "应用建设组",
-            "status": "已验收"
-          },
-          {
-            "id": "OM-G10",
-            "majorProjectName": "BI 数据治理与决策平台",
-            "subprojectName": "供应链域",
-            "name": "供应链与采购执行主题看板上线",
-            "type": "建设任务",
-            "planStartDate": "2026-05-08",
-            "planEndDate": "2026-08-15",
-            "planDate": "2026-08-15",
-            "actualStartDate": "2026-05-08",
-            "actualDate": "2026-08-15",
-            "isCompleted": true,
-            "isOverdue": false,
-            "isIncomplete": false,
-            "delayDays": 0,
-            "riskLevel": "正常",
-            "owner": "应用建设组",
-            "status": "已验收"
-          },
-          {
-            "id": "OM-G11",
-            "majorProjectName": "BI 数据治理与决策平台",
-            "subprojectName": "科研财务域",
-            "name": "科研项目与经费执行驾驶舱投用",
-            "type": "建设任务",
-            "planStartDate": "2026-08-05",
-            "planEndDate": "2026-10-28",
-            "planDate": "2026-10-28",
-            "actualStartDate": "2026-08-05",
-            "actualDate": "2026-10-28",
-            "isCompleted": true,
-            "isOverdue": false,
-            "isIncomplete": false,
-            "delayDays": 0,
-            "riskLevel": "正常",
-            "owner": "应用建设组",
-            "status": "已验收"
-          },
-          {
-            "id": "OM-G12",
-            "majorProjectName": "BI 数据治理与决策平台",
-            "subprojectName": "质量运维域",
-            "name": "质量目标与运维成果主题大屏发布",
-            "type": "建设任务",
-            "planStartDate": "2026-10-12",
-            "planEndDate": "2026-12-16",
-            "planDate": "2026-12-16",
-            "actualStartDate": "2026-10-12",
-            "actualDate": "2026-12-16",
-            "isCompleted": true,
-            "isOverdue": false,
-            "isIncomplete": false,
-            "delayDays": 0,
-            "riskLevel": "正常",
-            "owner": "应用建设组",
-            "status": "已验收"
-          }
-        ]
+        "header": [
+          "所属系统",
+          "业务模块",
+          "里程碑事项",
+          "节点类型",
+          "计划完成日",
+          "实际验收日",
+          "责任岗位",
+          "偏差天数"
+        ],
+        "data": [
+          [
+            "ERP 三期经营核心系统",
+            "主数据治理",
+            "物料与客商主数据同源治理验收",
+            "里程碑节点",
+            "2026-03-20",
+            "2026-03-15",
+            "主数据治理岗",
+            "-5"
+          ],
+          [
+            "ERP 三期经营核心系统",
+            "供应链贯通",
+            "采购合同与入库结算流程贯通验收",
+            "里程碑节点",
+            "2026-05-28",
+            "2026-05-25",
+            "供应链实施岗",
+            "-3"
+          ],
+          [
+            "ERP 三期经营核心系统",
+            "生产制造",
+            "车间生产工单与成本核算上线验收",
+            "里程碑节点",
+            "2026-08-30",
+            "2026-08-30",
+            "制造与成本岗",
+            "0"
+          ],
+          [
+            "ERP 三期经营核心系统",
+            "业财一体",
+            "业财一体化总账自动凭证投用验收",
+            "里程碑节点",
+            "2026-11-30",
+            "2026-11-28",
+            "业财集成岗",
+            "-2"
+          ],
+          [
+            "PLM 二期研发管理平台",
+            "图档受控",
+            "三维研发图档全生命周期受控验收",
+            "里程碑节点",
+            "2026-04-12",
+            "2026-04-10",
+            "PLM研发实施岗",
+            "-2"
+          ],
+          [
+            "PLM 二期研发管理平台",
+            "BOM协同",
+            "设计EBOM向制造MBOM自动转换验收",
+            "里程碑节点",
+            "2026-07-20",
+            "2026-07-18",
+            "BOM工艺协同岗",
+            "-2"
+          ],
+          [
+            "PLM 二期研发管理平台",
+            "工程变更",
+            "ECN工程变更闭环电子审批流验收",
+            "里程碑节点",
+            "2026-09-26",
+            "2026-09-26",
+            "工程变更管理岗",
+            "0"
+          ],
+          [
+            "PLM 二期研发管理平台",
+            "跨系同步",
+            "研发物料与ERP编码实时同步验收",
+            "里程碑节点",
+            "2026-12-08",
+            "2026-12-05",
+            "跨系接口开发岗",
+            "-3"
+          ],
+          [
+            "BI 数据治理与决策平台",
+            "数仓底座",
+            "统一数仓ODS-DWD-ADS标准建模验收",
+            "里程碑节点",
+            "2026-05-15",
+            "2026-05-12",
+            "数仓架构建模岗",
+            "-3"
+          ],
+          [
+            "BI 数据治理与决策平台",
+            "供应链域",
+            "供应链与采购执行主题看板上线验收",
+            "里程碑节点",
+            "2026-08-15",
+            "2026-08-15",
+            "供应链BI分析岗",
+            "0"
+          ],
+          [
+            "BI 数据治理与决策平台",
+            "科研财务域",
+            "科研项目与经费执行驾驶舱投用验收",
+            "里程碑节点",
+            "2026-10-30",
+            "2026-10-28",
+            "科研财务BI岗",
+            "-2"
+          ],
+          [
+            "BI 数据治理与决策平台",
+            "质量运维域",
+            "质量目标与运维成果主题大屏发布验收",
+            "里程碑节点",
+            "2026-12-18",
+            "2026-12-16",
+            "数据可视化岗",
+            "-2"
+          ]
+        ],
+        "ganttFields": {
+          "majorProjectName": "所属系统",
+          "subprojectName": "业务模块",
+          "name": "里程碑事项",
+          "stage": "节点类型",
+          "planDate": "计划完成日",
+          "actualDate": "实际验收日",
+          "owner": "责任岗位",
+          "delayDays": "偏差天数"
+        }
       }
     },
     {
@@ -1313,9 +1225,9 @@
       "id": "bd-p-arch-title",
       "type": "title",
       "name": "PLM → ERP → BI 跨系统流程与数据贯通成效标题",
-      "x": 1202,
+      "x": 1206,
       "y": 234,
-      "width": 490,
+      "width": 480,
       "height": 28,
       "zIndex": 20,
       "locked": false,
@@ -1332,15 +1244,15 @@
       "id": "bd-p-arch-sub",
       "type": "title",
       "name": "PLM → ERP → BI 跨系统流程与数据贯通成效-说明",
-      "x": 1670,
+      "x": 1664,
       "y": 234,
-      "width": 214,
+      "width": 220,
       "height": 28,
       "zIndex": 20,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "单击任意节点即可修改文字",
+        "text": "单击任意节点文字即可直接编辑",
         "fontSize": 12,
         "fontWeight": "500",
         "color": "#5A6878",
@@ -1978,9 +1890,9 @@
       "id": "bd-p-qtrend-title",
       "type": "title",
       "name": "1–12 月累计验收里程碑跃升曲线 (34项)标题",
-      "x": 48,
+      "x": 52,
       "y": 670,
-      "width": 570,
+      "width": 566,
       "height": 28,
       "zIndex": 20,
       "locked": false,
@@ -2008,7 +1920,6 @@
         "title": "",
         "smooth": true,
         "showArea": true,
-        "xAxisField": "月份",
         "header": [
           "月份",
           "全系统累计验收",
@@ -2102,94 +2013,6 @@
             "10"
           ]
         ],
-        "xAxisData": [
-          "1月",
-          "2月",
-          "3月",
-          "4月",
-          "5月",
-          "6月",
-          "7月",
-          "8月",
-          "9月",
-          "10月",
-          "11月",
-          "12月"
-        ],
-        "series": [
-          {
-            "name": "全系统累计验收",
-            "field": "全系统累计验收",
-            "data": [
-              2.0,
-              3.0,
-              5.0,
-              8.0,
-              10.0,
-              13.0,
-              16.0,
-              19.0,
-              22.0,
-              26.0,
-              30.0,
-              34.0
-            ]
-          },
-          {
-            "name": "ERP三期累计",
-            "field": "ERP三期累计",
-            "data": [
-              1.0,
-              1.0,
-              2.0,
-              3.0,
-              4.0,
-              5.0,
-              6.0,
-              7.0,
-              8.0,
-              10.0,
-              12.0,
-              13.0
-            ]
-          },
-          {
-            "name": "PLM二期累计",
-            "field": "PLM二期累计",
-            "data": [
-              1.0,
-              1.0,
-              2.0,
-              3.0,
-              4.0,
-              5.0,
-              6.0,
-              7.0,
-              8.0,
-              9.0,
-              10.0,
-              11.0
-            ]
-          },
-          {
-            "name": "BI平台累计",
-            "field": "BI平台累计",
-            "data": [
-              0.0,
-              1.0,
-              1.0,
-              2.0,
-              2.0,
-              3.0,
-              4.0,
-              5.0,
-              6.0,
-              7.0,
-              8.0,
-              10.0
-            ]
-          }
-        ],
         "seriesColors": [
           "#2F6FD6",
           "#4F6BED",
@@ -2250,9 +2073,9 @@
       "id": "bd-p-type-title",
       "type": "title",
       "name": "34 项已验收工作内容分类占比标题",
-      "x": 680,
+      "x": 684,
       "y": 670,
-      "width": 570,
+      "width": 566,
       "height": 28,
       "zIndex": 20,
       "locked": false,
@@ -2278,8 +2101,6 @@
       "visible": true,
       "config": {
         "title": "",
-        "nameField": "工作类型",
-        "valueField": "已验收里程碑数",
         "header": [
           "工作类型",
           "已验收里程碑数"
@@ -2357,9 +2178,9 @@
       "id": "bd-p-dept-title",
       "type": "title",
       "name": "六大业务部门上线流程与主题报表启用量标题",
-      "x": 1310,
+      "x": 1314,
       "y": 670,
-      "width": 572,
+      "width": 568,
       "height": 28,
       "zIndex": 20,
       "locked": false,
@@ -2388,7 +2209,6 @@
         "titleFontSize": 0,
         "horizontal": true,
         "stackMode": "off",
-        "xAxisField": "业务部门",
         "header": [
           "业务部门",
           "启用线上流程数",
@@ -2425,40 +2245,6 @@
             "4",
             "4"
           ]
-        ],
-        "xAxisData": [
-          "研发设计部",
-          "生产制造部",
-          "采购供应链",
-          "财务资产部",
-          "质量管理部",
-          "综合运维部"
-        ],
-        "series": [
-          {
-            "name": "启用线上流程数",
-            "field": "启用线上流程数",
-            "data": [
-              9.0,
-              8.0,
-              7.0,
-              6.0,
-              5.0,
-              4.0
-            ]
-          },
-          {
-            "name": "投用分析报表数",
-            "field": "投用分析报表数",
-            "data": [
-              8.0,
-              7.0,
-              8.0,
-              9.0,
-              6.0,
-              4.0
-            ]
-          }
         ],
         "seriesColors": [
           "#3A7BDB",

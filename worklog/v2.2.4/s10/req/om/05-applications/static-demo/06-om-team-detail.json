@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "s10-om-v2-team",
   "name": "运维工作成果-队伍保障",
-  "description": "2026 年度运维队伍与关键系统职责保障专题大屏（财务冰川蓝模式），严格采用 datagovernance/05-applications 成熟组件。",
+  "description": "2026 年度运维队伍与关键系统职责保障专题大屏（财务冰川蓝模式），全量图表与表格数据均存储在静态数据表中，导入后可直接编辑。",
   "classification": "INTERNAL",
   "width": 1920,
   "height": 1080,
@@ -60,7 +60,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "⑤ 队伍与职责保障专题 · 18 人专业团队 / 三大专业组 / 五大关键业务系统 AB 角 100% 双岗护航",
+        "text": "⑤ 队伍与职责保障专题 · 18 人专业团队 / 三大专业组 / 五大关键系统 AB 角 100% 双岗 · 静态数据可直接编辑",
         "fontSize": 13,
         "fontWeight": "400",
         "color": "#E3EEFF",
@@ -410,10 +410,10 @@
         "prefix": "",
         "suffix": " 人",
         "precision": 0,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -502,10 +502,10 @@
         "prefix": "",
         "suffix": " 人",
         "precision": 0,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -594,10 +594,10 @@
         "prefix": "",
         "suffix": " 人",
         "precision": 0,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -686,10 +686,10 @@
         "prefix": "",
         "suffix": " 人",
         "precision": 0,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -778,10 +778,10 @@
         "prefix": "",
         "suffix": "%",
         "precision": 0,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -870,10 +870,10 @@
         "prefix": "",
         "suffix": " 个",
         "precision": 0,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -987,9 +987,9 @@
       "id": "tm-p-group-title",
       "type": "title",
       "name": "三大专业组人员结构与年度工作产出对比标题",
-      "x": 48,
+      "x": 52,
       "y": 234,
-      "width": 886,
+      "width": 882,
       "height": 28,
       "zIndex": 20,
       "locked": false,
@@ -1018,7 +1018,6 @@
         "titleFontSize": 0,
         "horizontal": false,
         "stackMode": "off",
-        "xAxisField": "专业组",
         "header": [
           "专业组",
           "人员配置(人)",
@@ -1044,40 +1043,6 @@
             "5",
             "38"
           ]
-        ],
-        "xAxisData": [
-          "应用系统建设组",
-          "信息安全保障组",
-          "运维技术支撑组"
-        ],
-        "series": [
-          {
-            "name": "人员配置(人)",
-            "field": "人员配置(人)",
-            "data": [
-              6.0,
-              4.0,
-              8.0
-            ]
-          },
-          {
-            "name": "负责系统/平台(个)",
-            "field": "负责系统/平台(个)",
-            "data": [
-              3.0,
-              4.0,
-              5.0
-            ]
-          },
-          {
-            "name": "重点里程碑与专项(项)",
-            "field": "重点里程碑与专项(项)",
-            "data": [
-              34.0,
-              24.0,
-              38.0
-            ]
-          }
         ],
         "seriesColors": [
           "#3A7BDB",
@@ -1140,9 +1105,9 @@
       "id": "tm-p-radar-title",
       "type": "title",
       "name": "五大关键业务系统护航评分雷达 & 专项保障投入标题",
-      "x": 994,
+      "x": 998,
       "y": 234,
-      "width": 888,
+      "width": 884,
       "height": 28,
       "zIndex": 20,
       "locked": false,
@@ -1207,40 +1172,6 @@
             "达成评分"
           ]
         },
-        "indicator": [
-          {
-            "name": "ERP核心系统",
-            "max": 100.0
-          },
-          {
-            "name": "PLM研发平台",
-            "max": 100.0
-          },
-          {
-            "name": "BI决策平台",
-            "max": 100.0
-          },
-          {
-            "name": "IAM统一认证",
-            "max": 100.0
-          },
-          {
-            "name": "备份容灾平台",
-            "max": 100.0
-          }
-        ],
-        "series": [
-          {
-            "name": "达成评分",
-            "data": [
-              98.0,
-              97.0,
-              97.0,
-              99.0,
-              98.0
-            ]
-          }
-        ],
         "seriesColors": [
           "#3A7BDB"
         ],
@@ -1269,7 +1200,6 @@
         "titleFontSize": 0,
         "horizontal": true,
         "stackMode": "off",
-        "xAxisField": "重点保障专项",
         "header": [
           "重点保障专项",
           "投入保障人天"
@@ -1299,28 +1229,6 @@
             "数据库容灾演练",
             "96"
           ]
-        ],
-        "xAxisData": [
-          "ERP上线护航",
-          "终端批量装机",
-          "PLM接口联调",
-          "安全专项加固",
-          "专网课题保障",
-          "数据库容灾演练"
-        ],
-        "series": [
-          {
-            "name": "投入保障人天",
-            "field": "投入保障人天",
-            "data": [
-              186.0,
-              168.0,
-              154.0,
-              142.0,
-              128.0,
-              96.0
-            ]
-          }
         ],
         "seriesColors": [
           "#2A9D8F"
@@ -1381,9 +1289,9 @@
       "id": "tm-p-table-title",
       "type": "title",
       "name": "五大关键业务系统 AB 角主备双岗配置与年度运行保障成效明细标题",
-      "x": 48,
+      "x": 52,
       "y": 644,
-      "width": 1644,
+      "width": 1634,
       "height": 28,
       "zIndex": 20,
       "locked": false,
@@ -1400,15 +1308,15 @@
       "id": "tm-p-table-sub",
       "type": "title",
       "name": "五大关键业务系统 AB 角主备双岗配置与年度运行保障成效明细-说明",
-      "x": 1670,
+      "x": 1664,
       "y": 644,
-      "width": 214,
+      "width": 220,
       "height": 28,
       "zIndex": 20,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "静态表格可直接编辑各系统职责与成效",
+        "text": "「数据 → 静态数据」可直接增删改行",
         "fontSize": 12,
         "fontWeight": "500",
         "color": "#5A6878",

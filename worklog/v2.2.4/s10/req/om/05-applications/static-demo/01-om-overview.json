@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "s10-om-v2-overview",
   "name": "运维与信息化年度工作成果大屏",
-  "description": "2026 年度运维工作成果可视化大屏（全域总览·财务冰川蓝模式），严格采用 datagovernance/05-applications 成熟组件与财务蓝白视觉规范。",
+  "description": "2026 年度运维工作成果可视化大屏（全域总览·财务冰川蓝模式），全量图表与指标数据均置于静态数据表中，导入后可直接编辑。",
   "classification": "INTERNAL",
   "width": 1920,
   "height": 1080,
@@ -60,7 +60,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "2026 年度（1–12月）四大战略方向工作成果总览 · 点击顶部标签或专题卡片进入详情",
+        "text": "2026 年度（1–12月）四大战略方向工作成果总览 · 全部图表数据均可在设计器「数据 → 静态数据」直接编辑",
         "fontSize": 13,
         "fontWeight": "400",
         "color": "#E3EEFF",
@@ -410,10 +410,10 @@
         "prefix": "",
         "suffix": " 项",
         "precision": 0,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -502,10 +502,10 @@
         "prefix": "",
         "suffix": " 单",
         "precision": 0,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -594,10 +594,10 @@
         "prefix": "",
         "suffix": " 条",
         "precision": 0,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -686,10 +686,10 @@
         "prefix": "",
         "suffix": " 单",
         "precision": 0,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -778,10 +778,10 @@
         "prefix": "",
         "suffix": "%",
         "precision": 2,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -870,10 +870,10 @@
         "prefix": "",
         "suffix": " 项",
         "precision": 0,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -987,9 +987,9 @@
       "id": "ov-p-build-title",
       "type": "title",
       "name": "① 系统建设 · 三大系统季度验收里程碑标题",
-      "x": 48,
+      "x": 52,
       "y": 234,
-      "width": 392,
+      "width": 388,
       "height": 28,
       "zIndex": 20,
       "locked": false,
@@ -1072,7 +1072,6 @@
         "titleFontSize": 0,
         "horizontal": false,
         "stackMode": "normal",
-        "xAxisField": "季度",
         "header": [
           "季度",
           "ERP三期",
@@ -1104,44 +1103,6 @@
             "3",
             "4"
           ]
-        ],
-        "xAxisData": [
-          "Q1",
-          "Q2",
-          "Q3",
-          "Q4"
-        ],
-        "series": [
-          {
-            "name": "ERP三期",
-            "field": "ERP三期",
-            "data": [
-              2.0,
-              3.0,
-              3.0,
-              5.0
-            ]
-          },
-          {
-            "name": "PLM二期",
-            "field": "PLM二期",
-            "data": [
-              2.0,
-              3.0,
-              3.0,
-              3.0
-            ]
-          },
-          {
-            "name": "BI平台",
-            "field": "BI平台",
-            "data": [
-              1.0,
-              2.0,
-              3.0,
-              4.0
-            ]
-          }
         ],
         "seriesColors": [
           "#3A7BDB",
@@ -1178,10 +1139,10 @@
         "value": 16,
         "suffix": " 个",
         "precision": 0,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -1212,10 +1173,10 @@
         "value": 1.8,
         "suffix": " 万条",
         "precision": 1,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -1246,10 +1207,10 @@
         "value": 42,
         "suffix": " 张",
         "precision": 0,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -1306,9 +1267,9 @@
       "id": "ov-p-lan-title",
       "type": "title",
       "name": "④ 专网科研课题 · 三大子课题任务与成果标题",
-      "x": 48,
+      "x": 52,
       "y": 622,
-      "width": 392,
+      "width": 388,
       "height": 28,
       "zIndex": 20,
       "locked": false,
@@ -1391,7 +1352,6 @@
         "titleFontSize": 0,
         "horizontal": true,
         "stackMode": "off",
-        "xAxisField": "子课题",
         "header": [
           "子课题",
           "已完成阶段任务",
@@ -1413,31 +1373,6 @@
             "3",
             "2"
           ]
-        ],
-        "xAxisData": [
-          "方案与需求",
-          "样机与联调",
-          "验证与归档"
-        ],
-        "series": [
-          {
-            "name": "已完成阶段任务",
-            "field": "已完成阶段任务",
-            "data": [
-              4.0,
-              5.0,
-              3.0
-            ]
-          },
-          {
-            "name": "专家过审成果",
-            "field": "专家过审成果",
-            "data": [
-              2.0,
-              2.0,
-              2.0
-            ]
-          }
         ],
         "seriesColors": [
           "#3A7BDB",
@@ -1473,10 +1408,10 @@
         "value": 1,
         "suffix": " 项",
         "precision": 0,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -1507,10 +1442,10 @@
         "value": 12,
         "suffix": " 项",
         "precision": 0,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -1541,10 +1476,10 @@
         "value": 6,
         "suffix": " 套",
         "precision": 0,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -1601,9 +1536,9 @@
       "id": "ov-p-center1-title",
       "type": "title",
       "name": "全域运维五维能力达成雷达 & 年度成果结构分布标题",
-      "x": 598,
+      "x": 602,
       "y": 234,
-      "width": 544,
+      "width": 534,
       "height": 28,
       "zIndex": 20,
       "locked": false,
@@ -1620,15 +1555,15 @@
       "id": "ov-p-center1-sub",
       "type": "title",
       "name": "全域运维五维能力达成雷达 & 年度成果结构分布-说明",
-      "x": 1120,
+      "x": 1114,
       "y": 234,
-      "width": 214,
+      "width": 220,
       "height": 28,
       "zIndex": 20,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "静态表格可直接调整各维数据",
+        "text": "「数据 → 静态数据」可直接编辑",
         "fontSize": 12,
         "fontWeight": "500",
         "color": "#5A6878",
@@ -1687,40 +1622,6 @@
             "达成评分"
           ]
         },
-        "indicator": [
-          {
-            "name": "系统建设交付",
-            "max": 100.0
-          },
-          {
-            "name": "纵深安全防护",
-            "max": 100.0
-          },
-          {
-            "name": "核心系统稳行",
-            "max": 100.0
-          },
-          {
-            "name": "终端台账服务",
-            "max": 100.0
-          },
-          {
-            "name": "专网科研攻关",
-            "max": 100.0
-          }
-        ],
-        "series": [
-          {
-            "name": "达成评分",
-            "data": [
-              95.0,
-              96.0,
-              99.0,
-              94.0,
-              93.0
-            ]
-          }
-        ],
         "seriesColors": [
           "#3A7BDB"
         ],
@@ -1746,8 +1647,6 @@
       "visible": true,
       "config": {
         "title": "",
-        "nameField": "工作域",
-        "valueField": "年度完成项次",
         "header": [
           "工作域",
           "年度完成项次"
@@ -1835,9 +1734,9 @@
       "id": "ov-p-center2-title",
       "type": "title",
       "name": "1–12 月四大方向月度工作产出趋势标题",
-      "x": 598,
+      "x": 602,
       "y": 622,
-      "width": 544,
+      "width": 534,
       "height": 28,
       "zIndex": 20,
       "locked": false,
@@ -1854,9 +1753,9 @@
       "id": "ov-p-center2-sub",
       "type": "title",
       "name": "1–12 月四大方向月度工作产出趋势-说明",
-      "x": 1120,
+      "x": 1114,
       "y": 622,
-      "width": 214,
+      "width": 220,
       "height": 28,
       "zIndex": 20,
       "locked": false,
@@ -1884,7 +1783,6 @@
         "title": "",
         "smooth": true,
         "showArea": true,
-        "xAxisField": "月份",
         "header": [
           "月份",
           "运维支撑办结",
@@ -1978,94 +1876,6 @@
             "4"
           ]
         ],
-        "xAxisData": [
-          "1月",
-          "2月",
-          "3月",
-          "4月",
-          "5月",
-          "6月",
-          "7月",
-          "8月",
-          "9月",
-          "10月",
-          "11月",
-          "12月"
-        ],
-        "series": [
-          {
-            "name": "运维支撑办结",
-            "field": "运维支撑办结",
-            "data": [
-              42.0,
-              38.0,
-              48.0,
-              46.0,
-              50.0,
-              52.0,
-              49.0,
-              47.0,
-              53.0,
-              51.0,
-              54.0,
-              55.0
-            ]
-          },
-          {
-            "name": "终端装机与借还",
-            "field": "终端装机与借还",
-            "data": [
-              38.0,
-              34.0,
-              49.0,
-              46.0,
-              52.0,
-              56.0,
-              48.0,
-              45.0,
-              54.0,
-              50.0,
-              58.0,
-              58.0
-            ]
-          },
-          {
-            "name": "安全检查与审计",
-            "field": "安全检查与审计",
-            "data": [
-              22.0,
-              20.0,
-              28.0,
-              26.0,
-              29.0,
-              32.0,
-              27.0,
-              25.0,
-              30.0,
-              26.0,
-              29.0,
-              22.0
-            ]
-          },
-          {
-            "name": "建设验收与科研",
-            "field": "建设验收与科研",
-            "data": [
-              2.0,
-              3.0,
-              4.0,
-              3.0,
-              4.0,
-              5.0,
-              3.0,
-              4.0,
-              5.0,
-              4.0,
-              5.0,
-              4.0
-            ]
-          }
-        ],
         "seriesColors": [
           "#3A7BDB",
           "#2A9D8F",
@@ -2126,9 +1936,9 @@
       "id": "ov-p-sec-title",
       "type": "title",
       "name": "② 信息安全 · 纵深防护四层工作成果标题",
-      "x": 1392,
+      "x": 1396,
       "y": 234,
-      "width": 392,
+      "width": 388,
       "height": 28,
       "zIndex": 20,
       "locked": false,
@@ -2211,7 +2021,6 @@
         "titleFontSize": 0,
         "horizontal": true,
         "stackMode": "off",
-        "xAxisField": "安全工作项",
         "header": [
           "安全工作项",
           "年度完成量"
@@ -2237,26 +2046,6 @@
             "SIEM研判关闭",
             "36"
           ]
-        ],
-        "xAxisData": [
-          "边界拦截(百条)",
-          "例行安全检查",
-          "合规操作审计",
-          "隐患整改复核",
-          "SIEM研判关闭"
-        ],
-        "series": [
-          {
-            "name": "年度完成量",
-            "field": "年度完成量",
-            "data": [
-              182.4,
-              135.0,
-              128.0,
-              53.0,
-              36.0
-            ]
-          }
         ],
         "seriesColors": [
           "#3A7BDB"
@@ -2291,10 +2080,10 @@
         "value": 135,
         "suffix": " 单",
         "precision": 0,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -2325,10 +2114,10 @@
         "value": 128,
         "suffix": " 条",
         "precision": 0,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -2359,10 +2148,10 @@
         "value": 36,
         "suffix": " 起",
         "precision": 0,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -2419,9 +2208,9 @@
       "id": "ov-p-ops-title",
       "type": "title",
       "name": "③ 运维与技术支撑 · 工单装机与三类台账服务标题",
-      "x": 1392,
+      "x": 1396,
       "y": 622,
-      "width": 392,
+      "width": 388,
       "height": 28,
       "zIndex": 20,
       "locked": false,
@@ -2504,7 +2293,6 @@
         "titleFontSize": 0,
         "horizontal": false,
         "stackMode": "off",
-        "xAxisField": "服务类别",
         "header": [
           "服务类别",
           "年度完成量"
@@ -2539,30 +2327,6 @@
             "36"
           ]
         ],
-        "xAxisData": [
-          "支撑单",
-          "装机数",
-          "设备借还",
-          "巡检单",
-          "故障恢复",
-          "Key借还",
-          "配置变更"
-        ],
-        "series": [
-          {
-            "name": "年度完成量",
-            "field": "年度完成量",
-            "data": [
-              306.0,
-              268.0,
-              228.0,
-              183.0,
-              96.0,
-              92.0,
-              36.0
-            ]
-          }
-        ],
         "seriesColors": [
           "#2A9D8F"
         ],
@@ -2596,10 +2360,10 @@
         "value": 246,
         "suffix": " 台",
         "precision": 0,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -2630,10 +2394,10 @@
         "value": 8,
         "suffix": " 起",
         "precision": 0,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -2664,10 +2428,10 @@
         "value": 118,
         "suffix": " 个",
         "precision": 0,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [

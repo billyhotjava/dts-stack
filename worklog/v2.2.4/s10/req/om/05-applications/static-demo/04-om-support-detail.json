@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "s10-om-v2-ops",
   "name": "运维工作成果-运维支撑",
-  "description": "2026 年度运维与技术支撑工作成果专题大屏（财务冰川蓝模式），严格采用 datagovernance/05-applications 成熟组件。",
+  "description": "2026 年度运维与技术支撑工作成果专题大屏（财务冰川蓝模式），全量图表数据均存储在静态数据表中，导入后可直接编辑。",
   "classification": "INTERNAL",
   "width": 1920,
   "height": 1080,
@@ -60,7 +60,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "③ 运维与技术支撑专题 · 核心系统高可用护航 / 585 单工单 / 268 台次装机 / 三类服务台账",
+        "text": "③ 运维与技术支撑专题 · 核心系统高可用护航 / 585 单工单 / 268 台次装机 / 三类服务台账 · 静态数据可直接编辑",
         "fontSize": 13,
         "fontWeight": "400",
         "color": "#E3EEFF",
@@ -410,10 +410,10 @@
         "prefix": "",
         "suffix": " 单",
         "precision": 0,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -502,10 +502,10 @@
         "prefix": "",
         "suffix": " 台",
         "precision": 0,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -594,10 +594,10 @@
         "prefix": "",
         "suffix": " 台次",
         "precision": 0,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -686,10 +686,10 @@
         "prefix": "",
         "suffix": " 起",
         "precision": 0,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -778,10 +778,10 @@
         "prefix": "",
         "suffix": " 次",
         "precision": 0,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -870,10 +870,10 @@
         "prefix": "",
         "suffix": " 单",
         "precision": 0,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -987,9 +987,9 @@
       "id": "ops-p-gauge-title",
       "type": "title",
       "name": "四大核心业务系统全年运行可用率 SLA & 备份发布保障标题",
-      "x": 48,
+      "x": 52,
       "y": 234,
-      "width": 886,
+      "width": 882,
       "height": 28,
       "zIndex": 20,
       "locked": false,
@@ -1019,10 +1019,10 @@
         "value": 99.96,
         "min": 0,
         "max": 100,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -1053,10 +1053,10 @@
         "value": 99.94,
         "min": 0,
         "max": 100,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -1087,10 +1087,10 @@
         "value": 99.97,
         "min": 0,
         "max": 100,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -1121,10 +1121,10 @@
         "value": 99.99,
         "min": 0,
         "max": 100,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -1154,10 +1154,10 @@
         "value": 118,
         "suffix": " 个",
         "precision": 0,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -1188,10 +1188,10 @@
         "value": 21,
         "suffix": " 次",
         "precision": 0,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -1222,10 +1222,10 @@
         "value": 100,
         "suffix": "%",
         "precision": 0,
-        "valueField": "value",
+        "valueField": "数值",
         "header": [
-          "label",
-          "value"
+          "指标名称",
+          "数值"
         ],
         "data": [
           [
@@ -1282,9 +1282,9 @@
       "id": "ops-p-pies-title",
       "type": "title",
       "name": "585 单运维工单构成 & 268 台次终端装机服务结构标题",
-      "x": 994,
+      "x": 998,
       "y": 234,
-      "width": 888,
+      "width": 884,
       "height": 28,
       "zIndex": 20,
       "locked": false,
@@ -1310,8 +1310,6 @@
       "visible": true,
       "config": {
         "title": "",
-        "nameField": "工单类型",
-        "valueField": "办结单数",
         "header": [
           "工单类型",
           "办结单数"
@@ -1355,8 +1353,6 @@
       "visible": true,
       "config": {
         "title": "",
-        "nameField": "作业类别",
-        "valueField": "完成数量",
         "header": [
           "作业类别",
           "完成数量"
@@ -1434,9 +1430,9 @@
       "id": "ops-p-ledger-title",
       "type": "title",
       "name": "Q1–Q4 设备借还、登录 Key 借还与生产配置变更台账量标题",
-      "x": 48,
+      "x": 52,
       "y": 660,
-      "width": 886,
+      "width": 882,
       "height": 28,
       "zIndex": 20,
       "locked": false,
@@ -1465,7 +1461,6 @@
         "titleFontSize": 0,
         "horizontal": false,
         "stackMode": "off",
-        "xAxisField": "季度",
         "header": [
           "季度",
           "设备借出",
@@ -1507,64 +1502,6 @@
             "11",
             "9"
           ]
-        ],
-        "xAxisData": [
-          "Q1",
-          "Q2",
-          "Q3",
-          "Q4"
-        ],
-        "series": [
-          {
-            "name": "设备借出",
-            "field": "设备借出",
-            "data": [
-              26.0,
-              32.0,
-              30.0,
-              32.0
-            ]
-          },
-          {
-            "name": "设备归还",
-            "field": "设备归还",
-            "data": [
-              24.0,
-              28.0,
-              27.0,
-              29.0
-            ]
-          },
-          {
-            "name": "Key借出",
-            "field": "Key借出",
-            "data": [
-              11.0,
-              12.0,
-              13.0,
-              12.0
-            ]
-          },
-          {
-            "name": "Key归还",
-            "field": "Key归还",
-            "data": [
-              10.0,
-              11.0,
-              12.0,
-              11.0
-            ]
-          },
-          {
-            "name": "配置变更",
-            "field": "配置变更",
-            "data": [
-              8.0,
-              9.0,
-              10.0,
-              9.0
-            ]
-          }
         ],
         "seriesColors": [
           "#3A7BDB",
@@ -1629,9 +1566,9 @@
       "id": "ops-p-mline-title",
       "type": "title",
       "name": "1–12 月技术支撑、例行巡检与终端装机服务趋势标题",
-      "x": 994,
+      "x": 998,
       "y": 660,
-      "width": 888,
+      "width": 884,
       "height": 28,
       "zIndex": 20,
       "locked": false,
@@ -1659,7 +1596,6 @@
         "title": "",
         "smooth": true,
         "showArea": true,
-        "xAxisField": "月份",
         "header": [
           "月份",
           "技术支撑办结",
@@ -1752,94 +1688,6 @@
             "17",
             "10"
           ]
-        ],
-        "xAxisData": [
-          "1月",
-          "2月",
-          "3月",
-          "4月",
-          "5月",
-          "6月",
-          "7月",
-          "8月",
-          "9月",
-          "10月",
-          "11月",
-          "12月"
-        ],
-        "series": [
-          {
-            "name": "技术支撑办结",
-            "field": "技术支撑办结",
-            "data": [
-              22.0,
-              20.0,
-              26.0,
-              25.0,
-              27.0,
-              28.0,
-              25.0,
-              24.0,
-              28.0,
-              26.0,
-              28.0,
-              27.0
-            ]
-          },
-          {
-            "name": "终端装机台次",
-            "field": "终端装机台次",
-            "data": [
-              18.0,
-              16.0,
-              24.0,
-              22.0,
-              25.0,
-              26.0,
-              21.0,
-              20.0,
-              25.0,
-              22.0,
-              25.0,
-              24.0
-            ]
-          },
-          {
-            "name": "例行巡检办结",
-            "field": "例行巡检办结",
-            "data": [
-              14.0,
-              13.0,
-              15.0,
-              14.0,
-              15.0,
-              16.0,
-              15.0,
-              15.0,
-              16.0,
-              16.0,
-              17.0,
-              17.0
-            ]
-          },
-          {
-            "name": "故障应急恢复",
-            "field": "故障应急恢复",
-            "data": [
-              6.0,
-              5.0,
-              7.0,
-              7.0,
-              8.0,
-              8.0,
-              9.0,
-              8.0,
-              9.0,
-              9.0,
-              10.0,
-              10.0
-            ]
-          }
         ],
         "seriesColors": [
           "#3A7BDB",
