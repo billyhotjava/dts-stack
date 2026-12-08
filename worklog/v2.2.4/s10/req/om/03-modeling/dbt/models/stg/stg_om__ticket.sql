@@ -1,4 +1,4 @@
--- 最新一次非空文件接入保存为一份完整快照。保留 ODS 历次接入记录。
+-- 最新一次非空文件接入保存为一份完整工单快照，保留 ODS 历次接入记录。
 with source_rows as (
     select
         o.*,
@@ -27,8 +27,10 @@ select
     upper(nullif(btrim(o.project_code), '')) as project_code,
     nullif(btrim(o.project_name), '') as project_name,
     upper(nullif(btrim(o.ticket_type_code), '')) as ticket_type_code,
+    coalesce(upper(nullif(btrim(o.specialty_code), '')), 'OPS_SUPPORT') as specialty_code,
     upper(nullif(btrim(o.priority_code), '')) as priority_code,
     upper(nullif(btrim(o.status_code), '')) as status_code,
+    coalesce(upper(nullif(btrim(o.is_major_recovery), '')), 'N') = 'Y' as is_major_recovery,
     nullif(btrim(o.owner_team), '') as owner_team,
     cast(nullif(btrim(o.created_date), '') as date) as created_date,
     cast(nullif(btrim(o.due_date), '') as date) as due_date,

@@ -1,76 +1,32 @@
-# 运维工作大屏
+# 运维与信息化年度工作成果大屏
 
-运维部通过大屏查看三类工作的办理情况与积压。**系统建设**按项目看 ERP 三期、PLM 二期、BI 系统建设等项目的工单办理情况。**信息安全**看检查、整改和优先待办。**系统运维**看故障、服务请求和例行维护。ERP、PLM、BI 都可以同时出现在三类工作中，一张工单只归入一类职责。
+围绕 **① 系统建设、② 信息安全、③ 运维与技术支撑、④ 专用网络科研课题** 四大核心战略方向与 **⑤ 队伍与职责保障** 底座，提供统一财务冰川蓝（`glacier`）风格的 **6 张 DTS 原生联动大屏**（1 张全域总览 + 5 张专题详情大屏），同时交付 **正式版（对接 dbt 数仓模型）** 与 **静态演示版（免库可直接在线编辑表格数据）**。
 
-## 交付内容
+## 交付内容总览
 
-| 内容 | 文件 |
-| --- | --- |
-| 浏览器离线预览 | [打开大屏](05-applications/static-demo/index.html)。自带示例，可在页面选择 CSV 更新预览 |
-| DTS 大屏配置 | [深色版](05-applications/current/s10-om-work-overview.json) · [财务同风格白色版](05-applications/current/s10-om-work-overview-light.json) |
-| CSV 样例与空模板 | [84 张示例工单](02-ingestion/ods_om_ticket.csv) · [空模板](02-ingestion/ods_om_ticket-template.csv) |
-| dbt 模型工程 | [数仓模型与本机复核](03-modeling/README.md) |
-| DTS dbt 模型包 | [ZIP](06-delivery/om-dbt-model-20261207-r1-local-validation.zip) · [SHA256](06-delivery/om-dbt-model-20261207-r1-local-validation.zip.sha256) · [离线校验报告](06-delivery/om-platform-offline-check-20261207-r1.json) |
+| 目录 / 内容 | 文件清单 | 用途说明 |
+| --- | --- | --- |
+| 方案与可视化导览页 | [v2 方案与交互预览](index-v2.html) · [v1 初始方案](index.html) | 完整大屏设计说明、指标口径、组件映射与交付物导航 |
+| 01 规划与收数模板 | [指标与取数清单](01-planning/指标与取数清单.md) · [数据收集模板 (.xlsx)](01-planning/运维工作大屏-数据收集模板.xlsx) | 覆盖全部 7 张业务台账工作表的现场收数模板与口径约定 |
+| 02 数据接入样例与模板 | [7 表合并空模板 (.xlsx)](02-ingestion/ods_om_annual-templates.xlsx) · `ods_om_*.csv`（7 份样例共 1,557 行）· `ods_om_*-template.csv`（7 份空模板） | 供 DTS「数据接入 → 文件接入」对齐 7 张 `public.ods_om_*` 源表导入 |
+| 03 dbt 数仓建模工程 | [建模说明](03-modeling/README.md) · [一键验证打包脚本](03-modeling/build_local_package.py) · [指标注册表](03-modeling/dbt/docs/metric-registry.json) | `om_work_analytics` v2.0.0（34 个模型：7 ODS + 7 STG + 4 DIM + 6 DWD + 2 DWS + 8 ADS） |
+| 05 正式版大屏 (`current/`) | [01 全域总览](05-applications/current/01-om-overview.json) · [02 系统建设](05-applications/current/02-om-build-detail.json) · [03 信息安全](05-applications/current/03-om-security-detail.json) · [04 运维支撑](05-applications/current/04-om-support-detail.json) · [05 专网科研](05-applications/current/05-om-research-detail.json) · [06 队伍保障](05-applications/current/06-om-team-detail.json) | 84 个数据/图表组件全部通过 `{{DATABASE_ID}}` 对接 `public.biz_ads_om_*` |
+| 05 静态演示版 (`static-demo/`) | `05-applications/static-demo/01-om-overview.json` .. `06-om-team-detail.json` | 冻结静态基线，无数据库环境下导入即可在右侧面板直接编辑表格数据 |
+| 06 模型交付包与校验报告 | [dbt 模型包 (.zip)](06-delivery/om-dbt-model-20261208-r1-local-validation.zip) · [SHA256](06-delivery/om-dbt-model-20261208-r1-local-validation.zip.sha256) · [离线校验报告 (.json)](06-delivery/om-platform-offline-check-20261208-r1.json) | 经 `ModelPackageOfflineCheck` 离线打包与 PostgreSQL 17.6 实库对账通过 |
 
-## 工单导出与数据接入
+## 7 张 ODS 源表与 8 张 ADS 应用表映射
 
-一张工单占一行。工单系统每次导出一个 **UTF-8、逗号分隔、包含表头的完整快照**，同一批只填写一个快照日期。导出至少覆盖截至当日全部待办、最近 30 天创建或办结的工单、建设项目用于统计的历史工单。样例按完整历史导出。可先在离线预览页检查 CSV，页面只在浏览器内读取选中的文件。
+| 专题方向 | ODS 文件接入表 (`02-ingestion/`) | ADS 应用层表 (`public.biz_ads_om_*`) | 服务大屏 |
+| --- | --- | --- | --- |
+| ① 系统建设 | `ods_om_build_milestone`（34 条已验收里程碑）<br>`ods_om_build_empower`（6 个核心业务部门赋能） | `biz_ads_om_build_milestone`<br>`biz_ads_om_build_empower` | `01-om-overview`<br>`02-om-build-detail` |
+| ② 信息安全 | `ods_om_ticket`（含 188 单安全办结工单）<br>`ods_om_security_log`（84 条防火墙/审计/SIEM 月报） | `biz_ads_om_ticket`<br>`biz_ads_om_security_log` | `01-om-overview`<br>`03-om-security-detail` |
+| ③ 运维支撑 | `ods_om_ticket`（含 585 单运维办结工单）<br>`ods_om_ops_ledger`（624 条装机/设备借还/Key借还/配置变更） | `biz_ads_om_ticket`<br>`biz_ads_om_ops_ledger` | `01-om-overview`<br>`04-om-support-detail` |
+| ④ 专网科研 | `ods_om_research_task`（12 项阶段任务与 6 项评审成果） | `biz_ads_om_research_task` | `01-om-overview`<br>`05-om-research-detail` |
+| ⑤ 队伍保障 & 趋势 | `ods_om_team_governance`（24 条队伍配置/系统SLA/AB角/雷达评分） | `biz_ads_om_team_governance`<br>`biz_ads_om_monthly_trend`（1–12 月汇总） | `01`..`06` 全部 6 张大屏 |
 
-| 字段 | 填写规则 |
-| --- | --- |
-| `snapshot_date` | 快照业务日期，必填，`YYYY-MM-DD` |
-| `ticket_no`、`title` | 工单号与标题，必填。工单号在本批唯一，历次导出保持稳定 |
-| `workstream_code` | 必填。`BUILD` 系统建设、`SECURITY` 信息安全、`OPS` 系统运维 |
-| `system_code`、`system_name` | 所属系统的编码和名称，必填。同一编码使用同一名称 |
-| `project_code`、`project_name` | 建设项目的编码和名称，仅在建设工单中填写，两列同时有值或留空。样例用 `ERP3`、`PLM2`、`BI` 标识三个项目 |
-| `ticket_type_code` | 必填。建设为 `REQUIREMENT` 需求、`DELIVERY` 交付。安全为 `INSPECTION` 检查、`REMEDIATION` 整改。运维为 `INCIDENT` 故障、`REQUEST` 服务请求、`MAINTENANCE` 例行维护 |
-| `priority_code` | 必填，`P1` 至 `P4`，其中 `P1` 最高 |
-| `status_code` | 必填。`OPEN` 待处理、`IN_PROGRESS` 处理中、`RESOLVED` 已解决、`CLOSED` 已关闭、`CANCELLED` 已取消 |
-| `owner_team` | 处理组名称，必填 |
-| `created_date` | 创建日期，必填，`YYYY-MM-DD`，不得晚于快照日 |
-| `due_date` | 截止日期，可空，`YYYY-MM-DD`，不得早于创建日 |
-| `closed_date` | 办结日期，`YYYY-MM-DD`，仅已解决、已关闭必填，其余状态留空。须介于创建日和快照日之间 |
+## DTS 部署操作顺序
 
-项目编码和系统编码使用大写英文字母、数字、连字符或下划线，首位为字母或数字。将客户工单字段映射到表头时，对应码值和日期口径需与工单系统的实际设置核对。
-
-### DTS 操作顺序
-
-1. 在数据建模中导入 dbt ZIP，先登记并建立 `public.ods_om_ticket`。包内 `ods-tables.json` 与 `file-ods-contract.json` 描述目标表及文件接入字段。
-2. 在 **数据接入 → 文件接入** 选择 CSV，按目标 ODS 模板对齐全部 15 个业务字段。选标准落库、追加批次和自动主键，让 DTS 填写 `id` 与 `_dts_*` 接入元数据。
-3. 确认接入结果无拒绝行且条数与源文件一致，再运行运维工单模型及数据质量测试。修正异常文件后重新导入整批。模型从 ODS 历史中挑选最近落库的非空批次，同一个文件重传也只统计最新一批。补录旧文件时须了解其导入顺序，最新导入会成为当前快照。只有表头的空文件无法更新快照。
-4. 在大屏模块导入深色版或白色版 JSON，把其中的 `{{DATABASE_ID}}` 替换为含 `public.biz_ads_om_ticket` 的数仓数据源 ID，预览并核对数据截至日期和四项总览数。两版使用同一数仓模型和指标，可同时导入。
-
-## 指标口径
-
-| 指标 | 规则 |
-| --- | --- |
-| 近 30 天新增 | 从快照日向前数 29 日，包含首尾两天，按创建日统计，包含已取消工单 |
-| 近 30 天办结 | 使用同一日期范围，按办结日统计，状态为已解决或已关闭 |
-| 当前待办 | 截至快照日处于待处理或处理中的工单，含 30 天前创建的未完工单 |
-| 逾期待办 | 有截止日期，且截止日期早于快照日的待办。截止当天和无截止日均不计入 |
-| 高优待办 | 优先级为 `P1` 或 `P2` 的待办 |
-| 建设工单完成率 | 每个建设项目的已办结工单数除以未取消工单数。分母为零时显示「—」。百分比用于衡量工单办理情况 |
-| 优先关注待办 | 从当前待办中选出已逾期或高优工单，按逾期、优先级、截止日期排序，最多显示 6 张 |
-
-数仓从数据引入表 `ods_om_ticket` 读取工单快照，整理职责、系统、项目和状态后输出大屏应用表 `biz_ads_om_ticket`，每张工单一行。新增和办结趋势可以根据两类日期计算。获取历日待办存量、事件处理时长、系统可用率或项目里程碑进度需要相应的事件或项目数据。
-
-## 样例对照
-
-样例以 **2026-12-06** 为统计日，30 天窗口为 **2026-11-07 至 2026-12-06**。
-
-| 范围 | 近 30 天新增 | 近 30 天办结 | 当前待办 | 逾期待办 | 高优待办 |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| 全部 | 73 | 41 | 33 | 11 | 19 |
-| 系统建设 | 22 | 11 | 11 | 3 | 6 |
-| 信息安全 | 22 | 11 | 11 | 4 | 7 |
-| 系统运维 | 29 | 19 | 11 | 4 | 6 |
-
-建设工单完成率为 **ERP 三期 62.5%（5/8）**、**PLM 二期 37.5%（3/8）**、**BI 系统建设 66.7%（6/9）**。样例包含跨月办结、时间窗口首尾日、截止当天、无截止日，以及取消后仍有原定截止日的工单。
-
-## 本机验证
-
-- 在隔离的 PostgreSQL 17.6 和 dbt 上连续执行两轮，对账 84 条工单和大屏指标。重复导入后 ODS 保留 168 行历史，应用表仍为 84 行。每轮 39 项 dbt 测试均通过。
-- DTS 模型包离线校验识别 7 个可导入模型，0 错误、0 警告，保留目标 dbt 运行配置待认证的信息。
-- 大屏 JSON 的 16 条查询均在 dbt 生成的应用表上执行，汇总、建设完成率、待办分类和 30 日趋势与样例一致。
-- Chrome 95 和 Chrome 158 均完成离线预览检查，覆盖 CSV 导入、恢复示例、职责筛选及空文件和重复工单拒绝。浏览器无页面报错和外部请求。DTS 原生预览也使用同一批 SQL 结果在这两个浏览器验证了 1920×1080 和 1366×768 的版面。
-- 此目录交付为本机验证版本，客户环境的实际文件接入、部署和真实页面验收尚待执行。
+1. **导入 dbt 模型包**：在 **数据建模** 模块导入 `06-delivery/om-dbt-model-20261208-r1-local-validation.zip`，先登记并初始化全部 7 张 `public.ods_om_*` 表。
+2. **文件接入业务台账**：在 **数据接入 → 文件接入** 分别上传 7 份 UTF-8 CSV（或按 `ods_om_annual-templates.xlsx` 工作表导入），选择追加批次与自动主键 `id`。
+3. **运行 dbt 加工与质量校验**：执行 `om_work_analytics` 模型构建与测试，生成 `public.biz_ads_om_*` 应用表（重复上传同一批次文件只取最近一次有效批次）。
+4. **导入正式大屏 JSON**：在 **可视化大屏** 模块依次导入 `05-applications/current/01-om-overview.json` 至 `06-om-team-detail.json`，将 `{{DATABASE_ID}}` 绑定为目标数仓数据源，核对总览指标与顶部胶囊跨屏跳转。

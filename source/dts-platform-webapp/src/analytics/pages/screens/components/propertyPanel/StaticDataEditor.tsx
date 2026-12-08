@@ -16,6 +16,21 @@ const STATIC_DATA_TEMPLATES: Record<string, { headers: string[]; rows: string[][
     'radar-chart': { headers: ['维度', '系列A', '系列B'], rows: [['进度', '80', '70'], ['质量', '90', '60'], ['成本', '70', '85']] },
     'funnel-chart': { headers: ['阶段', '数量'], rows: [['线索', '100'], ['商机', '60'], ['成交', '30']] },
     'scatter-chart': { headers: ['X', 'Y'], rows: [['10', '20'], ['30', '50'], ['50', '40'], ['70', '80']] },
+    'gantt-chart': {
+        headers: ['major_project_name', 'subproject_name', 'node_task', 'node_type', 'plan_start_date', 'plan_end_date', 'actual_start_date', 'actual_date', 'owner'],
+        rows: [
+            ['核心系统建设', '主数据治理', '主数据同源治理验收', '里程碑节点', '2026-01-10', '2026-03-20', '2026-01-10', '2026-03-15', '应用建设组'],
+            ['核心系统建设', '流程贯通', '采购与库存流程上线验收', '里程碑节点', '2026-03-01', '2026-06-20', '2026-03-01', '2026-06-18', '应用建设组'],
+        ],
+    },
+    'sankey-chart': { headers: ['来源节点', '目标节点', '流向数值'], rows: [['PLM二期', 'ERP三期', '6'], ['ERP三期', 'BI平台', '10']] },
+    'graph-chart': { headers: ['源节点', '目标节点', '权重'], rows: [['PLM二期', 'ERP三期', '6'], ['ERP三期', 'BI平台', '10']] },
+    'heatmap-chart': { headers: ['横轴分类', '纵轴分类', '数值'], rows: [['Q1', 'ERP三期', '2'], ['Q2', 'ERP三期', '3']] },
+    'treemap-chart': { headers: ['一级分类', '二级分类', '数值'], rows: [['系统建设', 'ERP三期', '13'], ['系统建设', 'PLM二期', '11']] },
+    'sunburst-chart': { headers: ['一级分类', '二级分类', '数值'], rows: [['系统建设', 'ERP三期', '13'], ['系统建设', 'PLM二期', '11']] },
+    'tree-chart': { headers: ['父节点', '子节点', '数值'], rows: [['专网重大项目', '子课题一', '4'], ['专网重大项目', '子课题二', '5']] },
+    'polar-bar-chart': { headers: ['分类', '系列A'], rows: [['Q1', '41'], ['Q2', '46'], ['Q3', '48'], ['Q4', '47']] },
+    'polar-line-chart': { headers: ['分类', '系列A'], rows: [['Q1', '41'], ['Q2', '46'], ['Q3', '48'], ['Q4', '47']] },
 };
 
 const STATIC_DATA_HINTS: Record<string, string> = {
@@ -27,6 +42,15 @@ const STATIC_DATA_HINTS: Record<string, string> = {
     'gauge-chart': '第1列=标签，第2列=数值(0-100)',
     'radar-chart': '第1列=维度名，其余列=各系列数值',
     'scatter-chart': '第1列=X值，第2列=Y值',
+    'gantt-chart': '按列编辑项目分组、节点名称、计划/实际起止日期与责任组',
+    'sankey-chart': '第1列=来源节点，第2列=目标节点，第3列=流向数值',
+    'graph-chart': '第1列=源节点，第2列=目标节点，第3列=边权重',
+    'heatmap-chart': '第1列=X轴分类，第2列=Y轴分类，第3列=数值',
+    'treemap-chart': '前N-1列=多级层级路径，最后1列=数值',
+    'sunburst-chart': '前N-1列=多级层级路径，最后1列=数值',
+    'tree-chart': '前N-1列=多级树节点路径，最后1列=数值',
+    'polar-bar-chart': '第1列=极坐标分类，其余列=数值系列',
+    'polar-line-chart': '第1列=极坐标分类，其余列=数值系列',
 };
 
 export function StaticDataEditor({ component, updateComponent }: {
@@ -70,7 +94,13 @@ export function StaticDataEditor({ component, updateComponent }: {
                 );
             });
         }
-        if (Array.isArray(d) && d.length > 0) return d.map((r) => Array.isArray(r) ? r.map(String) : []);
+        if (Array.isArray(d) && d.length > 0 && Array.isArray(d[0])) {
+            return d.map((r) => Array.isArray(r) ? r.map(String) : []);
+        }
+        const rawRows = config.rows as unknown[] | undefined;
+        if (Array.isArray(rawRows) && rawRows.length > 0 && Array.isArray(rawRows[0])) {
+            return (rawRows as unknown[][]).map((r) => r.map((cell) => String(cell ?? '')));
+        }
         if (isFinanceSummaryTable) {
             const financeRows = config.rows as Array<Record<string, unknown>> | undefined;
             if (Array.isArray(financeRows) && financeRows.length > 0) {

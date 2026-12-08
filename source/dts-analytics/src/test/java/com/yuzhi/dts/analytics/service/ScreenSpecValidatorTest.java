@@ -287,4 +287,26 @@ class ScreenSpecValidatorTest {
                 .isInstanceOf(ScreenSpecValidationException.class)
                 .hasMessageContaining("requires an enabled drillDown chain");
     }
+
+    @Test
+    void validateForWrite_extendedChartTypesSyncedWithFrontend_accepted() throws Exception {
+        ScreenSpecValidator validator = new ScreenSpecValidator();
+        var payload = objectMapper.readTree("""
+                {
+                  "schemaVersion": 2,
+                  "width": 1920,
+                  "height": 1080,
+                  "components": [
+                    {"id": "c-graph", "type": "graph-chart", "x": 0, "y": 0, "width": 400, "height": 300},
+                    {"id": "c-sankey", "type": "sankey-chart", "x": 0, "y": 0, "width": 400, "height": 300},
+                    {"id": "c-tree", "type": "tree-chart", "x": 0, "y": 0, "width": 400, "height": 300},
+                    {"id": "c-heatmap", "type": "heatmap-chart", "x": 0, "y": 0, "width": 400, "height": 300},
+                    {"id": "c-polar", "type": "polar-bar-chart", "x": 0, "y": 0, "width": 400, "height": 300}
+                  ]
+                }
+                """);
+
+        ScreenSpecValidator.ValidationResult result = validator.validateForWrite(payload);
+        assertThat(result.errors()).isEmpty();
+    }
 }

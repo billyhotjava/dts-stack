@@ -2,24 +2,23 @@ version: 1
 package:
   name: om-dbt-model-local-validation
   dbtProject: om_work_analytics
-  dbtProjectVersion: 1.0.0
+  dbtProjectVersion: 2.0.0
   deliveryMode: SOURCE_AND_OFFLINE_ARTIFACTS
   rootEntry: dbt_project.yml
   purpose: DOMAIN_SEPARATED_INTEGRATED_IMPORT
   sourceRevisionPolicy: LOCAL_WORKTREE_INPUT_HASHES_RECORDED
 inventory:
-  models: 8
-  modelColumns: 109
+  models: 34
   sources: 0
-  dbtTests: 39
+  dbtTests: 495
   technicalNodes:
-    total: 1
+    total: 7
   businessModels:
-    dimensions: 3
-    facts: 1
-    summaries: 1
-    applications: 1
-    total: 6
+    dimensions: 4
+    facts: 6
+    summaries: 2
+    applications: 8
+    total: 20
 requiredEntries:
 - dbt_project.yml
 - models/
@@ -52,8 +51,8 @@ reverseModeling:
   planningBindingPolicy: OPERATOR_MAPPING_SUBJECT_TO_INSTALLED_RUNTIME_CAPABILITY
   governanceMappingPolicy: EXPLICIT_OPERATOR_CONFIRMATION_NO_INFERENCE
   doesNotExecuteSqlDuringInspection: true
-  modelSpecs: 7
-  technicalNodes: 1
+  modelSpecs: 27
+  technicalNodes: 7
 indicators:
   catalogEntry: docs/metric-handbook.md
   registryEntry: docs/metric-registry.json

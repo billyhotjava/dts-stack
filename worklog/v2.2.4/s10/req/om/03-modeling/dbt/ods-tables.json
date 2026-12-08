@@ -4,7 +4,7 @@
   "tables": [
     {
       "name": "ods_om_ticket",
-      "displayName": "运维工单离线快照",
+      "displayName": "运维与安全年度工单快照",
       "domainPackage": "om",
       "dataDomainCode": "OM",
       "modelType": "SOURCE",
@@ -77,6 +77,12 @@
           "comment": "工单类别编码"
         },
         {
+          "name": "specialty_code",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "专项业务子类编码"
+        },
+        {
           "name": "priority_code",
           "data_type": "text",
           "nullable": true,
@@ -87,6 +93,12 @@
           "data_type": "text",
           "nullable": true,
           "comment": "工单状态编码"
+        },
+        {
+          "name": "is_major_recovery",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "是否重大故障应急恢复(Y/N)"
         },
         {
           "name": "owner_team",
@@ -111,6 +123,1014 @@
           "data_type": "text",
           "nullable": true,
           "comment": "工单办结日期"
+        },
+        {
+          "name": "_dts_source_system",
+          "data_type": "varchar(200)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：数据来源系统"
+        },
+        {
+          "name": "_dts_source_table",
+          "data_type": "varchar(300)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源表或来源文件名"
+        },
+        {
+          "name": "_dts_import_time",
+          "data_type": "timestamp",
+          "nullable": true,
+          "comment": "DTS接入技术字段：数据接入时间戳"
+        },
+        {
+          "name": "_dts_batch_id",
+          "data_type": "varchar(128)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：接入批次编号"
+        },
+        {
+          "name": "_dts_execution_id",
+          "data_type": "varchar(128)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：接入执行实例编号"
+        },
+        {
+          "name": "_dts_task_id",
+          "data_type": "varchar(64)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：接入任务编号"
+        },
+        {
+          "name": "_dts_source_file",
+          "data_type": "varchar(500)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源原始文件名称"
+        },
+        {
+          "name": "_dts_source_sheet",
+          "data_type": "varchar(200)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源工作表名称"
+        },
+        {
+          "name": "_dts_file_hash",
+          "data_type": "varchar(128)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源文件SHA256校验和"
+        },
+        {
+          "name": "_dts_row_number",
+          "data_type": "integer",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源文件数据行号"
+        }
+      ]
+    },
+    {
+      "name": "ods_om_build_milestone",
+      "displayName": "系统建设里程碑验收台账",
+      "domainPackage": "om",
+      "dataDomainCode": "OM",
+      "modelType": "SOURCE",
+      "warehouseLayerCode": "ODS_RAW",
+      "materialization": "dts_schema_only",
+      "reuseExisting": true,
+      "primaryKeys": [
+        "id"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "bigint",
+          "nullable": false,
+          "identity": true,
+          "comment": "ODS自增主键"
+        },
+        {
+          "name": "snapshot_date",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "快照统计日期"
+        },
+        {
+          "name": "milestone_no",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "里程碑编号"
+        },
+        {
+          "name": "system_code",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "建设系统编码"
+        },
+        {
+          "name": "system_name",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "建设系统名称"
+        },
+        {
+          "name": "module_name",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "所属业务模块"
+        },
+        {
+          "name": "milestone_name",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "里程碑事项名称"
+        },
+        {
+          "name": "work_category_code",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "建设工作分类编码"
+        },
+        {
+          "name": "is_key_gantt",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "是否核心甘特展示节点(Y/N)"
+        },
+        {
+          "name": "plan_start_date",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "计划开始日期"
+        },
+        {
+          "name": "plan_end_date",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "计划完成日期"
+        },
+        {
+          "name": "actual_start_date",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "实际开始日期"
+        },
+        {
+          "name": "actual_end_date",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "实际验收日期"
+        },
+        {
+          "name": "owner_role",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "责任岗位"
+        },
+        {
+          "name": "owner_team",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "责任专业组"
+        },
+        {
+          "name": "acceptance_status",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "验收状态编码"
+        },
+        {
+          "name": "deliverable_summary",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "交付物与验收成效摘要"
+        },
+        {
+          "name": "_dts_source_system",
+          "data_type": "varchar(200)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：数据来源系统"
+        },
+        {
+          "name": "_dts_source_table",
+          "data_type": "varchar(300)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源表或来源文件名"
+        },
+        {
+          "name": "_dts_import_time",
+          "data_type": "timestamp",
+          "nullable": true,
+          "comment": "DTS接入技术字段：数据接入时间戳"
+        },
+        {
+          "name": "_dts_batch_id",
+          "data_type": "varchar(128)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：接入批次编号"
+        },
+        {
+          "name": "_dts_execution_id",
+          "data_type": "varchar(128)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：接入执行实例编号"
+        },
+        {
+          "name": "_dts_task_id",
+          "data_type": "varchar(64)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：接入任务编号"
+        },
+        {
+          "name": "_dts_source_file",
+          "data_type": "varchar(500)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源原始文件名称"
+        },
+        {
+          "name": "_dts_source_sheet",
+          "data_type": "varchar(200)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源工作表名称"
+        },
+        {
+          "name": "_dts_file_hash",
+          "data_type": "varchar(128)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源文件SHA256校验和"
+        },
+        {
+          "name": "_dts_row_number",
+          "data_type": "integer",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源文件数据行号"
+        }
+      ]
+    },
+    {
+      "name": "ods_om_build_empower",
+      "displayName": "跨系统贯通与部门数字化赋能台账",
+      "domainPackage": "om",
+      "dataDomainCode": "OM",
+      "modelType": "SOURCE",
+      "warehouseLayerCode": "ODS_RAW",
+      "materialization": "dts_schema_only",
+      "reuseExisting": true,
+      "primaryKeys": [
+        "id"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "bigint",
+          "nullable": false,
+          "identity": true,
+          "comment": "ODS自增主键"
+        },
+        {
+          "name": "snapshot_date",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "快照统计日期"
+        },
+        {
+          "name": "dept_code",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "赋能业务部门编码"
+        },
+        {
+          "name": "dept_name",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "赋能业务部门名称"
+        },
+        {
+          "name": "sort_order",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "展示排序号"
+        },
+        {
+          "name": "online_flow_count",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "启用线上业务流程数"
+        },
+        {
+          "name": "online_report_count",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "投用主题分析报表数"
+        },
+        {
+          "name": "interface_count",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "跨系统贯通标准接口数"
+        },
+        {
+          "name": "master_data_count",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "同源治理主数据条数"
+        },
+        {
+          "name": "empower_summary",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "数字化协同成效说明"
+        },
+        {
+          "name": "_dts_source_system",
+          "data_type": "varchar(200)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：数据来源系统"
+        },
+        {
+          "name": "_dts_source_table",
+          "data_type": "varchar(300)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源表或来源文件名"
+        },
+        {
+          "name": "_dts_import_time",
+          "data_type": "timestamp",
+          "nullable": true,
+          "comment": "DTS接入技术字段：数据接入时间戳"
+        },
+        {
+          "name": "_dts_batch_id",
+          "data_type": "varchar(128)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：接入批次编号"
+        },
+        {
+          "name": "_dts_execution_id",
+          "data_type": "varchar(128)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：接入执行实例编号"
+        },
+        {
+          "name": "_dts_task_id",
+          "data_type": "varchar(64)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：接入任务编号"
+        },
+        {
+          "name": "_dts_source_file",
+          "data_type": "varchar(500)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源原始文件名称"
+        },
+        {
+          "name": "_dts_source_sheet",
+          "data_type": "varchar(200)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源工作表名称"
+        },
+        {
+          "name": "_dts_file_hash",
+          "data_type": "varchar(128)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源文件SHA256校验和"
+        },
+        {
+          "name": "_dts_row_number",
+          "data_type": "integer",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源文件数据行号"
+        }
+      ]
+    },
+    {
+      "name": "ods_om_security_log",
+      "displayName": "信息安全边界拦截与审计闭环月报台账",
+      "domainPackage": "om",
+      "dataDomainCode": "OM",
+      "modelType": "SOURCE",
+      "warehouseLayerCode": "ODS_RAW",
+      "materialization": "dts_schema_only",
+      "reuseExisting": true,
+      "primaryKeys": [
+        "id"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "bigint",
+          "nullable": false,
+          "identity": true,
+          "comment": "ODS自增主键"
+        },
+        {
+          "name": "snapshot_date",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "快照统计日期"
+        },
+        {
+          "name": "record_no",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "安全月报记录编号"
+        },
+        {
+          "name": "stat_month",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "统计月份(YYYY-MM)"
+        },
+        {
+          "name": "log_domain_code",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "安全台账域编码"
+        },
+        {
+          "name": "category_code",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "安全细分类型编码"
+        },
+        {
+          "name": "record_count",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "去重完成记录数"
+        },
+        {
+          "name": "source_device",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "来源设备或平台"
+        },
+        {
+          "name": "_dts_source_system",
+          "data_type": "varchar(200)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：数据来源系统"
+        },
+        {
+          "name": "_dts_source_table",
+          "data_type": "varchar(300)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源表或来源文件名"
+        },
+        {
+          "name": "_dts_import_time",
+          "data_type": "timestamp",
+          "nullable": true,
+          "comment": "DTS接入技术字段：数据接入时间戳"
+        },
+        {
+          "name": "_dts_batch_id",
+          "data_type": "varchar(128)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：接入批次编号"
+        },
+        {
+          "name": "_dts_execution_id",
+          "data_type": "varchar(128)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：接入执行实例编号"
+        },
+        {
+          "name": "_dts_task_id",
+          "data_type": "varchar(64)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：接入任务编号"
+        },
+        {
+          "name": "_dts_source_file",
+          "data_type": "varchar(500)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源原始文件名称"
+        },
+        {
+          "name": "_dts_source_sheet",
+          "data_type": "varchar(200)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源工作表名称"
+        },
+        {
+          "name": "_dts_file_hash",
+          "data_type": "varchar(128)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源文件SHA256校验和"
+        },
+        {
+          "name": "_dts_row_number",
+          "data_type": "integer",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源文件数据行号"
+        }
+      ]
+    },
+    {
+      "name": "ods_om_ops_ledger",
+      "displayName": "运维终端装机与三类服务台账",
+      "domainPackage": "om",
+      "dataDomainCode": "OM",
+      "modelType": "SOURCE",
+      "warehouseLayerCode": "ODS_RAW",
+      "materialization": "dts_schema_only",
+      "reuseExisting": true,
+      "primaryKeys": [
+        "id"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "bigint",
+          "nullable": false,
+          "identity": true,
+          "comment": "ODS自增主键"
+        },
+        {
+          "name": "snapshot_date",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "快照统计日期"
+        },
+        {
+          "name": "ledger_no",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "台账记录编号"
+        },
+        {
+          "name": "ledger_domain_code",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "运维台账类型编码"
+        },
+        {
+          "name": "category_code",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "作业细分类别编码"
+        },
+        {
+          "name": "asset_code",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "脱敏设备或介质编号"
+        },
+        {
+          "name": "system_code",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "关联业务系统编码"
+        },
+        {
+          "name": "completed_date",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "完成或确认日期"
+        },
+        {
+          "name": "owner_team",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "执行专业组"
+        },
+        {
+          "name": "_dts_source_system",
+          "data_type": "varchar(200)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：数据来源系统"
+        },
+        {
+          "name": "_dts_source_table",
+          "data_type": "varchar(300)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源表或来源文件名"
+        },
+        {
+          "name": "_dts_import_time",
+          "data_type": "timestamp",
+          "nullable": true,
+          "comment": "DTS接入技术字段：数据接入时间戳"
+        },
+        {
+          "name": "_dts_batch_id",
+          "data_type": "varchar(128)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：接入批次编号"
+        },
+        {
+          "name": "_dts_execution_id",
+          "data_type": "varchar(128)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：接入执行实例编号"
+        },
+        {
+          "name": "_dts_task_id",
+          "data_type": "varchar(64)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：接入任务编号"
+        },
+        {
+          "name": "_dts_source_file",
+          "data_type": "varchar(500)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源原始文件名称"
+        },
+        {
+          "name": "_dts_source_sheet",
+          "data_type": "varchar(200)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源工作表名称"
+        },
+        {
+          "name": "_dts_file_hash",
+          "data_type": "varchar(128)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源文件SHA256校验和"
+        },
+        {
+          "name": "_dts_row_number",
+          "data_type": "integer",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源文件数据行号"
+        }
+      ]
+    },
+    {
+      "name": "ods_om_research_task",
+      "displayName": "专用网络科研课题阶段任务与成果台账",
+      "domainPackage": "om",
+      "dataDomainCode": "OM",
+      "modelType": "SOURCE",
+      "warehouseLayerCode": "ODS_RAW",
+      "materialization": "dts_schema_only",
+      "reuseExisting": true,
+      "primaryKeys": [
+        "id"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "bigint",
+          "nullable": false,
+          "identity": true,
+          "comment": "ODS自增主键"
+        },
+        {
+          "name": "snapshot_date",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "快照统计日期"
+        },
+        {
+          "name": "task_no",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "科研阶段任务编号"
+        },
+        {
+          "name": "major_project_code",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "重大科研项目编码"
+        },
+        {
+          "name": "major_project_name",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "重大科研项目名称"
+        },
+        {
+          "name": "subtopic_code",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "子课题编码"
+        },
+        {
+          "name": "subtopic_short_name",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "子课题简称"
+        },
+        {
+          "name": "subtopic_full_name",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "子课题全称"
+        },
+        {
+          "name": "module_name",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "研究阶段模块"
+        },
+        {
+          "name": "task_name",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "阶段任务事项名称"
+        },
+        {
+          "name": "task_category_code",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "科研任务类别编码"
+        },
+        {
+          "name": "is_key_gantt",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "是否核心甘特节点(Y/N)"
+        },
+        {
+          "name": "plan_start_date",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "计划开始日期"
+        },
+        {
+          "name": "plan_end_date",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "计划完成日期"
+        },
+        {
+          "name": "actual_start_date",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "实际开始日期"
+        },
+        {
+          "name": "actual_end_date",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "实际完成日期"
+        },
+        {
+          "name": "deliverable_code",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "评审通过成果编号"
+        },
+        {
+          "name": "deliverable_name",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "评审通过成果名称"
+        },
+        {
+          "name": "deliverable_review_date",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "专家评审通过日期"
+        },
+        {
+          "name": "joint_test_nodes",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "覆盖专网联调验证节点数"
+        },
+        {
+          "name": "owner_role",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "课题责任岗位"
+        },
+        {
+          "name": "task_status",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "任务状态编码"
+        },
+        {
+          "name": "_dts_source_system",
+          "data_type": "varchar(200)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：数据来源系统"
+        },
+        {
+          "name": "_dts_source_table",
+          "data_type": "varchar(300)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源表或来源文件名"
+        },
+        {
+          "name": "_dts_import_time",
+          "data_type": "timestamp",
+          "nullable": true,
+          "comment": "DTS接入技术字段：数据接入时间戳"
+        },
+        {
+          "name": "_dts_batch_id",
+          "data_type": "varchar(128)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：接入批次编号"
+        },
+        {
+          "name": "_dts_execution_id",
+          "data_type": "varchar(128)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：接入执行实例编号"
+        },
+        {
+          "name": "_dts_task_id",
+          "data_type": "varchar(64)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：接入任务编号"
+        },
+        {
+          "name": "_dts_source_file",
+          "data_type": "varchar(500)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源原始文件名称"
+        },
+        {
+          "name": "_dts_source_sheet",
+          "data_type": "varchar(200)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源工作表名称"
+        },
+        {
+          "name": "_dts_file_hash",
+          "data_type": "varchar(128)",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源文件SHA256校验和"
+        },
+        {
+          "name": "_dts_row_number",
+          "data_type": "integer",
+          "nullable": true,
+          "comment": "DTS接入技术字段：来源文件数据行号"
+        }
+      ]
+    },
+    {
+      "name": "ods_om_team_governance",
+      "displayName": "运维队伍配置与关键系统职责保障台账",
+      "domainPackage": "om",
+      "dataDomainCode": "OM",
+      "modelType": "SOURCE",
+      "warehouseLayerCode": "ODS_RAW",
+      "materialization": "dts_schema_only",
+      "reuseExisting": true,
+      "primaryKeys": [
+        "id"
+      ],
+      "columns": [
+        {
+          "name": "id",
+          "data_type": "bigint",
+          "nullable": false,
+          "identity": true,
+          "comment": "ODS自增主键"
+        },
+        {
+          "name": "snapshot_date",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "快照统计日期"
+        },
+        {
+          "name": "record_code",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "治理记录编码"
+        },
+        {
+          "name": "record_type_code",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "治理记录类别编码"
+        },
+        {
+          "name": "item_code",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "对象或维度编码"
+        },
+        {
+          "name": "item_name",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "对象或维度展示名称"
+        },
+        {
+          "name": "short_name",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "图表简称"
+        },
+        {
+          "name": "owner_team",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "责任专业组"
+        },
+        {
+          "name": "sort_order",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "展示排序号"
+        },
+        {
+          "name": "headcount",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "人员配置数"
+        },
+        {
+          "name": "managed_system_count",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "负责系统平台数"
+        },
+        {
+          "name": "key_work_count",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "年度重点里程碑与专项数"
+        },
+        {
+          "name": "empowered_dept_count",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "协同赋能业务部门数"
+        },
+        {
+          "name": "is_core_sla",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "是否纳入核心系统SLA统计(Y/N)"
+        },
+        {
+          "name": "service_window_minutes",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "全年有效监测服务分钟数"
+        },
+        {
+          "name": "available_minutes",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "全年正常可用服务分钟数"
+        },
+        {
+          "name": "backup_task_count",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "自动化备份策略与任务数"
+        },
+        {
+          "name": "prod_release_count",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "生产环境一次成功发布次数"
+        },
+        {
+          "name": "dr_drill_pass_pct",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "恢复验证演练达标率(%)"
+        },
+        {
+          "name": "ab_dual_role_flag",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "是否实现AB角双岗全覆盖(Y/N)"
+        },
+        {
+          "name": "ab_badge_label",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "双岗配置标识"
+        },
+        {
+          "name": "metric_score",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "能力评分或投入人天数值"
+        },
+        {
+          "name": "max_score",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "评分满分基准"
+        },
+        {
+          "name": "primary_duty",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "主岗核心职责"
+        },
+        {
+          "name": "backup_mechanism",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "备岗协同保障机制"
+        },
+        {
+          "name": "annual_achievement",
+          "data_type": "text",
+          "nullable": true,
+          "comment": "年度运行保障成果摘要"
         },
         {
           "name": "_dts_source_system",

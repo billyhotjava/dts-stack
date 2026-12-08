@@ -153,6 +153,23 @@ export function useComponentData(
         sharedStore.setValue(key, value);
     }, [cardData, config.exports, mode, sharedStore]);
 
+    // For static sources with inline header+data, synthesize CardData once so both
+    // cardDataMapper and cardData-reading renderers (e.g. BoardHierarchicalGanttWithModal) work.
+    // Inline static rows must not leak into a SQL/Card/API source that has not returned data yet.
+    const resolvedCardData = useMemo<CardData | null>(() => {
+        if (cardData) return cardData;
+        if (!isStaticSource || !Array.isArray(config.header) || !Array.isArray(config.data)) {
+            return null;
+        }
+        const header = config.header as string[];
+        const data = config.data as string[][];
+        if (header.length === 0) return null;
+        return {
+            cols: header.map((h) => ({ name: String(h), display_name: String(h), base_type: 'type/Text' })),
+            rows: data,
+        };
+    }, [cardData, config.data, config.header, isStaticSource]);
+
     // Merge card data into config: card data overrides data fields only, not display fields
     const effectiveConfig = useMemo(() => {
         if (isStaticTable) {
@@ -165,19 +182,6 @@ export function useComponentData(
             if (String(config.valueSourceMode ?? "data").trim().toLowerCase() === "manual") return config;
             const state = resolveNumberCardDataState(dataSourceType, config, cardData, cardLoading, cardError);
             if (state) return state;
-        }
-        // For static sources with inline header+data, construct CardData and map it.
-        // Inline static rows must not leak into a SQL/Card/API source that has not returned data yet.
-        let resolvedCardData = cardData;
-        if (!resolvedCardData && isStaticSource && Array.isArray(config.header) && Array.isArray(config.data)) {
-            const header = config.header as string[];
-            const data = config.data as string[][];
-            if (header.length > 0) {
-                resolvedCardData = {
-                    cols: header.map((h) => ({ name: String(h), display_name: String(h), base_type: 'type/Text' })),
-                    rows: data,
-                };
-            }
         }
         if (!resolvedCardData) return config;
         const fieldMapping = config._fieldMapping as FieldMapping | undefined;
@@ -193,10 +197,10 @@ export function useComponentData(
         }
         const mapped = mapCardDataToConfig(type, resolvedCardData, config);
         return { ...config, ...mapped };
-    }, [config, cardData, cardLoading, cardError, dataSourceType, isStaticSource, isStaticTable, type]);
+    }, [config, cardData, resolvedCardData, cardLoading, cardError, dataSourceType, isStaticTable, type]);
 
     return {
-        cardData,
+        cardData: isStaticTable ? cardData : resolvedCardData,
         cardLoading,
         cardError,
         effectiveConfig,

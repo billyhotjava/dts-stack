@@ -319,3 +319,59 @@ test('scatter-chart: falls back to single series without categoryField', () => {
     assert.ok(Array.isArray(result.data));
     assert.deepStrictEqual(result.data, [[1, 2], [3, 4]]);
 });
+
+test('gantt-chart: maps planStartDate, planEndDate, and actualStartDate when range columns exist', () => {
+    const cols = [
+        { name: 'node_task', display_name: '任务', base_type: 'type/Text' },
+        { name: 'plan_start_date', display_name: '计划开始日', base_type: 'type/Date' },
+        { name: 'plan_end_date', display_name: '计划完成日', base_type: 'type/Date' },
+        { name: 'actual_start_date', display_name: '实际开始日', base_type: 'type/Date' },
+        { name: 'actual_date', display_name: '实际完成日', base_type: 'type/Date' },
+    ];
+    const rows = [['主数据同源治理验收', '2026-01-10', '2026-03-20', '2026-01-10', '2026-03-15']];
+    const result = mapCardDataToConfig('gantt-chart', { rows, cols });
+    const tasks = result.tasks as Array<Record<string, unknown>>;
+    assert.equal(tasks[0].planStartDate, '2026-01-10');
+    assert.equal(tasks[0].planEndDate, '2026-03-20');
+    assert.equal(tasks[0].planDate, '2026-03-20');
+    assert.equal(tasks[0].actualStartDate, '2026-01-10');
+    assert.equal(tasks[0].actualDate, '2026-03-15');
+});
+
+test('sankey-chart, sunburst-chart, and polar-bar-chart: maps tabular rows cleanly', () => {
+    const sankey = mapCardDataToConfig('sankey-chart', {
+        cols: [
+            { name: 'source', display_name: '源节点', base_type: 'type/Text' },
+            { name: 'target', display_name: '目标节点', base_type: 'type/Text' },
+            { name: 'value', display_name: '流量', base_type: 'type/Integer' },
+        ],
+        rows: [['PLM二期', 'ERP三期', '6'], ['ERP三期', 'BI平台', '10']],
+    });
+    assert.deepStrictEqual(sankey.rows, [['PLM二期', 'ERP三期', 6], ['ERP三期', 'BI平台', 10]]);
+
+    const sunburst = mapCardDataToConfig('sunburst-chart', {
+        cols: [
+            { name: 'domain', display_name: '工作域', base_type: 'type/Text' },
+            { name: 'item', display_name: '子项', base_type: 'type/Text' },
+            { name: 'cnt', display_name: '数量', base_type: 'type/Integer' },
+        ],
+        rows: [
+            ['系统建设', 'ERP三期', 13],
+            ['系统建设', 'PLM二期', 11],
+            ['专网科研', '评审成果', 6],
+        ],
+    });
+    assert.deepStrictEqual(sunburst.data, [
+        { name: '系统建设', children: [{ name: 'ERP三期', value: 13 }, { name: 'PLM二期', value: 11 }] },
+        { name: '专网科研', children: [{ name: '评审成果', value: 6 }] },
+    ]);
+
+    const polar = mapCardDataToConfig('polar-bar-chart', {
+        cols: [
+            { name: 'quarter', display_name: '季度', base_type: 'type/Text' },
+            { name: 'cnt', display_name: '拦截百条', base_type: 'type/Float' },
+        ],
+        rows: [['Q1', 41.2], ['Q2', 45.8]],
+    });
+    assert.deepStrictEqual(polar.categories, ['Q1', 'Q2']);
+});

@@ -168,6 +168,9 @@ export function mapCardDataToConfig(
             const idIdx = at('id');
             const nameIdx = at('name');
             const typeIdx = at('stage');
+            const planStartIdx = at('planStart');
+            const planEndIdx = at('planEnd');
+            const actualStartIdx = at('actualStart');
             const planIdx = at('planDate');
             const baselineStartIdx = at('baselineStart');
             const baselineEndIdx = at('baselineEnd');
@@ -194,7 +197,12 @@ export function mapCardDataToConfig(
                     id: idIdx >= 0 ? String(row[idIdx] ?? '') : '',
                     name: String(row[nameIdx] ?? ''),
                     type: String(row[typeIdx] ?? ''),
-                    planDate: String(row[planIdx] ?? ''),
+                    planDate: planIdx >= 0
+                        ? String(row[planIdx] ?? '')
+                        : (planEndIdx >= 0 ? String(row[planEndIdx] ?? '') : ''),
+                    ...(planStartIdx >= 0 ? { planStartDate: String(row[planStartIdx] ?? '') } : {}),
+                    ...(planEndIdx >= 0 ? { planEndDate: String(row[planEndIdx] ?? '') } : {}),
+                    ...(actualStartIdx >= 0 ? { actualStartDate: String(row[actualStartIdx] ?? '') } : {}),
                     baselineStartDate: baselineStartIdx >= 0 ? String(row[baselineStartIdx] ?? '') : '',
                     baselineEndDate: baselineEndIdx >= 0 ? String(row[baselineEndIdx] ?? '') : '',
                     actualDate: String(row[actualIdx] ?? ''),
@@ -262,9 +270,107 @@ export function mapCardDataToConfig(
             };
         }
 
+        case 'sankey-chart':
+        case 'graph-chart':
+        case 'heatmap-chart': {
+            const fallbackValue = type === 'heatmap-chart' ? 0 : 1;
+            return {
+                rows: rows.map((row) => [
+                    String(row[0] ?? ''),
+                    String(row[1] ?? ''),
+                    row[2] != null && String(row[2]).trim() !== '' ? toNumber(row[2]) : fallbackValue,
+                ]),
+            };
+        }
+
+        case 'treemap-chart':
+        case 'sunburst-chart':
+        case 'tree-chart': {
+            const treeNodes = buildHierarchyTree(rows, cols.length);
+            if (type === 'tree-chart') {
+                if (treeNodes.length === 1) {
+                    return { data: treeNodes[0] };
+                }
+                const rootName = asTrimmedString(config?.rootName) ?? asTrimmedString(config?.title) ?? '根节点';
+                return { data: { name: rootName, children: treeNodes } };
+            }
+            return { data: treeNodes };
+        }
+
+        case 'polar-bar-chart':
+        case 'polar-line-chart': {
+            const axisMapped = mapAxisChart(rows, cols, config);
+            return {
+                categories: axisMapped.xAxisData,
+                xAxisData: axisMapped.xAxisData,
+                series: axisMapped.series,
+            };
+        }
+
+        case 'liquidFill-chart': {
+            const valField = config?.valueField as string | undefined;
+            const valIdx = valField
+                ? cols.findIndex((c) => c.name === valField)
+                : (cols.length > 1 ? 1 : 0);
+            const raw = toNumber(rows[0]?.[valIdx >= 0 ? valIdx : 0]);
+            return { value: raw > 1 ? raw / 100 : raw };
+        }
+
         default:
             return {};
     }
+}
+
+type HierarchyNode = {
+    name: string;
+    value?: number;
+    children?: HierarchyNode[];
+};
+
+function buildHierarchyTree(rows: unknown[][], colCount: number): HierarchyNode[] {
+    if (colCount <= 2) {
+        return rows
+            .map((row) => ({
+                name: String(row[0] ?? '').trim(),
+                ...(colCount === 2 && row[1] != null && String(row[1]).trim() !== ''
+                    ? { value: toNumber(row[1]) }
+                    : {}),
+            }))
+            .filter((node) => node.name.length > 0);
+    }
+    const pathCols = colCount - 1;
+    const valueCol = colCount - 1;
+    const roots: HierarchyNode[] = [];
+    for (const row of rows) {
+        const segments: string[] = [];
+        for (let i = 0; i < pathCols; i++) {
+            const seg = String(row[i] ?? '').trim();
+            if (seg) segments.push(seg);
+        }
+        if (segments.length === 0) continue;
+        const leafValRaw = row[valueCol];
+        const hasVal = leafValRaw != null && String(leafValRaw).trim() !== '';
+        const leafVal = hasVal ? toNumber(leafValRaw) : undefined;
+        let level = roots;
+        for (let depth = 0; depth < segments.length; depth++) {
+            const name = segments[depth];
+            const isLeaf = depth === segments.length - 1;
+            let node = level.find((n) => n.name === name);
+            if (!node) {
+                node = { name };
+                level.push(node);
+            }
+            if (isLeaf) {
+                if (leafVal !== undefined) {
+                    node.value = (node.value ?? 0) + leafVal;
+                }
+            } else {
+                if (!node.children) node.children = [];
+                level = node.children;
+            }
+        }
+    }
+    return roots;
 }
 
 /** Map axis chart data respecting config.xAxisField and config.series[].field */

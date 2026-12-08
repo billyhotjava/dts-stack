@@ -1,0 +1,1676 @@
+{
+  "schemaVersion": 1,
+  "id": "s10-om-support-detail",
+  "name": "运维工作成果-运维支撑",
+  "description": "③ 运维与技术支撑专题大屏，对接 public.biz_ads_om_ticket / biz_ads_om_ops_ledger / biz_ads_om_team_governance。",
+  "classification": "INTERNAL",
+  "width": 1920,
+  "height": 1080,
+  "backgroundColor": "#EEF3F9",
+  "theme": "glacier",
+  "globalVariables": [],
+  "components": [
+    {
+      "id": "ops-header-bg",
+      "type": "shape",
+      "name": "标题栏背景",
+      "x": 20,
+      "y": 12,
+      "width": 1880,
+      "height": 84,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(90deg, #2F6FD6 0%, #4A90F0 60%, #5AA0F7 100%)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 18
+      }
+    },
+    {
+      "id": "ops-header-title",
+      "type": "title",
+      "name": "大屏标题",
+      "x": 46,
+      "y": 20,
+      "width": 520,
+      "height": 38,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "运维与信息化年度工作成果大屏",
+        "fontSize": 27,
+        "fontWeight": "700",
+        "color": "#FFFFFF",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ops-header-subtitle",
+      "type": "title",
+      "name": "副标题",
+      "x": 46,
+      "y": 60,
+      "width": 580,
+      "height": 24,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "③ 运维与技术支撑专题 · 核心系统高可用护航 / 585 单工单 / 268 台次装机 / 三类服务台账 · 静态数据可直接编辑",
+        "fontSize": 13,
+        "fontWeight": "400",
+        "color": "#E3EEFF",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ops-nav-overview-bg",
+      "type": "shape",
+      "name": "导航底-全域总览",
+      "x": 640,
+      "y": 24,
+      "width": 136,
+      "height": 36,
+      "zIndex": 22,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255, 255, 255, 0.18)",
+        "borderColor": "rgba(255, 255, 255, 0.52)",
+        "borderWidth": 1,
+        "radius": 18
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度工作成果大屏",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度工作成果大屏"
+        }
+      ]
+    },
+    {
+      "id": "ops-nav-overview-txt",
+      "type": "title",
+      "name": "导航-全域总览",
+      "x": 640,
+      "y": 24,
+      "width": 136,
+      "height": 36,
+      "zIndex": 25,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "全域总览",
+        "fontSize": 14,
+        "fontWeight": "600",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度工作成果大屏",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度工作成果大屏"
+        }
+      ]
+    },
+    {
+      "id": "ops-nav-build-bg",
+      "type": "shape",
+      "name": "导航底-① 系统建设",
+      "x": 786,
+      "y": 24,
+      "width": 136,
+      "height": 36,
+      "zIndex": 22,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255, 255, 255, 0.18)",
+        "borderColor": "rgba(255, 255, 255, 0.52)",
+        "borderWidth": 1,
+        "radius": 18
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维工作成果-系统建设",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-系统建设"
+        }
+      ]
+    },
+    {
+      "id": "ops-nav-build-txt",
+      "type": "title",
+      "name": "导航-① 系统建设",
+      "x": 786,
+      "y": 24,
+      "width": 136,
+      "height": 36,
+      "zIndex": 25,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "① 系统建设",
+        "fontSize": 14,
+        "fontWeight": "600",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维工作成果-系统建设",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-系统建设"
+        }
+      ]
+    },
+    {
+      "id": "ops-nav-security-bg",
+      "type": "shape",
+      "name": "导航底-② 信息安全",
+      "x": 932,
+      "y": 24,
+      "width": 136,
+      "height": 36,
+      "zIndex": 22,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255, 255, 255, 0.18)",
+        "borderColor": "rgba(255, 255, 255, 0.52)",
+        "borderWidth": 1,
+        "radius": 18
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维工作成果-信息安全",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-信息安全"
+        }
+      ]
+    },
+    {
+      "id": "ops-nav-security-txt",
+      "type": "title",
+      "name": "导航-② 信息安全",
+      "x": 932,
+      "y": 24,
+      "width": 136,
+      "height": 36,
+      "zIndex": 25,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "② 信息安全",
+        "fontSize": 14,
+        "fontWeight": "600",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维工作成果-信息安全",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-信息安全"
+        }
+      ]
+    },
+    {
+      "id": "ops-nav-ops-bg",
+      "type": "shape",
+      "name": "导航底-③ 运维支撑",
+      "x": 1078,
+      "y": 24,
+      "width": 136,
+      "height": 36,
+      "zIndex": 22,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#FFFFFF",
+        "borderWidth": 1,
+        "radius": 18
+      }
+    },
+    {
+      "id": "ops-nav-ops-txt",
+      "type": "title",
+      "name": "导航-③ 运维支撑",
+      "x": 1078,
+      "y": 24,
+      "width": 136,
+      "height": 36,
+      "zIndex": 25,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "③ 运维支撑",
+        "fontSize": 14,
+        "fontWeight": "700",
+        "color": "#1F57B8",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "ops-nav-lan-bg",
+      "type": "shape",
+      "name": "导航底-④ 专网科研",
+      "x": 1224,
+      "y": 24,
+      "width": 136,
+      "height": 36,
+      "zIndex": 22,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255, 255, 255, 0.18)",
+        "borderColor": "rgba(255, 255, 255, 0.52)",
+        "borderWidth": 1,
+        "radius": 18
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维工作成果-专网科研",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-专网科研"
+        }
+      ]
+    },
+    {
+      "id": "ops-nav-lan-txt",
+      "type": "title",
+      "name": "导航-④ 专网科研",
+      "x": 1224,
+      "y": 24,
+      "width": 136,
+      "height": 36,
+      "zIndex": 25,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "④ 专网科研",
+        "fontSize": 14,
+        "fontWeight": "600",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维工作成果-专网科研",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-专网科研"
+        }
+      ]
+    },
+    {
+      "id": "ops-nav-team-bg",
+      "type": "shape",
+      "name": "导航底-⑤ 队伍保障",
+      "x": 1370,
+      "y": 24,
+      "width": 136,
+      "height": 36,
+      "zIndex": 22,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255, 255, 255, 0.18)",
+        "borderColor": "rgba(255, 255, 255, 0.52)",
+        "borderWidth": 1,
+        "radius": 18
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维工作成果-队伍保障",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-队伍保障"
+        }
+      ]
+    },
+    {
+      "id": "ops-nav-team-txt",
+      "type": "title",
+      "name": "导航-⑤ 队伍保障",
+      "x": 1370,
+      "y": 24,
+      "width": 136,
+      "height": 36,
+      "zIndex": 25,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "⑤ 队伍保障",
+        "fontSize": 14,
+        "fontWeight": "600",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维工作成果-队伍保障",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-队伍保障"
+        }
+      ]
+    },
+    {
+      "id": "ops-header-date",
+      "type": "datetime",
+      "name": "当前日期",
+      "x": 1696,
+      "y": 62,
+      "width": 184,
+      "height": 24,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "format": "YYYY-MM-DD HH:mm",
+        "fontSize": 13,
+        "color": "#E3EEFF",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "ops-kpi-1",
+      "type": "number-card",
+      "name": "运维服务工单办结",
+      "x": 20,
+      "y": 106,
+      "width": 300,
+      "height": 106,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "运维服务工单办结",
+        "value": 0,
+        "prefix": "",
+        "suffix": " 单",
+        "precision": 0,
+        "valueField": "value",
+        "titleFontSize": 14,
+        "valueFontSize": 28,
+        "titleColor": "#5A6878",
+        "valueColor": "#2F6FD6",
+        "backgroundColor": "#FFFFFF",
+        "valueSourceMode": "data",
+        "metricNote": {
+          "displayName": "运维服务工单办结",
+          "sourceTable": "public.biz_ads_om_ticket",
+          "frequency": "随离线台账导入与 dbt 模型构建刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT count(*) FILTER (WHERE workstream_code = 'OPS' AND is_closed) AS value FROM public.biz_ads_om_ticket",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    },
+    {
+      "id": "ops-kpi-1-top",
+      "type": "shape",
+      "name": "运维服务工单办结顶标",
+      "x": 38,
+      "y": 106,
+      "width": 36,
+      "height": 20,
+      "zIndex": 18,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(180deg, #3A7BDB 0 3px, transparent 3px)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 1
+      }
+    },
+    {
+      "id": "ops-kpi-1-dot",
+      "type": "title",
+      "name": "运维服务工单办结标记",
+      "x": 282,
+      "y": 112,
+      "width": 24,
+      "height": 22,
+      "zIndex": 18,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 14,
+        "fontWeight": "400",
+        "color": "#3A7BDB",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "ops-kpi-1-cap",
+      "type": "title",
+      "name": "运维服务工单办结说明",
+      "x": 32,
+      "y": 188,
+      "width": 276,
+      "height": 20,
+      "zIndex": 18,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "支撑 306 · 巡检 183 · 恢复 96",
+        "fontSize": 12,
+        "fontWeight": "600",
+        "color": "#3A7BDB",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "ops-kpi-2",
+      "type": "number-card",
+      "name": "终端标准化装机交付",
+      "x": 336,
+      "y": 106,
+      "width": 300,
+      "height": 106,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "终端标准化装机交付",
+        "value": 0,
+        "prefix": "",
+        "suffix": " 台",
+        "precision": 0,
+        "valueField": "value",
+        "titleFontSize": 14,
+        "valueFontSize": 28,
+        "titleColor": "#5A6878",
+        "valueColor": "#13827B",
+        "backgroundColor": "#FFFFFF",
+        "valueSourceMode": "data",
+        "metricNote": {
+          "displayName": "终端标准化装机交付",
+          "sourceTable": "public.biz_ads_om_ops_ledger",
+          "frequency": "随离线台账导入与 dbt 模型构建刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT count(DISTINCT asset_code) FILTER (WHERE ledger_domain_code = 'INSTALL') AS value FROM public.biz_ads_om_ops_ledger",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    },
+    {
+      "id": "ops-kpi-2-top",
+      "type": "shape",
+      "name": "终端标准化装机交付顶标",
+      "x": 354,
+      "y": 106,
+      "width": 36,
+      "height": 20,
+      "zIndex": 18,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(180deg, #2A9D8F 0 3px, transparent 3px)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 1
+      }
+    },
+    {
+      "id": "ops-kpi-2-dot",
+      "type": "title",
+      "name": "终端标准化装机交付标记",
+      "x": 598,
+      "y": 112,
+      "width": 24,
+      "height": 22,
+      "zIndex": 18,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 14,
+        "fontWeight": "400",
+        "color": "#2A9D8F",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "ops-kpi-2-cap",
+      "type": "title",
+      "name": "终端标准化装机交付说明",
+      "x": 348,
+      "y": 188,
+      "width": 276,
+      "height": 20,
+      "zIndex": 18,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "按独立终端资产去重统计",
+        "fontSize": 12,
+        "fontWeight": "600",
+        "color": "#2A9D8F",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "ops-kpi-3",
+      "type": "number-card",
+      "name": "累计装机服务台次",
+      "x": 652,
+      "y": 106,
+      "width": 300,
+      "height": 106,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "累计装机服务台次",
+        "value": 0,
+        "prefix": "",
+        "suffix": " 台次",
+        "precision": 0,
+        "valueField": "value",
+        "titleFontSize": 14,
+        "valueFontSize": 28,
+        "titleColor": "#5A6878",
+        "valueColor": "#1E2833",
+        "backgroundColor": "#FFFFFF",
+        "valueSourceMode": "data",
+        "metricNote": {
+          "displayName": "累计装机服务台次",
+          "sourceTable": "public.biz_ads_om_ops_ledger",
+          "frequency": "随离线台账导入与 dbt 模型构建刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT count(*) FILTER (WHERE ledger_domain_code = 'INSTALL') AS value FROM public.biz_ads_om_ops_ledger",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    },
+    {
+      "id": "ops-kpi-3-top",
+      "type": "shape",
+      "name": "累计装机服务台次顶标",
+      "x": 670,
+      "y": 106,
+      "width": 36,
+      "height": 20,
+      "zIndex": 18,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(180deg, #4F6BED 0 3px, transparent 3px)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 1
+      }
+    },
+    {
+      "id": "ops-kpi-3-dot",
+      "type": "title",
+      "name": "累计装机服务台次标记",
+      "x": 914,
+      "y": 112,
+      "width": 24,
+      "height": 22,
+      "zIndex": 18,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 14,
+        "fontWeight": "400",
+        "color": "#4F6BED",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "ops-kpi-3-cap",
+      "type": "title",
+      "name": "累计装机服务台次说明",
+      "x": 664,
+      "y": 188,
+      "width": 276,
+      "height": 20,
+      "zIndex": 18,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "新装 190 台次 · 重装调优 78 台次",
+        "fontSize": 12,
+        "fontWeight": "600",
+        "color": "#4F6BED",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "ops-kpi-4",
+      "type": "number-card",
+      "name": "重大故障应急恢复",
+      "x": 968,
+      "y": 106,
+      "width": 300,
+      "height": 106,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "重大故障应急恢复",
+        "value": 0,
+        "prefix": "",
+        "suffix": " 起",
+        "precision": 0,
+        "valueField": "value",
+        "titleFontSize": 14,
+        "valueFontSize": 28,
+        "titleColor": "#5A6878",
+        "valueColor": "#2FAE5E",
+        "backgroundColor": "#FFFFFF",
+        "valueSourceMode": "data",
+        "metricNote": {
+          "displayName": "重大故障应急恢复",
+          "sourceTable": "public.biz_ads_om_ticket",
+          "frequency": "随离线台账导入与 dbt 模型构建刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT count(*) FILTER (WHERE workstream_code = 'OPS' AND is_major_recovery AND is_closed) AS value FROM public.biz_ads_om_ticket",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    },
+    {
+      "id": "ops-kpi-4-top",
+      "type": "shape",
+      "name": "重大故障应急恢复顶标",
+      "x": 986,
+      "y": 106,
+      "width": 36,
+      "height": 20,
+      "zIndex": 18,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(180deg, #2FAE5E 0 3px, transparent 3px)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 1
+      }
+    },
+    {
+      "id": "ops-kpi-4-dot",
+      "type": "title",
+      "name": "重大故障应急恢复标记",
+      "x": 1230,
+      "y": 112,
+      "width": 24,
+      "height": 22,
+      "zIndex": 18,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 14,
+        "fontWeight": "400",
+        "color": "#2FAE5E",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "ops-kpi-4-cap",
+      "type": "title",
+      "name": "重大故障应急恢复说明",
+      "x": 980,
+      "y": 188,
+      "width": 276,
+      "height": 20,
+      "zIndex": 18,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "全年重大故障 100% 恢复闭环",
+        "fontSize": 12,
+        "fontWeight": "600",
+        "color": "#2FAE5E",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "ops-kpi-5",
+      "type": "number-card",
+      "name": "设备与Key借还服务",
+      "x": 1284,
+      "y": 106,
+      "width": 300,
+      "height": 106,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "设备与Key借还服务",
+        "value": 0,
+        "prefix": "",
+        "suffix": " 次",
+        "precision": 0,
+        "valueField": "value",
+        "titleFontSize": 14,
+        "valueFontSize": 28,
+        "titleColor": "#5A6878",
+        "valueColor": "#1E2833",
+        "backgroundColor": "#FFFFFF",
+        "valueSourceMode": "data",
+        "metricNote": {
+          "displayName": "设备与Key借还服务",
+          "sourceTable": "public.biz_ads_om_ops_ledger",
+          "frequency": "随离线台账导入与 dbt 模型构建刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT count(*) FILTER (WHERE ledger_domain_code IN ('DEVICE_LOAN', 'KEY_LOAN')) AS value FROM public.biz_ads_om_ops_ledger",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    },
+    {
+      "id": "ops-kpi-5-top",
+      "type": "shape",
+      "name": "设备与Key借还服务顶标",
+      "x": 1302,
+      "y": 106,
+      "width": 36,
+      "height": 20,
+      "zIndex": 18,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(180deg, #E39A2D 0 3px, transparent 3px)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 1
+      }
+    },
+    {
+      "id": "ops-kpi-5-dot",
+      "type": "title",
+      "name": "设备与Key借还服务标记",
+      "x": 1546,
+      "y": 112,
+      "width": 24,
+      "height": 22,
+      "zIndex": 18,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 14,
+        "fontWeight": "400",
+        "color": "#E39A2D",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "ops-kpi-5-cap",
+      "type": "title",
+      "name": "设备与Key借还服务说明",
+      "x": 1296,
+      "y": 188,
+      "width": 276,
+      "height": 20,
+      "zIndex": 18,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "设备借还 228 · 登录Key借还 92",
+        "fontSize": 12,
+        "fontWeight": "600",
+        "color": "#E39A2D",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "ops-kpi-6",
+      "type": "number-card",
+      "name": "生产环境配置变更",
+      "x": 1600,
+      "y": 106,
+      "width": 300,
+      "height": 106,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "生产环境配置变更",
+        "value": 0,
+        "prefix": "",
+        "suffix": " 单",
+        "precision": 0,
+        "valueField": "value",
+        "titleFontSize": 14,
+        "valueFontSize": 28,
+        "titleColor": "#5A6878",
+        "valueColor": "#1E2833",
+        "backgroundColor": "#FFFFFF",
+        "valueSourceMode": "data",
+        "metricNote": {
+          "displayName": "生产环境配置变更",
+          "sourceTable": "public.biz_ads_om_ops_ledger",
+          "frequency": "随离线台账导入与 dbt 模型构建刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT count(*) FILTER (WHERE ledger_domain_code = 'CONFIG_CHANGE') AS value FROM public.biz_ads_om_ops_ledger",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    },
+    {
+      "id": "ops-kpi-6-top",
+      "type": "shape",
+      "name": "生产环境配置变更顶标",
+      "x": 1618,
+      "y": 106,
+      "width": 36,
+      "height": 20,
+      "zIndex": 18,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(180deg, #3A7BDB 0 3px, transparent 3px)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 1
+      }
+    },
+    {
+      "id": "ops-kpi-6-dot",
+      "type": "title",
+      "name": "生产环境配置变更标记",
+      "x": 1862,
+      "y": 112,
+      "width": 24,
+      "height": 22,
+      "zIndex": 18,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "●",
+        "fontSize": 14,
+        "fontWeight": "400",
+        "color": "#3A7BDB",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "ops-kpi-6-cap",
+      "type": "title",
+      "name": "生产环境配置变更说明",
+      "x": 1612,
+      "y": 188,
+      "width": 276,
+      "height": 20,
+      "zIndex": 18,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "参数/环境/调度变更验证通过",
+        "fontSize": 12,
+        "fontWeight": "600",
+        "color": "#3A7BDB",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "ops-p-gauge-panel",
+      "type": "shape",
+      "name": "四大核心业务系统全年运行可用率 SLA & 备份发布保障背景",
+      "x": 20,
+      "y": 224,
+      "width": 932,
+      "height": 414,
+      "zIndex": 3,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "ops-p-gauge-accent",
+      "type": "shape",
+      "name": "四大核心业务系统全年运行可用率 SLA & 备份发布保障色标",
+      "x": 36,
+      "y": 238,
+      "width": 20,
+      "height": 20,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(90deg, #3A7BDB 0 4px, transparent 4px)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 2
+      }
+    },
+    {
+      "id": "ops-p-gauge-title",
+      "type": "title",
+      "name": "四大核心业务系统全年运行可用率 SLA & 备份发布保障标题",
+      "x": 52,
+      "y": 234,
+      "width": 882,
+      "height": 28,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "四大核心业务系统全年运行可用率 SLA & 备份发布保障",
+        "fontSize": 17,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ops-gauge-erp",
+      "type": "gauge-chart",
+      "name": "ERP核心系统",
+      "x": 36,
+      "y": 266,
+      "width": 216,
+      "height": 266,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "ERP核心系统",
+        "titleFontSize": 13,
+        "value": 0,
+        "min": 0,
+        "max": 100,
+        "valueField": "value",
+        "seriesColors": [
+          "#2F6FD6",
+          "#5AA0F7"
+        ]
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT availability_pct AS value FROM public.biz_ads_om_team_governance WHERE record_type_code = 'SYSTEM_DUTY' AND item_code = 'ERP3'",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    },
+    {
+      "id": "ops-gauge-plm",
+      "type": "gauge-chart",
+      "name": "PLM研发平台",
+      "x": 262,
+      "y": 266,
+      "width": 216,
+      "height": 266,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "PLM研发平台",
+        "titleFontSize": 13,
+        "value": 0,
+        "min": 0,
+        "max": 100,
+        "valueField": "value",
+        "seriesColors": [
+          "#4F6BED",
+          "#5AA0F7"
+        ]
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT availability_pct AS value FROM public.biz_ads_om_team_governance WHERE record_type_code = 'SYSTEM_DUTY' AND item_code = 'PLM2'",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    },
+    {
+      "id": "ops-gauge-bi",
+      "type": "gauge-chart",
+      "name": "BI决策平台",
+      "x": 488,
+      "y": 266,
+      "width": 216,
+      "height": 266,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "BI决策平台",
+        "titleFontSize": 13,
+        "value": 0,
+        "min": 0,
+        "max": 100,
+        "valueField": "value",
+        "seriesColors": [
+          "#2A9D8F",
+          "#2FAE5E"
+        ]
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT availability_pct AS value FROM public.biz_ads_om_team_governance WHERE record_type_code = 'SYSTEM_DUTY' AND item_code = 'BI'",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    },
+    {
+      "id": "ops-gauge-iam",
+      "type": "gauge-chart",
+      "name": "IAM统一认证",
+      "x": 714,
+      "y": 266,
+      "width": 216,
+      "height": 266,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "IAM统一认证",
+        "titleFontSize": 13,
+        "value": 0,
+        "min": 0,
+        "max": 100,
+        "valueField": "value",
+        "seriesColors": [
+          "#2FAE5E",
+          "#2A9D8F"
+        ]
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT availability_pct AS value FROM public.biz_ads_om_team_governance WHERE record_type_code = 'SYSTEM_DUTY' AND item_code = 'IAM'",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    },
+    {
+      "id": "ops-mini-bak",
+      "type": "number-card",
+      "name": "自动化备份策略与任务",
+      "x": 36,
+      "y": 544,
+      "width": 282,
+      "height": 78,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "自动化备份策略与任务",
+        "value": 0,
+        "suffix": " 个",
+        "precision": 0,
+        "valueField": "value",
+        "titleFontSize": 12,
+        "valueFontSize": 22,
+        "titleColor": "#5A6878",
+        "valueColor": "#2F6FD6",
+        "backgroundColor": "#F4F8FD",
+        "valueSourceMode": "data",
+        "metricNote": {
+          "displayName": "自动化备份策略与任务",
+          "sourceTable": "public.biz_ads_om_team_governance",
+          "frequency": "随离线台账导入与 dbt 模型构建刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT coalesce(sum(backup_task_count) FILTER (WHERE record_type_code = 'SYSTEM_DUTY'), 0) AS value FROM public.biz_ads_om_team_governance",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    },
+    {
+      "id": "ops-mini-rel",
+      "type": "number-card",
+      "name": "生产环境一次成功发布",
+      "x": 336,
+      "y": 544,
+      "width": 282,
+      "height": 78,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "生产环境一次成功发布",
+        "value": 0,
+        "suffix": " 次",
+        "precision": 0,
+        "valueField": "value",
+        "titleFontSize": 12,
+        "valueFontSize": 22,
+        "titleColor": "#5A6878",
+        "valueColor": "#2FAE5E",
+        "backgroundColor": "#F4F8FD",
+        "valueSourceMode": "data",
+        "metricNote": {
+          "displayName": "生产环境一次成功发布",
+          "sourceTable": "public.biz_ads_om_team_governance",
+          "frequency": "随离线台账导入与 dbt 模型构建刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT coalesce(sum(prod_release_count) FILTER (WHERE record_type_code = 'SYSTEM_DUTY'), 0) AS value FROM public.biz_ads_om_team_governance",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    },
+    {
+      "id": "ops-mini-drill",
+      "type": "number-card",
+      "name": "核心库恢复验证演练达标",
+      "x": 636,
+      "y": 544,
+      "width": 298,
+      "height": 78,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "核心库恢复验证演练达标",
+        "value": 0,
+        "suffix": "%",
+        "precision": 0,
+        "valueField": "value",
+        "titleFontSize": 12,
+        "valueFontSize": 22,
+        "titleColor": "#5A6878",
+        "valueColor": "#2A9D8F",
+        "backgroundColor": "#F4F8FD",
+        "valueSourceMode": "data",
+        "metricNote": {
+          "displayName": "核心库恢复验证演练达标",
+          "sourceTable": "public.biz_ads_om_team_governance",
+          "frequency": "随离线台账导入与 dbt 模型构建刷新"
+        }
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT round(coalesce(avg(dr_drill_pass_pct) FILTER (WHERE record_type_code = 'SYSTEM_DUTY'), 100), 0) AS value FROM public.biz_ads_om_team_governance",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    },
+    {
+      "id": "ops-p-pies-panel",
+      "type": "shape",
+      "name": "585 单运维工单构成 & 268 台次终端装机服务结构背景",
+      "x": 966,
+      "y": 224,
+      "width": 934,
+      "height": 414,
+      "zIndex": 3,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "ops-p-pies-accent",
+      "type": "shape",
+      "name": "585 单运维工单构成 & 268 台次终端装机服务结构色标",
+      "x": 982,
+      "y": 238,
+      "width": 20,
+      "height": 20,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(90deg, #2A9D8F 0 4px, transparent 4px)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 2
+      }
+    },
+    {
+      "id": "ops-p-pies-title",
+      "type": "title",
+      "name": "585 单运维工单构成 & 268 台次终端装机服务结构标题",
+      "x": 998,
+      "y": 234,
+      "width": 884,
+      "height": 28,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "585 单运维工单构成 & 268 台次终端装机服务结构",
+        "fontSize": 17,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ops-ticket-pie",
+      "type": "pie-chart",
+      "name": "585单运维工单类型占比",
+      "x": 980,
+      "y": 266,
+      "width": 446,
+      "height": 356,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "seriesColors": [
+          "#3A7BDB",
+          "#2A9D8F",
+          "#4F6BED"
+        ],
+        "legendDisplay": "hide",
+        "seriesLabelPosition": "outside",
+        "seriesLabelFontSize": 12,
+        "pieInnerRadius": "36%",
+        "pieOuterRadius": "58%",
+        "data": []
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT ticket_type_name AS \"工单类型\", count(*) AS \"办结单数\"\nFROM public.biz_ads_om_ticket\nWHERE workstream_code = 'OPS' AND is_closed\nGROUP BY ticket_type_name, ticket_type_code\nORDER BY CASE ticket_type_code WHEN 'REQUEST' THEN 1 WHEN 'MAINTENANCE' THEN 2 ELSE 3 END",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    },
+    {
+      "id": "ops-install-pie",
+      "type": "pie-chart",
+      "name": "268台次装机与36单变更构成",
+      "x": 1436,
+      "y": 266,
+      "width": 450,
+      "height": 356,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "seriesColors": [
+          "#3A7BDB",
+          "#5AA0F7",
+          "#2A9D8F",
+          "#E39A2D"
+        ],
+        "legendDisplay": "hide",
+        "seriesLabelPosition": "outside",
+        "seriesLabelFontSize": 12,
+        "pieInnerRadius": "36%",
+        "pieOuterRadius": "58%",
+        "data": []
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT category_name AS \"作业类别\", count(*) AS \"完成数量\"\nFROM public.biz_ads_om_ops_ledger\nWHERE ledger_domain_code IN ('INSTALL', 'CONFIG_CHANGE')\nGROUP BY category_name, sort_order\nORDER BY sort_order",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    },
+    {
+      "id": "ops-p-ledger-panel",
+      "type": "shape",
+      "name": "Q1–Q4 设备借还、登录 Key 借还与生产配置变更台账量背景",
+      "x": 20,
+      "y": 650,
+      "width": 932,
+      "height": 414,
+      "zIndex": 3,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "ops-p-ledger-accent",
+      "type": "shape",
+      "name": "Q1–Q4 设备借还、登录 Key 借还与生产配置变更台账量色标",
+      "x": 36,
+      "y": 664,
+      "width": 20,
+      "height": 20,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(90deg, #E39A2D 0 4px, transparent 4px)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 2
+      }
+    },
+    {
+      "id": "ops-p-ledger-title",
+      "type": "title",
+      "name": "Q1–Q4 设备借还、登录 Key 借还与生产配置变更台账量标题",
+      "x": 52,
+      "y": 660,
+      "width": 882,
+      "height": 28,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "Q1–Q4 设备借还、登录 Key 借还与生产配置变更台账量",
+        "fontSize": 17,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ops-ledger-bar",
+      "type": "bar-chart",
+      "name": "季度三类运维台账完成量",
+      "x": 34,
+      "y": 692,
+      "width": 904,
+      "height": 356,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "horizontal": false,
+        "stackMode": "off",
+        "seriesColors": [
+          "#3A7BDB",
+          "#5AA0F7",
+          "#2A9D8F",
+          "#2FAE5E",
+          "#E39A2D"
+        ],
+        "legend": {
+          "show": true,
+          "color": "#5A6878"
+        },
+        "legendDisplay": "auto",
+        "legendFontSize": 12,
+        "axisLabelColor": "#5A6878",
+        "axisFontSize": 12,
+        "xAxisLabelRotate": 0,
+        "chartPaddingTop": 38,
+        "chartPaddingBottom": 26,
+        "barBorderRadius": 5,
+        "xAxisData": [],
+        "xAxisField": "季度",
+        "series": [
+          {
+            "name": "设备借出",
+            "field": "设备借出"
+          },
+          {
+            "name": "设备归还",
+            "field": "设备归还"
+          },
+          {
+            "name": "Key借出",
+            "field": "Key借出"
+          },
+          {
+            "name": "Key归还",
+            "field": "Key归还"
+          },
+          {
+            "name": "配置变更",
+            "field": "配置变更"
+          }
+        ]
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT\n  q.quarter_code AS \"季度\",\n  count(l.ledger_no) FILTER (WHERE l.category_code = 'OPS_DEV_BORROW') AS \"设备借出\",\n  count(l.ledger_no) FILTER (WHERE l.category_code = 'OPS_DEV_RETURN') AS \"设备归还\",\n  count(l.ledger_no) FILTER (WHERE l.category_code = 'OPS_KEY_BORROW') AS \"Key借出\",\n  count(l.ledger_no) FILTER (WHERE l.category_code = 'OPS_KEY_RETURN') AS \"Key归还\",\n  count(l.ledger_no) FILTER (WHERE l.ledger_domain_code = 'CONFIG_CHANGE') AS \"配置变更\"\nFROM (VALUES ('Q1', 1), ('Q2', 2), ('Q3', 3), ('Q4', 4)) AS q(quarter_code, q_ord)\nLEFT JOIN public.biz_ads_om_ops_ledger l ON l.quarter_code = q.quarter_code\nGROUP BY q.quarter_code, q.q_ord\nORDER BY q.q_ord",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    },
+    {
+      "id": "ops-p-mline-panel",
+      "type": "shape",
+      "name": "1–12 月技术支撑、例行巡检与终端装机服务趋势背景",
+      "x": 966,
+      "y": 650,
+      "width": 934,
+      "height": 414,
+      "zIndex": 3,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "ops-p-mline-accent",
+      "type": "shape",
+      "name": "1–12 月技术支撑、例行巡检与终端装机服务趋势色标",
+      "x": 982,
+      "y": 664,
+      "width": 20,
+      "height": 20,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(90deg, #3A7BDB 0 4px, transparent 4px)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 2
+      }
+    },
+    {
+      "id": "ops-p-mline-title",
+      "type": "title",
+      "name": "1–12 月技术支撑、例行巡检与终端装机服务趋势标题",
+      "x": 998,
+      "y": 660,
+      "width": 884,
+      "height": 28,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "1–12 月技术支撑、例行巡检与终端装机服务趋势",
+        "fontSize": 17,
+        "fontWeight": "700",
+        "color": "#1E2833",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ops-month-line",
+      "type": "line-chart",
+      "name": "1-12月运维支撑与装机月度趋势",
+      "x": 982,
+      "y": 692,
+      "width": 902,
+      "height": 356,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "smooth": true,
+        "showArea": true,
+        "seriesColors": [
+          "#3A7BDB",
+          "#2A9D8F",
+          "#4F6BED",
+          "#2FAE5E"
+        ],
+        "legend": {
+          "show": true,
+          "color": "#5A6878"
+        },
+        "legendDisplay": "auto",
+        "legendFontSize": 12,
+        "axisLabelColor": "#5A6878",
+        "axisFontSize": 12,
+        "chartPaddingTop": 42,
+        "chartPaddingBottom": 26,
+        "xAxisData": [],
+        "xAxisField": "月份",
+        "series": [
+          {
+            "name": "技术支撑办结",
+            "field": "技术支撑办结"
+          },
+          {
+            "name": "终端装机台次",
+            "field": "终端装机台次"
+          },
+          {
+            "name": "例行巡检办结",
+            "field": "例行巡检办结"
+          },
+          {
+            "name": "故障应急恢复",
+            "field": "故障应急恢复"
+          }
+        ]
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT\n  month_label AS \"月份\",\n  ops_support_cnt AS \"技术支撑办结\",\n  install_run_cnt AS \"终端装机台次\",\n  ops_patrol_cnt AS \"例行巡检办结\",\n  ops_recovery_cnt AS \"故障应急恢复\"\nFROM public.biz_ads_om_monthly_trend\nORDER BY month_no",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    }
+  ]
+}

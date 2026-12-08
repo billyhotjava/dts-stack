@@ -1770,14 +1770,25 @@
       <div class="bs-tooltip" id="bsTooltip" role="tooltip"></div>
 
       <div class="callout" id="v2-screen-json">
-        <strong>v2 免升镜像可直接导入编辑的 DTS 原生大屏 JSON（6 张独立大屏，已支持顶部胶囊导航跨屏互跳与右侧面板直接改静态数据）：</strong>
+        <strong>1. 正式版 · 对接 dbt 数仓应用层（<code>public.biz_ads_om_*</code> / <code>{{DATABASE_ID}}</code>）的 DTS 原生大屏 JSON（<code>05-applications/current/</code>，共 6 张）：</strong>
         <div class="resources" style="margin-top:8px">
-          <a href="05-applications/static-demo/01-om-overview.json" download>① 全域总览 (01-om-overview.json)</a>
-          <a href="05-applications/static-demo/02-om-build-detail.json" download>② 系统建设 (02-om-build-detail.json)</a>
-          <a href="05-applications/static-demo/03-om-security-detail.json" download>③ 信息安全 (03-om-security-detail.json)</a>
-          <a href="05-applications/static-demo/04-om-support-detail.json" download>④ 运维支撑 (04-om-support-detail.json)</a>
-          <a href="05-applications/static-demo/05-om-research-detail.json" download>⑤ 专网科研 (05-om-research-detail.json)</a>
-          <a href="05-applications/static-demo/06-om-team-detail.json" download>⑥ 队伍保障 (06-om-team-detail.json)</a>
+          <a href="05-applications/current/01-om-overview.json" download>① 全域总览 (current/01-om-overview.json)</a>
+          <a href="05-applications/current/02-om-build-detail.json" download>② 系统建设 (current/02-om-build-detail.json)</a>
+          <a href="05-applications/current/03-om-security-detail.json" download>③ 信息安全 (current/03-om-security-detail.json)</a>
+          <a href="05-applications/current/04-om-support-detail.json" download>④ 运维支撑 (current/04-om-support-detail.json)</a>
+          <a href="05-applications/current/05-om-research-detail.json" download>⑤ 专网科研 (current/05-om-research-detail.json)</a>
+          <a href="05-applications/current/06-om-team-detail.json" download>⑥ 队伍保障 (current/06-om-team-detail.json)</a>
+        </div>
+        <div style="margin-top:12px">
+          <strong>2. 静态可编辑版 · 免库可直接导入并在右侧面板编辑表格数据的 DTS 原生大屏 JSON（<code>05-applications/static-demo/</code>，共 6 张）：</strong>
+          <div class="resources" style="margin-top:8px">
+            <a href="05-applications/static-demo/01-om-overview.json" download>① 全域总览 (static-demo/01-om-overview.json)</a>
+            <a href="05-applications/static-demo/02-om-build-detail.json" download>② 系统建设 (static-demo/02-om-build-detail.json)</a>
+            <a href="05-applications/static-demo/03-om-security-detail.json" download>③ 信息安全 (static-demo/03-om-security-detail.json)</a>
+            <a href="05-applications/static-demo/04-om-support-detail.json" download>④ 运维支撑 (static-demo/04-om-support-detail.json)</a>
+            <a href="05-applications/static-demo/05-om-research-detail.json" download>⑤ 专网科研 (static-demo/05-om-research-detail.json)</a>
+            <a href="05-applications/static-demo/06-om-team-detail.json" download>⑥ 队伍保障 (static-demo/06-om-team-detail.json)</a>
+          </div>
         </div>
       </div>
 
@@ -1791,8 +1802,6 @@
           <a href="05-applications/drafts/light-metrics/s10-om-light-ops-detail.json">v1 运维与技术支撑 JSON</a>
           <a href="05-applications/drafts/light-metrics/s10-om-light-lan-detail.json">v1 专用网络科研 JSON</a>
           <a href="05-applications/drafts/light-metrics/s10-om-light-team-detail.json">v1 队伍人员与职责 JSON</a>
-          <a href="05-applications/current/s10-om-work-overview.json">工单数据源深色配置</a>
-          <a href="05-applications/current/s10-om-work-overview-light.json">工单数据源浅色配置</a>
         </div>
         <div class="v1-grid">
           <div class="v1-card"><img src="05-applications/drafts/light-metrics/preview.jpg" alt="v1年度总览" loading="lazy"><div><span>v1 年度总览</span><a href="05-applications/drafts/light-metrics/preview.jpg" target="_blank" rel="noopener">原图</a></div></div>
@@ -1955,18 +1964,23 @@
         <h2 id="ods-heading">ODS 接入与多源成果台账</h2>
         <span class="muted">支持离线 Excel / UTF-8 CSV 标准落库与批次追加</span>
       </div>
-      <p><strong>1. 已交付工单接入基线：<code>public.ods_om_ticket</code>。</strong>通过 DTS「数据接入 → 文件接入」按模板对齐业务字段，自动生成主键 <code>id</code> 与批次接入元数据，下游模型自动读取最新有效批次。</p>
+      <p><strong>1. 全域 7 张 ODS 源表接入基线：</strong>通过 DTS「数据接入 → 文件接入」按模板对齐各表业务字段，自动生成主键 <code>id</code> 与批次接入元数据，下游模型自动读取最新有效非空批次。</p>
       <div class="resources">
-        <a href="02-ingestion/ods_om_ticket-template.xlsx">工单 Excel 空模板</a>
-        <a href="02-ingestion/ods_om_ticket-template.csv">工单 CSV 空模板</a>
-        <a href="02-ingestion/ods_om_ticket.csv">84 条工单对账样例</a>
+        <a href="02-ingestion/ods_om_annual-templates.xlsx">7表合并 ODS Excel 空模板</a>
+        <a href="02-ingestion/ods_om_build_milestone.csv">建设里程碑样例 (34条)</a>
+        <a href="02-ingestion/ods_om_build_empower.csv">部门数字化赋能样例 (6条)</a>
+        <a href="02-ingestion/ods_om_ticket.csv">安全与运维办结工单样例 (773条)</a>
+        <a href="02-ingestion/ods_om_security_log.csv">安全拦截与审计月报样例 (84条)</a>
+        <a href="02-ingestion/ods_om_ops_ledger.csv">装机与借还变更台账样例 (624条)</a>
+        <a href="02-ingestion/ods_om_research_task.csv">专网科研任务与成果样例 (12条)</a>
+        <a href="02-ingestion/ods_om_team_governance.csv">队伍与关键系统职责样例 (24条)</a>
         <a href="03-modeling/dbt/ods-tables.json">ODS 表结构定义</a>
         <a href="03-modeling/dbt/file-ods-contract.json">文件接入契约</a>
       </div>
 
       <div class="callout">
         <strong>2. 年度四大方向成果台账收集：</strong>
-        在现有 <a href="01-planning/运维工作大屏-数据收集模板.xlsx">运维工作大屏-数据收集模板.xlsx</a> 基础上，按四大方向归集<strong>《系统建设里程碑与投用成效表》</strong>、<strong>《专网科研阶段任务与评审成果表》</strong>、<strong>《信息安全检查与设备日志月报表》</strong>、<strong>《运维装机与设备/变更/Key服务台账》</strong>，即可完整驱动上方全部可视化图表。
+        在 <a href="01-planning/运维工作大屏-数据收集模板.xlsx">运维工作大屏-数据收集模板.xlsx</a>（已补齐全部 7 张工作表）基础上，按四大方向归集<strong>《系统建设里程碑与数字化赋能》</strong>、<strong>《专网科研阶段任务与评审成果》</strong>、<strong>《安全与运维工单及安全日志月报》</strong>、<strong>《终端装机与借还/变更台账及队伍职责保障》</strong>，即可完整驱动 <code>05-applications/current/</code> 全部 6 张正式大屏。
       </div>
     </section>
 
@@ -1975,13 +1989,13 @@
       <h2 id="implementation-heading">实施与验收路径</h2>
       <ol class="steps">
         <li><strong>确认大屏主题与四大方向成果台账：</strong>核对各组全年已完成事项、里程碑验收记录、科研评审纪要及设备/介质服务汇总数。</li>
-        <li><strong>登记 ODS 并导入台账：</strong>在 DTS 数据建模导入 dbt 包建表，通过文件接入导入各组确认后的 Excel/CSV 台账。</li>
-        <li><strong>dbt 数仓加工并对账：</strong>运行数仓模型生成应用层汇总表，核对跨月装机设备去重、季度里程碑归期与分类工单办结总数。</li>
-        <li><strong>绑定 DTS 原生可视化图表发布：</strong>按组件映射表绑定数据源 <code>{{DATABASE_ID}}</code>，配置专题下钻与明细抽屉并完成投屏验收。</li>
+        <li><strong>登记 ODS 并导入台账：</strong>在 DTS 数据建模导入 dbt 包建立 7 张 <code>public.ods_om_*</code> 表，通过文件接入导入各组确认后的 Excel/CSV 台账。</li>
+        <li><strong>dbt 数仓加工并对账：</strong>运行 <code>om_work_analytics</code> 模型生成 8 张 <code>public.biz_ads_om_*</code> 应用表，核对跨月装机设备去重、季度里程碑归期与分类工单办结总数。</li>
+        <li><strong>绑定 DTS 原生可视化图表发布：</strong>导入 <code>05-applications/current/01..06</code> JSON，将 <code>{{DATABASE_ID}}</code> 绑定为目标数仓数据源 ID，完成跨屏跳转与投屏验收。</li>
       </ol>
       <p class="resources">
-        <a href="06-delivery/om-dbt-model-20261207-r1-local-validation.zip">下载已验证 dbt 模型包 (.zip)</a>
-        <a href="06-delivery/om-platform-offline-check-20261207-r1.json">DTS 平台离线校验报告 (.json)</a>
+        <a href="06-delivery/om-dbt-model-20261208-r1-local-validation.zip">下载已验证 dbt 模型包 (.zip)</a>
+        <a href="06-delivery/om-platform-offline-check-20261208-r1.json">DTS 平台离线校验报告 (.json)</a>
         <a href="03-modeling/README.md">数仓模型与批次规则说明</a>
       </p>
     </section>

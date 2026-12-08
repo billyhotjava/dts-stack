@@ -27,3 +27,19 @@ test("layout panels and dividers survive normalization so preview renders them",
 	);
 	assert.ok(warnings.some((warning) => warning.includes("no-such-type")));
 });
+
+test("thin decorative shapes and dividers smaller than 20px keep their exact dimensions", () => {
+	const { config } = normalizeScreenConfig({
+		name: "细装饰条布局",
+		width: 1920,
+		height: 1080,
+		components: [
+			{ id: "accent-bar", type: "shape", x: 50, y: 40, width: 4, height: 22, config: { shapeType: "rect" } },
+			{ id: "h-line", type: "divider", x: 50, y: 80, width: 400, height: 2, config: {} },
+		],
+	});
+
+	assert.equal(config.components[0]?.width, 4);
+	assert.equal(config.components[0]?.height, 22);
+	assert.equal(config.components[1]?.height, 2);
+});
