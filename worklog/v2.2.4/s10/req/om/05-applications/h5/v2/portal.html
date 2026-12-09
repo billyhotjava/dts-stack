@@ -24,7 +24,7 @@
       --bs-head: linear-gradient(90deg, #1b4fbf 0%, #2f6fd6 52%, #3a7fe4 100%);
     }
     *, *::before, *::after { box-sizing: border-box; }
-    body { margin: 0; min-width: 320px; background: var(--bs-bg); }
+    body { margin: 0; min-width: 320px; background: var(--bs-bg); overflow: hidden; }
     button { font: inherit; cursor: pointer; }
     [hidden] { display: none !important; }
     .workspace { display: flex; min-height: 100vh; flex-direction: column; align-items: center; justify-content: center; }
@@ -282,6 +282,7 @@
       },
       projectAccents: ["#38bdf8", "#10b981", "#818cf8"],
       stage: { x: 38, y: 100, width: 1844, height: 962 },
+      stretch: true,
     };
   </script>
 </head>
@@ -295,6 +296,7 @@
         <output id="import-status" aria-live="polite" hidden></output>
       </div>
       <div id="local-tools" class="toolbar-actions">
+        <button id="fullscreen" type="button">全屏</button>
         <button id="data-help" type="button" aria-expanded="false" aria-controls="help">修改数据说明</button>
         <button id="download-template" type="button">下载 Excel 模板</button>
         <button id="import-excel" type="button">导入 Excel</button>
@@ -319,5 +321,14 @@
   <!--OM_XLSX-->
   <!--OM_WORKBOOK-->
   <!--OM_APP-->
+  <script>
+    /* 全屏：隐藏底部工具栏，大屏铺满整个屏幕；按 Esc 退出。 */
+    document.querySelector("#fullscreen").addEventListener("click", () => document.documentElement.requestFullscreen());
+    document.addEventListener("fullscreenchange", () => {
+      document.querySelector("#toolbar").hidden = Boolean(document.fullscreenElement);
+      document.querySelector("#help").hidden = true;
+      window.dispatchEvent(new Event("resize"));
+    });
+  </script>
 </body>
 </html>
