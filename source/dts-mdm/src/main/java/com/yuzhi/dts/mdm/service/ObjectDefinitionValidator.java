@@ -13,6 +13,7 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.TextNode;
 import com.google.re2j.PatternSyntaxException;
 import com.yuzhi.dts.common.security.SecurityLevelCatalog.DataSecurityLevel;
+import com.yuzhi.dts.mdm.domain.MdmObjectDefinition.CodeRule;
 import com.yuzhi.dts.mdm.domain.MdmObjectDefinition.Condition;
 import com.yuzhi.dts.mdm.domain.MdmObjectDefinition.DataType;
 import com.yuzhi.dts.mdm.domain.MdmObjectDefinition.Definition;
@@ -24,6 +25,7 @@ import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -32,6 +34,7 @@ import java.util.regex.Pattern;
 final class ObjectDefinitionValidator {
 
     private static final Pattern FIELD_CODE = Pattern.compile("[a-z][a-z0-9_]{0,63}");
+    private static final Pattern CODE_PREFIX = Pattern.compile("[A-Za-z0-9][A-Za-z0-9._:/-]{0,62}");
     private static final List<String> CLASSIFICATIONS = Arrays.stream(DataSecurityLevel.values()).map(DataSecurityLevel::code).toList();
     private static final Set<Operator> CONDITION_OPERATORS = Set.of(EQ, IN, NOT_EMPTY);
 
@@ -74,7 +77,26 @@ final class ObjectDefinitionValidator {
         }
         List<Rule> rules = definition.rules().stream().map(rule -> validateRule(rule, fields, businessKey)).toList();
         return new Definition(name, description, businessKey, ownerDepartmentField, classificationField, minimum.code(),
-            List.copyOf(fields.values()), rules);
+            List.copyOf(fields.values()), rules, validateCodeRule(definition.codeRule(), key));
+    }
+
+    private static CodeRule validateCodeRule(CodeRule rule, Field businessKey) {
+        if (rule == null) return null;
+        Integer width = rule.serialWidth();
+        if (width == null || width < 1 || width > 18) {
+            throw invalid("业务编码流水位数须为 1 至 18");
+        }
+        String prefix = rule.prefix() == null ? "" : rule.prefix().strip();
+        if (!CODE_PREFIX.matcher(prefix).matches()) {
+            throw invalid("业务编码前缀须以字母或数字开头并使用 ASCII 编码字符");
+        }
+        if (prefix.length() + width > businessKey.maxLength()) {
+            throw invalid("业务编码前缀与流水总长度超出业务键字段的最大长度");
+        }
+        if (businessKey.pattern() != null) {
+            throw invalid("自动生成编码时，业务键字段不可配置格式表达式");
+        }
+        return new CodeRule(prefix.toUpperCase(Locale.ROOT), width);
     }
 
     private static void validateClassification(Field classification, DataSecurityLevel minimum) {
@@ -93,6 +115,9 @@ final class ObjectDefinitionValidator {
     static void requireCompatible(Definition previous, Definition candidate) {
         if (!previous.businessKey().equals(candidate.businessKey())) {
             throw incompatible(previous.businessKey());
+        }
+        if (!Objects.equals(previous.codeRule(), candidate.codeRule())) {
+            throw MdmApiException.conflict("MDM_OBJECT_INCOMPATIBLE_DEFINITION", "已发布对象的业务编码规则不可变更");
         }
         boolean firstOwnerBinding = previous.ownerDepartmentField() == null && candidate.ownerDepartmentField() != null;
         if ((!firstOwnerBinding && !Objects.equals(previous.ownerDepartmentField(), candidate.ownerDepartmentField()))

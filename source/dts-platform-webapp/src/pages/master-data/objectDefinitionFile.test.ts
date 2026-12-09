@@ -22,6 +22,20 @@ it("reports invalid JSON or the field path for an invalid definition", () => {
 	);
 });
 
+it("preserves the optional numbering rule in both registration and plain definition files", () => {
+	const registration = parseObjectDefinitionFile(readFileSync(new URL("supplier.json", delivery), "utf8"));
+	const codeRule = { prefix: "WL-", serialWidth: 6 };
+	const definition = { ...registration.definition, codeRule };
+	expect(parseObjectDefinitionFile(JSON.stringify({ ...registration, definition })).definition.codeRule).toEqual(
+		codeRule,
+	);
+	expect(parseObjectDefinitionFile(JSON.stringify(definition)).definition.codeRule).toEqual(codeRule);
+	expect(parseObjectDefinitionFile(JSON.stringify({ ...definition, codeRule: null })).definition.codeRule).toBeNull();
+	expect(() =>
+		parseObjectDefinitionFile(JSON.stringify({ ...definition, codeRule: { ...codeRule, serialWidth: 19 } })),
+	).toThrow("codeRule.serialWidth");
+});
+
 function definitionWithConditionValue(literal: string) {
 	const { definition } = parseObjectDefinitionFile(readFileSync(new URL("contract.json", delivery), "utf8"));
 	return JSON.stringify({

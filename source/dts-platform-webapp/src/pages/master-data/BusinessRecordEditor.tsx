@@ -173,6 +173,7 @@ export function BusinessRecordEditor({
 }) {
 	const [form] = Form.useForm<BusinessRecordInput>();
 	const classificationField = definition.fields.find(({ code }) => code === definition.classificationField);
+	const automaticBusinessKey = !lockedKey && Boolean(definition.codeRule);
 	useEffect(() => {
 		if (problem?.code !== "MDM_RECORD_INVALID_VALUES" || !problem.field || !problem.detail) return;
 		const field = definition.fields.find(({ code }) => code === problem.field);
@@ -195,6 +196,7 @@ export function BusinessRecordEditor({
 			onFinish={({ values = {}, classification }) => {
 				const result: BusinessRecordValues = {};
 				for (const { code, dataType } of definition.fields) {
+					if (automaticBusinessKey && code === definition.businessKey) continue;
 					const value = normalizeRecordValue(code === classificationField?.code ? classification : values[code]);
 					result[code] = value != null && (dataType === "INTEGER" || dataType === "DECIMAL") ? String(value) : value;
 				}
@@ -211,32 +213,38 @@ export function BusinessRecordEditor({
 				</Form.Item>
 				{definition.fields
 					.filter(({ code }) => code !== classificationField?.code)
-					.map((field) => (
-						<Form.Item
-							key={field.code}
-							name={["values", field.code]}
-							label={field.label}
-							extra={field.pattern ? `格式要求：${field.pattern}` : undefined}
-							required={field.required || field.code === definition.businessKey}
-							dependencies={(definition.rules ?? []).flatMap((rule) => {
-								if (rule.type === "REQUIRED_WHEN" && rule.field === field.code) return [valuePath(rule.when.field)];
-								if (rule.type === "COMPARE" && rule.left === field.code) return [valuePath(rule.right)];
-								return [];
-							})}
-							rules={[
-								({ getFieldValue }) => ({
-									async validator(_, value: BusinessRecordValues[string] | undefined) {
-										const message = validateRecordField(definition, field, value, (code) =>
-											getFieldValue(valuePath(code)),
-										);
-										if (message) throw new Error(message);
-									},
-								}),
-							]}
-						>
-							{fieldInput(field, lockedKey && field.code === definition.businessKey, queryKey)}
-						</Form.Item>
-					))}
+					.map((field) =>
+						automaticBusinessKey && field.code === definition.businessKey ? (
+							<Form.Item key={field.code} label={field.label}>
+								<span>保存草稿后自动生成</span>
+							</Form.Item>
+						) : (
+							<Form.Item
+								key={field.code}
+								name={["values", field.code]}
+								label={field.label}
+								extra={field.pattern ? `格式要求：${field.pattern}` : undefined}
+								required={field.required || field.code === definition.businessKey}
+								dependencies={(definition.rules ?? []).flatMap((rule) => {
+									if (rule.type === "REQUIRED_WHEN" && rule.field === field.code) return [valuePath(rule.when.field)];
+									if (rule.type === "COMPARE" && rule.left === field.code) return [valuePath(rule.right)];
+									return [];
+								})}
+								rules={[
+									({ getFieldValue }) => ({
+										async validator(_, value: BusinessRecordValues[string] | undefined) {
+											const message = validateRecordField(definition, field, value, (code) =>
+												getFieldValue(valuePath(code)),
+											);
+											if (message) throw new Error(message);
+										},
+									}),
+								]}
+							>
+								{fieldInput(field, lockedKey && field.code === definition.businessKey, queryKey)}
+							</Form.Item>
+						),
+					)}
 			</div>
 			<div className="flex flex-wrap gap-2">
 				<Button type="primary" htmlType="submit" loading={busy}>

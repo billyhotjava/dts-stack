@@ -80,7 +80,7 @@ test("object creation, detail and editing are routed pages instead of drawers", 
 test("business records and approvals use the domain-scoped business API", () => {
 	const businessApi = readSource("../../api/services/masterDataBusinessService.ts");
 	assert.match(businessApi, /const base = "\/master-data\/business-domains"/);
-	assert.match(businessApi, /url: `\$\{base\}\/approvals`, params: \{ scope \}/);
+	assert.match(businessApi, /url: `\$\{base\}\/approvals`,\s*params: provider \? \{ scope, provider \} : \{ scope \}/);
 	assert.doesNotMatch(businessApi, /\/templates/);
 	assert.match(readSource("./masterDataScope.tsx"), /listMasterDataBusinessObjects\(domainId/);
 	const records = readSource("./MasterDataRecordsPage.tsx");

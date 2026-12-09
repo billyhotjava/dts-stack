@@ -120,6 +120,24 @@ class MdmBusinessClientTest {
         server.verify();
     }
 
+    @Test
+    void approvalListForwardsOptionalProviderAndReportsMalformedResponsesAsUnavailable() {
+        String approvals = BASE + "/api/internal/mdm/v2/business-domains/" + DOMAIN + "/approvals";
+        Scope reviewer = new Scope(DOMAIN, ACTOR, "READ,MODEL_REVIEW", "SECRET", null, false);
+        server.expect(requestTo(approvals + "?scope=review&provider=BUILTIN"))
+            .andExpect(method(HttpMethod.GET)).andExpect(header("X-DTS-MDM-Access", "READ,MODEL_REVIEW"))
+            .andRespond(withSuccess("{\"status\":200,\"data\":[]}", MediaType.APPLICATION_JSON));
+        server.expect(requestTo(approvals + "?scope=mine"))
+            .andRespond(withSuccess("{\"status\":200,\"data\":{}}", MediaType.APPLICATION_JSON));
+
+        assertThat(client.approvals(reviewer, "review", "BUILTIN").isEmpty()).isTrue();
+        ErrorResponseException failure = catchThrowableOfType(ErrorResponseException.class,
+            () -> client.approvals(reviewer, "mine", null));
+        assertThat(failure.getStatusCode()).isEqualTo(HttpStatus.SERVICE_UNAVAILABLE);
+        assertThat(failure.getBody().getProperties()).containsEntry("code", "MDM_BUSINESS_SERVICE_UNAVAILABLE");
+        server.verify();
+    }
+
     private static void assertUnavailable(MdmBusinessClient target) {
         ErrorResponseException failure = catchThrowableOfType(ErrorResponseException.class,
             () -> target.callBusiness(HttpMethod.GET, "", READ, null));

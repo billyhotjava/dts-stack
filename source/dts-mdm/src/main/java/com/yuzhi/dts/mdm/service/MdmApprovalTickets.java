@@ -64,12 +64,17 @@ public class MdmApprovalTickets {
 
     @Transactional(readOnly = true)
     public List<Ticket> pendingForReviewer(UUID domainId, Actor actor, boolean modelReview) {
+        return pendingForReviewer(domainId, actor, modelReview, false);
+    }
+
+    @Transactional(readOnly = true)
+    public List<Ticket> pendingForReviewer(UUID domainId, Actor actor, boolean modelReview, boolean builtinOnly) {
         DataSecurityLevel level = DataSecurityLevel.parse(actor.maxDataLevel());
         var filter = new ReviewerFilter(
             actor.id(), modelReview, actor.review(), level == null ? DataSecurityLevel.PUBLIC.number() : level.number(),
             BusinessRecordValues.normalizeDepartment(actor.departmentCode()), actor.institutionWide()
         );
-        return tickets.pendingForReviewer(domainId, filter, LIST_LIMIT);
+        return tickets.pendingForReviewer(domainId, filter, LIST_LIMIT, builtinOnly);
     }
 
     @Transactional(readOnly = true)

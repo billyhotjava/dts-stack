@@ -29,6 +29,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 import org.springframework.http.HttpMethod;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -39,6 +40,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.web.server.ResponseStatusException;
 
 @RestController
 @RequestMapping("/api/master-data/business-domains")
@@ -93,9 +95,15 @@ public class MdmBusinessResource {
      * {@code mine} only domains where the actor may submit; each ticket carries its domain name for the approval list.
      */
     @GetMapping("/approvals")
-    public ApiResponse<List<JsonNode>> approvals(@RequestParam(defaultValue = "review") @Pattern(regexp = "review|mine") String scope) {
+    public ApiResponse<List<JsonNode>> approvals(
+        @RequestParam(defaultValue = "review") @Pattern(regexp = "review|mine") String scope,
+        @RequestParam(required = false) @Pattern(regexp = "BUILTIN") String provider
+    ) {
         String actorId = MdmWorkflowAccess.currentActorId();
         boolean review = "review".equals(scope);
+        if (provider != null && !review) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "审批渠道筛选仅支持待我审批");
+        }
         String level = explicitLevel();
         List<JsonNode> tickets = new ArrayList<>();
         for (CatalogDomain domain : visibility.findAllVisible()) {
@@ -105,7 +113,7 @@ public class MdmBusinessResource {
                 ? access.allows(Capability.MODEL_REVIEW) || access.allows(Capability.RECORD_REVIEW)
                 : access.allows(Capability.MODEL_EDIT) || access.allows(Capability.RECORD_EDIT);
             if (!relevant) continue;
-            for (JsonNode ticket : mdm.approvals(scope(domain, actorId, access, level, true), scope)) {
+            for (JsonNode ticket : mdm.approvals(scope(domain, actorId, access, level, true), scope, provider)) {
                 tickets.add(((ObjectNode) ticket).put("domainName", domain.getName()));
             }
         }

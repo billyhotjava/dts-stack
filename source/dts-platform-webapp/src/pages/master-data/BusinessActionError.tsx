@@ -28,6 +28,7 @@ export function BusinessActionError({
 		503: "主数据服务暂不可用，请稍后重试。",
 	};
 	const byCode: Record<string, string> = {
+		MDM_RECORD_CODE_EXHAUSTED: "此对象的编码流水已用尽，请联系对象管理员。",
 		MDM_RECORD_DUPLICATE_KEY: "业务主键已存在，请刷新台账后检查已有记录。",
 		MDM_RECORD_STATE_CONFLICT: messages[409],
 		MDM_RECORD_VERSION_CONFLICT: messages[409],
@@ -40,7 +41,8 @@ export function BusinessActionError({
 	const uniqueConflict = status === 409 && problem?.code === "MDM_RECORD_UNIQUE_CONFLICT";
 	const guidance = status === 400 || status === 422 || uniqueConflict ? problem?.detail : undefined;
 	const serviceFailure = status && status >= 500 ? messages[503] : undefined;
-	const action = uniqueConflict ? undefined : status === 409 ? (onRefresh ?? onRetry) : onRetry;
+	const refreshable = !uniqueConflict && problem?.code !== "MDM_RECORD_CODE_EXHAUSTED";
+	const action = status === 409 ? (refreshable ? (onRefresh ?? onRetry) : undefined) : onRetry;
 	return (
 		<Alert
 			showIcon

@@ -4,6 +4,7 @@ import static com.yuzhi.dts.mdm.security.ServiceTokenAuthFilter.BUSINESS_DOMAINS
 import static com.yuzhi.dts.mdm.web.MdmBusinessAccess.MODEL_REVIEW;
 import static com.yuzhi.dts.mdm.web.MdmBusinessAccess.READ;
 
+import com.yuzhi.dts.mdm.domain.MdmApproval.Provider;
 import com.yuzhi.dts.mdm.domain.MdmApproval.Ticket;
 import com.yuzhi.dts.mdm.service.MdmApiException;
 import com.yuzhi.dts.mdm.service.MdmApprovalTickets;
@@ -29,11 +30,15 @@ public class MdmApprovalResource {
 
     @GetMapping
     public ApiEnvelope<List<Ticket>> list(
-        HttpServletRequest request, @PathVariable UUID domainId, @RequestParam(defaultValue = "review") String scope
+        HttpServletRequest request, @PathVariable UUID domainId, @RequestParam(defaultValue = "review") String scope,
+        @RequestParam(required = false) String provider
     ) {
         MdmBusinessAccess access = MdmBusinessAccess.require(request, domainId, READ);
+        if (provider != null && !("review".equals(scope) && Provider.BUILTIN.name().equals(provider))) {
+            throw MdmApiException.badRequest("MDM_APPROVAL_INVALID_REQUEST", "审批渠道筛选无效");
+        }
         return ApiEnvelope.ok(switch (scope) {
-            case "review" -> tickets.pendingForReviewer(domainId, access.recordActor(request, false), access.can(MODEL_REVIEW));
+            case "review" -> tickets.pendingForReviewer(domainId, access.recordActor(request, false), access.can(MODEL_REVIEW), provider != null);
             case "mine" -> tickets.submittedBy(domainId, access.actorId());
             default -> throw MdmApiException.badRequest("MDM_APPROVAL_INVALID_REQUEST", "审批列表范围无效");
         });

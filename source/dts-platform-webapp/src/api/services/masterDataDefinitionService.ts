@@ -34,6 +34,11 @@ export interface ObjectDefinitionField {
 	pattern?: string | null;
 }
 
+export interface ObjectCodeRule {
+	prefix: string;
+	serialWidth: number;
+}
+
 export interface ObjectDefinition {
 	name: string;
 	description?: string | null;
@@ -41,6 +46,7 @@ export interface ObjectDefinition {
 	ownerDepartmentField?: string | null;
 	classificationField?: string | null;
 	minimumClassification?: string | null;
+	codeRule?: ObjectCodeRule | null;
 	fields: ObjectDefinitionField[];
 	rules?: ObjectDefinitionRule[];
 }

@@ -3,11 +3,19 @@ import { Alert, Button, Card, Form, Input, InputNumber, Select, Switch } from "a
 import type {
 	DefinitionComparison,
 	DefinitionConditionOperator,
+	ObjectCodeRule,
 	ObjectDefinition,
 	ObjectDefinitionField,
 	ObjectDefinitionRule,
 } from "@/api/services/masterDataDefinitionService";
 import { CLASSIFICATION_LABELS_ZH, classificationRank } from "@/utils/classification";
+import {
+	codeRuleMaxSerialWidth,
+	codeRulePrefixPattern,
+	codeRuleValidationMessage,
+	firstObjectCodeExample,
+	normalizeCodeRulePrefix,
+} from "./objectCodeRule";
 
 type EditableField = Omit<ObjectDefinitionField, "allowedValues"> & { allowedValuesText?: string };
 type EditableRule = {
@@ -23,6 +31,7 @@ type DefinitionForm = Omit<ObjectDefinition, "fields" | "rules"> & {
 	fields: EditableField[];
 	rules: EditableRule[];
 	objectCode?: string;
+	automaticCode: boolean;
 };
 
 export const FIELD_TYPES = [
@@ -317,6 +326,7 @@ interface Props {
 	saving: boolean;
 	registering?: boolean;
 	initialObjectCode?: string;
+	lockedCodeRule?: ObjectCodeRule | null;
 	onSave: (definition: ObjectDefinition, objectCode?: string) => void;
 	onCancel: () => void;
 }
@@ -326,6 +336,7 @@ export function ObjectDefinitionEditor({
 	saving,
 	registering,
 	initialObjectCode,
+	lockedCodeRule,
 	onSave,
 	onCancel,
 }: Props) {
@@ -333,9 +344,18 @@ export function ObjectDefinitionEditor({
 	const fields = Form.useWatch("fields", form) ?? [];
 	const rules = Form.useWatch("rules", form) ?? [];
 	const minimumClassification = Form.useWatch("minimumClassification", form) ?? "INTERNAL";
+	const initialCodeRule = lockedCodeRule === undefined ? definition.codeRule : lockedCodeRule;
+	const automaticCode = Form.useWatch("automaticCode", form) ?? Boolean(initialCodeRule);
+	const codeRule = Form.useWatch("codeRule", form) ?? initialCodeRule;
+	const keyCode = Form.useWatch("businessKey", form) ?? definition.businessKey;
+	const keyField = fields.find(({ code }) => code === keyCode);
+	const codeExample =
+		codeRule && !codeRuleValidationMessage(codeRule, keyField) ? firstObjectCodeExample(codeRule) : undefined;
 	const initialValues: DefinitionForm = {
 		...definition,
 		objectCode: initialObjectCode,
+		automaticCode: Boolean(initialCodeRule),
+		codeRule: initialCodeRule,
 		minimumClassification: definition.minimumClassification ?? "INTERNAL",
 		fields: definition.fields.map(({ allowedValues, ...field }) => ({
 			...field,
@@ -343,10 +363,28 @@ export function ObjectDefinitionEditor({
 		})),
 		rules: (definition.rules ?? []).map(initialRule),
 	};
-	const submit = ({ fields, rules, objectCode, name, description, ...roles }: DefinitionForm) => {
+	const submit = ({
+		fields,
+		rules,
+		objectCode,
+		name,
+		description,
+		automaticCode,
+		codeRule,
+		...roles
+	}: DefinitionForm) => {
+		const rule =
+			lockedCodeRule !== undefined
+				? lockedCodeRule
+				: automaticCode && codeRule
+					? { ...codeRule, prefix: normalizeCodeRulePrefix(codeRule.prefix) }
+					: definition.codeRule === undefined
+						? undefined
+						: null;
 		onSave(
 			{
 				...roles,
+				...(rule === undefined ? {} : { codeRule: rule }),
 				name: name.trim(),
 				description: description?.trim() || null,
 				classificationField: roles.classificationField || null,
@@ -439,6 +477,59 @@ export function ObjectDefinitionEditor({
 						<Select allowClear={!required} options={fieldOptions(choices)} placeholder={hint} />
 					</Form.Item>
 				))}
+			</div>
+			<div className="grid min-w-0 grid-cols-1 gap-x-4 sm:grid-cols-2">
+				<Form.Item
+					name="automaticCode"
+					label="自动取号"
+					valuePropName="checked"
+					extra={lockedCodeRule !== undefined ? "首次发布后编码方式和取号规则已锁定。" : undefined}
+				>
+					<Switch disabled={saving || lockedCodeRule !== undefined} />
+				</Form.Item>
+				{automaticCode && (
+					<>
+						<Form.Item
+							name={["codeRule", "prefix"]}
+							label="固定前缀"
+							rules={[
+								{ whitespace: true, required: true, message: "请输入固定前缀。" },
+								{
+									pattern: codeRulePrefixPattern,
+									transform: (value: string | undefined) => value?.trim(),
+									message: "前缀须以英文字母或数字开头，可使用 . _ : / -。",
+								},
+							]}
+						>
+							<Input maxLength={63} disabled={saving || lockedCodeRule !== undefined} />
+						</Form.Item>
+						<Form.Item
+							name={["codeRule", "serialWidth"]}
+							label="流水位数"
+							rules={[
+								{
+									required: true,
+									async validator(_, width?: number) {
+										const next = form.getFieldValue("codeRule");
+										const key = form.getFieldValue("businessKey");
+										const fields: EditableField[] | undefined = form.getFieldValue("fields");
+										const field = fields?.find((candidate) => candidate.code === key);
+										const error = codeRuleValidationMessage({ prefix: next?.prefix, serialWidth: width }, field);
+										if (error) throw new Error(error);
+									},
+								},
+							]}
+						>
+							<InputNumber
+								className="w-full"
+								min={1}
+								max={codeRuleMaxSerialWidth}
+								disabled={saving || lockedCodeRule !== undefined}
+							/>
+						</Form.Item>
+						{codeExample && <Form.Item label="编码示例">{codeExample}</Form.Item>}
+					</>
+				)}
 			</div>
 			<Form.List
 				name="fields"

@@ -1,5 +1,6 @@
 import { z } from "zod";
 import type { ObjectDefinition } from "@/api/services/masterDataDefinitionService";
+import { codeRuleMaxSerialWidth, codeRulePrefixPattern } from "./objectCodeRule";
 
 const fieldCode = z.string().regex(/^[a-z][a-z0-9_]{0,63}$/);
 const objectCode = z.string().regex(/^[A-Z][A-Z0-9_]{0,63}$/);
@@ -49,6 +50,12 @@ const definitionFile = z.object({
 	ownerDepartmentField: fieldCode,
 	classificationField: fieldCode.nullable().optional(),
 	minimumClassification: z.enum(["INTERNAL", "SECRET", "CONFIDENTIAL"]).nullable().optional(),
+	codeRule: z
+		.object({
+			prefix: z.string().trim().regex(codeRulePrefixPattern),
+			serialWidth: z.number().int().min(1).max(codeRuleMaxSerialWidth),
+		})
+		.nullish(),
 	fields: z.array(field).min(1).max(100),
 	rules: z
 		.array(rule)

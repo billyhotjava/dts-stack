@@ -8,6 +8,7 @@ import java.net.http.HttpClient;
 import java.time.Duration;
 import java.util.LinkedHashMap;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.regex.Pattern;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -83,10 +84,13 @@ public class MdmBusinessClient {
     }
 
     /** Approval tickets of one domain: {@code review} lists tickets awaiting this actor, {@code mine} lists the actor's submissions. */
-    public JsonNode approvals(Scope scope, String listScope) {
-        var uri = UriComponentsBuilder.fromPath(APPROVALS_PATH).queryParam("scope", "{scope}").encode()
+    public JsonNode approvals(Scope scope, String listScope, String provider) {
+        var uri = UriComponentsBuilder.fromPath(APPROVALS_PATH).queryParam("scope", "{scope}")
+            .queryParamIfPresent("provider", Optional.ofNullable(provider)).encode()
             .buildAndExpand(Map.of("domainId", scope.domainId(), "scope", listScope)).toUri();
-        return exchange(HttpMethod.GET, uri, scope, null);
+        JsonNode tickets = exchange(HttpMethod.GET, uri, scope, null);
+        if (!tickets.isArray()) throw unavailable(null);
+        return tickets;
     }
 
     private JsonNode exchange(HttpMethod method, URI path, Scope scope, Object body) {

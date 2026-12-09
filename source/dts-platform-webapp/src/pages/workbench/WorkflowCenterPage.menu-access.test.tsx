@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { act, type ReactNode } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
@@ -28,6 +29,12 @@ vi.mock("./components/RequirementFeedbackPanel", () => ({
 	default: () => <div data-testid="requirement-feedback-panel-stub">用户需求反馈面板</div>,
 }));
 vi.mock("antd", () => ({
+	Alert: ({ message, action }: { message: ReactNode; action?: ReactNode }) => (
+		<div role="alert">
+			{message}
+			{action}
+		</div>
+	),
 	Button: ({
 		children,
 		onClick,
@@ -98,7 +105,7 @@ vi.mock("antd", () => ({
 	Select: () => null,
 }));
 vi.mock("@/components/console-page", () => ({ PlatformSummaryCards: () => null }));
-vi.mock("@/components/empty-state", () => ({ EmptyState: () => null }));
+vi.mock("@/components/empty-state", () => ({ EmptyState: ({ title }: { title: string }) => <p>{title}</p> }));
 vi.mock("@/components/table", () => ({
 	actionColumn: (factory: (record: any) => any[]) => {
 		mocks.actionRenderers.push(factory);
@@ -137,6 +144,16 @@ const menu = (path: string) =>
 let container: HTMLDivElement;
 let root: Root;
 const flush = () => act(async () => undefined);
+const renderPage = () => {
+	const queryClient = new QueryClient();
+	return act(async () =>
+		root.render(
+			<QueryClientProvider client={queryClient}>
+				<Page />
+			</QueryClientProvider>,
+		),
+	);
+};
 beforeEach(() => {
 	(globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
 	container = document.createElement("div");
@@ -161,14 +178,15 @@ const button = (text: string) =>
 	[...container.querySelectorAll("button")].find((item) => item.textContent?.trim() === text);
 
 it("does not expose approval or quality shortcuts without their menu grants", async () => {
-	await act(async () => root.render(<Page />));
+	await renderPage();
 	await flush();
 	expect(button("审批入口")).toBeUndefined();
 	expect(button("质量规则")).toBeUndefined();
+	expect(mocks.apiGet).not.toHaveBeenCalledWith(expect.objectContaining({ url: "/master-data/business-domains/approvals" }));
 	expect(mocks.push).not.toHaveBeenCalled();
 });
 it("updates shortcut visibility when the granted menus change", async () => {
-	await act(async () => root.render(<Page />));
+	await renderPage();
 	await flush();
 	await act(async () =>
 		useMenuStore
@@ -201,7 +219,7 @@ it("renders safe SSO external links and hides disabled or unsafe URLs", async ()
 	});
 	const openSpy = vi.spyOn(window, "open").mockImplementation(() => null);
 	try {
-		await act(async () => root.render(<Page />));
+		await renderPage();
 		await flush();
 		expect(container.textContent).toContain("协同办公 OA");
 		expect(container.textContent).not.toContain("停用系统");
@@ -247,7 +265,7 @@ it("switches to the embedded requirement feedback panel and lets admin manage ex
 		return [];
 	});
 
-	await act(async () => root.render(<Page />));
+	await renderPage();
 	await flush();
 
 	expect(button("登记外部待办")).toBeDefined();
@@ -283,7 +301,7 @@ it("renders LIFECYCLE_APPROVAL todos with SECOND_APPROVAL_PENDING label and navi
 		},
 	]);
 
-	await act(async () => root.render(<Page />));
+	await renderPage();
 	await flush();
 
 	expect(container.textContent).toContain("生命周期审批：d2_finance (PERMANENT_DESTROY)");
@@ -312,7 +330,7 @@ it("routes QUALITY and QUALITY_ISSUE todos via record.route even without catalog
 		},
 	]);
 
-	await act(async () => root.render(<Page />));
+	await renderPage();
 	await flush();
 
 	const viewQualityBtn = button("查看质量");
@@ -324,4 +342,57 @@ it("routes QUALITY and QUALITY_ISSUE todos via record.route even without catalog
 	expect(handleIssueBtn).toBeDefined();
 	await act(async () => handleIssueBtn!.click());
 	expect(mocks.push).toHaveBeenCalledWith("/governance/rules/runs/run-99?issueId=issue-1");
+});
+
+const approvalMenu = "/governance/master-data/approvals";
+const approvalApi = "/master-data/business-domains/approvals";
+
+it("loads only pending built-in MDM approvals and opens the existing approval page", async () => {
+	useMenuStore.getState().setMenus([menu("/workbench/todo"), menu(approvalMenu)]);
+	const item = { objectName: "供应商档案", domainName: "采购域", version: 1, status: "PENDING", provider: "BUILTIN" };
+	mocks.apiGet.mockImplementation(async ({ url }: { url: string }) =>
+		url === approvalApi
+			? [
+					{ ...item, id: "built-in", businessKey: "S-001", subjectType: "RECORD" },
+					{ ...item, id: "external", objectName: "外部审批对象", provider: "EXTERNAL" },
+					{ ...item, id: "completed", objectName: "已完成审批对象", status: "APPROVED" },
+				]
+			: [],
+	);
+	await renderPage();
+	await vi.waitFor(() => expect(container.textContent).toContain("供应商档案 · S-001 · V1"));
+	expect(container.textContent).not.toContain("外部审批对象");
+	expect(container.textContent).not.toContain("已完成审批对象");
+	expect(mocks.apiGet).toHaveBeenCalledWith(
+		expect.objectContaining({ url: approvalApi, params: { scope: "review", provider: "BUILTIN" } }),
+	);
+	await act(async () => button("前往审批")!.click());
+	expect(mocks.push).toHaveBeenCalledWith(approvalMenu);
+	await act(async () => useMenuStore.getState().setMenus([menu("/workbench/todo")]));
+	expect(container.textContent).not.toContain("供应商档案");
+});
+
+it("shows normal empty state when the MDM source has no pending approvals", async () => {
+	useMenuStore.getState().setMenus([menu("/workbench/todo"), menu(approvalMenu)]);
+	await renderPage();
+	await vi.waitFor(() => expect(container.textContent).toContain("暂无待办"));
+	expect(container.querySelector('[role="alert"]')).toBeNull();
+});
+
+it("keeps other todos visible on an MDM failure and lets the source retry", async () => {
+	useMenuStore.getState().setMenus([menu("/workbench/todo"), menu(approvalMenu)]);
+	mocks.todos.mockResolvedValue([{ id: "quality-1", type: "QUALITY_ISSUE", title: "订单非空检查" }]);
+	let fail = true;
+	mocks.apiGet.mockImplementation(async ({ url }: { url: string }) => {
+		if (fail && url === approvalApi) throw new Error("service unavailable");
+		return [];
+	});
+	await renderPage();
+	await vi.waitFor(() => expect(container.textContent).toContain("主数据审批待办加载失败"));
+	expect(container.textContent).toContain("订单非空检查");
+	fail = false;
+	await act(async () => button("重试")!.click());
+	await vi.waitFor(() => expect(container.querySelector('[role="alert"]')).toBeNull());
+	expect(container.textContent).toContain("订单非空检查");
+	expect(mocks.todos).toHaveBeenCalledTimes(1);
 });

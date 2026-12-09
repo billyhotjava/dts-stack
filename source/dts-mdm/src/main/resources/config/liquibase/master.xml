@@ -14,4 +14,5 @@
     <include file="config/liquibase/changelog/0010_mdm_require_bound_objects.sql" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/0011_mdm_contract_number_uniqueness.sql" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/0012_mdm_approval_ticket.sql" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/0013_mdm_business_code_counter.sql" relativeToChangelogFile="false"/>
 </databaseChangeLog>

@@ -136,7 +136,7 @@ export function BusinessRecordPanel({
 	const [selectedVersion, setSelectedVersion] = useState(initialRecord?.version);
 	const [editor, setEditor] = useState<Editor>();
 	const [operation, setOperation] = useState<Operation>();
-	const [notice, setNotice] = useState<string>();
+	const [notice, setNotice] = useState<{ message: string; generatedCode?: string }>();
 	const records = useQuery({
 		queryKey: [...listKey, page, size, keyword],
 		queryFn: ({ signal }) =>
@@ -151,12 +151,12 @@ export function BusinessRecordPanel({
 		gcTime: 0,
 		retry: false,
 	});
-	const afterSave = async (version: BusinessRecordVersion, message: string) => {
+	const afterSave = async (version: BusinessRecordVersion, message: string, generatedCode?: string) => {
 		setEditor(undefined);
 		setOperation(undefined);
 		setRecordId(version.recordId);
 		setSelectedVersion(version.version);
-		setNotice(message);
+		setNotice({ message, generatedCode });
 		await client.invalidateQueries({ queryKey: listKey });
 	};
 	const save = useMutation({
@@ -173,7 +173,17 @@ export function BusinessRecordPanel({
 				requestId: mode.requestId,
 			});
 		},
-		onSuccess: (version) => afterSave(version, `V${version.version} 草稿已保存`),
+		onSuccess: (version, { mode }) => {
+			const generatedCode =
+				mode.kind === "create" && object.definition.codeRule
+					? version.values[object.definition.businessKey]
+					: undefined;
+			return afterSave(
+				version,
+				`V${version.version} 草稿已保存`,
+				typeof generatedCode === "string" ? generatedCode : undefined,
+			);
+		},
 	});
 	const workflow = useMutation({
 		mutationFn: ({
@@ -398,7 +408,17 @@ export function BusinessRecordPanel({
 				keyboard={!busy && !editor}
 			>
 				<div className="space-y-4">
-					{notice && <Alert showIcon type="success" message={notice} />}
+					{notice && (
+						<Alert
+							showIcon
+							type="success"
+							message={
+								notice.generatedCode && notice.generatedCode !== record?.businessKey
+									? `${notice.message}，业务编码 ${notice.generatedCode}`
+									: notice.message
+							}
+						/>
+					)}
 					{editor ? (
 						<>
 							{save.error && <BusinessActionError error={save.error} operation="保存草稿" onRefresh={refresh} />}

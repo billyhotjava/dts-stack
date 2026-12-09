@@ -67,6 +67,10 @@ function DraftEditor({ scope }: { scope: BusinessObjectScope }) {
 	if (!catalog.data || objects.isPending) return <Spin className="p-4" />;
 	const data = catalog.data;
 	const versions = sortedVersions(data);
+	const lockedCodeRule =
+		data.currentVersion == null
+			? undefined
+			: (versions.find(({ version }) => version === data.currentVersion)?.definition.codeRule ?? null);
 	const name = objects.data?.find(({ objectCode }) => objectCode === scope.objectCode)?.name ?? scope.objectCode;
 	const target = editTarget(
 		data.permissions.edit,
@@ -105,6 +109,7 @@ function DraftEditor({ scope }: { scope: BusinessObjectScope }) {
 						)}
 						<ObjectDefinitionEditor
 							definition={target.kind === "edit" ? target.version.definition : target.definition}
+							lockedCodeRule={lockedCodeRule}
 							saving={save.isPending}
 							onSave={(definition) => save.mutate({ target, definition })}
 							onCancel={() => backToDetail(target.kind === "edit" ? target.version.version : undefined)}

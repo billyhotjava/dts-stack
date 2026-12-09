@@ -124,8 +124,13 @@ const recordPath = (scope: BusinessObjectScope, id: string) => `${objectPath(sco
 export const listMasterDataBusinessDomains = (signal: AbortSignal) =>
 	apiClient.get<BusinessDomain[]>({ url: base, signal, ...inlineErrors });
 
-export const listMasterDataApprovals = (scope: ApprovalListScope, signal: AbortSignal) =>
-	apiClient.get<ApprovalTicket[]>({ url: `${base}/approvals`, params: { scope }, signal, ...inlineErrors });
+export const listMasterDataApprovals = (scope: ApprovalListScope, signal: AbortSignal, provider?: "BUILTIN") =>
+	apiClient.get<ApprovalTicket[]>({
+		url: `${base}/approvals`,
+		params: provider ? { scope, provider } : { scope },
+		signal,
+		...inlineErrors,
+	});
 
 export const listMasterDataBusinessObjects = (domainId: string, signal: AbortSignal) =>
 	apiClient.get<BusinessObject[]>({ url: objectListPath(domainId), signal, ...inlineErrors });

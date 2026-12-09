@@ -2,10 +2,12 @@ import { Descriptions, Tag } from "antd";
 import dayjs from "dayjs";
 import type {
 	DefinitionVersion,
+	ObjectCodeRule,
 	ObjectDefinitionField,
 	ObjectDefinitionRule,
 } from "@/api/services/masterDataDefinitionService";
 import { type CompactColumns, CompactTable } from "@/components/table";
+import { firstObjectCodeExample } from "./objectCodeRule";
 import { FIELD_REFERENCES, FIELD_TYPES } from "./ObjectDefinitionEditor";
 
 const detailText = (value?: string | null) => value?.trim() || "—";
@@ -143,6 +145,10 @@ export function ObjectDefinitionVersionDetails({
 }) {
 	const { definition } = version;
 	const previous = baseline?.definition;
+	const codeMode = (rule?: ObjectCodeRule | null) =>
+		rule
+			? `自动取号 · 前缀 ${rule.prefix} · ${rule.serialWidth} 位流水 · 示例 ${firstObjectCodeExample(rule)}`
+			: "手工录入";
 	const currentFields = new Map(definition.fields.map((field) => [field.code, displayField(field)]));
 	const previousFields = new Map(previous?.fields.map((field) => [field.code, displayField(field)]));
 	const codes = new Set([...currentFields.keys(), ...previousFields.keys()]);
@@ -163,6 +169,9 @@ export function ObjectDefinitionVersionDetails({
 				<Descriptions.Item label="对象名称">{diffValue(definition.name, previous?.name)}</Descriptions.Item>
 				<Descriptions.Item label="业务主键">
 					{diffValue(definition.businessKey, previous?.businessKey)}
+				</Descriptions.Item>
+				<Descriptions.Item label="业务编码方式">
+					{diffValue(codeMode(definition.codeRule), previous ? codeMode(previous.codeRule) : undefined)}
 				</Descriptions.Item>
 				<Descriptions.Item label="归口部门字段">
 					{diffValue(roleValue(definition.ownerDepartmentField), previous && roleValue(previous.ownerDepartmentField))}

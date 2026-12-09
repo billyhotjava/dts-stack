@@ -207,7 +207,8 @@ class MdmBusinessResourceTest {
         Scope scope = new Scope(FINANCE_ID, ACTOR, "READ,MODEL_REVIEW,RECORD_REVIEW", "SECRET", "DTS-FIN", true);
         var later = JsonNodeFactory.instance.objectNode().put("id", "t2").put("createdAt", "2026-12-02T00:00:00Z");
         var earlier = JsonNodeFactory.instance.objectNode().put("id", "t1").put("createdAt", "2026-12-01T00:00:00Z");
-        when(client.approvals(scope, "review")).thenReturn(JsonNodeFactory.instance.arrayNode().add(later).add(earlier));
+        when(client.approvals(scope, "review", null)).thenReturn(JsonNodeFactory.instance.arrayNode().add(later).add(earlier));
+        when(client.approvals(scope, "review", "BUILTIN")).thenReturn(JsonNodeFactory.instance.arrayNode().add(earlier));
 
         mvc.perform(get(BASE + "/approvals")).andExpect(status().isOk())
             .andExpect(jsonPath("$.data.length()").value(2))
@@ -216,6 +217,10 @@ class MdmBusinessResourceTest {
         mvc.perform(get(BASE + "/approvals").param("scope", "mine")).andExpect(status().isOk())
             .andExpect(jsonPath("$.data.length()").value(0));
         mvc.perform(get(BASE + "/approvals").param("scope", "all")).andExpect(status().isBadRequest());
+        mvc.perform(get(BASE + "/approvals").param("provider", "BUILTIN")).andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.length()").value(1)).andExpect(jsonPath("$.data[0].id").value("t1"));
+        mvc.perform(get(BASE + "/approvals").param("scope", "mine").param("provider", "BUILTIN")).andExpect(status().isBadRequest());
+        mvc.perform(get(BASE + "/approvals").param("provider", "EXTERNAL")).andExpect(status().isBadRequest());
 
         var audit = new AuditForwarderService.PendingAuditEvent();
         assertThat(PlatformHttpAuditCatalog.apply("GET", BASE + "/approvals", audit)).isTrue();

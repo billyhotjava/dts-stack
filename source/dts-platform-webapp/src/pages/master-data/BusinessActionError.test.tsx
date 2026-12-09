@@ -9,6 +9,7 @@ it.each([
 	[403, "MDM_RECORD_PERMISSION_REQUIRED", "当前账号无权执行此操作。", false],
 	[404, "MDM_RECORD_NOT_FOUND", "记录不存在或当前账号无权查看。", false],
 	[409, "MDM_RECORD_VERSION_CONFLICT", "当前版本已发生变化，请刷新后重新操作。", true],
+	[409, "MDM_RECORD_CODE_EXHAUSTED", "此对象的编码流水已用尽，请联系对象管理员。", false],
 	[500, undefined, "主数据服务暂不可用，请稍后重试。", false],
 ])("provides the expected record action feedback for HTTP %s", (status, code, message, refresh) => {
 	const html = renderToStaticMarkup(

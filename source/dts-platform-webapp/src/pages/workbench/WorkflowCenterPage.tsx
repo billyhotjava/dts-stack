@@ -1,9 +1,12 @@
-import { Button, Card, Input, Select, Space, Tag, Typography } from "antd";
+import { useQuery } from "@tanstack/react-query";
+import { Alert, Button, Card, Input, Select, Space, Tag, Typography } from "antd";
 import type { ColumnsType } from "antd/es/table";
+import { isAxiosError } from "axios";
 import { Bell, CheckCheck, CheckCircle2, ExternalLink, Link2, MessageSquarePlus, Plus, RefreshCw, Shield, Workflow } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import apiClient from "@/api/apiClient";
+import { listMasterDataApprovals } from "@/api/services/masterDataBusinessService";
 import workbenchService, { type WorkbenchTodoItem } from "@/api/services/workbenchService";
 import { PlatformSummaryCards } from "@/components/console-page";
 import { EmptyState } from "@/components/empty-state";
@@ -13,6 +16,8 @@ import { useRouter } from "@/routes/hooks";
 import { useUserInfo, useUserRoles } from "@/store/userStore";
 import { statusLabel } from "@/utils/customerDisplayLabels";
 import { formatTime } from "@/utils/textUtils";
+import { approvalsPath } from "../master-data/masterDataRoutes";
+import { useMasterDataQueryKey } from "../master-data/masterDataScope";
 import RequirementFeedbackPanel from "./components/RequirementFeedbackPanel";
 
 type UnifiedTodoItem = WorkbenchTodoItem & {
@@ -67,6 +72,7 @@ const TYPE_OPTIONS = [
 	{ label: "标准附件审批", value: "STANDARD_ATTACHMENT_APPROVAL" },
 	{ label: "元数据审批", value: "METADATA_APPROVAL" },
 	{ label: "生命周期审批", value: "LIFECYCLE_APPROVAL" },
+	{ label: "主数据审批", value: "MDM_APPROVAL" },
 	{ label: "质量工单", value: "QUALITY" },
 	{ label: "质量问题工单", value: "QUALITY_ISSUE" },
 	{ label: "结构漂移", value: "SCHEMA_DRIFT" },
@@ -84,6 +90,7 @@ const TODO_COLORS: Record<string, string> = {
 	STANDARD_ATTACHMENT_APPROVAL: "gold",
 	METADATA_APPROVAL: "purple",
 	LIFECYCLE_APPROVAL: "magenta",
+	MDM_APPROVAL: "blue",
 	QUALITY: "blue",
 	QUALITY_ISSUE: "blue",
 	SCHEMA_DRIFT: "green",
@@ -97,6 +104,7 @@ const APPROVAL_TYPES = new Set([
 	"STANDARD_ATTACHMENT_APPROVAL",
 	"METADATA_APPROVAL",
 	"LIFECYCLE_APPROVAL",
+	"MDM_APPROVAL",
 ]);
 
 const EXTRA_STATUS_LABELS: Record<string, string> = {
@@ -211,6 +219,9 @@ export default function Page() {
 	const canAccess = useMenuRouteAccess();
 	const userInfo = useUserInfo();
 	const rawRoles = useUserRoles();
+	const mdmQueryKey = useMasterDataQueryKey();
+	const mdmApprovalRoute = approvalsPath();
+	const canAccessMdmApprovals = canAccess(mdmApprovalRoute);
 
 	const currentLogin = useMemo(() => {
 		const bag = (userInfo || {}) as Record<string, unknown>;
@@ -225,7 +236,36 @@ export default function Page() {
 	}, [currentLogin, rawRoles]);
 
 	const [activeView, setActiveView] = useState<"todos" | "notifications" | "requirements">(resolveInitialTab);
-	const [todos, setTodos] = useState<UnifiedTodoItem[]>([]);
+	const [workbenchTodos, setWorkbenchTodos] = useState<UnifiedTodoItem[]>([]);
+	const mdmApprovals = useQuery({
+		queryKey: [...mdmQueryKey, "approvals", "review", "BUILTIN"],
+		queryFn: async ({ signal }) => {
+			const tickets = await listMasterDataApprovals("review", signal, "BUILTIN");
+			if (!Array.isArray(tickets)) throw new Error("主数据审批列表格式无效");
+			return tickets;
+		},
+		enabled: canAccessMdmApprovals && activeView === "todos",
+		gcTime: 0,
+		retry: false,
+	});
+	const mdmTodosFailed = canAccessMdmApprovals && mdmApprovals.isError;
+	const mdmTodosForbidden = isAxiosError(mdmApprovals.error) && mdmApprovals.error.response?.status === 403;
+	const todos = useMemo<UnifiedTodoItem[]>(() => {
+		if (!canAccessMdmApprovals || mdmTodosFailed || !mdmApprovals.data?.length) return workbenchTodos;
+		const approvalTodos = mdmApprovals.data
+			.filter((ticket) => ticket.provider === "BUILTIN" && ticket.status === "PENDING")
+			.map((ticket) => ({
+				id: ticket.id,
+				type: "MDM_APPROVAL",
+				title: [ticket.objectName, ticket.businessKey, `V${ticket.version}`].filter(Boolean).join(" · "),
+				message: [ticket.domainName, ticket.subjectType === "DEFINITION" ? "对象定义" : "业务记录"].join(" · "),
+				status: ticket.status,
+				requester: ticket.submitterId,
+				createdAt: ticket.createdAt,
+				route: mdmApprovalRoute,
+			}));
+		return [...workbenchTodos, ...approvalTodos];
+	}, [canAccessMdmApprovals, mdmApprovalRoute, mdmApprovals.data, mdmTodosFailed, workbenchTodos]);
 	const [notifications, setNotifications] = useState<PortalNotificationItem[]>([]);
 	const [notificationsLoading, setNotificationsLoading] = useState(false);
 	const [notificationTypeFilter, setNotificationTypeFilter] = useState<string>("ALL");
@@ -289,9 +329,9 @@ export default function Page() {
 		setLoading(true);
 		try {
 			const list = await workbenchService.todos();
-			setTodos(Array.isArray(list) ? (list as UnifiedTodoItem[]) : []);
+			setWorkbenchTodos(Array.isArray(list) ? (list as UnifiedTodoItem[]) : []);
 		} catch {
-			setTodos([]);
+			setWorkbenchTodos([]);
 		} finally {
 			setLoading(false);
 		}
@@ -728,6 +768,7 @@ export default function Page() {
 						<Button
 							onClick={() => {
 								void loadTodos();
+								if (canAccessMdmApprovals) void mdmApprovals.refetch();
 								void loadExternalLinks();
 								if (activeView === "notifications") void loadNotifications();
 							}}
@@ -937,7 +978,22 @@ export default function Page() {
 							{registerError ? <Typography.Text type="danger">{registerError}</Typography.Text> : null}
 						</Card>
 					) : null}
-					{filteredTodos.length ? (
+				{mdmTodosFailed && (
+					<Alert
+						className="mb-4"
+						showIcon
+						type="warning"
+						message={mdmTodosForbidden ? "当前账号无权查看主数据审批待办" : "主数据审批待办加载失败"}
+						action={
+							!mdmTodosForbidden && (
+								<Button size="small" onClick={() => void mdmApprovals.refetch()} loading={mdmApprovals.isFetching}>
+									重试
+								</Button>
+							)
+						}
+					/>
+				)}
+				{filteredTodos.length ? (
 						<CompactTable
 							rowKey={(record, idx) =>
 								`${record.type}-${record.id || record.taskId || record.requestId || record.externalTaskId || record.datasetId || record.title || idx}`
@@ -947,9 +1003,11 @@ export default function Page() {
 							loading={loading}
 							scroll={{ x: 1120 }}
 						/>
-					) : (
+				) : loading || (canAccessMdmApprovals && mdmApprovals.isFetching) ? (
+					<Typography.Text type="secondary">正在加载待办…</Typography.Text>
+				) : !mdmTodosFailed ? (
 						<EmptyState title="暂无待办" description="当前没有待处理的事项。" />
-					)}
+				) : null}
 				</Card>
 			)}
 		</div>

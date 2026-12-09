@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 一键重建 worklog/v2.2.5/spec/ 下全部或指定交付文档 Word (.docx)
+# 一键重建 spec/ 下全部或指定交付文档 Word (.docx)（统一产品版本 1.0.0）
 # 用法：
 #   bash worklog/v2.2.5/spec/_template/build_all.sh          # 构建全部 8 份
 #   bash worklog/v2.2.5/spec/_template/build_all.sh 01 05    # 构建指定编号
@@ -8,14 +8,12 @@ set -euo pipefail
 SPEC_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 TPL="$SPEC_DIR/_template"
 REF="$TPL/style-ref.docx"
-VERSION="v2.2.5"
+VERSION="1.0.0"
 DATE="${DOC_DATE:-2026-12-09}"
-ORG="${DOC_ORG:-DTS 数据管理平台研发与交付团队}"
-BASELINE="${DOC_BASELINE:-v2.2.5（Sprint 113 协议补齐与核心能力收口）}"
+ORG="${DOC_ORG:-DTS 项目团队}"
+STATUS="${DOC_STATUS:-正式发布}"
 
-if [ ! -f "$REF" ]; then
-  python3 "$TPL/make_style_ref.py"
-fi
+python3 "$TPL/make_style_ref.py"
 
 # 编号|文档编号|目录名|文档正式名称
 DOCS=(
@@ -37,6 +35,7 @@ want() {
 }
 
 BUILT=()
+SRCS=()
 for entry in "${DOCS[@]}"; do
   IFS='|' read -r no code dir name <<<"$entry"
   want "$no" || continue
@@ -51,12 +50,19 @@ for entry in "${DOCS[@]}"; do
   python3 "$TPL/build_docx.py" \
     --src "$d/正文.md" --ref "$REF" --out "$out" \
     --title "$name" --subtitle "$VERSION" --doc-code "$code" \
-    --date "$DATE" --org "$ORG" --baseline "$BASELINE"
+    --date "$DATE" --org "$ORG" --status "$STATUS"
   BUILT+=("$out")
+  SRCS+=("$d/正文.md" "$d/outline.md")
 done
+
+if [ ${#SRCS[@]} -gt 0 ]; then
+  echo
+  echo "执行文档洁净度审查（去 AI 化与去历史版本/开发痕迹）..."
+  python3 "$TPL/audit_cleanliness.py" "${SRCS[@]}"
+fi
 
 if [ ${#BUILT[@]} -gt 0 ]; then
   echo
-  echo "校验全部生成的 Word 文档..."
+  echo "执行 Word 格式与排版校验..."
   python3 "$TPL/verify_docx.py" "${BUILT[@]}"
 fi

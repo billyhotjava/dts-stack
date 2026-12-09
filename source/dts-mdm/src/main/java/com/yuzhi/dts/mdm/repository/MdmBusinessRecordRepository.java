@@ -145,6 +145,27 @@ public class MdmBusinessRecordRepository {
         ).stream().findFirst();
     }
 
+    public void lockAutomaticCreateRequest(String objectCode, UUID requestId) {
+        jdbc.queryForObject(
+            "SELECT true FROM pg_advisory_xact_lock(hashtextextended('mdm-auto-create:' || :objectCode || ':' || CAST(:requestId AS text), 0))",
+            new MapSqlParameterSource("objectCode", objectCode).addValue("requestId", requestId), Boolean.class
+        );
+    }
+
+    public Optional<Long> nextBusinessCodeSerial(String objectCode, long maxSerial) {
+        return jdbc.queryForList(
+            """
+            INSERT INTO mdm_business_code_counter (object_code, last_serial)
+            VALUES (:objectCode, 1)
+            ON CONFLICT (object_code) DO UPDATE
+                SET last_serial = mdm_business_code_counter.last_serial + 1
+                WHERE mdm_business_code_counter.last_serial < :maxSerial
+            RETURNING last_serial
+            """,
+            new MapSqlParameterSource("objectCode", objectCode).addValue("maxSerial", maxSerial), Long.class
+        ).stream().findFirst();
+    }
+
     public Optional<StoredVersion> findVersion(UUID recordId, int version) {
         return jdbc.query(
             "SELECT * FROM mdm_business_record_version WHERE record_id = :recordId AND version = :version",

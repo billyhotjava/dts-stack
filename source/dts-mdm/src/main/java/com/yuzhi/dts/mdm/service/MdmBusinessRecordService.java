@@ -27,6 +27,8 @@ import com.yuzhi.dts.mdm.domain.MdmBusinessRecord.RecordDetail;
 import com.yuzhi.dts.mdm.domain.MdmBusinessRecord.RecordPage;
 import com.yuzhi.dts.mdm.domain.MdmBusinessRecord.Version;
 import com.yuzhi.dts.mdm.domain.MdmObjectDefinition;
+import com.yuzhi.dts.mdm.domain.MdmObjectDefinition.CodeRule;
+import com.yuzhi.dts.mdm.domain.MdmObjectDefinition.Definition;
 import com.yuzhi.dts.mdm.domain.MdmObjectDefinition.Status;
 import com.yuzhi.dts.mdm.repository.MdmBusinessRecordRepository;
 import com.yuzhi.dts.mdm.repository.MdmBusinessRecordRepository.Identity;
@@ -99,20 +101,25 @@ public class MdmBusinessRecordService {
             identity.status(), versions, actor.id());
     }
 
-    @Transactional
+    @Transactional(isolation = Isolation.READ_COMMITTED)
     public Version create(UUID domainId, String objectCode, JsonNode values, String classification, UUID requestId, Actor actor) {
         Scope scope = scope(actor);
         requirePermission(actor.edit());
         requireRequestId(requestId);
         var model = publishedDefinition(domainId, objectCode, true);
+        Definition definition = model.definition();
+        CodeRule codeRule = definition.codeRule();
         String fingerprint = fingerprint(null, null, UPSERT, null, null, values, classification);
+        if (codeRule != null) records.lockAutomaticCreateRequest(objectCode, requestId);
         Optional<Version> previous = replay(objectCode, requestId, fingerprint, scope);
         if (previous.isPresent()) return previous.orElseThrow();
-        Validated input = validate(model, values, classification, scope);
-        String department = proposedDepartment(model, input);
-        if (department.isEmpty() || (!actor.institutionWide() && !department.equals(scope.departmentCode()))) {
-            throw forbidden("MDM_RECORD_PERMISSION_REQUIRED", "请使用有维护权限的责任部门");
+        DataSecurityLevel level = validationLevel(definition, classification, scope);
+        if (codeRule != null) {
+            values = withGeneratedBusinessKey(objectCode, definition, codeRule, values, scope);
         }
+        Validated input = BusinessRecordValues.validate(definition, values, level);
+        String department = proposedDepartment(model, input);
+        if (codeRule == null) requireCreateDepartment(department, scope);
         UUID recordId = UUID.randomUUID();
         if (!records.insertRecord(recordId, objectCode, input.businessKey(), department)) {
             return replay(objectCode, requestId, fingerprint, scope).orElseThrow(() ->
@@ -382,16 +389,51 @@ public class MdmBusinessRecordService {
     private Validated validate(
         MdmObjectDefinition.Version model, JsonNode values, String classification, Scope scope
     ) {
+        Definition definition = model.definition();
+        return BusinessRecordValues.validate(definition, values, validationLevel(definition, classification, scope));
+    }
+
+    private static DataSecurityLevel validationLevel(Definition definition, String classification, Scope scope) {
         DataSecurityLevel level = requireClearance(classification, scope);
-        if (model.definition().ownerDepartmentField() == null) {
+        if (definition.ownerDepartmentField() == null) {
             throw MdmApiException.conflict("MDM_RECORD_DEFINITION_REQUIRED", "请在已发布对象定义中配置归口部门字段");
         }
-        String configured = model.definition().minimumClassification();
+        String configured = definition.minimumClassification();
         DataSecurityLevel minimum = configured == null ? DataSecurityLevel.INTERNAL : dataLevel(configured);
         if (level.number() < minimum.number()) {
             throw BusinessRecordValues.invalid("记录密级须至少为" + minimum.labelZh());
         }
-        return BusinessRecordValues.validate(model.definition(), values, level);
+        return level;
+    }
+
+    private ObjectNode withGeneratedBusinessKey(String objectCode, Definition definition, CodeRule codeRule, JsonNode values, Scope scope) {
+        if (!(values instanceof ObjectNode submitted)) {
+            throw BusinessRecordValues.invalid("请按已发布的对象定义填写字段");
+        }
+        String businessKey = definition.businessKey();
+        if (submitted.has(businessKey)) {
+            throw new MdmApiException(400, "MDM_RECORD_INVALID_VALUES", "自动生成编码的记录新增时须省略业务键", businessKey);
+        }
+        String owner = definition.ownerDepartmentField();
+        JsonNode department = submitted.path(owner);
+        if (!department.isTextual() || department.textValue().isBlank()) {
+            throw new MdmApiException(400, "MDM_RECORD_INVALID_VALUES", "请填写归口部门", owner);
+        }
+        requireCreateDepartment(BusinessRecordValues.normalizeDepartment(department.textValue()), scope);
+
+        int width = codeRule.serialWidth();
+        long maxSerial = Long.parseLong("9".repeat(width));
+        long serial = records.nextBusinessCodeSerial(objectCode, maxSerial).orElseThrow(() ->
+            MdmApiException.conflict("MDM_RECORD_CODE_EXHAUSTED", "业务编码流水号已用尽")
+        );
+        String digits = Long.toString(serial);
+        return submitted.deepCopy().put(businessKey, codeRule.prefix() + "0".repeat(width - digits.length()) + digits);
+    }
+
+    private static void requireCreateDepartment(String department, Scope scope) {
+        if (department.isEmpty() || (!scope.actor().institutionWide() && !department.equals(scope.departmentCode()))) {
+            throw forbidden("MDM_RECORD_PERMISSION_REQUIRED", "请使用有维护权限的责任部门");
+        }
     }
 
     private JsonNode withLegacyOwner(Identity identity, MdmObjectDefinition.Version model, Version source, JsonNode values) {

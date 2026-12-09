@@ -4,6 +4,7 @@ import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { expect, it, vi } from "vitest";
 import apiClient from "@/api/apiClient";
+import type { ObjectDefinition } from "@/api/services/masterDataDefinitionService";
 import { BusinessRecordEditor } from "./BusinessRecordEditor";
 
 vi.mock("@/api/apiClient", () => ({ default: { get: vi.fn() } }));
@@ -107,6 +108,65 @@ it("loads only reference candidates and can reach a later page after the field f
 		client.clear();
 		host.remove();
 		notifyManager.setNotifyFunction((notify) => notify());
+		vi.unstubAllGlobals();
+	}
+});
+
+const numberedDefinition: ObjectDefinition = {
+	name: "业务台账",
+	businessKey: "item_code",
+	codeRule: { prefix: "WL-", serialWidth: 6 },
+	fields: [
+		{ code: "item_code", label: "台账编码", required: true, dataType: "STRING", maxLength: 24, reference: null },
+	],
+};
+
+it.each([
+	{ label: "automatic create", codeRule: numberedDefinition.codeRule, lockedKey: false, omit: true },
+	{ label: "automatic revision", codeRule: numberedDefinition.codeRule, lockedKey: true, omit: false },
+	{ label: "manual create", codeRule: null, lockedKey: false, omit: false },
+])("submits the expected business key for $label", async ({ codeRule, lockedKey, omit }) => {
+	vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+	vi.stubGlobal(
+		"matchMedia",
+		vi.fn(() => ({ matches: false, addListener: vi.fn(), removeListener: vi.fn() })),
+	);
+	const host = document.body.appendChild(document.createElement("div"));
+	const root = createRoot(host);
+	const save = vi.fn();
+	try {
+		await act(async () =>
+			root.render(
+				<BusinessRecordEditor
+					definition={{ ...numberedDefinition, codeRule }}
+					initialValues={{ classification: "INTERNAL", values: { item_code: "WL-000007" } }}
+					classificationOptions={[{ value: "INTERNAL", label: "内部" }]}
+					lockedKey={lockedKey}
+					busy={false}
+					queryKey={["numbered-record"]}
+					onSave={save}
+					onCancel={vi.fn()}
+				/>,
+			),
+		);
+		const input = host.querySelector<HTMLInputElement>("#values_item_code");
+		if (omit) {
+			expect(input).toBeNull();
+			expect(host.textContent).toContain("保存草稿后自动生成");
+		} else {
+			expect(input?.readOnly).toBe(lockedKey);
+			expect(input?.value).toBe("WL-000007");
+		}
+		await act(async () => host.querySelector<HTMLButtonElement>('button[type="submit"]')?.click());
+		await vi.waitFor(() =>
+			expect(save).toHaveBeenCalledExactlyOnceWith({
+				classification: "INTERNAL",
+				values: omit ? {} : { item_code: "WL-000007" },
+			}),
+		);
+	} finally {
+		await act(async () => root.unmount());
+		host.remove();
 		vi.unstubAllGlobals();
 	}
 });

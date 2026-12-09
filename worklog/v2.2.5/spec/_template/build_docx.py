@@ -295,12 +295,12 @@ def centered_para(text: str, sz: int, bold=False, color='1F2937', before=0, afte
     )
 
 
-def build_cover(title: str, subtitle: str, doc_code: str, date: str, org: str, baseline: str) -> str:
+def build_cover(title: str, subtitle: str, doc_code: str, date: str, org: str, status_text: str) -> str:
     parts = [
         # Top decorative navy accent line
         '<w:p><w:pPr><w:pBdr><w:bottom w:val="single" w:sz="24" w:space="6" w:color="1B365D"/></w:pBdr>'
         '<w:spacing w:before="0" w:after="600"/></w:pPr>'
-        + make_run('DTS 数据管理平台交付文档套件', bold=True, sz=22, color='1F4E79')
+        + make_run('DTS 数据管理平台交付文档', bold=True, sz=22, color='1F4E79')
         + '</w:p>',
         '<w:p><w:pPr><w:spacing w:before="600" w:after="200"/></w:pPr></w:p>',
         centered_para(title, 52, bold=True, color='1B365D', before=200, after=220),
@@ -315,13 +315,12 @@ def build_cover(title: str, subtitle: str, doc_code: str, date: str, org: str, b
 
     meta_rows = [
         ['文档属性', '内容说明'],
-        ['文档编号', doc_code or 'DTS-SPEC-v2.2.5'],
-        ['适用系统', 'DTS 数据管理平台（Data Management Platform）'],
-        ['文档版本', subtitle or 'v2.2.5'],
-        ['源码基线', baseline or 'v2.2.5 分支'],
-        ['编制单位', org or 'DTS 项目研发与交付团队'],
+        ['文档编号', doc_code or 'DTS-SPEC-1.0.0'],
+        ['适用系统', 'DTS 数据管理平台'],
+        ['产品版本', subtitle or '1.0.0'],
+        ['编制单位', org or 'DTS 项目团队'],
         ['编制日期', date or '2026-12-09'],
-        ['文档状态', '阶段 1 正式文档定稿（待阶段 2–4 现场签收补充实测归档）'],
+        ['文档状态', status_text or '正式发布'],
     ]
     # Narrow centered metadata table
     col_w = [2400, 5600]
@@ -475,11 +474,11 @@ def main():
     ap.add_argument('--ref', required=True, help='样式模板 style-ref.docx 路径')
     ap.add_argument('--out', required=True, help='输出 .docx 路径')
     ap.add_argument('--title', default='', help='文档正式标题')
-    ap.add_argument('--subtitle', default='v2.2.5', help='版本号/副标题')
+    ap.add_argument('--subtitle', default='1.0.0', help='产品版本号')
     ap.add_argument('--doc-code', default='', help='文档编号')
     ap.add_argument('--date', default='2026-12-09', help='编制日期')
-    ap.add_argument('--org', default='DTS 数据管理平台研发与交付团队', help='编制单位')
-    ap.add_argument('--baseline', default='v2.2.5（Sprint 113 协议补齐与核心能力收口）', help='源码/版本基线说明')
+    ap.add_argument('--org', default='DTS 项目团队', help='编制单位')
+    ap.add_argument('--status', default='正式发布', help='文档状态')
     ap.add_argument('--no-cover', action='store_true')
     ap.add_argument('--no-toc', action='store_true')
     args = ap.parse_args()
@@ -490,7 +489,7 @@ def main():
 
     parts = []
     if not args.no_cover and args.title:
-        parts.append(build_cover(args.title, args.subtitle, args.doc_code, args.date, args.org, args.baseline))
+        parts.append(build_cover(args.title, args.subtitle, args.doc_code, args.date, args.org, args.status))
     if not args.no_toc:
         parts.append(TOC_BLOCK)
     parts.extend(md_to_body(lines))

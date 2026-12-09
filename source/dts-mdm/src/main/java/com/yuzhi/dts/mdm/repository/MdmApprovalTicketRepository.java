@@ -76,17 +76,18 @@ public class MdmApprovalTicketRepository {
      * Pending tickets of one domain. Definitions need model review; records additionally follow the actor's
      * department and clearance, matching the record list visibility.
      */
-    public List<Ticket> pendingForReviewer(UUID domainId, ReviewerFilter filter, int limit) {
+    public List<Ticket> pendingForReviewer(UUID domainId, ReviewerFilter filter, int limit, boolean builtinOnly) {
         return jdbc.query(
             SELECT_TICKET + """
              WHERE t.domain_id = :domainId AND t.status = 'PENDING' AND t.submitter_id <> :actorId
+               AND (NOT :builtinOnly OR t.provider = 'BUILTIN')
                AND ((t.subject_type = 'DEFINITION' AND :modelReview)
                  OR (t.subject_type = 'RECORD' AND :recordReview AND rv.classification <= :maxLevel
                      AND (:institutionWide OR r.owner_department_code = :departmentCode)))
              ORDER BY t.created_at, t.id
              LIMIT :limit
             """,
-            filter.params().addValue("domainId", domainId).addValue("limit", limit),
+            filter.params().addValue("domainId", domainId).addValue("limit", limit).addValue("builtinOnly", builtinOnly),
             this::ticket
         );
     }

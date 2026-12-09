@@ -1,5 +1,8 @@
 package com.yuzhi.dts.mdm.domain;
 
+import com.fasterxml.jackson.annotation.JsonCreator;
+import com.fasterxml.jackson.annotation.JsonInclude;
+import com.fasterxml.jackson.annotation.JsonProperty;
 import com.fasterxml.jackson.databind.JsonNode;
 import java.time.Instant;
 import java.util.List;
@@ -72,6 +75,17 @@ public final class MdmObjectDefinition {
 
     public record Rule(RuleType type, String field, Condition when, String left, Operator op, String right, String message) {}
 
+    public record CodeRule(String prefix, Integer serialWidth) {
+
+        @JsonCreator(mode = JsonCreator.Mode.PROPERTIES)
+        public static CodeRule fromJson(@JsonProperty("prefix") JsonNode prefix, @JsonProperty("serialWidth") JsonNode serialWidth) {
+            String textPrefix = prefix != null && prefix.isTextual() ? prefix.textValue() : null;
+            Integer width = serialWidth != null && serialWidth.isIntegralNumber() && serialWidth.canConvertToInt()
+                ? serialWidth.intValue() : null;
+            return new CodeRule(textPrefix, width);
+        }
+    }
+
     public record Definition(
         String name,
         String description,
@@ -80,11 +94,19 @@ public final class MdmObjectDefinition {
         String classificationField,
         String minimumClassification,
         List<Field> fields,
-        List<Rule> rules
+        List<Rule> rules,
+        @JsonInclude(JsonInclude.Include.NON_NULL) CodeRule codeRule
     ) {
 
         public Definition {
             if (rules == null) rules = List.of();
+        }
+
+        public Definition(
+            String name, String description, String businessKey, String ownerDepartmentField, String classificationField,
+            String minimumClassification, List<Field> fields, List<Rule> rules
+        ) {
+            this(name, description, businessKey, ownerDepartmentField, classificationField, minimumClassification, fields, rules, null);
         }
     }
 

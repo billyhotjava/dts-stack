@@ -76,7 +76,10 @@ class MdmApprovalExternalPostgresIT {
 
     @BeforeEach
     void reset() {
-        jdbc.execute("TRUNCATE mdm_approval_ticket, mdm_business_record_version, mdm_business_record, mdm_object_definition_version, mdm_object_definition");
+        jdbc.execute("""
+            TRUNCATE mdm_approval_ticket, mdm_business_record_version, mdm_business_record,
+                     mdm_business_code_counter, mdm_object_definition_version, mdm_object_definition
+            """);
     }
 
     @Test

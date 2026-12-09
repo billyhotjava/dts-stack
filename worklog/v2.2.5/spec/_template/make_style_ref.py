@@ -375,7 +375,7 @@ FOOTER_XML = '''<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
         <w:sz w:val="18"/>
         <w:szCs w:val="18"/>
       </w:rPr>
-      <w:t>DTS 数据管理平台 v2.2.5 交付文档</w:t>
+      <w:t>DTS 数据管理平台 1.0.0 交付文档</w:t>
     </w:r>
     <w:r><w:tab/></w:r>
     <w:r>
