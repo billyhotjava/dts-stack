@@ -2285,17 +2285,31 @@ function omAppend(parent, tag, className, text) {
   return node;
 }
 
+function omFill(template, values) {
+  return String(template).replace(/\{(\w+)\}/g, (_, key) => values[key] ?? '');
+}
+
+/*
+ * Columns before the last one are tree levels (config.treeDepth may stop earlier); the last column is
+ * summed into {total}. Optional notes: treeRootNote / treeBranchNote ({children}, {total}) and
+ * treeLeafNote (a column index) shown through treeLeafNoteFormat ({note}).
+ */
 function omTree(node, component, config, header, rows, colors) {
   colors = colors.map(omSeriesTone);
-  const depth = Math.max(1, header.length - 1);
+  const card = omTheme.treeStyle === 'card';
+  const depth = Math.max(1, config.treeDepth ?? header.length - 1);
+  const valueColumn = header.length - 1;
   const roots = new Map();
   for (const row of rows) {
     let branch = roots;
     for (let i = 0; i < depth; i++) {
       const label = String(row[i] ?? '').trim();
       if (!label) break;
-      if (!branch.has(label)) branch.set(label, { label, children: new Map() });
-      branch = branch.get(label).children;
+      if (!branch.has(label)) branch.set(label, { label, children: new Map(), total: 0 });
+      const item = branch.get(label);
+      item.total += omNumber(row[valueColumn]) ?? 0;
+      if (i === depth - 1 && config.treeLeafNote != null) item.note = row[config.treeLeafNote];
+      branch = item.children;
     }
   }
   const forest = Array.from(roots.values());
@@ -2304,12 +2318,15 @@ function omTree(node, component, config, header, rows, colors) {
   const leaves = forest.reduce((sum, branch) => sum + leafCount(branch), 0);
   if (!leaves) return;
 
+  if (card) node.classList.add('om-tree--card');
   const width = component.width;
   const height = component.height;
-  const padding = height <= 160 ? 12 : 20;
+  const compact = height <= 160;
+  const padding = compact ? 12 : 20;
   const columnWidth = (width - padding * 2) / depth;
   const rowHeight = (height - padding * 2) / leaves;
-  const labelHeight = Math.min(rowHeight - 3, height <= 160 ? 29 : 34);
+  const labelHeight = Math.min(rowHeight - 3, compact ? 29 : card ? 40 : 34);
+  const fontSize = Math.max(10, Math.min(config.seriesLabelFontSize ?? 13, labelHeight - 6));
   const deviceRatio = Math.min(window.devicePixelRatio || 1, 2);
   const canvas = omAppend(node, 'canvas', 'om-tree-links');
   canvas.width = Math.round(width * deviceRatio);
@@ -2319,7 +2336,7 @@ function omTree(node, component, config, header, rows, colors) {
   canvas.setAttribute('aria-hidden', 'true');
   const ctx = canvas.getContext('2d');
   ctx.scale(deviceRatio, deviceRatio);
-  ctx.lineWidth = height <= 160 ? 1.15 : 1.65;
+  ctx.lineWidth = compact ? 1.15 : card ? 2 : 1.65;
 
   let leafIndex = 0;
   function place(branch, level, color) {
@@ -2329,29 +2346,38 @@ function omTree(node, component, config, header, rows, colors) {
       ? children.reduce((sum, child) => sum + child.y, 0) / children.length
       : padding + (leafIndex++ + 0.5) * rowHeight;
     const x = padding + level * columnWidth;
-    const labelWidth = columnWidth * (children.length ? 0.72 : 1) - 4;
-    for (const child of children) {
-      ctx.beginPath();
-      ctx.moveTo(x + labelWidth, y);
-      const mid = (x + labelWidth + child.x) / 2;
-      ctx.bezierCurveTo(mid, y, mid, child.y, child.x, child.y);
-      ctx.strokeStyle = child.color;
-      ctx.globalAlpha = .46;
-      ctx.stroke();
-    }
-    const style = level === 0 ? ' om-tree-root' : children.length ? ' om-tree-branch' : '';
-    const label = omAppend(node, 'span', 'om-tree-label' + style, branch.label);
-    label.title = branch.label;
+    const maxWidth = columnWidth * (children.length ? 0.72 : 1) - 4;
+    const style = level === 0 ? ' om-tree-root' : children.length ? ' om-tree-branch' : ' om-tree-leaf';
+    const label = omAppend(node, 'span', 'om-tree-label' + style);
+    const values = { children: children.length, total: omDisplayedNumber(branch.total), note: branch.note ?? '' };
+    const leafNote = !children.length && branch.note != null && String(branch.note).trim() !== ''
+      ? omFill(config.treeLeafNoteFormat ?? '{note}', values) : '';
+    if (leafNote) omAppend(label, 'span', 'om-tree-note', leafNote + ' · ');
+    omAppend(label, 'span', 'om-tree-text', branch.label);
+    const note = level === 0 && children.length ? config.treeRootNote : level > 0 && children.length ? config.treeBranchNote : null;
+    if (note) omAppend(label, 'span', 'om-tree-note', omFill(note, values));
+    label.title = label.textContent;
+    const boxHeight = card && level === 0 && note ? Math.min(labelHeight * 1.6, rowHeight * 2 - 6) : labelHeight;
     Object.assign(label.style, {
       left: x + 'px',
-      top: (y - labelHeight / 2) + 'px',
-      width: labelWidth + 'px',
-      fontSize: Math.max(10, Math.min(config.seriesLabelFontSize ?? 13, labelHeight - 6)) + 'px',
-      height: labelHeight + 'px',
-      lineHeight: (labelHeight - 2) + 'px',
+      top: (y - boxHeight / 2) + 'px',
+      fontSize: fontSize + 'px',
+      height: boxHeight + 'px',
     });
+    if (card) label.style.maxWidth = maxWidth + 'px';
+    else Object.assign(label.style, { width: maxWidth + 'px', lineHeight: (labelHeight - 2) + 'px' });
     label.style.setProperty('--branch-color', color);
-    label.style.setProperty('--branch-wash', window.echarts.color.modifyAlpha(color, .07));
+    label.style.setProperty('--branch-wash', window.echarts.color.modifyAlpha(color, card ? .1 : .07));
+    const right = x + (card ? label.offsetWidth : maxWidth);
+    for (const child of children) {
+      ctx.beginPath();
+      ctx.moveTo(right, y);
+      const mid = (right + child.x) / 2;
+      ctx.bezierCurveTo(mid, y, mid, child.y, child.x, child.y);
+      ctx.strokeStyle = child.color;
+      ctx.globalAlpha = card ? .62 : .46;
+      ctx.stroke();
+    }
     return { x, y, color };
   }
   forest.forEach((branch, i) => place(branch, 0, colors[i % colors.length]));
@@ -2535,7 +2561,7 @@ function renderOmChart(node, component, chartInstances) {
   const option = component.type === 'pie-chart'
     ? omPieOption(component, config, header, rows, colors)
     : omAxisChartOption(component, config, header, rows, colors);
-  chart.setOption({ animation: false, textStyle: { fontFamily: 'system-ui, sans-serif' }, ...option });
+  chart.setOption({ animation: false, textStyle: { fontFamily: omTheme.fontFamily ?? 'system-ui, sans-serif' }, ...option });
 }
 
 </script>

@@ -36,9 +36,27 @@ def recolor(value):
     return value
 
 
+def card_tree(pages):
+    """The research tree shows confirmation months and counts on its nodes, as in index-v2."""
+    for page in pages:
+        for component in page["components"]:
+            if component["id"] == "v3-lan-tree":
+                component["_view"] = {
+                    "kind": "select", "columns": [0, 1, 2, 3, 4],
+                    "header": ["重大项目", "子课题", "阶段成果", "确认月份", "成果数"],
+                }
+                component["config"].update({
+                    "treeDepth": 3, "treeLeafNote": 3, "treeLeafNoteFormat": "{note} 月",
+                    "treeRootNote": "{children} 个子课题 · {total} 项成果", "treeBranchNote": "{total} 项成果",
+                    "seriesLabelFontSize": 15,
+                })
+                return pages
+    raise KeyError("v3-lan-tree")
+
+
 def restyle(payload):
-    """Recolours the layout only; report and dataset values stay as generated."""
-    return {**payload, "screen": recolor(payload["screen"]), "pages": recolor(payload["pages"])}
+    """Recolours the layout; report and dataset values stay as generated."""
+    return {**payload, "screen": recolor(payload["screen"]), "pages": card_tree(recolor(payload["pages"]))}
 
 
 if __name__ == "__main__":
