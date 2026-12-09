@@ -59,8 +59,6 @@ def restyle_component(component):
         narrow = component["width"] < 480  # overview mini charts keep every month label
         for key in ("axisFontSize", "legendFontSize", "seriesLabelFontSize"):
             config[key] = max(config.get(key, 0), MIN_FONT[key] - (2 if narrow else 0))
-        if component["id"] == "v3-lan-sub-bar":  # legend and the tallest bar label need room at 15px
-            config["chartPaddingTop"] = 46
     elif component["type"] == "table":
         for key in ("fontSize", "headerFontSize"):
             config[key] = max(config.get(key, 0), MIN_FONT[key])
@@ -141,6 +139,83 @@ def align_columns(page, rows, edges):
                 component["x"] = start
 
 
+# Network colours as in the overview's three-network chart: A sky, N emerald, B indigo.
+NETWORK_ANB = ["#38bdf8", "#10b981", "#818cf8"]
+
+
+def retype(component, kind, **config):
+    component["type"] = kind
+    component["config"].update(config)
+
+
+def copy_component(component, identifier, **changes):
+    return {**component, "config": dict(component["config"]), "id": identifier, **changes}
+
+
+def rework_security(page, components):
+    """Coverage as rings, approvals as per-network cards, checks and re-checks as a two-level donut."""
+    retype(components["v3-sec-audit-matrix"], "ring-chart", ringRow="合计", ringMax=100, ringSuffix="%")
+    retype(components["v3-sec-perm-butterfly"], "stat-cards", seriesColors=NETWORK_ANB)
+    retype(components["v3-sec-break-bar"], "pie-chart", pieNested=True, seriesColors=NETWORK_ANB)
+
+
+def rework_support(page, components):
+    """Network work as a heat table (the overview keeps the stacked bars); Key loans as lines."""
+    network = components["v3-ops-network-percent"]
+    network["_view"] = {**network["_view"], "kind": "network-table"}
+    retype(network, "heat-table", heatColumns=[1, 2, 3], heatTotal=4, fontSize=16)
+    retype(components["v3-ops-key-bar"], "line-chart", smooth=False, showArea=True, axisSeriesLabelStrategy="first")
+
+
+def rework_team(page, components):
+    """Headcount as a donut, backup posts as a completion ring, and the duty tables in two panels."""
+    headcount = components["v3-tm-headcount"]
+    headcount["_view"] = {"kind": "select", "columns": [0, 2], "header": ["专业组", "本年末（人）"]}
+    retype(headcount, "pie-chart", seriesColors=NETWORK_ANB)
+    headcount["height"] = 300
+    note = copy_component(components["v3-tm-coverage-note"], "v3-tm-headcount-note", x=48, width=536)
+    note["_format"] = {"text": {"template": "上年末 {last} 人 → 本年末 {now} 人", "values": {
+        "last": {"dataset": "teamHeadcount", "op": "sum", "column": 1},
+        "now": {"dataset": "teamHeadcount", "op": "sum", "column": 2},
+    }}}
+    components["v3-tm-hc-p-title"]["config"]["text"] = "专业组年末人数构成"
+    retype(components["v3-tm-coverage-bullet"], "status-chart",
+           statusPendingColumn=2, statusDoneColumn=1, statusCaption="已配齐",
+           statusDoneText="已配齐 {done} 岗", statusPendingText="已配 {done} 岗 · 缺 {pending} 岗",
+           seriesColors=["#10b981", "#e39a2d"])
+
+    # The backup-post table needs about 1060px, so row 3 splits at 800 and row 2 shares that edge.
+    left, right = (20, 800), (816, 1900)
+    panel, title, bar = (components[key] for key in ("v3-tm-mat-p-bg", "v3-tm-mat-p-title", "v3-tm-mat-p-bar"))
+    offset = right[0] - left[0]
+    added = [
+        copy_component(panel, "v3-tm-bak-p-bg", x=right[0], width=right[1] - right[0]),
+        copy_component(title, "v3-tm-bak-p-title", x=title["x"] + offset, width=right[1] - right[0] - 44),
+        copy_component(bar, "v3-tm-bak-p-bar", x=bar["x"] + offset),
+    ]
+    added[1]["config"]["text"] = "关键系统主备保障"
+    panel["width"] = left[1] - left[0]
+    title["width"] = left[1] - left[0] - 44
+    title["config"]["text"] = "分组职责与保障对象"
+    duties, backups = components["om-team-duties-table"], components["om-team-coverage-table"]
+    duties["width"] = left[1] - left[0] - 24
+    backups["x"], backups["width"] = right[0] + 12, right[1] - right[0] - 24
+    for column, width in zip(duties["config"]["columns"], (120, 345, 315), strict=True):
+        column["width"] = width
+    page["components"] += [note, *added]
+    align_columns(page, [("v3-tm-hc-p-bg", "v3-tm-bul-p-bg", "v3-tm-eff-p-bg")], [left, (816, 1350), (1366, 1900)])
+
+
+def rework_research(page, components):
+    """The sub-topic comparison repeats the tree's branches, so it becomes one card per sub-topic."""
+    cards = components["v3-lan-sub-bar"]
+    cards["_view"] = {"kind": "select", "columns": [0, 1, 2], "header": ["子课题", "已完成任务（项）", "已确认成果（项）"]}
+    retype(cards, "stat-cards", seriesColors=NETWORK_ANB, cardValueFontSize=40)
+
+
+REWORK = {"security": rework_security, "support": rework_support, "team": rework_team, "research": rework_research}
+
+
 def restyle(payload):
     pages = [{**page, "components": [restyle_component(component) for component in page["components"]]}
              for page in payload["pages"]]
@@ -155,8 +230,12 @@ def restyle(payload):
             found.add("build")
         if page["id"] in COLUMNS:
             align_columns(page, *COLUMNS[page["id"]])
-    if found != {"v3-lan-tree", "build"}:
-        raise KeyError(f"v2 layout targets missing: {sorted({'v3-lan-tree', 'build'} - found)}")
+        if page["id"] in REWORK:
+            REWORK[page["id"]](page, {component["id"]: component for component in page["components"]})
+            found.add(page["id"])
+    expected = {"v3-lan-tree", "build", *REWORK}
+    if found != expected:
+        raise KeyError(f"v2 layout targets missing: {sorted(expected - found)}")
     return {**payload, "screen": recolor(payload["screen"], SURFACES), "pages": pages}
 
 

@@ -2516,6 +2516,212 @@ function omGantt(node, component, config, header, rows, colors) {
   }
 }
 
+/* Value + unit split out of a header such as "审批办结（单）". */
+function omHeading(label) {
+  const match = /^(.*?)\s*[（(]([^）)]+)[）)]\s*$/.exec(String(label ?? ''));
+  return match ? [match[1], match[2]] : [String(label ?? ''), ''];
+}
+
+function omRingSvg(parent, ratio, color, size, stroke) {
+  const ns = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(ns, 'svg');
+  svg.setAttribute('viewBox', '0 0 ' + size + ' ' + size);
+  svg.setAttribute('width', size);
+  svg.setAttribute('height', size);
+  const r = (size - stroke) / 2;
+  const circumference = 2 * Math.PI * r;
+  for (const [className, length] of [['om-ring-track', circumference], ['om-ring-value', circumference * Math.max(0, Math.min(1, ratio))]]) {
+    const circle = document.createElementNS(ns, 'circle');
+    circle.setAttribute('class', className);
+    circle.setAttribute('cx', size / 2);
+    circle.setAttribute('cy', size / 2);
+    circle.setAttribute('r', r);
+    circle.setAttribute('stroke-width', stroke);
+    circle.setAttribute('stroke-dasharray', length + ' ' + circumference);
+    circle.setAttribute('transform', 'rotate(-90 ' + size / 2 + ' ' + size / 2 + ')');
+    if (className === 'om-ring-value') circle.setAttribute('stroke', color);
+    svg.append(circle);
+  }
+  parent.append(svg);
+}
+
+/*
+ * One progress ring per value column of the config.ringRow row (default: the first row), out of
+ * config.ringMax (default 100). The other rows are listed under each ring.
+ */
+function omRings(node, component, config, header, rows, colors) {
+  const summary = rows.find(row => row[0] === config.ringRow) ?? rows[0];
+  const others = rows.filter(row => row !== summary);
+  const max = config.ringMax ?? 100;
+  const suffix = config.ringSuffix ?? '';
+  const columns = header.map((_, index) => index).slice(1);
+  const size = Math.min(Math.floor(component.width / columns.length) - 36, component.height - 46 - others.length * 24, 170);
+  node.classList.add('om-rings');
+  columns.forEach((column, index) => {
+    const color = colors[index % colors.length];
+    const item = omAppend(node, 'div', 'om-ring');
+    const dial = omAppend(item, 'div', 'om-ring-dial');
+    const value = omNumber(summary[column]);
+    omRingSvg(dial, (value ?? 0) / max, color, size, Math.max(10, Math.round(size * .1)));
+    const center = omAppend(dial, 'div', 'om-ring-center');
+    omAppend(center, 'strong', '', omDisplayedNumber(value) + suffix);
+    omAppend(center, 'span', '', String(summary[0] ?? ''));
+    omAppend(item, 'div', 'om-ring-label', header[column]);
+    const detail = omAppend(item, 'div', 'om-ring-detail');
+    for (const row of others) {
+      const line = omAppend(detail, 'span');
+      omAppend(line, 'em', '', row[0]);
+      omAppend(line, 'b', '', omDisplayedNumber(omNumber(row[column])) + suffix);
+    }
+  });
+}
+
+/*
+ * A completion ring (rows whose config.statusPendingColumn is 0) beside one status line per row,
+ * e.g. key systems with both primary and backup posts staffed.
+ */
+function omStatusRing(node, component, config, header, rows, colors) {
+  const pendingColumn = config.statusPendingColumn ?? header.length - 1;
+  const doneColumn = config.statusDoneColumn ?? 1;
+  const unit = config.statusUnit ?? '';
+  const done = rows.filter(row => (omNumber(row[pendingColumn]) ?? 0) === 0).length;
+  const [good, warn] = [colors[0], colors[1] ?? colors[0]];
+  node.classList.add('om-status');
+  const dial = omAppend(node, 'div', 'om-ring-dial om-status-dial');
+  const size = Math.min(component.height - 40, Math.round(component.width * .4), 210);
+  omRingSvg(dial, rows.length ? done / rows.length : 0, good, size, Math.round(size * .1));
+  const center = omAppend(dial, 'div', 'om-ring-center');
+  omAppend(center, 'strong', '', done + ' / ' + rows.length);
+  omAppend(center, 'span', '', config.statusCaption ?? '');
+  const list = omAppend(node, 'ul', 'om-status-list');
+  for (const row of rows) {
+    const pending = omNumber(row[pendingColumn]) ?? 0;
+    const item = omAppend(list, 'li', pending ? 'om-status-item om-status-item--pending' : 'om-status-item');
+    item.style.setProperty('--status-color', pending ? warn : good);
+    omAppend(item, 'span', 'om-status-name', row[0]);
+    omAppend(item, 'span', 'om-status-tag', pending
+      ? omFill(config.statusPendingText ?? '待配 {pending}' + unit, { pending, done: row[doneColumn] })
+      : omFill(config.statusDoneText ?? '已配齐 {done}' + unit, { pending, done: row[doneColumn] }));
+  }
+}
+
+/* One card per row; every other column is a figure with its unit taken from the heading. */
+function omStatCards(node, component, config, header, rows, colors) {
+  node.classList.add('om-cards');
+  node.style.setProperty('--om-card-count', rows.length);
+  rows.forEach((row, index) => {
+    const card = omAppend(node, 'div', 'om-card');
+    card.style.setProperty('--card-color', colors[index % colors.length]);
+    omAppend(card, 'div', 'om-card-title', row[0]);
+    header.slice(1).forEach((label, offset) => {
+      const [name, unit] = omHeading(label);
+      const figure = omAppend(card, 'div', 'om-card-figure');
+      omAppend(figure, 'span', '', name);
+      const amount = omAppend(figure, 'strong', '', omDisplayedNumber(omNumber(row[offset + 1])));
+      if (unit) omAppend(amount, 'small', '', unit);
+    });
+  });
+}
+
+/*
+ * Rows × config.heatColumns, each cell tinted by its share of the row (config.heatTotal column, or
+ * the sum of the heat columns), so rows with different units compare by distribution.
+ */
+function omHeatTable(node, component, config, header, rows, colors) {
+  const columns = config.heatColumns ?? header.map((_, index) => index).slice(1);
+  const totalColumn = config.heatTotal;
+  node.classList.add('om-heat');
+  const table = omAppend(node, 'table');
+  const head = omAppend(omAppend(table, 'thead'), 'tr');
+  omAppend(head, 'th', '', header[0]);
+  columns.forEach(column => omAppend(head, 'th', '', header[column]));
+  if (totalColumn != null) omAppend(head, 'th', 'om-heat-total', header[totalColumn]);
+  const body = omAppend(table, 'tbody');
+  for (const row of rows) {
+    const line = omAppend(body, 'tr');
+    omAppend(line, 'th', '', row[0]);
+    const total = totalColumn != null ? omNumber(row[totalColumn])
+      : columns.reduce((sum, column) => sum + (omNumber(row[column]) ?? 0), 0);
+    columns.forEach((column, index) => {
+      const value = omNumber(row[column]);
+      const share = total ? (value ?? 0) / total : 0;
+      const cell = omAppend(line, 'td');
+      cell.style.background = window.echarts.color.modifyAlpha(colors[index % colors.length], .1 + share * .75);
+      cell.style.color = share > .45 ? '#fff' : omChartStrong;
+      omAppend(cell, 'strong', '', omDisplayedNumber(value));
+      omAppend(cell, 'small', '', Math.round(share * 100) + '%');
+    });
+    if (totalColumn != null) omAppend(line, 'td', 'om-heat-total', omDisplayedNumber(total));
+  }
+  table.style.fontSize = (config.fontSize ?? 15) + 'px';
+}
+
+/* Inner ring: each row's total; outer ring: the row split by column, shaded from the row colour. */
+function omNestedPieOption(component, config, header, rows, colors) {
+  colors = colors.map(omSeriesTone);
+  const size = Math.min(component.width, component.height);
+  const radius = 0.36 * size;
+  const parts = header.slice(1).map(label => omHeading(label)[0]);
+  const unit = omUnit(header[1]);
+  const inner = rows.map((row, index) => ({
+    name: String(row[0] ?? ''),
+    value: header.slice(1).reduce((sum, _, column) => sum + (omNumber(row[column + 1]) ?? 0), 0),
+    itemStyle: { color: colors[index % colors.length] },
+  }));
+  const outer = rows.flatMap((row, index) => parts.map((part, column) => ({
+    name: row[0] + ' · ' + part,
+    part,
+    value: omNumber(row[column + 1]),
+    itemStyle: { color: window.echarts.color.modifyAlpha(colors[index % colors.length], column ? .45 : .9) },
+  })));
+  const total = inner.reduce((sum, item) => sum + item.value, 0);
+  const fontSize = config.seriesLabelFontSize ?? 13;
+  return {
+    title: {
+      text: omDisplayedNumber(total),
+      subtext: unit ? '合计（' + unit + '）' : '合计',
+      left: 'center',
+      top: 'middle',
+      itemGap: 2,
+      textStyle: { color: omChartStrong, fontSize: 24, fontWeight: 750 },
+      subtextStyle: { color: omChartMuted, fontSize: 12, fontWeight: 500 },
+    },
+    tooltip: {
+      ...omTooltipStyle,
+      trigger: 'item',
+      formatter: ({ name, value, percent }) => name + '\n' + omDisplayedNumber(value) + unit + '（' + Math.round(percent) + '%）',
+    },
+    series: [{
+      type: 'pie',
+      radius: [radius * .5, radius * .78],
+      startAngle: 90,
+      itemStyle: { borderColor: '#fff', borderWidth: 2 },
+      label: {
+        position: 'inside',
+        formatter: ({ name, value }) => name + '\n' + omDisplayedNumber(value),
+        color: '#fff', fontSize: fontSize - 1, fontWeight: 700, lineHeight: 16,
+      },
+      data: inner,
+    }, {
+      type: 'pie',
+      radius: [radius * .82, radius],
+      startAngle: 90,
+      itemStyle: { borderColor: '#fff', borderWidth: 2 },
+      label: {
+        position: 'outside',
+        formatter: ({ data }) => '{name|' + data.part + '}  {value|' + omDisplayedNumber(data.value) + '}',
+        rich: {
+          name: { color: omChartMuted, fontSize: fontSize - 1 },
+          value: { color: omChartStrong, fontSize, fontWeight: 700 },
+        },
+      },
+      labelLine: { length: 8, length2: 12, lineStyle: { color: '#b8c6dc' } },
+      labelLayout: { hideOverlap: true },
+      data: outer,
+    }],
+  };
+}
+
 function omChartStyles() {
   if (document.getElementById('om-chart-styles')) return;
   const style = omAppend(document.head, 'style');
@@ -2553,6 +2759,41 @@ function omChartStyles() {
     .om-gantt-key{display:flex;gap:16px;padding:6px 8px 2px;color:#4c617e;font-size:13px}
     .om-gantt-key>span{display:inline-flex;align-items:center;gap:5px}
     .om-gantt-key i{display:block;width:16px;height:8px;border-radius:2px}
+    .om-rings{display:flex;justify-content:space-around;align-items:flex-start;height:100%;padding-top:4px;color:#263953}
+    .om-ring{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
+    .om-ring-dial{position:relative;display:grid;place-items:center}
+    .om-ring-track{fill:none;stroke:rgba(30,40,51,.07)}
+    .om-ring-value{fill:none;stroke-linecap:round}
+    .om-ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+    .om-ring-center strong{font-size:26px;font-weight:750;color:#1e2833;font-variant-numeric:tabular-nums}
+    .om-ring-center span{font-size:13px;color:#5a6878}
+    .om-ring-label{font-size:16px;font-weight:700;color:#1e2833}
+    .om-ring-detail{display:flex;flex-direction:column;gap:3px;font-size:14px}
+    .om-ring-detail span{display:flex;justify-content:space-between;gap:14px;min-width:120px}
+    .om-ring-detail em{font-style:normal;color:#5a6878}
+    .om-ring-detail b{font-weight:650;font-variant-numeric:tabular-nums}
+    .om-status{display:flex;align-items:center;justify-content:space-around;gap:18px;height:100%;color:#263953}
+    .om-status-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px;min-width:0;flex:0 1 270px}
+    .om-status-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 12px;border-radius:8px;background:rgba(30,40,51,.035);box-shadow:inset 3px 0 var(--status-color);font-size:15px}
+    .om-status-name{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+    .om-status-tag{flex:none;font-size:13px;font-weight:650;color:var(--status-color)}
+    .om-status-item--pending{background:rgba(251,191,36,.12)}
+    .om-cards{display:grid;grid-template-columns:repeat(var(--om-card-count),minmax(0,1fr));gap:14px;height:100%;color:#263953}
+    .om-card{display:flex;flex-direction:column;justify-content:space-evenly;gap:6px;padding:14px 16px;border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,.9),rgba(245,248,252,.9));border:1px solid #dce4ee;box-shadow:inset 0 3px var(--card-color)}
+    .om-card-title{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:750;color:#1e2833}
+    .om-card-title::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--card-color)}
+    .om-card-figure{display:flex;flex-direction:column;gap:2px}
+    .om-card-figure span{font-size:14px;color:#5a6878}
+    .om-card-figure strong{font-size:30px;font-weight:750;color:#1e2833;font-variant-numeric:tabular-nums}
+    .om-card-figure small{margin-left:4px;font-size:14px;font-weight:600;color:#5a6878}
+    .om-heat{height:100%;overflow:auto}
+    .om-heat table{width:100%;height:100%;border-collapse:separate;border-spacing:4px;color:#263953}
+    .om-heat th{font-weight:650;color:#3a4a5e;white-space:nowrap;text-align:center;padding:2px 6px}
+    .om-heat tbody th{text-align:left}
+    .om-heat td{border-radius:6px;text-align:center;padding:2px 6px;font-variant-numeric:tabular-nums}
+    .om-heat td strong{font-size:1.1em;font-weight:750}
+    .om-heat td small{margin-left:6px;font-size:.8em;opacity:.8}
+    .om-heat .om-heat-total{background:transparent;font-weight:750;color:#1e2833}
     .om-chart-empty{display:grid;place-items:center;height:100%;color:#64748b;font-size:13px}
   `;
 }
@@ -2575,6 +2816,11 @@ function renderOmChart(node, component, chartInstances) {
     omTree(node, component, config, header, rows, colors);
     return;
   }
+  const htmlCharts = { 'ring-chart': omRings, 'status-chart': omStatusRing, 'stat-cards': omStatCards, 'heat-table': omHeatTable };
+  if (htmlCharts[component.type]) {
+    htmlCharts[component.type](node, component, config, header, rows, colors.map(omSeriesTone));
+    return;
+  }
   const chart = window.echarts.init(node, null, {
     renderer: 'canvas',
     width: component.width,
@@ -2583,7 +2829,7 @@ function renderOmChart(node, component, chartInstances) {
   });
   chartInstances.push(chart);
   const option = component.type === 'pie-chart'
-    ? omPieOption(component, config, header, rows, colors)
+    ? (config.pieNested ? omNestedPieOption : omPieOption)(component, config, header, rows, colors)
     : omAxisChartOption(component, config, header, rows, colors);
   chart.setOption({ animation: false, textStyle: { fontFamily: omTheme.fontFamily ?? 'system-ui, sans-serif' }, ...option });
 }
