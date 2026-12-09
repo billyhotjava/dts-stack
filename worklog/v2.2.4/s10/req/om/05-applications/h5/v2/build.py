@@ -83,12 +83,62 @@ def research_tree(component):
 
 
 def build_gantt(page):
-    """Projects move into the first column and the legend into the panel heading, so rows can grow."""
+    """Projects move into the first column and the legend into the panel heading, so rows can grow.
+
+    The gantt panel ends where the second bottom panel ends, and the quarterly panel takes the
+    position and width of the bottom-right panel, so both rows share column edges.
+    """
     components = {component["id"]: component for component in page["components"]}
     panel, gantt = components["v3-bd-gantt-p-bg"], components["v3-bd-gantt"]
     gantt["height"] = panel["y"] + panel["height"] - gantt["y"] - 12
-    gantt["config"]["annualGantt"].update({"rowHeight": 34, "barHeight": 16, "projectColumnWidth": 112})
+    settings = gantt["config"]["annualGantt"]
+    settings.update({"rowHeight": 34, "barHeight": 16, "projectColumnWidth": 112})
+    settings["columns"] = [column for column in settings["columns"] if column["field"] != "成果类型"]
+    settings["tooltipFields"] = ["成果类型", *settings.get("tooltipFields", [])]
     page["components"] = [component for component in page["components"] if component["id"] != "v3-bd-timeline-note"]
+
+    middle, right = components["v3-bd-empower-p-bg"], components["v3-bd-deliv-p-bg"]
+    shrink = panel["x"] + panel["width"] - (middle["x"] + middle["width"])
+    for key in ("v3-bd-gantt-p-bg", "v3-bd-gantt-p-title", "v3-bd-gantt"):
+        components[key]["width"] -= shrink
+    combo = components["v3-bd-combo-p-bg"]
+    shift, grow = right["x"] - combo["x"], right["width"] - combo["width"]
+    for key in ("v3-bd-combo-p-bg", "v3-bd-combo-p-bar", "v3-bd-combo-p-title", "v3-bd-quarter-combo"):
+        components[key]["x"] += shift
+        if key != "v3-bd-combo-p-bar":
+            components[key]["width"] += grow
+
+
+# Shared column edges (template x coordinates) so the top and bottom rows of a page line up.
+COLUMNS = {
+    "security": ([("v3-sec-audit-p-bg", "v3-sec-perm-p-bg", "v3-sec-siem-p-bg"),
+                  ("v3-sec-trend-p-bg", "v3-sec-break-p-bg", "v3-sec-log-p-bg")],
+                 [(20, 760), (776, 1316), (1332, 1900)]),
+    "support": ([("v3-ops-patrol-p-bg", "v3-ops-install-p-bg", "v3-ops-sla-p-bg"),
+                 ("v3-ops-pct-p-bg", "v3-ops-rent-p-bg", "v3-ops-key-p-bg")],
+                [(20, 700), (716, 1308), (1324, 1900)]),
+    "research": ([("v3-lan-tree-p-bg", "v3-lan-range-p-bg"), ("v3-lan-gantt-p-bg", "v3-lan-bar-p-bg")],
+                 [(20, 1204), (1220, 1900)]),
+}
+
+
+def align_columns(page, rows, edges):
+    """Moves each panel onto its column and maps the components inside it along with the panel."""
+    components = {component["id"]: component for component in page["components"]}
+    for row in rows:
+        for panel_id, (left, right) in zip(row, edges, strict=True):
+            panel = components[panel_id]
+            old_left, old_right = panel["x"], panel["x"] + panel["width"]
+            top, bottom = panel["y"], panel["y"] + panel["height"]
+            scale = (right - left) / (old_right - old_left)
+            inside = [component for component in page["components"]
+                      if old_left <= component["x"] < old_right and top <= component["y"] < bottom]
+            for component in inside:
+                start = left + round((component["x"] - old_left) * scale)
+                if component["width"] > 8:  # title colour bars keep their width
+                    end = left + round((component["x"] + component["width"] - old_left) * scale)
+                    component["width"] = end - start
+                component["x"] = start
 
 
 def restyle(payload):
@@ -103,6 +153,8 @@ def restyle(payload):
         if page["id"] == "build":
             build_gantt(page)
             found.add("build")
+        if page["id"] in COLUMNS:
+            align_columns(page, *COLUMNS[page["id"]])
     if found != {"v3-lan-tree", "build"}:
         raise KeyError(f"v2 layout targets missing: {sorted({'v3-lan-tree', 'build'} - found)}")
     return {**payload, "screen": recolor(payload["screen"], SURFACES), "pages": pages}
