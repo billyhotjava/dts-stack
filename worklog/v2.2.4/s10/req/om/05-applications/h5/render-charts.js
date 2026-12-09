@@ -59,35 +59,54 @@ function omLegend(config, visible) {
   };
 }
 
-function omPieOption(component, config, rows, colors) {
-  const half = config.halfDonut === true;
-  const inside = config.seriesLabelPosition === 'inside';
+function omUnit(label) {
+  const match = /[（(]([^）)]+)[）)]\s*$/.exec(String(label ?? ''));
+  return match ? match[1] : '';
+}
+
+/* Donuts name each slice and show the total in the middle, so edited values never need re-labelling. */
+function omPieOption(component, config, header, rows, colors) {
   const showLabel = config.seriesLabelPosition !== 'none';
+  const unit = omUnit(header[1]);
   const size = Math.min(component.width, component.height);
-  const radius = half ? 0.43 * size : Math.min(0.39 * size, 0.31 * size * (config.chartScalePercent ?? 100) / 100);
+  const radius = showLabel ? 0.34 * size : Math.min(0.39 * size, 0.31 * size * (config.chartScalePercent ?? 100) / 100);
   const data = rows.map(row => ({ name: String(row[0] ?? ''), value: omNumber(row[1]) }));
+  const total = data.reduce((sum, item) => sum + (item.value ?? 0), 0);
+  const share = percent => Math.round(percent) + '%';
   return {
     color: colors.map(omSeriesTone),
-    legend: omLegend(config, false),
-    tooltip: { ...omTooltipStyle, trigger: 'item', formatter: '{b}\n{c}（{d}%）' },
+    legend: { show: false },
+    title: {
+      text: omDisplayedNumber(total),
+      subtext: unit ? '合计（' + unit + '）' : '合计',
+      left: 'center',
+      top: 'middle',
+      itemGap: 3,
+      textStyle: { color: '#17345b', fontSize: Math.round(Math.max(18, Math.min(34, radius * 0.34))), fontWeight: 750 },
+      subtextStyle: { color: '#5a6e8b', fontSize: radius < 70 ? 11 : 13, fontWeight: 500 },
+    },
+    tooltip: {
+      ...omTooltipStyle,
+      trigger: 'item',
+      formatter: ({ name, value, percent }) => name + '\n' + omDisplayedNumber(value) + unit + '（' + share(percent) + '）',
+    },
     series: [{
       type: 'pie',
-      radius: [radius * (half ? .63 : .70), radius],
-      center: ['50%', half ? '74%' : '53%'],
-      endAngle: half ? 360 : 'auto',
-      startAngle: half ? 180 : 90,
+      radius: [radius * .72, radius],
+      center: ['50%', '50%'],
+      startAngle: 90,
       stillShowZeroSum: false,
-      itemStyle: { borderColor: '#fff', borderWidth: 4, borderRadius: config.pieBorderRadius ?? 8 },
+      itemStyle: { borderColor: '#fff', borderWidth: 3, borderRadius: config.pieBorderRadius ?? 6 },
       label: {
         show: showLabel,
-        position: inside ? 'inside' : 'outside',
-        formatter: inside ? '{d}%' : '{b}  {d}%',
-        fontSize: config.seriesLabelFontSize ?? 12,
-        color: inside ? '#fff' : omChartInk,
-        fontWeight: 600,
-        textShadowColor: inside ? 'rgba(18,35,64,.28)' : undefined,
-        textShadowBlur: inside ? 2 : 0,
+        position: 'outside',
+        formatter: ({ name, value, percent }) => '{name|' + name + '}\n{value|' + omDisplayedNumber(value) + unit + ' · ' + share(percent) + '}',
+        rich: {
+          name: { color: omChartInk, fontSize: config.seriesLabelFontSize ?? 13, fontWeight: 600, lineHeight: 20 },
+          value: { color: '#5a6e8b', fontSize: Math.max(11, (config.seriesLabelFontSize ?? 13) - 1), lineHeight: 18 },
+        },
       },
+      labelLine: { length: 10, length2: 14, lineStyle: { color: '#b8c6dc' } },
       emphasis: { scaleSize: 4 },
       labelLayout: { hideOverlap: true },
       data,
@@ -113,6 +132,12 @@ function omAxisChartOption(component, config, header, rows, colors) {
   const axisConfig = horizontal ? [config.xAxis] : Array.isArray(config.yAxis) ? config.yAxis : [config.yAxis];
   const labelStrategy = config.showSeriesLabel === false ? 'none' : config.axisSeriesLabelStrategy ?? 'all';
   const showLegend = omLegend(config, descriptors.length > 1);
+  const integerAxis = index => descriptors
+    .filter(spec => (horizontal ? 0 : spec.yAxisIndex ?? 0) === index)
+    .every(spec => rows.every(row => {
+      const value = omNumber(row[spec.fieldIndex]);
+      return value == null || Number.isInteger(value);
+    }));
   const valueAxes = axisConfig.map((axis = {}, i) => ({
     type: 'value',
     name: axis.name ?? '',
@@ -120,7 +145,7 @@ function omAxisChartOption(component, config, header, rows, colors) {
     min: percent ? 0 : axis.min == null ? undefined : ({ min }) => Math.min(axis.min, Math.floor(min)),
     max: percent ? 100 : axis.max == null ? undefined : ({ max }) => Math.max(axis.max, Math.ceil(max)),
     show: axis.show !== false,
-    minInterval: percent ? 20 : undefined,
+    minInterval: percent ? 20 : integerAxis(i) ? 1 : undefined,
     axisLabel: {
       color: '#5a6e8b',
       fontSize,
@@ -150,6 +175,9 @@ function omAxisChartOption(component, config, header, rows, colors) {
   const stack = percent || config.stackMode === 'normal' || diverging ? 'work' : undefined;
   const series = descriptors.map((spec, i) => {
     const isLine = spec.type === 'line';
+    /* A running total only needs its end value; per-point labels collide with the bars below. */
+    const lastOnly = isLine && component.type === 'combo-chart' && String(spec.name).includes('累计');
+    const lastIndex = rows.reduce((last, row, index) => omNumber(row[spec.fieldIndex]) == null ? last : index, -1);
     const color = colors[i % colors.length];
     const data = rows.map((row, index) => {
       const count = omNumber(row[spec.fieldIndex]);
@@ -188,11 +216,15 @@ function omAxisChartOption(component, config, header, rows, colors) {
       },
       label: {
         show: labelStrategy === 'all' || (labelStrategy === 'first' && i === 0),
-        position: stack || spec.stack ? 'inside' : horizontal ? 'right' : 'top',
-        color: stack || spec.stack ? '#fff' : omChartInk,
+        position: isLine ? 'top' : stack || spec.stack ? 'inside' : horizontal ? 'right' : 'top',
+        distance: isLine ? 7 : 5,
+        color: isLine ? window.echarts.color.lift(color, -.25) : stack || spec.stack ? '#fff' : omChartInk,
+        textBorderColor: isLine ? '#fff' : undefined,
+        textBorderWidth: isLine ? 3 : 0,
         fontWeight: 600,
         fontSize: config.seriesLabelFontSize ?? 11,
-        formatter: ({ data: point }) => {
+        formatter: ({ data: point, dataIndex }) => {
+          if (lastOnly && dataIndex !== lastIndex) return '';
           if (point.count === 0 || point.count == null || (percent && point.value < 9)) return '';
           return percent ? String(Math.round(point.value)) + '%' : omDisplayedNumber(point.count);
         },
@@ -301,7 +333,7 @@ function omTree(node, component, config, header, rows, colors) {
       left: x + 'px',
       top: (y - labelHeight / 2) + 'px',
       width: labelWidth + 'px',
-      fontSize: (config.seriesLabelFontSize ?? 13) + 'px',
+      fontSize: Math.max(10, Math.min(config.seriesLabelFontSize ?? 13, labelHeight - 6)) + 'px',
       height: labelHeight + 'px',
       lineHeight: (labelHeight - 2) + 'px',
     });
@@ -336,8 +368,15 @@ function omGantt(node, component, config, header, rows, colors) {
   const leftFont = settings.taskFontSize ?? 13;
   const monthFont = settings.monthFontSize ?? 13;
   const monthWidth = settings.viewMode === 'scroll' ? settings.monthWidth ?? 86 : Math.max(24, monthFont * 2.5 + 6);
-  const rowHeight = Math.max(settings.rowHeight ?? 23, Math.ceil(leftFont * 1.15 + 2));
   const headerHeight = Math.max(26, Math.ceil(Math.max(leftFont, monthFont) * 1.15 + 4));
+  const groupHeight = Math.max(22, Math.ceil(leftFont * 1.15 + 4));
+  const taskCount = Array.from(groups.values()).reduce((sum, tasks) => sum + tasks.length, 0);
+  let rowHeight = Math.max(settings.rowHeight ?? 23, Math.ceil(leftFont * 1.15 + 2));
+  if (settings.viewMode !== 'scroll' && taskCount) {
+    /* Extra tasks shrink the rows first, so a wall display still shows the whole year plan. */
+    const fitted = Math.floor((component.height - headerHeight - groups.size * groupHeight - 28) / taskCount);
+    rowHeight = Math.max(18, Math.min(rowHeight, fitted));
+  }
   const barHeight = Math.min(settings.barHeight ?? 12, rowHeight - 4);
 
   node.classList.add('om-gantt');
@@ -347,7 +386,7 @@ function omGantt(node, component, config, header, rows, colors) {
   node.style.setProperty('--og-fixed-width', fixedWidth + 'px');
   node.style.setProperty('--og-row-height', rowHeight + 'px');
   node.style.setProperty('--og-head-height', headerHeight + 'px');
-  node.style.setProperty('--og-group-height', Math.max(22, Math.ceil(leftFont * 1.15 + 4)) + 'px');
+  node.style.setProperty('--og-group-height', groupHeight + 'px');
   node.style.setProperty('--og-bar-height', barHeight + 'px');
 
   const scroller = omAppend(node, 'div', 'om-gantt-scroll');
@@ -448,9 +487,9 @@ function omChartStyles() {
     .om-gantt-bar{grid-row:1;height:var(--og-bar-height);border-radius:5px;margin:0 1px;background:var(--og-color)}
     .om-gantt-implementation{opacity:.27}
     .om-gantt-ongoing{background:transparent;border:1px dashed var(--og-color);color:var(--og-color);font-weight:650;font-size:10px;line-height:calc(var(--og-bar-height) - 2px);white-space:nowrap;overflow:hidden;text-align:center}
-    .om-gantt-key{display:flex;gap:15px;padding:5px 8px 2px;color:#4c617e;font-size:11px}
+    .om-gantt-key{display:flex;gap:16px;padding:6px 8px 2px;color:#4c617e;font-size:13px}
     .om-gantt-key>span{display:inline-flex;align-items:center;gap:5px}
-    .om-gantt-key i{display:block;width:13px;height:7px;border-radius:2px}
+    .om-gantt-key i{display:block;width:16px;height:8px;border-radius:2px}
     .om-chart-empty{display:grid;place-items:center;height:100%;color:#64748b;font-size:13px}
   `;
 }
@@ -481,7 +520,7 @@ function renderOmChart(node, component, chartInstances) {
   });
   chartInstances.push(chart);
   const option = component.type === 'pie-chart'
-    ? omPieOption(component, config, rows, colors)
+    ? omPieOption(component, config, header, rows, colors)
     : omAxisChartOption(component, config, header, rows, colors);
   chart.setOption({ animation: false, textStyle: { fontFamily: 'system-ui, sans-serif' }, ...option });
 }

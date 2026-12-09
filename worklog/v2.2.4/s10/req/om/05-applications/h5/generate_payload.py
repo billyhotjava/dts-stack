@@ -63,7 +63,7 @@ def bind(component, key, **view):
         component["_view"] = view
 
 
-def metric(component, key, columns, rows=None, *, match=None, op=None):
+def metric(component, key, columns, rows=None, *, match=None, op=None, equals=None):
     config = component["config"]
     view = {"kind": "metric", "header": config["header"], "label": config["data"][0][0], "columns": columns}
     if rows is not None:
@@ -72,7 +72,26 @@ def metric(component, key, columns, rows=None, *, match=None, op=None):
         view["match"] = match
     if op is not None:
         view["op"] = op
+    if equals is not None:
+        view["equals"] = equals
     bind(component, key, **view)
+
+
+def template(component, field, text, **values):
+    """Compute a config text from the editable data so the page never carries stale numbers."""
+    component.setdefault("_format", {})[field] = {"template": text, "values": values}
+
+
+def remove(pages, page_id, *identifiers):
+    items = pages[page_id]["components"]
+    missing = set(identifiers) - {component["id"] for component in items}
+    if missing:
+        raise KeyError(f"{page_id} has no component {sorted(missing)}")
+    pages[page_id]["components"] = [component for component in items if component["id"] not in identifiers]
+
+
+def strip_count(label):
+    return re.sub(r"\s*·?\s*\d+\s*(?:项|起|单|台|个)$", "", label)
 
 
 def place(component, x, y, width, height):
@@ -295,9 +314,112 @@ def make_payload():
         metric(components[identifier], "researchOutcomes", [4])
     replace(pages, "research", "v3-lan-range", research_table)
 
+    # Research figures are rolled up from the per-subtopic table instead of being typed twice.
+    subtopics = components["v3-lan-sub-bar"]
+    datasets["researchSubtopics"] = extract_data(subtopics, label="子课题已完成任务与已确认成果", group="科研项目")
+    bind(subtopics, "researchSubtopics")
+    bind(components["v3-ov-research-stages"], "researchSubtopics", kind="rollup-tree", column=1, root="项阶段任务", unit="项")
+    metric(components["v3-lan-kpi-1"], "researchOutcomes", [0], op="distinct")
+    metric(components["v3-lan-kpi-2"], "researchSubtopics", [0], op="count")
+    metric(components["v3-lan-kpi-3"], "researchSubtopics", [1])
+    metric(components["v3-lan-kpi-5"], "researchSubtopics", [1], match="成果归档")
+    metric(components["v3-lan-kpi-6"], "researchSubtopics", [2], match="成果归档")
+    template(
+        components["v3-ov-research-topic-note"], "text", "{project} · {projects} 项重大项目 · {topics} 个子课题",
+        project={"dataset": "researchOutcomes", "op": "first", "column": 0},
+        projects={"dataset": "researchOutcomes", "op": "distinct", "column": 0},
+        topics={"dataset": "researchSubtopics", "op": "count"},
+    )
+    components["v3-lan-range-p-title"]["_text"] = "阶段成果确认时间（1–{throughMonth} 月）"
+
+    # Audit totals are calculated; the separate summary table repeated the detail table.
+    audit_rows = datasets["auditDetails"]["rows"]
+    datasets["auditDetails"]["rows"] = [row for row in audit_rows if row[0] != "合计"]
+    bind(audit_table, "auditDetails", kind="append-total")
+    metric(components["v3-sec-kpi-3"], "auditDetails", [2])
+    remove(pages, "security", "v3-sec-audit-counts", "v3-sec-audit-count-label")
+    place(components["v3-sec-audit-matrix"], 36, 296, 728, 282)
+    set_text(components["v3-sec-audit-coverage-note"], "覆盖率 = 纳入定期审计的对象数 ÷ 纳管对象数，不含办公终端。")
+
+    # Approvals and executions share one grouped chart.
+    approvals = components["v3-sec-perm-butterfly"]
+    executions = find_component(native["security"], "v3-sec-perm-executions")["config"]["data"]
+    executions_by_network = {row[0]: row[1] for row in executions}
+    datasets["permissionByNetwork"] = dataset(
+        "分网络权限审批与执行",
+        ["网络", "审批办结（单）", "权限执行（次）"],
+        [[row[0], row[1], executions_by_network[row[0]]] for row in approvals["config"]["data"]],
+        group="信息安全",
+    )
+    bind(approvals, "permissionByNetwork")
+    approvals["config"].update(
+        legendDisplay="show", legendPosition="top", legendFontSize=13, seriesColors=["#4169CB", "#217B71"],
+        barWidth=15, seriesLabelFontSize=14, chartPaddingTop=40, chartPaddingRight=40,
+    )
+    place(approvals, 808, 272, 516, 290)
+    remove(pages, "security", "v3-sec-perm-executions", "v3-sec-perm-approvals-title", "v3-sec-perm-executions-title")
+
+    # The support page keeps one three-network view; the patrol chart gets the whole panel.
+    remove(pages, "support", "om-support-network-table")
+    place(components["v3-ops-patrol-annual"], 37, 272, 826, 304)
+    set_text(components["v3-ops-patrol-p-title"], "年度巡检保养完成量（按维护对象）")
+    set_text(components["v3-ops-patrol-note"], "按维护对象登记全年巡检保养单；三网分布见下方。")
+    set_text(components["v3-ops-asset-note"], "核心设备与安全产品按定期审计口径统计；办公终端另行纳管。")
+
+    # Pie categories carry names only; counts and shares are drawn from the values.
+    for identifier, header in (("v3-bd-type-pie", "已验收里程碑（项）"), ("v3-sec-siem-pie", "已结案（起）")):
+        config = components[identifier]["config"]
+        config["header"] = [config["header"][0], header]
+        config["data"] = [[strip_count(row[0]), row[1]] for row in config["data"]]
+    remove(pages, "overview", "v3-ov-build-ring-label")
+    datasets["buildDeliveries"]["rows"] = [
+        ["BI 平台" if row[0] == "BI 决策平台" else row[0], *row[1:]] for row in datasets["buildDeliveries"]["rows"]
+    ]
+
+    # Headline figures read the same rows as the chart beside them, so one edit updates both.
+    metric(components["v3-sec-kpi-6"], "v3-sec-siem-pie", [1])
+    metric(components["v3-sec-kpi-4"], "v3-sec-monthly-combo", [3])
+    metric(components["v3-ov-kpi-install"], "v3-ops-kpi-3", [1])
+
+    # Primary/backup coverage is counted from the per-system configuration chart.
+    coverage = components["v3-tm-coverage-bullet"]
+    datasets["backupCoverage"] = extract_data(coverage, label="关键系统主备岗位配置", group="队伍保障")
+    bind(coverage, "backupCoverage")
+    complete = {"dataset": "backupCoverage", "op": "countWhere", "column": 2, "equals": 0}
+    total = {"dataset": "backupCoverage", "op": "count"}
+    for identifier in ("v3-tm-kpi-6", "v3-ov-team-coverage"):
+        card = components[identifier]
+        metric(card, "backupCoverage", [2], op="countWhere", equals=0)
+        card["config"].update(title="关键系统主备配齐", precision=0)
+        card["_view"]["label"] = "关键系统主备配齐"
+        template(card, "suffix", " / {total}", total=total)
+    template(components["v3-tm-bul-p-title"], "text", "主备岗位配置 · {complete} 个系统已配齐", complete=complete)
+    template(
+        components["v3-tm-coverage-note"], "text", "每个关键系统按主岗、备岗共 2 岗配置；{gaps}",
+        gaps={
+            "dataset": "backupCoverage", "op": "list", "column": 2, "greaterThan": 0,
+            "item": "{0}缺 {2} 岗", "separator": "、", "suffix": "待补齐。", "empty": "全部已配齐。",
+        },
+    )
+
+    # The overview team strip shows each group's year-end headcount.
+    group_card = components["v3-ov-team-people"]
+    for index, row in enumerate(components["v3-tm-headcount"]["config"]["data"]):
+        card = copy.deepcopy(group_card)
+        card["id"] = f"om-ov-team-group-{index}"
+        card["name"] = row[0]
+        card["config"].update(title=row[0], valueColor="#4f6684")
+        card["config"]["data"] = [[row[0], row[2]]]
+        place(card, 724 + 170 * index, 985, 160, 69)
+        metric(card, "teamHeadcount", [2], [index])
+        pages["overview"]["components"].append(card)
+    place(components["v3-ov-team-groups"], 1250, 1000, 620, 44)
+    set_text(components["v3-ov-team-groups"], "各组职责与关键系统主备配置见队伍保障专题")
+
     neutral_terms = {
         "专网科研与局域网安全": "科研项目",
         "专网科研": "科研项目",
+        "专网课题": "科研课题",
         "装备系统配套局域网": "协作管理研究",
         "装备配套局域网": "协作管理研究",
         "局域网安全验收": "成果确认与归档",
@@ -321,7 +443,6 @@ def make_payload():
         "v3-bd-pie-p-title": "已验收里程碑按工作类型分布",
         "v3-ov-support-topic-note": "分项工作量见运维与技术支撑专题",
         "v3-ov-security-topic-note": "安全中心结案、防火墙日志与审计记录见专题",
-        "v3-ov-team-groups": "专业组人数、职责与主备配置见队伍保障专题",
         "v3-ops-install-p-title": "全年终端装机作业构成",
         "v3-ops-rent-p-title": "设备借出与归还",
         "v3-ops-rent-note": "比较本年借出与归还；年末在借量需要期初在借数据。",

@@ -9,7 +9,6 @@ const excelFile = document.querySelector("#excel-file");
 const importButton = document.querySelector("#import-excel");
 const templateButton = document.querySelector("#download-template");
 const saveH5Button = document.querySelector("#download-h5");
-const exportButton = document.querySelector("#export-dts");
 const dataHelp = document.querySelector("#data-help");
 const help = document.querySelector("#help");
 const chartInstances = [];
@@ -26,7 +25,7 @@ function readBlock(id) {
 
 function showFailure(error) {
   frame.hidden = true;
-  for (const button of [templateButton, importButton, saveH5Button, exportButton]) button.disabled = true;
+  for (const button of [templateButton, importButton, saveH5Button]) button.disabled = true;
   const failure = document.querySelector("#failure");
   failure.querySelector("p").textContent = error.message;
   failure.hidden = false;
@@ -44,6 +43,7 @@ function checkData({ report, datasets }) {
   if (!Number.isInteger(report.throughMonth) || report.throughMonth < 1 || report.throughMonth > 12) {
     throw new Error("统计截止月份应为 1–12。");
   }
+  if (report.updatedAt !== undefined && !/^\d{4}-\d{2}-\d{2}$/.test(report.updatedAt)) throw new Error("数据更新日期应为 YYYY-MM-DD。");
   if (!datasets || typeof datasets !== "object") throw new Error("缺少业务数据。");
   for (const { label, columns, rows } of Object.values(datasets)) {
     if (!Array.isArray(columns) || !Array.isArray(rows)) throw new Error(`${label}缺少列或数据行。`);
@@ -103,6 +103,8 @@ function applyView(dataset, view, report) {
     const values = selected.flatMap(row => (view.columns || []).map(index => row[index]));
     let value = sumNumbers(values);
     if (view.op === "count") value = selected.length;
+    if (view.op === "distinct") value = distinctValues(selected, view.columns[0]).length;
+    if (view.op === "countWhere") value = selected.filter(row => parseNumber(row[view.columns[0]]) === view.equals).length;
     if (view.op === "subtract") {
       const [first, second] = view.columns.map(column => sumNumbers(selected.map(row => row[column])));
       value = first === null || second === null ? null : first - second;
@@ -136,7 +138,58 @@ function applyView(dataset, view, report) {
       return [...row, running];
     }) };
   }
+  if (view.kind === "rollup-tree") {
+    const total = sumNumbers(dataset.rows.map(row => row[view.column]));
+    const root = `${total ?? "—"} ${view.root}`;
+    return {
+      header: ["汇总", header[0], header[view.column]],
+      data: dataset.rows.map(row => [root, `${row[0]} · ${row[view.column] ?? "—"} ${view.unit}`, row[view.column]]),
+    };
+  }
+  if (view.kind === "append-total") {
+    const totals = header.map((_, column) => column === 0 ? "合计" : columnTotal(dataset.rows.map(row => row[column])));
+    return { header, data: [...dataset.rows, totals] };
+  }
   throw new Error(`无法识别「${dataset.label}」的数据绑定。`);
+}
+
+function distinctValues(rows, column) {
+  return [...new Set(rows.map(row => row[column]).filter(value => value !== null && value !== ""))];
+}
+
+/** Sums plain numbers, or "covered／total" pairs part by part. */
+function columnTotal(values) {
+  const present = values.filter(value => value !== null && value !== "");
+  if (!present.length) return null;
+  if (present.every(value => parseNumber(value) !== null)) return sumNumbers(present);
+  const pairs = present.map(value => /^\s*(\d+(?:\.\d+)?)\s*[／/]\s*(\d+(?:\.\d+)?)\s*$/.exec(String(value)));
+  if (pairs.includes(null)) return null;
+  const separator = String(present[0]).includes("／") ? "／" : "/";
+  return `${sumNumbers(pairs.map(pair => pair[1]))}${separator}${sumNumbers(pairs.map(pair => pair[2]))}`;
+}
+
+function templateValue(spec, datasets) {
+  const dataset = datasets[spec.dataset];
+  if (!dataset) throw new Error(`缺少文字说明使用的数据 ${spec.dataset}。`);
+  const rows = dataset.rows;
+  switch (spec.op) {
+    case "count": return rows.length;
+    case "first": return rows[0]?.[spec.column] ?? "—";
+    case "distinct": return distinctValues(rows, spec.column).length;
+    case "sum": return sumNumbers(rows.map(row => row[spec.column])) ?? "—";
+    case "countWhere": return rows.filter(row => parseNumber(row[spec.column]) === spec.equals).length;
+    case "list": {
+      const items = rows
+        .filter(row => (parseNumber(row[spec.column]) ?? 0) > spec.greaterThan)
+        .map(row => spec.item.replace(/\{(\d+)\}/g, (_, index) => row[Number(index)] ?? ""));
+      return items.length ? items.join(spec.separator) + spec.suffix : spec.empty;
+    }
+    default: throw new Error(`无法识别文字说明的计算方式 ${spec.op}。`);
+  }
+}
+
+function fillTemplate({ template, values }, model) {
+  return template.replace(/\{(\w+)\}/g, (_, name) => String(templateValue(values[name], model.datasets)));
 }
 
 function formatReport(text, report) {
@@ -151,9 +204,10 @@ function reportDataLabel(report) {
 }
 
 function hydrateComponent(original, model) {
-  const { _dataset, _view, _text, ...component } = original;
+  const { _dataset, _view, _text, _format, ...component } = original;
   let config = { ...component.config };
   if (_text) config.text = formatReport(_text, model.report);
+  for (const [field, spec] of Object.entries(_format || {})) config[field] = fillTemplate(spec, model);
   if (_dataset) {
     const dataset = model.datasets[_dataset];
     if (!dataset) throw new Error(`缺少「${component.name}」使用的数据 ${_dataset}。`);
@@ -292,11 +346,46 @@ function drawTable(node, config) {
 const primaryMetrics = new Set([
   "v3-ov-kpi-5", "v3-bd-kpi-2", "v3-sec-kpi-1", "v3-ops-kpi-1", "v3-lan-kpi-4", "v3-tm-kpi-1",
 ]);
+const deltaMetrics = new Set(["v3-ov-team-change", "v3-tm-kpi-2"]);
 const projectAccents = ["#315fc9", "#23877e", "#6952b4"];
+const topicColors = {
+  overview: "#315fc9",
+  build: "#315fc9",
+  security: "#1f8a7a",
+  support: "#c27a1c",
+  research: "#6952b4",
+  team: "#4f6684",
+};
+const overviewSections = [
+  ["v3-ov-range-", "build"],
+  ["v3-ov-network-", "support"],
+  ["v3-ov-build-", "build"],
+  ["v3-ov-security-", "security"],
+  ["v3-ov-support-", "support"],
+  ["v3-ov-research-", "research"],
+  ["v3-ov-team-", "team"],
+];
+/* Template coordinates (below the old in-canvas header) are laid out again under the masthead. */
+const sourceStage = { x: 20, y: 108, width: 1880, height: 952 };
+const targetStage = { x: 38, y: 136, width: 1844, height: 926 };
 
-function presentationGeometry(component) {
+function topicFor(pageId, componentId) {
+  if (pageId !== "overview") return pageId;
+  return overviewSections.find(([prefix]) => componentId.startsWith(prefix))?.[1] ?? "overview";
+}
+
+function stageGeometry(component) {
+  const scaleX = targetStage.width / sourceStage.width;
+  const scaleY = targetStage.height / sourceStage.height;
+  const x = targetStage.x + (component.x - sourceStage.x) * scaleX;
+  const y = targetStage.y + (component.y - sourceStage.y) * scaleY;
+  const right = targetStage.x + (component.x + component.width - sourceStage.x) * scaleX;
+  const bottom = targetStage.y + (component.y + component.height - sourceStage.y) * scaleY;
+  return { ...component, x: Math.round(x), y: Math.round(y), width: Math.round(right) - Math.round(x), height: Math.round(bottom) - Math.round(y) };
+}
+
+function overviewGeometry(component) {
   if (component.id === "v3-ov-build-range") return { ...component, width: 328 };
-  if (component.id === "v3-ov-build-ring-label") return { ...component, x: 124 };
   const project = /^v3-ov-outcome-(?:(bg|note|application)-)?([0-2])$/.exec(component.id);
   if (!project) return component;
   const left = 390 + 249 * Number(project[2]);
@@ -308,7 +397,18 @@ function presentationGeometry(component) {
   }
 }
 
-function decorateReportItem(node, component) {
+/** Moves each page's headline metric into the first KPI slot. */
+function kpiSlots(components) {
+  const kpis = components
+    .filter(component => component.type === "number-card" && component.y < 212)
+    .sort((left, right) => left.x - right.x);
+  const primary = kpis.find(component => primaryMetrics.has(component.id));
+  if (!primary) return new Map();
+  const ordered = [primary, ...kpis.filter(component => component !== primary)];
+  return new Map(ordered.map((component, index) => [component.id, { x: kpis[index].x, width: kpis[index].width }]));
+}
+
+function decorateReportItem(node, component, topic) {
   const { id, type, y, height } = component;
   const outcome = /^v3-ov-outcome-bg-([0-2])$/.exec(id);
   if (outcome) {
@@ -319,14 +419,17 @@ function decorateReportItem(node, component) {
     if (["v3-ov-range-bg", "v3-bd-gantt-p-bg"].includes(id)) node.classList.add("report-panel--hero");
   } else if (type === "shape" && /-(accent|p-bar)$/.test(id)) {
     node.classList.add("report-accent");
+    node.style.background = topicColors[topic];
   }
   if (type === "title") {
     if (/-(p|topic|range|network|team)-title$/.test(id)) node.classList.add("section-heading");
     else if (/^v3-ov-outcome-(note|application)-/.test(id)) {
       node.classList.add(id.startsWith("v3-ov-outcome-note-") ? "outcome-lead" : "outcome-explanation");
       node.title = node.textContent;
-    } else if (id === "v3-ov-build-ring-label") node.classList.add("donut-label");
-    else if (id.endsWith("-note")) node.classList.add("section-note");
+    } else if (id.endsWith("-note")) {
+      node.classList.add("section-note");
+      node.title = node.textContent;
+    }
   }
   if (type === "number-card") {
     if (y < 212) {
@@ -334,41 +437,97 @@ function decorateReportItem(node, component) {
       if (primaryMetrics.has(id)) node.classList.add("metric--priority");
     } else if (id.endsWith("-topic-metric")) node.classList.add("metric--topic");
     else if (/^v3-ov-outcome-[0-2]$/.test(id)) node.classList.add("metric--delivery");
-    else if (id.startsWith("v3-ov-team-")) node.classList.add("metric--team");
+    else if (/^(v3|om)-ov-team-/.test(id)) node.classList.add("metric--team");
   }
 }
 
-function renderPresentationHeader(parent, page, pages, report, navigate) {
+function showDelta(node, config) {
+  const value = parseNumber(config.value);
+  if (value === null) return;
+  const unit = String(config.suffix || "").trim();
+  const amount = node.querySelector("strong");
+  amount.textContent = value === 0 ? "持平" : `${value > 0 ? "↑" : "↓"} ${Math.abs(value).toLocaleString("zh-CN")} ${unit}`.trim();
+  amount.classList.add(value > 0 ? "delta-up" : value < 0 ? "delta-down" : "delta-flat");
+}
+
+/** Counts with different units read better as figures than as bars on one axis. */
+function drawFigureGrid(node, config) {
+  node.classList.add("figure-grid");
+  for (const [label, value] of config.data || []) {
+    const match = /^(.*?)\s*[（(]([^）)]+)[）)]\s*$/.exec(String(label ?? ""));
+    const figure = omAppend(node, "div", "figure");
+    omAppend(figure, "span", "figure-label", match ? match[1] : label);
+    const amount = omAppend(figure, "strong", "figure-value", parseNumber(value)?.toLocaleString("zh-CN") ?? "—");
+    if (match) omAppend(amount, "small", "", match[2]);
+  }
+}
+
+/** Long tables shrink their rows before falling back to scrolling, so new rows still show on a wall display. */
+function fitTable(node) {
+  const table = node.querySelector("table");
+  if (!table || table.offsetHeight <= node.clientHeight) return;
+  const bodyRows = [...table.tBodies[0].rows];
+  const baseFont = parseNumber(node.style.fontSize.replace("px", "")) ?? 14;
+  for (const [rowHeight, fontDrop, padding] of [[32, 0, "5px 9px"], [28, 1, "4px 8px"], [24, 2, "2px 7px"]]) {
+    node.style.fontSize = px(Math.max(11, baseFont - fontDrop));
+    node.style.setProperty("--cell-padding", padding);
+    for (const row of bodyRows) row.style.height = px(rowHeight);
+    if (table.offsetHeight <= node.clientHeight) return;
+  }
+  node.classList.add("table-wrap--more");
+  node.title = `共 ${bodyRows.length} 条，滚动查看`;
+}
+
+function renderPresentationHeader(parent, pages, navigate) {
   const header = omAppend(parent, "header", "masthead");
   const top = omAppend(header, "div", "masthead-main");
   const identity = omAppend(top, "div", "masthead-identity");
-  const heading = page.components.find(component => component.id.endsWith("-header-title"));
-  const description = page.components.find(component => component.id.endsWith("-header-subtitle"));
-  omAppend(identity, "h1", "masthead-title", heading?.config.text || page.name);
-  const caption = description?.config.text?.replace(/^1–\d+ 月 · /, "");
-  const subtitle = page.id === "overview" ? caption?.split(" · ")[0] : caption;
-  if (subtitle) omAppend(identity, "p", "masthead-description", subtitle);
+  const title = omAppend(identity, "h1", "masthead-title");
+  const description = omAppend(identity, "p", "masthead-description");
   const period = omAppend(top, "div", "masthead-period");
-  omAppend(period, "span", "period-year", `${report.year} 年度`);
-  omAppend(period, "span", "period-months", report.throughMonth === 1 ? "1 月" : `1–${report.throughMonth} 月`);
-  omAppend(period, "span", "period-source", report.source === "excel" ? "导入数据" : "示例数据");
-
+  const year = omAppend(period, "span", "period-year");
+  const months = omAppend(period, "span", "period-months");
+  const source = omAppend(period, "span", "period-source");
   const nav = omAppend(header, "nav", "masthead-tabs");
   nav.setAttribute("aria-label", "运维年度工作成果专题");
-  for (const target of pages.values()) {
+  const tabs = [...pages.values()].map(target => {
     const tab = omAppend(nav, "button", "masthead-tab", target.name);
     tab.type = "button";
     tab.dataset.pageTarget = target.id;
-    if (target.id === page.id) tab.setAttribute("aria-current", "page");
-    tab.addEventListener("click", () => navigate(target.id, true));
-  }
+    tab.style.setProperty("--topic", topicColors[target.id]);
+    tab.addEventListener("click", () => navigate(target.id));
+    return tab;
+  });
+
+  return function update(page, report) {
+    const heading = page.components.find(component => component.id.endsWith("-header-title"));
+    const subtitle = page.components.find(component => component.id.endsWith("-header-subtitle"));
+    title.textContent = heading?.config.text || page.name;
+    const caption = subtitle?.config.text?.replace(/^1–\d+ 月 · /, "") || "";
+    description.textContent = page.id === "overview" ? caption.split(" · ")[0] : caption;
+    description.hidden = !description.textContent;
+    header.style.setProperty("--topic", topicColors[page.id]);
+    year.textContent = `${report.year} 年度`;
+    months.textContent = report.throughMonth === 1 ? "1 月" : `1–${report.throughMonth} 月`;
+    source.textContent = report.source === "excel"
+      ? `数据更新 ${report.updatedAt || ""}`.trim()
+      : "示例数据";
+    source.classList.toggle("period-source--sample", report.source !== "excel");
+    for (const tab of tabs) {
+      if (tab.dataset.pageTarget === page.id) tab.setAttribute("aria-current", "page");
+      else tab.removeAttribute("aria-current");
+    }
+  };
 }
 
 function renderDashboard(spec, report, initialPageId = spec.pages[0].id) {
   const pages = new Map(spec.pages.map(page => [page.id, page]));
   canvas.style.width = px(spec.width);
   canvas.style.height = px(spec.height);
-  let pageId = spec.pages[0].id;
+  chartInstances.splice(0).forEach(chart => chart.dispose());
+  canvas.replaceChildren();
+  const updateHeader = renderPresentationHeader(canvas, pages, nextPageId => showPage(nextPageId));
+  const body = omAppend(canvas, "div", "presentation-body");
 
   function scaleCanvas() {
     const availableHeight = Math.max(230, window.innerHeight - toolbar.offsetHeight);
@@ -379,36 +538,40 @@ function renderDashboard(spec, report, initialPageId = spec.pages[0].id) {
     help.style.setProperty("--toolbar-offset", px(toolbar.offsetHeight + 8));
   }
 
-  function showPage(nextPageId, moveFocus = false) {
+  function showPage(nextPageId, focusTab = false) {
     const page = pages.get(nextPageId);
     if (!page) return;
     chartInstances.splice(0).forEach(chart => chart.dispose());
-    pageId = page.id;
-    canvas.dataset.pageId = pageId;
+    canvas.dataset.pageId = page.id;
     canvas.style.backgroundColor = page.backgroundColor || spec.backgroundColor;
-    canvas.replaceChildren();
+    updateHeader(page, report);
+    const visible = page.components.filter(component =>
+      component.visible !== false && !component.id.includes("-header-") && !component.id.includes("-nav-"));
+    const slots = kpiSlots(visible);
     const charts = [];
     const fragment = document.createDocumentFragment();
-    renderPresentationHeader(fragment, page, pages, report, showPage);
-    const body = omAppend(fragment, "div", "presentation-body");
-    for (const source of page.components) {
-      if (source.visible === false || source.id.includes("-header-") || source.id.includes("-nav-")) continue;
-      const component = presentationGeometry(source);
+    for (const source of visible) {
+      const slot = slots.get(source.id);
+      const component = stageGeometry(overviewGeometry(slot ? { ...source, ...slot } : source));
+      const topic = topicFor(page.id, source.id);
       const target = component.actions?.find(action => action.type === "drill-view")?.drillViewId;
       const node = place(document.createElement("div"), component);
-      switch (component.type) {
+      if (source.id === "v3-ops-asset-base") drawFigureGrid(node, component.config);
+      else switch (component.type) {
         case "shape": drawShape(node, component.config); break;
         case "title": drawLabel(node, component.config); break;
         case "number-card": drawMetric(node, component.config); break;
         case "table": drawTable(node, component.config); break;
         default: charts.push([node, component]);
       }
-      decorateReportItem(node, component);
+      if (deltaMetrics.has(source.id)) showDelta(node, component.config);
+      decorateReportItem(node, { ...component, y: source.y, height: source.height }, topic);
       if (target && component.type !== "shape") {
         node.setAttribute("role", "button");
         node.tabIndex = 0;
         node.style.cursor = "pointer";
-        node.addEventListener("click", () => showPage(target, true));
+        node.title = `查看${pages.get(target)?.name ?? "专题"}`;
+        node.addEventListener("click", () => showPage(target));
         node.addEventListener("keydown", (event) => {
           if (event.key === "Enter" || event.key === " ") {
             event.preventDefault();
@@ -416,13 +579,14 @@ function renderDashboard(spec, report, initialPageId = spec.pages[0].id) {
           }
         });
       }
-      body.append(node);
+      fragment.append(node);
     }
-    canvas.append(fragment);
+    body.replaceChildren(fragment);
     status.textContent = `${page.name} · ${report.year} 年 1–${report.throughMonth} 月 · ${reportDataLabel(report)}`;
     scaleCanvas();
+    for (const node of body.querySelectorAll(".table-wrap")) fitTable(node);
     for (const [node, component] of charts) renderOmChart(node, component, chartInstances);
-    if (moveFocus) canvas.querySelector('[aria-current="page"]')?.focus({ preventScroll: true });
+    if (focusTab) canvas.querySelector('.masthead-tab[aria-current="page"]')?.focus({ preventScroll: true });
   }
 
   resizeCanvas = scaleCanvas;
@@ -453,15 +617,19 @@ function downloadUpdatedH5(model) {
   const html = "<!DOCTYPE html>\n" + originalPage.outerHTML;
   const importSize = new TextEncoder().encode(JSON.stringify({ components: [{ config: { html } }] })).byteLength;
   if (importSize + 4096 > 2 * 1024 * 1024) {
-    showImportStatus("更新版 H5 超过 DTS 的导入大小限制。请减少明细行，或导出 DTS 大屏 JSON。", "error");
+    showImportStatus("更新版 H5 超过 DTS 的 2 MB 导入限制，请减少明细行后重新导入 Excel。", "error");
     return;
   }
   downloadFile(html, "text/html;charset=utf-8", `om-annual-${model.report.year}-updated.html`);
 }
 
-function enableLocalTools(initialModel, template, initialSpec) {
+function today() {
+  const now = new Date();
+  return [now.getFullYear(), now.getMonth() + 1, now.getDate()].map(part => String(part).padStart(2, "0")).join("-");
+}
+
+function enableLocalTools(initialModel, template) {
   let model = initialModel;
-  let spec = initialSpec;
   saveH5Button.disabled = model.report.source !== "excel";
 
   templateButton.addEventListener("click", () => {
@@ -469,9 +637,6 @@ function enableLocalTools(initialModel, template, initialSpec) {
       `om-annual-${model.report.year}-template.xlsx`);
   });
   saveH5Button.addEventListener("click", () => downloadUpdatedH5(model));
-  exportButton.addEventListener("click", () => {
-    downloadFile(JSON.stringify(spec, null, 2), "application/json", `om-annual-${model.report.year}.json`);
-  });
   importButton.addEventListener("click", () => excelFile.click());
   excelFile.addEventListener("change", async () => {
     const [file] = excelFile.files;
@@ -484,7 +649,7 @@ function enableLocalTools(initialModel, template, initialSpec) {
     try {
       if (!/\.xlsx$/i.test(file.name)) throw new Error("请选择 .xlsx 格式的模板文件。");
       imported = readOmWorkbook(await file.arrayBuffer(), model);
-      imported.model.report = { ...imported.model.report, source: "excel" };
+      imported.model.report = { ...imported.model.report, source: "excel", updatedAt: today() };
       checkData(imported.model);
       nextSpec = materializeTemplate(template, imported.model);
     } catch (error) {
@@ -495,11 +660,10 @@ function enableLocalTools(initialModel, template, initialSpec) {
     }
     renderDashboard(nextSpec, imported.model.report, canvas.dataset.pageId);
     model = imported.model;
-    spec = nextSpec;
     saveH5Button.disabled = false;
     const datasets = imported.updatedDatasets.length;
     const report = imported.reportUpdated ? "，已更新统计口径" : "";
-    showImportStatus(`Excel 已导入，更新 ${datasets} 张数据表${report}。请下载更新版 H5 或导出 DTS 大屏。`, "success");
+    showImportStatus(`Excel 已导入，更新 ${datasets} 张数据表${report}。核对无误后下载更新版 H5，在 DTS 中替换原 H5 文件。`, "success");
   });
 }
 
@@ -517,7 +681,7 @@ try {
   checkData(model);
   const spec = materializeTemplate(template, model);
   renderDashboard(spec, model.report);
-  if (standalone) enableLocalTools(model, template, spec);
+  if (standalone) enableLocalTools(model, template);
 } catch (error) {
   showFailure(error);
 }
