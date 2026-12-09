@@ -2,6 +2,40 @@
 const omPalette = ['#4169cb', '#217b71', '#7656bd', '#6491ed'];
 const omChartInk = '#354967';
 const omChartLine = '#e3ebf5';
+const omSeriesTones = {
+  '#4169cb': '#315fc9',
+  '#217b71': '#17786e',
+  '#7656bd': '#6b50b7',
+  '#6491ed': '#5585e5',
+  '#6148ab': '#6147aa',
+  '#146a5e': '#147167',
+  '#2d55ac': '#315cbd',
+  '#9eb6eb': '#9ab4ee',
+  '#ad96cf': '#ad99d7',
+};
+const omTooltipStyle = {
+  renderMode: 'richText',
+  confine: true,
+  backgroundColor: '#1a2d4e',
+  borderWidth: 0,
+  borderRadius: 8,
+  padding: [9, 12],
+  shadowColor: 'rgba(21,45,80,.16)',
+  shadowBlur: 14,
+  textStyle: { color: '#f6f9ff', fontSize: 13, lineHeight: 21 },
+};
+
+function omSeriesTone(color) {
+  return omSeriesTones[String(color).toLowerCase()] ?? color;
+}
+
+function omBarFill(color, horizontal, reverse) {
+  const highlight = window.echarts.color.lift(color, .07);
+  return {
+    type: 'linear', x: 0, y: 0, x2: horizontal ? 1 : 0, y2: horizontal ? 0 : 1,
+    colorStops: [{ offset: 0, color: reverse ? color : highlight }, { offset: 1, color: reverse ? highlight : color }],
+  };
+}
 
 function omNumber(value) {
   if (value == null || String(value).trim() === '') return null;
@@ -18,9 +52,10 @@ function omLegend(config, visible) {
   return {
     show: config.legendDisplay === 'show' || (config.legendDisplay !== 'hide' && visible),
     [placement === 'bottom' ? 'bottom' : 'top']: 3,
-    textStyle: { color: omChartInk, fontSize: config.legendFontSize ?? 12 },
-    itemWidth: 15,
-    itemHeight: 8,
+    textStyle: { color: omChartInk, fontWeight: 500, fontSize: config.legendFontSize ?? 12 },
+    itemGap: 15,
+    itemWidth: 14,
+    itemHeight: 7,
   };
 }
 
@@ -32,25 +67,26 @@ function omPieOption(component, config, rows, colors) {
   const radius = half ? 0.43 * size : Math.min(0.39 * size, 0.31 * size * (config.chartScalePercent ?? 100) / 100);
   const data = rows.map(row => ({ name: String(row[0] ?? ''), value: omNumber(row[1]) }));
   return {
-    color: colors,
+    color: colors.map(omSeriesTone),
     legend: omLegend(config, false),
-    tooltip: { trigger: 'item', renderMode: 'richText', formatter: '{b}\n{c}（{d}%）' },
+    tooltip: { ...omTooltipStyle, trigger: 'item', formatter: '{b}\n{c}（{d}%）' },
     series: [{
       type: 'pie',
-      radius: [radius * 0.61, radius],
+      radius: [radius * (half ? .63 : .70), radius],
       center: ['50%', half ? '74%' : '53%'],
       endAngle: half ? 360 : 'auto',
       startAngle: half ? 180 : 90,
       stillShowZeroSum: false,
-      itemStyle: { borderColor: '#fff', borderWidth: 3, borderRadius: config.pieBorderRadius ?? 6 },
+      itemStyle: { borderColor: '#fff', borderWidth: 4, borderRadius: config.pieBorderRadius ?? 8 },
       label: {
         show: showLabel,
         position: inside ? 'inside' : 'outside',
         formatter: inside ? '{d}%' : '{b}  {d}%',
         fontSize: config.seriesLabelFontSize ?? 12,
         color: inside ? '#fff' : omChartInk,
-        textBorderColor: inside ? '#283956' : undefined,
-        textBorderWidth: inside ? 2 : 0,
+        fontWeight: 600,
+        textShadowColor: inside ? 'rgba(18,35,64,.28)' : undefined,
+        textShadowBlur: inside ? 2 : 0,
       },
       emphasis: { scaleSize: 4 },
       labelLayout: { hideOverlap: true },
@@ -60,6 +96,7 @@ function omPieOption(component, config, rows, colors) {
 }
 
 function omAxisChartOption(component, config, header, rows, colors) {
+  colors = colors.map(omSeriesTone);
   const horizontal = config.horizontal === true;
   const percent = config.stackMode === 'percent';
   const diverging = config.diverging === true;
@@ -79,17 +116,20 @@ function omAxisChartOption(component, config, header, rows, colors) {
   const valueAxes = axisConfig.map((axis = {}, i) => ({
     type: 'value',
     name: axis.name ?? '',
-    nameTextStyle: { color: omChartInk, fontSize: Math.max(10, fontSize - 1) },
+    nameTextStyle: { color: '#5a6e8b', fontSize: Math.max(10, fontSize - 1), fontWeight: 500 },
     min: percent ? 0 : axis.min == null ? undefined : ({ min }) => Math.min(axis.min, Math.floor(min)),
     max: percent ? 100 : axis.max == null ? undefined : ({ max }) => Math.max(axis.max, Math.ceil(max)),
     show: axis.show !== false,
     minInterval: percent ? 20 : undefined,
     axisLabel: {
-      color: omChartInk,
+      color: '#5a6e8b',
       fontSize,
+      margin: 10,
       formatter: percent ? '{value}%' : diverging ? value => String(Math.abs(value)) : undefined,
     },
-    splitLine: { show: i === 0, lineStyle: { color: omChartLine } },
+    axisLine: { show: false },
+    axisTick: { show: false },
+    splitLine: { show: i === 0, lineStyle: { color: '#e7edf6' } },
   }));
   const categoryAxis = {
     type: 'category',
@@ -99,6 +139,7 @@ function omAxisChartOption(component, config, header, rows, colors) {
     axisLabel: {
       color: omChartInk,
       fontSize,
+      margin: 10,
       hideOverlap: true,
       width: categoryAxisConfig.labelWidth,
       overflow: categoryAxisConfig.labelOverflow,
@@ -123,17 +164,33 @@ function omAxisChartOption(component, config, header, rows, colors) {
       stack: isLine ? undefined : spec.stack ?? stack,
       data,
       smooth: isLine && Boolean(config.smooth),
-      symbolSize: isLine ? 5 : undefined,
+      symbol: isLine ? 'circle' : undefined,
+      symbolSize: isLine ? 6 : undefined,
       barWidth: isLine ? undefined : config.barWidth,
-      barMaxWidth: isLine ? undefined : 52,
+      barMaxWidth: isLine ? undefined : 46,
       showBackground: !isLine && !!config.showBackground,
-      backgroundStyle: { color: '#eef2f8', borderRadius: 4 },
-      areaStyle: isLine && (config.showArea || component.type === 'combo-chart') ? { color, opacity: 0.13 } : undefined,
-      itemStyle: { color, borderRadius: isLine || stack || spec.stack ? 0 : horizontal ? [0, 4, 4, 0] : [4, 4, 0, 0] },
+      backgroundStyle: { color: '#f2f5fb', borderRadius: 5 },
+      areaStyle: isLine && (config.showArea || component.type === 'combo-chart') ? {
+        color: {
+          type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
+          colorStops: [
+            { offset: 0, color: window.echarts.color.modifyAlpha(color, .19) },
+            { offset: 1, color: window.echarts.color.modifyAlpha(color, .025) },
+          ],
+        },
+      } : undefined,
+      lineStyle: isLine ? { width: 2.6 } : undefined,
+      itemStyle: {
+        color: isLine ? color : omBarFill(color, horizontal, diverging && i === 0),
+        borderColor: isLine ? '#fff' : undefined,
+        borderWidth: isLine ? 1.25 : 0,
+        borderRadius: isLine || stack || spec.stack ? 0 : horizontal ? [0, 5, 5, 0] : [5, 5, 0, 0],
+      },
       label: {
         show: labelStrategy === 'all' || (labelStrategy === 'first' && i === 0),
-        position: stack ? 'inside' : horizontal ? 'right' : 'top',
-        color: stack ? '#fff' : omChartInk,
+        position: stack || spec.stack ? 'inside' : horizontal ? 'right' : 'top',
+        color: stack || spec.stack ? '#fff' : omChartInk,
+        fontWeight: 600,
         fontSize: config.seriesLabelFontSize ?? 11,
         formatter: ({ data: point }) => {
           if (point.count === 0 || point.count == null || (percent && point.value < 9)) return '';
@@ -156,9 +213,13 @@ function omAxisChartOption(component, config, header, rows, colors) {
     xAxis: horizontal ? valueAxes[0] : categoryAxis,
     yAxis: horizontal ? categoryAxis : valueAxes,
     tooltip: {
+      ...omTooltipStyle,
       trigger: 'axis',
-      renderMode: 'richText',
-      axisPointer: { type: horizontal || component.type === 'bar-chart' ? 'shadow' : 'line' },
+      axisPointer: {
+        type: horizontal || component.type === 'bar-chart' ? 'shadow' : 'line',
+        lineStyle: { color: '#9aafce', type: 'dashed' },
+        shadowStyle: { color: 'rgba(48,92,176,.055)' },
+      },
       formatter: points => [
         points[0]?.name ?? '',
         ...points.map(({ data, seriesName }) => {
@@ -180,6 +241,7 @@ function omAppend(parent, tag, className, text) {
 }
 
 function omTree(node, component, config, header, rows, colors) {
+  colors = colors.map(omSeriesTone);
   const depth = Math.max(1, header.length - 1);
   const roots = new Map();
   for (const row of rows) {
@@ -212,7 +274,7 @@ function omTree(node, component, config, header, rows, colors) {
   canvas.setAttribute('aria-hidden', 'true');
   const ctx = canvas.getContext('2d');
   ctx.scale(deviceRatio, deviceRatio);
-  ctx.lineWidth = height <= 160 ? 1.2 : 1.5;
+  ctx.lineWidth = height <= 160 ? 1.15 : 1.65;
 
   let leafIndex = 0;
   function place(branch, level, color) {
@@ -229,10 +291,11 @@ function omTree(node, component, config, header, rows, colors) {
       const mid = (x + labelWidth + child.x) / 2;
       ctx.bezierCurveTo(mid, y, mid, child.y, child.x, child.y);
       ctx.strokeStyle = child.color;
-      ctx.globalAlpha = 0.58;
+      ctx.globalAlpha = .46;
       ctx.stroke();
     }
-    const label = omAppend(node, 'span', 'om-tree-label' + (children.length ? ' om-tree-branch' : ''), branch.label);
+    const style = level === 0 ? ' om-tree-root' : children.length ? ' om-tree-branch' : '';
+    const label = omAppend(node, 'span', 'om-tree-label' + style, branch.label);
     label.title = branch.label;
     Object.assign(label.style, {
       left: x + 'px',
@@ -243,6 +306,7 @@ function omTree(node, component, config, header, rows, colors) {
       lineHeight: (labelHeight - 2) + 'px',
     });
     label.style.setProperty('--branch-color', color);
+    label.style.setProperty('--branch-wash', window.echarts.color.modifyAlpha(color, .07));
     return { x, y, color };
   }
   forest.forEach((branch, i) => place(branch, 0, colors[i % colors.length]));
@@ -299,9 +363,10 @@ function omGantt(node, component, config, header, rows, colors) {
   for (let month = 1; month <= 12; month++) omAppend(months, 'span', '', month + ' 月');
   let groupIndex = 0;
   for (const [project, tasks] of groups) {
-    const color = settings.projectColors?.[project] ?? colors[groupIndex % colors.length];
+    const color = omSeriesTone(settings.projectColors?.[project] ?? colors[groupIndex % colors.length]);
     groupIndex++;
     const groupRow = omAppend(grid, 'div', 'om-gantt-row om-gantt-group');
+    groupRow.style.setProperty('--og-project', color);
     const groupLabel = omAppend(groupRow, 'div', 'om-gantt-fixed om-gantt-group-name');
     const control = omAppend(groupLabel, settings.collapsible ? 'button' : 'span', '', project + '  ' + tasks.length + ' 项');
     const groupTasks = omAppend(grid, 'div', 'om-gantt-group-tasks');
@@ -340,10 +405,11 @@ function omGantt(node, component, config, header, rows, colors) {
     }
   }
   const legend = omAppend(node, 'div', 'om-gantt-key');
-  for (const [color, label] of [['#b9caef', '实施'], ['#4169cb', '验收'], ['#99acc8', '进行中']]) {
+  for (const [color, label] of [['#bed0f6', '实施'], ['#315fc9', '验收'], ['#7c94bd', '进行中']]) {
     const item = omAppend(legend, 'span');
     const mark = omAppend(item, 'i');
-    mark.style.background = color;
+    if (label === '进行中') mark.style.border = '1px dashed ' + color;
+    else mark.style.background = color;
     omAppend(item, 'span', '', label);
   }
 }
@@ -354,31 +420,35 @@ function omChartStyles() {
   style.id = 'om-chart-styles';
   style.textContent = `
     .om-tree-links,.om-tree-label{position:absolute;pointer-events:none}
-    .om-tree-label{--branch-color:#4169cb;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#273b56;padding:0 6px 0 10px;border-radius:5px;pointer-events:auto}
-    .om-tree-label::before{content:"";position:absolute;left:1px;top:calc(50% - 3px);width:6px;height:6px;border-radius:50%;background:var(--branch-color)}
-    .om-tree-branch{padding-left:8px;background:#f2f6fc;border:1px solid var(--branch-color);font-weight:600}
-    .om-tree-branch::before{display:none}
-    .om-gantt{display:flex;flex-direction:column;color:#203454;line-height:1.15}
+    .om-tree-label{--branch-color:#315fc9;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#263953;padding:0 6px 0 13px;border-radius:7px;pointer-events:auto}
+    .om-tree-label::before{content:"";position:absolute;left:1px;top:calc(50% - 3px);width:6px;height:6px;border-radius:50%;background:var(--branch-color);box-shadow:0 0 0 2px var(--branch-wash)}
+    .om-tree-branch{padding-left:10px;background:var(--branch-wash);box-shadow:inset 3px 0 var(--branch-color);font-weight:650}
+    .om-tree-root{padding-left:10px;background:#e9effe;color:#25488f;font-weight:700}
+    .om-tree-branch::before,.om-tree-root::before{display:none}
+    .om-gantt{display:flex;flex-direction:column;color:#263952;line-height:1.15}
     .om-gantt-scroll{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain}
     .om-gantt-grid{width:100%}
     .om-gantt-row{display:grid;grid-template-columns:var(--og-fixed-width) minmax(0,1fr)}
-    .om-gantt-fixed{position:sticky;left:0;z-index:1;display:grid;grid-template-columns:var(--og-columns);align-items:center;background:#fff;box-shadow:1px 0 #dbe7f5;min-width:0;font-size:var(--og-left-font)}
-    .om-gantt-heading,.om-gantt-group,.om-gantt-heading .om-gantt-fixed,.om-gantt-group .om-gantt-fixed{background:#e9f1fb}
-    .om-gantt-heading{position:sticky;top:0;z-index:3;height:var(--og-head-height);font-weight:650}
+    .om-gantt-fixed{position:sticky;left:0;z-index:1;display:grid;grid-template-columns:var(--og-columns);align-items:center;background:#fff;box-shadow:1px 0 #e1e9f5;min-width:0;font-size:var(--og-left-font)}
+    .om-gantt-heading,.om-gantt-heading .om-gantt-fixed{background:#eaf0fc;color:#294473}
+    .om-gantt-group,.om-gantt-group .om-gantt-fixed{background:#f1f5fd}
+    .om-gantt-heading{position:sticky;top:0;z-index:3;height:var(--og-head-height);font-weight:650;font-variant-numeric:tabular-nums}
     .om-gantt-months,.om-gantt-track{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));align-items:center}
     .om-gantt-months{font-size:var(--og-month-font);text-align:center;white-space:nowrap}
     .om-gantt-cell{padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .om-gantt-group-name{display:flex;align-items:center;height:var(--og-group-height);padding:0 8px;font-weight:650;white-space:nowrap}
+    .om-gantt-group-name{display:flex;align-items:center;height:var(--og-group-height);padding:0 10px;font-weight:700;white-space:nowrap;box-shadow:inset 3px 0 var(--og-project),1px 0 #e1e9f5}
     .om-gantt-group-name button{font:inherit;color:inherit;border:0;background:transparent;cursor:pointer;padding:0;text-align:left}
     .om-gantt-group-name button::before{content:"▾ ";color:#4169cb}
     .om-gantt-group-name button[aria-expanded="false"]::before{content:"▸ "}
-    .om-gantt-task{height:var(--og-row-height);border-bottom:1px solid #e3edf9}
+    .om-gantt-task{height:var(--og-row-height);border-bottom:1px solid #e8eef7}
+    .om-gantt-task:nth-child(even),.om-gantt-task:nth-child(even) .om-gantt-fixed{background:#fbfcff}
+    .om-gantt-task:hover,.om-gantt-task:hover .om-gantt-fixed{background:#f2f6ff}
     .om-gantt-task .om-gantt-cell:first-child{padding-left:16px}
-    .om-gantt-track{background-image:linear-gradient(to right,#e3edf9 1px,transparent 1px);background-size:calc(100% / 12) 100%}
-    .om-gantt-bar{grid-row:1;height:var(--og-bar-height);border-radius:3px;margin:0 1px;background:var(--og-color)}
-    .om-gantt-implementation{opacity:.31}
-    .om-gantt-ongoing{background:transparent;border:1px dashed var(--og-color);font-size:10px;line-height:calc(var(--og-bar-height) - 2px);white-space:nowrap;overflow:hidden;text-align:center}
-    .om-gantt-key{display:flex;gap:13px;padding:5px 8px 2px;color:#4b6181;font-size:11px}
+    .om-gantt-track{background-image:linear-gradient(to right,#e4ebf7 1px,transparent 1px);background-size:calc(100% / 12) 100%}
+    .om-gantt-bar{grid-row:1;height:var(--og-bar-height);border-radius:5px;margin:0 1px;background:var(--og-color)}
+    .om-gantt-implementation{opacity:.27}
+    .om-gantt-ongoing{background:transparent;border:1px dashed var(--og-color);color:var(--og-color);font-weight:650;font-size:10px;line-height:calc(var(--og-bar-height) - 2px);white-space:nowrap;overflow:hidden;text-align:center}
+    .om-gantt-key{display:flex;gap:15px;padding:5px 8px 2px;color:#4c617e;font-size:11px}
     .om-gantt-key>span{display:inline-flex;align-items:center;gap:5px}
     .om-gantt-key i{display:block;width:13px;height:7px;border-radius:2px}
     .om-chart-empty{display:grid;place-items:center;height:100%;color:#64748b;font-size:13px}

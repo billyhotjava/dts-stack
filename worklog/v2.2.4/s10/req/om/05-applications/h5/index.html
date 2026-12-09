@@ -5,20 +5,129 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>运维年度工作成果</title>
   <style>
-    :root { color-scheme: light; color: #1e293b; background: #eef2f8; font-family: "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif; }
+    :root {
+      color-scheme: light;
+      color: #152744;
+      background: #edf2f8;
+      font-family: "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+      --ink: #152744;
+      --muted: #526781;
+      --accent: #315fc9;
+      --line: #dee7f2;
+    }
     *, *::before, *::after { box-sizing: border-box; }
     body { margin: 0; min-width: 320px; }
     button { font: inherit; cursor: pointer; }
     [hidden] { display: none !important; }
     .workspace { display: flex; min-height: 100vh; flex-direction: column; align-items: center; justify-content: center; }
     .frame { position: relative; overflow: hidden; flex: none; max-width: 100%; }
-    .canvas { position: absolute; inset: 0 auto auto 0; transform-origin: top left; overflow: hidden; }
+    .canvas {
+      position: absolute; inset: 0 auto auto 0; transform-origin: top left; overflow: hidden;
+      background-image: linear-gradient(180deg, #f5f8fc 0%, #edf3fa 72%, #edf2f8 100%);
+    }
+    .masthead {
+      position: absolute; z-index: 4; inset: 18px 37px auto; height: 104px;
+      background: #ffffff; border: 1px solid #dce6f1; border-radius: 19px;
+      box-shadow: 0 5px 20px #2039580a;
+    }
+    .masthead-main {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 63px; padding: 0 23px; gap: 24px;
+    }
+    .masthead-identity { flex: 1; display: flex; align-items: center; min-width: 0; gap: 14px; }
+    .masthead-identity::before {
+      content: ""; flex: 0 0 5px; height: 38px; border-radius: 4px;
+      background: linear-gradient(180deg, #315fc9 8%, #278b83 100%);
+    }
+    .masthead-title { flex: none; margin: 0; white-space: nowrap; color: var(--ink); font-size: 30px; font-weight: 750; letter-spacing: .015em; }
+    .masthead-description {
+      min-width: 0; margin: 0; padding-left: 18px; border-left: 1px solid var(--line);
+      color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .masthead-period { flex: none; display: flex; align-items: center; gap: 11px; white-space: nowrap; }
+    .period-year { color: #234477; font-size: 17px; font-weight: 750; font-variant-numeric: tabular-nums; }
+    .period-months { color: var(--muted); font-size: 14px; }
+    .period-source {
+      color: #335992; background: #edf3fc; border-radius: 6px; padding: 5px 9px;
+      font-size: 12px; font-weight: 650;
+    }
+    .masthead-tabs {
+      display: flex; gap: 5px; padding: 0 21px; height: 40px; align-items: stretch;
+      border-top: 1px solid #e7edf5;
+    }
+    .masthead-tab {
+      position: relative; flex: 0 0 152px; border: 0; background: transparent; color: #486078;
+      font-size: 15px; font-weight: 650; border-radius: 5px 5px 0 0;
+    }
+    .masthead-tab[aria-current="page"] { color: #234da7; background: #eef4ff; }
+    .masthead-tab[aria-current="page"]::after {
+      content: ""; position: absolute; inset: auto 13px 0; height: 3px; border-radius: 3px 3px 0 0;
+      background: #315fc9;
+    }
+    .masthead-tab:hover { color: #234da7; background: #eef4ff; }
+    .masthead-tab:focus-visible { outline: 2px solid #315fc9; outline-offset: -3px; }
+    .presentation-body {
+      position: absolute; width: 1920px; height: 1080px; top: 0; left: 0;
+      transform-origin: top left; transform: translate(18px, 30px) scale(.98125, .958);
+    }
     .item { position: absolute; min-width: 0; min-height: 0; }
     .label { display: flex; align-items: center; white-space: normal; line-height: 1.28; }
-    .nav-label { border: 0; background: transparent; padding: 0 4px; justify-content: center; }
-    .nav-label:focus-visible { outline: 2px solid #193e9c; outline-offset: -2px; border-radius: 12px; }
+    .report-panel {
+      background: #fff !important; border: 1px solid #dfe7f0 !important;
+      border-radius: 19px !important; box-shadow: 0 6px 15px #1f36520a;
+    }
+    .report-panel--hero {
+      background: radial-gradient(ellipse at 13% 62%, #deebfc70, transparent 48%), linear-gradient(122deg,#fafcff 0%,#f2f7ff 100%) !important;
+      border-color: #d5e1f1 !important;
+    }
+    .report-accent { border-radius: 5px !important; opacity: .82; }
+    .section-heading { color: #173253 !important; font-size: 20px !important; font-weight: 740 !important; letter-spacing: .01em; }
+    .section-note { color: #536983 !important; }
+    .outcome-module {
+      border-radius: 15px !important; border: 1px solid #dce7f3 !important;
+      background: linear-gradient(180deg,#fff,#f9fbff) !important;
+      box-shadow: 0 5px 12px #25446b08;
+    }
+    .outcome-module::before {
+      content: ""; position: absolute; top: 0; left: 18px; right: 18px;
+      height: 3px; border-radius: 0 0 3px 3px; background: var(--project-accent);
+    }
+    .outcome-lead, .outcome-explanation {
+      display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
+      overflow: hidden; padding-top: 5px;
+    }
+    .outcome-lead { color: #173253 !important; font-size: 16px !important; }
+    .outcome-explanation { color: #536983 !important; font-size: 13px !important; }
+    .donut-label { pointer-events: none; color: #254469 !important; font-size: 16px !important; }
     .metric { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; line-height: 1.18; text-align: center; letter-spacing: .01em; font-variant-numeric: tabular-nums; }
     .metric strong { display: block; font-weight: 750; }
+    .metric--kpi {
+      align-items: flex-start; justify-content: center; gap: 4px; padding: 0 19px;
+      background: #fff !important; border: 1px solid #dfe7f1 !important; border-radius: 17px !important;
+      box-shadow: 0 4px 12px #1f36520b; text-align: left;
+    }
+    .metric--kpi > span { color: #4d647e !important; font-weight: 600; }
+    .metric--kpi > strong { color: #17345b !important; }
+    .metric--priority {
+      background: linear-gradient(118deg, #244786 3%,#3867b2 100%) !important;
+      border-color: #2d508b !important;
+    }
+    .metric--priority > span { color: #e9f2ff !important; }
+    .metric--priority > strong { color: #fff !important; }
+    .metric--topic {
+      flex-direction: row; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 0 15px; background: #f4f7fb !important;
+      border: 1px solid #e8eef6 !important; border-radius: 12px !important; text-align: left;
+    }
+    .metric--topic > span { color: #4c6480 !important; min-width: 0; }
+    .metric--topic > strong { flex: none; white-space: nowrap; }
+    .metric--delivery, .metric--team {
+      align-items: flex-start; padding: 0; text-align: left;
+      background: transparent !important; border: 0 !important;
+    }
+    .metric--delivery > span { font-weight: 650; }
+    .metric[role="button"]:hover { box-shadow: 0 0 0 2px #8ca8dd inset; }
+    .metric[role="button"]:focus-visible { outline: 2px solid #315fc9; outline-offset: -3px; }
     .table-wrap { overflow: auto; scrollbar-width: thin; }
     table { width: 100%; border-collapse: collapse; table-layout: fixed; }
     th, td { padding: 5px 9px; border-bottom: 1px solid var(--grid); line-height: 1.38; overflow-wrap: anywhere; }
@@ -27,7 +136,7 @@
     tbody tr { background: var(--odd-row); }
     tbody tr:nth-child(even) { background: var(--even-row); }
     tbody tr:hover { background: var(--hover-row); }
-    .toolbar { width: 100%; min-height: 42px; display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 4px 14px; font-size: 13px; color: #42536d; background: #f8faff; border-top: 1px solid #dce5f4; }
+    .toolbar { width: 100%; min-height: 42px; display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 4px 18px; font-size: 13px; color: #42536d; background: #fff; border-top: 1px solid #dce5f4; }
     .toolbar button { color: #284b99; background: #fff; border: 1px solid #cddbf5; border-radius: 7px; padding: 5px 11px; white-space: nowrap; }
     .toolbar button:hover { background: #edf3ff; }
     .toolbar button:disabled { color: #67748a; background: #f1f5fa; border-color: #dce5f4; cursor: default; }
@@ -65,8 +174,8 @@
         <button id="download-template" type="button">下载 Excel 模板</button>
         <button id="import-excel" type="button">导入 Excel</button>
         <input id="excel-file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
-        <button id="download-h5" type="button" disabled>下载更新版 H5</button>
-        <button id="export-dts" class="primary" type="button">导出 DTS 大屏</button>
+        <button id="download-h5" class="primary" type="button" disabled>下载更新版 H5</button>
+        <button id="export-dts" type="button">导出 DTS 大屏</button>
       </div>
     </footer>
   </main>
@@ -2203,6 +2312,40 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
 const omPalette = ['#4169cb', '#217b71', '#7656bd', '#6491ed'];
 const omChartInk = '#354967';
 const omChartLine = '#e3ebf5';
+const omSeriesTones = {
+  '#4169cb': '#315fc9',
+  '#217b71': '#17786e',
+  '#7656bd': '#6b50b7',
+  '#6491ed': '#5585e5',
+  '#6148ab': '#6147aa',
+  '#146a5e': '#147167',
+  '#2d55ac': '#315cbd',
+  '#9eb6eb': '#9ab4ee',
+  '#ad96cf': '#ad99d7',
+};
+const omTooltipStyle = {
+  renderMode: 'richText',
+  confine: true,
+  backgroundColor: '#1a2d4e',
+  borderWidth: 0,
+  borderRadius: 8,
+  padding: [9, 12],
+  shadowColor: 'rgba(21,45,80,.16)',
+  shadowBlur: 14,
+  textStyle: { color: '#f6f9ff', fontSize: 13, lineHeight: 21 },
+};
+
+function omSeriesTone(color) {
+  return omSeriesTones[String(color).toLowerCase()] ?? color;
+}
+
+function omBarFill(color, horizontal, reverse) {
+  const highlight = window.echarts.color.lift(color, .07);
+  return {
+    type: 'linear', x: 0, y: 0, x2: horizontal ? 1 : 0, y2: horizontal ? 0 : 1,
+    colorStops: [{ offset: 0, color: reverse ? color : highlight }, { offset: 1, color: reverse ? highlight : color }],
+  };
+}
 
 function omNumber(value) {
   if (value == null || String(value).trim() === '') return null;
@@ -2219,9 +2362,10 @@ function omLegend(config, visible) {
   return {
     show: config.legendDisplay === 'show' || (config.legendDisplay !== 'hide' && visible),
     [placement === 'bottom' ? 'bottom' : 'top']: 3,
-    textStyle: { color: omChartInk, fontSize: config.legendFontSize ?? 12 },
-    itemWidth: 15,
-    itemHeight: 8,
+    textStyle: { color: omChartInk, fontWeight: 500, fontSize: config.legendFontSize ?? 12 },
+    itemGap: 15,
+    itemWidth: 14,
+    itemHeight: 7,
   };
 }
 
@@ -2233,25 +2377,26 @@ function omPieOption(component, config, rows, colors) {
   const radius = half ? 0.43 * size : Math.min(0.39 * size, 0.31 * size * (config.chartScalePercent ?? 100) / 100);
   const data = rows.map(row => ({ name: String(row[0] ?? ''), value: omNumber(row[1]) }));
   return {
-    color: colors,
+    color: colors.map(omSeriesTone),
     legend: omLegend(config, false),
-    tooltip: { trigger: 'item', renderMode: 'richText', formatter: '{b}\n{c}（{d}%）' },
+    tooltip: { ...omTooltipStyle, trigger: 'item', formatter: '{b}\n{c}（{d}%）' },
     series: [{
       type: 'pie',
-      radius: [radius * 0.61, radius],
+      radius: [radius * (half ? .63 : .70), radius],
       center: ['50%', half ? '74%' : '53%'],
       endAngle: half ? 360 : 'auto',
       startAngle: half ? 180 : 90,
       stillShowZeroSum: false,
-      itemStyle: { borderColor: '#fff', borderWidth: 3, borderRadius: config.pieBorderRadius ?? 6 },
+      itemStyle: { borderColor: '#fff', borderWidth: 4, borderRadius: config.pieBorderRadius ?? 8 },
       label: {
         show: showLabel,
         position: inside ? 'inside' : 'outside',
         formatter: inside ? '{d}%' : '{b}  {d}%',
         fontSize: config.seriesLabelFontSize ?? 12,
         color: inside ? '#fff' : omChartInk,
-        textBorderColor: inside ? '#283956' : undefined,
-        textBorderWidth: inside ? 2 : 0,
+        fontWeight: 600,
+        textShadowColor: inside ? 'rgba(18,35,64,.28)' : undefined,
+        textShadowBlur: inside ? 2 : 0,
       },
       emphasis: { scaleSize: 4 },
       labelLayout: { hideOverlap: true },
@@ -2261,6 +2406,7 @@ function omPieOption(component, config, rows, colors) {
 }
 
 function omAxisChartOption(component, config, header, rows, colors) {
+  colors = colors.map(omSeriesTone);
   const horizontal = config.horizontal === true;
   const percent = config.stackMode === 'percent';
   const diverging = config.diverging === true;
@@ -2280,17 +2426,20 @@ function omAxisChartOption(component, config, header, rows, colors) {
   const valueAxes = axisConfig.map((axis = {}, i) => ({
     type: 'value',
     name: axis.name ?? '',
-    nameTextStyle: { color: omChartInk, fontSize: Math.max(10, fontSize - 1) },
+    nameTextStyle: { color: '#5a6e8b', fontSize: Math.max(10, fontSize - 1), fontWeight: 500 },
     min: percent ? 0 : axis.min == null ? undefined : ({ min }) => Math.min(axis.min, Math.floor(min)),
     max: percent ? 100 : axis.max == null ? undefined : ({ max }) => Math.max(axis.max, Math.ceil(max)),
     show: axis.show !== false,
     minInterval: percent ? 20 : undefined,
     axisLabel: {
-      color: omChartInk,
+      color: '#5a6e8b',
       fontSize,
+      margin: 10,
       formatter: percent ? '{value}%' : diverging ? value => String(Math.abs(value)) : undefined,
     },
-    splitLine: { show: i === 0, lineStyle: { color: omChartLine } },
+    axisLine: { show: false },
+    axisTick: { show: false },
+    splitLine: { show: i === 0, lineStyle: { color: '#e7edf6' } },
   }));
   const categoryAxis = {
     type: 'category',
@@ -2300,6 +2449,7 @@ function omAxisChartOption(component, config, header, rows, colors) {
     axisLabel: {
       color: omChartInk,
       fontSize,
+      margin: 10,
       hideOverlap: true,
       width: categoryAxisConfig.labelWidth,
       overflow: categoryAxisConfig.labelOverflow,
@@ -2324,17 +2474,33 @@ function omAxisChartOption(component, config, header, rows, colors) {
       stack: isLine ? undefined : spec.stack ?? stack,
       data,
       smooth: isLine && Boolean(config.smooth),
-      symbolSize: isLine ? 5 : undefined,
+      symbol: isLine ? 'circle' : undefined,
+      symbolSize: isLine ? 6 : undefined,
       barWidth: isLine ? undefined : config.barWidth,
-      barMaxWidth: isLine ? undefined : 52,
+      barMaxWidth: isLine ? undefined : 46,
       showBackground: !isLine && !!config.showBackground,
-      backgroundStyle: { color: '#eef2f8', borderRadius: 4 },
-      areaStyle: isLine && (config.showArea || component.type === 'combo-chart') ? { color, opacity: 0.13 } : undefined,
-      itemStyle: { color, borderRadius: isLine || stack || spec.stack ? 0 : horizontal ? [0, 4, 4, 0] : [4, 4, 0, 0] },
+      backgroundStyle: { color: '#f2f5fb', borderRadius: 5 },
+      areaStyle: isLine && (config.showArea || component.type === 'combo-chart') ? {
+        color: {
+          type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
+          colorStops: [
+            { offset: 0, color: window.echarts.color.modifyAlpha(color, .19) },
+            { offset: 1, color: window.echarts.color.modifyAlpha(color, .025) },
+          ],
+        },
+      } : undefined,
+      lineStyle: isLine ? { width: 2.6 } : undefined,
+      itemStyle: {
+        color: isLine ? color : omBarFill(color, horizontal, diverging && i === 0),
+        borderColor: isLine ? '#fff' : undefined,
+        borderWidth: isLine ? 1.25 : 0,
+        borderRadius: isLine || stack || spec.stack ? 0 : horizontal ? [0, 5, 5, 0] : [5, 5, 0, 0],
+      },
       label: {
         show: labelStrategy === 'all' || (labelStrategy === 'first' && i === 0),
-        position: stack ? 'inside' : horizontal ? 'right' : 'top',
-        color: stack ? '#fff' : omChartInk,
+        position: stack || spec.stack ? 'inside' : horizontal ? 'right' : 'top',
+        color: stack || spec.stack ? '#fff' : omChartInk,
+        fontWeight: 600,
         fontSize: config.seriesLabelFontSize ?? 11,
         formatter: ({ data: point }) => {
           if (point.count === 0 || point.count == null || (percent && point.value < 9)) return '';
@@ -2357,9 +2523,13 @@ function omAxisChartOption(component, config, header, rows, colors) {
     xAxis: horizontal ? valueAxes[0] : categoryAxis,
     yAxis: horizontal ? categoryAxis : valueAxes,
     tooltip: {
+      ...omTooltipStyle,
       trigger: 'axis',
-      renderMode: 'richText',
-      axisPointer: { type: horizontal || component.type === 'bar-chart' ? 'shadow' : 'line' },
+      axisPointer: {
+        type: horizontal || component.type === 'bar-chart' ? 'shadow' : 'line',
+        lineStyle: { color: '#9aafce', type: 'dashed' },
+        shadowStyle: { color: 'rgba(48,92,176,.055)' },
+      },
       formatter: points => [
         points[0]?.name ?? '',
         ...points.map(({ data, seriesName }) => {
@@ -2381,6 +2551,7 @@ function omAppend(parent, tag, className, text) {
 }
 
 function omTree(node, component, config, header, rows, colors) {
+  colors = colors.map(omSeriesTone);
   const depth = Math.max(1, header.length - 1);
   const roots = new Map();
   for (const row of rows) {
@@ -2413,7 +2584,7 @@ function omTree(node, component, config, header, rows, colors) {
   canvas.setAttribute('aria-hidden', 'true');
   const ctx = canvas.getContext('2d');
   ctx.scale(deviceRatio, deviceRatio);
-  ctx.lineWidth = height <= 160 ? 1.2 : 1.5;
+  ctx.lineWidth = height <= 160 ? 1.15 : 1.65;
 
   let leafIndex = 0;
   function place(branch, level, color) {
@@ -2430,10 +2601,11 @@ function omTree(node, component, config, header, rows, colors) {
       const mid = (x + labelWidth + child.x) / 2;
       ctx.bezierCurveTo(mid, y, mid, child.y, child.x, child.y);
       ctx.strokeStyle = child.color;
-      ctx.globalAlpha = 0.58;
+      ctx.globalAlpha = .46;
       ctx.stroke();
     }
-    const label = omAppend(node, 'span', 'om-tree-label' + (children.length ? ' om-tree-branch' : ''), branch.label);
+    const style = level === 0 ? ' om-tree-root' : children.length ? ' om-tree-branch' : '';
+    const label = omAppend(node, 'span', 'om-tree-label' + style, branch.label);
     label.title = branch.label;
     Object.assign(label.style, {
       left: x + 'px',
@@ -2444,6 +2616,7 @@ function omTree(node, component, config, header, rows, colors) {
       lineHeight: (labelHeight - 2) + 'px',
     });
     label.style.setProperty('--branch-color', color);
+    label.style.setProperty('--branch-wash', window.echarts.color.modifyAlpha(color, .07));
     return { x, y, color };
   }
   forest.forEach((branch, i) => place(branch, 0, colors[i % colors.length]));
@@ -2500,9 +2673,10 @@ function omGantt(node, component, config, header, rows, colors) {
   for (let month = 1; month <= 12; month++) omAppend(months, 'span', '', month + ' 月');
   let groupIndex = 0;
   for (const [project, tasks] of groups) {
-    const color = settings.projectColors?.[project] ?? colors[groupIndex % colors.length];
+    const color = omSeriesTone(settings.projectColors?.[project] ?? colors[groupIndex % colors.length]);
     groupIndex++;
     const groupRow = omAppend(grid, 'div', 'om-gantt-row om-gantt-group');
+    groupRow.style.setProperty('--og-project', color);
     const groupLabel = omAppend(groupRow, 'div', 'om-gantt-fixed om-gantt-group-name');
     const control = omAppend(groupLabel, settings.collapsible ? 'button' : 'span', '', project + '  ' + tasks.length + ' 项');
     const groupTasks = omAppend(grid, 'div', 'om-gantt-group-tasks');
@@ -2541,10 +2715,11 @@ function omGantt(node, component, config, header, rows, colors) {
     }
   }
   const legend = omAppend(node, 'div', 'om-gantt-key');
-  for (const [color, label] of [['#b9caef', '实施'], ['#4169cb', '验收'], ['#99acc8', '进行中']]) {
+  for (const [color, label] of [['#bed0f6', '实施'], ['#315fc9', '验收'], ['#7c94bd', '进行中']]) {
     const item = omAppend(legend, 'span');
     const mark = omAppend(item, 'i');
-    mark.style.background = color;
+    if (label === '进行中') mark.style.border = '1px dashed ' + color;
+    else mark.style.background = color;
     omAppend(item, 'span', '', label);
   }
 }
@@ -2555,31 +2730,35 @@ function omChartStyles() {
   style.id = 'om-chart-styles';
   style.textContent = `
     .om-tree-links,.om-tree-label{position:absolute;pointer-events:none}
-    .om-tree-label{--branch-color:#4169cb;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#273b56;padding:0 6px 0 10px;border-radius:5px;pointer-events:auto}
-    .om-tree-label::before{content:"";position:absolute;left:1px;top:calc(50% - 3px);width:6px;height:6px;border-radius:50%;background:var(--branch-color)}
-    .om-tree-branch{padding-left:8px;background:#f2f6fc;border:1px solid var(--branch-color);font-weight:600}
-    .om-tree-branch::before{display:none}
-    .om-gantt{display:flex;flex-direction:column;color:#203454;line-height:1.15}
+    .om-tree-label{--branch-color:#315fc9;box-sizing:border-box;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#263953;padding:0 6px 0 13px;border-radius:7px;pointer-events:auto}
+    .om-tree-label::before{content:"";position:absolute;left:1px;top:calc(50% - 3px);width:6px;height:6px;border-radius:50%;background:var(--branch-color);box-shadow:0 0 0 2px var(--branch-wash)}
+    .om-tree-branch{padding-left:10px;background:var(--branch-wash);box-shadow:inset 3px 0 var(--branch-color);font-weight:650}
+    .om-tree-root{padding-left:10px;background:#e9effe;color:#25488f;font-weight:700}
+    .om-tree-branch::before,.om-tree-root::before{display:none}
+    .om-gantt{display:flex;flex-direction:column;color:#263952;line-height:1.15}
     .om-gantt-scroll{min-height:0;flex:1;overflow:auto;overscroll-behavior:contain}
     .om-gantt-grid{width:100%}
     .om-gantt-row{display:grid;grid-template-columns:var(--og-fixed-width) minmax(0,1fr)}
-    .om-gantt-fixed{position:sticky;left:0;z-index:1;display:grid;grid-template-columns:var(--og-columns);align-items:center;background:#fff;box-shadow:1px 0 #dbe7f5;min-width:0;font-size:var(--og-left-font)}
-    .om-gantt-heading,.om-gantt-group,.om-gantt-heading .om-gantt-fixed,.om-gantt-group .om-gantt-fixed{background:#e9f1fb}
-    .om-gantt-heading{position:sticky;top:0;z-index:3;height:var(--og-head-height);font-weight:650}
+    .om-gantt-fixed{position:sticky;left:0;z-index:1;display:grid;grid-template-columns:var(--og-columns);align-items:center;background:#fff;box-shadow:1px 0 #e1e9f5;min-width:0;font-size:var(--og-left-font)}
+    .om-gantt-heading,.om-gantt-heading .om-gantt-fixed{background:#eaf0fc;color:#294473}
+    .om-gantt-group,.om-gantt-group .om-gantt-fixed{background:#f1f5fd}
+    .om-gantt-heading{position:sticky;top:0;z-index:3;height:var(--og-head-height);font-weight:650;font-variant-numeric:tabular-nums}
     .om-gantt-months,.om-gantt-track{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));align-items:center}
     .om-gantt-months{font-size:var(--og-month-font);text-align:center;white-space:nowrap}
     .om-gantt-cell{padding:0 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-    .om-gantt-group-name{display:flex;align-items:center;height:var(--og-group-height);padding:0 8px;font-weight:650;white-space:nowrap}
+    .om-gantt-group-name{display:flex;align-items:center;height:var(--og-group-height);padding:0 10px;font-weight:700;white-space:nowrap;box-shadow:inset 3px 0 var(--og-project),1px 0 #e1e9f5}
     .om-gantt-group-name button{font:inherit;color:inherit;border:0;background:transparent;cursor:pointer;padding:0;text-align:left}
     .om-gantt-group-name button::before{content:"▾ ";color:#4169cb}
     .om-gantt-group-name button[aria-expanded="false"]::before{content:"▸ "}
-    .om-gantt-task{height:var(--og-row-height);border-bottom:1px solid #e3edf9}
+    .om-gantt-task{height:var(--og-row-height);border-bottom:1px solid #e8eef7}
+    .om-gantt-task:nth-child(even),.om-gantt-task:nth-child(even) .om-gantt-fixed{background:#fbfcff}
+    .om-gantt-task:hover,.om-gantt-task:hover .om-gantt-fixed{background:#f2f6ff}
     .om-gantt-task .om-gantt-cell:first-child{padding-left:16px}
-    .om-gantt-track{background-image:linear-gradient(to right,#e3edf9 1px,transparent 1px);background-size:calc(100% / 12) 100%}
-    .om-gantt-bar{grid-row:1;height:var(--og-bar-height);border-radius:3px;margin:0 1px;background:var(--og-color)}
-    .om-gantt-implementation{opacity:.31}
-    .om-gantt-ongoing{background:transparent;border:1px dashed var(--og-color);font-size:10px;line-height:calc(var(--og-bar-height) - 2px);white-space:nowrap;overflow:hidden;text-align:center}
-    .om-gantt-key{display:flex;gap:13px;padding:5px 8px 2px;color:#4b6181;font-size:11px}
+    .om-gantt-track{background-image:linear-gradient(to right,#e4ebf7 1px,transparent 1px);background-size:calc(100% / 12) 100%}
+    .om-gantt-bar{grid-row:1;height:var(--og-bar-height);border-radius:5px;margin:0 1px;background:var(--og-color)}
+    .om-gantt-implementation{opacity:.27}
+    .om-gantt-ongoing{background:transparent;border:1px dashed var(--og-color);color:var(--og-color);font-weight:650;font-size:10px;line-height:calc(var(--og-bar-height) - 2px);white-space:nowrap;overflow:hidden;text-align:center}
+    .om-gantt-key{display:flex;gap:15px;padding:5px 8px 2px;color:#4c617e;font-size:11px}
     .om-gantt-key>span{display:inline-flex;align-items:center;gap:5px}
     .om-gantt-key i{display:block;width:13px;height:7px;border-radius:2px}
     .om-chart-empty{display:grid;place-items:center;height:100%;color:#64748b;font-size:13px}
@@ -3062,6 +3241,7 @@ const chartInstances = [];
 const standalone = window.top === window.self;
 const originalPage = standalone ? document.documentElement.cloneNode(true) : null;
 document.querySelector("#local-tools").hidden = !standalone;
+toolbar.hidden = !standalone;
 let resizeCanvas;
 window.addEventListener("resize", () => resizeCanvas?.());
 
@@ -3334,6 +3514,81 @@ function drawTable(node, config) {
   node.append(table);
 }
 
+const primaryMetrics = new Set([
+  "v3-ov-kpi-5", "v3-bd-kpi-2", "v3-sec-kpi-1", "v3-ops-kpi-1", "v3-lan-kpi-4", "v3-tm-kpi-1",
+]);
+const projectAccents = ["#315fc9", "#23877e", "#6952b4"];
+
+function presentationGeometry(component) {
+  if (component.id === "v3-ov-build-range") return { ...component, width: 328 };
+  if (component.id === "v3-ov-build-ring-label") return { ...component, x: 124 };
+  const project = /^v3-ov-outcome-(?:(bg|note|application)-)?([0-2])$/.exec(component.id);
+  if (!project) return component;
+  const left = 390 + 249 * Number(project[2]);
+  switch (project[1]) {
+    case "bg": return { ...component, x: left, y: 296, width: 235, height: 267 };
+    case "note": return { ...component, x: left + 17, y: 398, width: 201, height: 72 };
+    case "application": return { ...component, x: left + 17, y: 469, width: 201, height: 64 };
+    default: return { ...component, x: left + 17, y: 311, width: 201, height: 79 };
+  }
+}
+
+function decorateReportItem(node, component) {
+  const { id, type, y, height } = component;
+  const outcome = /^v3-ov-outcome-bg-([0-2])$/.exec(id);
+  if (outcome) {
+    node.classList.add("outcome-module");
+    node.style.setProperty("--project-accent", projectAccents[Number(outcome[1])]);
+  } else if (type === "shape" && id.endsWith("-bg") && (height >= 260 || id === "v3-ov-team-bg")) {
+    node.classList.add("report-panel");
+    if (["v3-ov-range-bg", "v3-bd-gantt-p-bg"].includes(id)) node.classList.add("report-panel--hero");
+  } else if (type === "shape" && /-(accent|p-bar)$/.test(id)) {
+    node.classList.add("report-accent");
+  }
+  if (type === "title") {
+    if (/-(p|topic|range|network|team)-title$/.test(id)) node.classList.add("section-heading");
+    else if (/^v3-ov-outcome-(note|application)-/.test(id)) {
+      node.classList.add(id.startsWith("v3-ov-outcome-note-") ? "outcome-lead" : "outcome-explanation");
+      node.title = node.textContent;
+    } else if (id === "v3-ov-build-ring-label") node.classList.add("donut-label");
+    else if (id.endsWith("-note")) node.classList.add("section-note");
+  }
+  if (type === "number-card") {
+    if (y < 212) {
+      node.classList.add("metric--kpi");
+      if (primaryMetrics.has(id)) node.classList.add("metric--priority");
+    } else if (id.endsWith("-topic-metric")) node.classList.add("metric--topic");
+    else if (/^v3-ov-outcome-[0-2]$/.test(id)) node.classList.add("metric--delivery");
+    else if (id.startsWith("v3-ov-team-")) node.classList.add("metric--team");
+  }
+}
+
+function renderPresentationHeader(parent, page, pages, report, navigate) {
+  const header = omAppend(parent, "header", "masthead");
+  const top = omAppend(header, "div", "masthead-main");
+  const identity = omAppend(top, "div", "masthead-identity");
+  const heading = page.components.find(component => component.id.endsWith("-header-title"));
+  const description = page.components.find(component => component.id.endsWith("-header-subtitle"));
+  omAppend(identity, "h1", "masthead-title", heading?.config.text || page.name);
+  const caption = description?.config.text?.replace(/^1–\d+ 月 · /, "");
+  const subtitle = page.id === "overview" ? caption?.split(" · ")[0] : caption;
+  if (subtitle) omAppend(identity, "p", "masthead-description", subtitle);
+  const period = omAppend(top, "div", "masthead-period");
+  omAppend(period, "span", "period-year", `${report.year} 年度`);
+  omAppend(period, "span", "period-months", report.throughMonth === 1 ? "1 月" : `1–${report.throughMonth} 月`);
+  omAppend(period, "span", "period-source", report.source === "excel" ? "导入数据" : "示例数据");
+
+  const nav = omAppend(header, "nav", "masthead-tabs");
+  nav.setAttribute("aria-label", "运维年度工作成果专题");
+  for (const target of pages.values()) {
+    const tab = omAppend(nav, "button", "masthead-tab", target.name);
+    tab.type = "button";
+    tab.dataset.pageTarget = target.id;
+    if (target.id === page.id) tab.setAttribute("aria-current", "page");
+    tab.addEventListener("click", () => navigate(target.id, true));
+  }
+}
+
 function renderDashboard(spec, report, initialPageId = spec.pages[0].id) {
   const pages = new Map(spec.pages.map(page => [page.id, page]));
   canvas.style.width = px(spec.width);
@@ -3355,23 +3610,17 @@ function renderDashboard(spec, report, initialPageId = spec.pages[0].id) {
     chartInstances.splice(0).forEach(chart => chart.dispose());
     pageId = page.id;
     canvas.dataset.pageId = pageId;
-    canvas.style.background = page.backgroundColor || spec.backgroundColor;
+    canvas.style.backgroundColor = page.backgroundColor || spec.backgroundColor;
     canvas.replaceChildren();
     const charts = [];
     const fragment = document.createDocumentFragment();
-    for (const component of page.components) {
-      if (component.visible === false) continue;
+    renderPresentationHeader(fragment, page, pages, report, showPage);
+    const body = omAppend(fragment, "div", "presentation-body");
+    for (const source of page.components) {
+      if (source.visible === false || source.id.includes("-header-") || source.id.includes("-nav-")) continue;
+      const component = presentationGeometry(source);
       const target = component.actions?.find(action => action.type === "drill-view")?.drillViewId;
-      const isNav = component.type === "title" && component.id.includes("-nav-");
-      const button = isNav;
-      const node = place(document.createElement(button ? "button" : "div"), component);
-      if (button) {
-        node.type = "button";
-        node.classList.add("nav-label");
-        node.dataset.pageTarget = target || pageId;
-        if (!target || target === pageId) node.setAttribute("aria-current", "page");
-        node.addEventListener("click", () => showPage(target || pageId, true));
-      }
+      const node = place(document.createElement("div"), component);
       switch (component.type) {
         case "shape": drawShape(node, component.config); break;
         case "title": drawLabel(node, component.config); break;
@@ -3379,7 +3628,8 @@ function renderDashboard(spec, report, initialPageId = spec.pages[0].id) {
         case "table": drawTable(node, component.config); break;
         default: charts.push([node, component]);
       }
-      if (target && !button && component.type !== "shape" && !component.id.includes("-nav-")) {
+      decorateReportItem(node, component);
+      if (target && component.type !== "shape") {
         node.setAttribute("role", "button");
         node.tabIndex = 0;
         node.style.cursor = "pointer";
@@ -3391,7 +3641,7 @@ function renderDashboard(spec, report, initialPageId = spec.pages[0].id) {
           }
         });
       }
-      fragment.append(node);
+      body.append(node);
     }
     canvas.append(fragment);
     status.textContent = `${page.name} · ${report.year} 年 1–${report.throughMonth} 月 · ${reportDataLabel(report)}`;

@@ -16,6 +16,7 @@ const chartInstances = [];
 const standalone = window.top === window.self;
 const originalPage = standalone ? document.documentElement.cloneNode(true) : null;
 document.querySelector("#local-tools").hidden = !standalone;
+toolbar.hidden = !standalone;
 let resizeCanvas;
 window.addEventListener("resize", () => resizeCanvas?.());
 
@@ -288,6 +289,81 @@ function drawTable(node, config) {
   node.append(table);
 }
 
+const primaryMetrics = new Set([
+  "v3-ov-kpi-5", "v3-bd-kpi-2", "v3-sec-kpi-1", "v3-ops-kpi-1", "v3-lan-kpi-4", "v3-tm-kpi-1",
+]);
+const projectAccents = ["#315fc9", "#23877e", "#6952b4"];
+
+function presentationGeometry(component) {
+  if (component.id === "v3-ov-build-range") return { ...component, width: 328 };
+  if (component.id === "v3-ov-build-ring-label") return { ...component, x: 124 };
+  const project = /^v3-ov-outcome-(?:(bg|note|application)-)?([0-2])$/.exec(component.id);
+  if (!project) return component;
+  const left = 390 + 249 * Number(project[2]);
+  switch (project[1]) {
+    case "bg": return { ...component, x: left, y: 296, width: 235, height: 267 };
+    case "note": return { ...component, x: left + 17, y: 398, width: 201, height: 72 };
+    case "application": return { ...component, x: left + 17, y: 469, width: 201, height: 64 };
+    default: return { ...component, x: left + 17, y: 311, width: 201, height: 79 };
+  }
+}
+
+function decorateReportItem(node, component) {
+  const { id, type, y, height } = component;
+  const outcome = /^v3-ov-outcome-bg-([0-2])$/.exec(id);
+  if (outcome) {
+    node.classList.add("outcome-module");
+    node.style.setProperty("--project-accent", projectAccents[Number(outcome[1])]);
+  } else if (type === "shape" && id.endsWith("-bg") && (height >= 260 || id === "v3-ov-team-bg")) {
+    node.classList.add("report-panel");
+    if (["v3-ov-range-bg", "v3-bd-gantt-p-bg"].includes(id)) node.classList.add("report-panel--hero");
+  } else if (type === "shape" && /-(accent|p-bar)$/.test(id)) {
+    node.classList.add("report-accent");
+  }
+  if (type === "title") {
+    if (/-(p|topic|range|network|team)-title$/.test(id)) node.classList.add("section-heading");
+    else if (/^v3-ov-outcome-(note|application)-/.test(id)) {
+      node.classList.add(id.startsWith("v3-ov-outcome-note-") ? "outcome-lead" : "outcome-explanation");
+      node.title = node.textContent;
+    } else if (id === "v3-ov-build-ring-label") node.classList.add("donut-label");
+    else if (id.endsWith("-note")) node.classList.add("section-note");
+  }
+  if (type === "number-card") {
+    if (y < 212) {
+      node.classList.add("metric--kpi");
+      if (primaryMetrics.has(id)) node.classList.add("metric--priority");
+    } else if (id.endsWith("-topic-metric")) node.classList.add("metric--topic");
+    else if (/^v3-ov-outcome-[0-2]$/.test(id)) node.classList.add("metric--delivery");
+    else if (id.startsWith("v3-ov-team-")) node.classList.add("metric--team");
+  }
+}
+
+function renderPresentationHeader(parent, page, pages, report, navigate) {
+  const header = omAppend(parent, "header", "masthead");
+  const top = omAppend(header, "div", "masthead-main");
+  const identity = omAppend(top, "div", "masthead-identity");
+  const heading = page.components.find(component => component.id.endsWith("-header-title"));
+  const description = page.components.find(component => component.id.endsWith("-header-subtitle"));
+  omAppend(identity, "h1", "masthead-title", heading?.config.text || page.name);
+  const caption = description?.config.text?.replace(/^1–\d+ 月 · /, "");
+  const subtitle = page.id === "overview" ? caption?.split(" · ")[0] : caption;
+  if (subtitle) omAppend(identity, "p", "masthead-description", subtitle);
+  const period = omAppend(top, "div", "masthead-period");
+  omAppend(period, "span", "period-year", `${report.year} 年度`);
+  omAppend(period, "span", "period-months", report.throughMonth === 1 ? "1 月" : `1–${report.throughMonth} 月`);
+  omAppend(period, "span", "period-source", report.source === "excel" ? "导入数据" : "示例数据");
+
+  const nav = omAppend(header, "nav", "masthead-tabs");
+  nav.setAttribute("aria-label", "运维年度工作成果专题");
+  for (const target of pages.values()) {
+    const tab = omAppend(nav, "button", "masthead-tab", target.name);
+    tab.type = "button";
+    tab.dataset.pageTarget = target.id;
+    if (target.id === page.id) tab.setAttribute("aria-current", "page");
+    tab.addEventListener("click", () => navigate(target.id, true));
+  }
+}
+
 function renderDashboard(spec, report, initialPageId = spec.pages[0].id) {
   const pages = new Map(spec.pages.map(page => [page.id, page]));
   canvas.style.width = px(spec.width);
@@ -309,23 +385,17 @@ function renderDashboard(spec, report, initialPageId = spec.pages[0].id) {
     chartInstances.splice(0).forEach(chart => chart.dispose());
     pageId = page.id;
     canvas.dataset.pageId = pageId;
-    canvas.style.background = page.backgroundColor || spec.backgroundColor;
+    canvas.style.backgroundColor = page.backgroundColor || spec.backgroundColor;
     canvas.replaceChildren();
     const charts = [];
     const fragment = document.createDocumentFragment();
-    for (const component of page.components) {
-      if (component.visible === false) continue;
+    renderPresentationHeader(fragment, page, pages, report, showPage);
+    const body = omAppend(fragment, "div", "presentation-body");
+    for (const source of page.components) {
+      if (source.visible === false || source.id.includes("-header-") || source.id.includes("-nav-")) continue;
+      const component = presentationGeometry(source);
       const target = component.actions?.find(action => action.type === "drill-view")?.drillViewId;
-      const isNav = component.type === "title" && component.id.includes("-nav-");
-      const button = isNav;
-      const node = place(document.createElement(button ? "button" : "div"), component);
-      if (button) {
-        node.type = "button";
-        node.classList.add("nav-label");
-        node.dataset.pageTarget = target || pageId;
-        if (!target || target === pageId) node.setAttribute("aria-current", "page");
-        node.addEventListener("click", () => showPage(target || pageId, true));
-      }
+      const node = place(document.createElement("div"), component);
       switch (component.type) {
         case "shape": drawShape(node, component.config); break;
         case "title": drawLabel(node, component.config); break;
@@ -333,7 +403,8 @@ function renderDashboard(spec, report, initialPageId = spec.pages[0].id) {
         case "table": drawTable(node, component.config); break;
         default: charts.push([node, component]);
       }
-      if (target && !button && component.type !== "shape" && !component.id.includes("-nav-")) {
+      decorateReportItem(node, component);
+      if (target && component.type !== "shape") {
         node.setAttribute("role", "button");
         node.tabIndex = 0;
         node.style.cursor = "pointer";
@@ -345,7 +416,7 @@ function renderDashboard(spec, report, initialPageId = spec.pages[0].id) {
           }
         });
       }
-      fragment.append(node);
+      body.append(node);
     }
     canvas.append(fragment);
     status.textContent = `${page.name} · ${report.year} 年 1–${report.throughMonth} 月 · ${reportDataLabel(report)}`;

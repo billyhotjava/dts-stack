@@ -5,20 +5,129 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>运维年度工作成果</title>
   <style>
-    :root { color-scheme: light; color: #1e293b; background: #eef2f8; font-family: "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif; }
+    :root {
+      color-scheme: light;
+      color: #152744;
+      background: #edf2f8;
+      font-family: "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+      --ink: #152744;
+      --muted: #526781;
+      --accent: #315fc9;
+      --line: #dee7f2;
+    }
     *, *::before, *::after { box-sizing: border-box; }
     body { margin: 0; min-width: 320px; }
     button { font: inherit; cursor: pointer; }
     [hidden] { display: none !important; }
     .workspace { display: flex; min-height: 100vh; flex-direction: column; align-items: center; justify-content: center; }
     .frame { position: relative; overflow: hidden; flex: none; max-width: 100%; }
-    .canvas { position: absolute; inset: 0 auto auto 0; transform-origin: top left; overflow: hidden; }
+    .canvas {
+      position: absolute; inset: 0 auto auto 0; transform-origin: top left; overflow: hidden;
+      background-image: linear-gradient(180deg, #f5f8fc 0%, #edf3fa 72%, #edf2f8 100%);
+    }
+    .masthead {
+      position: absolute; z-index: 4; inset: 18px 37px auto; height: 104px;
+      background: #ffffff; border: 1px solid #dce6f1; border-radius: 19px;
+      box-shadow: 0 5px 20px #2039580a;
+    }
+    .masthead-main {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 63px; padding: 0 23px; gap: 24px;
+    }
+    .masthead-identity { flex: 1; display: flex; align-items: center; min-width: 0; gap: 14px; }
+    .masthead-identity::before {
+      content: ""; flex: 0 0 5px; height: 38px; border-radius: 4px;
+      background: linear-gradient(180deg, #315fc9 8%, #278b83 100%);
+    }
+    .masthead-title { flex: none; margin: 0; white-space: nowrap; color: var(--ink); font-size: 30px; font-weight: 750; letter-spacing: .015em; }
+    .masthead-description {
+      min-width: 0; margin: 0; padding-left: 18px; border-left: 1px solid var(--line);
+      color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .masthead-period { flex: none; display: flex; align-items: center; gap: 11px; white-space: nowrap; }
+    .period-year { color: #234477; font-size: 17px; font-weight: 750; font-variant-numeric: tabular-nums; }
+    .period-months { color: var(--muted); font-size: 14px; }
+    .period-source {
+      color: #335992; background: #edf3fc; border-radius: 6px; padding: 5px 9px;
+      font-size: 12px; font-weight: 650;
+    }
+    .masthead-tabs {
+      display: flex; gap: 5px; padding: 0 21px; height: 40px; align-items: stretch;
+      border-top: 1px solid #e7edf5;
+    }
+    .masthead-tab {
+      position: relative; flex: 0 0 152px; border: 0; background: transparent; color: #486078;
+      font-size: 15px; font-weight: 650; border-radius: 5px 5px 0 0;
+    }
+    .masthead-tab[aria-current="page"] { color: #234da7; background: #eef4ff; }
+    .masthead-tab[aria-current="page"]::after {
+      content: ""; position: absolute; inset: auto 13px 0; height: 3px; border-radius: 3px 3px 0 0;
+      background: #315fc9;
+    }
+    .masthead-tab:hover { color: #234da7; background: #eef4ff; }
+    .masthead-tab:focus-visible { outline: 2px solid #315fc9; outline-offset: -3px; }
+    .presentation-body {
+      position: absolute; width: 1920px; height: 1080px; top: 0; left: 0;
+      transform-origin: top left; transform: translate(18px, 30px) scale(.98125, .958);
+    }
     .item { position: absolute; min-width: 0; min-height: 0; }
     .label { display: flex; align-items: center; white-space: normal; line-height: 1.28; }
-    .nav-label { border: 0; background: transparent; padding: 0 4px; justify-content: center; }
-    .nav-label:focus-visible { outline: 2px solid #193e9c; outline-offset: -2px; border-radius: 12px; }
+    .report-panel {
+      background: #fff !important; border: 1px solid #dfe7f0 !important;
+      border-radius: 19px !important; box-shadow: 0 6px 15px #1f36520a;
+    }
+    .report-panel--hero {
+      background: radial-gradient(ellipse at 13% 62%, #deebfc70, transparent 48%), linear-gradient(122deg,#fafcff 0%,#f2f7ff 100%) !important;
+      border-color: #d5e1f1 !important;
+    }
+    .report-accent { border-radius: 5px !important; opacity: .82; }
+    .section-heading { color: #173253 !important; font-size: 20px !important; font-weight: 740 !important; letter-spacing: .01em; }
+    .section-note { color: #536983 !important; }
+    .outcome-module {
+      border-radius: 15px !important; border: 1px solid #dce7f3 !important;
+      background: linear-gradient(180deg,#fff,#f9fbff) !important;
+      box-shadow: 0 5px 12px #25446b08;
+    }
+    .outcome-module::before {
+      content: ""; position: absolute; top: 0; left: 18px; right: 18px;
+      height: 3px; border-radius: 0 0 3px 3px; background: var(--project-accent);
+    }
+    .outcome-lead, .outcome-explanation {
+      display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
+      overflow: hidden; padding-top: 5px;
+    }
+    .outcome-lead { color: #173253 !important; font-size: 16px !important; }
+    .outcome-explanation { color: #536983 !important; font-size: 13px !important; }
+    .donut-label { pointer-events: none; color: #254469 !important; font-size: 16px !important; }
     .metric { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; line-height: 1.18; text-align: center; letter-spacing: .01em; font-variant-numeric: tabular-nums; }
     .metric strong { display: block; font-weight: 750; }
+    .metric--kpi {
+      align-items: flex-start; justify-content: center; gap: 4px; padding: 0 19px;
+      background: #fff !important; border: 1px solid #dfe7f1 !important; border-radius: 17px !important;
+      box-shadow: 0 4px 12px #1f36520b; text-align: left;
+    }
+    .metric--kpi > span { color: #4d647e !important; font-weight: 600; }
+    .metric--kpi > strong { color: #17345b !important; }
+    .metric--priority {
+      background: linear-gradient(118deg, #244786 3%,#3867b2 100%) !important;
+      border-color: #2d508b !important;
+    }
+    .metric--priority > span { color: #e9f2ff !important; }
+    .metric--priority > strong { color: #fff !important; }
+    .metric--topic {
+      flex-direction: row; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 0 15px; background: #f4f7fb !important;
+      border: 1px solid #e8eef6 !important; border-radius: 12px !important; text-align: left;
+    }
+    .metric--topic > span { color: #4c6480 !important; min-width: 0; }
+    .metric--topic > strong { flex: none; white-space: nowrap; }
+    .metric--delivery, .metric--team {
+      align-items: flex-start; padding: 0; text-align: left;
+      background: transparent !important; border: 0 !important;
+    }
+    .metric--delivery > span { font-weight: 650; }
+    .metric[role="button"]:hover { box-shadow: 0 0 0 2px #8ca8dd inset; }
+    .metric[role="button"]:focus-visible { outline: 2px solid #315fc9; outline-offset: -3px; }
     .table-wrap { overflow: auto; scrollbar-width: thin; }
     table { width: 100%; border-collapse: collapse; table-layout: fixed; }
     th, td { padding: 5px 9px; border-bottom: 1px solid var(--grid); line-height: 1.38; overflow-wrap: anywhere; }
@@ -27,7 +136,7 @@
     tbody tr { background: var(--odd-row); }
     tbody tr:nth-child(even) { background: var(--even-row); }
     tbody tr:hover { background: var(--hover-row); }
-    .toolbar { width: 100%; min-height: 42px; display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 4px 14px; font-size: 13px; color: #42536d; background: #f8faff; border-top: 1px solid #dce5f4; }
+    .toolbar { width: 100%; min-height: 42px; display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 4px 18px; font-size: 13px; color: #42536d; background: #fff; border-top: 1px solid #dce5f4; }
     .toolbar button { color: #284b99; background: #fff; border: 1px solid #cddbf5; border-radius: 7px; padding: 5px 11px; white-space: nowrap; }
     .toolbar button:hover { background: #edf3ff; }
     .toolbar button:disabled { color: #67748a; background: #f1f5fa; border-color: #dce5f4; cursor: default; }
@@ -65,8 +174,8 @@
         <button id="download-template" type="button">下载 Excel 模板</button>
         <button id="import-excel" type="button">导入 Excel</button>
         <input id="excel-file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
-        <button id="download-h5" type="button" disabled>下载更新版 H5</button>
-        <button id="export-dts" class="primary" type="button">导出 DTS 大屏</button>
+        <button id="download-h5" class="primary" type="button" disabled>下载更新版 H5</button>
+        <button id="export-dts" type="button">导出 DTS 大屏</button>
       </div>
     </footer>
   </main>
