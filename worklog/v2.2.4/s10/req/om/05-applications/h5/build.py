@@ -10,6 +10,7 @@ from pathlib import Path
 FOLDER = Path(__file__).resolve().parent
 REPOSITORY = next(parent for parent in FOLDER.parents if (parent / "source/dts-platform-webapp").is_dir())
 ECHARTS = REPOSITORY / "source/dts-platform-webapp/node_modules/echarts"
+XLSX = REPOSITORY / "source/dts-platform-webapp/node_modules/xlsx"
 MAX_DTS_IMPORT_BYTES = 2 * 1024 * 1024
 
 
@@ -34,6 +35,9 @@ def main():
     chart_library = re.sub(r"\n//# sourceMappingURL=.*\Z", "", chart_library)
     license_text = (ECHARTS / "LICENSE").read_text(encoding="utf-8")
     license_notice = (ECHARTS / "NOTICE").read_text(encoding="utf-8")
+    workbook_library = (XLSX / "dist/xlsx.mini.min.js").read_text(encoding="utf-8")
+    workbook_library = re.sub(r"\n//# sourceMappingURL=.*\Z", "", workbook_library)
+    workbook_license = (XLSX / "LICENSE").read_text(encoding="utf-8")
     readable_data = {key: payload[key] for key in ("report", "datasets")}
     native_layout = {key: payload[key] for key in ("screen", "pages")}
     blocks = {
@@ -41,6 +45,8 @@ def main():
         "TEMPLATE": script(encode_json(native_layout), ' id="om-template" type="application/json"'),
         "ECHARTS": script(f"/*\n{license_notice}\n{license_text}\n*/\n{chart_library}"),
         "CHARTS": script((FOLDER / "render-charts.js").read_text(encoding="utf-8")),
+        "XLSX": script(f"/*\n{workbook_license}\n*/\n{workbook_library}"),
+        "WORKBOOK": script((FOLDER / "workbook.js").read_text(encoding="utf-8")),
         "APP": script((FOLDER / "render-portal.js").read_text(encoding="utf-8")),
     }
     for marker, block in blocks.items():

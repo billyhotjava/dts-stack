@@ -27,15 +27,18 @@
     tbody tr { background: var(--odd-row); }
     tbody tr:nth-child(even) { background: var(--even-row); }
     tbody tr:hover { background: var(--hover-row); }
-    .toolbar { width: 100%; min-height: 42px; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 14px; font-size: 13px; color: #42536d; background: #f8faff; border-top: 1px solid #dce5f4; }
+    .toolbar { width: 100%; min-height: 42px; display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 4px 14px; font-size: 13px; color: #42536d; background: #f8faff; border-top: 1px solid #dce5f4; }
     .toolbar button { color: #284b99; background: #fff; border: 1px solid #cddbf5; border-radius: 7px; padding: 5px 11px; white-space: nowrap; }
     .toolbar button:hover { background: #edf3ff; }
-    .toolbar button:disabled { color: #67748a; cursor: default; }
+    .toolbar button:disabled { color: #67748a; background: #f1f5fa; border-color: #dce5f4; cursor: default; }
     .toolbar .primary { color: #fff; background: #3b5bb5; border-color: #3b5bb5; }
     .toolbar .primary:hover { background: #3152ad; }
-    .toolbar div { display: flex; gap: 8px; align-items: center; }
+    .toolbar-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .toolbar-status { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
     .toolbar output { min-width: 0; }
-    .help { position: fixed; z-index: 5; bottom: 50px; right: 14px; width: min(420px, calc(100vw - 28px)); background: #fff; border: 1px solid #cddbf5; border-radius: 12px; box-shadow: 0 12px 32px #233a642e; padding: 15px 18px; line-height: 1.55; font-size: 14px; }
+    #import-status[data-kind="success"] { color: #146657; }
+    #import-status[data-kind="error"] { color: #982528; }
+    .help { position: fixed; z-index: 5; bottom: var(--toolbar-offset, 50px); right: 14px; width: min(420px, calc(100vw - 28px)); background: #fff; border: 1px solid #cddbf5; border-radius: 12px; box-shadow: 0 12px 32px #233a642e; padding: 15px 18px; line-height: 1.55; font-size: 14px; }
     .help h2 { font-size: 16px; margin: 0 0 8px; color: #253b71; }
     .help ol { margin: 0; padding-left: 22px; }
     .help li + li { margin-top: 7px; }
@@ -53,9 +56,16 @@
     <section id="failure" class="notice" role="alert" hidden><h1>无法读取大屏数据</h1><p></p></section>
     <div id="frame" class="frame"><section id="canvas" class="canvas" aria-label="运维年度大屏"></section></div>
     <footer class="toolbar" id="toolbar">
-      <output id="page-status" aria-live="polite"></output>
-      <div>
+      <div class="toolbar-status">
+        <output id="page-status" aria-live="polite"></output>
+        <output id="import-status" aria-live="polite" hidden></output>
+      </div>
+      <div id="local-tools" class="toolbar-actions">
         <button id="data-help" type="button" aria-expanded="false" aria-controls="help">修改数据说明</button>
+        <button id="download-template" type="button">下载 Excel 模板</button>
+        <button id="import-excel" type="button">导入 Excel</button>
+        <input id="excel-file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+        <button id="download-h5" type="button" disabled>下载更新版 H5</button>
         <button id="export-dts" class="primary" type="button">导出 DTS 大屏</button>
       </div>
     </footer>
@@ -63,15 +73,18 @@
   <aside id="help" class="help" hidden>
     <h2>在本地修改与导入</h2>
     <ol>
-      <li>请本地 AI 只修改本文件中 <code>om-data</code> 的 JSON 数据，按字段顺序替换示例数据，保留数据集名称和现有统计行顺序。未知值填 <code>null</code>。</li>
-      <li>用浏览器打开修改后的文件验证。例如在 <code>networkWorks</code> 的「巡检保养」行改 N 网数量，总览合计和运维图表会一起更新。</li>
-      <li>在 DTS 上传修改后的 HTML 可发布整页。在独立浏览器页面点击「导出 DTS 大屏」并上传下载的 JSON，可继续按组件编辑。</li>
+      <li>下载 Excel 模板，按工作表填写数据。保留表头和统计项，未知值留空。可以只保留此次要更新的工作表。</li>
+      <li>导入填好的 .xlsx 文件后核对大屏。修改三网年度工作表里的 N 网巡检数，总览和运维页会同步更新。</li>
+      <li>下载更新版 H5 后可整页导入 DTS。需要继续编辑原生组件时，导出 DTS 大屏 JSON。</li>
+      <li>也可在本地 AI 中修改本文件的 <code>om-data</code> JSON。</li>
     </ol>
   </aside>
   <!--OM_DATA-->
   <!--OM_TEMPLATE-->
   <!--OM_ECHARTS-->
   <!--OM_CHARTS-->
+  <!--OM_XLSX-->
+  <!--OM_WORKBOOK-->
   <!--OM_APP-->
 </body>
 </html>

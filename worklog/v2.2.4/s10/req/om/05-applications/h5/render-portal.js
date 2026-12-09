@@ -4,11 +4,20 @@ const frame = document.querySelector("#frame");
 const canvas = document.querySelector("#canvas");
 const toolbar = document.querySelector("#toolbar");
 const status = document.querySelector("#page-status");
+const importStatus = document.querySelector("#import-status");
+const excelFile = document.querySelector("#excel-file");
+const importButton = document.querySelector("#import-excel");
+const templateButton = document.querySelector("#download-template");
+const saveH5Button = document.querySelector("#download-h5");
 const exportButton = document.querySelector("#export-dts");
 const dataHelp = document.querySelector("#data-help");
 const help = document.querySelector("#help");
 const chartInstances = [];
-exportButton.hidden = window.top !== window.self;
+const standalone = window.top === window.self;
+const originalPage = standalone ? document.documentElement.cloneNode(true) : null;
+document.querySelector("#local-tools").hidden = !standalone;
+let resizeCanvas;
+window.addEventListener("resize", () => resizeCanvas?.());
 
 function readBlock(id) {
   return JSON.parse(document.getElementById(id).textContent);
@@ -16,7 +25,7 @@ function readBlock(id) {
 
 function showFailure(error) {
   frame.hidden = true;
-  exportButton.disabled = true;
+  for (const button of [templateButton, importButton, saveH5Button, exportButton]) button.disabled = true;
   const failure = document.querySelector("#failure");
   failure.querySelector("p").textContent = error.message;
   failure.hidden = false;
@@ -132,7 +141,12 @@ function applyView(dataset, view, report) {
 function formatReport(text, report) {
   return String(text)
     .replaceAll("{year}", report.year)
-    .replaceAll("{throughMonth}", report.throughMonth);
+    .replaceAll("{throughMonth}", report.throughMonth)
+    .replace("示例数据", report.source === "excel" ? "导入数据" : "示例数据");
+}
+
+function reportDataLabel(report) {
+  return report.source === "excel" ? "Excel 数据" : "示例数据";
 }
 
 function hydrateComponent(original, model) {
@@ -274,7 +288,7 @@ function drawTable(node, config) {
   node.append(table);
 }
 
-function renderDashboard(spec, report) {
+function renderDashboard(spec, report, initialPageId = spec.pages[0].id) {
   const pages = new Map(spec.pages.map(page => [page.id, page]));
   canvas.style.width = px(spec.width);
   canvas.style.height = px(spec.height);
@@ -286,6 +300,7 @@ function renderDashboard(spec, report) {
     frame.style.width = px(spec.width * scale);
     frame.style.height = px(spec.height * scale);
     canvas.style.transform = `scale(${scale})`;
+    help.style.setProperty("--toolbar-offset", px(toolbar.offsetHeight + 8));
   }
 
   function showPage(nextPageId, moveFocus = false) {
@@ -333,27 +348,88 @@ function renderDashboard(spec, report) {
       fragment.append(node);
     }
     canvas.append(fragment);
-    status.textContent = `${page.name} · ${report.year} 年 1–${report.throughMonth} 月 · 示例数据`;
+    status.textContent = `${page.name} · ${report.year} 年 1–${report.throughMonth} 月 · ${reportDataLabel(report)}`;
     scaleCanvas();
     for (const [node, component] of charts) renderOmChart(node, component, chartInstances);
     if (moveFocus) canvas.querySelector('[aria-current="page"]')?.focus({ preventScroll: true });
   }
 
-  window.addEventListener("resize", scaleCanvas);
-  showPage(pageId);
-  return showPage;
+  resizeCanvas = scaleCanvas;
+  showPage(initialPageId);
 }
 
-function exportDts(spec, year) {
-  const artifact = new Blob([JSON.stringify(spec, null, 2)], { type: "application/json" });
+function downloadFile(contents, type, filename) {
+  const artifact = new Blob([contents], { type });
   const url = URL.createObjectURL(artifact);
   const download = document.createElement("a");
   download.href = url;
-  download.download = `om-annual-${year}.json`;
+  download.download = filename;
   document.body.append(download);
   download.click();
   download.remove();
   setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+function showImportStatus(message, kind) {
+  importStatus.hidden = false;
+  importStatus.dataset.kind = kind;
+  importStatus.textContent = message;
+  resizeCanvas?.();
+}
+
+function downloadUpdatedH5(model) {
+  originalPage.querySelector("#om-data").textContent = "\n" + JSON.stringify(model, null, 2).replace(/</g, "\\u003c") + "\n";
+  const html = "<!DOCTYPE html>\n" + originalPage.outerHTML;
+  const importSize = new TextEncoder().encode(JSON.stringify({ components: [{ config: { html } }] })).byteLength;
+  if (importSize + 4096 > 2 * 1024 * 1024) {
+    showImportStatus("更新版 H5 超过 DTS 的导入大小限制。请减少明细行，或导出 DTS 大屏 JSON。", "error");
+    return;
+  }
+  downloadFile(html, "text/html;charset=utf-8", `om-annual-${model.report.year}-updated.html`);
+}
+
+function enableLocalTools(initialModel, template, initialSpec) {
+  let model = initialModel;
+  let spec = initialSpec;
+  saveH5Button.disabled = model.report.source !== "excel";
+
+  templateButton.addEventListener("click", () => {
+    downloadFile(createOmWorkbook(model), "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      `om-annual-${model.report.year}-template.xlsx`);
+  });
+  saveH5Button.addEventListener("click", () => downloadUpdatedH5(model));
+  exportButton.addEventListener("click", () => {
+    downloadFile(JSON.stringify(spec, null, 2), "application/json", `om-annual-${model.report.year}.json`);
+  });
+  importButton.addEventListener("click", () => excelFile.click());
+  excelFile.addEventListener("change", async () => {
+    const [file] = excelFile.files;
+    excelFile.value = "";
+    if (!file || importButton.disabled) return;
+    importButton.disabled = true;
+    showImportStatus("正在读取 Excel…", "pending");
+    let imported;
+    let nextSpec;
+    try {
+      if (!/\.xlsx$/i.test(file.name)) throw new Error("请选择 .xlsx 格式的模板文件。");
+      imported = readOmWorkbook(await file.arrayBuffer(), model);
+      imported.model.report = { ...imported.model.report, source: "excel" };
+      checkData(imported.model);
+      nextSpec = materializeTemplate(template, imported.model);
+    } catch (error) {
+      showImportStatus(`导入失败，已保留当前数据。${error.message}`, "error");
+      return;
+    } finally {
+      importButton.disabled = false;
+    }
+    renderDashboard(nextSpec, imported.model.report, canvas.dataset.pageId);
+    model = imported.model;
+    spec = nextSpec;
+    saveH5Button.disabled = false;
+    const datasets = imported.updatedDatasets.length;
+    const report = imported.reportUpdated ? "，已更新统计口径" : "";
+    showImportStatus(`Excel 已导入，更新 ${datasets} 张数据表${report}。请下载更新版 H5 或导出 DTS 大屏。`, "success");
+  });
 }
 
 dataHelp.addEventListener("click", () => {
@@ -370,7 +446,7 @@ try {
   checkData(model);
   const spec = materializeTemplate(template, model);
   renderDashboard(spec, model.report);
-  exportButton.addEventListener("click", () => exportDts(spec, model.report.year));
+  if (standalone) enableLocalTools(model, template, spec);
 } catch (error) {
   showFailure(error);
 }
