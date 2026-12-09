@@ -539,11 +539,18 @@ function renderDashboard(spec, report, initialPageId = spec.pages[0].id) {
 
   function scaleCanvas() {
     const availableHeight = Math.max(230, window.innerHeight - toolbar.offsetHeight);
-    const fitScale = Math.min(window.innerWidth / spec.width, availableHeight / spec.height);
-    const scale = portalTheme.scaleToFit ? fitScale : Math.min(1, fitScale);
-    frame.style.width = px(spec.width * scale);
-    frame.style.height = px(spec.height * scale);
-    canvas.style.transform = `scale(${scale})`;
+    if (portalTheme.stretch) {
+      /* h5/v2 fills the whole window like a published DTS screen, at any aspect ratio and size. */
+      frame.style.width = px(window.innerWidth);
+      frame.style.height = px(availableHeight);
+      canvas.style.transform = `scale(${window.innerWidth / spec.width}, ${availableHeight / spec.height})`;
+    } else {
+      const fitScale = Math.min(window.innerWidth / spec.width, availableHeight / spec.height);
+      const scale = portalTheme.scaleToFit ? fitScale : Math.min(1, fitScale);
+      frame.style.width = px(spec.width * scale);
+      frame.style.height = px(spec.height * scale);
+      canvas.style.transform = `scale(${scale})`;
+    }
     help.style.setProperty("--toolbar-offset", px(toolbar.offsetHeight + 8));
   }
 
