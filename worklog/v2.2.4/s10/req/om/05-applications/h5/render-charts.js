@@ -34,7 +34,20 @@ function omSeriesTone(color) {
   return omSeriesTones[String(color).toLowerCase()] ?? color;
 }
 
+/* h5/v2 sets OM_THEME.bars: { base, tip, radius, gap, track, barMaxWidth } for softer, rounded bars. */
+const omBars = omTheme.bars;
+
 function omBarFill(color, horizontal, reverse) {
+  if (omBars) {
+    /* Lighter next to the axis, deeper at the bar end. */
+    const base = window.echarts.color.lift(color, omBars.base);
+    const tip = window.echarts.color.lift(color, omBars.tip);
+    const [start, end] = horizontal !== Boolean(reverse) ? [base, tip] : [tip, base];
+    return {
+      type: 'linear', x: 0, y: 0, x2: horizontal ? 1 : 0, y2: horizontal ? 0 : 1,
+      colorStops: [{ offset: 0, color: start }, { offset: 1, color: end }],
+    };
+  }
   const highlight = window.echarts.color.lift(color, .07);
   return {
     type: 'linear', x: 0, y: 0, x2: horizontal ? 1 : 0, y2: horizontal ? 0 : 1,
@@ -200,9 +213,10 @@ function omAxisChartOption(component, config, header, rows, colors) {
       symbol: isLine ? 'circle' : undefined,
       symbolSize: isLine ? 6 : undefined,
       barWidth: isLine ? undefined : config.barWidth,
-      barMaxWidth: isLine ? undefined : 46,
+      barMaxWidth: isLine ? undefined : omBars?.barMaxWidth ?? 46,
+      barGap: isLine ? undefined : omBars?.gap,
       showBackground: !isLine && !!config.showBackground,
-      backgroundStyle: { color: '#f2f5fb', borderRadius: 5 },
+      backgroundStyle: { color: omBars?.track ?? '#f2f5fb', borderRadius: omBars?.radius ?? 5 },
       areaStyle: isLine && (config.showArea || component.type === 'combo-chart') ? {
         color: {
           type: 'linear', x: 0, y: 0, x2: 0, y2: 1,
@@ -215,9 +229,9 @@ function omAxisChartOption(component, config, header, rows, colors) {
       lineStyle: isLine ? { width: 2.6 } : undefined,
       itemStyle: {
         color: isLine ? color : omBarFill(color, horizontal, diverging && i === 0),
-        borderColor: isLine ? '#fff' : undefined,
-        borderWidth: isLine ? 1.25 : 0,
-        borderRadius: isLine || stack || spec.stack ? 0 : horizontal ? [0, 5, 5, 0] : [5, 5, 0, 0],
+        borderColor: isLine || (omBars && (stack || spec.stack)) ? '#fff' : undefined,
+        borderWidth: isLine ? 1.25 : omBars && (stack || spec.stack) ? 1 : 0,
+        borderRadius: isLine || stack || spec.stack ? 0 : omBars?.radius ?? (horizontal ? [0, 5, 5, 0] : [5, 5, 0, 0]),
       },
       label: {
         show: labelStrategy === 'all' || (labelStrategy === 'first' && i === 0),

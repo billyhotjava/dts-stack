@@ -249,6 +249,8 @@
       /* index-v2 图表色：天蓝、翠绿、靛紫、琥珀、青绿 */
       palette: ["#38bdf8", "#10b981", "#818cf8", "#fbbf24", "#2dd4bf"],
       insideLabel: "#1e2833",
+      /* 柱子：靠轴一端浅、末端深，非堆叠柱圆头，堆叠段之间留白缝 */
+      bars: { base: 0.16, tip: -0.12, radius: 99, gap: "40%", track: "#f3f6fb", barMaxWidth: 24 },
       ganttGroupColumn: true,
       ganttKey: [["rgba(56,189,248,.3)", "实施"], ["#38bdf8", "验收"], ["#90a8c7", "进行中"]],
       ink: "#3a4a5e",
