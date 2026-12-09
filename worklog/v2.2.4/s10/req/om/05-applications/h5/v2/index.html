@@ -21,7 +21,7 @@
       --bs-muted: #5a6878;
       --c-cyan: #2f6fd6;
       --c-sky: #38bdf8;
-      --bs-head: linear-gradient(90deg, #2f6fd6 0%, #4a90f0 60%, #5aa0f7 100%);
+      --bs-head: linear-gradient(90deg, #1b4fbf 0%, #2f6fd6 52%, #3a7fe4 100%);
     }
     *, *::before, *::after { box-sizing: border-box; }
     body { margin: 0; min-width: 320px; background: var(--bs-bg); }
@@ -43,7 +43,7 @@
       display: flex; align-items: center; gap: 22px; padding: 0 22px 0 16px;
       background: var(--bs-head); color: #fff;
       border: 1px solid rgba(56, 189, 248, .36); border-radius: 9px;
-      box-shadow: 0 8px 22px rgba(47, 111, 214, .22);
+      box-shadow: 0 8px 22px rgba(27, 79, 191, .28);
     }
     .masthead::after {
       content: ""; position: absolute; left: 12%; right: 12%; bottom: -1px; height: 2px;
@@ -64,11 +64,11 @@
     .masthead-tabs { order: 1; flex: 1 0 auto; display: flex; justify-content: center; gap: 8px; }
     .masthead-tab {
       flex: 0 0 auto; height: 36px; padding: 0 18px; border-radius: 999px;
-      border: 1px solid rgba(255, 255, 255, .30); background: rgba(255, 255, 255, .14);
+      border: 1px solid rgba(255, 255, 255, .24); background: rgba(255, 255, 255, .10);
       color: #fff; font-size: 15px; font-weight: 650; white-space: nowrap;
       transition: background .15s, border-color .15s;
     }
-    .masthead-tab:hover { background: rgba(255, 255, 255, .26); }
+    .masthead-tab:hover { background: rgba(255, 255, 255, .2); }
     .masthead-tab[aria-current="page"] {
       background: #0284c7; border-color: var(--c-sky);
       box-shadow: 0 0 0 2px rgba(56, 189, 248, .25), 0 4px 10px rgba(2, 132, 199, .35);
@@ -82,7 +82,7 @@
     .period-months::after { content: "）"; }
     .period-source {
       margin-left: 6px; padding: 5px 12px; border-radius: 999px;
-      background: rgba(255, 255, 255, .20); border: 1px solid rgba(255, 255, 255, .34);
+      background: rgba(255, 255, 255, .14); border: 1px solid rgba(255, 255, 255, .3);
       color: #fff; font-size: 13px; font-weight: 650; font-variant-numeric: tabular-nums;
     }
     .period-source--sample { background: rgba(251, 191, 36, .22); border-color: rgba(253, 224, 138, .7); color: #fff7dc; }
