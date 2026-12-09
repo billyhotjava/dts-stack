@@ -55,6 +55,28 @@ function omBarFill(color, horizontal, reverse) {
   };
 }
 
+function omLuminance(color) {
+  const [r, g, b, alpha = 1] = window.echarts.color.parse(color) ?? [255, 255, 255];
+  const linear = channel => {
+    const level = (channel * alpha + 255 * (1 - alpha)) / 255;
+    return level <= .04045 ? level / 12.92 : ((level + .055) / 1.055) ** 2.4;
+  };
+  return .2126 * linear(r) + .7152 * linear(g) + .0722 * linear(b);
+}
+
+function omInsideLabelColor(fill) {
+  if (omTheme.insideLabel !== 'auto') return omTheme.insideLabel ?? '#fff';
+  const backgrounds = (fill.colorStops?.map(stop => stop.color) ?? [fill]).map(omLuminance);
+  const contrast = (text, background) => (Math.max(text, background) + .05) / (Math.min(text, background) + .05);
+  const minContrast = text => Math.min(...backgrounds.map(background => contrast(text, background)));
+  const whiteContrast = minContrast(1);
+  const darkContrast = minContrast(omLuminance(omChartStrong));
+  const best = Math.max(whiteContrast, darkContrast);
+  const deeperInk = '#0b1220';
+  if (best < 4.5 && minContrast(omLuminance(deeperInk)) > best) return deeperInk;
+  return whiteContrast >= darkContrast ? '#fff' : omChartStrong;
+}
+
 function omNumber(value) {
   if (value == null || String(value).trim() === '') return null;
   const number = Number(String(value).replace(/[,%]/g, ''));
@@ -63,6 +85,10 @@ function omNumber(value) {
 
 function omDisplayedNumber(value) {
   return value == null ? '—' : Number(value.toFixed(1)).toLocaleString('zh-CN');
+}
+
+function omCompleteSum(values) {
+  return values.includes(null) ? null : values.reduce((sum, value) => sum + value, 0);
 }
 
 function omLegend(config, visible) {
@@ -146,7 +172,7 @@ function omAxisChartOption(component, config, header, rows, colors) {
     : header.flatMap((name, fieldIndex) => fieldIndex === dimensionIndex ? [] : [{
       name, fieldIndex, type: component.type === 'line-chart' ? 'line' : 'bar',
     }]);
-  const total = rows.map(row => descriptors.reduce((sum, spec) => sum + (omNumber(row[spec.fieldIndex]) ?? 0), 0));
+  const totals = percent ? rows.map(row => omCompleteSum(descriptors.map(spec => omNumber(row[spec.fieldIndex])))) : [];
   const axisConfig = horizontal ? [config.xAxis] : Array.isArray(config.yAxis) ? config.yAxis : [config.yAxis];
   const labelStrategy = config.showSeriesLabel === false ? 'none' : config.axisSeriesLabelStrategy ?? 'all';
   const showLegend = omLegend(config, descriptors.length > 1);
@@ -197,10 +223,11 @@ function omAxisChartOption(component, config, header, rows, colors) {
     const lastOnly = isLine && component.type === 'combo-chart' && String(spec.name).includes('累计');
     const lastIndex = rows.reduce((last, row, index) => omNumber(row[spec.fieldIndex]) == null ? last : index, -1);
     const color = colors[i % colors.length];
+    const fill = isLine ? color : omBarFill(color, horizontal, diverging && i === 0);
     const data = rows.map((row, index) => {
       const count = omNumber(row[spec.fieldIndex]);
       const raw = count == null ? null : diverging && i === 0 ? -count : count;
-      const value = percent && raw != null ? (total[index] > 0 ? raw / total[index] * 100 : 0) : raw;
+      const value = percent ? (totals[index] > 0 && raw != null ? raw / totals[index] * 100 : null) : raw;
       return { value, count };
     });
     return {
@@ -228,7 +255,7 @@ function omAxisChartOption(component, config, header, rows, colors) {
       } : undefined,
       lineStyle: isLine ? { width: 2.6 } : undefined,
       itemStyle: {
-        color: isLine ? color : omBarFill(color, horizontal, diverging && i === 0),
+        color: fill,
         borderColor: isLine || (omBars && (stack || spec.stack)) ? '#fff' : undefined,
         borderWidth: isLine ? 1.25 : omBars && (stack || spec.stack) ? 1 : 0,
         borderRadius: isLine || stack || spec.stack ? 0 : omBars?.radius ?? (horizontal ? [0, 5, 5, 0] : [5, 5, 0, 0]),
@@ -237,14 +264,14 @@ function omAxisChartOption(component, config, header, rows, colors) {
         show: labelStrategy === 'all' || (labelStrategy === 'first' && i === 0),
         position: isLine ? 'top' : stack || spec.stack ? 'inside' : horizontal ? 'right' : 'top',
         distance: isLine ? 7 : 5,
-        color: isLine ? window.echarts.color.lift(color, -.25) : stack || spec.stack ? omTheme.insideLabel ?? '#fff' : omChartInk,
+        color: isLine ? window.echarts.color.lift(color, -.25) : stack || spec.stack ? omInsideLabelColor(fill) : omChartInk,
         textBorderColor: isLine ? '#fff' : undefined,
         textBorderWidth: isLine ? 3 : 0,
         fontWeight: 600,
         fontSize: config.seriesLabelFontSize ?? 11,
         formatter: ({ data: point, dataIndex }) => {
           if (lastOnly && dataIndex !== lastIndex) return '';
-          if (point.count === 0 || point.count == null || (percent && point.value < 9)) return '';
+          if (point.count === 0 || point.count == null || (percent && (point.value == null || point.value < 9))) return '';
           return percent ? String(Math.round(point.value)) + '%' : omDisplayedNumber(point.count);
         },
       },
@@ -576,7 +603,9 @@ function omStatusRing(node, component, config, header, rows, colors) {
   const pendingColumn = config.statusPendingColumn ?? header.length - 1;
   const doneColumn = config.statusDoneColumn ?? 1;
   const unit = config.statusUnit ?? '';
-  const done = rows.filter(row => (omNumber(row[pendingColumn]) ?? 0) === 0).length;
+  const pendingCounts = rows.map(row => omNumber(row[pendingColumn]));
+  const done = pendingCounts.filter(pending => pending === 0).length;
+  const unreported = pendingCounts.filter(pending => pending === null).length;
   const [good, warn] = [colors[0], colors[1] ?? colors[0]];
   node.classList.add('om-status');
   const dial = omAppend(node, 'div', 'om-ring-dial om-status-dial');
@@ -585,15 +614,22 @@ function omStatusRing(node, component, config, header, rows, colors) {
   const center = omAppend(dial, 'div', 'om-ring-center');
   omAppend(center, 'strong', '', done + ' / ' + rows.length);
   omAppend(center, 'span', '', config.statusCaption ?? '');
+  if (unreported) omAppend(center, 'span', '', unreported + ' 项未填报');
   const list = omAppend(node, 'ul', 'om-status-list');
-  for (const row of rows) {
-    const pending = omNumber(row[pendingColumn]) ?? 0;
+  for (const [index, row] of rows.entries()) {
+    const pending = pendingCounts[index];
+    const staffed = omNumber(row[doneColumn]);
     const item = omAppend(list, 'li', pending ? 'om-status-item om-status-item--pending' : 'om-status-item');
-    item.style.setProperty('--status-color', pending ? warn : good);
+    item.style.setProperty('--status-color', pending === null ? omChartMuted : pending ? warn : good);
     omAppend(item, 'span', 'om-status-name', row[0]);
-    omAppend(item, 'span', 'om-status-tag', pending
-      ? omFill(config.statusPendingText ?? '待配 {pending}' + unit, { pending, done: row[doneColumn] })
-      : omFill(config.statusDoneText ?? '已配齐 {done}' + unit, { pending, done: row[doneColumn] }));
+    let status = '未填报';
+    if (pending !== null) {
+      const template = pending
+        ? (staffed === null ? '待配 {pending}' + unit : config.statusPendingText ?? '待配 {pending}' + unit)
+        : (staffed === null ? '已配齐' : config.statusDoneText ?? '已配齐 {done}' + unit);
+      status = omFill(template, { pending, done: staffed });
+    }
+    omAppend(item, 'span', 'om-status-tag', status);
   }
 }
 
@@ -638,16 +674,16 @@ function omHeatTable(node, component, config, header, rows, colors) {
   for (const row of rows) {
     const line = omAppend(body, 'tr');
     omAppend(line, 'th', '', row[0]);
-    const total = totalColumn != null ? omNumber(row[totalColumn])
-      : columns.reduce((sum, column) => sum + (omNumber(row[column]) ?? 0), 0);
-    columns.forEach((column, index) => {
-      const value = omNumber(row[column]);
-      const share = total ? (value ?? 0) / total : 0;
+    const values = columns.map(column => omNumber(row[column]));
+    const sum = omCompleteSum(values);
+    const total = sum == null || totalColumn == null ? sum : omNumber(row[totalColumn]);
+    values.forEach((value, index) => {
+      const share = total > 0 ? value / total : null;
       const cell = omAppend(line, 'td');
-      cell.style.background = window.echarts.color.modifyAlpha(colors[index % colors.length], .1 + share * .75);
-      cell.style.color = share > .45 ? '#fff' : omChartStrong;
+      if (share !== null) cell.style.background = window.echarts.color.modifyAlpha(colors[index % colors.length], .1 + share * .75);
+      cell.style.color = omChartStrong;
       omAppend(cell, 'strong', '', omDisplayedNumber(value));
-      omAppend(cell, 'small', '', Math.round(share * 100) + '%');
+      if (share !== null) omAppend(cell, 'small', '', Math.round(share * 100) + '%');
     });
     if (totalColumn != null) omAppend(line, 'td', 'om-heat-total', omDisplayedNumber(total));
   }
@@ -661,11 +697,15 @@ function omNestedPieOption(component, config, header, rows, colors) {
   const radius = 0.38 * size;
   const parts = header.slice(1).map(label => omHeading(label)[0]);
   const unit = omUnit(header[1]);
-  const inner = rows.map((row, index) => ({
-    name: String(row[0] ?? ''),
-    value: header.slice(1).reduce((sum, _, column) => sum + (omNumber(row[column + 1]) ?? 0), 0),
-    itemStyle: { color: colors[index % colors.length] },
-  }));
+  const inner = rows.map((row, index) => {
+    const color = colors[index % colors.length];
+    return {
+      name: String(row[0] ?? ''),
+      value: header.slice(1).reduce((sum, _, column) => sum + (omNumber(row[column + 1]) ?? 0), 0),
+      itemStyle: { color },
+      label: omTheme.insideLabel === 'auto' ? { color: omInsideLabelColor(color) } : undefined,
+    };
+  });
   const outer = rows.flatMap((row, index) => parts.map((part, column) => ({
     name: row[0] + ' · ' + part,
     part,

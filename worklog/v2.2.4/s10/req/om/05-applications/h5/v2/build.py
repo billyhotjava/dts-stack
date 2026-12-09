@@ -187,6 +187,8 @@ def rework_team(page, components):
            statusPendingColumn=2, statusDoneColumn=1, statusCaption="已配齐",
            statusDoneText="已配齐 {done} 岗", statusPendingText="已配 {done} 岗 · 缺 {pending} 岗",
            seriesColors=[TEAL, GOLD])
+    coverage_note = components["v3-tm-coverage-note"]["_format"]["text"]["values"]["gaps"]
+    coverage_note.update(item="{0}缺 {2} 岗待补齐", missingItem="{0}缺岗数未填报", suffix="。")
 
     # The backup-post table needs about 1060px, so row 3 splits at 800 and row 2 shares that edge.
     left, right = (20, 800), (816, 1900)

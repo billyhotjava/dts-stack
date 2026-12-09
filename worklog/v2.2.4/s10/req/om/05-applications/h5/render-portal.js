@@ -179,9 +179,13 @@ function templateValue(spec, datasets) {
     case "sum": return sumNumbers(rows.map(row => row[spec.column])) ?? "—";
     case "countWhere": return rows.filter(row => parseNumber(row[spec.column]) === spec.equals).length;
     case "list": {
-      const items = rows
-        .filter(row => (parseNumber(row[spec.column]) ?? 0) > spec.greaterThan)
-        .map(row => spec.item.replace(/\{(\d+)\}/g, (_, index) => row[Number(index)] ?? ""));
+      const items = [];
+      for (const row of rows) {
+        const value = parseNumber(row[spec.column]);
+        if (value !== null && value <= spec.greaterThan) continue;
+        const item = value === null ? spec.missingItem : spec.item;
+        if (item) items.push(item.replace(/\{(\d+)\}/g, (_, index) => row[Number(index)] ?? ""));
+      }
       return items.length ? items.join(spec.separator) + spec.suffix : spec.empty;
     }
     default: throw new Error(`无法识别文字说明的计算方式 ${spec.op}。`);
@@ -535,17 +539,11 @@ function renderDashboard(spec, report, initialPageId = spec.pages[0].id) {
 
   function scaleCanvas() {
     const availableHeight = Math.max(230, window.innerHeight - toolbar.offsetHeight);
-    if (portalTheme.stretch) {
-      /* h5/v2 fills the whole window like a published DTS screen, at any aspect ratio and size. */
-      frame.style.width = px(window.innerWidth);
-      frame.style.height = px(availableHeight);
-      canvas.style.transform = `scale(${window.innerWidth / spec.width}, ${availableHeight / spec.height})`;
-    } else {
-      const scale = Math.min(1, window.innerWidth / spec.width, availableHeight / spec.height);
-      frame.style.width = px(spec.width * scale);
-      frame.style.height = px(spec.height * scale);
-      canvas.style.transform = `scale(${scale})`;
-    }
+    const fitScale = Math.min(window.innerWidth / spec.width, availableHeight / spec.height);
+    const scale = portalTheme.scaleToFit ? fitScale : Math.min(1, fitScale);
+    frame.style.width = px(spec.width * scale);
+    frame.style.height = px(spec.height * scale);
+    canvas.style.transform = `scale(${scale})`;
     help.style.setProperty("--toolbar-offset", px(toolbar.offsetHeight + 8));
   }
 
