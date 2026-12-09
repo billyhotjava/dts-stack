@@ -836,64 +836,71 @@
     },
     {
       "id": "v3-tm-coverage-bullet",
-      "type": "bullet-chart",
-      "name": "关键系统主备岗位配置",
+      "type": "bar-chart",
+      "name": "各关键系统主备岗位配置",
       "x": 628,
-      "y": 266,
+      "y": 270,
       "width": 596,
-      "height": 330,
+      "height": 294,
       "zIndex": 12,
       "locked": false,
       "visible": true,
       "config": {
         "title": "",
-        "unit": "%",
-        "axisFontSize": 13,
-        "cellFontSize": 13,
-        "seriesColors": [
-          "#0D9488",
-          "#2563EB",
-          "#7C3AED"
-        ],
-        "staticEditMode": "json",
         "header": [
           "关键系统",
-          "已配置岗位",
-          "岗位目标",
-          "上限"
+          "已配置",
+          "待配置"
         ],
         "data": [
           [
-            "ERP 三期",
-            "2",
-            "2",
-            "2"
-          ],
-          [
-            "PLM 二期",
-            "2",
-            "2",
-            "2"
-          ],
-          [
-            "BI 平台",
-            "2",
-            "2",
-            "2"
+            "备份容灾平台",
+            "1",
+            "1"
           ],
           [
             "统一身份认证",
             "2",
-            "2",
-            "2"
+            "0"
           ],
           [
-            "备份容灾平台",
-            "1",
+            "BI 平台",
             "2",
-            "2"
+            "0"
+          ],
+          [
+            "PLM 二期",
+            "2",
+            "0"
+          ],
+          [
+            "ERP 三期",
+            "2",
+            "0"
           ]
-        ]
+        ],
+        "staticEditMode": "json",
+        "horizontal": true,
+        "stackMode": "normal",
+        "axisFontSize": 15,
+        "seriesLabelFontSize": 15,
+        "axisSeriesLabelStrategy": "first",
+        "seriesColors": [
+          "#217B71",
+          "#AD96CF"
+        ],
+        "legendDisplay": "show",
+        "legendPosition": "top",
+        "legendFontSize": 14,
+        "xAxis": {
+          "show": false,
+          "min": 0,
+          "max": 2
+        },
+        "chartPaddingTop": 46,
+        "chartPaddingBottom": 22,
+        "chartPaddingLeft": 6,
+        "chartPaddingRight": 36
       },
       "dataSource": {
         "type": "static",
@@ -1232,6 +1239,25 @@
       "dataSource": {
         "type": "static",
         "sourceType": "static"
+      }
+    },
+    {
+      "id": "v3-tm-coverage-note",
+      "type": "title",
+      "name": "每个关键系统目标为主岗、备岗共 2 岗。",
+      "x": 644,
+      "y": 570,
+      "width": 568,
+      "height": 25,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "每个关键系统目标为主岗、备岗共 2 岗。",
+        "fontSize": 13,
+        "fontWeight": "500",
+        "color": "#4D637F",
+        "textAlign": "flex-start"
       }
     }
   ]

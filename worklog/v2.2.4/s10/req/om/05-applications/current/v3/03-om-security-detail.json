@@ -717,66 +717,70 @@
     },
     {
       "id": "v3-sec-audit-matrix",
-      "type": "matrix-chart",
-      "name": "三网审计报告与对象覆盖率",
-      "x": 32,
-      "y": 266,
-      "width": 736,
-      "height": 320,
+      "type": "bar-chart",
+      "name": "三网设备、安全产品和应用审计覆盖率",
+      "x": 36,
+      "y": 296,
+      "width": 421,
+      "height": 280,
       "zIndex": 12,
       "locked": false,
       "visible": true,
       "config": {
         "title": "",
-        "cornerLabel": "网络分区",
-        "normalizeByColumn": true,
-        "lowColor": "#EDF5FA",
-        "highColor": "#3E5AA9",
-        "axisFontSize": 13,
-        "cellFontSize": 13,
-        "staticEditMode": "json",
         "header": [
           "网络",
-          "报告（份）",
-          "复核（条）",
-          "设备覆盖率",
-          "安全产品覆盖率",
-          "应用覆盖率"
+          "设备",
+          "安全产品",
+          "应用"
         ],
         "data": [
           [
-            "B网(涉密)",
-            "6",
-            "38",
-            "92.9%",
-            "100.0%",
-            "83.3%"
-          ],
-          [
-            "N网(内网)",
-            "10",
-            "60",
-            "96.0%",
-            "100.0%",
-            "87.5%"
-          ],
-          [
-            "A网(互联)",
-            "8",
-            "30",
-            "90.0%",
-            "100.0%",
-            "66.7%"
-          ],
-          [
             "合计",
-            "24",
-            "128",
-            "93.9%",
-            "100.0%",
-            "82.4%"
+            "93.9",
+            "100.0",
+            "82.4"
+          ],
+          [
+            "A 网",
+            "90.0",
+            "100.0",
+            "66.7"
+          ],
+          [
+            "N 网",
+            "96.0",
+            "100.0",
+            "87.5"
+          ],
+          [
+            "B 网",
+            "92.9",
+            "100.0",
+            "83.3"
           ]
-        ]
+        ],
+        "staticEditMode": "json",
+        "horizontal": true,
+        "axisFontSize": 12,
+        "seriesLabelFontSize": 11,
+        "axisSeriesLabelStrategy": "all",
+        "seriesColors": [
+          "#4169CB",
+          "#217B71",
+          "#7656BD"
+        ],
+        "legendDisplay": "show",
+        "legendPosition": "top",
+        "legendFontSize": 12,
+        "chartPaddingTop": 39,
+        "chartPaddingBottom": 18,
+        "chartPaddingLeft": 5,
+        "chartPaddingRight": 37,
+        "xAxis": {
+          "min": 0,
+          "max": 100
+        }
       },
       "dataSource": {
         "type": "static",
@@ -1570,6 +1574,127 @@
         "fontSize": 13,
         "fontWeight": "400",
         "color": "#475569",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "v3-sec-audit-counts",
+      "type": "table",
+      "name": "各网审计报告及复核记录",
+      "x": 473,
+      "y": 318,
+      "width": 287,
+      "height": 224,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "fontSize": 14,
+        "headerFontSize": 13,
+        "headerRowHeight": 36,
+        "wrapText": true,
+        "enableSort": false,
+        "enablePagination": false,
+        "freezeHeader": true,
+        "headerBackground": "#EFF6FF",
+        "headerColor": "#1E293B",
+        "bodyColor": "#334155",
+        "bodyBackground": "#FFFFFF",
+        "oddRowBackground": "#FFFFFF",
+        "evenRowBackground": "#F8FAFC",
+        "borderColor": "#E2E8F0",
+        "staticEditMode": "json",
+        "columns": [
+          {
+            "key": "网络",
+            "label": "网络",
+            "width": 69,
+            "align": "center"
+          },
+          {
+            "key": "报告（份）",
+            "label": "报告（份）",
+            "width": 109,
+            "align": "center"
+          },
+          {
+            "key": "复核（条）",
+            "label": "复核（条）",
+            "width": 109,
+            "align": "center"
+          }
+        ],
+        "header": [
+          "网络",
+          "报告（份）",
+          "复核（条）"
+        ],
+        "data": [
+          [
+            "B 网",
+            "6",
+            "38"
+          ],
+          [
+            "N 网",
+            "10",
+            "60"
+          ],
+          [
+            "A 网",
+            "8",
+            "30"
+          ],
+          [
+            "合计",
+            "24",
+            "128"
+          ]
+        ],
+        "rowHeight": 44,
+        "conditionalRules": []
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "v3-sec-audit-coverage-label",
+      "type": "title",
+      "name": "对象覆盖率（%）",
+      "x": 46,
+      "y": 267,
+      "width": 402,
+      "height": 24,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "对象覆盖率（%）",
+        "fontSize": 15,
+        "fontWeight": "700",
+        "color": "#0F172A",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "v3-sec-audit-count-label",
+      "type": "title",
+      "name": "报告与复核记录",
+      "x": 476,
+      "y": 276,
+      "width": 279,
+      "height": 26,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "报告与复核记录",
+        "fontSize": 15,
+        "fontWeight": "700",
+        "color": "#0F172A",
         "textAlign": "flex-start"
       }
     }
