@@ -913,11 +913,11 @@
           "#5482D4"
         ],
         "legendDisplay": "hide",
-        "chartPaddingLeft": 54,
-        "chartPaddingRight": 18,
+        "chartPaddingLeft": 48,
+        "chartPaddingRight": 14,
         "chartPaddingTop": 14,
         "chartPaddingBottom": 30,
-        "axisFontSize": 14,
+        "axisFontSize": 12,
         "seriesLabelPosition": "none",
         "showArea": true,
         "smooth": false,
@@ -977,7 +977,11 @@
             "12月",
             "1500"
           ]
-        ]
+        ],
+        "xAxis": {
+          "labelIntervalMode": "all",
+          "labelRotate": 0
+        }
       },
       "dataSource": {
         "type": "static",

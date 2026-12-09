@@ -426,7 +426,7 @@
         "titleFontSize": 17,
         "valueFontSize": 34,
         "titleColor": "#475569",
-        "valueColor": "#2563EB",
+        "valueColor": "#4169CB",
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
@@ -470,7 +470,7 @@
         "titleFontSize": 17,
         "valueFontSize": 34,
         "titleColor": "#475569",
-        "valueColor": "#0D9488",
+        "valueColor": "#217B71",
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
@@ -514,7 +514,7 @@
         "titleFontSize": 17,
         "valueFontSize": 34,
         "titleColor": "#475569",
-        "valueColor": "#0284C7",
+        "valueColor": "#4169CB",
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
@@ -558,7 +558,7 @@
         "titleFontSize": 17,
         "valueFontSize": 34,
         "titleColor": "#475569",
-        "valueColor": "#4F46E5",
+        "valueColor": "#7656BD",
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
@@ -602,7 +602,7 @@
         "titleFontSize": 17,
         "valueFontSize": 34,
         "titleColor": "#475569",
-        "valueColor": "#0D9488",
+        "valueColor": "#217B71",
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
@@ -646,7 +646,7 @@
         "titleFontSize": 17,
         "valueFontSize": 34,
         "titleColor": "#475569",
-        "valueColor": "#0D9488",
+        "valueColor": "#217B71",
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
@@ -690,7 +690,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#2563EB",
+        "fillColor": "#4169CB",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 3
@@ -709,9 +709,9 @@
       "visible": true,
       "config": {
         "text": "各组年末人数 · 2025 年 21 人，2026 年 18 人",
-        "fontSize": 17,
+        "fontSize": 19,
         "fontWeight": "700",
-        "color": "#0F172A",
+        "color": "#152642",
         "textAlign": "flex-start"
       }
     },
@@ -752,24 +752,24 @@
           ]
         ],
         "horizontal": true,
-        "diverging": true,
-        "showNetDiff": false,
         "axisFontSize": 13,
         "legendFontSize": 13,
-        "seriesLabelFontSize": 15,
+        "seriesLabelFontSize": 14,
         "axisSeriesLabelStrategy": "all",
         "legendDisplay": "show",
         "legendPosition": "top",
-        "chartPaddingLeft": 20,
-        "chartPaddingRight": 31,
-        "chartPaddingTop": 54,
-        "chartPaddingBottom": 24,
+        "chartPaddingLeft": 14,
+        "chartPaddingRight": 32,
+        "chartPaddingTop": 48,
+        "chartPaddingBottom": 22,
         "seriesColors": [
-          "#7656BD",
+          "#9EB6EB",
           "#4169CB"
         ],
         "xAxis": {
-          "show": false
+          "show": true,
+          "min": 0,
+          "max": 10
         }
       },
       "dataSource": {
@@ -809,7 +809,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#0D9488",
+        "fillColor": "#217B71",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 3
@@ -828,9 +828,9 @@
       "visible": true,
       "config": {
         "text": "主备岗位配置 · 4 个系统已配齐",
-        "fontSize": 17,
+        "fontSize": 19,
         "fontWeight": "700",
-        "color": "#0F172A",
+        "color": "#152642",
         "textAlign": "flex-start"
       }
     },
@@ -939,7 +939,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#4F46E5",
+        "fillColor": "#7656BD",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 3
@@ -958,9 +958,9 @@
       "visible": true,
       "config": {
         "text": "全年六大重点专项保障投入人天",
-        "fontSize": 17,
+        "fontSize": 19,
         "fontWeight": "700",
-        "color": "#0F172A",
+        "color": "#152642",
         "textAlign": "flex-start"
       }
     },
@@ -982,7 +982,7 @@
         "axisFontSize": 13,
         "seriesLabelFontSize": 13,
         "seriesColors": [
-          "#4F46E5"
+          "#4169CB"
         ],
         "staticEditMode": "json",
         "header": [
@@ -1053,7 +1053,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#2563EB",
+        "fillColor": "#4169CB",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 3
@@ -1071,10 +1071,10 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "关键系统主备职责（覆盖 4 / 5）与终端保障",
-        "fontSize": 17,
+        "text": "5 大关键系统主备职责（覆盖 4 / 5）与终端外设专项保障",
+        "fontSize": 19,
         "fontWeight": "700",
-        "color": "#0F172A",
+        "color": "#152642",
         "textAlign": "flex-start"
       }
     },
@@ -1157,17 +1157,25 @@
             "columnKey": "主备覆盖",
             "operator": "=",
             "value": "A/B双岗",
-            "color": "#0F766E",
-            "background": "#CCFBF1",
+            "color": "#217B71",
+            "background": "#E6F4F1",
             "fontWeight": 700
           },
           {
             "columnKey": "主备覆盖",
             "operator": "=",
             "value": "缺备岗",
-            "color": "#6D28D9",
-            "background": "#EDE9FE",
+            "color": "#7656BD",
+            "background": "#EFEAF9",
             "fontWeight": 700
+          },
+          {
+            "columnKey": "主备覆盖",
+            "operator": "=",
+            "value": "终端保障",
+            "color": "#334155",
+            "background": "#EEF2F7",
+            "fontWeight": 600
           }
         ],
         "header": [
@@ -1253,7 +1261,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "每个关键系统目标为主岗、备岗共 2 岗。",
+        "text": "每个关键系统目标为主岗、备岗共 2 岗；仅备份容灾平台缺 1 专职备岗。",
         "fontSize": 13,
         "fontWeight": "500",
         "color": "#4D637F",

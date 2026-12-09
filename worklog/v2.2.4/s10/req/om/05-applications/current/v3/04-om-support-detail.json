@@ -426,7 +426,7 @@
         "titleFontSize": 17,
         "valueFontSize": 34,
         "titleColor": "#475569",
-        "valueColor": "#2563EB",
+        "valueColor": "#4169CB",
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
@@ -470,7 +470,7 @@
         "titleFontSize": 17,
         "valueFontSize": 34,
         "titleColor": "#475569",
-        "valueColor": "#0D9488",
+        "valueColor": "#217B71",
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
@@ -514,7 +514,7 @@
         "titleFontSize": 17,
         "valueFontSize": 34,
         "titleColor": "#475569",
-        "valueColor": "#0284C7",
+        "valueColor": "#4169CB",
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
@@ -558,7 +558,7 @@
         "titleFontSize": 17,
         "valueFontSize": 34,
         "titleColor": "#475569",
-        "valueColor": "#4F46E5",
+        "valueColor": "#7656BD",
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
@@ -602,7 +602,7 @@
         "titleFontSize": 17,
         "valueFontSize": 34,
         "titleColor": "#475569",
-        "valueColor": "#0D9488",
+        "valueColor": "#217B71",
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
@@ -646,7 +646,7 @@
         "titleFontSize": 17,
         "valueFontSize": 34,
         "titleColor": "#475569",
-        "valueColor": "#0D9488",
+        "valueColor": "#217B71",
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
@@ -690,7 +690,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#2563EB",
+        "fillColor": "#4169CB",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 3
@@ -709,9 +709,9 @@
       "visible": true,
       "config": {
         "text": "按维护对象统计年度巡检保养",
-        "fontSize": 17,
+        "fontSize": 19,
         "fontWeight": "700",
-        "color": "#0F172A",
+        "color": "#152642",
         "textAlign": "flex-start"
       }
     },
@@ -802,7 +802,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#0D9488",
+        "fillColor": "#217B71",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 3
@@ -821,9 +821,9 @@
       "visible": true,
       "config": {
         "text": "终端装机作业 · 全年 268 台次",
-        "fontSize": 17,
+        "fontSize": 19,
         "fontWeight": "700",
-        "color": "#0F172A",
+        "color": "#152642",
         "textAlign": "flex-start"
       }
     },
@@ -901,7 +901,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#0284C7",
+        "fillColor": "#4169CB",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 3
@@ -919,171 +919,11 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "核心系统与机房年度可用率",
-        "fontSize": 17,
+        "text": "纳管核心资产底座与可用率",
+        "fontSize": 19,
         "fontWeight": "700",
-        "color": "#0F172A",
+        "color": "#152642",
         "textAlign": "flex-start"
-      }
-    },
-    {
-      "id": "v3-ops-sla-1",
-      "type": "gauge-chart",
-      "name": "ERP 核心系统",
-      "x": 1424,
-      "y": 272,
-      "width": 226,
-      "height": 168,
-      "zIndex": 12,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "title": "ERP 核心系统",
-        "gaugeVariant": "semicircle",
-        "min": 99,
-        "max": 100,
-        "value": 99.96,
-        "unit": "%",
-        "titleFontSize": 14,
-        "detailFontSize": 22,
-        "seriesColors": [
-          "#2563EB"
-        ],
-        "staticEditMode": "json",
-        "header": [
-          "系统名称",
-          "可用率"
-        ],
-        "data": [
-          [
-            "ERP 核心系统",
-            "99.96"
-          ]
-        ]
-      },
-      "dataSource": {
-        "type": "static",
-        "sourceType": "static"
-      }
-    },
-    {
-      "id": "v3-ops-sla-2",
-      "type": "gauge-chart",
-      "name": "PLM 研发平台",
-      "x": 1662,
-      "y": 272,
-      "width": 226,
-      "height": 168,
-      "zIndex": 12,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "title": "PLM 研发平台",
-        "gaugeVariant": "semicircle",
-        "min": 99,
-        "max": 100,
-        "value": 99.94,
-        "unit": "%",
-        "titleFontSize": 14,
-        "detailFontSize": 22,
-        "seriesColors": [
-          "#4F46E5"
-        ],
-        "staticEditMode": "json",
-        "header": [
-          "系统名称",
-          "可用率"
-        ],
-        "data": [
-          [
-            "PLM 研发平台",
-            "99.94"
-          ]
-        ]
-      },
-      "dataSource": {
-        "type": "static",
-        "sourceType": "static"
-      }
-    },
-    {
-      "id": "v3-ops-sla-3",
-      "type": "gauge-chart",
-      "name": "BI 决策平台",
-      "x": 1424,
-      "y": 446,
-      "width": 226,
-      "height": 168,
-      "zIndex": 12,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "title": "BI 决策平台",
-        "gaugeVariant": "semicircle",
-        "min": 99,
-        "max": 100,
-        "value": 99.97,
-        "unit": "%",
-        "titleFontSize": 14,
-        "detailFontSize": 22,
-        "seriesColors": [
-          "#0D9488"
-        ],
-        "staticEditMode": "json",
-        "header": [
-          "系统名称",
-          "可用率"
-        ],
-        "data": [
-          [
-            "BI 决策平台",
-            "99.97"
-          ]
-        ]
-      },
-      "dataSource": {
-        "type": "static",
-        "sourceType": "static"
-      }
-    },
-    {
-      "id": "v3-ops-sla-4",
-      "type": "gauge-chart",
-      "name": "核心机房动环",
-      "x": 1662,
-      "y": 446,
-      "width": 226,
-      "height": 168,
-      "zIndex": 12,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "title": "核心机房动环",
-        "gaugeVariant": "semicircle",
-        "min": 99,
-        "max": 100,
-        "value": 99.99,
-        "unit": "%",
-        "titleFontSize": 14,
-        "detailFontSize": 22,
-        "seriesColors": [
-          "#0284C7"
-        ],
-        "staticEditMode": "json",
-        "header": [
-          "系统名称",
-          "可用率"
-        ],
-        "data": [
-          [
-            "核心机房动环",
-            "99.99"
-          ]
-        ]
-      },
-      "dataSource": {
-        "type": "static",
-        "sourceType": "static"
       }
     },
     {
@@ -1118,7 +958,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#2563EB",
+        "fillColor": "#4169CB",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 3
@@ -1136,10 +976,10 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "三网完成分布 · 各项按本项总量计算占比",
-        "fontSize": 17,
+        "text": "三网作业分布（含各工作项总量）",
+        "fontSize": 19,
         "fontWeight": "700",
-        "color": "#0F172A",
+        "color": "#152642",
         "textAlign": "flex-start"
       }
     },
@@ -1168,44 +1008,44 @@
         ],
         "staticEditMode": "json",
         "header": [
-          "运维作业",
+          "运维作业与总量",
           "B 网",
           "N 网",
           "A 网"
         ],
         "data": [
           [
-            "权限审批（单）",
+            "权限审批 65单",
             "18",
             "35",
             "12"
           ],
           [
-            "OS 装机维护（台次）",
+            "OS 装机 268台次",
             "46",
             "178",
             "44"
           ],
           [
-            "设备升级（台次）",
+            "设备升级 42台次",
             "10",
             "23",
             "9"
           ],
           [
-            "配置变更（单）",
+            "配置变更 36单",
             "9",
             "18",
             "9"
           ],
           [
-            "设备入网（台）",
+            "设备入网 27台",
             "6",
             "14",
             "7"
           ],
           [
-            "巡检保养（单）",
+            "巡检保养 183单",
             "52",
             "89",
             "42"
@@ -1214,7 +1054,13 @@
         "legendDisplay": "show",
         "legendPosition": "top",
         "axisSeriesLabelStrategy": "all",
-        "chartPaddingRight": 30
+        "chartPaddingRight": 28,
+        "chartPaddingLeft": 10,
+        "yAxis": {
+          "labelWidth": 134,
+          "labelOverflow": "truncate",
+          "labelIntervalMode": "all"
+        }
       },
       "dataSource": {
         "type": "static",
@@ -1253,7 +1099,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#4F46E5",
+        "fillColor": "#7656BD",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 3
@@ -1271,10 +1117,10 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "设备借还（本年借还差 12 台次）",
-        "fontSize": 17,
+        "text": "设备出租与借还（年末在借 12 台次）",
+        "fontSize": 19,
         "fontWeight": "700",
-        "color": "#0F172A",
+        "color": "#152642",
         "textAlign": "flex-start"
       }
     },
@@ -1285,7 +1131,7 @@
       "x": 664,
       "y": 690,
       "width": 592,
-      "height": 358,
+      "height": 322,
       "zIndex": 12,
       "locked": false,
       "visible": true,
@@ -1293,13 +1139,13 @@
         "title": "",
         "horizontal": true,
         "diverging": true,
-        "netDiffLabel": "本年借还差（台次）",
+        "netDiffLabel": "年末在借（台次）",
         "axisFontSize": 13,
         "legendFontSize": 13,
         "seriesLabelFontSize": 13,
         "seriesColors": [
-          "#4F46E5",
-          "#10B981"
+          "#4169CB",
+          "#217B71"
         ],
         "staticEditMode": "json",
         "header": [
@@ -1362,7 +1208,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#0D9488",
+        "fillColor": "#217B71",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 3
@@ -1381,16 +1227,16 @@
       "visible": true,
       "config": {
         "text": "终端登录 Key 月度借还 · 借出 48 件次，归还 44 件次",
-        "fontSize": 17,
+        "fontSize": 19,
         "fontWeight": "700",
-        "color": "#0F172A",
+        "color": "#152642",
         "textAlign": "flex-start"
       }
     },
     {
       "id": "v3-ops-key-bar",
-      "type": "combo-chart",
-      "name": "登录 Key 月度借出与归还",
+      "type": "bar-chart",
+      "name": "登录 Key 月度借出与归还柱图",
       "x": 1296,
       "y": 690,
       "width": 592,
@@ -1468,7 +1314,7 @@
             "4"
           ]
         ],
-        "xAxisField": "月份",
+        "horizontal": false,
         "xAxis": {
           "labelIntervalMode": "all",
           "labelRotate": 0
@@ -1480,27 +1326,16 @@
         "axisFontSize": 13,
         "legendDisplay": "show",
         "legendPosition": "top",
-        "legendFontSize": 14,
-        "axisSeriesLabelStrategy": "none",
-        "chartPaddingLeft": 27,
-        "chartPaddingRight": 28,
+        "legendFontSize": 13,
+        "axisSeriesLabelStrategy": "all",
+        "seriesLabelFontSize": 11,
+        "chartPaddingTop": 46,
+        "chartPaddingLeft": 28,
+        "chartPaddingRight": 20,
+        "chartPaddingBottom": 28,
         "seriesColors": [
           "#4169CB",
           "#217B71"
-        ],
-        "series": [
-          {
-            "name": "借出（件次）",
-            "field": "借出（件次）",
-            "type": "bar",
-            "yAxisIndex": 0
-          },
-          {
-            "name": "归还（件次）",
-            "field": "归还（件次）",
-            "type": "line",
-            "yAxisIndex": 0
-          }
         ]
       },
       "dataSource": {
@@ -1632,6 +1467,308 @@
       "dataSource": {
         "type": "static",
         "sourceType": "static"
+      }
+    },
+    {
+      "id": "v3-ops-asset-base",
+      "type": "bar-chart",
+      "name": "纳管核心资产与设施底座",
+      "x": 1424,
+      "y": 268,
+      "width": 464,
+      "height": 238,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      },
+      "config": {
+        "title": "",
+        "staticEditMode": "json",
+        "header": [
+          "资产类别",
+          "纳管数量"
+        ],
+        "data": [
+          [
+            "核心机房（座）",
+            "3"
+          ],
+          [
+            "防火墙与边界（台）",
+            "7"
+          ],
+          [
+            "安全产品（套）",
+            "14"
+          ],
+          [
+            "交换机与网络（台）",
+            "18"
+          ],
+          [
+            "服务器与存储（台）",
+            "24"
+          ],
+          [
+            "打印机与复印机（台）",
+            "28"
+          ]
+        ],
+        "horizontal": true,
+        "showBackground": true,
+        "legendDisplay": "hide",
+        "axisFontSize": 13,
+        "seriesLabelFontSize": 13,
+        "axisSeriesLabelStrategy": "all",
+        "seriesColors": [
+          "#4169CB"
+        ],
+        "xAxis": {
+          "min": 0,
+          "max": 35
+        },
+        "yAxis": {
+          "labelWidth": 138,
+          "labelOverflow": "truncate",
+          "labelIntervalMode": "all"
+        },
+        "chartPaddingTop": 8,
+        "chartPaddingBottom": 14,
+        "chartPaddingLeft": 10,
+        "chartPaddingRight": 36
+      }
+    },
+    {
+      "id": "v3-ops-sla-erp",
+      "type": "number-card",
+      "name": "可用率-ERP 可用率",
+      "x": 1428,
+      "y": 516,
+      "width": 108,
+      "height": 66,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      },
+      "config": {
+        "title": "ERP 可用率",
+        "value": 99.96,
+        "prefix": "",
+        "suffix": "%",
+        "precision": 2,
+        "valueField": "可用率",
+        "valueSourceMode": "data",
+        "staticEditMode": "json",
+        "header": [
+          "系统",
+          "可用率"
+        ],
+        "data": [
+          [
+            "ERP 可用率",
+            "99.96"
+          ]
+        ],
+        "titleFontSize": 12,
+        "valueFontSize": 18,
+        "valueFontSizeRatio": 0,
+        "valueFontSizeMin": 18,
+        "valueFontSizeMax": 18,
+        "titleFontSizeRatio": 0,
+        "titleColor": "#475569",
+        "valueColor": "#4169CB",
+        "backgroundColor": "#EDF3FE",
+        "borderRadius": 10,
+        "borderColor": "#D5E2FA",
+        "borderWidth": 1
+      }
+    },
+    {
+      "id": "v3-ops-sla-plm",
+      "type": "number-card",
+      "name": "可用率-PLM 可用率",
+      "x": 1544,
+      "y": 516,
+      "width": 108,
+      "height": 66,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      },
+      "config": {
+        "title": "PLM 可用率",
+        "value": 99.94,
+        "prefix": "",
+        "suffix": "%",
+        "precision": 2,
+        "valueField": "可用率",
+        "valueSourceMode": "data",
+        "staticEditMode": "json",
+        "header": [
+          "系统",
+          "可用率"
+        ],
+        "data": [
+          [
+            "PLM 可用率",
+            "99.94"
+          ]
+        ],
+        "titleFontSize": 12,
+        "valueFontSize": 18,
+        "valueFontSizeRatio": 0,
+        "valueFontSizeMin": 18,
+        "valueFontSizeMax": 18,
+        "titleFontSizeRatio": 0,
+        "titleColor": "#475569",
+        "valueColor": "#7656BD",
+        "backgroundColor": "#F2EEFC",
+        "borderRadius": 10,
+        "borderColor": "#DFD5F7",
+        "borderWidth": 1
+      }
+    },
+    {
+      "id": "v3-ops-sla-bi",
+      "type": "number-card",
+      "name": "可用率-BI 可用率",
+      "x": 1660,
+      "y": 516,
+      "width": 108,
+      "height": 66,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      },
+      "config": {
+        "title": "BI 可用率",
+        "value": 99.97,
+        "prefix": "",
+        "suffix": "%",
+        "precision": 2,
+        "valueField": "可用率",
+        "valueSourceMode": "data",
+        "staticEditMode": "json",
+        "header": [
+          "系统",
+          "可用率"
+        ],
+        "data": [
+          [
+            "BI 可用率",
+            "99.97"
+          ]
+        ],
+        "titleFontSize": 12,
+        "valueFontSize": 18,
+        "valueFontSizeRatio": 0,
+        "valueFontSizeMin": 18,
+        "valueFontSizeMax": 18,
+        "titleFontSizeRatio": 0,
+        "titleColor": "#475569",
+        "valueColor": "#217B71",
+        "backgroundColor": "#E9F5F1",
+        "borderRadius": 10,
+        "borderColor": "#C8E6DF",
+        "borderWidth": 1
+      }
+    },
+    {
+      "id": "v3-ops-sla-dc",
+      "type": "number-card",
+      "name": "可用率-机房动环",
+      "x": 1776,
+      "y": 516,
+      "width": 108,
+      "height": 66,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      },
+      "config": {
+        "title": "机房动环",
+        "value": 99.99,
+        "prefix": "",
+        "suffix": "%",
+        "precision": 2,
+        "valueField": "可用率",
+        "valueSourceMode": "data",
+        "staticEditMode": "json",
+        "header": [
+          "系统",
+          "可用率"
+        ],
+        "data": [
+          [
+            "机房动环",
+            "99.99"
+          ]
+        ],
+        "titleFontSize": 12,
+        "valueFontSize": 18,
+        "valueFontSizeRatio": 0,
+        "valueFontSizeMin": 18,
+        "valueFontSizeMax": 18,
+        "titleFontSizeRatio": 0,
+        "titleColor": "#475569",
+        "valueColor": "#4169CB",
+        "backgroundColor": "#EDF3FE",
+        "borderRadius": 10,
+        "borderColor": "#D5E2FA",
+        "borderWidth": 1
+      }
+    },
+    {
+      "id": "v3-ops-asset-note",
+      "type": "title",
+      "name": "资产底座口径说明",
+      "x": 1428,
+      "y": 590,
+      "width": 456,
+      "height": 26,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "核心设备 49 台与安全产品 14 套同审计口径；另纳管终端 246+ 台。",
+        "fontSize": 12,
+        "fontWeight": "500",
+        "color": "#4D637F",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "v3-ops-rent-note",
+      "type": "title",
+      "name": "设备出租在借说明",
+      "x": 680,
+      "y": 1020,
+      "width": 572,
+      "height": 26,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "全年借出 120 台次、归还 108 台次；年末在借 12 台次均在借期内，无超期。",
+        "fontSize": 13,
+        "fontWeight": "500",
+        "color": "#4D637F",
+        "textAlign": "flex-start"
       }
     }
   ]

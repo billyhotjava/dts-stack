@@ -33,18 +33,37 @@
       "id": "v3-ov-header-title",
       "type": "title",
       "name": "运维年度工作成果",
-      "x": 47,
-      "y": 22,
-      "width": 570,
-      "height": 63,
+      "x": 44,
+      "y": 20,
+      "width": 560,
+      "height": 38,
       "zIndex": 15,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "运维年度工作成果",
-        "fontSize": 34,
+        "text": "运维年度工作成果 · 全域总览",
+        "fontSize": 26,
         "fontWeight": "700",
         "color": "#FFFFFF",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "v3-ov-header-subtitle",
+      "type": "title",
+      "name": "副标题",
+      "x": 44,
+      "y": 58,
+      "width": 580,
+      "height": 24,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "1–12 月 · B/N/A 三网 · 系统建设 / 信息安全 / 运维支撑 / 专网科研 / 队伍保障",
+        "fontSize": 13,
+        "fontWeight": "400",
+        "color": "rgba(255, 255, 255, 0.88)",
         "textAlign": "flex-start"
       }
     },
@@ -376,51 +395,32 @@
       ]
     },
     {
-      "id": "v3-ov-kpi-5-bg",
-      "type": "shape",
-      "name": "背景",
-      "x": 20,
-      "y": 110,
-      "width": 364,
-      "height": 102,
-      "zIndex": 1,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#FFFFFF",
-        "borderColor": "#DCE5F2",
-        "borderWidth": 1,
-        "radius": 14
-      }
-    },
-    {
       "id": "v3-ov-kpi-5",
       "type": "number-card",
       "name": "系统建设已验收里程碑",
-      "x": 28,
-      "y": 113,
-      "width": 348,
-      "height": 74,
+      "x": 20,
+      "y": 108,
+      "width": 364,
+      "height": 98,
       "zIndex": 6,
       "locked": false,
       "visible": true,
       "config": {
         "title": "系统建设已验收里程碑",
-        "titleFontSize": 16,
-        "backgroundColor": "transparent",
+        "titleFontSize": 17,
+        "backgroundColor": "#FFFFFF",
         "value": 34,
         "valueField": "value",
         "valueSourceMode": "data",
         "prefix": "",
         "suffix": " 项",
         "precision": 0,
-        "valueFontSize": 31,
+        "valueFontSize": 34,
         "valueFontSizeRatio": 0,
-        "valueFontSizeMin": 31,
-        "valueFontSizeMax": 31,
+        "valueFontSizeMin": 34,
+        "valueFontSizeMax": 34,
         "titleFontSizeRatio": 0,
-        "titleColor": "#4D637F",
+        "titleColor": "#475569",
         "valueColor": "#4169CB",
         "staticEditMode": "json",
         "header": [
@@ -433,8 +433,9 @@
             "34"
           ]
         ],
-        "borderColor": "transparent",
-        "borderWidth": 0
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1,
+        "borderRadius": 14
       },
       "dataSource": {
         "type": "static",
@@ -450,70 +451,32 @@
       ]
     },
     {
-      "id": "v3-ov-kpi-5-note",
-      "type": "title",
-      "name": "ERP 三期 13 · PLM 二期 11 · BI 10",
-      "x": 30,
-      "y": 186,
-      "width": 344,
-      "height": 22,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "ERP 三期 13 · PLM 二期 11 · BI 10",
-        "fontSize": 13,
-        "fontWeight": "500",
-        "color": "#4D637F",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "v3-ov-kpi-6-bg",
-      "type": "shape",
-      "name": "背景",
-      "x": 399,
-      "y": 110,
-      "width": 364,
-      "height": 102,
-      "zIndex": 1,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#FFFFFF",
-        "borderColor": "#DCE5F2",
-        "borderWidth": 1,
-        "radius": 14
-      }
-    },
-    {
       "id": "v3-ov-kpi-6",
       "type": "number-card",
       "name": "全年工单办结",
-      "x": 407,
-      "y": 113,
-      "width": 348,
-      "height": 74,
+      "x": 399,
+      "y": 108,
+      "width": 364,
+      "height": 98,
       "zIndex": 6,
       "locked": false,
       "visible": true,
       "config": {
         "title": "全年工单办结",
-        "titleFontSize": 16,
-        "backgroundColor": "transparent",
+        "titleFontSize": 17,
+        "backgroundColor": "#FFFFFF",
         "value": 911,
         "valueField": "value",
         "valueSourceMode": "data",
         "prefix": "",
         "suffix": " 单",
         "precision": 0,
-        "valueFontSize": 31,
+        "valueFontSize": 34,
         "valueFontSizeRatio": 0,
-        "valueFontSizeMin": 31,
-        "valueFontSizeMax": 31,
+        "valueFontSizeMin": 34,
+        "valueFontSizeMax": 34,
         "titleFontSizeRatio": 0,
-        "titleColor": "#4D637F",
+        "titleColor": "#475569",
         "valueColor": "#217B71",
         "staticEditMode": "json",
         "header": [
@@ -526,8 +489,9 @@
             "911"
           ]
         ],
-        "borderColor": "transparent",
-        "borderWidth": 0
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1,
+        "borderRadius": 14
       },
       "dataSource": {
         "type": "static",
@@ -543,70 +507,32 @@
       ]
     },
     {
-      "id": "v3-ov-kpi-6-note",
-      "type": "title",
-      "name": "建设配套 138 · 信息安全 188 · 运维 585",
-      "x": 409,
-      "y": 186,
-      "width": 344,
-      "height": 22,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "建设配套 138 · 信息安全 188 · 运维 585",
-        "fontSize": 13,
-        "fontWeight": "500",
-        "color": "#4D637F",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "v3-ov-kpi-4-bg",
-      "type": "shape",
-      "name": "背景",
-      "x": 778,
-      "y": 110,
-      "width": 364,
-      "height": 102,
-      "zIndex": 1,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#FFFFFF",
-        "borderColor": "#DCE5F2",
-        "borderWidth": 1,
-        "radius": 14
-      }
-    },
-    {
       "id": "v3-ov-kpi-4",
       "type": "number-card",
       "name": "已归档审计报告",
-      "x": 786,
-      "y": 113,
-      "width": 348,
-      "height": 74,
+      "x": 778,
+      "y": 108,
+      "width": 364,
+      "height": 98,
       "zIndex": 6,
       "locked": false,
       "visible": true,
       "config": {
         "title": "已归档审计报告",
-        "titleFontSize": 16,
-        "backgroundColor": "transparent",
+        "titleFontSize": 17,
+        "backgroundColor": "#FFFFFF",
         "value": 24,
         "valueField": "value",
         "valueSourceMode": "data",
         "prefix": "",
         "suffix": " 份",
         "precision": 0,
-        "valueFontSize": 31,
+        "valueFontSize": 34,
         "valueFontSizeRatio": 0,
-        "valueFontSizeMin": 31,
-        "valueFontSizeMax": 31,
+        "valueFontSizeMin": 34,
+        "valueFontSizeMax": 34,
         "titleFontSizeRatio": 0,
-        "titleColor": "#4D637F",
+        "titleColor": "#475569",
         "valueColor": "#7656BD",
         "staticEditMode": "json",
         "header": [
@@ -619,8 +545,9 @@
             "24"
           ]
         ],
-        "borderColor": "transparent",
-        "borderWidth": 0
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1,
+        "borderRadius": 14
       },
       "dataSource": {
         "type": "static",
@@ -636,70 +563,32 @@
       ]
     },
     {
-      "id": "v3-ov-kpi-4-note",
-      "type": "title",
-      "name": "覆盖三张网络 · 按报告编号去重",
-      "x": 788,
-      "y": 186,
-      "width": 344,
-      "height": 22,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "覆盖三张网络 · 按报告编号去重",
-        "fontSize": 13,
-        "fontWeight": "500",
-        "color": "#4D637F",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "v3-ov-kpi-install-bg",
-      "type": "shape",
-      "name": "背景",
-      "x": 1157,
-      "y": 110,
-      "width": 364,
-      "height": 102,
-      "zIndex": 1,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#FFFFFF",
-        "borderColor": "#DCE5F2",
-        "borderWidth": 1,
-        "radius": 14
-      }
-    },
-    {
       "id": "v3-ov-kpi-install",
       "type": "number-card",
       "name": "终端装机交付",
-      "x": 1165,
-      "y": 113,
-      "width": 348,
-      "height": 74,
+      "x": 1157,
+      "y": 108,
+      "width": 364,
+      "height": 98,
       "zIndex": 6,
       "locked": false,
       "visible": true,
       "config": {
         "title": "终端装机交付",
-        "titleFontSize": 16,
-        "backgroundColor": "transparent",
+        "titleFontSize": 17,
+        "backgroundColor": "#FFFFFF",
         "value": 246,
         "valueField": "value",
         "valueSourceMode": "data",
         "prefix": "",
         "suffix": " 台",
         "precision": 0,
-        "valueFontSize": 31,
+        "valueFontSize": 34,
         "valueFontSizeRatio": 0,
-        "valueFontSizeMin": 31,
-        "valueFontSizeMax": 31,
+        "valueFontSizeMin": 34,
+        "valueFontSizeMax": 34,
         "titleFontSizeRatio": 0,
-        "titleColor": "#4D637F",
+        "titleColor": "#475569",
         "valueColor": "#4169CB",
         "staticEditMode": "json",
         "header": [
@@ -712,8 +601,9 @@
             "246"
           ]
         ],
-        "borderColor": "transparent",
-        "borderWidth": 0
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1,
+        "borderRadius": 14
       },
       "dataSource": {
         "type": "static",
@@ -729,70 +619,32 @@
       ]
     },
     {
-      "id": "v3-ov-kpi-install-note",
-      "type": "title",
-      "name": "累计装机 268 台次",
-      "x": 1167,
-      "y": 186,
-      "width": 344,
-      "height": 22,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "累计装机 268 台次",
-        "fontSize": 13,
-        "fontWeight": "500",
-        "color": "#4D637F",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "v3-ov-kpi-access-bg",
-      "type": "shape",
-      "name": "背景",
-      "x": 1536,
-      "y": 110,
-      "width": 364,
-      "height": 102,
-      "zIndex": 1,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#FFFFFF",
-        "borderColor": "#DCE5F2",
-        "borderWidth": 1,
-        "radius": 14
-      }
-    },
-    {
       "id": "v3-ov-kpi-access",
       "type": "number-card",
       "name": "设备入网生效",
-      "x": 1544,
-      "y": 113,
-      "width": 348,
-      "height": 74,
+      "x": 1536,
+      "y": 108,
+      "width": 364,
+      "height": 98,
       "zIndex": 6,
       "locked": false,
       "visible": true,
       "config": {
         "title": "设备入网生效",
-        "titleFontSize": 16,
-        "backgroundColor": "transparent",
+        "titleFontSize": 17,
+        "backgroundColor": "#FFFFFF",
         "value": 27,
         "valueField": "value",
         "valueSourceMode": "data",
         "prefix": "",
         "suffix": " 台",
         "precision": 0,
-        "valueFontSize": 31,
+        "valueFontSize": 34,
         "valueFontSizeRatio": 0,
-        "valueFontSizeMin": 31,
-        "valueFontSizeMax": 31,
+        "valueFontSizeMin": 34,
+        "valueFontSizeMax": 34,
         "titleFontSizeRatio": 0,
-        "titleColor": "#4D637F",
+        "titleColor": "#475569",
         "valueColor": "#217B71",
         "staticEditMode": "json",
         "header": [
@@ -805,8 +657,9 @@
             "27"
           ]
         ],
-        "borderColor": "transparent",
-        "borderWidth": 0
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1,
+        "borderRadius": 14
       },
       "dataSource": {
         "type": "static",
@@ -820,25 +673,6 @@
           "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-运维支撑与资产"
         }
       ]
-    },
-    {
-      "id": "v3-ov-kpi-access-note",
-      "type": "title",
-      "name": "按入网登记与生效确认记录统计",
-      "x": 1546,
-      "y": 186,
-      "width": 344,
-      "height": 22,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "按入网登记与生效确认记录统计",
-        "fontSize": 13,
-        "fontWeight": "500",
-        "color": "#4D637F",
-        "textAlign": "center"
-      }
     },
     {
       "id": "v3-ov-range-bg",
@@ -881,7 +715,7 @@
     {
       "id": "v3-ov-range-title",
       "type": "title",
-      "name": "系统建设 · 年度实施与验收",
+      "name": "系统建设 · 年度验收与交付成果",
       "x": 48,
       "y": 240,
       "width": 988,
@@ -890,8 +724,8 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "系统建设 · 年度实施与验收",
-        "fontSize": 22,
+        "text": "系统建设 · 年度验收与交付成果",
+        "fontSize": 19,
         "fontWeight": "700",
         "color": "#152642",
         "textAlign": "flex-start"
@@ -945,125 +779,49 @@
     },
     {
       "id": "v3-ov-build-range",
-      "type": "bar-chart",
-      "name": "三大系统年度实施与验收时间轴",
-      "x": 37,
-      "y": 304,
-      "width": 1106,
-      "height": 214,
-      "zIndex": 12,
+      "type": "pie-chart",
+      "name": "三大系统已验收里程碑构成",
+      "x": 48,
+      "y": 277,
+      "width": 360,
+      "height": 292,
+      "zIndex": 6,
       "locked": false,
       "visible": true,
       "config": {
         "title": "",
         "titleFontSize": 0,
         "backgroundColor": "transparent",
-        "horizontal": true,
-        "stackMode": "normal",
-        "barBorderRadius": 4,
+        "legendDisplay": "hide",
+        "seriesLabelPosition": "none",
+        "pieBorderRadius": 6,
+        "chartScalePercent": 117,
         "seriesColors": [
-          "transparent",
-          "#B6CCF3",
-          "#A8D6C8",
-          "#CFBFF0",
           "#4169CB",
           "#217B71",
           "#7656BD"
         ],
-        "legend": {
-          "show": false
-        },
-        "axisSeriesLabelStrategy": "none",
-        "chartPaddingLeft": 10,
-        "chartPaddingRight": 14,
-        "chartPaddingTop": 5,
-        "chartPaddingBottom": 7,
-        "xAxis": {
-          "show": false,
-          "min": 0,
-          "max": 12,
-          "splitLineShow": false
-        },
-        "yAxis": {
-          "labelWidth": 238,
-          "labelOverflow": "truncate",
-          "labelIntervalMode": "all",
-          "labelColor": "#172A46",
-          "labelFontSize": 16
-        },
         "staticEditMode": "json",
         "header": [
-          "里程碑",
-          "起始月份偏移",
-          "ERP 三期实施月数",
-          "PLM 二期实施月数",
-          "BI实施月数",
-          "ERP 三期确认月",
-          "PLM 二期确认月",
-          "BI确认月"
+          "建设系统",
+          "已验收里程碑（项）"
         ],
         "data": [
           [
-            "BI · 生产报表发布",
-            "7",
-            "0",
-            "0",
-            "2",
-            "0",
-            "0",
-            "1"
+            "ERP 三期",
+            "13"
           ],
           [
-            "BI · 指标口径确认",
-            "2",
-            "0",
-            "0",
-            "3",
-            "0",
-            "0",
-            "1"
+            "PLM 二期",
+            "11"
           ],
           [
-            "PLM · 变更流程验收",
-            "8",
-            "0",
-            "2",
-            "0",
-            "0",
-            "1",
-            "0"
-          ],
-          [
-            "PLM · 图文档与流程",
-            "1",
-            "0",
-            "4",
-            "0",
-            "0",
-            "1",
-            "0"
-          ],
-          [
-            "ERP · 业务流程验收",
-            "7",
-            "1",
-            "0",
-            "0",
-            "1",
-            "0",
-            "0"
-          ],
-          [
-            "ERP · 主数据治理",
-            "0",
-            "3",
-            "0",
-            "0",
-            "1",
-            "0",
-            "0"
+            "BI 平台",
+            "10"
           ]
-        ]
+        ],
+        "chartPaddingTop": 12,
+        "chartPaddingBottom": 12
       },
       "dataSource": {
         "type": "static",
@@ -1071,32 +829,51 @@
       }
     },
     {
-      "id": "v3-ov-range-note",
+      "id": "v3-ov-build-ring-label",
       "type": "title",
-      "name": "浅色段为实施月份，深色段为实际验收月份。",
-      "x": 39,
-      "y": 520,
-      "width": 1102,
-      "height": 21,
+      "name": "验收构成",
+      "x": 140,
+      "y": 408,
+      "width": 176,
+      "height": 36,
       "zIndex": 8,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "浅色段为实施月份，深色段为实际验收月份。",
-        "fontSize": 12,
+        "text": "验收构成",
+        "fontSize": 20,
+        "fontWeight": "700",
+        "color": "#152642",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "v3-ov-range-note",
+      "type": "title",
+      "name": "按建设项目统计 · 单位为项",
+      "x": 48,
+      "y": 571,
+      "width": 360,
+      "height": 24,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "按建设项目统计 · 单位为项",
+        "fontSize": 14,
         "fontWeight": "500",
         "color": "#4D637F",
-        "textAlign": "flex-start"
+        "textAlign": "center"
       }
     },
     {
       "id": "v3-ov-outcome-bg-0",
       "type": "shape",
       "name": "背景",
-      "x": 38,
-      "y": 545,
-      "width": 360,
-      "height": 57,
+      "x": 421,
+      "y": 285,
+      "width": 719,
+      "height": 96,
       "zIndex": 1,
       "locked": false,
       "visible": true,
@@ -1112,16 +889,16 @@
       "id": "v3-ov-outcome-0",
       "type": "number-card",
       "name": "ERP 三期",
-      "x": 42,
-      "y": 546,
-      "width": 131,
-      "height": 55,
+      "x": 436,
+      "y": 297,
+      "width": 151,
+      "height": 72,
       "zIndex": 6,
       "locked": false,
       "visible": true,
       "config": {
         "title": "ERP 三期",
-        "titleFontSize": 14,
+        "titleFontSize": 16,
         "backgroundColor": "transparent",
         "value": 13,
         "valueField": "value",
@@ -1129,10 +906,10 @@
         "prefix": "",
         "suffix": " 项",
         "precision": 0,
-        "valueFontSize": 22,
+        "valueFontSize": 26,
         "valueFontSizeRatio": 0,
-        "valueFontSizeMin": 22,
-        "valueFontSizeMax": 22,
+        "valueFontSizeMin": 26,
+        "valueFontSizeMax": 26,
         "titleFontSizeRatio": 0,
         "titleColor": "#4D637F",
         "valueColor": "#4169CB",
@@ -1158,19 +935,38 @@
     {
       "id": "v3-ov-outcome-note-0",
       "type": "title",
-      "name": "主数据规范与采购生产流程",
-      "x": 177,
-      "y": 545,
-      "width": 210,
-      "height": 57,
+      "name": "交付主数据规范与采购生产流程",
+      "x": 611,
+      "y": 301,
+      "width": 510,
+      "height": 32,
       "zIndex": 8,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "主数据规范与采购生产流程",
-        "fontSize": 13,
-        "fontWeight": "500",
+        "text": "交付主数据规范与采购生产流程",
+        "fontSize": 18,
+        "fontWeight": "700",
         "color": "#152642",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "v3-ov-outcome-application-0",
+      "type": "title",
+      "name": "用于采购、生产与财务基础数据管理",
+      "x": 611,
+      "y": 337,
+      "width": 510,
+      "height": 26,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "用于采购、生产与财务基础数据管理",
+        "fontSize": 14,
+        "fontWeight": "500",
+        "color": "#4D637F",
         "textAlign": "flex-start"
       }
     },
@@ -1178,10 +974,10 @@
       "id": "v3-ov-outcome-bg-1",
       "type": "shape",
       "name": "背景",
-      "x": 409,
-      "y": 545,
-      "width": 360,
-      "height": 57,
+      "x": 421,
+      "y": 390,
+      "width": 719,
+      "height": 96,
       "zIndex": 1,
       "locked": false,
       "visible": true,
@@ -1197,16 +993,16 @@
       "id": "v3-ov-outcome-1",
       "type": "number-card",
       "name": "PLM 二期",
-      "x": 413,
-      "y": 546,
-      "width": 131,
-      "height": 55,
+      "x": 436,
+      "y": 402,
+      "width": 151,
+      "height": 72,
       "zIndex": 6,
       "locked": false,
       "visible": true,
       "config": {
         "title": "PLM 二期",
-        "titleFontSize": 14,
+        "titleFontSize": 16,
         "backgroundColor": "transparent",
         "value": 11,
         "valueField": "value",
@@ -1214,10 +1010,10 @@
         "prefix": "",
         "suffix": " 项",
         "precision": 0,
-        "valueFontSize": 22,
+        "valueFontSize": 26,
         "valueFontSizeRatio": 0,
-        "valueFontSizeMin": 22,
-        "valueFontSizeMax": 22,
+        "valueFontSizeMin": 26,
+        "valueFontSizeMax": 26,
         "titleFontSizeRatio": 0,
         "titleColor": "#4D637F",
         "valueColor": "#217B71",
@@ -1243,19 +1039,38 @@
     {
       "id": "v3-ov-outcome-note-1",
       "type": "title",
-      "name": "产品变更和审批流程配置",
-      "x": 548,
-      "y": 545,
-      "width": 210,
-      "height": 57,
+      "name": "交付图文档管理与产品变更审批流程",
+      "x": 611,
+      "y": 406,
+      "width": 510,
+      "height": 32,
       "zIndex": 8,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "产品变更和审批流程配置",
-        "fontSize": 13,
-        "fontWeight": "500",
+        "text": "交付图文档管理与产品变更审批流程",
+        "fontSize": 18,
+        "fontWeight": "700",
         "color": "#152642",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "v3-ov-outcome-application-1",
+      "type": "title",
+      "name": "用于记录和审批产品设计变更",
+      "x": 611,
+      "y": 442,
+      "width": 510,
+      "height": 26,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "用于记录和审批产品设计变更",
+        "fontSize": 14,
+        "fontWeight": "500",
+        "color": "#4D637F",
         "textAlign": "flex-start"
       }
     },
@@ -1263,10 +1078,10 @@
       "id": "v3-ov-outcome-bg-2",
       "type": "shape",
       "name": "背景",
-      "x": 780,
-      "y": 545,
-      "width": 360,
-      "height": 57,
+      "x": 421,
+      "y": 495,
+      "width": 719,
+      "height": 96,
       "zIndex": 1,
       "locked": false,
       "visible": true,
@@ -1282,16 +1097,16 @@
       "id": "v3-ov-outcome-2",
       "type": "number-card",
       "name": "BI 平台",
-      "x": 784,
-      "y": 546,
-      "width": 131,
-      "height": 55,
+      "x": 436,
+      "y": 507,
+      "width": 151,
+      "height": 72,
       "zIndex": 6,
       "locked": false,
       "visible": true,
       "config": {
         "title": "BI 平台",
-        "titleFontSize": 14,
+        "titleFontSize": 16,
         "backgroundColor": "transparent",
         "value": 10,
         "valueField": "value",
@@ -1299,10 +1114,10 @@
         "prefix": "",
         "suffix": " 项",
         "precision": 0,
-        "valueFontSize": 22,
+        "valueFontSize": 26,
         "valueFontSizeRatio": 0,
-        "valueFontSizeMin": 22,
-        "valueFontSizeMax": 22,
+        "valueFontSizeMin": 26,
+        "valueFontSizeMax": 26,
         "titleFontSizeRatio": 0,
         "titleColor": "#4D637F",
         "valueColor": "#7656BD",
@@ -1328,19 +1143,38 @@
     {
       "id": "v3-ov-outcome-note-2",
       "type": "title",
-      "name": "经营报表及配套指标投用",
-      "x": 919,
-      "y": 545,
-      "width": 210,
-      "height": 57,
+      "name": "统一报表口径并投用 42 张主题报表",
+      "x": 611,
+      "y": 511,
+      "width": 510,
+      "height": 32,
       "zIndex": 8,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "经营报表及配套指标投用",
-        "fontSize": 13,
-        "fontWeight": "500",
+        "text": "统一报表口径并投用 42 张主题报表",
+        "fontSize": 18,
+        "fontWeight": "700",
         "color": "#152642",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "v3-ov-outcome-application-2",
+      "type": "title",
+      "name": "覆盖研发、生产、采购、财务、质量与综合管理",
+      "x": 611,
+      "y": 547,
+      "width": 510,
+      "height": 26,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "覆盖研发、生产、采购、财务、质量与综合管理",
+        "fontSize": 14,
+        "fontWeight": "500",
+        "color": "#4D637F",
         "textAlign": "flex-start"
       }
     },
@@ -1395,7 +1229,7 @@
       "visible": true,
       "config": {
         "text": "三网工作完成量",
-        "fontSize": 22,
+        "fontSize": 19,
         "fontWeight": "700",
         "color": "#152642",
         "textAlign": "flex-start"
@@ -1535,9 +1369,9 @@
       "type": "title",
       "name": "B 网涉密 · N 网集团内部 · A 网互联网接入",
       "x": 1196,
-      "y": 565,
+      "y": 562,
       "width": 679,
-      "height": 22,
+      "height": 20,
       "zIndex": 8,
       "locked": false,
       "visible": true,
@@ -1619,7 +1453,7 @@
       "visible": true,
       "config": {
         "text": "系统建设",
-        "fontSize": 22,
+        "fontSize": 19,
         "fontWeight": "700",
         "color": "#152642",
         "textAlign": "flex-start"
@@ -1769,7 +1603,7 @@
       "visible": true,
       "config": {
         "text": "信息安全",
-        "fontSize": 22,
+        "fontSize": 19,
         "fontWeight": "700",
         "color": "#152642",
         "textAlign": "flex-start"
@@ -1919,7 +1753,7 @@
       "visible": true,
       "config": {
         "text": "运维与技术支撑",
-        "fontSize": 22,
+        "fontSize": 19,
         "fontWeight": "700",
         "color": "#152642",
         "textAlign": "flex-start"
@@ -2069,7 +1903,7 @@
       "visible": true,
       "config": {
         "text": "专网科研与局域网安全",
-        "fontSize": 22,
+        "fontSize": 19,
         "fontWeight": "700",
         "color": "#152642",
         "textAlign": "flex-start"
@@ -2271,7 +2105,7 @@
         "pieBorderRadius": 5,
         "seriesColors": [
           "#217B71",
-          "#66AAA4"
+          "#4169CB"
         ],
         "staticEditMode": "json",
         "legendDisplay": "hide",
@@ -2284,70 +2118,32 @@
       }
     },
     {
-      "id": "v3-ov-security-legend-0",
-      "type": "shape",
-      "name": "背景",
-      "x": 724,
-      "y": 803,
-      "width": 8,
-      "height": 8,
-      "zIndex": 6,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#217B71",
-        "borderColor": "transparent",
-        "borderWidth": 0,
-        "radius": 4
-      }
-    },
-    {
-      "id": "v3-ov-security-label-0",
-      "type": "title",
-      "name": "安全检查",
-      "x": 742,
-      "y": 794,
-      "width": 104,
-      "height": 29,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "安全检查",
-        "fontSize": 15,
-        "fontWeight": "500",
-        "color": "#152642",
-        "textAlign": "flex-start"
-      }
-    },
-    {
       "id": "v3-ov-security-count-0",
       "type": "number-card",
       "name": "安全检查办结",
-      "x": 843,
-      "y": 786,
-      "width": 89,
-      "height": 47,
+      "x": 724,
+      "y": 774,
+      "width": 206,
+      "height": 66,
       "zIndex": 6,
       "locked": false,
       "visible": true,
       "config": {
-        "title": "",
-        "titleFontSize": 1,
-        "backgroundColor": "transparent",
+        "title": "安全检查办结",
+        "titleFontSize": 14,
+        "backgroundColor": "#F0F9F7",
         "value": 135,
         "valueField": "value",
         "valueSourceMode": "data",
         "prefix": "",
         "suffix": " 单",
         "precision": 0,
-        "valueFontSize": 22,
+        "valueFontSize": 24,
         "valueFontSizeRatio": 0,
-        "valueFontSizeMin": 22,
-        "valueFontSizeMax": 22,
+        "valueFontSizeMin": 24,
+        "valueFontSizeMax": 24,
         "titleFontSizeRatio": 0,
-        "titleColor": "#4D637F",
+        "titleColor": "#475569",
         "valueColor": "#217B71",
         "staticEditMode": "json",
         "header": [
@@ -2360,8 +2156,9 @@
             "135"
           ]
         ],
-        "borderColor": "transparent",
-        "borderWidth": 0
+        "borderColor": "#CBE8E2",
+        "borderWidth": 1,
+        "borderRadius": 10
       },
       "dataSource": {
         "type": "static",
@@ -2369,71 +2166,33 @@
       }
     },
     {
-      "id": "v3-ov-security-legend-1",
-      "type": "shape",
-      "name": "背景",
-      "x": 724,
-      "y": 851,
-      "width": 8,
-      "height": 8,
-      "zIndex": 6,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#66AAA4",
-        "borderColor": "transparent",
-        "borderWidth": 0,
-        "radius": 4
-      }
-    },
-    {
-      "id": "v3-ov-security-label-1",
-      "type": "title",
-      "name": "整改复核",
-      "x": 742,
-      "y": 842,
-      "width": 104,
-      "height": 29,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "整改复核",
-        "fontSize": 15,
-        "fontWeight": "500",
-        "color": "#152642",
-        "textAlign": "flex-start"
-      }
-    },
-    {
       "id": "v3-ov-security-count-1",
       "type": "number-card",
       "name": "整改复核办结",
-      "x": 843,
-      "y": 834,
-      "width": 89,
-      "height": 47,
+      "x": 724,
+      "y": 850,
+      "width": 206,
+      "height": 66,
       "zIndex": 6,
       "locked": false,
       "visible": true,
       "config": {
-        "title": "",
-        "titleFontSize": 1,
-        "backgroundColor": "transparent",
+        "title": "整改复核办结",
+        "titleFontSize": 14,
+        "backgroundColor": "#F1F5FD",
         "value": 53,
         "valueField": "value",
         "valueSourceMode": "data",
         "prefix": "",
         "suffix": " 单",
         "precision": 0,
-        "valueFontSize": 22,
+        "valueFontSize": 24,
         "valueFontSizeRatio": 0,
-        "valueFontSizeMin": 22,
-        "valueFontSizeMax": 22,
+        "valueFontSizeMin": 24,
+        "valueFontSizeMax": 24,
         "titleFontSizeRatio": 0,
-        "titleColor": "#4D637F",
-        "valueColor": "#217B71",
+        "titleColor": "#475569",
+        "valueColor": "#4169CB",
         "staticEditMode": "json",
         "header": [
           "指标名称",
@@ -2445,8 +2204,9 @@
             "53"
           ]
         ],
-        "borderColor": "transparent",
-        "borderWidth": 0
+        "borderColor": "#D5E2FA",
+        "borderWidth": 1,
+        "borderRadius": 10
       },
       "dataSource": {
         "type": "static",
@@ -2711,7 +2471,7 @@
       "visible": true,
       "config": {
         "text": "队伍保障",
-        "fontSize": 22,
+        "fontSize": 19,
         "fontWeight": "700",
         "color": "#152642",
         "textAlign": "flex-start"
@@ -2743,7 +2503,7 @@
         "valueFontSizeMin": 24,
         "valueFontSizeMax": 24,
         "titleFontSizeRatio": 0,
-        "titleColor": "#4D637F",
+        "titleColor": "#475569",
         "valueColor": "#4169CB",
         "staticEditMode": "json",
         "header": [
@@ -2790,7 +2550,7 @@
         "valueFontSizeMin": 24,
         "valueFontSizeMax": 24,
         "titleFontSizeRatio": 0,
-        "titleColor": "#4D637F",
+        "titleColor": "#475569",
         "valueColor": "#217B71",
         "staticEditMode": "json",
         "header": [
@@ -2837,7 +2597,7 @@
         "valueFontSizeMin": 24,
         "valueFontSizeMax": 24,
         "titleFontSizeRatio": 0,
-        "titleColor": "#4D637F",
+        "titleColor": "#475569",
         "valueColor": "#7656BD",
         "staticEditMode": "json",
         "header": [
@@ -2922,234 +2682,6 @@
           "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-队伍保障"
         }
       ]
-    },
-    {
-      "id": "v3-ov-build-month-1",
-      "type": "title",
-      "name": "1 月",
-      "x": 201,
-      "y": 277,
-      "width": 72,
-      "height": 27,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "1 月",
-        "fontSize": 15,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "v3-ov-build-month-2",
-      "type": "title",
-      "name": "2 月",
-      "x": 278,
-      "y": 277,
-      "width": 72,
-      "height": 27,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "2 月",
-        "fontSize": 15,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "v3-ov-build-month-3",
-      "type": "title",
-      "name": "3 月",
-      "x": 356,
-      "y": 277,
-      "width": 72,
-      "height": 27,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "3 月",
-        "fontSize": 15,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "v3-ov-build-month-4",
-      "type": "title",
-      "name": "4 月",
-      "x": 434,
-      "y": 277,
-      "width": 72,
-      "height": 27,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "4 月",
-        "fontSize": 15,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "v3-ov-build-month-5",
-      "type": "title",
-      "name": "5 月",
-      "x": 511,
-      "y": 277,
-      "width": 72,
-      "height": 27,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "5 月",
-        "fontSize": 15,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "v3-ov-build-month-6",
-      "type": "title",
-      "name": "6 月",
-      "x": 589,
-      "y": 277,
-      "width": 72,
-      "height": 27,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "6 月",
-        "fontSize": 15,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "v3-ov-build-month-7",
-      "type": "title",
-      "name": "7 月",
-      "x": 666,
-      "y": 277,
-      "width": 72,
-      "height": 27,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "7 月",
-        "fontSize": 15,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "v3-ov-build-month-8",
-      "type": "title",
-      "name": "8 月",
-      "x": 744,
-      "y": 277,
-      "width": 72,
-      "height": 27,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "8 月",
-        "fontSize": 15,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "v3-ov-build-month-9",
-      "type": "title",
-      "name": "9 月",
-      "x": 821,
-      "y": 277,
-      "width": 72,
-      "height": 27,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "9 月",
-        "fontSize": 15,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "v3-ov-build-month-10",
-      "type": "title",
-      "name": "10 月",
-      "x": 899,
-      "y": 277,
-      "width": 72,
-      "height": 27,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "10 月",
-        "fontSize": 15,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "v3-ov-build-month-11",
-      "type": "title",
-      "name": "11 月",
-      "x": 977,
-      "y": 277,
-      "width": 72,
-      "height": 27,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "11 月",
-        "fontSize": 15,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "v3-ov-build-month-12",
-      "type": "title",
-      "name": "12 月",
-      "x": 1054,
-      "y": 277,
-      "width": 72,
-      "height": 27,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "12 月",
-        "fontSize": 15,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
     }
   ]
 }

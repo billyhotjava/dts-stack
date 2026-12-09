@@ -426,7 +426,7 @@
         "titleFontSize": 17,
         "valueFontSize": 34,
         "titleColor": "#475569",
-        "valueColor": "#2563EB",
+        "valueColor": "#4169CB",
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
@@ -470,7 +470,7 @@
         "titleFontSize": 17,
         "valueFontSize": 34,
         "titleColor": "#475569",
-        "valueColor": "#4F46E5",
+        "valueColor": "#7656BD",
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
@@ -514,7 +514,7 @@
         "titleFontSize": 17,
         "valueFontSize": 34,
         "titleColor": "#475569",
-        "valueColor": "#0D9488",
+        "valueColor": "#217B71",
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
@@ -558,7 +558,7 @@
         "titleFontSize": 17,
         "valueFontSize": 34,
         "titleColor": "#475569",
-        "valueColor": "#0284C7",
+        "valueColor": "#4169CB",
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
@@ -602,7 +602,7 @@
         "titleFontSize": 17,
         "valueFontSize": 34,
         "titleColor": "#475569",
-        "valueColor": "#0D9488",
+        "valueColor": "#217B71",
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
@@ -646,7 +646,7 @@
         "titleFontSize": 17,
         "valueFontSize": 34,
         "titleColor": "#475569",
-        "valueColor": "#7C3AED",
+        "valueColor": "#7656BD",
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
@@ -690,7 +690,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#4F46E5",
+        "fillColor": "#7656BD",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 3
@@ -709,9 +709,9 @@
       "visible": true,
       "config": {
         "text": "装备系统配套局域网课题成果分解树",
-        "fontSize": 17,
+        "fontSize": 19,
         "fontWeight": "700",
-        "color": "#0F172A",
+        "color": "#152642",
         "textAlign": "flex-start"
       }
     },
@@ -815,7 +815,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#0D9488",
+        "fillColor": "#217B71",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 3
@@ -834,9 +834,9 @@
       "visible": true,
       "config": {
         "text": "阶段成果确认时间（1–12 月）",
-        "fontSize": 17,
+        "fontSize": 19,
         "fontWeight": "700",
-        "color": "#0F172A",
+        "color": "#152642",
         "textAlign": "flex-start"
       }
     },
@@ -999,7 +999,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#2563EB",
+        "fillColor": "#4169CB",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 3
@@ -1018,9 +1018,9 @@
       "visible": true,
       "config": {
         "text": "阶段成果月度确认与累计（项）",
-        "fontSize": 17,
+        "fontSize": 19,
         "fontWeight": "700",
-        "color": "#0F172A",
+        "color": "#152642",
         "textAlign": "flex-start"
       }
     },
@@ -1110,17 +1110,25 @@
           "labelIntervalMode": "all",
           "labelRotate": 0
         },
-        "yAxis": {
-          "min": 0,
-          "max": 6
-        },
+        "yAxis": [
+          {
+            "name": "当月（项）",
+            "min": 0,
+            "max": 3
+          },
+          {
+            "name": "累计（项）",
+            "min": 0,
+            "max": 8
+          }
+        ],
         "axisFontSize": 14,
         "legendFontSize": 14,
         "legendDisplay": "show",
         "legendPosition": "top",
-        "axisSeriesLabelStrategy": "none",
-        "chartPaddingLeft": 34,
-        "chartPaddingRight": 34,
+        "axisSeriesLabelStrategy": "all",
+        "chartPaddingLeft": 44,
+        "chartPaddingRight": 44,
         "seriesColors": [
           "#4169CB",
           "#7656BD"
@@ -1136,9 +1144,11 @@
             "name": "累计确认（项）",
             "field": "累计确认（项）",
             "type": "line",
-            "yAxisIndex": 0
+            "yAxisIndex": 1
           }
-        ]
+        ],
+        "seriesLabelFontSize": 13,
+        "chartPaddingTop": 50
       },
       "dataSource": {
         "type": "static",
@@ -1177,7 +1187,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#7C3AED",
+        "fillColor": "#7656BD",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 3
@@ -1196,9 +1206,9 @@
       "visible": true,
       "config": {
         "text": "按子课题对比已完成任务与已确认成果",
-        "fontSize": 17,
+        "fontSize": 19,
         "fontWeight": "700",
-        "color": "#0F172A",
+        "color": "#152642",
         "textAlign": "flex-start"
       }
     },
@@ -1220,8 +1230,8 @@
         "legendFontSize": 13,
         "seriesLabelFontSize": 13,
         "seriesColors": [
-          "#2563EB",
-          "#0D9488"
+          "#4169CB",
+          "#217B71"
         ],
         "staticEditMode": "json",
         "header": [

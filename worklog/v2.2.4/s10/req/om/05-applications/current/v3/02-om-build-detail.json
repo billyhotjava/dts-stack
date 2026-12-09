@@ -426,7 +426,7 @@
         "titleFontSize": 17,
         "valueFontSize": 34,
         "titleColor": "#475569",
-        "valueColor": "#2563EB",
+        "valueColor": "#4169CB",
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
@@ -470,7 +470,7 @@
         "titleFontSize": 17,
         "valueFontSize": 34,
         "titleColor": "#475569",
-        "valueColor": "#0D9488",
+        "valueColor": "#217B71",
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
@@ -514,7 +514,7 @@
         "titleFontSize": 17,
         "valueFontSize": 34,
         "titleColor": "#475569",
-        "valueColor": "#2563EB",
+        "valueColor": "#4169CB",
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
@@ -558,7 +558,7 @@
         "titleFontSize": 17,
         "valueFontSize": 34,
         "titleColor": "#475569",
-        "valueColor": "#4F46E5",
+        "valueColor": "#7656BD",
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
@@ -602,7 +602,7 @@
         "titleFontSize": 17,
         "valueFontSize": 34,
         "titleColor": "#475569",
-        "valueColor": "#0284C7",
+        "valueColor": "#4169CB",
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
@@ -617,7 +617,7 @@
     {
       "id": "v3-bd-kpi-6",
       "type": "number-card",
-      "name": "跨系统贯通接口",
+      "name": "KPI-项目配套工单办结",
       "x": 1600,
       "y": 108,
       "width": 300,
@@ -626,10 +626,10 @@
       "locked": false,
       "visible": true,
       "config": {
-        "title": "跨系统贯通接口",
-        "value": 16,
+        "title": "项目配套工单办结",
+        "value": 138,
         "prefix": "",
-        "suffix": " 个",
+        "suffix": " 单",
         "precision": 0,
         "valueField": "数值",
         "staticEditMode": "json",
@@ -639,14 +639,14 @@
         ],
         "data": [
           [
-            "跨系统贯通接口",
-            "16"
+            "项目配套工单办结",
+            "138"
           ]
         ],
         "titleFontSize": 17,
         "valueFontSize": 34,
         "titleColor": "#475569",
-        "valueColor": "#0D9488",
+        "valueColor": "#7656BD",
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
@@ -690,7 +690,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#2563EB",
+        "fillColor": "#4169CB",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 3
@@ -709,9 +709,9 @@
       "visible": true,
       "config": {
         "text": "三大系统代表性建设与验收甘特图（12 项，按月）",
-        "fontSize": 17,
+        "fontSize": 19,
         "fontWeight": "700",
-        "color": "#0F172A",
+        "color": "#152642",
         "textAlign": "flex-start"
       }
     },
@@ -934,7 +934,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#0D9488",
+        "fillColor": "#217B71",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 3
@@ -953,9 +953,9 @@
       "visible": true,
       "config": {
         "text": "按实际验收月份汇总季度与累计成果（项）",
-        "fontSize": 17,
+        "fontSize": 19,
         "fontWeight": "700",
-        "color": "#0F172A",
+        "color": "#152642",
         "textAlign": "flex-start"
       }
     },
@@ -976,8 +976,8 @@
         "legendFontSize": 13,
         "seriesLabelFontSize": 13,
         "seriesColors": [
-          "#3B82F6",
-          "#0D9488"
+          "#4169CB",
+          "#217B71"
         ],
         "staticEditMode": "json",
         "xAxisField": "季度",
@@ -1021,7 +1021,23 @@
             "12",
             "34"
           ]
-        ]
+        ],
+        "yAxis": [
+          {
+            "name": "当季（项）",
+            "min": 0,
+            "max": 20
+          },
+          {
+            "name": "累计（项）",
+            "min": 0,
+            "max": 40
+          }
+        ],
+        "axisSeriesLabelStrategy": "all",
+        "chartPaddingTop": 52,
+        "chartPaddingLeft": 44,
+        "chartPaddingRight": 44
       },
       "dataSource": {
         "type": "static",
@@ -1060,7 +1076,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#4F46E5",
+        "fillColor": "#7656BD",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 3
@@ -1079,9 +1095,9 @@
       "visible": true,
       "config": {
         "text": "34 项已验收里程碑按工作类型分布",
-        "fontSize": 17,
+        "fontSize": 19,
         "fontWeight": "700",
-        "color": "#0F172A",
+        "color": "#152642",
         "textAlign": "flex-start"
       }
     },
@@ -1102,10 +1118,10 @@
         "seriesLabelFontSize": 13,
         "legendFontSize": 13,
         "seriesColors": [
-          "#2563EB",
-          "#0D9488",
-          "#7C3AED",
-          "#60A5FA"
+          "#4169CB",
+          "#217B71",
+          "#7656BD",
+          "#6491ED"
         ],
         "staticEditMode": "json",
         "header": [
@@ -1114,19 +1130,19 @@
         ],
         "data": [
           [
-            "业务流程",
+            "业务流程 13项",
             "13"
           ],
           [
-            "接口贯通",
+            "接口贯通 9项",
             "9"
           ],
           [
-            "数据与报表",
+            "数据与报表 7项",
             "7"
           ],
           [
-            "权限与合规",
+            "权限与合规 5项",
             "5"
           ]
         ],
@@ -1171,7 +1187,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#0284C7",
+        "fillColor": "#4169CB",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 3
@@ -1190,9 +1206,9 @@
       "visible": true,
       "config": {
         "text": "各业务部门投用流程与报表",
-        "fontSize": 17,
+        "fontSize": 19,
         "fontWeight": "700",
-        "color": "#0F172A",
+        "color": "#152642",
         "textAlign": "flex-start"
       }
     },
@@ -1215,8 +1231,8 @@
         "legendFontSize": 13,
         "seriesLabelFontSize": 12,
         "seriesColors": [
-          "#2563EB",
-          "#10B981"
+          "#4169CB",
+          "#217B71"
         ],
         "staticEditMode": "json",
         "header": [
@@ -1294,7 +1310,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#2563EB",
+        "fillColor": "#4169CB",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 3
@@ -1313,9 +1329,9 @@
       "visible": true,
       "config": {
         "text": "三大系统代表性交付成果与应用",
-        "fontSize": 17,
+        "fontSize": 19,
         "fontWeight": "700",
-        "color": "#0F172A",
+        "color": "#152642",
         "textAlign": "flex-start"
       }
     },
@@ -1334,7 +1350,7 @@
         "title": "",
         "fontSize": 14,
         "headerFontSize": 14,
-        "headerRowHeight": 38,
+        "headerRowHeight": 42,
         "wrapText": true,
         "enableSort": false,
         "enablePagination": false,
@@ -1388,7 +1404,8 @@
             "统一报表口径并投用 42 张主题报表",
             "覆盖研发、生产、采购、财务、质量与综合管理"
           ]
-        ]
+        ],
+        "rowHeight": 86
       },
       "dataSource": {
         "type": "static",
