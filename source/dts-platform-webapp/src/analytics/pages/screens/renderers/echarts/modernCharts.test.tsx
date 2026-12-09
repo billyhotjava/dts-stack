@@ -200,6 +200,7 @@ describe('modern ECharts 6 charts and enhanced variants', () => {
 			],
 		});
 		expect(bullet.option).toBeTruthy();
+		expect(bullet.option?.tooltip).toMatchObject({ renderMode: 'richText' });
 		assertEChartsSSRRenders(bullet.option!);
 
 		const rangeBar = renderOptionFor('range-bar-chart', {
@@ -223,6 +224,73 @@ describe('modern ECharts 6 charts and enhanced variants', () => {
 		});
 		expect(chord.option).toBeTruthy();
 		assertEChartsSSRRenders(chord.option!);
+	});
+
+	it('shows no data when static JSON rows are cleared on modern charts', () => {
+		for (const type of ['matrix-chart', 'bullet-chart', 'range-bar-chart', 'chord-chart'] as const) {
+			for (const data of [[], [['', '']]]) {
+				const { option } = renderOptionFor(type, { header: ['名称', '数值'], data });
+				expect(option?.title).toMatchObject({ text: '暂无数据' });
+				expect(option?.series).toBeUndefined();
+			}
+		}
+	});
+
+	it('scales matrix colors within each row and keeps text readable on both ends of the palette', () => {
+		const { option } = renderOptionFor('matrix-chart', {
+			header: ['工作项', 'B网', 'N网'],
+			data: [['审计', 10, 20], ['巡检', 1000, 2000]],
+			normalizeByRow: true,
+			normalizeByColumn: true,
+			lowColor: '#1e293b',
+			highColor: '#f6fcff',
+		});
+		const [series] = option?.series as Array<{ data: Array<{ itemStyle: { color: string }; label: { color: string } }> }>;
+		const low = { itemStyle: { color: 'rgb(30, 41, 59)' }, label: { color: '#ffffff' } };
+		const high = { itemStyle: { color: 'rgb(246, 252, 255)' }, label: { color: '#000000' } };
+		expect(series.data).toMatchObject([low, high, low, high]);
+		expect(option?.tooltip).toMatchObject({ renderMode: 'richText' });
+	});
+
+	it('fills December for a one-month range and preserves exact coordinates for numeric ranges', () => {
+		const single = renderOptionFor('range-bar-chart', {
+			axisMode: 'month',
+			items: [{ name: '验收归档', start: 12, end: 12, milestone: 12 }],
+		});
+		const numeric = renderOptionFor('range-bar-chart', {
+			axisMode: 'value',
+			items: [{ name: '计数区间', start: 3, end: 5, milestone: 4 }],
+		});
+		const renderFirstRange = (option: Record<string, unknown>) => {
+			const [series] = option.series as Array<{
+				data: unknown[][];
+				renderItem: (params: unknown, api: {
+					value: (idx: number) => unknown;
+					coord: (values: [number, number]) => [number, number];
+					size: () => [number, number];
+				}) => { children: Array<{ shape?: Record<string, number> }> };
+			}>;
+			return series.renderItem(undefined, {
+				value: (idx) => series.data[0][idx],
+				coord: ([x]) => [x * 60, 40],
+				size: () => [60, 40],
+			}).children;
+		};
+
+		expect(single.option?.xAxis).toMatchObject({ min: 0.5, max: 12.5, interval: 0.5 });
+		expect(single.option?.tooltip).toMatchObject({ renderMode: 'richText' });
+		expect(renderFirstRange(single.option!)).toMatchObject([
+			{ shape: { x: 690, width: 60 } },
+			{ shape: { x: 690, width: 60 } },
+			{ shape: { cx: 720 } },
+		]);
+		assertEChartsSSRRenders(single.option!);
+		expect(numeric.option?.xAxis).toMatchObject({ min: 3, max: 5 });
+		expect(renderFirstRange(numeric.option!).slice(0, 3)).toMatchObject([
+			{ shape: { x: 180, width: 120 } },
+			{ shape: { x: 180, width: 60 } },
+			{ shape: { cx: 240 } },
+		]);
 	});
 
 	it('renders bar percent stack, diverging butterfly, axis breaks, half-donut pie, and gauge variants', () => {

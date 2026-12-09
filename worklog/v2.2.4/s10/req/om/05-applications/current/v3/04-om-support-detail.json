@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "id": "s10-om-v3-support",
   "name": "运维与信息化年度大屏（v3）-运维支撑与资产",
-  "description": "运维与信息化年度工作成果大屏 v3（运维支撑与资产：6类对象巡检矩阵、三网资产树图、紧凑半圆SLA盘、100%作业占比、设备出租与Key管理）",
+  "description": "2026 年度示例。展示全年巡检保养、装机作业、三网保障、系统可用率及设备与 Key 借还。",
   "classification": "INTERNAL",
   "width": 1920,
   "height": 1080,
@@ -23,7 +23,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "linear-gradient(90deg, #2563EB 0%, #3B82F6 58%, #5AA0F7 100%)",
+        "fillColor": "linear-gradient(90deg, #455FC6 0%, #5576D8 62%, #7395EF 100%)",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 18
@@ -32,7 +32,7 @@
     {
       "id": "v3-ops-header-title",
       "type": "title",
-      "name": "大屏主标题",
+      "name": "运维与技术支撑 · 年度成果",
       "x": 44,
       "y": 20,
       "width": 560,
@@ -41,7 +41,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "运维支撑与资产台账专题",
+        "text": "运维与技术支撑 · 年度成果",
         "fontSize": 26,
         "fontWeight": "700",
         "color": "#FFFFFF",
@@ -51,7 +51,7 @@
     {
       "id": "v3-ops-header-subtitle",
       "type": "title",
-      "name": "大屏副标题",
+      "name": "年度巡检保养 · 终端装机作业 · 三网保障与借还台账",
       "x": 44,
       "y": 58,
       "width": 580,
@@ -60,7 +60,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "机房 · 服务器 · 交换机/防火墙 · 安全产品 · PC/打印复印机 · OS维护 · Key与设备出租全生命周期（v3）",
+        "text": "年度巡检保养 · 终端装机作业 · 三网保障与借还台账",
         "fontSize": 13,
         "fontWeight": "400",
         "color": "rgba(255, 255, 255, 0.88)",
@@ -69,20 +69,21 @@
     },
     {
       "id": "v3-ops-header-date",
-      "type": "datetime",
-      "name": "当前时间",
-      "x": 1686,
+      "type": "title",
+      "name": "年度与数据标识",
+      "x": 1654,
       "y": 34,
-      "width": 196,
+      "width": 228,
       "height": 36,
       "zIndex": 16,
       "locked": false,
       "visible": true,
       "config": {
-        "format": "YYYY-MM-DD HH:mm",
+        "text": "2026 年度 1–12 月 · 示例数据",
         "fontSize": 15,
         "color": "#FFFFFF",
-        "fontWeight": "600"
+        "fontWeight": "600",
+        "textAlign": "center"
       }
     },
     {
@@ -178,7 +179,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "① 系统建设",
+        "text": "系统建设",
         "fontSize": 15,
         "fontWeight": "600",
         "color": "#FFFFFF",
@@ -232,7 +233,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "② 信息安全",
+        "text": "信息安全",
         "fontSize": 15,
         "fontWeight": "600",
         "color": "#FFFFFF",
@@ -278,7 +279,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "③ 运维资产",
+        "text": "运维与技术支撑",
         "fontSize": 15,
         "fontWeight": "700",
         "color": "#2563EB",
@@ -324,7 +325,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "④ 专网科研",
+        "text": "专网科研",
         "fontSize": 15,
         "fontWeight": "600",
         "color": "#FFFFFF",
@@ -378,7 +379,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "⑤ 队伍保障",
+        "text": "队伍保障",
         "fontSize": 15,
         "fontWeight": "600",
         "color": "#FFFFFF",
@@ -411,7 +412,7 @@
         "suffix": " 单",
         "precision": 0,
         "valueField": "数值",
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "header": [
           "指标名称",
           "数值"
@@ -429,7 +430,12 @@
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
-        "borderWidth": 1
+        "borderWidth": 1,
+        "valueSourceMode": "data"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
@@ -450,7 +456,7 @@
         "suffix": " 单",
         "precision": 0,
         "valueField": "数值",
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "header": [
           "指标名称",
           "数值"
@@ -468,7 +474,12 @@
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
-        "borderWidth": 1
+        "borderWidth": 1,
+        "valueSourceMode": "data"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
@@ -489,7 +500,7 @@
         "suffix": " 台",
         "precision": 0,
         "valueField": "数值",
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "header": [
           "指标名称",
           "数值"
@@ -507,13 +518,18 @@
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
-        "borderWidth": 1
+        "borderWidth": 1,
+        "valueSourceMode": "data"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
       "id": "v3-ops-kpi-4",
       "type": "number-card",
-      "name": "设备外借 / 出租",
+      "name": "设备借出",
       "x": 968,
       "y": 108,
       "width": 300,
@@ -522,20 +538,20 @@
       "locked": false,
       "visible": true,
       "config": {
-        "title": "设备外借 / 出租",
+        "title": "设备借出",
         "value": 120,
         "prefix": "",
         "suffix": " 台次",
         "precision": 0,
         "valueField": "数值",
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "header": [
           "指标名称",
           "数值"
         ],
         "data": [
           [
-            "设备外借 / 出租",
+            "设备借出",
             "120"
           ]
         ],
@@ -546,7 +562,12 @@
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
-        "borderWidth": 1
+        "borderWidth": 1,
+        "valueSourceMode": "data"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
@@ -567,7 +588,7 @@
         "suffix": " 件次",
         "precision": 0,
         "valueField": "数值",
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "header": [
           "指标名称",
           "数值"
@@ -581,11 +602,16 @@
         "titleFontSize": 17,
         "valueFontSize": 34,
         "titleColor": "#475569",
-        "valueColor": "#D97706",
+        "valueColor": "#0D9488",
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
-        "borderWidth": 1
+        "borderWidth": 1,
+        "valueSourceMode": "data"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
@@ -606,7 +632,7 @@
         "suffix": " 起",
         "precision": 0,
         "valueField": "数值",
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "header": [
           "指标名称",
           "数值"
@@ -620,17 +646,22 @@
         "titleFontSize": 17,
         "valueFontSize": 34,
         "titleColor": "#475569",
-        "valueColor": "#DC2626",
+        "valueColor": "#0D9488",
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
-        "borderWidth": 1
+        "borderWidth": 1,
+        "valueSourceMode": "data"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
-      "id": "v3-ops-mat-p-bg",
+      "id": "v3-ops-patrol-p-bg",
       "type": "shape",
-      "name": "6 类维护对象 × 12 月巡检保养热力矩阵-面板底",
+      "name": "按维护对象统计年度巡检保养",
       "x": 20,
       "y": 220,
       "width": 860,
@@ -647,9 +678,9 @@
       }
     },
     {
-      "id": "v3-ops-mat-p-bar",
+      "id": "v3-ops-patrol-p-bar",
       "type": "shape",
-      "name": "6 类维护对象 × 12 月巡检保养热力矩阵-强调条",
+      "name": "按维护对象统计年度巡检保养",
       "x": 36,
       "y": 236,
       "width": 5,
@@ -666,9 +697,9 @@
       }
     },
     {
-      "id": "v3-ops-mat-p-title",
+      "id": "v3-ops-patrol-p-title",
       "type": "title",
-      "name": "6 类维护对象 × 12 月巡检保养热力矩阵-标题",
+      "name": "按维护对象统计年度巡检保养",
       "x": 48,
       "y": 232,
       "width": 816,
@@ -677,7 +708,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "6 类维护对象 × 12 月巡检保养热力矩阵",
+        "text": "按维护对象统计年度巡检保养",
         "fontSize": 17,
         "fontWeight": "700",
         "color": "#0F172A",
@@ -685,145 +716,64 @@
       }
     },
     {
-      "id": "v3-ops-inspect-matrix",
-      "type": "matrix-chart",
-      "name": "6类维护对象月度巡检热力矩阵",
-      "x": 32,
-      "y": 266,
-      "width": 836,
-      "height": 350,
+      "id": "v3-ops-patrol-annual",
+      "type": "bar-chart",
+      "name": "维护对象全年巡检保养完成量",
+      "x": 44,
+      "y": 274,
+      "width": 812,
+      "height": 295,
       "zIndex": 12,
       "locked": false,
       "visible": true,
       "config": {
         "title": "",
-        "cornerLabel": "维护对象",
-        "normalizeByColumn": false,
-        "lowColor": "#EFF6FF",
-        "highColor": "#1D4ED8",
-        "axisFontSize": 12,
-        "cellFontSize": 13,
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "header": [
           "维护对象",
-          "1月",
-          "2月",
-          "3月",
-          "4月",
-          "5月",
-          "6月",
-          "7月",
-          "8月",
-          "9月",
-          "10月",
-          "11月",
-          "12月",
-          "合计"
+          "全年完成量（单）"
         ],
         "data": [
           [
-            "机房设施",
-            "3",
-            "3",
-            "4",
-            "4",
-            "4",
-            "4",
-            "4",
-            "4",
-            "4",
-            "4",
-            "4",
-            "4",
-            "46"
+            "PC 与办公外设",
+            "38"
+          ],
+          [
+            "网络与安全设备",
+            "52"
           ],
           [
             "服务器与存储",
-            "3",
-            "3",
-            "3",
-            "3",
-            "4",
-            "4",
-            "4",
-            "5",
-            "4",
-            "5",
-            "5",
-            "4",
             "47"
           ],
           [
-            "交换机与防火墙",
-            "2",
-            "2",
-            "3",
-            "3",
-            "3",
-            "3",
-            "3",
-            "3",
-            "3",
-            "3",
-            "3",
-            "3",
-            "34"
-          ],
-          [
-            "安全产品",
-            "1",
-            "1",
-            "1",
-            "1",
-            "1",
-            "1",
-            "2",
-            "2",
-            "2",
-            "2",
-            "2",
-            "2",
-            "18"
-          ],
-          [
-            "PC等终端",
-            "2",
-            "1",
-            "2",
-            "2",
-            "2",
-            "2",
-            "2",
-            "2",
-            "2",
-            "2",
-            "2",
-            "2",
-            "23"
-          ],
-          [
-            "打印机与复印机",
-            "1",
-            "1",
-            "1",
-            "1",
-            "1",
-            "1",
-            "1",
-            "1",
-            "2",
-            "2",
-            "2",
-            "1",
-            "15"
+            "机房设施",
+            "46"
           ]
-        ]
+        ],
+        "horizontal": true,
+        "axisFontSize": 15,
+        "seriesLabelFontSize": 16,
+        "axisSeriesLabelStrategy": "all",
+        "seriesColors": [
+          "#4169CB"
+        ],
+        "legendDisplay": "hide",
+        "showBackground": true,
+        "chartPaddingLeft": 18,
+        "chartPaddingRight": 45,
+        "chartPaddingTop": 12,
+        "chartPaddingBottom": 20
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
-      "id": "v3-ops-asset-p-bg",
+      "id": "v3-ops-install-p-bg",
       "type": "shape",
-      "name": "三网纳管对象资产底数分布（386 台/套）-面板底",
+      "name": "终端装机作业 · 全年 268 台次",
       "x": 896,
       "y": 220,
       "width": 500,
@@ -840,9 +790,9 @@
       }
     },
     {
-      "id": "v3-ops-asset-p-bar",
+      "id": "v3-ops-install-p-bar",
       "type": "shape",
-      "name": "三网纳管对象资产底数分布（386 台/套）-强调条",
+      "name": "终端装机作业 · 全年 268 台次",
       "x": 912,
       "y": 236,
       "width": 5,
@@ -859,9 +809,9 @@
       }
     },
     {
-      "id": "v3-ops-asset-p-title",
+      "id": "v3-ops-install-p-title",
       "type": "title",
-      "name": "三网纳管对象资产底数分布（386 台/套）-标题",
+      "name": "终端装机作业 · 全年 268 台次",
       "x": 924,
       "y": 232,
       "width": 456,
@@ -870,7 +820,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "三网纳管对象资产底数分布（386 台/套）",
+        "text": "终端装机作业 · 全年 268 台次",
         "fontSize": 17,
         "fontWeight": "700",
         "color": "#0F172A",
@@ -878,108 +828,51 @@
       }
     },
     {
-      "id": "v3-ops-asset-treemap",
-      "type": "treemap-chart",
-      "name": "三网纳管资产底数树图",
-      "x": 908,
-      "y": 266,
-      "width": 476,
-      "height": 350,
+      "id": "v3-ops-install-breakdown",
+      "type": "pie-chart",
+      "name": "全年终端装机作业构成",
+      "x": 914,
+      "y": 277,
+      "width": 251,
+      "height": 280,
       "zIndex": 12,
       "locked": false,
       "visible": true,
       "config": {
         "title": "",
-        "seriesLabelFontSize": 13,
-        "seriesColors": [
-          "#4F46E5",
-          "#0D9488",
-          "#D97706"
-        ],
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "header": [
-          "所属网络",
-          "维护对象类别",
-          "纳管数量"
+          "装机方式",
+          "完成量（台次）"
         ],
         "data": [
           [
-            "B网(涉密)",
-            "涉密PC与终端",
-            "68"
+            "新装",
+            "190"
           ],
           [
-            "B网(涉密)",
-            "服务器与存储",
-            "8"
-          ],
-          [
-            "B网(涉密)",
-            "交换机与安全产品",
-            "6"
-          ],
-          [
-            "B网(涉密)",
-            "打印机复印机",
-            "8"
-          ],
-          [
-            "B网(涉密)",
-            "涉密应用系统",
-            "6"
-          ],
-          [
-            "N网(内网)",
-            "办公PC与笔记本",
-            "164"
-          ],
-          [
-            "N网(内网)",
-            "打印机与复印机",
-            "28"
-          ],
-          [
-            "N网(内网)",
-            "服务器与核心交换",
-            "25"
-          ],
-          [
-            "N网(内网)",
-            "安全与认证产品",
-            "6"
-          ],
-          [
-            "N网(内网)",
-            "业务应用系统",
-            "8"
-          ],
-          [
-            "A网(互联)",
-            "外联PC与测试终端",
-            "42"
-          ],
-          [
-            "A网(互联)",
-            "防火墙与边界安全",
-            "10"
-          ],
-          [
-            "A网(互联)",
-            "互联网应用系统",
-            "3"
-          ],
-          [
-            "核心机房",
-            "机房动环/UPS/空调",
-            "4"
+            "重装",
+            "78"
           ]
-        ]
+        ],
+        "seriesColors": [
+          "#4169CB",
+          "#217B71"
+        ],
+        "legendDisplay": "hide",
+        "seriesLabelPosition": "none",
+        "chartScalePercent": 113,
+        "pieBorderRadius": 5
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
       "id": "v3-ops-sla-p-bg",
       "type": "shape",
-      "name": "核心系统与机房运行保障 SLA-面板底",
+      "name": "核心系统与机房年度可用率-面板底",
       "x": 1412,
       "y": 220,
       "width": 488,
@@ -998,7 +891,7 @@
     {
       "id": "v3-ops-sla-p-bar",
       "type": "shape",
-      "name": "核心系统与机房运行保障 SLA-强调条",
+      "name": "核心系统与机房年度可用率-强调条",
       "x": 1428,
       "y": 236,
       "width": 5,
@@ -1017,7 +910,7 @@
     {
       "id": "v3-ops-sla-p-title",
       "type": "title",
-      "name": "核心系统与机房运行保障 SLA-标题",
+      "name": "核心系统与机房年度可用率-标题",
       "x": 1440,
       "y": 232,
       "width": 444,
@@ -1026,7 +919,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "核心系统与机房运行保障 SLA",
+        "text": "核心系统与机房年度可用率",
         "fontSize": 17,
         "fontWeight": "700",
         "color": "#0F172A",
@@ -1056,7 +949,7 @@
         "seriesColors": [
           "#2563EB"
         ],
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "header": [
           "系统名称",
           "可用率"
@@ -1067,6 +960,10 @@
             "99.96"
           ]
         ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
@@ -1092,7 +989,7 @@
         "seriesColors": [
           "#4F46E5"
         ],
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "header": [
           "系统名称",
           "可用率"
@@ -1103,6 +1000,10 @@
             "99.94"
           ]
         ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
@@ -1128,7 +1029,7 @@
         "seriesColors": [
           "#0D9488"
         ],
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "header": [
           "系统名称",
           "可用率"
@@ -1139,6 +1040,10 @@
             "99.97"
           ]
         ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
@@ -1164,7 +1069,7 @@
         "seriesColors": [
           "#0284C7"
         ],
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "header": [
           "系统名称",
           "可用率"
@@ -1175,12 +1080,16 @@
             "99.99"
           ]
         ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
       "id": "v3-ops-pct-p-bg",
       "type": "shape",
-      "name": "三网核心运维作业占比（100% 堆叠）-面板底",
+      "name": "三网运维作业构成（按作业类型）-面板底",
       "x": 20,
       "y": 644,
       "width": 616,
@@ -1199,7 +1108,7 @@
     {
       "id": "v3-ops-pct-p-bar",
       "type": "shape",
-      "name": "三网核心运维作业占比（100% 堆叠）-强调条",
+      "name": "三网运维作业构成（按作业类型）-强调条",
       "x": 36,
       "y": 660,
       "width": 5,
@@ -1218,7 +1127,7 @@
     {
       "id": "v3-ops-pct-p-title",
       "type": "title",
-      "name": "三网核心运维作业占比（100% 堆叠）-标题",
+      "name": "三网完成分布 · 各项按本项总量计算占比",
       "x": 48,
       "y": 656,
       "width": 572,
@@ -1227,7 +1136,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "三网核心运维作业占比（100% 堆叠）",
+        "text": "三网完成分布 · 各项按本项总量计算占比",
         "fontSize": 17,
         "fontWeight": "700",
         "color": "#0F172A",
@@ -1253,61 +1162,69 @@
         "legendFontSize": 13,
         "seriesLabelFontSize": 12,
         "seriesColors": [
-          "#4F46E5",
-          "#0D9488",
-          "#F59E0B"
+          "#7656BD",
+          "#217B71",
+          "#4169CB"
         ],
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "header": [
           "运维作业",
-          "B网(涉密)",
-          "N网(内网)",
-          "A网(互联)"
+          "B 网",
+          "N 网",
+          "A 网"
         ],
         "data": [
           [
-            "巡检保养",
-            "52",
-            "89",
-            "42"
-          ],
-          [
-            "设备入网",
-            "6",
-            "14",
-            "7"
-          ],
-          [
-            "配置变更",
-            "9",
+            "权限审批（单）",
             "18",
-            "9"
+            "35",
+            "12"
           ],
           [
-            "设备升级",
-            "10",
-            "23",
-            "9"
-          ],
-          [
-            "OS装机维护",
+            "OS 装机维护（台次）",
             "46",
             "178",
             "44"
           ],
           [
-            "权限审批",
+            "设备升级（台次）",
+            "10",
+            "23",
+            "9"
+          ],
+          [
+            "配置变更（单）",
+            "9",
             "18",
-            "35",
-            "12"
+            "9"
+          ],
+          [
+            "设备入网（台）",
+            "6",
+            "14",
+            "7"
+          ],
+          [
+            "巡检保养（单）",
+            "52",
+            "89",
+            "42"
           ]
-        ]
+        ],
+        "legendDisplay": "show",
+        "legendPosition": "top",
+        "axisSeriesLabelStrategy": "all",
+        "chartPaddingRight": 30
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
       "id": "v3-ops-rent-p-bg",
       "type": "shape",
-      "name": "设备出租 / 借还对比（当前在外 12 台）-面板底",
+      "name": "设备借还（本年借还差 12 台次）-面板底",
       "x": 652,
       "y": 644,
       "width": 616,
@@ -1326,7 +1243,7 @@
     {
       "id": "v3-ops-rent-p-bar",
       "type": "shape",
-      "name": "设备出租 / 借还对比（当前在外 12 台）-强调条",
+      "name": "设备借还（本年借还差 12 台次）-强调条",
       "x": 668,
       "y": 660,
       "width": 5,
@@ -1345,7 +1262,7 @@
     {
       "id": "v3-ops-rent-p-title",
       "type": "title",
-      "name": "设备出租 / 借还对比（当前在外 12 台）-标题",
+      "name": "设备借还（本年借还差 12 台次）-标题",
       "x": 680,
       "y": 656,
       "width": 572,
@@ -1354,7 +1271,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "设备出租 / 借还对比（当前在外 12 台）",
+        "text": "设备借还（本年借还差 12 台次）",
         "fontSize": 17,
         "fontWeight": "700",
         "color": "#0F172A",
@@ -1364,7 +1281,7 @@
     {
       "id": "v3-ops-rental-butterfly",
       "type": "bar-chart",
-      "name": "设备出租借还蝴蝶对比图",
+      "name": "设备借出与归还对比",
       "x": 664,
       "y": 690,
       "width": 592,
@@ -1376,7 +1293,7 @@
         "title": "",
         "horizontal": true,
         "diverging": true,
-        "netDiffLabel": "当前在外(在租/在借)",
+        "netDiffLabel": "本年借还差（台次）",
         "axisFontSize": 13,
         "legendFontSize": 13,
         "seriesLabelFontSize": 13,
@@ -1384,40 +1301,39 @@
           "#4F46E5",
           "#10B981"
         ],
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "header": [
           "设备类别",
-          "借出/租出(台次)",
-          "归还入库(台次)"
+          "借出（台次）",
+          "归还（台次）"
         ],
         "data": [
           [
-            "笔记本电脑",
+            "笔记本",
             "72",
             "66"
           ],
           [
-            "台式PC终端",
+            "台式机",
             "30",
             "26"
           ],
           [
-            "涉密光驱",
+            "光驱",
             "18",
             "16"
-          ],
-          [
-            "打印/便携外设",
-            "14",
-            "14"
           ]
         ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
       "id": "v3-ops-key-p-bg",
       "type": "shape",
-      "name": "终端登录 Key 月度借还与 OS 装机节奏-面板底",
+      "name": "终端登录 Key 月度借还（件次）-面板底",
       "x": 1284,
       "y": 644,
       "width": 616,
@@ -1436,7 +1352,7 @@
     {
       "id": "v3-ops-key-p-bar",
       "type": "shape",
-      "name": "终端登录 Key 月度借还与 OS 装机节奏-强调条",
+      "name": "终端登录 Key 月度借还（件次）-强调条",
       "x": 1300,
       "y": 660,
       "width": 5,
@@ -1446,7 +1362,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#D97706",
+        "fillColor": "#0D9488",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 3
@@ -1455,7 +1371,7 @@
     {
       "id": "v3-ops-key-p-title",
       "type": "title",
-      "name": "终端登录 Key 月度借还与 OS 装机节奏-标题",
+      "name": "终端登录 Key 月度借还 · 借出 48 件次，归还 44 件次",
       "x": 1312,
       "y": 656,
       "width": 572,
@@ -1464,7 +1380,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "终端登录 Key 月度借还与 OS 装机节奏",
+        "text": "终端登录 Key 月度借还 · 借出 48 件次，归还 44 件次",
         "fontSize": 17,
         "fontWeight": "700",
         "color": "#0F172A",
@@ -1473,8 +1389,8 @@
     },
     {
       "id": "v3-ops-key-bar",
-      "type": "bar-chart",
-      "name": "终端Key月度借出归还柱图",
+      "type": "combo-chart",
+      "name": "登录 Key 月度借出与归还",
       "x": 1296,
       "y": 690,
       "width": 592,
@@ -1484,45 +1400,37 @@
       "visible": true,
       "config": {
         "title": "",
-        "showBackground": true,
-        "axisFontSize": 13,
-        "legendFontSize": 13,
-        "seriesLabelFontSize": 12,
-        "seriesColors": [
-          "#D97706",
-          "#0D9488"
-        ],
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "header": [
           "月份",
-          "Key借出(件次)",
-          "Key归还(件次)"
+          "借出（件次）",
+          "归还（件次）"
         ],
         "data": [
           [
             "1月",
-            "2",
+            "3",
             "2"
           ],
           [
             "2月",
             "3",
-            "2"
+            "3"
           ],
           [
             "3月",
-            "4",
-            "4"
+            "5",
+            "5"
           ],
           [
             "4月",
-            "3",
+            "4",
             "3"
           ],
           [
             "5月",
             "4",
-            "3"
+            "4"
           ],
           [
             "6月",
@@ -1532,7 +1440,7 @@
           [
             "7月",
             "4",
-            "3"
+            "4"
           ],
           [
             "8月",
@@ -1546,20 +1454,184 @@
           ],
           [
             "10月",
-            "5",
-            "5"
+            "4",
+            "3"
           ],
           [
             "11月",
-            "5",
-            "5"
+            "4",
+            "4"
           ],
           [
             "12月",
-            "5",
-            "5"
+            "4",
+            "4"
           ]
+        ],
+        "xAxisField": "月份",
+        "xAxis": {
+          "labelIntervalMode": "all",
+          "labelRotate": 0
+        },
+        "yAxis": {
+          "min": 0,
+          "max": 6
+        },
+        "axisFontSize": 13,
+        "legendDisplay": "show",
+        "legendPosition": "top",
+        "legendFontSize": 14,
+        "axisSeriesLabelStrategy": "none",
+        "chartPaddingLeft": 27,
+        "chartPaddingRight": 28,
+        "seriesColors": [
+          "#4169CB",
+          "#217B71"
+        ],
+        "series": [
+          {
+            "name": "借出（件次）",
+            "field": "借出（件次）",
+            "type": "bar",
+            "yAxisIndex": 0
+          },
+          {
+            "name": "归还（件次）",
+            "field": "归还（件次）",
+            "type": "line",
+            "yAxisIndex": 0
+          }
         ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "v3-ops-patrol-note",
+      "type": "title",
+      "name": "按维护对象汇总全年已完成量 · 合计 183 单",
+      "x": 49,
+      "y": 584,
+      "width": 804,
+      "height": 26,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "按维护对象汇总全年已完成量 · 合计 183 单",
+        "fontSize": 13,
+        "fontWeight": "400",
+        "color": "#4D637F",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "v3-ops-install-note",
+      "type": "title",
+      "name": "装机作业按台次计，交付终端按设备去重。",
+      "x": 925,
+      "y": 584,
+      "width": 445,
+      "height": 26,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "装机作业按台次计，交付终端按设备去重。",
+        "fontSize": 13,
+        "fontWeight": "400",
+        "color": "#4D637F",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "v3-ops-install-new",
+      "type": "number-card",
+      "name": "已完成新装",
+      "x": 1182,
+      "y": 315,
+      "width": 184,
+      "height": 78,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "已完成新装",
+        "value": 190,
+        "prefix": "",
+        "suffix": " 台次",
+        "precision": 0,
+        "valueField": "数值",
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "数值"
+        ],
+        "data": [
+          [
+            "已完成新装",
+            "190"
+          ]
+        ],
+        "titleFontSize": 14,
+        "valueFontSize": 25,
+        "titleColor": "#475569",
+        "valueColor": "#4169CB",
+        "backgroundColor": "#EDF3FE",
+        "borderRadius": 14,
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1,
+        "valueSourceMode": "data"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "v3-ops-install-reload",
+      "type": "number-card",
+      "name": "已完成重装",
+      "x": 1182,
+      "y": 416,
+      "width": 184,
+      "height": 78,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "已完成重装",
+        "value": 78,
+        "prefix": "",
+        "suffix": " 台次",
+        "precision": 0,
+        "valueField": "数值",
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "数值"
+        ],
+        "data": [
+          [
+            "已完成重装",
+            "78"
+          ]
+        ],
+        "titleFontSize": 14,
+        "valueFontSize": 25,
+        "titleColor": "#475569",
+        "valueColor": "#217B71",
+        "backgroundColor": "#E9F5F1",
+        "borderRadius": 14,
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1,
+        "valueSourceMode": "data"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     }
   ]

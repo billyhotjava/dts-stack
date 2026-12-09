@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "id": "s10-om-v3-research",
   "name": "运维与信息化年度大屏（v3）-专网科研",
-  "description": "运维与信息化年度工作成果大屏 v3（专网科研：成果分解树、评审区间条与原生甘特看板）",
+  "description": "2026 年示例。以一个装备系统配套局域网课题的阶段任务和确认成果展示年度科研工作。",
   "classification": "INTERNAL",
   "width": 1920,
   "height": 1080,
@@ -23,7 +23,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "linear-gradient(90deg, #2563EB 0%, #3B82F6 58%, #5AA0F7 100%)",
+        "fillColor": "linear-gradient(90deg, #455FC6 0%, #5576D8 62%, #7395EF 100%)",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 18
@@ -41,7 +41,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "专网科研与局域网安全专题",
+        "text": "专网科研 · 装备系统配套局域网",
         "fontSize": 26,
         "fontWeight": "700",
         "color": "#FFFFFF",
@@ -60,7 +60,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "1 项重大项目 · 3 个子课题 · 12 项阶段任务 · 6 项过审成果分解树与全周期进度看板（v3）",
+        "text": "1–12 月 · 3 个子课题 · 阶段任务与确认成果",
         "fontSize": 13,
         "fontWeight": "400",
         "color": "rgba(255, 255, 255, 0.88)",
@@ -69,20 +69,21 @@
     },
     {
       "id": "v3-lan-header-date",
-      "type": "datetime",
-      "name": "当前时间",
-      "x": 1686,
+      "type": "title",
+      "name": "统计年度",
+      "x": 1654,
       "y": 34,
-      "width": 196,
+      "width": 228,
       "height": 36,
       "zIndex": 16,
       "locked": false,
       "visible": true,
       "config": {
-        "format": "YYYY-MM-DD HH:mm",
+        "text": "2026 年度 1–12 月 · 示例数据",
         "fontSize": 15,
         "color": "#FFFFFF",
-        "fontWeight": "600"
+        "fontWeight": "600",
+        "textAlign": "center"
       }
     },
     {
@@ -178,7 +179,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "① 系统建设",
+        "text": "系统建设",
         "fontSize": 15,
         "fontWeight": "600",
         "color": "#FFFFFF",
@@ -232,7 +233,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "② 信息安全",
+        "text": "信息安全",
         "fontSize": 15,
         "fontWeight": "600",
         "color": "#FFFFFF",
@@ -286,7 +287,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "③ 运维资产",
+        "text": "运维与技术支撑",
         "fontSize": 15,
         "fontWeight": "600",
         "color": "#FFFFFF",
@@ -332,7 +333,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "④ 专网科研",
+        "text": "专网科研",
         "fontSize": 15,
         "fontWeight": "700",
         "color": "#2563EB",
@@ -378,7 +379,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "⑤ 队伍保障",
+        "text": "队伍保障",
         "fontSize": 15,
         "fontWeight": "600",
         "color": "#FFFFFF",
@@ -411,7 +412,7 @@
         "suffix": " 项",
         "precision": 0,
         "valueField": "数值",
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "header": [
           "指标名称",
           "数值"
@@ -429,13 +430,18 @@
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
-        "borderWidth": 1
+        "borderWidth": 1,
+        "valueSourceMode": "data"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
       "id": "v3-lan-kpi-2",
       "type": "number-card",
-      "name": "并行攻关子课题",
+      "name": "纳入统计子课题",
       "x": 336,
       "y": 108,
       "width": 300,
@@ -444,20 +450,20 @@
       "locked": false,
       "visible": true,
       "config": {
-        "title": "并行攻关子课题",
+        "title": "纳入统计子课题",
         "value": 3,
         "prefix": "",
         "suffix": " 个",
         "precision": 0,
         "valueField": "数值",
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "header": [
           "指标名称",
           "数值"
         ],
         "data": [
           [
-            "并行攻关子课题",
+            "纳入统计子课题",
             "3"
           ]
         ],
@@ -468,7 +474,12 @@
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
-        "borderWidth": 1
+        "borderWidth": 1,
+        "valueSourceMode": "data"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
@@ -489,7 +500,7 @@
         "suffix": " 项",
         "precision": 0,
         "valueField": "数值",
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "header": [
           "指标名称",
           "数值"
@@ -507,13 +518,18 @@
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
-        "borderWidth": 1
+        "borderWidth": 1,
+        "valueSourceMode": "data"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
       "id": "v3-lan-kpi-4",
       "type": "number-card",
-      "name": "专家评审通过成果",
+      "name": "已确认阶段成果",
       "x": 968,
       "y": 108,
       "width": 300,
@@ -522,20 +538,20 @@
       "locked": false,
       "visible": true,
       "config": {
-        "title": "专家评审通过成果",
+        "title": "已确认阶段成果",
         "value": 6,
         "prefix": "",
         "suffix": " 项",
         "precision": 0,
         "valueField": "数值",
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "header": [
           "指标名称",
           "数值"
         ],
         "data": [
           [
-            "专家评审通过成果",
+            "已确认阶段成果",
             "6"
           ]
         ],
@@ -546,13 +562,18 @@
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
-        "borderWidth": 1
+        "borderWidth": 1,
+        "valueSourceMode": "data"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
       "id": "v3-lan-kpi-5",
       "type": "number-card",
-      "name": "专网联调验证节点",
+      "name": "安全验收方向已完成任务",
       "x": 1284,
       "y": 108,
       "width": 300,
@@ -561,37 +582,42 @@
       "locked": false,
       "visible": true,
       "config": {
-        "title": "专网联调验证节点",
-        "value": 18,
+        "title": "安全验收方向已完成任务",
+        "value": 3,
         "prefix": "",
-        "suffix": " 个",
+        "suffix": " 项",
         "precision": 0,
         "valueField": "数值",
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "header": [
           "指标名称",
           "数值"
         ],
         "data": [
           [
-            "专网联调验证节点",
-            "18"
+            "安全验收方向已完成任务",
+            "3"
           ]
         ],
         "titleFontSize": 17,
         "valueFontSize": 34,
         "titleColor": "#475569",
-        "valueColor": "#D97706",
+        "valueColor": "#0D9488",
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
-        "borderWidth": 1
+        "borderWidth": 1,
+        "valueSourceMode": "data"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
       "id": "v3-lan-kpi-6",
       "type": "number-card",
-      "name": "归档技术规范汇编",
+      "name": "安全验收方向已确认成果",
       "x": 1600,
       "y": 108,
       "width": 300,
@@ -600,21 +626,21 @@
       "locked": false,
       "visible": true,
       "config": {
-        "title": "归档技术规范汇编",
-        "value": 6,
+        "title": "安全验收方向已确认成果",
+        "value": 2,
         "prefix": "",
-        "suffix": " 套",
+        "suffix": " 项",
         "precision": 0,
         "valueField": "数值",
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "header": [
           "指标名称",
           "数值"
         ],
         "data": [
           [
-            "归档技术规范汇编",
-            "6"
+            "安全验收方向已确认成果",
+            "2"
           ]
         ],
         "titleFontSize": 17,
@@ -624,7 +650,12 @@
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
-        "borderWidth": 1
+        "borderWidth": 1,
+        "valueSourceMode": "data"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
@@ -677,7 +708,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "装备系统配套局域网重大项目成果分解树",
+        "text": "装备系统配套局域网课题成果分解树",
         "fontSize": 17,
         "fontWeight": "700",
         "color": "#0F172A",
@@ -701,7 +732,7 @@
         "orient": "LR",
         "axisFontSize": 14,
         "seriesLabelFontSize": 14,
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "header": [
           "重大项目",
           "子课题",
@@ -710,42 +741,46 @@
         ],
         "data": [
           [
-            "装备系统配套局域网科研",
-            "子课题1：需求与方案评审",
-            "总体需求规格说明书",
+            "装备系统配套局域网",
+            "需求与方案评审（4 项）",
+            "3 月 · 需求确认清单",
             "1"
           ],
           [
-            "装备系统配套局域网科研",
-            "子课题1：需求与方案评审",
-            "专网架构与隔离方案",
+            "装备系统配套局域网",
+            "需求与方案评审（4 项）",
+            "5 月 · 方案评审纪要",
             "1"
           ],
           [
-            "装备系统配套局域网科研",
-            "子课题2：阶段交付与联调",
-            "专用设备接入与协议适配",
+            "装备系统配套局域网",
+            "阶段交付与评审（5 项）",
+            "7 月 · 阶段交付确认单",
             "1"
           ],
           [
-            "装备系统配套局域网科研",
-            "子课题2：阶段交付与联调",
-            "联调验证测试报告汇编",
+            "装备系统配套局域网",
+            "阶段交付与评审（5 项）",
+            "9 月 · 阶段评审记录",
             "1"
           ],
           [
-            "装备系统配套局域网科研",
-            "子课题3：局域网安全验收",
-            "涉密边界安全加固规范",
+            "装备系统配套局域网",
+            "局域网安全验收（3 项）",
+            "11 月 · 安全验收确认单",
             "1"
           ],
           [
-            "装备系统配套局域网科研",
-            "子课题3：局域网安全验收",
-            "局域网安全验收评测报告",
+            "装备系统配套局域网",
+            "局域网安全验收（3 项）",
+            "12 月 · 整改复核与归档记录",
             "1"
           ]
         ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
@@ -798,7 +833,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "阶段成果评审与验收月度窗口",
+        "text": "阶段成果确认时间（1–12 月）",
         "fontSize": 17,
         "fontWeight": "700",
         "color": "#0F172A",
@@ -830,7 +865,7 @@
           "#0D9488",
           "#7C3AED"
         ],
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "header": [
           "阶段成果",
           "开始月",
@@ -840,48 +875,52 @@
         ],
         "data": [
           [
-            "总体需求规格评审",
+            "需求确认清单",
             "1",
             "3",
             "3",
             "需求与方案"
           ],
           [
-            "专网架构方案定稿",
-            "2",
+            "方案评审纪要",
+            "4",
             "5",
             "5",
             "需求与方案"
           ],
           [
-            "专用设备协议联调",
-            "4",
-            "7",
-            "7",
-            "阶段交付"
-          ],
-          [
-            "联调验证报告过审",
+            "阶段交付确认单",
             "6",
+            "7",
+            "7",
+            "阶段交付"
+          ],
+          [
+            "阶段评审记录",
+            "8",
             "9",
             "9",
             "阶段交付"
           ],
           [
-            "边界安全加固规范",
-            "8",
+            "安全验收确认单",
             "10",
-            "10",
+            "11",
+            "11",
             "安全验收"
           ],
           [
-            "局域网安全终验",
-            "9",
+            "整改复核归档",
+            "12",
             "12",
             "12",
             "安全验收"
           ]
         ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
@@ -925,7 +964,7 @@
     {
       "id": "v3-lan-gantt-p-title",
       "type": "title",
-      "name": "专网科研核心阶段任务执行甘特看板-标题",
+      "name": "阶段成果月度确认与累计（项）",
       "x": 48,
       "y": 636,
       "width": 1196,
@@ -934,7 +973,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "专网科研核心阶段任务执行甘特看板",
+        "text": "阶段成果月度确认与累计（项）",
         "fontSize": 17,
         "fontWeight": "700",
         "color": "#0F172A",
@@ -943,8 +982,8 @@
     },
     {
       "id": "v3-lan-gantt",
-      "type": "gantt-chart",
-      "name": "专网科研阶段任务甘特看板",
+      "type": "combo-chart",
+      "name": "阶段成果月度确认与累计",
       "x": 32,
       "y": 670,
       "width": 1216,
@@ -954,112 +993,112 @@
       "visible": true,
       "config": {
         "title": "",
-        "renderMode": "board",
-        "defaultZoom": "quarter",
-        "sideTextColor": "#1E293B",
-        "backgroundColor": "transparent",
-        "ganttAxisFontSize": 13,
-        "ganttLabelFontSize": 13,
-        "staticEditMode": "table",
-        "ganttFields": {
-          "majorProjectName": "所属子课题",
-          "subprojectName": "攻关阶段",
-          "name": "任务事项",
-          "stage": "任务类型",
-          "planStart": "计划开始日",
-          "planEnd": "计划完成日",
-          "planDate": "计划完成日",
-          "actualStart": "实际开始日",
-          "actualDate": "实际完成日",
-          "owner": "责任岗位",
-          "delayDays": "偏差天数"
-        },
+        "staticEditMode": "json",
         "header": [
-          "所属子课题",
-          "攻关阶段",
-          "任务事项",
-          "任务类型",
-          "计划开始日",
-          "计划完成日",
-          "实际开始日",
-          "实际完成日",
-          "责任岗位",
-          "偏差天数"
+          "月份",
+          "当月确认（项）",
+          "累计确认（项）"
         ],
         "data": [
           [
-            "子课题1：需求与方案",
-            "方案论证",
-            "专用设备配套网络拓扑需求论证",
-            "科研任务",
-            "2026-01-12",
-            "2026-03-18",
-            "2026-01-12",
-            "2026-03-15",
-            "架构设计岗",
-            "-3"
-          ],
-          [
-            "子课题1：需求与方案",
-            "评审定稿",
-            "专网逻辑隔离与安全策略方案评审",
-            "科研任务",
-            "2026-02-20",
-            "2026-05-20",
-            "2026-02-20",
-            "2026-05-18",
-            "安全架构岗",
-            "-2"
-          ],
-          [
-            "子课题2：阶段交付",
-            "协议联调",
-            "专用终端接入与低时延转发联调",
-            "科研任务",
-            "2026-04-10",
-            "2026-07-22",
-            "2026-04-10",
-            "2026-07-20",
-            "网络攻关岗",
-            "-2"
-          ],
-          [
-            "子课题2：阶段交付",
-            "性能验证",
-            "满载压力测试与冗余倒换验证",
-            "科研任务",
-            "2026-06-15",
-            "2026-09-15",
-            "2026-06-15",
-            "2026-09-15",
-            "测试验证岗",
+            "1月",
+            "0",
             "0"
           ],
           [
-            "子课题3：安全验收",
-            "安全加固",
-            "专网边界审计与终端准入联测",
-            "科研任务",
-            "2026-08-10",
-            "2026-10-25",
-            "2026-08-10",
-            "2026-10-22",
-            "信息安全岗",
-            "-3"
+            "2月",
+            "0",
+            "0"
           ],
           [
-            "子课题3：安全验收",
-            "成果归档",
-            "局域网安全终验与技术规范汇编",
-            "科研任务",
-            "2026-09-20",
-            "2026-12-12",
-            "2026-09-20",
-            "2026-12-10",
-            "课题总师岗",
-            "-2"
+            "3月",
+            "1",
+            "1"
+          ],
+          [
+            "4月",
+            "0",
+            "1"
+          ],
+          [
+            "5月",
+            "1",
+            "2"
+          ],
+          [
+            "6月",
+            "0",
+            "2"
+          ],
+          [
+            "7月",
+            "1",
+            "3"
+          ],
+          [
+            "8月",
+            "0",
+            "3"
+          ],
+          [
+            "9月",
+            "1",
+            "4"
+          ],
+          [
+            "10月",
+            "0",
+            "4"
+          ],
+          [
+            "11月",
+            "1",
+            "5"
+          ],
+          [
+            "12月",
+            "1",
+            "6"
           ]
+        ],
+        "xAxisField": "月份",
+        "xAxis": {
+          "labelIntervalMode": "all",
+          "labelRotate": 0
+        },
+        "yAxis": {
+          "min": 0,
+          "max": 6
+        },
+        "axisFontSize": 14,
+        "legendFontSize": 14,
+        "legendDisplay": "show",
+        "legendPosition": "top",
+        "axisSeriesLabelStrategy": "none",
+        "chartPaddingLeft": 34,
+        "chartPaddingRight": 34,
+        "seriesColors": [
+          "#4169CB",
+          "#7656BD"
+        ],
+        "series": [
+          {
+            "name": "当月确认（项）",
+            "field": "当月确认（项）",
+            "type": "bar",
+            "yAxisIndex": 0
+          },
+          {
+            "name": "累计确认（项）",
+            "field": "累计确认（项）",
+            "type": "line",
+            "yAxisIndex": 0
+          }
         ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
@@ -1112,7 +1151,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "三子课题任务、过审成果与联调对比",
+        "text": "按子课题对比已完成任务与已确认成果",
         "fontSize": 17,
         "fontWeight": "700",
         "color": "#0F172A",
@@ -1138,36 +1177,35 @@
         "seriesLabelFontSize": 13,
         "seriesColors": [
           "#2563EB",
-          "#0D9488",
-          "#F59E0B"
+          "#0D9488"
         ],
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "header": [
           "子课题",
-          "阶段任务",
-          "过审成果",
-          "联调节点"
+          "已完成任务",
+          "已确认成果"
         ],
         "data": [
           [
             "需求与方案",
             "4",
-            "2",
-            "5"
+            "2"
           ],
           [
             "阶段交付",
             "5",
-            "2",
-            "8"
+            "2"
           ],
           [
             "安全验收",
             "3",
-            "2",
-            "5"
+            "2"
           ]
         ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     }
   ]

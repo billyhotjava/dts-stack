@@ -552,7 +552,7 @@
       "name": "重大项目成果分解树",
       "x": 62,
       "y": 256,
-      "width": 1808,
+      "width": 1270,
       "height": 40,
       "zIndex": 8,
       "locked": false,
@@ -571,7 +571,7 @@
       "name": "装备系统配套局域网成果分解树",
       "x": 52,
       "y": 295,
-      "width": 1816,
+      "width": 1270,
       "height": 287,
       "zIndex": 6,
       "locked": false,
@@ -592,8 +592,8 @@
           "#287C72"
         ],
         "seriesLabelFontSize": 17,
-        "chartPaddingLeft": 270,
-        "chartPaddingRight": 600,
+        "chartPaddingLeft": 155,
+        "chartPaddingRight": 340,
         "chartPaddingTop": 12,
         "chartPaddingBottom": 12,
         "staticEditMode": "json",
@@ -641,6 +641,115 @@
             "1"
           ]
         ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "research-summary-title",
+      "type": "title",
+      "name": "子课题完成情况",
+      "x": 1345,
+      "y": 305,
+      "width": 522,
+      "height": 34,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "子课题完成情况",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#172A46",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "research-summary-table",
+      "type": "table",
+      "name": "子课题任务与成果",
+      "x": 1345,
+      "y": 344,
+      "width": 522,
+      "height": 216,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "backgroundColor": "#FFFFFF",
+        "showHeader": true,
+        "freezeHeader": true,
+        "enableSort": false,
+        "enablePagination": false,
+        "fontSize": 17,
+        "headerFontSize": 16,
+        "rowHeight": 38,
+        "minColumnWidth": 54,
+        "headerBackground": "#E8F0FD",
+        "headerColor": "#314E79",
+        "bodyColor": "#172A46",
+        "bodyBackground": "#FFFFFF",
+        "oddRowBackground": "#FFFFFF",
+        "evenRowBackground": "#F5F8FC",
+        "rowHoverBackground": "#EAF1FC",
+        "borderColor": "#E2E8F0",
+        "columns": [
+          {
+            "source": "0",
+            "alias": "子课题",
+            "align": "left",
+            "width": 206,
+            "widthUnit": "px"
+          },
+          {
+            "source": "1",
+            "alias": "完成任务（项）",
+            "align": "center",
+            "width": 152,
+            "widthUnit": "px"
+          },
+          {
+            "source": "2",
+            "alias": "确认成果（项）",
+            "align": "center",
+            "width": 152,
+            "widthUnit": "px"
+          }
+        ],
+        "staticEditMode": "json",
+        "header": [
+          "子课题",
+          "完成任务（项）",
+          "确认成果（项）"
+        ],
+        "data": [
+          [
+            "需求与方案评审",
+            "4",
+            "2"
+          ],
+          [
+            "阶段交付与评审",
+            "5",
+            "2"
+          ],
+          [
+            "安全验收",
+            "3",
+            "2"
+          ],
+          [
+            "合计",
+            "12",
+            "6"
+          ]
+        ],
+        "wrapText": true,
+        "headerRowHeight": 36
       },
       "dataSource": {
         "type": "static",

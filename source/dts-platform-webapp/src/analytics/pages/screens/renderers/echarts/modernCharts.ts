@@ -31,7 +31,7 @@ function parseNumericCell(raw: unknown): number | null {
     return Number.isFinite(n) ? n : null;
 }
 
-function interpolateHexColor(startHex: string, endHex: string, ratio: number): string {
+function interpolateHexColor(startHex: string, endHex: string, ratio: number): { color: string; textColor: string } {
     const t = Math.max(0, Math.min(1, ratio));
     const parse = (hex: string): [number, number, number] => {
         const h = hex.replace('#', '');
@@ -46,7 +46,12 @@ function interpolateHexColor(startHex: string, endHex: string, ratio: number): s
     const r = Math.round(r1 + (r2 - r1) * t);
     const g = Math.round(g1 + (g2 - g1) * t);
     const b = Math.round(b1 + (b2 - b1) * t);
-    return `rgb(${r}, ${g}, ${b})`;
+    const linear = (value: number) => {
+        const channel = value / 255;
+        return channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4;
+    };
+    const luminance = 0.2126 * linear(r) + 0.7152 * linear(g) + 0.0722 * linear(b);
+    return { color: `rgb(${r}, ${g}, ${b})`, textColor: luminance > 0.179 ? '#000000' : '#ffffff' };
 }
 
 interface MatrixCell {
@@ -98,6 +103,14 @@ export function renderModernChart(type: string, props: EChartsRendererProps): Re
     const palette = seriesColors.length > 0 ? seriesColors : t.echarts.colorPalette;
     const cellFontSize = Math.max(11, Math.min(18, Number(c.cellFontSize) || seriesLabelFontSize || 13));
     const labelFontSize = Math.max(11, Math.min(18, Number(c.axisFontSize) || axisFontSize || 13));
+    const hasClearedInlineRows = Array.isArray(c.header) && Array.isArray(c.data)
+        && (props.cardData?.rows ?? c.data).every((row: unknown) =>
+            Array.isArray(row) && row.every((cell: unknown) => cell == null || String(cell).trim() === ''),
+        );
+    const renderEmptyChart = () => renderEChartWithHandles({
+        ...themeOptions,
+        title: { text: '暂无数据', left: 'center', top: 'center', textStyle: { color: t.textSecondary, fontSize: 14 } },
+    }, echartsClickHandler);
 
     switch (type) {
         // =========================================================================
@@ -110,7 +123,7 @@ export function renderModernChart(type: string, props: EChartsRendererProps): Re
             let yCategories: string[] = Array.isArray(c.yCategories)
                 ? (c.yCategories as unknown[]).map((v) => String(v ?? ''))
                 : [];
-            let cells: MatrixCell[] = [];
+            const cells: MatrixCell[] = [];
 
             const isSummaryName = (name: string) => /^(合计|总计|小计|total|sum)$/i.test(name.trim());
 
@@ -155,38 +168,23 @@ export function renderModernChart(type: string, props: EChartsRendererProps): Re
                 });
             }
 
-            if (xCategories.length === 0 || yCategories.length === 0) {
-                xCategories = ['1月', '2月', '3月', '合计'];
-                yCategories = ['机房设施', '服务器', '网络设备'];
-                cells = [
-                    { x: '1月', y: '机房设施', raw: '3', value: 3, ratio: null, isSummary: false },
-                    { x: '2月', y: '机房设施', raw: '4', value: 4, ratio: null, isSummary: false },
-                    { x: '3月', y: '机房设施', raw: '4', value: 4, ratio: null, isSummary: false },
-                    { x: '合计', y: '机房设施', raw: '11', value: 11, ratio: null, isSummary: true },
-                    { x: '1月', y: '服务器', raw: '3', value: 3, ratio: null, isSummary: false },
-                    { x: '2月', y: '服务器', raw: '5', value: 5, ratio: null, isSummary: false },
-                    { x: '3月', y: '服务器', raw: '4', value: 4, ratio: null, isSummary: false },
-                    { x: '合计', y: '服务器', raw: '12', value: 12, ratio: null, isSummary: true },
-                    { x: '1月', y: '网络设备', raw: '4', value: 4, ratio: null, isSummary: false },
-                    { x: '2月', y: '网络设备', raw: '4', value: 4, ratio: null, isSummary: false },
-                    { x: '3月', y: '网络设备', raw: '5', value: 5, ratio: null, isSummary: false },
-                    { x: '合计', y: '网络设备', raw: '13', value: 13, ratio: null, isSummary: true },
-                ];
-            }
+            if (hasClearedInlineRows || cells.length === 0) return renderEmptyChart();
 
-            // Compute numeric range per-column or global (excluding summary & fraction cells)
+            // Summary and fraction cells keep their separate formatting.
+            const normalizeByRow = c.normalizeByRow === true;
             const normalizeByColumn = c.normalizeByColumn === true;
+            const normalizationKey = normalizeByRow ? 'y' : 'x';
             const regularNumeric = cells.filter((cell) => !cell.isSummary && cell.ratio == null && cell.value != null);
             const globalMin = regularNumeric.length > 0 ? Math.min(...regularNumeric.map((cell) => cell.value!)) : 0;
             const globalMax = regularNumeric.length > 0 ? Math.max(...regularNumeric.map((cell) => cell.value!)) : 1;
 
-            const colBounds = new Map<string, { min: number; max: number }>();
-            if (normalizeByColumn) {
-                for (const xName of xCategories) {
-                    const colVals = regularNumeric.filter((cell) => cell.x === xName).map((cell) => cell.value!);
-                    if (colVals.length > 0) {
-                        colBounds.set(xName, { min: Math.min(...colVals), max: Math.max(...colVals) });
-                    }
+            const groupBounds = new Map<string, { min: number; max: number }>();
+            if (normalizeByRow || normalizeByColumn) {
+                for (const cell of regularNumeric) {
+                    const key = cell[normalizationKey];
+                    const value = cell.value!;
+                    const bounds = groupBounds.get(key);
+                    groupBounds.set(key, { min: Math.min(bounds?.min ?? value, value), max: Math.max(bounds?.max ?? value, value) });
                 }
             }
 
@@ -221,15 +219,12 @@ export function renderModernChart(type: string, props: EChartsRendererProps): Re
                     }
                     fontWeight = 700;
                 } else if (cell.value != null) {
-                    const bounds = normalizeByColumn ? (colBounds.get(cell.x) ?? { min: globalMin, max: globalMax }) : { min: globalMin, max: globalMax };
+                    const bounds = groupBounds.get(cell[normalizationKey]) ?? { min: globalMin, max: globalMax };
                     const span = bounds.max - bounds.min;
                     const norm = span > 0 ? (cell.value - bounds.min) / span : 0.65;
-                    bg = interpolateHexColor(lowColor, highColor, norm);
-                    if (isLightTheme) {
-                        textColor = norm > 0.62 ? '#ffffff' : '#0f172a';
-                    } else {
-                        textColor = '#f8fafc';
-                    }
+                    const colors = interpolateHexColor(lowColor, highColor, norm);
+                    bg = colors.color;
+                    textColor = colors.textColor;
                     fontWeight = norm > 0.5 ? 600 : 500;
                 }
 
@@ -266,12 +261,13 @@ export function renderModernChart(type: string, props: EChartsRendererProps): Re
                 tooltip: {
                     ...themeOptions.tooltip,
                     confine: true,
+                    renderMode: 'richText',
                     formatter: (p: { data?: { value?: [string, string, number]; rawText?: string; ratio?: number | null } }) => {
                         const d = p?.data;
                         if (!d?.value) return '';
                         const [xName, yName] = d.value;
                         const pctText = d.ratio != null ? ` (${(d.ratio * 100).toFixed(1)}%)` : '';
-                        return `<b>${formatLabel(yName)}</b> · ${xName}<br/>数值: ${d.rawText ?? d.value[2]}${pctText}`;
+                        return `${formatLabel(yName)} · ${xName}\n数值: ${d.rawText ?? d.value[2]}${pctText}`;
                     },
                 },
                 matrix: {
@@ -346,12 +342,8 @@ export function renderModernChart(type: string, props: EChartsRendererProps): Re
                         unit: typeof item.unit === 'string' ? item.unit : undefined,
                     };
                 })
-                : [
-                    { name: 'B网设备审计', actual: 13, target: 14, max: 14, displayLabel: '13/14 (92.9%)' },
-                    { name: 'N网设备审计', actual: 24, target: 25, max: 25, displayLabel: '24/25 (96.0%)' },
-                    { name: 'A网设备审计', actual: 9, target: 10, max: 10, displayLabel: '9/10 (90.0%)' },
-                    { name: '关键系统主备', actual: 4, target: 5, max: 5, displayLabel: '4/5 (80.0%)' },
-                ];
+                : [];
+            if (hasClearedInlineRows || items.length === 0) return renderEmptyChart();
 
             const unitSuffix = typeof c.unit === 'string' ? c.unit : '%';
             const categories = items.map((it) => formatLabel(it.name));
@@ -382,6 +374,7 @@ export function renderModernChart(type: string, props: EChartsRendererProps): Re
                 tooltip: {
                     ...themeOptions.tooltip,
                     confine: true,
+                    renderMode: 'richText',
                     trigger: 'axis',
                     axisPointer: { type: 'shadow' },
                     formatter: (params: unknown) => {
@@ -392,7 +385,7 @@ export function renderModernChart(type: string, props: EChartsRendererProps): Re
                         const target = d[4];
                         const max = d[5];
                         const pct = Number(d[1] ?? 0).toFixed(1);
-                        return `<b>${row.name ?? ''}</b><br/>实际: ${actual} / 上限 ${max} (${pct}%)<br/>目标值: ${target}`;
+                        return `${categories[Number(d[0])] ?? row.name ?? ''}\n实际: ${actual} / 上限 ${max} (${pct}%)\n目标值: ${target}`;
                     },
                 },
                 grid: {
@@ -510,20 +503,18 @@ export function renderModernChart(type: string, props: EChartsRendererProps): Re
                     group: typeof item.group === 'string' && item.group.trim() ? item.group.trim() : undefined,
                     label: typeof item.label === 'string' ? item.label : undefined,
                 }))
-                : [
-                    { name: 'ERP · 主数据治理', start: 1, end: 4, milestone: 4, group: 'ERP 三期' },
-                    { name: 'PLM · 图文档受控', start: 2, end: 6, milestone: 6, group: 'PLM 二期' },
-                    { name: 'BI · 指标口径确认', start: 3, end: 6, milestone: 6, group: 'BI 平台' },
-                ];
+                : [];
+            if (hasClearedInlineRows || items.length === 0) return renderEmptyChart();
 
-            const axisMode = String(c.axisMode ?? 'month').trim().toLowerCase();
+            const isMonthAxis = String(c.axisMode ?? 'month').trim().toLowerCase() === 'month';
+            const monthOffset = isMonthAxis ? 0.5 : 0;
             const minAxis = typeof c.min === 'number' && Number.isFinite(c.min)
                 ? c.min
-                : (axisMode === 'month' ? 1 : Math.min(...items.map((it) => it.start)));
+                : (isMonthAxis ? 1 : Math.min(...items.map((it) => it.start)));
             const maxAxis = typeof c.max === 'number' && Number.isFinite(c.max)
                 ? c.max
-                : (axisMode === 'month' ? 12 : Math.max(...items.map((it) => Math.max(it.end, it.milestone ?? it.end))));
-            const unitText = typeof c.unit === 'string' ? c.unit : (axisMode === 'month' ? '月' : '');
+                : (isMonthAxis ? 12 : Math.max(...items.map((it) => Math.max(it.end, it.milestone ?? it.end))));
+            const unitText = typeof c.unit === 'string' ? c.unit : (isMonthAxis ? '月' : '');
 
             const uniqueGroups = Array.from(new Set(items.map((it) => it.group || '默认')));
             const groupColorMap = new Map(uniqueGroups.map((g, gi) => [g, palette[gi % palette.length] || '#2563eb'] as const));
@@ -534,7 +525,7 @@ export function renderModernChart(type: string, props: EChartsRendererProps): Re
                 it.end,
                 it.milestone ?? it.end,
                 it.group || '默认',
-                it.label || (axisMode === 'month' ? `${it.start}-${it.end}月` : `${it.start}~${it.end}${unitText}`),
+                it.label || (isMonthAxis ? `${it.start}-${it.end}月` : `${it.start}~${it.end}${unitText}`),
             ]);
 
             const longestLabel = categories.reduce((m, s) => Math.max(m, s.length), 0);
@@ -548,6 +539,7 @@ export function renderModernChart(type: string, props: EChartsRendererProps): Re
                 tooltip: {
                     ...themeOptions.tooltip,
                     confine: true,
+                    renderMode: 'richText',
                     formatter: (p: { data?: unknown[]; name?: string }) => {
                         const d = p?.data;
                         if (!Array.isArray(d)) return '';
@@ -555,7 +547,7 @@ export function renderModernChart(type: string, props: EChartsRendererProps): Re
                         const end = d[2];
                         const ms = d[3];
                         const grp = d[4];
-                        return `<b>${categories[Number(d[0])] ?? ''}</b> (${grp})<br/>区间: ${start}${unitText} ~ ${end}${unitText}<br/>确认节点: ${ms}${unitText}`;
+                        return `${categories[Number(d[0])] ?? ''} (${grp})\n区间: ${start}${unitText} ~ ${end}${unitText}\n确认节点: ${ms}${unitText}`;
                     },
                 },
                 grid: {
@@ -568,15 +560,20 @@ export function renderModernChart(type: string, props: EChartsRendererProps): Re
                 },
                 xAxis: {
                     type: 'value',
-                    min: minAxis,
-                    max: maxAxis,
-                    interval: axisMode === 'month' ? 1 : undefined,
+                    min: minAxis - monthOffset,
+                    max: maxAxis + monthOffset,
+                    interval: isMonthAxis ? 0.5 : undefined,
                     axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
-                    splitLine: { lineStyle: { color: t.echarts.splitLineColor, type: 'dashed' } },
+                    splitLine: {
+                        lineStyle: {
+                            color: isMonthAxis ? [t.echarts.splitLineColor, 'transparent'] : t.echarts.splitLineColor,
+                            type: 'dashed',
+                        },
+                    },
                     axisLabel: {
                         color: t.echarts.axisLabelColor,
                         fontSize: Math.max(11, labelFontSize - 1),
-                        formatter: (v: number) => `${v}${unitText}`,
+                        formatter: (v: number) => isMonthAxis && !Number.isInteger(v) ? '' : `${v}${unitText}`,
                     },
                 },
                 yAxis: {
@@ -612,11 +609,15 @@ export function renderModernChart(type: string, props: EChartsRendererProps): Re
                             const milestoneVal = Number(api.value(3));
                             const barText = String(api.value(5) ?? '');
 
-                            const [xStart, yCenter] = api.coord([startVal, yIndex]);
-                            const [xEnd] = api.coord([endVal, yIndex]);
+                            const [xStart, yCenter] = api.coord([startVal - monthOffset, yIndex]);
+                            const [xEnd] = api.coord([endVal + monthOffset, yIndex]);
                             const [xMs] = api.coord([milestoneVal, yIndex]);
+                            const xProgressEnd = isMonthAxis ? api.coord([milestoneVal + monthOffset, yIndex])[0] : xMs;
                             const barHeight = Math.max(14, Math.min(24, api.size([0, 1])[1] * 0.54));
-                            const widthPx = Math.max(10, xEnd - xStart);
+                            const widthPx = Math.max(isMonthAxis ? 0 : 10, xEnd - xStart);
+                            const progressWidth = Math.min(widthPx, Math.max(isMonthAxis ? 0 : 8, xProgressEnd - xStart));
+                            const labelX = xStart + widthPx / 2;
+                            const showLabel = widthPx >= 52 && (!isMonthAxis || Math.abs(labelX - xMs) >= 26);
 
                             return {
                                 type: 'group',
@@ -628,7 +629,7 @@ export function renderModernChart(type: string, props: EChartsRendererProps): Re
                                     },
                                     {
                                         type: 'rect',
-                                        shape: { x: xStart, y: yCenter - barHeight / 2, width: Math.max(8, Math.min(widthPx, xMs - xStart)), height: barHeight, r: barHeight / 2 },
+                                        shape: { x: xStart, y: yCenter - barHeight / 2, width: progressWidth, height: barHeight, r: barHeight / 2 },
                                         style: { fill: grpColor, opacity: 0.88 },
                                     },
                                     {
@@ -636,11 +637,11 @@ export function renderModernChart(type: string, props: EChartsRendererProps): Re
                                         shape: { cx: xMs, cy: yCenter, r: Math.max(5, barHeight * 0.32) },
                                         style: { fill: '#ffffff', stroke: grpColor, lineWidth: 2.5 },
                                     },
-                                    ...(widthPx >= 52 ? [{
+                                    ...(showLabel ? [{
                                         type: 'text',
                                         style: {
                                             text: barText,
-                                            x: xStart + widthPx / 2,
+                                            x: labelX,
                                             y: yCenter,
                                             fill: '#ffffff',
                                             font: `600 ${Math.max(10, cellFontSize - 2)}px sans-serif`,
@@ -688,16 +689,7 @@ export function renderModernChart(type: string, props: EChartsRendererProps): Re
                 nodes = Array.from(seen).map((name) => ({ name }));
             }
 
-            if (nodes.length === 0) {
-                nodes = [{ name: 'B 网' }, { name: 'N 网' }, { name: 'A 网' }, { name: '核心机房' }];
-                links = [
-                    { source: 'B 网', target: '核心机房', value: 18 },
-                    { source: 'N 网', target: '核心机房', value: 32 },
-                    { source: 'A 网', target: '核心机房', value: 14 },
-                    { source: 'N 网', target: 'B 网', value: 6 },
-                    { source: 'N 网', target: 'A 网', value: 10 },
-                ];
-            }
+            if (hasClearedInlineRows || nodes.length === 0) return renderEmptyChart();
 
             return renderEChartWithHandles({
                 ...themeOptions,

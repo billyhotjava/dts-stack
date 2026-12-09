@@ -549,7 +549,7 @@
     {
       "id": "ops-maintenance-panel-title",
       "type": "title",
-      "name": "巡检保养 · 月份与对象",
+      "name": "巡检保养 · 年度完成量",
       "x": 62,
       "y": 256,
       "width": 947,
@@ -558,7 +558,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "巡检保养 · 月份与对象",
+        "text": "巡检保养 · 年度完成量",
         "fontSize": 23,
         "fontWeight": "700",
         "color": "#172A46",
@@ -568,7 +568,7 @@
     {
       "id": "ops-maintenance-note",
       "type": "title",
-      "name": "按主要运维对象和办结月份统计",
+      "name": "按主要运维对象汇总年度已办结工单。",
       "x": 51,
       "y": 297,
       "width": 790,
@@ -577,7 +577,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "按主要运维对象和办结月份统计",
+        "text": "按主要运维对象汇总年度已办结工单。",
         "fontSize": 17,
         "fontWeight": "500",
         "color": "#506580",
@@ -587,7 +587,7 @@
     {
       "id": "ops-maintenance",
       "type": "table",
-      "name": "巡检保养月度热力矩阵",
+      "name": "巡检保养年度完成量",
       "x": 51,
       "y": 337,
       "width": 957,
@@ -605,7 +605,7 @@
         "enablePagination": false,
         "fontSize": 17,
         "headerFontSize": 16,
-        "rowHeight": 41,
+        "rowHeight": 36,
         "minColumnWidth": 48,
         "headerBackground": "#E8F0FD",
         "headerColor": "#314E79",
@@ -618,104 +618,20 @@
         "columns": [
           {
             "source": "0",
-            "alias": "对象类型",
+            "alias": "对象类别",
             "align": "left",
-            "width": 154,
+            "width": 630,
             "widthUnit": "px"
           },
           {
             "source": "1",
-            "alias": "1月",
+            "alias": "年度办结（单）",
             "align": "center",
-            "width": 61,
-            "widthUnit": "px"
-          },
-          {
-            "source": "2",
-            "alias": "2月",
-            "align": "center",
-            "width": 61,
-            "widthUnit": "px"
-          },
-          {
-            "source": "3",
-            "alias": "3月",
-            "align": "center",
-            "width": 61,
-            "widthUnit": "px"
-          },
-          {
-            "source": "4",
-            "alias": "4月",
-            "align": "center",
-            "width": 61,
-            "widthUnit": "px"
-          },
-          {
-            "source": "5",
-            "alias": "5月",
-            "align": "center",
-            "width": 61,
-            "widthUnit": "px"
-          },
-          {
-            "source": "6",
-            "alias": "6月",
-            "align": "center",
-            "width": 61,
-            "widthUnit": "px"
-          },
-          {
-            "source": "7",
-            "alias": "7月",
-            "align": "center",
-            "width": 61,
-            "widthUnit": "px"
-          },
-          {
-            "source": "8",
-            "alias": "8月",
-            "align": "center",
-            "width": 61,
-            "widthUnit": "px"
-          },
-          {
-            "source": "9",
-            "alias": "9月",
-            "align": "center",
-            "width": 61,
-            "widthUnit": "px"
-          },
-          {
-            "source": "10",
-            "alias": "10月",
-            "align": "center",
-            "width": 61,
-            "widthUnit": "px"
-          },
-          {
-            "source": "11",
-            "alias": "11月",
-            "align": "center",
-            "width": 61,
-            "widthUnit": "px"
-          },
-          {
-            "source": "12",
-            "alias": "12月",
-            "align": "center",
-            "width": 61,
-            "widthUnit": "px"
-          },
-          {
-            "source": "13",
-            "alias": "合计",
-            "align": "center",
-            "width": 69,
+            "width": 318,
             "widthUnit": "px"
           }
         ],
-        "headerRowHeight": 41,
+        "headerRowHeight": 36,
         "conditionalRules": [
           {
             "columnTitle": "1月",
@@ -1112,87 +1028,32 @@
         ],
         "staticEditMode": "json",
         "header": [
-          "对象类型",
-          "1月",
-          "2月",
-          "3月",
-          "4月",
-          "5月",
-          "6月",
-          "7月",
-          "8月",
-          "9月",
-          "10月",
-          "11月",
-          "12月",
-          "合计"
+          "对象类别",
+          "年度办结（单）"
         ],
         "data": [
           [
             "机房设施",
-            "3",
-            "3",
-            "4",
-            "4",
-            "4",
-            "4",
-            "4",
-            "4",
-            "4",
-            "4",
-            "4",
-            "4",
             "46"
           ],
           [
             "服务器与存储",
-            "3",
-            "3",
-            "3",
-            "3",
-            "4",
-            "4",
-            "4",
-            "5",
-            "4",
-            "5",
-            "5",
-            "4",
             "47"
           ],
           [
             "网络与安全设备",
-            "3",
-            "3",
-            "4",
-            "4",
-            "4",
-            "4",
-            "5",
-            "5",
-            "5",
-            "5",
-            "5",
-            "5",
             "52"
           ],
           [
             "PC 与办公外设",
-            "3",
-            "2",
-            "3",
-            "3",
-            "3",
-            "3",
-            "3",
-            "3",
-            "4",
-            "4",
-            "4",
-            "3",
             "38"
+          ],
+          [
+            "合计",
+            "183"
           ]
-        ]
+        ],
+        "wrapText": true
       },
       "dataSource": {
         "type": "static",
@@ -1431,7 +1292,7 @@
         "columns": [
           {
             "source": "0",
-            "alias": "已完成工作",
+            "alias": "完成事项",
             "align": "left",
             "width": 298,
             "widthUnit": "px"
@@ -1478,7 +1339,7 @@
         ],
         "staticEditMode": "json",
         "header": [
-          "已完成工作",
+          "完成事项",
           "B 网",
           "N 网",
           "A 网",
@@ -1521,13 +1382,14 @@
             "65"
           ],
           [
-            "授权开通或回收（次）",
+            "权限执行（次）",
             "17",
             "33",
             "11",
             "61"
           ]
-        ]
+        ],
+        "wrapText": true
       },
       "dataSource": {
         "type": "static",
@@ -1537,7 +1399,7 @@
     {
       "id": "ops-network-note",
       "type": "title",
-      "name": "审批按决定时间归期，权限开通或回收按实际执行时间归期。",
+      "name": "审批按办结单统计，权限执行按实际操作次数统计。",
       "x": 1065,
       "y": 572,
       "width": 802,
@@ -1546,7 +1408,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "审批按决定时间归期，权限开通或回收按实际执行时间归期。",
+        "text": "审批按办结单统计，权限执行按实际操作次数统计。",
         "fontSize": 17,
         "fontWeight": "500",
         "color": "#506580",
@@ -1815,7 +1677,7 @@
     {
       "id": "ops-assets-note",
       "type": "title",
-      "name": "按设备类型和借还签收月份分别汇总。",
+      "name": "按设备类型及借出、归还签收月份分别计量（台次）。",
       "x": 66,
       "y": 1000,
       "width": 578,
@@ -1824,7 +1686,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "按设备类型和借还签收月份分别汇总。",
+        "text": "按设备类型及借出、归还签收月份分别计量（台次）。",
         "fontSize": 16,
         "fontWeight": "500",
         "color": "#506580",
@@ -2283,28 +2145,28 @@
         "data": [
           [
             "1月",
-            "2",
+            "3",
             "2"
           ],
           [
             "2月",
             "3",
-            "2"
+            "3"
           ],
           [
             "3月",
-            "4",
-            "4"
+            "5",
+            "5"
           ],
           [
             "4月",
-            "3",
+            "4",
             "3"
           ],
           [
             "5月",
             "4",
-            "3"
+            "4"
           ],
           [
             "6月",
@@ -2314,7 +2176,7 @@
           [
             "7月",
             "4",
-            "3"
+            "4"
           ],
           [
             "8月",
@@ -2323,23 +2185,23 @@
           ],
           [
             "9月",
-            "4",
+            "5",
             "4"
           ],
           [
             "10月",
-            "5",
-            "4"
+            "4",
+            "3"
           ],
           [
             "11月",
-            "5",
-            "5"
+            "4",
+            "4"
           ],
           [
             "12月",
-            "6",
-            "6"
+            "4",
+            "4"
           ]
         ]
       },
@@ -2351,7 +2213,7 @@
     {
       "id": "ops-key-note",
       "type": "title",
-      "name": "按签收月份汇总，每次借出和归还分别计量。",
+      "name": "按借出和归还签收月份分别计量（件次）。",
       "x": 1202,
       "y": 1000,
       "width": 648,
@@ -2360,7 +2222,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "按签收月份汇总，每次借出和归还分别计量。",
+        "text": "按借出和归还签收月份分别计量（件次）。",
         "fontSize": 16,
         "fontWeight": "500",
         "color": "#506580",

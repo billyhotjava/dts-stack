@@ -1023,7 +1023,7 @@
     {
       "id": "build-supported-orders-note",
       "type": "title",
-      "name": "按工单办结月份统计。",
+      "name": "配套工单按办结月份单列，项目成果按实际验收月份统计。",
       "x": 1296,
       "y": 643,
       "width": 555,
@@ -1032,7 +1032,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "按工单办结月份统计。",
+        "text": "配套工单按办结月份单列，项目成果按实际验收月份统计。",
         "fontSize": 16,
         "fontWeight": "500",
         "color": "#506580",
@@ -1174,7 +1174,7 @@
         "enablePagination": false,
         "fontSize": 18,
         "headerFontSize": 16,
-        "rowHeight": 38,
+        "rowHeight": 40,
         "minColumnWidth": 54,
         "headerBackground": "#E1EBFD",
         "headerColor": "#314E79",
@@ -1187,25 +1187,36 @@
         "columns": [
           {
             "source": "0",
+            "alias": "类别",
+            "align": "left",
+            "width": 124,
+            "widthUnit": "px"
+          },
+          {
+            "source": "1",
             "alias": "成果与应用",
             "align": "left",
-            "width": 543,
+            "width": 415,
             "widthUnit": "px"
           }
         ],
         "headerRowHeight": 32,
         "staticEditMode": "json",
         "header": [
+          "类别",
           "成果与应用"
         ],
         "data": [
           [
+            "交付内容",
             "交付主数据规范和业务流程配置"
           ],
           [
+            "实际应用",
             "应用于采购和生产的基础数据管理。"
           ]
-        ]
+        ],
+        "wrapText": true
       },
       "dataSource": {
         "type": "static",
@@ -1290,7 +1301,7 @@
         "enablePagination": false,
         "fontSize": 18,
         "headerFontSize": 16,
-        "rowHeight": 38,
+        "rowHeight": 40,
         "minColumnWidth": 54,
         "headerBackground": "#DCF2EA",
         "headerColor": "#314E79",
@@ -1303,25 +1314,36 @@
         "columns": [
           {
             "source": "0",
+            "alias": "类别",
+            "align": "left",
+            "width": 124,
+            "widthUnit": "px"
+          },
+          {
+            "source": "1",
             "alias": "成果与应用",
             "align": "left",
-            "width": 543,
+            "width": 415,
             "widthUnit": "px"
           }
         ],
         "headerRowHeight": 32,
         "staticEditMode": "json",
         "header": [
+          "类别",
           "成果与应用"
         ],
         "data": [
           [
+            "交付内容",
             "验收产品变更流程和审批配置"
           ],
           [
+            "实际应用",
             "用于受理并审批产品设计变更。"
           ]
-        ]
+        ],
+        "wrapText": true
       },
       "dataSource": {
         "type": "static",
@@ -1406,7 +1428,7 @@
         "enablePagination": false,
         "fontSize": 18,
         "headerFontSize": 16,
-        "rowHeight": 38,
+        "rowHeight": 40,
         "minColumnWidth": 54,
         "headerBackground": "#EBE3FC",
         "headerColor": "#314E79",
@@ -1419,25 +1441,36 @@
         "columns": [
           {
             "source": "0",
+            "alias": "类别",
+            "align": "left",
+            "width": 124,
+            "widthUnit": "px"
+          },
+          {
+            "source": "1",
             "alias": "成果与应用",
             "align": "left",
-            "width": 543,
+            "width": 415,
             "widthUnit": "px"
           }
         ],
         "headerRowHeight": 32,
         "staticEditMode": "json",
         "header": [
+          "类别",
           "成果与应用"
         ],
         "data": [
           [
+            "交付内容",
             "上线生产报表及配套指标"
           ],
           [
+            "实际应用",
             "支撑采购、生产和财务等岗位的日常分析。"
           ]
-        ]
+        ],
+        "wrapText": true
       },
       "dataSource": {
         "type": "static",

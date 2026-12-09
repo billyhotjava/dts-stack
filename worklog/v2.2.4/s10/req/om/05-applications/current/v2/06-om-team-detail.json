@@ -608,8 +608,8 @@
         "staticEditMode": "json",
         "header": [
           "责任组",
-          "2026 年末",
-          "2025 年末"
+          "2026 年末（人）",
+          "2025 年末（人）"
         ],
         "data": [
           [
@@ -733,14 +733,14 @@
           {
             "source": "1",
             "alias": "主要职责",
-            "align": "center",
+            "align": "left",
             "width": 448,
             "widthUnit": "px"
           },
           {
             "source": "2",
             "alias": "典型保障对象",
-            "align": "center",
+            "align": "left",
             "width": 378,
             "widthUnit": "px"
           }
@@ -768,7 +768,8 @@
             "巡检保养、接入、装机、设备与 Key 管理",
             "机房、网络设备、服务器、办公终端"
           ]
-        ]
+        ],
+        "wrapText": true
       },
       "dataSource": {
         "type": "static",
@@ -900,20 +901,20 @@
           {
             "source": "2",
             "alias": "主岗职责",
-            "align": "center",
+            "align": "left",
             "width": 490,
             "widthUnit": "px"
           },
           {
             "source": "3",
-            "alias": "备岗保障",
-            "align": "center",
+            "alias": "备岗职责",
+            "align": "left",
             "width": 500,
             "widthUnit": "px"
           },
           {
             "source": "4",
-            "alias": "覆盖情况",
+            "alias": "主备状态",
             "align": "center",
             "width": 278,
             "widthUnit": "px"
@@ -925,8 +926,8 @@
           "关键系统",
           "责任组",
           "主岗职责",
-          "备岗保障",
-          "覆盖情况"
+          "备岗职责",
+          "主备状态"
         ],
         "data": [
           [
@@ -964,7 +965,8 @@
             "待核定备岗",
             "主岗覆盖"
           ]
-        ]
+        ],
+        "wrapText": true
       },
       "dataSource": {
         "type": "static",
@@ -974,7 +976,7 @@
     {
       "id": "team-coverage-note",
       "type": "title",
-      "name": "以 2026 年末有效分工为准，按系统展示职责与替补覆盖。",
+      "name": "以 2026 年末有效分工为准，两名不同人员分别担任主岗和备岗才计入主备覆盖。",
       "x": 53,
       "y": 1013,
       "width": 1797,
@@ -983,7 +985,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "以 2026 年末有效分工为准，按系统展示职责与替补覆盖。",
+        "text": "以 2026 年末有效分工为准，两名不同人员分别担任主岗和备岗才计入主备覆盖。",
         "fontSize": 16,
         "fontWeight": "500",
         "color": "#506580",

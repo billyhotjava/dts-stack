@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "id": "s10-om-v3-security",
   "name": "运维与信息化年度大屏（v3）-信息安全与审计",
-  "description": "运维与信息化年度工作成果大屏 v3（信息安全与审计：三网审计覆盖矩阵、权限开通回收蝴蝶图、断轴全景与SIEM半圆环）",
+  "description": "运维与信息化年度工作成果大屏 v3（信息安全与审计：三网审计覆盖、权限审批与执行、工单办结和安全事件结案）",
   "classification": "INTERNAL",
   "width": 1920,
   "height": 1080,
@@ -23,7 +23,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "linear-gradient(90deg, #2563EB 0%, #3B82F6 58%, #5AA0F7 100%)",
+        "fillColor": "linear-gradient(90deg, #455FC6 0%, #5576D8 62%, #7395EF 100%)",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 18
@@ -60,7 +60,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "B/N/A 三网边界防护 · 定时设备/系统审计报告 · 权限审批与回收 · SIEM 结案闭环（v3）",
+        "text": "B／N／A 三网 · 定期审计 · 权限审批与执行 · 事件处置",
         "fontSize": 13,
         "fontWeight": "400",
         "color": "rgba(255, 255, 255, 0.88)",
@@ -69,20 +69,21 @@
     },
     {
       "id": "v3-sec-header-date",
-      "type": "datetime",
-      "name": "当前时间",
-      "x": 1686,
+      "type": "title",
+      "name": "年度与数据标识",
+      "x": 1654,
       "y": 34,
-      "width": 196,
+      "width": 228,
       "height": 36,
       "zIndex": 16,
       "locked": false,
       "visible": true,
       "config": {
-        "format": "YYYY-MM-DD HH:mm",
+        "text": "2026 年度 1–12 月 · 示例数据",
         "fontSize": 15,
         "color": "#FFFFFF",
-        "fontWeight": "600"
+        "fontWeight": "600",
+        "textAlign": "center"
       }
     },
     {
@@ -178,7 +179,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "① 系统建设",
+        "text": "系统建设",
         "fontSize": 15,
         "fontWeight": "600",
         "color": "#FFFFFF",
@@ -224,7 +225,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "② 信息安全",
+        "text": "信息安全",
         "fontSize": 15,
         "fontWeight": "700",
         "color": "#2563EB",
@@ -270,7 +271,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "③ 运维资产",
+        "text": "运维与技术支撑",
         "fontSize": 15,
         "fontWeight": "600",
         "color": "#FFFFFF",
@@ -324,7 +325,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "④ 专网科研",
+        "text": "专网科研",
         "fontSize": 15,
         "fontWeight": "600",
         "color": "#FFFFFF",
@@ -378,7 +379,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "⑤ 队伍保障",
+        "text": "队伍保障",
         "fontSize": 15,
         "fontWeight": "600",
         "color": "#FFFFFF",
@@ -411,7 +412,7 @@
         "suffix": " 单",
         "precision": 0,
         "valueField": "数值",
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "header": [
           "指标名称",
           "数值"
@@ -429,7 +430,12 @@
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
-        "borderWidth": 1
+        "borderWidth": 1,
+        "valueSourceMode": "data"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
@@ -450,7 +456,7 @@
         "suffix": " 份",
         "precision": 0,
         "valueField": "数值",
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "header": [
           "指标名称",
           "数值"
@@ -468,7 +474,12 @@
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
-        "borderWidth": 1
+        "borderWidth": 1,
+        "valueSourceMode": "data"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
@@ -489,7 +500,7 @@
         "suffix": " 条",
         "precision": 0,
         "valueField": "数值",
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "header": [
           "指标名称",
           "数值"
@@ -507,7 +518,12 @@
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
-        "borderWidth": 1
+        "borderWidth": 1,
+        "valueSourceMode": "data"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
@@ -528,7 +544,7 @@
         "suffix": " 条",
         "precision": 0,
         "valueField": "数值",
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "header": [
           "指标名称",
           "数值"
@@ -542,11 +558,16 @@
         "titleFontSize": 17,
         "valueFontSize": 34,
         "titleColor": "#475569",
-        "valueColor": "#D97706",
+        "valueColor": "#4F46E5",
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
-        "borderWidth": 1
+        "borderWidth": 1,
+        "valueSourceMode": "data"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
@@ -567,7 +588,7 @@
         "suffix": " 单",
         "precision": 0,
         "valueField": "数值",
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "header": [
           "指标名称",
           "数值"
@@ -585,7 +606,12 @@
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
-        "borderWidth": 1
+        "borderWidth": 1,
+        "valueSourceMode": "data"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
@@ -606,7 +632,7 @@
         "suffix": " 起",
         "precision": 0,
         "valueField": "数值",
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "header": [
           "指标名称",
           "数值"
@@ -620,17 +646,22 @@
         "titleFontSize": 17,
         "valueFontSize": 34,
         "titleColor": "#475569",
-        "valueColor": "#DC2626",
+        "valueColor": "#0D9488",
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
-        "borderWidth": 1
+        "borderWidth": 1,
+        "valueSourceMode": "data"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
       "id": "v3-sec-audit-p-bg",
       "type": "shape",
-      "name": "B / N / A 三网定期审计报告与对象覆盖矩阵-面板底",
+      "name": "三网定期审计报告与对象覆盖-面板底",
       "x": 20,
       "y": 220,
       "width": 760,
@@ -649,7 +680,7 @@
     {
       "id": "v3-sec-audit-p-bar",
       "type": "shape",
-      "name": "B / N / A 三网定期审计报告与对象覆盖矩阵-强调条",
+      "name": "三网定期审计报告与对象覆盖-强调条",
       "x": 36,
       "y": 236,
       "width": 5,
@@ -668,7 +699,7 @@
     {
       "id": "v3-sec-audit-p-title",
       "type": "title",
-      "name": "B / N / A 三网定期审计报告与对象覆盖矩阵-标题",
+      "name": "三网定期审计报告与对象覆盖-标题",
       "x": 48,
       "y": 232,
       "width": 716,
@@ -677,7 +708,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "B / N / A 三网定期审计报告与对象覆盖矩阵",
+        "text": "三网定期审计报告与对象覆盖",
         "fontSize": 17,
         "fontWeight": "700",
         "color": "#0F172A",
@@ -687,11 +718,11 @@
     {
       "id": "v3-sec-audit-matrix",
       "type": "matrix-chart",
-      "name": "三网定期审计覆盖矩阵",
+      "name": "三网审计报告与对象覆盖率",
       "x": 32,
       "y": 266,
       "width": 736,
-      "height": 350,
+      "height": 320,
       "zIndex": 12,
       "locked": false,
       "visible": true,
@@ -699,59 +730,63 @@
         "title": "",
         "cornerLabel": "网络分区",
         "normalizeByColumn": true,
-        "lowColor": "#EEF2FF",
-        "highColor": "#4F46E5",
+        "lowColor": "#EDF5FA",
+        "highColor": "#3E5AA9",
         "axisFontSize": 13,
-        "cellFontSize": 14,
-        "staticEditMode": "table",
+        "cellFontSize": 13,
+        "staticEditMode": "json",
         "header": [
-          "网络分区",
-          "审计报告(份)",
-          "复核记录(条)",
-          "设备审计覆盖",
-          "安全产品审计",
-          "应用系统审计"
+          "网络",
+          "报告（份）",
+          "复核（条）",
+          "设备覆盖率",
+          "安全产品覆盖率",
+          "应用覆盖率"
         ],
         "data": [
           [
             "B网(涉密)",
             "6",
             "38",
-            "13/14",
-            "4/4",
-            "5/6"
+            "92.9%",
+            "100.0%",
+            "83.3%"
           ],
           [
             "N网(内网)",
             "10",
             "60",
-            "24/25",
-            "6/6",
-            "7/8"
+            "96.0%",
+            "100.0%",
+            "87.5%"
           ],
           [
             "A网(互联)",
             "8",
             "30",
-            "9/10",
-            "4/4",
-            "2/3"
+            "90.0%",
+            "100.0%",
+            "66.7%"
           ],
           [
             "合计",
             "24",
             "128",
-            "46/49",
-            "14/14",
-            "14/17"
+            "93.9%",
+            "100.0%",
+            "82.4%"
           ]
         ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
       "id": "v3-sec-perm-p-bg",
       "type": "shape",
-      "name": "三网权限开通 vs 回收对比（蝴蝶图）-面板底",
+      "name": "三网权限审批与执行-面板底",
       "x": 796,
       "y": 220,
       "width": 540,
@@ -770,7 +805,7 @@
     {
       "id": "v3-sec-perm-p-bar",
       "type": "shape",
-      "name": "三网权限开通 vs 回收对比（蝴蝶图）-强调条",
+      "name": "三网权限审批与执行-强调条",
       "x": 812,
       "y": 236,
       "width": 5,
@@ -789,7 +824,7 @@
     {
       "id": "v3-sec-perm-p-title",
       "type": "title",
-      "name": "三网权限开通 vs 回收对比（蝴蝶图）-标题",
+      "name": "三网权限审批与执行-标题",
       "x": 824,
       "y": 232,
       "width": 496,
@@ -798,7 +833,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "三网权限开通 vs 回收对比（蝴蝶图）",
+        "text": "三网权限审批与执行",
         "fontSize": 17,
         "fontWeight": "700",
         "color": "#0F172A",
@@ -808,60 +843,61 @@
     {
       "id": "v3-sec-perm-butterfly",
       "type": "bar-chart",
-      "name": "权限开通与回收蝴蝶图",
+      "name": "分网络权限审批办结",
       "x": 808,
-      "y": 266,
-      "width": 516,
-      "height": 350,
+      "y": 312,
+      "width": 242,
+      "height": 222,
       "zIndex": 12,
       "locked": false,
       "visible": true,
       "config": {
         "title": "",
-        "horizontal": true,
-        "diverging": true,
-        "netDiffLabel": "净存量差",
-        "axisFontSize": 13,
-        "legendFontSize": 13,
-        "seriesLabelFontSize": 13,
-        "seriesColors": [
-          "#2563EB",
-          "#10B981"
-        ],
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "header": [
-          "权限域",
-          "开通授权(次)",
-          "回收清理(次)"
+          "网络",
+          "审批办结（单）"
         ],
         "data": [
           [
-            "B网涉密账号",
-            "18",
-            "17"
+            "A网",
+            "12"
           ],
           [
-            "N网业务权限",
-            "35",
-            "33"
+            "N网",
+            "35"
           ],
           [
-            "A网外联权限",
-            "12",
-            "11"
-          ],
-          [
-            "数据库与堡垒机",
-            "22",
-            "21"
+            "B网",
+            "18"
           ]
+        ],
+        "horizontal": true,
+        "legendDisplay": "hide",
+        "axisFontSize": 14,
+        "axisSeriesLabelStrategy": "all",
+        "seriesLabelFontSize": 15,
+        "chartPaddingLeft": 13,
+        "chartPaddingRight": 36,
+        "chartPaddingTop": 14,
+        "chartPaddingBottom": 16,
+        "xAxis": {
+          "show": false
+        },
+        "barWidth": 16,
+        "seriesColors": [
+          "#4169CB"
         ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
       "id": "v3-sec-siem-p-bg",
       "type": "shape",
-      "name": "SIEM 已结案事件等级构成（半圆环）-面板底",
+      "name": "SIEM 已结案事件等级构成-面板底",
       "x": 1352,
       "y": 220,
       "width": 548,
@@ -880,7 +916,7 @@
     {
       "id": "v3-sec-siem-p-bar",
       "type": "shape",
-      "name": "SIEM 已结案事件等级构成（半圆环）-强调条",
+      "name": "SIEM 已结案事件等级构成-强调条",
       "x": 1368,
       "y": 236,
       "width": 5,
@@ -890,7 +926,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#DC2626",
+        "fillColor": "#6D28D9",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 3
@@ -899,7 +935,7 @@
     {
       "id": "v3-sec-siem-p-title",
       "type": "title",
-      "name": "SIEM 已结案事件等级构成（半圆环）-标题",
+      "name": "SIEM 已结案事件等级构成-标题",
       "x": 1380,
       "y": 232,
       "width": 504,
@@ -908,7 +944,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "SIEM 已结案事件等级构成（半圆环）",
+        "text": "SIEM 已结案事件等级构成",
         "fontSize": 17,
         "fontWeight": "700",
         "color": "#0F172A",
@@ -933,10 +969,10 @@
         "legendFontSize": 13,
         "seriesColors": [
           "#3B82F6",
-          "#F59E0B",
-          "#EF4444"
+          "#2563EB",
+          "#6D28D9"
         ],
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "header": [
           "事件级别",
           "已结案(起)"
@@ -954,13 +990,20 @@
             "高级事件",
             "4"
           ]
-        ]
+        ],
+        "legendDisplay": "show",
+        "legendPosition": "top",
+        "seriesLabelPosition": "inside"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
       "id": "v3-sec-trend-p-bg",
       "type": "shape",
-      "name": "防火墙拦截与安全工作月度复合趋势-面板底",
+      "name": "安全工单与防火墙拦截月度趋势-面板底",
       "x": 20,
       "y": 644,
       "width": 700,
@@ -979,7 +1022,7 @@
     {
       "id": "v3-sec-trend-p-bar",
       "type": "shape",
-      "name": "防火墙拦截与安全工作月度复合趋势-强调条",
+      "name": "安全工单与防火墙拦截月度趋势-强调条",
       "x": 36,
       "y": 660,
       "width": 5,
@@ -998,7 +1041,7 @@
     {
       "id": "v3-sec-trend-p-title",
       "type": "title",
-      "name": "防火墙拦截与安全工作月度复合趋势-标题",
+      "name": "安全工单与防火墙拦截月度趋势-标题",
       "x": 48,
       "y": 656,
       "width": 656,
@@ -1007,7 +1050,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "防火墙拦截与安全工作月度复合趋势",
+        "text": "安全工单与防火墙拦截月度趋势",
         "fontSize": 17,
         "fontWeight": "700",
         "color": "#0F172A",
@@ -1033,118 +1076,130 @@
         "seriesColors": [
           "#3B82F6",
           "#10B981",
-          "#F59E0B"
+          "#6D28D9"
         ],
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "xAxisField": "月份",
+        "yAxis": [
+          {
+            "name": "工单（单）"
+          },
+          {
+            "name": "日志（条）"
+          }
+        ],
         "series": [
           {
-            "name": "安全检查",
-            "field": "安全检查",
+            "name": "安全检查（单）",
+            "field": "安全检查（单）",
             "type": "bar",
             "stack": "sec",
             "yAxisIndex": 0
           },
           {
-            "name": "整改复核",
-            "field": "整改复核",
+            "name": "整改复核（单）",
+            "field": "整改复核（单）",
             "type": "bar",
             "stack": "sec",
             "yAxisIndex": 0
           },
           {
-            "name": "防火墙拦截(条)",
-            "field": "防火墙拦截(条)",
+            "name": "防火墙拦截（条）",
+            "field": "防火墙拦截（条）",
             "type": "line",
             "yAxisIndex": 1
           }
         ],
         "header": [
           "月份",
-          "安全检查",
-          "整改复核",
-          "防火墙拦截(条)"
+          "安全检查（单）",
+          "整改复核（单）",
+          "防火墙拦截（条）"
         ],
         "data": [
           [
             "1月",
-            "8",
-            "3",
+            "10",
+            "4",
             "1320"
           ],
           [
             "2月",
-            "8",
+            "9",
             "3",
-            "1370"
+            "1280"
           ],
           [
             "3月",
-            "10",
-            "4",
-            "1430"
+            "12",
+            "5",
+            "1520"
           ],
           [
             "4月",
-            "10",
+            "11",
             "4",
-            "1430"
+            "1510"
           ],
           [
             "5月",
             "11",
-            "4",
-            "1450"
+            "5",
+            "1560"
           ],
           [
             "6月",
             "12",
-            "5",
-            "1500"
+            "6",
+            "1610"
           ],
           [
             "7月",
             "12",
-            "5",
-            "1510"
+            "4",
+            "1590"
           ],
           [
             "8月",
-            "13",
-            "5",
-            "1560"
+            "11",
+            "4",
+            "1610"
           ],
           [
             "9月",
             "13",
             "5",
-            "1610"
+            "1650"
           ],
           [
             "10月",
-            "12",
-            "5",
-            "1640"
+            "11",
+            "4",
+            "1540"
           ],
           [
             "11月",
-            "14",
+            "12",
             "5",
-            "1690"
+            "1550"
           ],
           [
             "12月",
-            "12",
-            "5",
-            "1730"
+            "11",
+            "4",
+            "1500"
           ]
         ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
       "id": "v3-sec-break-p-bg",
       "type": "shape",
-      "name": "安全与审计各类工作量全景（断轴对比）-面板底",
+      "name": "安全工单办结分项（单）-面板底",
       "x": 736,
       "y": 644,
       "width": 560,
@@ -1163,7 +1218,7 @@
     {
       "id": "v3-sec-break-p-bar",
       "type": "shape",
-      "name": "安全与审计各类工作量全景（断轴对比）-强调条",
+      "name": "安全工单办结分项（单）-强调条",
       "x": 752,
       "y": 660,
       "width": 5,
@@ -1173,7 +1228,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#D97706",
+        "fillColor": "#0D9488",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 3
@@ -1182,7 +1237,7 @@
     {
       "id": "v3-sec-break-p-title",
       "type": "title",
-      "name": "安全与审计各类工作量全景（断轴对比）-标题",
+      "name": "安全工单办结分项（单）-标题",
       "x": 764,
       "y": 656,
       "width": 516,
@@ -1191,7 +1246,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "安全与审计各类工作量全景（断轴对比）",
+        "text": "安全工单办结分项（单）",
         "fontSize": 17,
         "fontWeight": "700",
         "color": "#0F172A",
@@ -1201,7 +1256,7 @@
     {
       "id": "v3-sec-break-bar",
       "type": "bar-chart",
-      "name": "安全工作量断轴对比柱图",
+      "name": "安全工单办结量对比",
       "x": 748,
       "y": 690,
       "width": 536,
@@ -1211,54 +1266,38 @@
       "visible": true,
       "config": {
         "title": "",
-        "enableAxisBreak": true,
         "showBackground": true,
         "axisFontSize": 13,
         "seriesLabelFontSize": 13,
         "seriesColors": [
           "#4F46E5"
         ],
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "header": [
-          "安全工作项",
-          "年度数量"
+          "工单类型",
+          "办结（单）"
         ],
         "data": [
-          [
-            "防火墙拦截",
-            "18240"
-          ],
           [
             "安全检查",
             "135"
           ],
           [
-            "审计复核",
-            "128"
-          ],
-          [
-            "权限审批",
-            "65"
-          ],
-          [
-            "整改加固",
+            "整改复核",
             "53"
-          ],
-          [
-            "SIEM结案",
-            "36"
-          ],
-          [
-            "审计报告",
-            "24"
           ]
-        ]
+        ],
+        "horizontal": true
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
       "id": "v3-sec-log-p-bg",
       "type": "shape",
-      "name": "定时审计、权限核查与安全整改典型记录-面板底",
+      "name": "安全审计与处置台账示例-面板底",
       "x": 1312,
       "y": 644,
       "width": 588,
@@ -1277,7 +1316,7 @@
     {
       "id": "v3-sec-log-p-bar",
       "type": "shape",
-      "name": "定时审计、权限核查与安全整改典型记录-强调条",
+      "name": "安全审计与处置台账示例-强调条",
       "x": 1328,
       "y": 660,
       "width": 5,
@@ -1296,7 +1335,7 @@
     {
       "id": "v3-sec-log-p-title",
       "type": "title",
-      "name": "定时审计、权限核查与安全整改典型记录-标题",
+      "name": "安全审计与处置台账示例-标题",
       "x": 1340,
       "y": 656,
       "width": 544,
@@ -1305,7 +1344,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "定时审计、权限核查与安全整改典型记录",
+        "text": "安全审计与处置台账示例",
         "fontSize": 17,
         "fontWeight": "700",
         "color": "#0F172A",
@@ -1339,7 +1378,7 @@
         "oddRowBackground": "#FFFFFF",
         "evenRowBackground": "#F8FAFC",
         "borderColor": "#E2E8F0",
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "columns": [
           {
             "key": "月份",
@@ -1376,28 +1415,162 @@
           [
             "3月",
             "B网",
-            "涉密终端登录 Key 与账号权限专项审计",
-            "完成权限复核并归档季度审计报告"
+            "账号权限例行复核",
+            "复核通过，结果已归档"
           ],
           [
             "6月",
             "N网",
-            "ERP/PLM/BI 数据库操作审计与补丁核查",
-            "核对补丁基线，清理超期临时权限6个"
+            "业务系统操作日志复核",
+            "已完成核查并记录结果"
           ],
           [
             "9月",
             "A网",
-            "互联网防火墙策略梳理与高危端口封堵",
-            "关闭非必要暴露端口3处，复核通过"
+            "边界防护例行检查",
+            "已复核检查结果并归档"
           ],
           [
             "11月",
             "三网",
-            "全网安全产品与核心交换机年度定审",
-            "归档24份审计报告，整改项全部复核闭环"
+            "安全设备年度审计",
+            "审计报告已归档"
           ]
         ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "v3-sec-perm-note",
+      "type": "title",
+      "name": "分图分别按办结单数和操作次数统计。",
+      "x": 826,
+      "y": 572,
+      "width": 470,
+      "height": 28,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "分图分别按办结单数和操作次数统计。",
+        "fontSize": 15,
+        "fontWeight": "400",
+        "color": "#475569",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "v3-sec-perm-executions",
+      "type": "bar-chart",
+      "name": "分网络权限执行",
+      "x": 1082,
+      "y": 312,
+      "width": 242,
+      "height": 222,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "staticEditMode": "json",
+        "header": [
+          "网络",
+          "权限执行（次）"
+        ],
+        "data": [
+          [
+            "A网",
+            "11"
+          ],
+          [
+            "N网",
+            "33"
+          ],
+          [
+            "B网",
+            "17"
+          ]
+        ],
+        "horizontal": true,
+        "legendDisplay": "hide",
+        "axisFontSize": 14,
+        "axisSeriesLabelStrategy": "all",
+        "seriesLabelFontSize": 15,
+        "chartPaddingLeft": 13,
+        "chartPaddingRight": 36,
+        "chartPaddingTop": 14,
+        "chartPaddingBottom": 16,
+        "xAxis": {
+          "show": false
+        },
+        "barWidth": 16,
+        "seriesColors": [
+          "#217B71"
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "v3-sec-perm-approvals-title",
+      "type": "title",
+      "name": "审批办结 · 65 单",
+      "x": 824,
+      "y": 277,
+      "width": 236,
+      "height": 33,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "审批办结 · 65 单",
+        "fontSize": 16,
+        "fontWeight": "700",
+        "color": "#4169CB",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "v3-sec-perm-executions-title",
+      "type": "title",
+      "name": "权限执行 · 61 次",
+      "x": 1098,
+      "y": 277,
+      "width": 236,
+      "height": 33,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "权限执行 · 61 次",
+        "fontSize": 16,
+        "fontWeight": "700",
+        "color": "#217B71",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "v3-sec-audit-coverage-note",
+      "type": "title",
+      "name": "审计覆盖统计口径",
+      "x": 44,
+      "y": 589,
+      "width": 710,
+      "height": 26,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "设备覆盖 46/49 台 · 安全产品 14/14 套 · 应用 14/17 套",
+        "fontSize": 13,
+        "fontWeight": "400",
+        "color": "#475569",
+        "textAlign": "flex-start"
       }
     }
   ]

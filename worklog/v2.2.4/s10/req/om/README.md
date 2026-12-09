@@ -4,6 +4,8 @@
 
 ## 交付内容总览
 
+[V2 与 V3 单文件离线对照](05-applications/current/index.html)包含六个页面的双版截图，可并排查看并分别下载两版 DTS 导入包。
+
 | 目录 / 内容 | 文件清单 | 用途说明 |
 | --- | --- | --- |
 | 方案与可视化导览页 | [v2 方案与交互预览](index-v2.html) · [v1 初始方案](index.html) | 完整大屏设计说明、指标口径、组件映射与交付物导航 |
@@ -11,11 +13,12 @@
 | 02 数据接入样例与模板 | [7 表合并空模板 (.xlsx)](02-ingestion/ods_om_annual-templates.xlsx) · `ods_om_*.csv`（7 份样例共 1,557 行）· `ods_om_*-template.csv`（7 份空模板） | 供 DTS「数据接入 → 文件接入」对齐 7 张 `public.ods_om_*` 源表导入 |
 | 03 dbt 数仓建模工程 | [建模说明](03-modeling/README.md) · [一键验证打包脚本](03-modeling/build_local_package.py) · [指标注册表](03-modeling/dbt/docs/metric-registry.json) | `om_work_analytics` v2.0.0（34 个模型：7 ODS + 7 STG + 4 DIM + 6 DWD + 2 DWS + 8 ADS） |
 | 05 v1 DTS 原生大屏 (`current/v1/`) | [01 全域总览](05-applications/current/v1/01-om-overview.json) · [02 系统建设](05-applications/current/v1/02-om-build-detail.json) · [03 信息安全](05-applications/current/v1/03-om-security-detail.json) · [04 运维支撑](05-applications/current/v1/04-om-support-detail.json) · [05 专网科研](05-applications/current/v1/05-om-research-detail.json) · [06 队伍保障](05-applications/current/v1/06-om-team-detail.json) | 原有 6 份大屏配置，默认使用静态样例。72 个数据组件预置 `{{DATABASE_ID}}` 和 `public.biz_ads_om_*` SQL，现场数据就绪后可切换至 SQL 模式。 |
-| 05 v2 白色年度评审版 (`current/v2/`) | [离线大屏](05-applications/current/v2/index.html) · [01 总览](05-applications/current/v2/01-om-overview.json) · [02 系统建设](05-applications/current/v2/02-om-build-detail.json) · [03 信息安全](05-applications/current/v2/03-om-security-detail.json) · [04 运维支撑](05-applications/current/v2/04-om-support-detail.json) · [05 专网科研](05-applications/current/v2/05-om-research-detail.json) · [06 队伍保障](05-applications/current/v2/06-om-team-detail.json) | 6 份 DTS 配置与可下钻的单文件 HTML。DTS 数据组件默认使用静态 JSON，可在设计器的「数据」面板编辑示例。 |
+| 05 V2 台账核对版 (`current/v2/`) | [离线大屏](05-applications/current/v2/index.html) · [01 总览](05-applications/current/v2/01-om-overview.json) · [02 系统建设](05-applications/current/v2/02-om-build-detail.json) · [03 信息安全](05-applications/current/v2/03-om-security-detail.json) · [04 运维支撑](05-applications/current/v2/04-om-support-detail.json) · [05 专网科研](05-applications/current/v2/05-om-research-detail.json) · [06 队伍保障](05-applications/current/v2/06-om-team-detail.json) | 保留白色评审布局，按三网、工作事项和责任分组查阅明细。 |
+| 05 V3 图表汇报版 (`current/v3/`) | [01 总览](05-applications/current/v3/01-om-overview.json) · [02 系统建设](05-applications/current/v3/02-om-build-detail.json) · [03 信息安全](05-applications/current/v3/03-om-security-detail.json) · [04 运维支撑](05-applications/current/v3/04-om-support-detail.json) · [05 专网科研](05-applications/current/v3/05-om-research-detail.json) · [06 队伍保障](05-applications/current/v3/06-om-team-detail.json) | 用月度甘特、占比条、趋势、分解图呈现同年度工作成果。 |
 | 05 静态演示版 (`static-demo/`) | `05-applications/static-demo/01-om-overview.json` .. `06-om-team-detail.json` | 冻结静态基线，无数据库环境下导入即可在右侧面板直接编辑表格数据 |
 | 06 模型交付包与校验报告 | [dbt 模型包 (.zip)](06-delivery/om-dbt-model-20261208-r1-local-validation.zip) · [SHA256](06-delivery/om-dbt-model-20261208-r1-local-validation.zip.sha256) · [离线校验报告 (.json)](06-delivery/om-platform-offline-check-20261208-r1.json) | 经 `ModelPackageOfflineCheck` 离线打包与 PostgreSQL 17.6 实库对账通过 |
 
-在 DTS 大屏管理中逐个导入 v2 JSON。使用各文件顶层的 `name` 作为大屏名称，专题下钻和返回总览会按名称定位。导入时可留空数据库。
+在 DTS 大屏管理中按所选版本逐个导入六份 JSON。沿用各文件顶层的 `name`，专题导航和返回总览会按名称定位。两版导入时均可留空数据库，数据组件默认使用静态 JSON。安全工单、防火墙拦截及登录 Key 借还的月度趋势均按 ODS 样例汇总。
 
 ## 7 张 ODS 源表与 8 张 ADS 应用表映射
 

@@ -1362,7 +1362,7 @@
         "columns": [
           {
             "source": "0",
-            "alias": "年度指标",
+            "alias": "完成事项",
             "align": "left",
             "width": 252,
             "widthUnit": "px"
@@ -1398,7 +1398,7 @@
         ],
         "staticEditMode": "json",
         "header": [
-          "年度指标",
+          "完成事项",
           "B 网",
           "N 网",
           "A 网",
@@ -1413,14 +1413,14 @@
             "183"
           ],
           [
-            "设备入网（台）",
+            "设备入网生效（台）",
             "6",
             "14",
             "7",
             "27"
           ],
           [
-            "配置变更（单）",
+            "配置变更验证通过（单）",
             "9",
             "18",
             "9",
@@ -1440,7 +1440,9 @@
             "8",
             "24"
           ]
-        ]
+        ],
+        "wrapText": true,
+        "headerRowHeight": 36
       },
       "dataSource": {
         "type": "static",
@@ -1469,7 +1471,7 @@
     {
       "id": "network-scope",
       "type": "title",
-      "name": "各指标按实际完成确认统计，三网按同一口径汇总。",
+      "name": "同一指标按三网合计，统计单位见各行。",
       "x": 1213,
       "y": 586,
       "width": 656,
@@ -1478,7 +1480,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "各指标按实际完成确认统计，三网按同一口径汇总。",
+        "text": "同一指标按三网合计，统计单位见各行。",
         "fontSize": 14,
         "fontWeight": "500",
         "color": "#506580",
@@ -2191,7 +2193,7 @@
     {
       "id": "ops-topic-note",
       "type": "title",
-      "name": "设备、变更与 Key 台账在详情单列。",
+      "name": "设备及 Key 分别按借出和归还签收月份汇总。",
       "x": 988,
       "y": 922,
       "width": 415,
@@ -2200,7 +2202,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "设备、变更与 Key 台账在详情单列。",
+        "text": "设备及 Key 分别按借出和归还签收月份汇总。",
         "fontSize": 14,
         "fontWeight": "500",
         "color": "#506580",
@@ -2551,7 +2553,7 @@
           },
           {
             "source": "1",
-            "alias": "同比",
+            "alias": "较上年末",
             "align": "center",
             "width": 214,
             "widthUnit": "px"
@@ -2575,7 +2577,7 @@
         "staticEditMode": "json",
         "header": [
           "实有人数",
-          "同比",
+          "较上年末",
           "分组",
           "主备覆盖"
         ],
@@ -2586,7 +2588,8 @@
             "建设组 6 人 · 安全组 4 人 · 运维支撑组 8 人",
             "关键系统主备覆盖 4／5"
           ]
-        ]
+        ],
+        "wrapText": true
       },
       "dataSource": {
         "type": "static",

@@ -2,7 +2,7 @@
   "schemaVersion": 2,
   "id": "s10-om-v3-build",
   "name": "运维与信息化年度大屏（v3）-系统建设",
-  "description": "运维与信息化年度工作成果大屏 v3（系统建设：原生甘特泳道、季度累计曲线、半圆环构成与交付成果）",
+  "description": "2026 年示例，按 ERP 三期、PLM 二期和 BI 平台展示系统建设进度、验收里程碑及交付应用。",
   "classification": "INTERNAL",
   "width": 1920,
   "height": 1080,
@@ -23,7 +23,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "linear-gradient(90deg, #2563EB 0%, #3B82F6 58%, #5AA0F7 100%)",
+        "fillColor": "linear-gradient(90deg, #455FC6 0%, #5576D8 62%, #7395EF 100%)",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 18
@@ -60,7 +60,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "ERP 三期 · PLM 二期 · BI 决策平台 34 项验收里程碑、泳道甘特与业务赋能成果（v3）",
+        "text": "1–12 月 · ERP 三期 / PLM 二期 / BI 平台",
         "fontSize": 13,
         "fontWeight": "400",
         "color": "rgba(255, 255, 255, 0.88)",
@@ -69,20 +69,21 @@
     },
     {
       "id": "v3-bd-header-date",
-      "type": "datetime",
-      "name": "当前时间",
-      "x": 1686,
+      "type": "title",
+      "name": "统计年度",
+      "x": 1654,
       "y": 34,
-      "width": 196,
+      "width": 228,
       "height": 36,
       "zIndex": 16,
       "locked": false,
       "visible": true,
       "config": {
-        "format": "YYYY-MM-DD HH:mm",
+        "text": "2026 年度 1–12 月 · 示例数据",
         "fontSize": 15,
         "color": "#FFFFFF",
-        "fontWeight": "600"
+        "fontWeight": "600",
+        "textAlign": "center"
       }
     },
     {
@@ -170,7 +171,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "① 系统建设",
+        "text": "系统建设",
         "fontSize": 15,
         "fontWeight": "700",
         "color": "#2563EB",
@@ -216,7 +217,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "② 信息安全",
+        "text": "信息安全",
         "fontSize": 15,
         "fontWeight": "600",
         "color": "#FFFFFF",
@@ -270,7 +271,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "③ 运维资产",
+        "text": "运维与技术支撑",
         "fontSize": 15,
         "fontWeight": "600",
         "color": "#FFFFFF",
@@ -324,7 +325,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "④ 专网科研",
+        "text": "专网科研",
         "fontSize": 15,
         "fontWeight": "600",
         "color": "#FFFFFF",
@@ -378,7 +379,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "⑤ 队伍保障",
+        "text": "队伍保障",
         "fontSize": 15,
         "fontWeight": "600",
         "color": "#FFFFFF",
@@ -411,7 +412,7 @@
         "suffix": " 个",
         "precision": 0,
         "valueField": "数值",
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "header": [
           "指标名称",
           "数值"
@@ -429,7 +430,12 @@
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
-        "borderWidth": 1
+        "borderWidth": 1,
+        "valueSourceMode": "data"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
@@ -450,7 +456,7 @@
         "suffix": " 项",
         "precision": 0,
         "valueField": "数值",
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "header": [
           "指标名称",
           "数值"
@@ -468,7 +474,12 @@
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
-        "borderWidth": 1
+        "borderWidth": 1,
+        "valueSourceMode": "data"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
@@ -489,7 +500,7 @@
         "suffix": " 项",
         "precision": 0,
         "valueField": "数值",
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "header": [
           "指标名称",
           "数值"
@@ -507,7 +518,12 @@
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
-        "borderWidth": 1
+        "borderWidth": 1,
+        "valueSourceMode": "data"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
@@ -528,7 +544,7 @@
         "suffix": " 项",
         "precision": 0,
         "valueField": "数值",
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "header": [
           "指标名称",
           "数值"
@@ -546,7 +562,12 @@
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
-        "borderWidth": 1
+        "borderWidth": 1,
+        "valueSourceMode": "data"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
@@ -567,7 +588,7 @@
         "suffix": " 项",
         "precision": 0,
         "valueField": "数值",
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "header": [
           "指标名称",
           "数值"
@@ -585,7 +606,12 @@
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
-        "borderWidth": 1
+        "borderWidth": 1,
+        "valueSourceMode": "data"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
@@ -606,7 +632,7 @@
         "suffix": " 个",
         "precision": 0,
         "valueField": "数值",
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "header": [
           "指标名称",
           "数值"
@@ -620,11 +646,16 @@
         "titleFontSize": 17,
         "valueFontSize": 34,
         "titleColor": "#475569",
-        "valueColor": "#D97706",
+        "valueColor": "#0D9488",
         "backgroundColor": "#FFFFFF",
         "borderRadius": 14,
         "borderColor": "#E2E8F0",
-        "borderWidth": 1
+        "borderWidth": 1,
+        "valueSourceMode": "data"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
@@ -677,7 +708,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "三大系统 12 项核心建设实施与验收甘特看板",
+        "text": "三大系统代表性建设与验收甘特图（12 项，按月）",
         "fontSize": 17,
         "fontWeight": "700",
         "color": "#0F172A",
@@ -686,8 +717,8 @@
     },
     {
       "id": "v3-bd-gantt",
-      "type": "gantt-chart",
-      "name": "三大系统建设实施甘特看板",
+      "type": "range-bar-chart",
+      "name": "系统建设年度月度甘特图",
       "x": 32,
       "y": 266,
       "width": 1236,
@@ -697,184 +728,116 @@
       "visible": true,
       "config": {
         "title": "",
-        "renderMode": "board",
-        "defaultZoom": "quarter",
-        "sideTextColor": "#1E293B",
-        "backgroundColor": "transparent",
-        "ganttAxisFontSize": 13,
-        "ganttLabelFontSize": 13,
-        "staticEditMode": "table",
-        "ganttFields": {
-          "majorProjectName": "所属系统",
-          "subprojectName": "业务模块",
-          "name": "里程碑事项",
-          "stage": "节点类型",
-          "planStart": "计划开始日",
-          "planEnd": "计划完成日",
-          "planDate": "计划完成日",
-          "actualStart": "实际开始日",
-          "actualDate": "实际验收日",
-          "owner": "责任岗位",
-          "delayDays": "偏差天数"
-        },
+        "axisMode": "month",
+        "unit": "月",
+        "min": 1,
+        "max": 12,
+        "axisFontSize": 13,
+        "cellFontSize": 12,
+        "legendFontSize": 13,
+        "seriesColors": [
+          "#2563EB",
+          "#0D9488",
+          "#7C3AED"
+        ],
+        "staticEditMode": "json",
         "header": [
-          "所属系统",
-          "业务模块",
-          "里程碑事项",
-          "节点类型",
-          "计划开始日",
-          "计划完成日",
-          "实际开始日",
-          "实际验收日",
-          "责任岗位",
-          "偏差天数"
+          "建设事项",
+          "开始月",
+          "结束月",
+          "验收月",
+          "所属系统"
         ],
         "data": [
           [
-            "ERP 三期经营核心系统",
             "主数据治理",
-            "物料与客商主数据同源治理验收",
-            "建设任务",
-            "2026-01-10",
-            "2026-03-20",
-            "2026-01-10",
-            "2026-03-15",
-            "主数据治理岗",
-            "-5"
+            "1",
+            "4",
+            "4",
+            "ERP 三期"
           ],
           [
-            "ERP 三期经营核心系统",
-            "供应链贯通",
-            "采购合同与入库结算闭环验收",
-            "建设任务",
-            "2026-03-01",
-            "2026-05-28",
-            "2026-03-01",
-            "2026-05-25",
-            "供应链实施岗",
-            "-3"
+            "供应链流程贯通",
+            "3",
+            "5",
+            "5",
+            "ERP 三期"
           ],
           [
-            "ERP 三期经营核心系统",
-            "生产制造",
-            "车间生产工单与成本核算上线",
-            "建设任务",
-            "2026-05-15",
-            "2026-08-30",
-            "2026-05-15",
-            "2026-08-30",
-            "制造与成本岗",
-            "0"
+            "生产成本配置",
+            "5",
+            "8",
+            "8",
+            "ERP 三期"
           ],
           [
-            "ERP 三期经营核心系统",
-            "业财一体",
-            "业财一体化总账自动对账验收",
-            "建设任务",
-            "2026-08-20",
-            "2026-11-30",
-            "2026-08-20",
-            "2026-11-28",
-            "业财集成岗",
-            "-2"
+            "业务流程验收",
+            "8",
+            "9",
+            "9",
+            "ERP 三期"
           ],
           [
-            "PLM 二期研发管理平台",
-            "图档受控",
-            "三维研发图档全生命周期受控上线",
-            "建设任务",
-            "2026-01-18",
-            "2026-04-12",
-            "2026-01-18",
-            "2026-04-10",
-            "PLM研发实施岗",
-            "-2"
+            "图文档与流程",
+            "2",
+            "6",
+            "6",
+            "PLM 二期"
           ],
           [
-            "PLM 二期研发管理平台",
-            "BOM协同",
-            "设计EBOM向制造MBOM转换贯通",
-            "建设任务",
-            "2026-04-05",
-            "2026-07-20",
-            "2026-04-05",
-            "2026-07-18",
-            "BOM工艺协同岗",
-            "-2"
+            "BOM 协同",
+            "4",
+            "7",
+            "7",
+            "PLM 二期"
           ],
           [
-            "PLM 二期研发管理平台",
-            "工程变更",
-            "ECN工程变更闭环审批流上线",
-            "建设任务",
-            "2026-06-25",
-            "2026-09-26",
-            "2026-06-25",
-            "2026-09-26",
-            "工程变更管理岗",
-            "0"
+            "变更流程验收",
+            "9",
+            "11",
+            "11",
+            "PLM 二期"
           ],
           [
-            "PLM 二期研发管理平台",
-            "跨系同步",
-            "研发物料与ERP编码实时同步验收",
-            "建设任务",
-            "2026-09-10",
-            "2026-12-08",
-            "2026-09-10",
-            "2026-12-05",
-            "跨系接口开发岗",
-            "-3"
+            "主数据同步验收",
+            "9",
+            "12",
+            "12",
+            "PLM 二期"
           ],
           [
-            "BI 数据治理与决策平台",
-            "数仓底座",
-            "统一数仓ODS-DWD-ADS模型上线",
-            "建设任务",
-            "2026-02-01",
-            "2026-06-15",
-            "2026-02-01",
-            "2026-06-12",
-            "数仓架构建设岗",
-            "-3"
+            "指标口径确认",
+            "3",
+            "6",
+            "6",
+            "BI 平台"
           ],
           [
-            "BI 数据治理与决策平台",
-            "供应链域",
-            "供应链与采购执行专题报表上线",
-            "建设任务",
-            "2026-05-20",
-            "2026-08-15",
-            "2026-05-20",
-            "2026-08-15",
-            "供应链BI分析岗",
-            "0"
+            "采购专题发布",
+            "5",
+            "8",
+            "8",
+            "BI 平台"
           ],
           [
-            "BI 数据治理与决策平台",
-            "经营驾驶舱",
-            "领导经营决策多维驾驶舱投用",
-            "建设任务",
-            "2026-08-01",
-            "2026-10-30",
-            "2026-08-01",
-            "2026-10-28",
-            "驾驶舱可视化岗",
-            "-2"
+            "生产报表发布",
+            "8",
+            "10",
+            "10",
+            "BI 平台"
           ],
           [
-            "BI 数据治理与决策平台",
-            "运维主题",
-            "运维与安全年度成果主题大屏验收",
-            "建设任务",
-            "2026-10-15",
-            "2026-12-18",
-            "2026-10-15",
-            "2026-12-18",
-            "大屏产品实施岗",
-            "0"
+            "管理报表验收",
+            "10",
+            "12",
+            "12",
+            "BI 平台"
           ]
         ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
@@ -918,7 +881,7 @@
     {
       "id": "v3-bd-combo-p-title",
       "type": "title",
-      "name": "季度验收推进与累计曲线-标题",
+      "name": "按实际验收月份汇总季度与累计成果（项）",
       "x": 1324,
       "y": 232,
       "width": 560,
@@ -927,7 +890,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "季度验收推进与累计曲线",
+        "text": "按实际验收月份汇总季度与累计成果（项）",
         "fontSize": 17,
         "fontWeight": "700",
         "color": "#0F172A",
@@ -954,7 +917,7 @@
           "#3B82F6",
           "#0D9488"
         ],
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "xAxisField": "季度",
         "series": [
           {
@@ -978,25 +941,29 @@
         "data": [
           [
             "Q1",
-            "7",
-            "7"
+            "5",
+            "5"
           ],
           [
             "Q2",
-            "9",
-            "16"
+            "8",
+            "13"
           ],
           [
             "Q3",
-            "10",
-            "26"
+            "9",
+            "22"
           ],
           [
             "Q4",
-            "8",
+            "12",
             "34"
           ]
         ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
@@ -1049,7 +1016,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "34 项建设工作类型构成（半圆环）",
+        "text": "34 项已验收里程碑按工作类型分布",
         "fontSize": 17,
         "fontWeight": "700",
         "color": "#0F172A",
@@ -1076,31 +1043,38 @@
           "#2563EB",
           "#0D9488",
           "#7C3AED",
-          "#F59E0B"
+          "#60A5FA"
         ],
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "header": [
           "工作类型",
           "已验收里程碑数"
         ],
         "data": [
           [
-            "核心业务流程",
+            "业务流程",
             "13"
           ],
           [
-            "跨系统接口贯通",
+            "接口贯通",
             "9"
           ],
           [
-            "数据治理与报表",
+            "数据与报表",
             "7"
           ],
           [
-            "权限与合规加固",
+            "权限与合规",
             "5"
           ]
-        ]
+        ],
+        "legendDisplay": "show",
+        "legendPosition": "top",
+        "seriesLabelPosition": "inside"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
@@ -1153,7 +1127,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "六大业务部门数字化赋能成效",
+        "text": "各业务部门投用流程与报表",
         "fontSize": 17,
         "fontWeight": "700",
         "color": "#0F172A",
@@ -1182,7 +1156,7 @@
           "#2563EB",
           "#10B981"
         ],
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "header": [
           "业务部门",
           "启用线上流程",
@@ -1220,6 +1194,10 @@
             "3"
           ]
         ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     },
     {
@@ -1306,7 +1284,7 @@
         "oddRowBackground": "#FFFFFF",
         "evenRowBackground": "#F8FAFC",
         "borderColor": "#E2E8F0",
-        "staticEditMode": "table",
+        "staticEditMode": "json",
         "columns": [
           {
             "key": "建设系统",
@@ -1321,8 +1299,8 @@
             "align": "left"
           },
           {
-            "key": "运行网络与业务成效",
-            "label": "运行网络与业务成效",
+            "key": "应用范围与成果",
+            "label": "应用范围与成果",
             "width": 294,
             "align": "left"
           }
@@ -1330,25 +1308,29 @@
         "header": [
           "建设系统",
           "代表性交付成果",
-          "运行网络与业务成效"
+          "应用范围与成果"
         ],
         "data": [
           [
             "ERP 三期",
-            "主数据同源治理、采购生产业财闭环",
-            "部署于N网，贯通16个接口，月结对账提效60%"
+            "主数据规范、采购与生产业务流程配置",
+            "用于采购、生产与财务基础数据管理"
           ],
           [
             "PLM 二期",
-            "三维图档受控、EBOM→MBOM转换与ECN闭环",
-            "部署于N网/B网受控域，设计变更周期缩短35%"
+            "产品图文档管理、产品变更及审批流程配置",
+            "用于记录和审批产品设计变更"
           ],
           [
             "BI 决策平台",
-            "统一数仓底座与42张主题经营/运维报表",
-            "部署于N网，覆盖6大业务部门日常经营与运维汇报"
+            "统一报表口径并投用 42 张主题报表",
+            "覆盖研发、生产、采购、财务、质量与综合管理"
           ]
         ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
       }
     }
   ]

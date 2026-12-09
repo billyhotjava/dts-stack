@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { buildScreenPayload, normalizeScreenConfig } from "./screenSpec";
+import { buildScreenPayload, normalizeScreenConfig, validateScreenPayload } from "./screenSpec";
 
 const imported = {
 	id: "gpmc-roundtrip",
@@ -44,5 +44,23 @@ describe("screen import round trip", () => {
 		const second = buildScreenPayload(normalizeScreenConfig(first).config);
 
 		expect(second).toEqual(first);
+	});
+
+	it("preserves ECharts 6 components and their static JSON through import and save", () => {
+		const components = ["matrix-chart", "bullet-chart", "range-bar-chart", "chord-chart"].map((type) => ({
+			...imported.components[0],
+			id: type,
+			type,
+			config: { staticEditMode: "json", header: ["分类", "完成数"], data: [["示例", 3]] },
+			dataSource: { type: "static", sourceType: "static" },
+		}));
+		const input = { ...imported, components };
+		const { config, warnings } = normalizeScreenConfig(input);
+		const payload = buildScreenPayload(config);
+
+		expect(warnings).toEqual([]);
+		expect(validateScreenPayload(input)).toEqual({ errors: [], warnings: [] });
+		expect(validateScreenPayload(payload)).toEqual({ errors: [], warnings: [] });
+		expect(payload.components).toMatchObject(components);
 	});
 });

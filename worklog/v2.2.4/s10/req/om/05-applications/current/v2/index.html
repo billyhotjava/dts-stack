@@ -208,6 +208,11 @@ canvas.trend { display: block; width: 100%; height: 183px; }
     max-width: 1560px;
     margin: 17px auto 6px;
   }
+  .om-tree-and-summary { display: grid; grid-template-columns: minmax(0, 1fr) 490px; gap: 30px; align-items: center; }
+  .om-tree-and-summary .om-tree-layout { grid-template-columns: 290px 280px minmax(0, 1fr); column-gap: 95px; margin-top: 12px; }
+  .om-research-summary h3 { margin: 0 0 12px; }
+  .om-research-summary th:not(:first-child), .om-research-summary td { text-align: center; }
+  .om-research-summary tfoot { background: #f2edfc; font-weight: 750; }
   .om-tree-connections { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
   .om-tree-root, .om-tree-branch, .om-tree-outputs { position: relative; min-width: 0; }
   .om-tree-root, .om-tree-branch { align-self: center; border-radius: 12px; }
@@ -339,15 +344,9 @@ canvas.trend { display: block; width: 100%; height: 183px; }
 .screen--ops .ops-ledgers { --columns: 1.08fr .84fr 1.2fr; flex:1; }
 .screen--ops .ops-main h2,.screen--ops .ops-ledgers h2 { margin-bottom:12px; }
 .screen--ops .ops-help { font-size:16px; color:#526480; margin:0 0 12px; }
-.screen--ops .ops-heat { border-spacing:5px; border-collapse:separate; table-layout:fixed; width:100%; }
-.screen--ops .ops-heat th,.screen--ops .ops-heat td { text-align:center; padding:8px 2px; border:0; background:#f2f6fc; font-size:16px; height:38px; }
-.screen--ops .ops-heat th:first-child { text-align:left; padding-left:9px; width:145px; }
-.screen--ops .ops-heat td { font-weight:750; border-radius:5px; }
-.screen--ops .ops-heat td.heat-2 { background:#ebf4fd; color:#2b4e90; }
-.screen--ops .ops-heat td.heat-3 { background:#d8e7fc; color:#2b4e90; }
-.screen--ops .ops-heat td.heat-4 { background:#a8c8f7; color:#173f77; }
-.screen--ops .ops-heat td.heat-5 { background:#709be6; color:#102d53; }
-.screen--ops .ops-heat td.sum { background:#e4effb; color:#284f89; }
+.screen--ops .ops-maintenance th,.screen--ops .ops-maintenance td { padding:7px 10px; height:36px; }
+.screen--ops .ops-maintenance th:last-child,.screen--ops .ops-maintenance td { text-align:center; width:34%; }
+.screen--ops .ops-maintenance tfoot { background:#e4effb; color:#284f89; font-weight:750; }
 .screen--ops .ops-network th,.screen--ops .ops-network td { padding:7px 10px; text-align:center; line-height:1.2; }
 .screen--ops .ops-network th:first-child,.screen--ops .ops-network td:first-child { text-align:left; }
 .screen--ops .ops-network td:last-child { color:#2d63b9; font-weight:800; }
@@ -449,16 +448,16 @@ canvas.trend { display: block; width: 100%; height: 183px; }
     <article class="panel ink-green">
       <div class="panel-head"><h2>三网工作完成量</h2></div>
       <table class="net-summary">
-        <thead><tr><th scope="col">年度指标</th><th scope="col">B 网<small>涉密网</small></th><th scope="col">N 网<small>集团内部网</small></th><th scope="col">A 网<small>互联网接入网</small></th><th scope="col">合计</th></tr></thead>
+        <thead><tr><th scope="col">完成事项</th><th scope="col">B 网<small>涉密网</small></th><th scope="col">N 网<small>集团内部网</small></th><th scope="col">A 网<small>互联网接入网</small></th><th scope="col">合计</th></tr></thead>
         <tbody>
           <tr><th scope="row">巡检保养（单）</th><td>52</td><td>89</td><td>42</td><td>183</td></tr>
-          <tr><th scope="row">设备入网（台）</th><td>6</td><td>14</td><td>7</td><td>27</td></tr>
-          <tr><th scope="row">配置变更（单）</th><td>9</td><td>18</td><td>9</td><td>36</td></tr>
+          <tr><th scope="row">设备入网生效（台）</th><td>6</td><td>14</td><td>7</td><td>27</td></tr>
+          <tr><th scope="row">配置变更验证通过（单）</th><td>9</td><td>18</td><td>9</td><td>36</td></tr>
           <tr><th scope="row">设备升级（台次）</th><td>10</td><td>23</td><td>9</td><td>42</td></tr>
           <tr><th scope="row">审计报告归档（份）</th><td>6</td><td>10</td><td>8</td><td>24</td></tr>
         </tbody>
       </table>
-      <p class="note" style="margin-top:11px">各指标按实际完成确认统计，三网按同一口径汇总。</p>
+      <p class="note" style="margin-top:11px">同一指标按三网合计，统计单位见各行。</p>
     </article>
   </div>
 
@@ -491,7 +490,7 @@ canvas.trend { display: block; width: 100%; height: 183px; }
         <div><dt>设备借出／归还</dt><dd>120／108 台次</dd></div>
         <div><dt>登录 Key 借出／归还</dt><dd>48／44 件次</dd></div>
       </dl>
-      <p class="note">设备、变更与 Key 台账在详情单列。</p>
+      <p class="note">设备及 Key 分别按借出和归还签收月份汇总。</p>
     </article>
     <article class="panel topic ink-purple">
       <div class="panel-head"><h2>专网科研与局域网安全</h2><a class="jump" href="#research">查看详情 ›</a></div>
@@ -526,7 +525,7 @@ canvas.trend { display: block; width: 100%; height: 183px; }
   <article class="panel">
     <h2>各系统已验收里程碑（项）</h2>
     <ul class="om-system-bars"><li class="om-build-erp" aria-label="ERP 三期验收 13 项"><span>ERP 三期</span><span class="om-bar-track" aria-hidden="true"><i style="--length:86.666667%"></i></span><b class="om-bar-qty">13</b></li><li class="om-build-plm" aria-label="PLM 二期验收 11 项"><span>PLM 二期</span><span class="om-bar-track" aria-hidden="true"><i style="--length:73.333333%"></i></span><b class="om-bar-qty">11</b></li><li class="om-build-bi" aria-label="BI 系统建设验收 10 项"><span>BI 系统建设</span><span class="om-bar-track" aria-hidden="true"><i style="--length:66.666667%"></i></span><b class="om-bar-qty">10</b></li></ul>
-    <p class="om-project-note">项目配套工单办结 138 单，按工单办结月份统计。</p>
+    <p class="om-project-note">配套工单办结 138 单，按办结月份单列。项目成果按实际验收月份统计。</p>
   </article>
 </div>
 <div class="panel om-build-deliverables">
@@ -549,12 +548,12 @@ canvas.trend { display: block; width: 100%; height: 183px; }
   <div class="grid sec-primary" style="--columns:1.2fr 1fr">
     <article class="panel">
       <h2>信息安全工单月度办结</h2>
-      <canvas class="trend" data-labels="1月,2月,3月,4月,5月,6月,7月,8月,9月,10月,11月,12月" data-values="10,11,11,13,14,15,17,19,19,21,22,16" data-color="#4d76ce" data-unit="单" aria-label="全年安全工单月度办结合计188单"></canvas>
+      <canvas class="trend" data-labels="1月,2月,3月,4月,5月,6月,7月,8月,9月,10月,11月,12月" data-values="14,12,17,15,16,18,16,15,18,15,17,15" data-color="#4d76ce" data-unit="单" aria-label="全年安全工单月度办结合计188单"></canvas>
     </article>
     <article class="panel">
       <h2>信息安全办结示例</h2>
       <table aria-label="信息安全办结示例">
-        <thead><tr><th scope="col">月份</th><th scope="col">工作内容</th><th scope="col">完成结果</th></tr></thead>
+        <thead><tr><th scope="col">办结月份</th><th scope="col">工作内容</th><th scope="col">完成结果</th></tr></thead>
         <tbody>
           <tr><td>3 月</td><td>系统账号权限检查</td><td>完成权限复核及记录归档</td></tr>
           <tr><td>6 月</td><td>终端补丁核查</td><td>核对安装情况并完成记录</td></tr>
@@ -572,14 +571,14 @@ canvas.trend { display: block; width: 100%; height: 183px; }
     <article class="panel">
       <h2>防火墙拦截记录</h2>
       <div class="sec-total"><strong>18,240 条</strong><span>全年拦截日志</span></div>
-      <canvas class="trend" data-labels="1月,2月,3月,4月,5月,6月,7月,8月,9月,10月,11月,12月" data-values="1320,1370,1430,1430,1450,1500,1510,1560,1650,1630,1690,1700" data-color="#5482d4" data-unit="条" aria-label="全年防火墙拦截日志月度趋势，合计18240条"></canvas>
+      <canvas class="trend" data-labels="1月,2月,3月,4月,5月,6月,7月,8月,9月,10月,11月,12月" data-values="1320,1280,1520,1510,1560,1610,1590,1610,1650,1540,1550,1500" data-color="#5482d4" data-unit="条" aria-label="全年防火墙拦截日志月度趋势，合计18240条"></canvas>
       <p class="sec-note">按日志记录月份统计</p>
     </article>
     <article class="panel">
       <h2>三网审计归档与覆盖</h2>
       <div class="sec-total sec-total--green"><strong>24 份</strong><span>已归档审计报告</span></div>
       <table class="sec-audit-table" aria-label="三网审计报告、复核记录及对象覆盖">
-        <thead><tr><th scope="col">网络</th><th scope="col">报告（份）</th><th scope="col">复核（条）</th><th scope="col">设备</th><th scope="col">应用系统</th></tr></thead>
+        <thead><tr><th scope="col">网络</th><th scope="col">归档报告（份）</th><th scope="col">复核记录（条）</th><th scope="col">设备覆盖</th><th scope="col">应用系统覆盖</th></tr></thead>
         <tbody>
           <tr><th scope="row">B 网</th><td>6</td><td>38</td><td>13／14</td><td>5／6</td></tr>
           <tr><th scope="row">N 网</th><td>10</td><td>60</td><td>24／25</td><td>7／8</td></tr>
@@ -587,7 +586,7 @@ canvas.trend { display: block; width: 100%; height: 183px; }
         </tbody>
         <tfoot><tr><th scope="row">合计</th><td>24</td><td>128</td><td>46／49</td><td>14／17</td></tr></tfoot>
       </table>
-      <p class="sec-note">覆盖按已审计对象／应审计对象统计</p>
+      <p class="sec-note">覆盖统一表示为已审计对象数／应审计对象数。</p>
     </article>
     <article class="panel">
       <h2>安全中心（SIEM）已结案事件</h2>
@@ -615,31 +614,34 @@ canvas.trend { display: block; width: 100%; height: 183px; }
 </div>
 <div class="grid ops-main">
   <section class="panel">
-    <h2>巡检保养 · 月份与对象</h2>
-    <p class="ops-help">183 单已完成，按主要运维对象和办结月份统计</p>
-    <table class="ops-heat">
-      <thead><tr><th scope="col">对象类型</th><th scope="col">1月</th><th scope="col">2月</th><th scope="col">3月</th><th scope="col">4月</th><th scope="col">5月</th><th scope="col">6月</th><th scope="col">7月</th><th scope="col">8月</th><th scope="col">9月</th><th scope="col">10月</th><th scope="col">11月</th><th scope="col">12月</th><th scope="col">合计</th></tr></thead>
-      <tbody><tr><th scope="row">机房设施</th><td class="heat-3">3</td><td class="heat-3">3</td><td class="heat-4">4</td><td class="heat-4">4</td><td class="heat-4">4</td><td class="heat-4">4</td><td class="heat-4">4</td><td class="heat-4">4</td><td class="heat-4">4</td><td class="heat-4">4</td><td class="heat-4">4</td><td class="heat-4">4</td><td class="sum">46</td></tr>
-<tr><th scope="row">服务器与存储</th><td class="heat-3">3</td><td class="heat-3">3</td><td class="heat-3">3</td><td class="heat-3">3</td><td class="heat-4">4</td><td class="heat-4">4</td><td class="heat-4">4</td><td class="heat-5">5</td><td class="heat-4">4</td><td class="heat-5">5</td><td class="heat-5">5</td><td class="heat-4">4</td><td class="sum">47</td></tr>
-<tr><th scope="row">网络与安全设备</th><td class="heat-3">3</td><td class="heat-3">3</td><td class="heat-4">4</td><td class="heat-4">4</td><td class="heat-4">4</td><td class="heat-4">4</td><td class="heat-5">5</td><td class="heat-5">5</td><td class="heat-5">5</td><td class="heat-5">5</td><td class="heat-5">5</td><td class="heat-5">5</td><td class="sum">52</td></tr>
-<tr><th scope="row">PC 与办公外设</th><td class="heat-3">3</td><td class="heat-2">2</td><td class="heat-3">3</td><td class="heat-3">3</td><td class="heat-3">3</td><td class="heat-3">3</td><td class="heat-3">3</td><td class="heat-3">3</td><td class="heat-4">4</td><td class="heat-4">4</td><td class="heat-4">4</td><td class="heat-3">3</td><td class="sum">38</td></tr></tbody>
+    <h2>巡检保养 · 年度完成量</h2>
+    <p class="ops-help">按主要运维对象汇总年度已办结工单。</p>
+    <table class="ops-maintenance">
+      <thead><tr><th scope="col">对象类别</th><th scope="col">年度办结（单）</th></tr></thead>
+      <tbody>
+        <tr><th scope="row">机房设施</th><td>46</td></tr>
+        <tr><th scope="row">服务器与存储</th><td>47</td></tr>
+        <tr><th scope="row">网络与安全设备</th><td>52</td></tr>
+        <tr><th scope="row">PC 与办公外设</th><td>38</td></tr>
+      </tbody>
+      <tfoot><tr><th scope="row">合计</th><td>183</td></tr></tfoot>
     </table>
     <p class="ops-workline">已完成保障工作&nbsp; <b>21 次</b> 生产发布 &nbsp; <b>118 个</b> 备份任务</p>
   </section>
   <section class="panel">
     <h2>三网保障工作完成量</h2>
     <table class="ops-network">
-      <thead><tr><th scope="col">已完成工作</th><th scope="col">B 网</th><th scope="col">N 网</th><th scope="col">A 网</th><th scope="col">合计</th></tr></thead>
+      <thead><tr><th scope="col">完成事项</th><th scope="col">B 网</th><th scope="col">N 网</th><th scope="col">A 网</th><th scope="col">合计</th></tr></thead>
       <tbody>
         <tr><th scope="row">巡检保养（单）</th><td>52</td><td>89</td><td>42</td><td>183</td></tr>
         <tr><th scope="row">设备入网生效（台）</th><td>6</td><td>14</td><td>7</td><td>27</td></tr>
         <tr><th scope="row">配置变更验证通过（单）</th><td>9</td><td>18</td><td>9</td><td>36</td></tr>
         <tr><th scope="row">设备升级（台次）</th><td>10</td><td>23</td><td>9</td><td>42</td></tr>
         <tr><th scope="row">权限审批办结（单）</th><td>18</td><td>35</td><td>12</td><td>65</td></tr>
-        <tr><th scope="row">授权开通或回收（次）</th><td>17</td><td>33</td><td>11</td><td>61</td></tr>
+        <tr><th scope="row">权限执行（次）</th><td>17</td><td>33</td><td>11</td><td>61</td></tr>
       </tbody>
     </table>
-    <p class="ops-foot">审批按决定时间归期，权限开通或回收按实际执行时间归期。</p>
+    <p class="ops-foot">审批按办结单统计，权限执行按实际操作次数统计。</p>
   </section>
 </div>
 <section class="ops-ledger-block">
@@ -653,7 +655,7 @@ canvas.trend { display: block; width: 100%; height: 183px; }
       <div class="ops-device-row"><span>光驱</span><div class="ops-device-pair"><div class="ops-device-bar"><i style="--w:22.5%"></i><b>18</b></div><div class="ops-device-bar"><i style="--w:20%"></i><b>16</b></div></div></div>
       <div class="ops-device-row"><span>台式机</span><div class="ops-device-pair"><div class="ops-device-bar"><i style="--w:37.5%"></i><b>30</b></div><div class="ops-device-bar"><i style="--w:32.5%"></i><b>26</b></div></div></div>
     </div>
-    <p class="ops-foot">按设备类型和借还签收月份分别汇总。</p>
+    <p class="ops-foot">按设备类型及借出、归还签收月份分别计量（台次）。</p>
   </section>
   <section class="panel">
     <h2>系统配置变更</h2>
@@ -670,20 +672,20 @@ canvas.trend { display: block; width: 100%; height: 183px; }
     <h2>登录 Key 借还</h2>
     <div class="ops-totals"><span class="ops-out">已借出 48 件次</span><span class="ops-return">已归还 44 件次</span></div>
     <div class="ops-key-chart" aria-label="登录 Key 月度借还，蓝色借出，绿色归还">
-      <div class="ops-key-month"><div class="ops-key-bars"><span style="--count:2" title="借出 2 件次">2</span><span style="--count:2" title="归还 2 件次">2</span></div><small>1月</small></div>
-<div class="ops-key-month"><div class="ops-key-bars"><span style="--count:3" title="借出 3 件次">3</span><span style="--count:2" title="归还 2 件次">2</span></div><small>2月</small></div>
-<div class="ops-key-month"><div class="ops-key-bars"><span style="--count:4" title="借出 4 件次">4</span><span style="--count:4" title="归还 4 件次">4</span></div><small>3月</small></div>
-<div class="ops-key-month"><div class="ops-key-bars"><span style="--count:3" title="借出 3 件次">3</span><span style="--count:3" title="归还 3 件次">3</span></div><small>4月</small></div>
-<div class="ops-key-month"><div class="ops-key-bars"><span style="--count:4" title="借出 4 件次">4</span><span style="--count:3" title="归还 3 件次">3</span></div><small>5月</small></div>
-<div class="ops-key-month"><div class="ops-key-bars"><span style="--count:4" title="借出 4 件次">4</span><span style="--count:4" title="归还 4 件次">4</span></div><small>6月</small></div>
-<div class="ops-key-month"><div class="ops-key-bars"><span style="--count:4" title="借出 4 件次">4</span><span style="--count:3" title="归还 3 件次">3</span></div><small>7月</small></div>
-<div class="ops-key-month"><div class="ops-key-bars"><span style="--count:4" title="借出 4 件次">4</span><span style="--count:4" title="归还 4 件次">4</span></div><small>8月</small></div>
-<div class="ops-key-month"><div class="ops-key-bars"><span style="--count:4" title="借出 4 件次">4</span><span style="--count:4" title="归还 4 件次">4</span></div><small>9月</small></div>
-<div class="ops-key-month"><div class="ops-key-bars"><span style="--count:5" title="借出 5 件次">5</span><span style="--count:4" title="归还 4 件次">4</span></div><small>10月</small></div>
-<div class="ops-key-month"><div class="ops-key-bars"><span style="--count:5" title="借出 5 件次">5</span><span style="--count:5" title="归还 5 件次">5</span></div><small>11月</small></div>
-<div class="ops-key-month"><div class="ops-key-bars"><span style="--count:6" title="借出 6 件次">6</span><span style="--count:6" title="归还 6 件次">6</span></div><small>12月</small></div>
+      <div class="ops-key-month"><div class="ops-key-bars"><span style="--count:3" title="借出 3 件次">3</span><span style="--count:2" title="归还 2 件次">2</span></div><small>1月</small></div>
+      <div class="ops-key-month"><div class="ops-key-bars"><span style="--count:3" title="借出 3 件次">3</span><span style="--count:3" title="归还 3 件次">3</span></div><small>2月</small></div>
+      <div class="ops-key-month"><div class="ops-key-bars"><span style="--count:5" title="借出 5 件次">5</span><span style="--count:5" title="归还 5 件次">5</span></div><small>3月</small></div>
+      <div class="ops-key-month"><div class="ops-key-bars"><span style="--count:4" title="借出 4 件次">4</span><span style="--count:3" title="归还 3 件次">3</span></div><small>4月</small></div>
+      <div class="ops-key-month"><div class="ops-key-bars"><span style="--count:4" title="借出 4 件次">4</span><span style="--count:4" title="归还 4 件次">4</span></div><small>5月</small></div>
+      <div class="ops-key-month"><div class="ops-key-bars"><span style="--count:4" title="借出 4 件次">4</span><span style="--count:4" title="归还 4 件次">4</span></div><small>6月</small></div>
+      <div class="ops-key-month"><div class="ops-key-bars"><span style="--count:4" title="借出 4 件次">4</span><span style="--count:4" title="归还 4 件次">4</span></div><small>7月</small></div>
+      <div class="ops-key-month"><div class="ops-key-bars"><span style="--count:4" title="借出 4 件次">4</span><span style="--count:4" title="归还 4 件次">4</span></div><small>8月</small></div>
+      <div class="ops-key-month"><div class="ops-key-bars"><span style="--count:5" title="借出 5 件次">5</span><span style="--count:4" title="归还 4 件次">4</span></div><small>9月</small></div>
+      <div class="ops-key-month"><div class="ops-key-bars"><span style="--count:4" title="借出 4 件次">4</span><span style="--count:3" title="归还 3 件次">3</span></div><small>10月</small></div>
+      <div class="ops-key-month"><div class="ops-key-bars"><span style="--count:4" title="借出 4 件次">4</span><span style="--count:4" title="归还 4 件次">4</span></div><small>11月</small></div>
+      <div class="ops-key-month"><div class="ops-key-bars"><span style="--count:4" title="借出 4 件次">4</span><span style="--count:4" title="归还 4 件次">4</span></div><small>12月</small></div>
     </div>
-    <p class="ops-foot">按签收月份汇总，每次借出和归还分别计量。</p>
+    <p class="ops-foot">按借出和归还签收月份分别计量（件次）。</p>
   </section>
 </div>
 </section>
@@ -704,6 +706,7 @@ canvas.trend { display: block; width: 100%; height: 183px; }
 
   <article class="panel om-tree-panel">
     <h2>重大项目成果分解树</h2>
+    <div class="om-tree-and-summary">
     <div class="om-tree-layout">
       <canvas class="om-tree-connections" aria-hidden="true"></canvas>
       <div class="om-tree-root">
@@ -732,6 +735,21 @@ canvas.trend { display: block; width: 100%; height: 183px; }
           <li class="om-tree-output"><i aria-hidden="true"></i><span class="om-tree-month">12 月</span>整改复核与归档记录</li>
         </ul>
       </div>
+    </div>
+      <section class="om-research-summary" aria-labelledby="research-summary-title">
+        <h3 id="research-summary-title">子课题完成情况</h3>
+        <table>
+          <thead><tr><th scope="col">子课题</th><th scope="col">完成任务（项）</th><th scope="col">确认成果（项）</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">需求与方案评审</th><td>4</td><td>2</td></tr>
+            <tr><th scope="row">阶段交付与评审</th><td>5</td><td>2</td></tr>
+            <tr><th scope="row">安全验收</th><td>3</td><td>2</td></tr>
+          </tbody>
+          <tfoot>
+            <tr><th scope="row">合计</th><td>12</td><td>6</td></tr>
+          </tfoot>
+        </table>
+      </section>
     </div>
   </article>
 
@@ -811,7 +829,7 @@ canvas.trend { display: block; width: 100%; height: 183px; }
 <section class="panel">
   <h2>关键系统主备职责矩阵</h2>
   <table class="team-owner">
-    <thead><tr><th scope="col">关键系统</th><th scope="col">责任组</th><th scope="col">主岗职责</th><th scope="col">备岗保障</th><th scope="col">覆盖情况</th></tr></thead>
+    <thead><tr><th scope="col">关键系统</th><th scope="col">责任组</th><th scope="col">主岗职责</th><th scope="col">备岗职责</th><th scope="col">主备状态</th></tr></thead>
     <tbody>
       <tr><th scope="row">ERP</th><td>应用建设组</td><td>业务流程与版本保障</td><td>故障接手与发布复核</td><td><span class="team-badge">已配置</span></td></tr>
       <tr><th scope="row">PLM</th><td>应用建设组</td><td>图档流程及应用支持</td><td>发布验证与异常接手</td><td><span class="team-badge">已配置</span></td></tr>
@@ -820,7 +838,7 @@ canvas.trend { display: block; width: 100%; height: 183px; }
       <tr><th scope="row">备份容灾平台</th><td>运维支撑组</td><td>备份任务与恢复验证</td><td>待核定备岗</td><td><span class="team-badge pending">主岗覆盖</span></td></tr>
     </tbody>
   </table>
-  <p class="team-foot">以 2026 年末有效分工为准，按系统展示职责与替补覆盖。</p>
+  <p class="team-foot">以 2026 年末有效分工为准，两名不同人员分别担任主岗和备岗才计入主备覆盖。</p>
 </section>
 </section>
 
