@@ -1,3 +1,4 @@
+import { detachScreenBlock, insertScreenBlock, refreshScreenBlock } from "./screenBlocks";
 import { createContext, useContext, useReducer, ReactNode, useCallback, useState, useMemo, useRef } from 'react';
 import type { ScreenState, ScreenAction, ScreenConfig, ScreenComponent } from './types';
 import { SCREEN_SCHEMA_VERSION } from './screenSpec';
@@ -174,6 +175,28 @@ function screenReducer(state: ScreenState, action: ScreenAction): ScreenState {
             };
         }
 
+        case 'REFRESH_SCREEN_BLOCK': {
+            const { block, instanceId } = action.payload;
+            const updated = refreshScreenBlock(state.config, instanceId, block, generateId);
+            if (!updated) return state;
+            const config = { ...updated.config, components: sanitizeComponents(updated.config.components) };
+            return {
+                ...state, config, selectedIds: updated.inserted.map(c => c.id),
+                ...pushHistory(state.history, state.historyIndex, config),
+            };
+        }
+
+        case 'INSERT_SCREEN_BLOCK': {
+            const { block, x, y } = action.payload;
+            if (!block.components.length) return state;
+            const { config, inserted } = insertScreenBlock(state.config, block, x, y, generateId);
+            const next = { ...config, components: sanitizeComponents(config.components) };
+            return {
+                ...state, config: next, selectedIds: inserted.map(c => c.id),
+                ...pushHistory(state.history, state.historyIndex, next),
+            };
+        }
+
         case 'ADD_COMPONENT': {
             const newConfig = {
                 ...state.config,
@@ -234,7 +257,7 @@ function screenReducer(state: ScreenState, action: ScreenAction): ScreenState {
             if (selected.length === 0) return state;
             const maxZ = Math.max(...state.config.components.map((c) => c.zIndex), 0);
             const duplicated = selected.map((comp, idx) => ({
-                ...comp,
+                ...detachScreenBlock(comp),
                 id: generateId(),
                 x: comp.x + 20,
                 y: comp.y + 20,
@@ -262,7 +285,7 @@ function screenReducer(state: ScreenState, action: ScreenAction): ScreenState {
                 : 0;
 
             const newComponents = components.map((comp, idx) => ({
-                ...comp,
+                ...detachScreenBlock(comp),
                 id: generateId(),
                 x: comp.x + offsetX,
                 y: comp.y + offsetY,

@@ -20,6 +20,7 @@ const titleSchema: ComponentConfigSchema = {
             { label: '正常', value: 'normal' },
             { label: '粗体', value: 'bold' },
             { label: '300', value: '300' },
+            { label: '400', value: '400' },
             { label: '500', value: '500' },
             { label: '600', value: '600' },
             { label: '700', value: '700' },
@@ -73,9 +74,21 @@ const numberCardSchema: ComponentConfigSchema = {
         { key: 'valueFontSizeRatio', label: '数值自适应比例', type: 'number', group: 'typography', min: 0, max: 0.4, step: 0.005, defaultValue: 0 },
         { key: 'valueFontSizeMin',   label: '数值自适应最小值', type: 'number', group: 'typography', min: 10, max: 60,  defaultValue: 16 },
         { key: 'valueFontSizeMax',   label: '数值自适应最大值', type: 'number', group: 'typography', min: 16, max: 240, defaultValue: 96 },
+        { key: 'titleFontWeight', label: '标题字重', type: 'select', group: 'typography', options: [
+            { label: '常规', value: '400' }, { label: '半粗', value: '600' }, { label: '粗体', value: '700' },
+        ], defaultValue: '600' },
+        { key: 'valueFontWeight', label: '数值字重', type: 'select', group: 'typography', options: [
+            { label: '常规', value: '400' }, { label: '半粗', value: '600' }, { label: '粗体', value: '700' },
+        ], defaultValue: '700' },
+        { key: 'textAlign', label: '内容对齐', type: 'select', group: 'typography', options: [
+            { label: '左对齐', value: 'flex-start' }, { label: '居中', value: 'center' }, { label: '右对齐', value: 'flex-end' },
+        ], defaultValue: 'center' },
         { key: 'valueColor',      label: '数值颜色',   type: 'color',  group: 'typography', themeTokenKey: 'numberCard.valueColor' },
         { key: 'fontFamily',      label: '字体',       type: 'font-family', group: 'typography' },
         { key: 'backgroundColor', label: '背景色',     type: 'color',  group: 'appearance', themeTokenKey: 'numberCard.background' },
+        { key: 'borderColor', label: '卡片边框颜色', type: 'color', group: 'appearance' },
+        { key: 'borderWidth', label: '卡片边框宽度', type: 'number', group: 'appearance', min: 0, max: 20 },
+        { key: 'borderRadius', label: '卡片圆角', type: 'number', group: 'appearance', min: 0, max: 100 },
     ],
 };
 

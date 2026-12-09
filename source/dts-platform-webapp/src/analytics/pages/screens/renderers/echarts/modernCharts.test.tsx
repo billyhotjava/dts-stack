@@ -348,6 +348,22 @@ describe('modern ECharts 6 charts and enhanced variants', () => {
 		}
 	});
 
+	it.each([
+		[{}, '差值: 6'],
+		[{ netDiffLabel: '借还差额' }, '借还差额: 6'],
+		[{ netDiffLabel: '' }, '6'],
+		[{ showNetDiff: false }, undefined],
+	] as const)('uses the edited butterfly tooltip and exact solid bar color', (settings, lastLine) => {
+		const { option } = renderOptionFor('bar-chart', {
+			horizontal: true, diverging: true, barGradient: false, seriesColors: ['#ac186a', '#217b71'],
+			header: ['类别', '借出', '归还'], data: [['笔记本', '72', '66']], ...settings,
+		});
+		expect(option!.series).toMatchObject([{ itemStyle: { color: '#ac186a' } }, { itemStyle: { color: '#217b71' } }]);
+		const tooltip = option!.tooltip as { formatter: (params: unknown[]) => string };
+		const lines = tooltip.formatter([{ name: '笔记本', seriesName: '借出', value: -72 }, { seriesName: '归还', value: 66 }]).split('<br/>');
+		expect(lines.slice(3)).toEqual(lastLine === undefined ? [] : [lastLine]);
+	});
+
 	it('validates all 6 generated current/v3 OM dashboard JSON screens end-to-end', () => {
 		const v3Dir = path.resolve(process.cwd(), '../../worklog/v2.2.4/s10/req/om/05-applications/current/v3');
 		const files = fs.readdirSync(v3Dir).filter((f) => f.endsWith('.json')).sort();

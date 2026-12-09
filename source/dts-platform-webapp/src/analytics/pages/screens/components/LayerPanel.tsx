@@ -36,6 +36,7 @@ export function LayerPanel() {
 	const [bulkAction, setBulkAction] = useState<'show' | 'hide' | 'lock' | 'unlock' | 'top' | 'bottom'>('show');
 	const [openMenuId, setOpenMenuId] = useState<string | null>(null);
 	const [dragOverId, setDragOverId] = useState<string | null>(null);
+	const rangeAnchor = useRef<string | null>(null);
 	const dragSourceId = useRef<string | null>(null);
 
 	useEffect(() => {
@@ -93,6 +94,18 @@ export function LayerPanel() {
 	}
 
 	const handleLayerClick = (id: string, e: ReactMouseEvent<HTMLDivElement>) => {
+		if (e.shiftKey) {
+			const visibleIds = filteredLayered.map(({ component }) => component.id);
+			const anchor = selectedIds.includes(rangeAnchor.current ?? '') ? rangeAnchor.current : selectedIds[0];
+			const from = anchor ? visibleIds.indexOf(anchor) : -1;
+			const to = visibleIds.indexOf(id);
+			if (from >= 0 && to >= 0) {
+				const range = visibleIds.slice(Math.min(from, to), Math.max(from, to) + 1);
+				selectComponents(e.ctrlKey || e.metaKey ? [...new Set([...selectedIds, ...range])] : range);
+				return;
+			}
+		}
+		rangeAnchor.current = id;
 		if (e.ctrlKey || e.metaKey) {
 			// Multi-select with Ctrl/Cmd
 			if (selectedIds.includes(id)) {
@@ -368,6 +381,7 @@ export function LayerPanel() {
 						return (
 							<div
 								key={component.id}
+								data-layer-id={component.id}
 								className="flex items-center cursor-pointer"
 								style={{
 									minHeight: 44,

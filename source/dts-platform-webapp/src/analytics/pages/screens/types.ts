@@ -394,6 +394,8 @@ export type ScreenAction =
 	| { type: "COPY_COMPONENTS"; payload: string[] } // Copy to clipboard
 	| { type: "PASTE_COMPONENTS"; payload: { components: ScreenComponent[]; offsetX?: number; offsetY?: number } }
 	| { type: "SELECT_COMPONENTS"; payload: string[] }
+	| { type: "REFRESH_SCREEN_BLOCK"; payload: { block: import("./screenBlocks").ScreenBlock; instanceId: string } }
+	| { type: "INSERT_SCREEN_BLOCK"; payload: { block: import("./screenBlocks").ScreenBlock; x: number; y: number } }
 	| { type: "MOVE_COMPONENT"; payload: { id: string; x: number; y: number } }
 	| { type: "MOVE_COMPONENTS"; payload: Array<{ id: string; x: number; y: number }> }
 	| {

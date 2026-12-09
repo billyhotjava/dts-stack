@@ -166,10 +166,11 @@ const SchemaConfigRenderer: React.FC<SchemaConfigRendererProps> = ({ schema, con
 
     // Complex editors
     if (field.type === 'axis-config') {
+      const axis = val as AxisConfigValue | undefined;
       return (
         <AxisConfigEditor
           key={field.key}
-          value={val as AxisConfigValue | undefined}
+          value={!Array.isArray(axis) && typeof config.axisFontSize === 'number' ? { labelFontSize: config.axisFontSize, ...axis } : axis}
           onChange={(v) => onChange(field.key, v)}
           label={field.label}
         />
@@ -188,10 +189,17 @@ const SchemaConfigRenderer: React.FC<SchemaConfigRendererProps> = ({ schema, con
     }
 
     if (field.type === 'legend-config') {
+      const position = config.legendPosition;
+      const legend: LegendConfig = {
+        show: config.legendDisplay === 'show' ? true : config.legendDisplay === 'hide' ? false : undefined,
+        position: position === 'top' || position === 'bottom' || position === 'left' || position === 'right' ? position : undefined,
+        fontSize: typeof config.legendFontSize === 'number' ? config.legendFontSize : undefined,
+        ...(val as LegendConfig | undefined),
+      };
       return (
         <FieldRow key={field.key} label={field.label}>
           <LegendConfigEditor
-            value={val as LegendConfig | undefined}
+            value={legend}
             onChange={(v) => onChange(field.key, v)}
           />
         </FieldRow>

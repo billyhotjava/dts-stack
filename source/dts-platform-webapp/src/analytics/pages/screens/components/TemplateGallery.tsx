@@ -1,4 +1,5 @@
 // @ts-nocheck — migrated from analytics-webapp, pending unused-import cleanup
+import { BLOCK_CATEGORY, MATERIAL_CATEGORY } from "../screenBlocks";
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { analyticsApi, type ScreenIndustryPackAuditRow, type ScreenTemplateItem } from '../../../api/analyticsApi';
 import { StructuredActionDialog, type StructuredActionField } from './StructuredActionDialog';
@@ -211,7 +212,7 @@ export function TemplateGallery({ onSelect, onClose }: TemplateGalleryProps) {
         setError(null);
         analyticsApi.listScreenTemplates()
             .then((data) => {
-                setAssetTemplates(Array.isArray(data) ? data : []);
+                setAssetTemplates(Array.isArray(data) ? data.filter(item => item.category !== BLOCK_CATEGORY && item.category !== MATERIAL_CATEGORY) : []);
             })
             .catch((err) => {
                 console.error('Failed to load screen templates:', err);

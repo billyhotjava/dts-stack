@@ -412,8 +412,8 @@ export function renderBasic(
             const shapeType = String(c.shapeType || 'rect');
             const fillColor = String(c.fillColor || 'rgba(59,130,246,0.2)');
             const borderColor = String(c.borderColor || '#60a5fa');
-            const borderWidth = Math.max(0, Number(c.borderWidth || 2));
-            const radius = Math.max(0, Number(c.radius || 8));
+            const borderWidth = Math.max(0, Number(c.borderWidth ?? 2));
+            const radius = Math.max(0, Number(c.radius ?? 8));
             if (shapeType === 'line' || shapeType === 'arrow') {
                 return (
                     <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">

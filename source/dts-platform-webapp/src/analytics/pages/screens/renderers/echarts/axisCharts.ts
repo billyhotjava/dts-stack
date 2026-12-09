@@ -407,10 +407,10 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
                                 if (isDiverging && c.showNetDiff !== false && items.length >= 2) {
                                     const v0 = Math.abs(Number((items[0] as { value?: unknown })?.value) || 0);
                                     const v1 = Math.abs(Number((items[1] as { value?: unknown })?.value) || 0);
-                                    const diffLabel = typeof c.netDiffLabel === 'string' && c.netDiffLabel.trim()
+                                    const diffLabel = typeof c.netDiffLabel === 'string'
                                         ? c.netDiffLabel.trim()
                                         : '差值';
-                                    lines.push(`${diffLabel}: ${v0 - v1}`);
+                                    lines.push(diffLabel ? `${escapeTooltipText(diffLabel)}: ${v0 - v1}` : String(v0 - v1));
                                 }
                                 return [head, ...lines].join('<br/>');
                             }
@@ -433,7 +433,7 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
                         ...(barShowBackground ? {
                             showBackground: true,
                             backgroundStyle: {
-                                color: 'rgba(148, 163, 184, 0.14)',
+                                color: (c.barBackgroundColor as string) || 'rgba(148, 163, 184, 0.14)',
                                 borderRadius: barBorderRadius,
                             },
                         } : {}),
@@ -462,7 +462,7 @@ export function renderAxisChart(type: string, props: EChartsRendererProps): Reac
                                 : (barHorizontal
                                     ? (isLeftDiverging ? [barBorderRadius, 0, 0, barBorderRadius] : [0, barBorderRadius, barBorderRadius, 0])
                                     : [barBorderRadius, barBorderRadius, 0, 0]),
-                            color: seriesColors[idx]
+                            color: c.barGradient === false ? baseColor : seriesColors[idx]
                                 ? {
                                     // 用户指定单色 → 做一个同色系渐变（浅到深）避免死板
                                     type: 'linear',

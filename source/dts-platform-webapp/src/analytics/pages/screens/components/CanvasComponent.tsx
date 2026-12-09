@@ -14,6 +14,7 @@ interface CanvasComponentProps {
     theme?: ScreenTheme;
     customTheme?: ScreenCustomTheme;
     fontFamily?: string;
+    dragStep?: number;
 }
 
 type ResizeDirection = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
@@ -88,7 +89,7 @@ function clampGroupDelta(
     return { dx, dy };
 }
 
-export function CanvasComponent({ component, isSelected, theme, customTheme, fontFamily }: CanvasComponentProps) {
+export function CanvasComponent({ component, isSelected, theme, customTheme, fontFamily, dragStep = 1 }: CanvasComponentProps) {
     const { state, dispatch, selectComponents, updateComponent, snapshotTransform, setSnapGuides, clearSnapGuides, editorReadonly } = useScreen();
     const { publishComponentDataFeedback, clearComponentDataFeedback } = useScreenDataFeedbackDispatch();
     const { config, selectedIds } = state;
@@ -114,45 +115,28 @@ export function CanvasComponent({ component, isSelected, theme, customTheme, fon
 
     const handlePointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
         if (component.locked || editorReadonly) return;
-        if (!e.isPrimary || activePointerId.current !== null) return;
-
-        // Shift + 点击 = 切换选中(加入/移除多选),不开始拖拽
-        // 与 Figma / Sketch / draw.io 行为一致
-        const isShiftClick = e.shiftKey && !component.groupId;
-        if (isShiftClick) {
-            e.stopPropagation();
-            e.preventDefault();
-            const nextIds = selectedIds.includes(component.id)
-                ? selectedIds.filter((id) => id !== component.id)
-                : [...selectedIds, component.id];
-            selectComponents(nextIds);
-            return;
-        }
-
+        if (!e.isPrimary || e.button !== 0 || activePointerId.current !== null) return;
         e.stopPropagation();
         e.preventDefault();
 
+        const withShift = e.shiftKey;
+        const clickedIds = collectContainerSubtreeIds(config.components, component.groupId
+            ? config.components.filter((item) => item.groupId === component.groupId).map((item) => item.id)
+            : [component.id]);
+        const alreadySelected = clickedIds.every((id) => selectedIds.includes(id));
+        const keepSelection = withShift || selectedIds.includes(component.id);
+        const moveIds = keepSelection
+            ? collectContainerSubtreeIds(config.components, [...new Set([...selectedIds, ...clickedIds])])
+            : clickedIds;
+        const canMove = !config.components.some((item) => item.locked && moveIds.includes(item.id));
+
+        selectComponents(moveIds);
         const target = e.currentTarget;
         activePointerId.current = e.pointerId;
         activePointerTarget.current = target;
         target.setPointerCapture?.(e.pointerId);
         interactionScale.current = resolveInteractionScale(target, component.width);
-
-        const groupedIds = component.groupId
-            ? config.components.filter((item) => item.groupId === component.groupId).map((item) => item.id)
-            : [];
-
-        // 多选拖拽: 如果当前组件已在多选区,保持所有选中一起拖
-        // 否则单选这个组件
-        const seedIds = groupedIds.length > 0
-            ? groupedIds
-            : (selectedIds.includes(component.id) && selectedIds.length > 1
-                ? selectedIds
-                : [component.id]);
-        const moveIds = collectContainerSubtreeIds(config.components, seedIds);
-
-        selectComponents(moveIds);
-        setIsDragging(true);
+        let dragged = false;
         startPos.current = { x: e.clientX, y: e.clientY };
         startCompPos.current = { x: component.x, y: component.y };
         const startPositions = new Map(
@@ -165,13 +149,21 @@ export function CanvasComponent({ component, isSelected, theme, customTheme, fon
         const handlePointerMove = (moveEvent: PointerEvent) => {
             if (moveEvent.pointerId !== activePointerId.current) return;
             moveEvent.preventDefault();
+            if (!dragged) {
+                // Shift 点选允许轻微抖动；开始拖动后保留完整选区。
+                const distance = Math.hypot(moveEvent.clientX - startPos.current.x, moveEvent.clientY - startPos.current.y);
+                if (!distance || (withShift && distance < 4)) return;
+                dragged = true;
+                if (canMove) setIsDragging(true);
+            }
+            if (!canMove) return;
             const delta = resolveScaledPointerDelta(
                 startPos.current,
                 { x: moveEvent.clientX, y: moveEvent.clientY },
                 interactionScale.current,
             );
-            const deltaX = delta.x;
-            const deltaY = delta.y;
+            const deltaX = Math.round(delta.x / dragStep) * dragStep;
+            const deltaY = Math.round(delta.y / dragStep) * dragStep;
 
             if (moveIds.length > 1) {
                 clearSnapGuides();
@@ -255,13 +247,17 @@ export function CanvasComponent({ component, isSelected, theme, customTheme, fon
             document.removeEventListener('pointercancel', handlePointerEnd);
             clearSnapGuides();
             endPointerCapture();
-            snapshotTransform();
+            if (dragged && canMove) {
+                snapshotTransform();
+            } else if (!dragged && withShift && alreadySelected && event.type === 'pointerup') {
+                selectComponents(selectedIds.filter((id) => !clickedIds.includes(id)));
+            }
         };
 
         document.addEventListener('pointermove', handlePointerMove, { passive: false });
         document.addEventListener('pointerup', handlePointerEnd);
         document.addEventListener('pointercancel', handlePointerEnd);
-    }, [activePointerId, clearSnapGuides, component.groupId, component.height, component.id, component.locked, component.width, component.x, component.y, config.components, config.height, config.width, dispatch, editorReadonly, endPointerCapture, selectedIds, selectComponents, setSnapGuides, snapshotTransform]);
+    }, [activePointerId, clearSnapGuides, component.groupId, component.height, component.id, component.locked, component.width, component.x, component.y, config.components, config.height, config.width, dispatch, editorReadonly, endPointerCapture, selectedIds, selectComponents, setSnapGuides, snapshotTransform, dragStep]);
 
     const handleResizeStart = useCallback((e: React.PointerEvent<HTMLDivElement>, direction: ResizeDirection) => {
         if (component.locked || editorReadonly) return;

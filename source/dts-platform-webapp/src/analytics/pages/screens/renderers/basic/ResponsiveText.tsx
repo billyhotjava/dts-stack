@@ -124,25 +124,28 @@ export function NumberCardBasic({
     return (
         <div
             ref={ref}
+            className="[border:var(--number-card-border)]"
             style={{
+                ["--number-card-border" as string]: t.numberCard.border,
                 width: "100%",
                 height: "100%",
                 display: "flex",
                 flexDirection: "column",
                 justifyContent: "center",
-                alignItems: "center",
+                alignItems: (c.textAlign as string) || "center",
                 background: (c.backgroundColor as string) || t.numberCard.background,
-                borderRadius: t.cardBorderRadius,
-                border: t.numberCard.border,
+                borderRadius: (c.borderRadius as number | undefined) ?? t.cardBorderRadius,
+                borderWidth: c.borderWidth as number | undefined,
+                borderColor: c.borderColor as string | undefined,
                 boxShadow: t.cardShadow,
                 fontFamily: resolveScreenFontFamily(fontFamily, c.fontFamily),
                 overflow: "hidden",
             }}
         >
-            <div
+            {(Boolean(c.title) || metricNote) && <div
                 style={{
                     fontSize: titleFontSize,
-                    fontWeight: 600,
+                    fontWeight: (c.titleFontWeight as CSSProperties["fontWeight"]) ?? 600,
                     color: titleColor,
                     marginBottom: 8,
                     display: "inline-flex",
@@ -152,11 +155,11 @@ export function NumberCardBasic({
             >
                 <span>{c.title as string}</span>
                 {metricNote ? <MetricNoteBadge note={metricNote} iconColor={titleColor} iconSize={Math.max(11, Math.round(titleFontSize * 0.7))} /> : null}
-            </div>
+            </div>}
             <div
                 style={{
                     fontSize: valueFontSize,
-                    fontWeight: "bold",
+                    fontWeight: (c.valueFontWeight as CSSProperties["fontWeight"]) ?? "bold",
                     color: resolveTextColor(c.valueColor as string | undefined, t.numberCard.valueColor),
                     lineHeight: 1.1,
                 }}

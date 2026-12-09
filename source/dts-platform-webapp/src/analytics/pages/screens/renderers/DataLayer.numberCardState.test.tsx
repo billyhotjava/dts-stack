@@ -53,6 +53,13 @@ describe("dynamic number card values (S10DC-189)", () => {
 		await act(async () => root.unmount());
 		container.remove();
 	});
+	it("collapses a cleared static title and honors zero border and radius", async () => {
+		expect(await render({ title: "", borderWidth: 0, borderRadius: 0 }, "static")).toBe("67.5%");
+		const card = container.firstElementChild as HTMLElement;
+		expect(card.childElementCount).toBe(1);
+		expect(card.style.borderWidth).toBe("0px");
+		expect(card.style.borderRadius).toMatch(/^0(px)?$/);
+	});
 	it.each(["sql", "api", "card", "dataset", "metric"])(
 		"does not present a template value before %s returns",
 		async (type) => {
