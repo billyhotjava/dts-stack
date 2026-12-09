@@ -150,12 +150,17 @@
     }
     .metric--topic > span { color: var(--bs-muted) !important; min-width: 0; }
     .metric--topic > strong { flex: none; white-space: nowrap; }
-    .metric--delivery, .metric--team {
+    .metric--delivery {
       align-items: flex-start; padding: 0; text-align: left;
       background: transparent !important; border: 0 !important;
     }
     .metric--delivery > span { font-weight: 650; }
-    .metric--team > span { white-space: nowrap; }
+    /* 总览队伍保障面板：六张小卡片 */
+    .metric--team {
+      align-items: flex-start; gap: 8px; padding: 0 18px; text-align: left;
+      background: var(--bs-card-2) !important; border: 1px solid var(--bs-border) !important; border-radius: 8px !important;
+    }
+    .metric--team > span { white-space: nowrap; color: var(--bs-muted) !important; }
     .metric strong.delta-up, .metric strong.delta-down { letter-spacing: 0; }
     .figure-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 6px 2px 4px; align-content: start; }
     .figure { display: flex; flex-direction: column; justify-content: center; gap: 5px; min-width: 0; height: 104px; padding: 0 14px; border-radius: 8px; background: var(--bs-card-2); border: 1px solid var(--bs-border); box-shadow: inset 3px 0 #38bdf8; }
@@ -279,6 +284,7 @@
       projectAccents: ["#38bdf8", "#10b981", "#818cf8"],
       stage: { x: 38, y: 100, width: 1844, height: 962 },
       stretch: true,
+      overviewFromTemplate: true,
     };
   </script>
 </head>

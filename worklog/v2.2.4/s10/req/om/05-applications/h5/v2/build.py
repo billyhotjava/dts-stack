@@ -213,7 +213,80 @@ def rework_research(page, components):
     retype(cards, "stat-cards", seriesColors=NETWORK_ANB, cardValueFontSize=40)
 
 
-REWORK = {"security": rework_security, "support": rework_support, "team": rework_team, "research": rework_research}
+def place(components, identifier, x, y, width=None, height=None):
+    component = components[identifier]
+    component["x"], component["y"] = x, y
+    if width is not None:
+        component["width"] = width
+    if height is not None:
+        component["height"] = height
+
+
+def rework_overview(page, components):
+    """Three rows like the topic pages: KPIs; build, network and team; security, support and research.
+
+    Column edges follow the topic pages' thirds. The build panel drops its quarterly bars (the build
+    page has them) and the team strip becomes the third panel of row 2.
+    """
+    edges = [(20, 636), (652, 1268), (1284, 1900)]
+    top, top_bottom, low, low_bottom = 228, 614, 630, 1060
+
+    def panel(prefix, left, y, height):
+        place(components, f"{prefix}-bg", left, y, 616, height)
+        place(components, f"{prefix}-title", left + 28, y + 12, 560)
+        place(components, f"{prefix}-accent", left + 18, y + 19)
+
+    # Row 2, build: the donut on the left, the three delivered systems stacked on the right.
+    left = edges[0][0]
+    panel("v3-ov-range", left, top, top_bottom - top)
+    place(components, "v3-ov-build-range", left + 12, 280, 240, 290)
+    place(components, "v3-ov-range-note", left + 16, 576, 236, 24)
+    for index in range(3):
+        y, x = 285 + 105 * index, left + 262
+        place(components, f"v3-ov-outcome-bg-{index}", x, y, 342, 96)
+        place(components, f"v3-ov-outcome-{index}", x + 14, y + 12, 104, 72)
+        place(components, f"v3-ov-outcome-note-{index}", x + 124, y + 4, 208, 48)
+        place(components, f"v3-ov-outcome-application-{index}", x + 124, y + 52, 208, 40)
+
+    # Row 2, network shares.
+    left = edges[1][0]
+    panel("v3-ov-network", left, top, top_bottom - top)
+    place(components, "v3-ov-network-share", left + 12, 275, 592, 289)
+    place(components, "v3-ov-network-definitions", left + 20, 562, 580, 20)
+    place(components, "v3-ov-network-note", left + 20, 584, 580, 22)
+
+    # Row 2, team: six figures in two rows of cards.
+    left = edges[2][0]
+    panel("v3-ov-team", left, top, top_bottom - top)
+    components["v3-ov-team-title"]["height"] = 36
+    figures = ["v3-ov-team-people", "v3-ov-team-change", "v3-ov-team-coverage",
+               "om-ov-team-group-0", "om-ov-team-group-1", "om-ov-team-group-2"]
+    for index, identifier in enumerate(figures):
+        row, column = divmod(index, 3)
+        place(components, identifier, left + 12 + 200 * column, 286 + 142 * row, 192, 130)
+        components[identifier]["config"].update(titleFontSize=15, valueFontSize=30)
+    place(components, "v3-ov-team-groups", left + 20, 584, 580, 22)
+    components["v3-ov-team-groups"]["config"].update(fontSize=13)
+
+    # Row 3: the security, support and research summaries grow from 458×334 into the thirds.
+    page["components"] = [component for component in page["components"]
+                          if not component["id"].startswith(("v3-ov-build-topic-", "v3-ov-build-quarter"))]
+    for prefix, (left, right) in zip(("security", "support", "research"), edges, strict=True):
+        old = components[f"v3-ov-{prefix}-topic-bg"]
+        old_left, old_top = old["x"], old["y"]
+        scale_x, scale_y = (right - left) / old["width"], (low_bottom - low) / old["height"]
+        for component in page["components"]:
+            if not (old_left <= component["x"] < old_left + old["width"] and old_top <= component["y"] < old_top + old["height"]):
+                continue
+            component["x"] = left + round((component["x"] - old_left) * scale_x)
+            component["y"] = low + round((component["y"] - old_top) * scale_y)
+            if component["width"] > 8:
+                component["width"] = round(component["width"] * scale_x)
+            if component["type"] in CHART_TYPES or component["type"] == "shape" and component["width"] > 8:
+                component["height"] = round(component["height"] * scale_y)
+
+
+REWORK = {"overview": rework_overview, "security": rework_security, "support": rework_support, "team": rework_team, "research": rework_research}
 
 
 def restyle(payload):

@@ -388,6 +388,7 @@ function stageGeometry(component) {
 }
 
 function overviewGeometry(component) {
+  if (portalTheme.overviewFromTemplate) return component; /* h5/v2 lays the overview out in its build. */
   if (component.id === "v3-ov-build-range") return { ...component, width: 328 };
   const project = /^v3-ov-outcome-(?:(bg|note|application)-)?([0-2])$/.exec(component.id);
   if (!project) return component;
