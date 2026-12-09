@@ -277,6 +277,7 @@ function drawMetric(node, config) {
   const amount = document.createElement("strong");
   amount.style.fontSize = px(config.valueFontSize, 26);
   amount.style.color = config.valueColor || "#284b99";
+  node.style.setProperty("--metric-color", amount.style.color);
   const number = parseNumber(config.value);
   const digits = Number.isInteger(config.precision) ? Math.max(0, Math.min(config.precision, 4)) : 0;
   amount.textContent = number === null ? "—" : `${config.prefix || ""}${number.toLocaleString("zh-CN", {
@@ -347,8 +348,10 @@ const primaryMetrics = new Set([
   "v3-ov-kpi-5", "v3-bd-kpi-2", "v3-sec-kpi-1", "v3-ops-kpi-1", "v3-lan-kpi-4", "v3-tm-kpi-1",
 ]);
 const deltaMetrics = new Set(["v3-ov-team-change", "v3-tm-kpi-2"]);
-const projectAccents = ["#315fc9", "#23877e", "#6952b4"];
-const topicColors = {
+/* h5/v2 restyles the same report through window.OM_THEME; the default build leaves it unset. */
+const portalTheme = window.OM_THEME ?? {};
+const projectAccents = portalTheme.projectAccents ?? ["#315fc9", "#23877e", "#6952b4"];
+const topicColors = portalTheme.topicColors ?? {
   overview: "#315fc9",
   build: "#315fc9",
   security: "#1f8a7a",
@@ -367,7 +370,7 @@ const overviewSections = [
 ];
 /* Template coordinates (below the old in-canvas header) are laid out again under the masthead. */
 const sourceStage = { x: 20, y: 108, width: 1880, height: 952 };
-const targetStage = { x: 38, y: 136, width: 1844, height: 926 };
+const targetStage = portalTheme.stage ?? { x: 38, y: 136, width: 1844, height: 926 };
 
 function topicFor(pageId, componentId) {
   if (pageId !== "overview") return pageId;

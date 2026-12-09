@@ -1,8 +1,13 @@
 /* The offline preview reads the same hydrated component data as the DTS export. */
-const omPalette = ['#4169cb', '#217b71', '#7656bd', '#6491ed'];
-const omChartInk = '#354967';
-const omChartLine = '#e3ebf5';
-const omSeriesTones = {
+/* A themed build (h5/v2) sets window.OM_THEME before this script; the default build leaves it unset. */
+const omTheme = window.OM_THEME ?? {};
+const omPalette = omTheme.palette ?? ['#4169cb', '#217b71', '#7656bd', '#6491ed'];
+const omChartInk = omTheme.ink ?? '#354967';
+const omChartStrong = omTheme.strong ?? '#17345b';
+const omChartMuted = omTheme.muted ?? '#5a6e8b';
+const omChartLine = omTheme.line ?? '#e3ebf5';
+const omChartGrid = omTheme.grid ?? '#e7edf6';
+const omSeriesTones = omTheme.seriesTones ?? {
   '#4169cb': '#315fc9',
   '#217b71': '#17786e',
   '#7656bd': '#6b50b7',
@@ -13,7 +18,7 @@ const omSeriesTones = {
   '#9eb6eb': '#9ab4ee',
   '#ad96cf': '#ad99d7',
 };
-const omTooltipStyle = {
+const omTooltipStyle = omTheme.tooltip ?? {
   renderMode: 'richText',
   confine: true,
   backgroundColor: '#1a2d4e',
@@ -82,8 +87,8 @@ function omPieOption(component, config, header, rows, colors) {
       left: 'center',
       top: 'middle',
       itemGap: 3,
-      textStyle: { color: '#17345b', fontSize: Math.round(Math.max(18, Math.min(34, radius * 0.34))), fontWeight: 750 },
-      subtextStyle: { color: '#5a6e8b', fontSize: radius < 70 ? 11 : 13, fontWeight: 500 },
+      textStyle: { color: omChartStrong, fontSize: Math.round(Math.max(18, Math.min(34, radius * 0.34))), fontWeight: 750 },
+      subtextStyle: { color: omChartMuted, fontSize: radius < 70 ? 11 : 13, fontWeight: 500 },
     },
     tooltip: {
       ...omTooltipStyle,
@@ -103,7 +108,7 @@ function omPieOption(component, config, header, rows, colors) {
         formatter: ({ name, value, percent }) => '{name|' + name + '}\n{value|' + omDisplayedNumber(value) + unit + ' · ' + share(percent) + '}',
         rich: {
           name: { color: omChartInk, fontSize: config.seriesLabelFontSize ?? 13, fontWeight: 600, lineHeight: 20 },
-          value: { color: '#5a6e8b', fontSize: Math.max(11, (config.seriesLabelFontSize ?? 13) - 1), lineHeight: 18 },
+          value: { color: omChartMuted, fontSize: Math.max(11, (config.seriesLabelFontSize ?? 13) - 1), lineHeight: 18 },
         },
       },
       labelLine: { length: 10, length2: 14, lineStyle: { color: '#b8c6dc' } },
@@ -141,20 +146,20 @@ function omAxisChartOption(component, config, header, rows, colors) {
   const valueAxes = axisConfig.map((axis = {}, i) => ({
     type: 'value',
     name: axis.name ?? '',
-    nameTextStyle: { color: '#5a6e8b', fontSize: Math.max(10, fontSize - 1), fontWeight: 500 },
+    nameTextStyle: { color: omChartMuted, fontSize: Math.max(10, fontSize - 1), fontWeight: 500 },
     min: percent ? 0 : axis.min == null ? undefined : ({ min }) => Math.min(axis.min, Math.floor(min)),
     max: percent ? 100 : axis.max == null ? undefined : ({ max }) => Math.max(axis.max, Math.ceil(max)),
     show: axis.show !== false,
     minInterval: percent ? 20 : integerAxis(i) ? 1 : undefined,
     axisLabel: {
-      color: '#5a6e8b',
+      color: omChartMuted,
       fontSize,
       margin: 10,
       formatter: percent ? '{value}%' : diverging ? value => String(Math.abs(value)) : undefined,
     },
     axisLine: { show: false },
     axisTick: { show: false },
-    splitLine: { show: i === 0, lineStyle: { color: '#e7edf6' } },
+    splitLine: { show: i === 0, lineStyle: { color: omChartGrid } },
   }));
   const categoryAxis = {
     type: 'category',

@@ -25,12 +25,15 @@ def script(code, attributes=""):
     return f"<script{attributes}>\n{code}\n</script>"
 
 
-def main():
+def build(portal, output, adjust_payload=None):
+    """Writes portal.html with every block inlined; adjust_payload may restyle the generated screen."""
     generated = subprocess.run(
         [sys.executable, str(FOLDER / "generate_payload.py")], check=True, stdout=subprocess.PIPE, text=True,
     )
     payload = json.loads(generated.stdout)
-    html = (FOLDER / "portal.html").read_text(encoding="utf-8")
+    if adjust_payload:
+        payload = adjust_payload(payload)
+    html = Path(portal).read_text(encoding="utf-8")
     chart_library = (ECHARTS / "dist/echarts.common.min.js").read_text(encoding="utf-8")
     chart_library = re.sub(r"\n//# sourceMappingURL=.*\Z", "", chart_library)
     license_text = (ECHARTS / "LICENSE").read_text(encoding="utf-8")
@@ -55,9 +58,13 @@ def main():
     package_bytes = len(json.dumps(source, ensure_ascii=False).encode("utf-8"))
     if package_bytes + 4096 > MAX_DTS_IMPORT_BYTES:
         raise ValueError(f"Standalone H5 exceeds the DTS import budget ({package_bytes:,} bytes).")
-    output = FOLDER / "index.html"
+    output = Path(output)
     output.write_text(html, encoding="utf-8")
     print(f"{output.name}: {len(html.encode('utf-8')):,} bytes; DTS import source {package_bytes:,} bytes.")
+
+
+def main():
+    build(FOLDER / "portal.html", FOLDER / "index.html")
 
 
 if __name__ == "__main__":

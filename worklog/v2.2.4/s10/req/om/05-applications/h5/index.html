@@ -2007,10 +2007,15 @@ var qr={},Kr={};var $r,Qr=function(){function t(t,e,n){var i=this;this._sleepAft
 </script>
   <script>
 /* The offline preview reads the same hydrated component data as the DTS export. */
-const omPalette = ['#4169cb', '#217b71', '#7656bd', '#6491ed'];
-const omChartInk = '#354967';
-const omChartLine = '#e3ebf5';
-const omSeriesTones = {
+/* A themed build (h5/v2) sets window.OM_THEME before this script; the default build leaves it unset. */
+const omTheme = window.OM_THEME ?? {};
+const omPalette = omTheme.palette ?? ['#4169cb', '#217b71', '#7656bd', '#6491ed'];
+const omChartInk = omTheme.ink ?? '#354967';
+const omChartStrong = omTheme.strong ?? '#17345b';
+const omChartMuted = omTheme.muted ?? '#5a6e8b';
+const omChartLine = omTheme.line ?? '#e3ebf5';
+const omChartGrid = omTheme.grid ?? '#e7edf6';
+const omSeriesTones = omTheme.seriesTones ?? {
   '#4169cb': '#315fc9',
   '#217b71': '#17786e',
   '#7656bd': '#6b50b7',
@@ -2021,7 +2026,7 @@ const omSeriesTones = {
   '#9eb6eb': '#9ab4ee',
   '#ad96cf': '#ad99d7',
 };
-const omTooltipStyle = {
+const omTooltipStyle = omTheme.tooltip ?? {
   renderMode: 'richText',
   confine: true,
   backgroundColor: '#1a2d4e',
@@ -2090,8 +2095,8 @@ function omPieOption(component, config, header, rows, colors) {
       left: 'center',
       top: 'middle',
       itemGap: 3,
-      textStyle: { color: '#17345b', fontSize: Math.round(Math.max(18, Math.min(34, radius * 0.34))), fontWeight: 750 },
-      subtextStyle: { color: '#5a6e8b', fontSize: radius < 70 ? 11 : 13, fontWeight: 500 },
+      textStyle: { color: omChartStrong, fontSize: Math.round(Math.max(18, Math.min(34, radius * 0.34))), fontWeight: 750 },
+      subtextStyle: { color: omChartMuted, fontSize: radius < 70 ? 11 : 13, fontWeight: 500 },
     },
     tooltip: {
       ...omTooltipStyle,
@@ -2111,7 +2116,7 @@ function omPieOption(component, config, header, rows, colors) {
         formatter: ({ name, value, percent }) => '{name|' + name + '}\n{value|' + omDisplayedNumber(value) + unit + ' · ' + share(percent) + '}',
         rich: {
           name: { color: omChartInk, fontSize: config.seriesLabelFontSize ?? 13, fontWeight: 600, lineHeight: 20 },
-          value: { color: '#5a6e8b', fontSize: Math.max(11, (config.seriesLabelFontSize ?? 13) - 1), lineHeight: 18 },
+          value: { color: omChartMuted, fontSize: Math.max(11, (config.seriesLabelFontSize ?? 13) - 1), lineHeight: 18 },
         },
       },
       labelLine: { length: 10, length2: 14, lineStyle: { color: '#b8c6dc' } },
@@ -2149,20 +2154,20 @@ function omAxisChartOption(component, config, header, rows, colors) {
   const valueAxes = axisConfig.map((axis = {}, i) => ({
     type: 'value',
     name: axis.name ?? '',
-    nameTextStyle: { color: '#5a6e8b', fontSize: Math.max(10, fontSize - 1), fontWeight: 500 },
+    nameTextStyle: { color: omChartMuted, fontSize: Math.max(10, fontSize - 1), fontWeight: 500 },
     min: percent ? 0 : axis.min == null ? undefined : ({ min }) => Math.min(axis.min, Math.floor(min)),
     max: percent ? 100 : axis.max == null ? undefined : ({ max }) => Math.max(axis.max, Math.ceil(max)),
     show: axis.show !== false,
     minInterval: percent ? 20 : integerAxis(i) ? 1 : undefined,
     axisLabel: {
-      color: '#5a6e8b',
+      color: omChartMuted,
       fontSize,
       margin: 10,
       formatter: percent ? '{value}%' : diverging ? value => String(Math.abs(value)) : undefined,
     },
     axisLine: { show: false },
     axisTick: { show: false },
-    splitLine: { show: i === 0, lineStyle: { color: '#e7edf6' } },
+    splitLine: { show: i === 0, lineStyle: { color: omChartGrid } },
   }));
   const categoryAxis = {
     type: 'category',
@@ -3239,6 +3244,7 @@ function drawMetric(node, config) {
   const amount = document.createElement("strong");
   amount.style.fontSize = px(config.valueFontSize, 26);
   amount.style.color = config.valueColor || "#284b99";
+  node.style.setProperty("--metric-color", amount.style.color);
   const number = parseNumber(config.value);
   const digits = Number.isInteger(config.precision) ? Math.max(0, Math.min(config.precision, 4)) : 0;
   amount.textContent = number === null ? "—" : `${config.prefix || ""}${number.toLocaleString("zh-CN", {
@@ -3309,8 +3315,10 @@ const primaryMetrics = new Set([
   "v3-ov-kpi-5", "v3-bd-kpi-2", "v3-sec-kpi-1", "v3-ops-kpi-1", "v3-lan-kpi-4", "v3-tm-kpi-1",
 ]);
 const deltaMetrics = new Set(["v3-ov-team-change", "v3-tm-kpi-2"]);
-const projectAccents = ["#315fc9", "#23877e", "#6952b4"];
-const topicColors = {
+/* h5/v2 restyles the same report through window.OM_THEME; the default build leaves it unset. */
+const portalTheme = window.OM_THEME ?? {};
+const projectAccents = portalTheme.projectAccents ?? ["#315fc9", "#23877e", "#6952b4"];
+const topicColors = portalTheme.topicColors ?? {
   overview: "#315fc9",
   build: "#315fc9",
   security: "#1f8a7a",
@@ -3329,7 +3337,7 @@ const overviewSections = [
 ];
 /* Template coordinates (below the old in-canvas header) are laid out again under the masthead. */
 const sourceStage = { x: 20, y: 108, width: 1880, height: 952 };
-const targetStage = { x: 38, y: 136, width: 1844, height: 926 };
+const targetStage = portalTheme.stage ?? { x: 38, y: 136, width: 1844, height: 926 };
 
 function topicFor(pageId, componentId) {
   if (pageId !== "overview") return pageId;
