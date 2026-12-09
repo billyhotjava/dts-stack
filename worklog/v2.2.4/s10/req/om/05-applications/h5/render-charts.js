@@ -264,7 +264,7 @@ function omAxisChartOption(component, config, header, rows, colors) {
         show: labelStrategy === 'all' || (labelStrategy === 'first' && i === 0),
         position: isLine ? 'top' : stack || spec.stack ? 'inside' : horizontal ? 'right' : 'top',
         distance: isLine ? 7 : 5,
-        color: isLine ? window.echarts.color.lift(color, -.25) : stack || spec.stack ? omInsideLabelColor(fill) : omChartInk,
+        color: isLine ? omTheme.lineLabel ?? window.echarts.color.lift(color, -.25) : stack || spec.stack ? omInsideLabelColor(fill) : omChartInk,
         textBorderColor: isLine ? '#fff' : undefined,
         textBorderWidth: isLine ? 3 : 0,
         fontWeight: 600,
@@ -797,41 +797,41 @@ function omChartStyles() {
     .om-gantt-key{display:flex;gap:16px;padding:6px 8px 2px;color:#4c617e;font-size:13px}
     .om-gantt-key>span{display:inline-flex;align-items:center;gap:5px}
     .om-gantt-key i{display:block;width:16px;height:8px;border-radius:2px}
-    .om-rings{display:flex;justify-content:space-around;align-items:flex-start;height:100%;padding-top:4px;color:#263953}
+    .om-rings{display:flex;justify-content:space-around;align-items:flex-start;height:100%;padding-top:4px;color:#1e2833}
     .om-ring{display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0}
     .om-ring-dial{position:relative;display:grid;place-items:center}
     .om-ring-track{fill:none;stroke:rgba(30,40,51,.07)}
     .om-ring-value{fill:none;stroke-linecap:round}
     .om-ring-center{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
     .om-ring-center strong{font-size:26px;font-weight:750;color:#1e2833;font-variant-numeric:tabular-nums}
-    .om-ring-center span{font-size:13px;color:#5a6878}
+    .om-ring-center span{font-size:13px;color:#3a4a5e}
     .om-ring-label{font-size:16px;font-weight:700;color:#1e2833}
     .om-ring-detail{display:flex;flex-direction:column;gap:3px;font-size:14px}
     .om-ring-detail span{display:flex;justify-content:space-between;gap:14px;min-width:120px}
-    .om-ring-detail em{font-style:normal;color:#5a6878}
+    .om-ring-detail em{font-style:normal;color:#3a4a5e}
     .om-ring-detail b{font-weight:650;font-variant-numeric:tabular-nums}
-    .om-status{display:flex;align-items:center;justify-content:space-around;gap:18px;height:100%;color:#263953}
+    .om-status{display:flex;align-items:center;justify-content:space-around;gap:18px;height:100%;color:#1e2833}
     .om-status-list{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:9px;min-width:0;flex:0 1 270px}
     .om-status-item{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:7px 12px;border-radius:8px;background:rgba(30,40,51,.035);box-shadow:inset 3px 0 var(--status-color);font-size:15px}
     .om-status-name{font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
     .om-status-tag{flex:none;font-size:13px;font-weight:650;color:var(--status-color)}
     .om-status-item--pending{background:rgba(251,191,36,.12)}
-    .om-cards{display:grid;grid-template-columns:repeat(var(--om-card-count),minmax(0,1fr));gap:14px;height:100%;color:#263953}
+    .om-cards{display:grid;grid-template-columns:repeat(var(--om-card-count),minmax(0,1fr));gap:14px;height:100%;color:#1e2833}
     .om-card{display:flex;flex-direction:column;justify-content:center;gap:16px;padding:14px 16px;border-radius:10px;background:linear-gradient(180deg,rgba(255,255,255,.9),rgba(245,248,252,.9));border:1px solid #dce4ee;box-shadow:inset 0 3px var(--card-color)}
     .om-card-title{display:flex;align-items:center;gap:8px;font-size:17px;font-weight:750;color:#1e2833}
     .om-card-title::before{content:"";width:9px;height:9px;border-radius:50%;background:var(--card-color)}
     .om-card-figure{display:flex;flex-direction:column;gap:2px}
-    .om-card-figure span{font-size:14px;color:#5a6878}
+    .om-card-figure span{font-size:14px;color:#3a4a5e}
     .om-card-figure strong{font-size:var(--om-card-value);font-weight:750;color:#1e2833;font-variant-numeric:tabular-nums}
-    .om-card-figure small{margin-left:4px;font-size:14px;font-weight:600;color:#5a6878}
+    .om-card-figure small{margin-left:4px;font-size:14px;font-weight:600;color:#3a4a5e}
     .om-cards--rows{grid-template-columns:1fr;grid-template-rows:repeat(var(--om-card-count),minmax(0,1fr));gap:12px}
     .om-cards--rows .om-card{display:grid;grid-template-columns:minmax(0,1.15fr) repeat(var(--om-card-figures),minmax(0,1fr));align-items:center;gap:0 20px;padding:0 22px;box-shadow:inset 4px 0 var(--card-color)}
     .om-cards--rows .om-card-title{font-size:19px}
     .om-cards--rows .om-card-figure{flex-direction:row;align-items:baseline;justify-content:space-between;gap:10px;padding-left:20px;border-left:1px solid #dce4ee}
     .om-cards--rows .om-card-figure span{font-size:15px}
     .om-heat{height:100%;overflow:auto}
-    .om-heat table{width:100%;height:100%;border-collapse:separate;border-spacing:4px;color:#263953}
-    .om-heat th{font-weight:650;color:#3a4a5e;white-space:nowrap;text-align:center;padding:2px 6px}
+    .om-heat table{width:100%;height:100%;border-collapse:separate;border-spacing:4px;color:#1e2833}
+    .om-heat th{font-weight:650;color:#1e2833;white-space:nowrap;text-align:center;padding:2px 6px}
     .om-heat tbody th{text-align:left}
     .om-heat td{border-radius:6px;text-align:center;padding:2px 6px;font-variant-numeric:tabular-nums}
     .om-heat td strong{font-size:1.1em;font-weight:750}
@@ -868,7 +868,9 @@ function renderOmChart(node, component, chartInstances) {
     renderer: 'canvas',
     width: component.width,
     height: component.height,
-    devicePixelRatio: Math.min(window.devicePixelRatio || 1, 2),
+    /* h5/v2 scales the whole page, so its charts draw at a fixed higher ratio and stay sharp when scaled. */
+    devicePixelRatio: omTheme.chartPixelRatio
+      ? Math.max(omTheme.chartPixelRatio, window.devicePixelRatio || 1) : Math.min(window.devicePixelRatio || 1, 2),
   });
   chartInstances.push(chart);
   const option = component.type === 'pie-chart'
