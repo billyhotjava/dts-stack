@@ -21,7 +21,7 @@
       --bs-muted: #5a6878;
       --c-cyan: #2f6fd6;
       --c-sky: #38bdf8;
-      --bs-head: linear-gradient(90deg, #1b4fbf 0%, #2f6fd6 52%, #3a7fe4 100%);
+      --bs-head: #2356c4;
     }
     *, *::before, *::after { box-sizing: border-box; }
     body { margin: 0; min-width: 320px; background: var(--bs-bg); overflow: hidden; }
@@ -37,17 +37,13 @@
         linear-gradient(180deg, #f3f7fc 0%, #eef3f9 70%);
     }
 
-    /* 顶部横幅：渐变蓝底、OM 标识、胶囊页签、统计周期 */
+    /* 顶部横幅：纯色蓝底、OM 标识、胶囊页签、统计周期 */
     .masthead {
       position: absolute; z-index: 4; inset: 16px 38px auto; height: 68px;
       display: flex; align-items: center; gap: 22px; padding: 0 22px 0 16px;
       background: var(--bs-head); color: #fff;
       border: 1px solid rgba(56, 189, 248, .36); border-radius: 9px;
       box-shadow: 0 8px 22px rgba(27, 79, 191, .28);
-    }
-    .masthead::after {
-      content: ""; position: absolute; left: 12%; right: 12%; bottom: -1px; height: 2px;
-      background: linear-gradient(90deg, transparent, var(--c-sky), transparent);
     }
     .masthead-main { display: contents; }
     .masthead-identity { order: 0; flex: 0 0 700px; display: flex; align-items: center; min-width: 0; gap: 14px; }
