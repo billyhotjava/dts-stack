@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>运维年度工作成果</title>
+  <style>
+    :root { color-scheme: light; color: #1e293b; background: #eef2f8; font-family: "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif; }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; }
+    button { font: inherit; cursor: pointer; }
+    [hidden] { display: none !important; }
+    .workspace { display: flex; min-height: 100vh; flex-direction: column; align-items: center; justify-content: center; }
+    .frame { position: relative; overflow: hidden; flex: none; max-width: 100%; }
+    .canvas { position: absolute; inset: 0 auto auto 0; transform-origin: top left; overflow: hidden; }
+    .item { position: absolute; min-width: 0; min-height: 0; }
+    .label { display: flex; align-items: center; white-space: normal; line-height: 1.28; }
+    .nav-label { border: 0; background: transparent; padding: 0 4px; justify-content: center; }
+    .nav-label:focus-visible { outline: 2px solid #193e9c; outline-offset: -2px; border-radius: 12px; }
+    .metric { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; line-height: 1.18; text-align: center; letter-spacing: .01em; font-variant-numeric: tabular-nums; }
+    .metric strong { display: block; font-weight: 750; }
+    .table-wrap { overflow: auto; scrollbar-width: thin; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    th, td { padding: 5px 9px; border-bottom: 1px solid var(--grid); line-height: 1.38; overflow-wrap: anywhere; }
+    thead { background: var(--table-header); color: var(--table-heading-text); }
+    thead th { position: sticky; top: 0; z-index: 1; background: inherit; font-weight: 650; }
+    tbody tr { background: var(--odd-row); }
+    tbody tr:nth-child(even) { background: var(--even-row); }
+    tbody tr:hover { background: var(--hover-row); }
+    .toolbar { width: 100%; min-height: 42px; display: flex; justify-content: space-between; align-items: center; gap: 8px; padding: 4px 14px; font-size: 13px; color: #42536d; background: #f8faff; border-top: 1px solid #dce5f4; }
+    .toolbar button { color: #284b99; background: #fff; border: 1px solid #cddbf5; border-radius: 7px; padding: 5px 11px; white-space: nowrap; }
+    .toolbar button:hover { background: #edf3ff; }
+    .toolbar button:disabled { color: #67748a; cursor: default; }
+    .toolbar .primary { color: #fff; background: #3b5bb5; border-color: #3b5bb5; }
+    .toolbar .primary:hover { background: #3152ad; }
+    .toolbar div { display: flex; gap: 8px; align-items: center; }
+    .toolbar output { min-width: 0; }
+    .help { position: fixed; z-index: 5; bottom: 50px; right: 14px; width: min(420px, calc(100vw - 28px)); background: #fff; border: 1px solid #cddbf5; border-radius: 12px; box-shadow: 0 12px 32px #233a642e; padding: 15px 18px; line-height: 1.55; font-size: 14px; }
+    .help h2 { font-size: 16px; margin: 0 0 8px; color: #253b71; }
+    .help ol { margin: 0; padding-left: 22px; }
+    .help li + li { margin-top: 7px; }
+    .notice { padding: 24px; background: #fff; border: 1px solid #cddbf5; border-radius: 12px; width: min(700px, 90vw); color: #263b68; }
+    .notice h1 { margin: 0 0 10px; font-size: 21px; }
+    .notice p { margin: 0; overflow-wrap: anywhere; }
+    @media (max-width: 520px) {
+      .toolbar { align-items: flex-start; padding: 7px 8px; }
+      .toolbar button { font-size: 11px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="workspace">
+    <section id="failure" class="notice" role="alert" hidden><h1>无法读取大屏数据</h1><p></p></section>
+    <div id="frame" class="frame"><section id="canvas" class="canvas" aria-label="运维年度大屏"></section></div>
+    <footer class="toolbar" id="toolbar">
+      <output id="page-status" aria-live="polite"></output>
+      <div>
+        <button id="data-help" type="button" aria-expanded="false" aria-controls="help">修改数据说明</button>
+        <button id="export-dts" class="primary" type="button">导出 DTS 大屏</button>
+      </div>
+    </footer>
+  </main>
+  <aside id="help" class="help" hidden>
+    <h2>在本地修改与导入</h2>
+    <ol>
+      <li>请本地 AI 只修改本文件中 <code>om-data</code> 的 JSON 数据，按字段顺序替换示例数据，保留数据集名称和现有统计行顺序。未知值填 <code>null</code>。</li>
+      <li>用浏览器打开修改后的文件验证。例如在 <code>networkWorks</code> 的「巡检保养」行改 N 网数量，总览合计和运维图表会一起更新。</li>
+      <li>在 DTS 上传修改后的 HTML 可发布整页。在独立浏览器页面点击「导出 DTS 大屏」并上传下载的 JSON，可继续按组件编辑。</li>
+    </ol>
+  </aside>
+  <!--OM_DATA-->
+  <!--OM_TEMPLATE-->
+  <!--OM_ECHARTS-->
+  <!--OM_CHARTS-->
+  <!--OM_APP-->
+</body>
+</html>

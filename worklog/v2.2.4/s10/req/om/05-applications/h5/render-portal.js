@@ -1,0 +1,376 @@
+"use strict";
+
+const frame = document.querySelector("#frame");
+const canvas = document.querySelector("#canvas");
+const toolbar = document.querySelector("#toolbar");
+const status = document.querySelector("#page-status");
+const exportButton = document.querySelector("#export-dts");
+const dataHelp = document.querySelector("#data-help");
+const help = document.querySelector("#help");
+const chartInstances = [];
+exportButton.hidden = window.top !== window.self;
+
+function readBlock(id) {
+  return JSON.parse(document.getElementById(id).textContent);
+}
+
+function showFailure(error) {
+  frame.hidden = true;
+  exportButton.disabled = true;
+  const failure = document.querySelector("#failure");
+  failure.querySelector("p").textContent = error.message;
+  failure.hidden = false;
+}
+
+function parseNumber(value) {
+  if (value === null || value === "" || value === undefined) return null;
+  if (typeof value !== "number" && typeof value !== "string") return null;
+  const number = Number(value);
+  return Number.isFinite(number) ? number : null;
+}
+
+function checkData({ report, datasets }) {
+  if (!Number.isInteger(report?.year) || report.year < 1900 || report.year > 2200) throw new Error("统计年度应为四位数字。");
+  if (!Number.isInteger(report.throughMonth) || report.throughMonth < 1 || report.throughMonth > 12) {
+    throw new Error("统计截止月份应为 1–12。");
+  }
+  if (!datasets || typeof datasets !== "object") throw new Error("缺少业务数据。");
+  for (const { label, columns, rows } of Object.values(datasets)) {
+    if (!Array.isArray(columns) || !Array.isArray(rows)) throw new Error(`${label}缺少列或数据行。`);
+    for (const [index, row] of rows.entries()) {
+      if (!Array.isArray(row) || row.length !== columns.length) {
+        throw new Error(`${label}第 ${index + 1} 行应有 ${columns.length} 列。`);
+      }
+      columns.forEach((column, col) => {
+        if (row[col] === null || row[col] === "") return;
+        if (column.type === "number" && parseNumber(row[col]) === null) {
+          throw new Error(`${label}第 ${index + 1} 行的「${column.label}」应为数字。`);
+        }
+        if (column.type === "month" && !monthNumber(row[col])) {
+          throw new Error(`${label}第 ${index + 1} 行的「${column.label}」应为 1–12 月。`);
+        }
+      });
+      const startColumn = columns.findIndex(({ label: name }) => name === "开始月份");
+      const acceptedColumn = columns.findIndex(({ label: name }) => name === "验收月份");
+      const start = monthNumber(row[startColumn]);
+      const accepted = monthNumber(row[acceptedColumn]);
+      if (startColumn >= 0 && !start) throw new Error(`${label}第 ${index + 1} 行需要填写开始月份。`);
+      if (start && accepted && accepted < start) throw new Error(`${label}第 ${index + 1} 行验收月份早于开始月份。`);
+    }
+  }
+}
+
+function monthNumber(value) {
+  const match = /^\s*(0?[1-9]|1[0-2])\s*月?\s*$/.exec(String(value ?? ""));
+  return match ? Number(match[1]) : null;
+}
+
+function sumNumbers(values) {
+  const numbers = values.map(parseNumber);
+  return !numbers.length || numbers.includes(null) ? null : numbers.reduce((sum, number) => sum + number, 0);
+}
+
+function applyView(dataset, view, report) {
+  const header = dataset.columns.map(({ label }) => label);
+  if (!view) return { header, data: dataset.rows };
+  if (view.kind === "network-chart" || view.kind === "network-table") {
+    const forTable = view.kind === "network-table";
+    const rows = view.labels ? view.labels.map(label => dataset.rows.find(row => row[0] === label)).filter(Boolean) : dataset.rows;
+    return {
+      header: forTable ? ["完成事项", "B 网", "N 网", "A 网", "合计"] : ["工作项与完成合计", "B 网", "N 网", "A 网"],
+      data: rows.map(([label, unit, b, n, a]) => {
+        const total = sumNumbers([b, n, a]);
+        return forTable
+          ? [`${label}（${unit}）`, b, n, a, total]
+          : [`${label} · ${total === null ? "待补数据" : `${total}${unit}`}`, b, n, a];
+      }),
+    };
+  }
+  if (view.kind === "metric") {
+    const selected = view.match !== undefined
+      ? dataset.rows.filter(row => row[0] === view.match)
+      : view.rows ? view.rows.map(index => dataset.rows[index]).filter(Boolean) : dataset.rows;
+    const values = selected.flatMap(row => (view.columns || []).map(index => row[index]));
+    let value = sumNumbers(values);
+    if (view.op === "count") value = selected.length;
+    if (view.op === "subtract") {
+      const [first, second] = view.columns.map(column => sumNumbers(selected.map(row => row[column])));
+      value = first === null || second === null ? null : first - second;
+    }
+    return { header: view.header, data: [[view.label, value]] };
+  }
+  if (view.kind === "select") {
+    const rows = view.rows ? view.rows.map(index => dataset.rows[index]).filter(Boolean) : dataset.rows;
+    const columns = view.columns || header.map((_, index) => index);
+    return { header: view.header || columns.map(index => header[index]), data: rows.map(row => columns.map(index => row[index])) };
+  }
+  if (view.kind === "monthly-count") {
+    const [monthColumn, valueColumn] = view.columns;
+    const valuesByMonth = Array.from({ length: 12 }, () => []);
+    for (const row of dataset.rows) {
+      const month = monthNumber(row[monthColumn]);
+      if (month) valuesByMonth[month - 1].push(row[valueColumn]);
+    }
+    let running = 0;
+    return { header: view.header, data: valuesByMonth.map((values, index) => {
+      const month = index + 1;
+      const count = month <= report.throughMonth ? (values.length ? sumNumbers(values) : 0) : null;
+      running = sumNumbers([running, count]);
+      return [`${month}月`, count, running];
+    }) };
+  }
+  if (view.kind === "cumulative") {
+    let running = 0;
+    return { header: view.header, data: dataset.rows.map(row => {
+      running = sumNumbers([running, row[1]]);
+      return [...row, running];
+    }) };
+  }
+  throw new Error(`无法识别「${dataset.label}」的数据绑定。`);
+}
+
+function formatReport(text, report) {
+  return String(text)
+    .replaceAll("{year}", report.year)
+    .replaceAll("{throughMonth}", report.throughMonth);
+}
+
+function hydrateComponent(original, model) {
+  const { _dataset, _view, _text, ...component } = original;
+  let config = { ...component.config };
+  if (_text) config.text = formatReport(_text, model.report);
+  if (_dataset) {
+    const dataset = model.datasets[_dataset];
+    if (!dataset) throw new Error(`缺少「${component.name}」使用的数据 ${_dataset}。`);
+    if (_view?.kind === "text") {
+      config.text = String(dataset.rows[_view.row]?.[_view.column] ?? "—");
+    } else {
+      config = { ...config, ...applyView(dataset, _view, model.report), staticEditMode: "json" };
+      if (component.type === "number-card") config.value = parseNumber(config.data[0]?.[1]);
+    }
+  }
+  return { ...component, config };
+}
+
+function materializeTemplate(template, model) {
+  const pages = template.pages.map(page => ({
+    ...page,
+    components: page.components.map(component => hydrateComponent(component, model)),
+  }));
+  return {
+    ...template.screen,
+    components: pages[0].components,
+    pages,
+  };
+}
+
+function px(value, fallback = 0) {
+  const number = parseNumber(value);
+  return `${number ?? fallback}px`;
+}
+
+function place(node, component) {
+  node.classList.add("item");
+  node.dataset.componentId = component.id;
+  node.style.left = px(component.x);
+  node.style.top = px(component.y);
+  node.style.width = px(component.width);
+  node.style.height = px(component.height);
+  node.style.zIndex = component.zIndex;
+  return node;
+}
+
+function drawShape(node, config) {
+  node.style.background = config.fillColor || "transparent";
+  node.style.border = `${px(config.borderWidth)} solid ${config.borderColor || "transparent"}`;
+  node.style.borderRadius = px(config.radius);
+}
+
+function drawLabel(node, config) {
+  node.classList.add("label");
+  node.textContent = config.text ?? "";
+  node.style.color = config.color || "#1e293b";
+  node.style.fontSize = px(config.fontSize, 16);
+  node.style.fontWeight = config.fontWeight || "400";
+  node.style.justifyContent = ["center", "flex-end"].includes(config.textAlign) ? config.textAlign : "flex-start";
+  node.style.textAlign = config.textAlign === "center" ? "center" : config.textAlign === "flex-end" ? "right" : "left";
+}
+
+function drawMetric(node, config) {
+  node.classList.add("metric");
+  node.style.background = config.backgroundColor || "transparent";
+  node.style.border = `${px(config.borderWidth)} solid ${config.borderColor || "transparent"}`;
+  node.style.borderRadius = px(config.borderRadius, 10);
+  const label = document.createElement("span");
+  label.style.fontSize = px(config.titleFontSize, 15);
+  label.style.color = config.titleColor || "#475569";
+  label.textContent = config.title;
+  const amount = document.createElement("strong");
+  amount.style.fontSize = px(config.valueFontSize, 26);
+  amount.style.color = config.valueColor || "#284b99";
+  const number = parseNumber(config.value);
+  const digits = Number.isInteger(config.precision) ? Math.max(0, Math.min(config.precision, 4)) : 0;
+  amount.textContent = number === null ? "—" : `${config.prefix || ""}${number.toLocaleString("zh-CN", {
+    minimumFractionDigits: digits, maximumFractionDigits: digits,
+  })}${config.suffix || ""}`;
+  node.append(label, amount);
+}
+
+function drawTable(node, config) {
+  node.classList.add("table-wrap");
+  node.style.setProperty("--grid", config.borderColor || "#e2e8f0");
+  node.style.setProperty("--table-header", config.headerBackground || "#eff6ff");
+  node.style.setProperty("--table-heading-text", config.headerColor || "#1e293b");
+  node.style.setProperty("--odd-row", config.oddRowBackground || "#fff");
+  node.style.setProperty("--even-row", config.evenRowBackground || "#f8faff");
+  node.style.setProperty("--hover-row", config.rowHoverBackground || "#edf3ff");
+  node.style.color = config.bodyColor || "#334155";
+  node.style.fontSize = px(config.fontSize, 14);
+  const table = document.createElement("table");
+  const header = config.header || [];
+  const columns = header.map((key, index) => config.columns?.find(column =>
+    column.key === key || String(column.source ?? "") === String(index)));
+  const widths = columns.map(column => parseNumber(column?.width) || 100);
+  const totalWidth = sumNumbers(widths) || 1;
+  const group = document.createElement("colgroup");
+  widths.forEach(width => {
+    const column = document.createElement("col");
+    column.style.width = `${100 * width / totalWidth}%`;
+    group.append(column);
+  });
+  table.append(group);
+  const heading = table.createTHead().insertRow();
+  heading.style.height = px(config.headerRowHeight, 36);
+  heading.style.fontSize = px(config.headerFontSize, 14);
+  header.forEach((cell, index) => {
+    const th = document.createElement("th");
+    th.scope = "col";
+    th.textContent = columns[index]?.label || columns[index]?.alias || cell;
+    th.style.textAlign = columns[index]?.align || "left";
+    heading.append(th);
+  });
+  const body = table.createTBody();
+  for (const row of config.data || []) {
+    const tr = body.insertRow();
+    tr.style.height = px(config.rowHeight, 36);
+    header.forEach((key, index) => {
+      const td = tr.insertCell();
+      td.style.textAlign = columns[index]?.align || "left";
+      td.textContent = row[index] ?? "—";
+      const rule = config.conditionalRules?.find(item => item.columnKey === key && item.operator === "=" && String(row[index]) === String(item.value));
+      if (rule) {
+        td.style.color = rule.color || "";
+        td.style.background = rule.background || "";
+        td.style.fontWeight = rule.fontWeight || "";
+      }
+    });
+  }
+  if (!body.rows.length) {
+    const cell = body.insertRow().insertCell();
+    cell.colSpan = Math.max(1, header.length);
+    cell.textContent = "暂无记录";
+    cell.style.textAlign = "center";
+  }
+  node.append(table);
+}
+
+function renderDashboard(spec, report) {
+  const pages = new Map(spec.pages.map(page => [page.id, page]));
+  canvas.style.width = px(spec.width);
+  canvas.style.height = px(spec.height);
+  let pageId = spec.pages[0].id;
+
+  function scaleCanvas() {
+    const availableHeight = Math.max(230, window.innerHeight - toolbar.offsetHeight);
+    const scale = Math.min(1, window.innerWidth / spec.width, availableHeight / spec.height);
+    frame.style.width = px(spec.width * scale);
+    frame.style.height = px(spec.height * scale);
+    canvas.style.transform = `scale(${scale})`;
+  }
+
+  function showPage(nextPageId, moveFocus = false) {
+    const page = pages.get(nextPageId);
+    if (!page) return;
+    chartInstances.splice(0).forEach(chart => chart.dispose());
+    pageId = page.id;
+    canvas.dataset.pageId = pageId;
+    canvas.style.background = page.backgroundColor || spec.backgroundColor;
+    canvas.replaceChildren();
+    const charts = [];
+    const fragment = document.createDocumentFragment();
+    for (const component of page.components) {
+      if (component.visible === false) continue;
+      const target = component.actions?.find(action => action.type === "drill-view")?.drillViewId;
+      const isNav = component.type === "title" && component.id.includes("-nav-");
+      const button = isNav;
+      const node = place(document.createElement(button ? "button" : "div"), component);
+      if (button) {
+        node.type = "button";
+        node.classList.add("nav-label");
+        node.dataset.pageTarget = target || pageId;
+        if (!target || target === pageId) node.setAttribute("aria-current", "page");
+        node.addEventListener("click", () => showPage(target || pageId, true));
+      }
+      switch (component.type) {
+        case "shape": drawShape(node, component.config); break;
+        case "title": drawLabel(node, component.config); break;
+        case "number-card": drawMetric(node, component.config); break;
+        case "table": drawTable(node, component.config); break;
+        default: charts.push([node, component]);
+      }
+      if (target && !button && component.type !== "shape" && !component.id.includes("-nav-")) {
+        node.setAttribute("role", "button");
+        node.tabIndex = 0;
+        node.style.cursor = "pointer";
+        node.addEventListener("click", () => showPage(target, true));
+        node.addEventListener("keydown", (event) => {
+          if (event.key === "Enter" || event.key === " ") {
+            event.preventDefault();
+            showPage(target, true);
+          }
+        });
+      }
+      fragment.append(node);
+    }
+    canvas.append(fragment);
+    status.textContent = `${page.name} · ${report.year} 年 1–${report.throughMonth} 月 · 示例数据`;
+    scaleCanvas();
+    for (const [node, component] of charts) renderOmChart(node, component, chartInstances);
+    if (moveFocus) canvas.querySelector('[aria-current="page"]')?.focus({ preventScroll: true });
+  }
+
+  window.addEventListener("resize", scaleCanvas);
+  showPage(pageId);
+  return showPage;
+}
+
+function exportDts(spec, year) {
+  const artifact = new Blob([JSON.stringify(spec, null, 2)], { type: "application/json" });
+  const url = URL.createObjectURL(artifact);
+  const download = document.createElement("a");
+  download.href = url;
+  download.download = `om-annual-${year}.json`;
+  document.body.append(download);
+  download.click();
+  download.remove();
+  setTimeout(() => URL.revokeObjectURL(url), 1000);
+}
+
+dataHelp.addEventListener("click", () => {
+  help.hidden = !help.hidden;
+  dataHelp.setAttribute("aria-expanded", String(!help.hidden));
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape" && !help.hidden) dataHelp.click();
+});
+
+try {
+  const model = readBlock("om-data");
+  const template = readBlock("om-template");
+  checkData(model);
+  const spec = materializeTemplate(template, model);
+  renderDashboard(spec, model.report);
+  exportButton.addEventListener("click", () => exportDts(spec, model.report.year));
+} catch (error) {
+  showFailure(error);
+}
