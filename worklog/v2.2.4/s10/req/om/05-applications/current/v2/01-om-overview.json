@@ -54,14 +54,14 @@
       "name": "运维年度工作成果",
       "x": 77,
       "y": 27,
-      "width": 1036,
+      "width": 550,
       "height": 62,
       "zIndex": 8,
       "locked": false,
       "visible": true,
       "config": {
         "text": "运维年度工作成果",
-        "fontSize": 37,
+        "fontSize": 30,
         "fontWeight": "700",
         "color": "#FFFFFF",
         "textAlign": "flex-start"
@@ -71,9 +71,9 @@
       "id": "demo-badge",
       "type": "shape",
       "name": "背景",
-      "x": 1460,
+      "x": 1656,
       "y": 40,
-      "width": 99,
+      "width": 68,
       "height": 35,
       "zIndex": 3,
       "locked": false,
@@ -90,16 +90,16 @@
       "id": "demo",
       "type": "title",
       "name": "示例数据",
-      "x": 1460,
+      "x": 1656,
       "y": 40,
-      "width": 99,
+      "width": 68,
       "height": 35,
       "zIndex": 8,
       "locked": false,
       "visible": true,
       "config": {
         "text": "示例数据",
-        "fontSize": 16,
+        "fontSize": 14,
         "fontWeight": "700",
         "color": "#23457E",
         "textAlign": "center"
@@ -109,38 +109,19 @@
       "id": "period",
       "type": "title",
       "name": "2026 年度 · 1–12 月",
-      "x": 1572,
+      "x": 1730,
       "y": 40,
-      "width": 181,
+      "width": 145,
       "height": 35,
       "zIndex": 8,
       "locked": false,
       "visible": true,
       "config": {
         "text": "2026 年度 · 1–12 月",
-        "fontSize": 17,
+        "fontSize": 14,
         "fontWeight": "700",
         "color": "#FFFFFF",
         "textAlign": "center"
-      }
-    },
-    {
-      "id": "header-topics",
-      "type": "title",
-      "name": "系统建设 / 信息安全 / 运维与技术支撑 / 专网科研与局域网安全",
-      "x": 488,
-      "y": 32,
-      "width": 845,
-      "height": 52,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "系统建设 / 信息安全 / 运维与技术支撑 / 专网科研与局域网安全",
-        "fontSize": 18,
-        "fontWeight": "500",
-        "color": "#FFFFFF",
-        "textAlign": "flex-start"
       }
     },
     {
@@ -614,58 +595,6 @@
         "color": "#172A46",
         "textAlign": "flex-start"
       }
-    },
-    {
-      "id": "build-jump-bg",
-      "type": "shape",
-      "name": "背景",
-      "x": 1056,
-      "y": 250,
-      "width": 98,
-      "height": 35,
-      "zIndex": 7,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#F0F5FF",
-        "borderColor": "#D7E3F5",
-        "borderWidth": 1,
-        "radius": 8
-      },
-      "actions": [
-        {
-          "type": "jump-url",
-          "jumpOpenMode": "self",
-          "jumpUrlTemplate": "screen-ref:运维年度工作成果（v2）-系统建设"
-        }
-      ]
-    },
-    {
-      "id": "build-jump",
-      "type": "title",
-      "name": "查看详情 ›",
-      "x": 1056,
-      "y": 250,
-      "width": 98,
-      "height": 35,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "查看详情 ›",
-        "fontSize": 15,
-        "fontWeight": "700",
-        "color": "#2855A3",
-        "textAlign": "center"
-      },
-      "actions": [
-        {
-          "type": "jump-url",
-          "jumpOpenMode": "self",
-          "jumpUrlTemplate": "screen-ref:运维年度工作成果（v2）-系统建设"
-        }
-      ]
     },
     {
       "id": "build-timeline-month-1",
@@ -1545,58 +1474,6 @@
       }
     },
     {
-      "id": "build-topic-link-bg",
-      "type": "shape",
-      "name": "背景",
-      "x": 363,
-      "y": 664,
-      "width": 98,
-      "height": 35,
-      "zIndex": 7,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#F0F5FF",
-        "borderColor": "#D7E3F5",
-        "borderWidth": 1,
-        "radius": 8
-      },
-      "actions": [
-        {
-          "type": "jump-url",
-          "jumpOpenMode": "self",
-          "jumpUrlTemplate": "screen-ref:运维年度工作成果（v2）-系统建设"
-        }
-      ]
-    },
-    {
-      "id": "build-topic-link",
-      "type": "title",
-      "name": "查看详情 ›",
-      "x": 363,
-      "y": 664,
-      "width": 98,
-      "height": 35,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "查看详情 ›",
-        "fontSize": 15,
-        "fontWeight": "700",
-        "color": "#2855A3",
-        "textAlign": "center"
-      },
-      "actions": [
-        {
-          "type": "jump-url",
-          "jumpOpenMode": "self",
-          "jumpUrlTemplate": "screen-ref:运维年度工作成果（v2）-系统建设"
-        }
-      ]
-    },
-    {
       "id": "build-topic-metric",
       "type": "number-card",
       "name": "有验收成果的建设项目",
@@ -1773,58 +1650,6 @@
         "color": "#172A46",
         "textAlign": "flex-start"
       }
-    },
-    {
-      "id": "security-topic-link-bg",
-      "type": "shape",
-      "name": "背景",
-      "x": 832,
-      "y": 664,
-      "width": 98,
-      "height": 35,
-      "zIndex": 7,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#F0F5FF",
-        "borderColor": "#D7E3F5",
-        "borderWidth": 1,
-        "radius": 8
-      },
-      "actions": [
-        {
-          "type": "jump-url",
-          "jumpOpenMode": "self",
-          "jumpUrlTemplate": "screen-ref:运维年度工作成果（v2）-信息安全"
-        }
-      ]
-    },
-    {
-      "id": "security-topic-link",
-      "type": "title",
-      "name": "查看详情 ›",
-      "x": 832,
-      "y": 664,
-      "width": 98,
-      "height": 35,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "查看详情 ›",
-        "fontSize": 15,
-        "fontWeight": "700",
-        "color": "#2855A3",
-        "textAlign": "center"
-      },
-      "actions": [
-        {
-          "type": "jump-url",
-          "jumpOpenMode": "self",
-          "jumpUrlTemplate": "screen-ref:运维年度工作成果（v2）-信息安全"
-        }
-      ]
     },
     {
       "id": "security-topic-metric",
@@ -2021,58 +1846,6 @@
       }
     },
     {
-      "id": "ops-topic-link-bg",
-      "type": "shape",
-      "name": "背景",
-      "x": 1301,
-      "y": 664,
-      "width": 98,
-      "height": 35,
-      "zIndex": 7,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#F0F5FF",
-        "borderColor": "#D7E3F5",
-        "borderWidth": 1,
-        "radius": 8
-      },
-      "actions": [
-        {
-          "type": "jump-url",
-          "jumpOpenMode": "self",
-          "jumpUrlTemplate": "screen-ref:运维年度工作成果（v2）-运维与技术支撑"
-        }
-      ]
-    },
-    {
-      "id": "ops-topic-link",
-      "type": "title",
-      "name": "查看详情 ›",
-      "x": 1301,
-      "y": 664,
-      "width": 98,
-      "height": 35,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "查看详情 ›",
-        "fontSize": 15,
-        "fontWeight": "700",
-        "color": "#2855A3",
-        "textAlign": "center"
-      },
-      "actions": [
-        {
-          "type": "jump-url",
-          "jumpOpenMode": "self",
-          "jumpUrlTemplate": "screen-ref:运维年度工作成果（v2）-运维与技术支撑"
-        }
-      ]
-    },
-    {
       "id": "ops-topic-metric",
       "type": "number-card",
       "name": "运维工单年度办结",
@@ -2265,58 +2038,6 @@
         "color": "#172A46",
         "textAlign": "flex-start"
       }
-    },
-    {
-      "id": "research-topic-link-bg",
-      "type": "shape",
-      "name": "背景",
-      "x": 1770,
-      "y": 664,
-      "width": 98,
-      "height": 35,
-      "zIndex": 7,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#F0F5FF",
-        "borderColor": "#D7E3F5",
-        "borderWidth": 1,
-        "radius": 8
-      },
-      "actions": [
-        {
-          "type": "jump-url",
-          "jumpOpenMode": "self",
-          "jumpUrlTemplate": "screen-ref:运维年度工作成果（v2）-专网科研与局域网安全"
-        }
-      ]
-    },
-    {
-      "id": "research-topic-link",
-      "type": "title",
-      "name": "查看详情 ›",
-      "x": 1770,
-      "y": 664,
-      "width": 98,
-      "height": 35,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "查看详情 ›",
-        "fontSize": 15,
-        "fontWeight": "700",
-        "color": "#2855A3",
-        "textAlign": "center"
-      },
-      "actions": [
-        {
-          "type": "jump-url",
-          "jumpOpenMode": "self",
-          "jumpUrlTemplate": "screen-ref:运维年度工作成果（v2）-专网科研与局域网安全"
-        }
-      ]
     },
     {
       "id": "research-topic-metric",
@@ -2597,52 +2318,308 @@
       }
     },
     {
-      "id": "team-jump-bg",
+      "id": "v2-nav-overview-bg",
       "type": "shape",
-      "name": "背景",
-      "x": 1690,
-      "y": 1003,
-      "width": 169,
-      "height": 35,
-      "zIndex": 7,
+      "name": "导航底-全域总览",
+      "x": 646,
+      "y": 38,
+      "width": 156,
+      "height": 40,
+      "zIndex": 20,
       "locked": false,
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#F0F5FF",
-        "borderColor": "#D7E3F5",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#FFFFFF",
         "borderWidth": 1,
-        "radius": 8
+        "radius": 20
+      }
+    },
+    {
+      "id": "v2-nav-overview-txt",
+      "type": "title",
+      "name": "导航-全域总览",
+      "x": 646,
+      "y": 38,
+      "width": 156,
+      "height": 40,
+      "zIndex": 25,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "全域总览",
+        "fontSize": 15,
+        "fontWeight": "700",
+        "color": "#2563EB",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "v2-nav-build-bg",
+      "type": "shape",
+      "name": "导航底-① 系统建设",
+      "x": 814,
+      "y": 38,
+      "width": 156,
+      "height": 40,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255, 255, 255, 0.16)",
+        "borderColor": "rgba(255, 255, 255, 0.45)",
+        "borderWidth": 1,
+        "radius": 20
       },
       "actions": [
         {
           "type": "jump-url",
+          "label": "跳转至运维年度工作成果（v2）-系统建设",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维年度工作成果（v2）-系统建设"
+        }
+      ]
+    },
+    {
+      "id": "v2-nav-build-txt",
+      "type": "title",
+      "name": "导航-① 系统建设",
+      "x": 814,
+      "y": 38,
+      "width": 156,
+      "height": 40,
+      "zIndex": 25,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "系统建设",
+        "fontSize": 15,
+        "fontWeight": "600",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维年度工作成果（v2）-系统建设",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维年度工作成果（v2）-系统建设"
+        }
+      ]
+    },
+    {
+      "id": "v2-nav-security-bg",
+      "type": "shape",
+      "name": "导航底-② 信息安全",
+      "x": 982,
+      "y": 38,
+      "width": 156,
+      "height": 40,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255, 255, 255, 0.16)",
+        "borderColor": "rgba(255, 255, 255, 0.45)",
+        "borderWidth": 1,
+        "radius": 20
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维年度工作成果（v2）-信息安全",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维年度工作成果（v2）-信息安全"
+        }
+      ]
+    },
+    {
+      "id": "v2-nav-security-txt",
+      "type": "title",
+      "name": "导航-② 信息安全",
+      "x": 982,
+      "y": 38,
+      "width": 156,
+      "height": 40,
+      "zIndex": 25,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "信息安全",
+        "fontSize": 15,
+        "fontWeight": "600",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维年度工作成果（v2）-信息安全",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维年度工作成果（v2）-信息安全"
+        }
+      ]
+    },
+    {
+      "id": "v2-nav-support-bg",
+      "type": "shape",
+      "name": "导航底-③ 运维资产",
+      "x": 1150,
+      "y": 38,
+      "width": 156,
+      "height": 40,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255, 255, 255, 0.16)",
+        "borderColor": "rgba(255, 255, 255, 0.45)",
+        "borderWidth": 1,
+        "radius": 20
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维年度工作成果（v2）-运维与技术支撑",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维年度工作成果（v2）-运维与技术支撑"
+        }
+      ]
+    },
+    {
+      "id": "v2-nav-support-txt",
+      "type": "title",
+      "name": "导航-③ 运维资产",
+      "x": 1150,
+      "y": 38,
+      "width": 156,
+      "height": 40,
+      "zIndex": 25,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "运维与技术支撑",
+        "fontSize": 15,
+        "fontWeight": "600",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维年度工作成果（v2）-运维与技术支撑",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维年度工作成果（v2）-运维与技术支撑"
+        }
+      ]
+    },
+    {
+      "id": "v2-nav-research-bg",
+      "type": "shape",
+      "name": "导航底-④ 专网科研",
+      "x": 1318,
+      "y": 38,
+      "width": 156,
+      "height": 40,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255, 255, 255, 0.16)",
+        "borderColor": "rgba(255, 255, 255, 0.45)",
+        "borderWidth": 1,
+        "radius": 20
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维年度工作成果（v2）-专网科研与局域网安全",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维年度工作成果（v2）-专网科研与局域网安全"
+        }
+      ]
+    },
+    {
+      "id": "v2-nav-research-txt",
+      "type": "title",
+      "name": "导航-④ 专网科研",
+      "x": 1318,
+      "y": 38,
+      "width": 156,
+      "height": 40,
+      "zIndex": 25,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "专网科研",
+        "fontSize": 15,
+        "fontWeight": "600",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维年度工作成果（v2）-专网科研与局域网安全",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维年度工作成果（v2）-专网科研与局域网安全"
+        }
+      ]
+    },
+    {
+      "id": "v2-nav-team-bg",
+      "type": "shape",
+      "name": "导航底-⑤ 队伍保障",
+      "x": 1486,
+      "y": 38,
+      "width": 156,
+      "height": 40,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255, 255, 255, 0.16)",
+        "borderColor": "rgba(255, 255, 255, 0.45)",
+        "borderWidth": 1,
+        "radius": 20
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维年度工作成果（v2）-队伍保障",
           "jumpOpenMode": "self",
           "jumpUrlTemplate": "screen-ref:运维年度工作成果（v2）-队伍保障"
         }
       ]
     },
     {
-      "id": "team-jump",
+      "id": "v2-nav-team-txt",
       "type": "title",
-      "name": "查看队伍与职责 ›",
-      "x": 1690,
-      "y": 1003,
-      "width": 169,
-      "height": 35,
-      "zIndex": 8,
+      "name": "导航-⑤ 队伍保障",
+      "x": 1486,
+      "y": 38,
+      "width": 156,
+      "height": 40,
+      "zIndex": 25,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "查看队伍与职责 ›",
+        "text": "队伍保障",
         "fontSize": 15,
-        "fontWeight": "700",
-        "color": "#2855A3",
+        "fontWeight": "600",
+        "color": "#FFFFFF",
         "textAlign": "center"
       },
       "actions": [
         {
           "type": "jump-url",
+          "label": "跳转至运维年度工作成果（v2）-队伍保障",
           "jumpOpenMode": "self",
           "jumpUrlTemplate": "screen-ref:运维年度工作成果（v2）-队伍保障"
         }

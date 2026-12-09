@@ -732,52 +732,6 @@
       }
     },
     {
-      "id": "v3-ov-range-button-bg",
-      "type": "shape",
-      "name": "背景",
-      "x": 1044,
-      "y": 242,
-      "width": 98,
-      "height": 33,
-      "zIndex": 7,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#EDF3FE",
-        "borderColor": "#D8E4FA",
-        "borderWidth": 1,
-        "radius": 9
-      }
-    },
-    {
-      "id": "v3-ov-range-button",
-      "type": "title",
-      "name": "查看详情 ›",
-      "x": 1044,
-      "y": 242,
-      "width": 98,
-      "height": 33,
-      "zIndex": 9,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "查看详情 ›",
-        "fontSize": 14,
-        "fontWeight": "700",
-        "color": "#4169CB",
-        "textAlign": "center"
-      },
-      "actions": [
-        {
-          "type": "jump-url",
-          "label": "跳转至运维与信息化年度大屏（v3）-系统建设",
-          "jumpOpenMode": "self",
-          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-系统建设"
-        }
-      ]
-    },
-    {
       "id": "v3-ov-build-range",
       "type": "pie-chart",
       "name": "三大系统已验收里程碑构成",
@@ -1236,52 +1190,6 @@
       }
     },
     {
-      "id": "v3-ov-network-button-bg",
-      "type": "shape",
-      "name": "背景",
-      "x": 1784,
-      "y": 242,
-      "width": 98,
-      "height": 33,
-      "zIndex": 7,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#EDF3FE",
-        "borderColor": "#D8E4FA",
-        "borderWidth": 1,
-        "radius": 9
-      }
-    },
-    {
-      "id": "v3-ov-network-button",
-      "type": "title",
-      "name": "查看详情 ›",
-      "x": 1784,
-      "y": 242,
-      "width": 98,
-      "height": 33,
-      "zIndex": 9,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "查看详情 ›",
-        "fontSize": 14,
-        "fontWeight": "700",
-        "color": "#4169CB",
-        "textAlign": "center"
-      },
-      "actions": [
-        {
-          "type": "jump-url",
-          "label": "跳转至运维与信息化年度大屏（v3）-运维支撑与资产",
-          "jumpOpenMode": "self",
-          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-运维支撑与资产"
-        }
-      ]
-    },
-    {
       "id": "v3-ov-network-share",
       "type": "bar-chart",
       "name": "各工作项三网占比及完成合计",
@@ -1460,52 +1368,6 @@
       }
     },
     {
-      "id": "v3-ov-build-topic-button-bg",
-      "type": "shape",
-      "name": "背景",
-      "x": 362,
-      "y": 644,
-      "width": 98,
-      "height": 33,
-      "zIndex": 7,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#EDF3FE",
-        "borderColor": "#D8E4FA",
-        "borderWidth": 1,
-        "radius": 9
-      }
-    },
-    {
-      "id": "v3-ov-build-topic-button",
-      "type": "title",
-      "name": "查看详情 ›",
-      "x": 362,
-      "y": 644,
-      "width": 98,
-      "height": 33,
-      "zIndex": 9,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "查看详情 ›",
-        "fontSize": 14,
-        "fontWeight": "700",
-        "color": "#4169CB",
-        "textAlign": "center"
-      },
-      "actions": [
-        {
-          "type": "jump-url",
-          "label": "跳转至运维与信息化年度大屏（v3）-系统建设",
-          "jumpOpenMode": "self",
-          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-系统建设"
-        }
-      ]
-    },
-    {
       "id": "v3-ov-build-topic-metric",
       "type": "number-card",
       "name": "有验收成果的建设项目",
@@ -1608,52 +1470,6 @@
         "color": "#152642",
         "textAlign": "flex-start"
       }
-    },
-    {
-      "id": "v3-ov-security-topic-button-bg",
-      "type": "shape",
-      "name": "背景",
-      "x": 836,
-      "y": 644,
-      "width": 98,
-      "height": 33,
-      "zIndex": 7,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#EDF3FE",
-        "borderColor": "#D8E4FA",
-        "borderWidth": 1,
-        "radius": 9
-      }
-    },
-    {
-      "id": "v3-ov-security-topic-button",
-      "type": "title",
-      "name": "查看详情 ›",
-      "x": 836,
-      "y": 644,
-      "width": 98,
-      "height": 33,
-      "zIndex": 9,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "查看详情 ›",
-        "fontSize": 14,
-        "fontWeight": "700",
-        "color": "#4169CB",
-        "textAlign": "center"
-      },
-      "actions": [
-        {
-          "type": "jump-url",
-          "label": "跳转至运维与信息化年度大屏（v3）-信息安全与审计",
-          "jumpOpenMode": "self",
-          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-信息安全与审计"
-        }
-      ]
     },
     {
       "id": "v3-ov-security-topic-metric",
@@ -1760,52 +1576,6 @@
       }
     },
     {
-      "id": "v3-ov-support-topic-button-bg",
-      "type": "shape",
-      "name": "背景",
-      "x": 1310,
-      "y": 644,
-      "width": 98,
-      "height": 33,
-      "zIndex": 7,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#EDF3FE",
-        "borderColor": "#D8E4FA",
-        "borderWidth": 1,
-        "radius": 9
-      }
-    },
-    {
-      "id": "v3-ov-support-topic-button",
-      "type": "title",
-      "name": "查看详情 ›",
-      "x": 1310,
-      "y": 644,
-      "width": 98,
-      "height": 33,
-      "zIndex": 9,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "查看详情 ›",
-        "fontSize": 14,
-        "fontWeight": "700",
-        "color": "#4169CB",
-        "textAlign": "center"
-      },
-      "actions": [
-        {
-          "type": "jump-url",
-          "label": "跳转至运维与信息化年度大屏（v3）-运维支撑与资产",
-          "jumpOpenMode": "self",
-          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-运维支撑与资产"
-        }
-      ]
-    },
-    {
       "id": "v3-ov-support-topic-metric",
       "type": "number-card",
       "name": "运维工单年度办结",
@@ -1908,52 +1678,6 @@
         "color": "#152642",
         "textAlign": "flex-start"
       }
-    },
-    {
-      "id": "v3-ov-research-topic-button-bg",
-      "type": "shape",
-      "name": "背景",
-      "x": 1784,
-      "y": 644,
-      "width": 98,
-      "height": 33,
-      "zIndex": 7,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#EDF3FE",
-        "borderColor": "#D8E4FA",
-        "borderWidth": 1,
-        "radius": 9
-      }
-    },
-    {
-      "id": "v3-ov-research-topic-button",
-      "type": "title",
-      "name": "查看详情 ›",
-      "x": 1784,
-      "y": 644,
-      "width": 98,
-      "height": 33,
-      "zIndex": 9,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "查看详情 ›",
-        "fontSize": 14,
-        "fontWeight": "700",
-        "color": "#4169CB",
-        "textAlign": "center"
-      },
-      "actions": [
-        {
-          "type": "jump-url",
-          "label": "跳转至运维与信息化年度大屏（v3）-专网科研",
-          "jumpOpenMode": "self",
-          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-专网科研"
-        }
-      ]
     },
     {
       "id": "v3-ov-research-topic-metric",
@@ -2636,52 +2360,6 @@
         "color": "#4D637F",
         "textAlign": "flex-start"
       }
-    },
-    {
-      "id": "v3-ov-team-button-bg",
-      "type": "shape",
-      "name": "背景",
-      "x": 1699,
-      "y": 1002,
-      "width": 180,
-      "height": 36,
-      "zIndex": 1,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "shapeType": "rect",
-        "fillColor": "#EDF3FE",
-        "borderColor": "#D8E4FA",
-        "borderWidth": 1,
-        "radius": 9
-      }
-    },
-    {
-      "id": "v3-ov-team-button",
-      "type": "title",
-      "name": "查看队伍与职责 ›",
-      "x": 1699,
-      "y": 1002,
-      "width": 180,
-      "height": 36,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "查看队伍与职责 ›",
-        "fontSize": 14,
-        "fontWeight": "700",
-        "color": "#4169CB",
-        "textAlign": "center"
-      },
-      "actions": [
-        {
-          "type": "jump-url",
-          "label": "跳转至运维与信息化年度大屏（v3）-队伍保障",
-          "jumpOpenMode": "self",
-          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-队伍保障"
-        }
-      ]
     }
   ]
 }

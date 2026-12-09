@@ -45,10 +45,10 @@ h1, h2, h3, p { margin: 0; }
 .screen--research { --accent: var(--purple); --tint: #f2edfc; }
 .masthead {
   flex: none;
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 996px 224px;
   align-items: center;
-  gap: 30px;
-  justify-content: space-between;
+  gap: 16px;
   min-height: 80px;
   padding: 0 28px;
   border-radius: 15px;
@@ -56,26 +56,27 @@ h1, h2, h3, p { margin: 0; }
   background: linear-gradient(105deg, #3c63c5, #6491ed);
   box-shadow: 0 2px 5px #17386719;
 }
-.masthead h1 { font-size: 39px; padding-left: 17px; border-left: 4px solid #d9e7ff; line-height: 1.08; }
+.masthead h1 { font-size: 30px; padding-left: 17px; border-left: 4px solid #d9e7ff; line-height: 1.16; }
 .screen--research .masthead { background: linear-gradient(105deg, #554198, #7d68ca); }
-.period { display: flex; align-items: center; gap: 17px; font-size: 17px; font-weight: 700; white-space: nowrap; margin-left: auto; }
-.period b { color: #23457e; padding: 5px 12px; border-radius: 7px; background: #f0f5ff; }
-.back, .jump {
-  display: inline-flex;
+.period { display: flex; align-items: center; justify-content: flex-end; gap: 8px; font-size: 14px; font-weight: 700; white-space: nowrap; }
+.period b { color: #23457e; padding: 5px 6px; border-radius: 7px; background: #f0f5ff; }
+.screen-nav { display: grid; grid-template-columns: repeat(6, 1fr); gap: 12px; }
+.screen-nav a {
+  display: flex;
   align-items: center;
   justify-content: center;
-  color: #2855a3;
-  background: #eff5ff;
-  border: 1px solid #d7e3f5;
-  border-radius: 8px;
-  font-size: 15px;
+  min-height: 40px;
+  color: #fff;
+  background: #ffffff29;
+  border: 1px solid #ffffff66;
+  border-radius: 22px;
+  font-size: 14px;
   font-weight: 700;
-  line-height: 1.2;
-  padding: 8px 13px;
   white-space: nowrap;
 }
-.back { background: #f8fbff; padding: 11px 18px; }
-.back:hover, .jump:hover { background: #e4eeff; }
+.screen-nav a:hover { background: #ffffff40; }
+.screen-nav a:focus-visible { outline-color: #fff; }
+.screen-nav a[aria-current="page"] { color: #4169cb; background: #fff; border-color: #fff; }
 .kpis, .grid { display: grid; gap: 15px; }
 .kpis { grid-auto-flow: column; grid-auto-columns: 1fr; }
 .grid { grid-template-columns: var(--columns, 1fr 1fr); }
@@ -106,8 +107,6 @@ canvas.trend { display: block; width: 100%; height: 183px; }
 .ink-green { --accent: var(--green); --tint: #e9f5f1; }
 .ink-purple { --accent: var(--purple); --tint: #f2edfc; }
 
-.overview-headline { display: flex; align-items: center; gap: 22px; }
-.overview-headline p { padding-left: 22px; border-left: 1px solid #c7dbff; font-size: 17px; color: #f0f6ff; }
 .overview-kpis .kpi { min-height: 104px; }
 .overview-kpis .kpi > strong { font-size: 36px; }
 .overview-main > .panel { min-height: 373px; }
@@ -162,11 +161,10 @@ canvas.trend { display: block; width: 100%; height: 183px; }
 .overview-team h2 { white-space: nowrap; font-size: 21px; margin: 0; }
 .overview-team strong { color: #365bb5; font-size: 23px; white-space: nowrap; }
 .overview-team p { color: var(--muted); font-size: 16px; }
-.overview-team .jump { margin-left: auto; }
 @media print {
   main { width: auto; height: auto; overflow: visible; }
   .screen { transform: none; }
-  .back, .jump { visibility: hidden; }
+  .screen-nav { visibility: hidden; }
 }
 
   .om-timeline { margin-top: 24px; --name-w: 124px; --node-w: 155px; color: #264060; }
@@ -399,13 +397,20 @@ canvas.trend { display: block; width: 100%; height: 183px; }
 </style>
 </head>
 <body>
+<template id="screen-nav-template">
+  <nav class="screen-nav" aria-label="大屏导航">
+    <a href="#overview">全域总览</a>
+    <a href="#build">系统建设</a>
+    <a href="#security">信息安全</a>
+    <a href="#ops">运维与技术支撑</a>
+    <a href="#research">专网科研</a>
+    <a href="#team">队伍保障</a>
+  </nav>
+</template>
 <main>
 <section class="screen screen--overview" id="overview" aria-label="年度总览">
   <header class="masthead">
-    <div class="overview-headline">
-      <h1>运维年度工作成果</h1>
-      <p>系统建设 / 信息安全 / 运维与技术支撑 / 专网科研与局域网安全</p>
-    </div>
+    <h1>运维年度工作成果</h1>
     <div class="period"><b>示例数据</b><span>2026 年度 · 1–12 月</span></div>
   </header>
 
@@ -419,7 +424,7 @@ canvas.trend { display: block; width: 100%; height: 183px; }
 
   <div class="grid overview-main">
     <article class="panel">
-      <div class="panel-head"><h2>系统建设 · 年度实施与验收</h2><a class="jump" href="#build" aria-label="查看系统建设详情">查看详情 ›</a></div>
+      <div class="panel-head"><h2>系统建设 · 年度实施与验收</h2></div>
       <p class="note">色条为代表性里程碑实施月份，圆点为实际验收月。</p>
       <div class="milestones" role="img" aria-label="ERP 三期 4月和9月验收，PLM 二期 6月和11月验收，BI 6月和10月验收">
         <span class="milestone-month" style="grid-column:2">1 月</span><span class="milestone-month" style="grid-column:3">2 月</span>
@@ -463,7 +468,7 @@ canvas.trend { display: block; width: 100%; height: 183px; }
 
   <div class="grid overview-topics">
     <article class="panel topic">
-      <div class="panel-head"><h2>系统建设</h2><a class="jump" href="#build">查看详情 ›</a></div>
+      <div class="panel-head"><h2>系统建设</h2></div>
       <div class="topic-highlight">有验收成果的建设项目<strong>3 个</strong></div>
       <ul class="topic-bars" aria-label="各系统已验收里程碑">
         <li>ERP 三期 <i style="--w:100%"></i><b>13</b></li>
@@ -473,7 +478,7 @@ canvas.trend { display: block; width: 100%; height: 183px; }
       <p class="note">已验收里程碑 · 单位为项</p>
     </article>
     <article class="panel topic ink-green">
-      <div class="panel-head"><h2>信息安全</h2><a class="jump" href="#security">查看详情 ›</a></div>
+      <div class="panel-head"><h2>信息安全</h2></div>
       <div class="topic-highlight">安全检查与整改复核办结<strong>188 单</strong></div>
       <dl class="topic-list">
         <div><dt>安全检查办结</dt><dd>135 单</dd></div>
@@ -483,7 +488,7 @@ canvas.trend { display: block; width: 100%; height: 183px; }
       <p class="note">详情还可查看防火墙拦截和审计记录。</p>
     </article>
     <article class="panel topic">
-      <div class="panel-head"><h2>运维与技术支撑</h2><a class="jump" href="#ops">查看详情 ›</a></div>
+      <div class="panel-head"><h2>运维与技术支撑</h2></div>
       <div class="topic-highlight">运维工单年度办结<strong>585 单</strong></div>
       <dl class="topic-list">
         <div><dt>重大故障已恢复</dt><dd>8 起</dd></div>
@@ -493,7 +498,7 @@ canvas.trend { display: block; width: 100%; height: 183px; }
       <p class="note">设备及 Key 分别按借出和归还签收月份汇总。</p>
     </article>
     <article class="panel topic ink-purple">
-      <div class="panel-head"><h2>专网科研与局域网安全</h2><a class="jump" href="#research">查看详情 ›</a></div>
+      <div class="panel-head"><h2>专网科研与局域网安全</h2></div>
       <div class="topic-highlight">装备配套局域网 · 已确认阶段成果<strong>6 项</strong></div>
       <dl class="topic-list">
         <div><dt>需求与方案评审</dt><dd>4 项任务</dd></div>
@@ -507,12 +512,11 @@ canvas.trend { display: block; width: 100%; height: 183px; }
     <h2>队伍保障</h2>
     <strong>18 人</strong>
     <p>较上年末减少 3 人 · 建设组 6 人 · 安全组 4 人 · 运维支撑组 8 人 · 关键系统主备覆盖 4／5</p>
-    <a class="jump" href="#team">查看队伍与职责 ›</a>
   </aside>
 </section>
 
 <section class="screen screen--build" id="build" hidden>
-<header class="masthead"><h1>系统建设 · 年度工作成果</h1><div class="period">示例数据 <span>2026 年度 · 1–12 月</span></div><a class="back" href="#overview">‹ 返回总览</a></header>
+<header class="masthead"><h1>系统建设 · 年度工作成果</h1><div class="period"><b>示例数据</b><span>2026 年度 · 1–12 月</span></div></header>
 <div class="kpis"><div class="kpi"><span>有验收成果的建设项目</span><strong>3 个</strong><small>ERP 三期 · PLM 二期 · BI 系统建设</small></div>
 <div class="kpi"><span>年度已验收里程碑</span><strong>34 项</strong><small>按实际验收月份统计</small></div>
 <div class="kpi"><span>已上线主题报表</span><strong>42 张</strong><small>BI 建设交付成果</small></div></div>
@@ -537,8 +541,7 @@ canvas.trend { display: block; width: 100%; height: 183px; }
 <section class="screen screen--security" id="security" hidden>
   <header class="masthead">
     <h1>信息安全 · 年度工作成果</h1>
-    <div class="period">示例数据 <span>2026 年度 · 1–12 月</span></div>
-    <a class="back" href="#overview">‹ 返回总览</a>
+    <div class="period"><b>示例数据</b><span>2026 年度 · 1–12 月</span></div>
   </header>
   <div class="kpis">
     <article class="kpi"><span>已办结安全工单</span><strong>188 单</strong><small>安全检查与整改复核</small></article>
@@ -605,7 +608,7 @@ canvas.trend { display: block; width: 100%; height: 183px; }
 </section>
 
 <section class="screen screen--ops" id="ops" hidden>
-<header class="masthead"><h1>运维与技术支撑</h1><div class="period">示例数据 <span>2026 年度 · 1–12 月</span></div><a class="back" href="#overview">‹ 返回总览</a></header>
+<header class="masthead"><h1>运维与技术支撑</h1><div class="period"><b>示例数据</b><span>2026 年度 · 1–12 月</span></div></header>
 <div class="kpis">
   <div class="kpi"><span>年度办结运维工单</span><strong>585 单</strong><small>技术支撑 306 · 巡检保养 183 · 故障处理 96</small></div>
   <div class="kpi"><span>已完成装机</span><strong>246 台</strong><small>按年度设备去重</small></div>
@@ -694,8 +697,7 @@ canvas.trend { display: block; width: 100%; height: 183px; }
 <section class="screen screen--research" id="research" hidden>
   <header class="masthead">
     <h1>专网科研与局域网安全 · 年度工作成果</h1>
-    <div class="period">示例数据 <span>2026 年度 · 1–12 月</span></div>
-    <a class="back" href="#overview">‹ 返回总览</a>
+    <div class="period"><b>示例数据</b><span>2026 年度 · 1–12 月</span></div>
   </header>
   <div class="kpis">
     <div class="kpi"><span>重大项目</span><strong>1 项</strong><small>装备系统配套局域网课题</small></div>
@@ -796,7 +798,7 @@ canvas.trend { display: block; width: 100%; height: 183px; }
 </section>
 
 <section class="screen screen--team" id="team" hidden>
-<header class="masthead"><h1>队伍保障与职责</h1><div class="period">示例数据 <span>2026 年度 · 1–12 月</span></div><a class="back" href="#overview">‹ 返回总览</a></header>
+<header class="masthead"><h1>队伍保障与职责</h1><div class="period"><b>示例数据</b><span>2026 年度 · 1–12 月</span></div></header>
 <div class="kpis">
   <div class="kpi"><span>运维团队实有人数</span><strong>18 人</strong><small>2026 年末，同一人员按主组统计</small></div>
   <div class="kpi"><span>较上年末人数</span><strong>减少 3 人</strong><small>2025 年末 21 人</small></div>
@@ -846,6 +848,13 @@ canvas.trend { display: block; width: 100%; height: 183px; }
 <script>
 const dashboard = document.querySelector("main");
 const screens = Array.from(dashboard.querySelectorAll(".screen"));
+const navigation = document.getElementById("screen-nav-template");
+
+screens.forEach((screen) => {
+  const nav = navigation.content.cloneNode(true);
+  nav.querySelector('a[href="#' + screen.id + '"]').setAttribute("aria-current", "page");
+  screen.querySelector(".period").before(nav);
+});
 
 function renderTrendChart(canvas) {
   const values = canvas.dataset.values.split(",").map(Number);
