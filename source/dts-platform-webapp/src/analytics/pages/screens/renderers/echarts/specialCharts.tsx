@@ -314,6 +314,8 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
                         return '#10b981';
                     };
                     const regionByName = new Map(regions.map((item) => [String(item.name ?? ''), item] as const));
+                    const showRegionValue = c.showRegionValue === true;
+                    const regionValueSuffix = typeof c.regionValueSuffix === 'string' ? c.regionValueSuffix : '';
                     const geoRegions = regions.map((item) => {
                         const rName = String(item.name ?? '');
                         const areaColor = typeof item.areaColor === 'string' && item.areaColor.trim() ? item.areaColor.trim() : undefined;
@@ -380,20 +382,21 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
                         tooltip: {
                             ...themeOptions.tooltip,
                             trigger: 'item',
+                            renderMode: 'richText',
                             confine: true,
                             formatter: (p: Record<string, unknown>) => {
                                 const name = String(p?.name ?? '');
                                 const dataObj = (p?.data && typeof p.data === 'object' ? p.data : undefined) as Record<string, unknown> | undefined;
                                 if (dataObj?.detail) {
-                                    return `<b>${name}</b><br/>${String(dataObj.detail)}`;
+                                    return `${name}\n${String(dataObj.detail)}`;
                                 }
                                 const region = regionByName.get(name);
                                 if (region) {
                                     const summary = typeof region.summary === 'string' && region.summary.trim()
-                                        ? `<br/>${region.summary.trim()}`
+                                        ? `\n${region.summary.trim()}`
                                         : '';
-                                    const val = region.value != null ? `：${region.value}` : '';
-                                    return `<b>${name}</b>${val}${summary}`;
+                                    const val = region.value != null ? `：${region.value}${regionValueSuffix}` : '';
+                                    return `${name}${val}${summary}`;
                                 }
                                 return name;
                             },
@@ -401,8 +404,21 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
                         geo: {
                             map: mapName,
                             roam: c.roam === true,
-                            layoutCenter: ['50%', '50%'],
-                            layoutSize: '96%',
+                            ...(showRegionValue ? {
+                                left: '2%', right: '2%', top: '4%', bottom: '4%',
+                                label: {
+                                    show: true,
+                                    position: 'inside',
+                                    color: t.textPrimary,
+                                    fontSize: seriesLabelFontSize,
+                                    fontWeight: 600,
+                                    lineHeight: seriesLabelFontSize * 1.6,
+                                    formatter: ({ name }: { name: string }) => {
+                                        const value = regionByName.get(name)?.value;
+                                        return value == null ? name : `${name}\n${value}${regionValueSuffix}`;
+                                    },
+                                },
+                            } : { layoutCenter: ['50%', '50%'], layoutSize: '96%' }),
                             selectedMode: false,
                             tooltip: { show: true },
                             regions: geoRegions,
