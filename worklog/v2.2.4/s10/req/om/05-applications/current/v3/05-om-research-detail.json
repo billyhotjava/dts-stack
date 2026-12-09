@@ -842,123 +842,60 @@
     },
     {
       "id": "v3-lan-range",
-      "type": "bar-chart",
+      "type": "gantt-chart",
       "name": "阶段成果评审区间条",
       "x": 1208,
-      "y": 296,
+      "y": 266,
       "width": 680,
-      "height": 266,
+      "height": 296,
       "zIndex": 12,
       "locked": false,
       "visible": true,
       "config": {
-        "title": "",
-        "titleFontSize": 0,
-        "backgroundColor": "transparent",
-        "horizontal": true,
-        "stackMode": "normal",
-        "barBorderRadius": 4,
-        "seriesColors": [
-          "transparent",
-          "#B6CCF3",
-          "#A8D6C8",
-          "#CFBFF0",
-          "#4169CB",
-          "#217B71",
-          "#7656BD"
-        ],
-        "legend": {
-          "show": false
-        },
-        "axisSeriesLabelStrategy": "none",
-        "chartPaddingLeft": 10,
-        "chartPaddingRight": 21,
-        "chartPaddingTop": 5,
-        "chartPaddingBottom": 7,
-        "xAxis": {
-          "show": false,
-          "min": 0,
-          "max": 12,
-          "splitLineShow": false
-        },
-        "yAxis": {
-          "labelWidth": 132,
-          "labelOverflow": "truncate",
-          "labelIntervalMode": "all",
-          "labelColor": "#172A46",
-          "labelFontSize": 12
-        },
+        "renderMode": "annual-month",
         "staticEditMode": "json",
         "header": [
+          "项目",
           "阶段事项",
-          "起始月份偏移",
-          "需求与方案实施月数",
-          "阶段交付实施月数",
-          "安全验收实施月数",
-          "需求与方案确认月",
-          "阶段交付确认月",
-          "安全验收确认月"
+          "开始月份",
+          "验收月份"
         ],
         "data": [
           [
-            "整改复核归档",
-            "11",
-            "0",
-            "0",
-            "0",
-            "0",
-            "0",
-            "1"
-          ],
-          [
-            "安全验收确认单",
-            "9",
-            "0",
-            "0",
-            "1",
-            "0",
-            "0",
-            "1"
-          ],
-          [
-            "阶段评审记录",
-            "7",
-            "0",
-            "1",
-            "0",
-            "0",
-            "1",
-            "0"
-          ],
-          [
-            "阶段交付确认单",
-            "5",
-            "0",
-            "1",
-            "0",
-            "0",
-            "1",
-            "0"
-          ],
-          [
-            "方案评审纪要",
-            "3",
-            "1",
-            "0",
-            "0",
-            "1",
-            "0",
-            "0"
-          ],
-          [
+            "需求与方案评审",
             "需求确认清单",
-            "0",
-            "2",
-            "0",
-            "0",
             "1",
-            "0",
-            "0"
+            "3"
+          ],
+          [
+            "需求与方案评审",
+            "方案评审纪要",
+            "4",
+            "5"
+          ],
+          [
+            "阶段交付与评审",
+            "阶段交付确认单",
+            "6",
+            "7"
+          ],
+          [
+            "阶段交付与评审",
+            "阶段评审记录",
+            "8",
+            "9"
+          ],
+          [
+            "局域网安全验收",
+            "安全验收确认单",
+            "10",
+            "11"
+          ],
+          [
+            "局域网安全验收",
+            "整改复核归档",
+            "12",
+            "12"
           ]
         ]
       },
@@ -1263,237 +1200,9 @@
       }
     },
     {
-      "id": "v3-lan-timeline-month-1",
-      "type": "title",
-      "name": "1 月",
-      "x": 1309,
-      "y": 269,
-      "width": 48,
-      "height": 23,
-      "zIndex": 15,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "1 月",
-        "fontSize": 12,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "v3-lan-timeline-month-2",
-      "type": "title",
-      "name": "2 月",
-      "x": 1356,
-      "y": 269,
-      "width": 48,
-      "height": 23,
-      "zIndex": 15,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "2 月",
-        "fontSize": 12,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "v3-lan-timeline-month-3",
-      "type": "title",
-      "name": "3 月",
-      "x": 1402,
-      "y": 269,
-      "width": 48,
-      "height": 23,
-      "zIndex": 15,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "3 月",
-        "fontSize": 12,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "v3-lan-timeline-month-4",
-      "type": "title",
-      "name": "4 月",
-      "x": 1448,
-      "y": 269,
-      "width": 48,
-      "height": 23,
-      "zIndex": 15,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "4 月",
-        "fontSize": 12,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "v3-lan-timeline-month-5",
-      "type": "title",
-      "name": "5 月",
-      "x": 1495,
-      "y": 269,
-      "width": 48,
-      "height": 23,
-      "zIndex": 15,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "5 月",
-        "fontSize": 12,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "v3-lan-timeline-month-6",
-      "type": "title",
-      "name": "6 月",
-      "x": 1541,
-      "y": 269,
-      "width": 48,
-      "height": 23,
-      "zIndex": 15,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "6 月",
-        "fontSize": 12,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "v3-lan-timeline-month-7",
-      "type": "title",
-      "name": "7 月",
-      "x": 1588,
-      "y": 269,
-      "width": 48,
-      "height": 23,
-      "zIndex": 15,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "7 月",
-        "fontSize": 12,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "v3-lan-timeline-month-8",
-      "type": "title",
-      "name": "8 月",
-      "x": 1634,
-      "y": 269,
-      "width": 48,
-      "height": 23,
-      "zIndex": 15,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "8 月",
-        "fontSize": 12,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "v3-lan-timeline-month-9",
-      "type": "title",
-      "name": "9 月",
-      "x": 1681,
-      "y": 269,
-      "width": 48,
-      "height": 23,
-      "zIndex": 15,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "9 月",
-        "fontSize": 12,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "v3-lan-timeline-month-10",
-      "type": "title",
-      "name": "10 月",
-      "x": 1727,
-      "y": 269,
-      "width": 48,
-      "height": 23,
-      "zIndex": 15,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "10 月",
-        "fontSize": 12,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "v3-lan-timeline-month-11",
-      "type": "title",
-      "name": "11 月",
-      "x": 1773,
-      "y": 269,
-      "width": 48,
-      "height": 23,
-      "zIndex": 15,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "11 月",
-        "fontSize": 12,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "v3-lan-timeline-month-12",
-      "type": "title",
-      "name": "12 月",
-      "x": 1820,
-      "y": 269,
-      "width": 48,
-      "height": 23,
-      "zIndex": 15,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "12 月",
-        "fontSize": 12,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
       "id": "v3-lan-timeline-note",
       "type": "title",
-      "name": "浅色段为实施月份，深色段为实际确认月份。",
+      "name": "深色为验收月 · 验收月份留空表示进行中",
       "x": 1224,
       "y": 570,
       "width": 648,
@@ -1502,7 +1211,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "浅色段为实施月份，深色段为实际确认月份。",
+        "text": "深色为验收月 · 验收月份留空表示进行中",
         "fontSize": 13,
         "fontWeight": "500",
         "color": "#4D637F",

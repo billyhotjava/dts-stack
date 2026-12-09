@@ -3,7 +3,16 @@ import { Modal } from 'antd';
 import { Plus, X } from 'lucide-react';
 import type { ScreenComponent } from '../../types';
 import { readComponentPluginMeta } from '../../plugins/runtime';
+import { ANNUAL_GANTT_HEADERS } from '../../renderers/echarts/annualGanttModel';
 import { resolveBoundTableData } from '../../renderers/shared/tableUtils';
+
+const ANNUAL_GANTT_TEMPLATE = {
+    headers: [...ANNUAL_GANTT_HEADERS],
+    rows: [
+        ['系统建设', '流程验收', '3', '6'],
+        ['系统建设', '报表投用', '10', ''],
+    ],
+};
 
 // Default templates per component type
 const STATIC_DATA_TEMPLATES: Record<string, { headers: string[]; rows: string[][] }> = {
@@ -153,10 +162,17 @@ export function StaticDataEditor({ component, updateComponent }: {
     const isNativeTable = !pluginMeta
         && (componentType === 'table' || componentType === 'scroll-board')
         && String(config.renderMode ?? '').trim().toLowerCase() !== 'delay-reason-matrix';
+    const isAnnualGantt = componentType === 'gantt-chart' && config.renderMode === 'annual-month';
     const initialJsonMode = config.staticEditMode === 'json';
     const [mode, setMode] = useState<'table' | 'json'>(initialJsonMode ? 'json' : 'table');
 
-    const defaultTemplate = STATIC_DATA_TEMPLATES[componentType] || { headers: ['列1', '列2', '列3'], rows: [['', '', ''], ['', '', '']] };
+    const defaultTemplate = isAnnualGantt
+        ? ANNUAL_GANTT_TEMPLATE
+        : STATIC_DATA_TEMPLATES[componentType] || { headers: ['列1', '列2', '列3'], rows: [['', '', ''], ['', '', '']] };
+    const dataHint = isAnnualGantt
+        ? '按项目分组，开始月份和验收月份填 1–12，可带“月”字。验收月份留空表示进行中。'
+        : STATIC_DATA_HINTS[componentType];
+    const cellText = (cell: unknown) => String(isAnnualGantt ? cell ?? '' : cell);
 
     // Parse existing data into header + rows
     const [headers, setHeaders] = useState<string[]>(() => {
@@ -171,7 +187,7 @@ export function StaticDataEditor({ component, updateComponent }: {
             // Named bindings use the source field as a key. The display alias stays in the column style.
             return columnMeta.map((column) => /^\d+$/.test(column.key) ? column.title : column.key);
         }
-        const inferred = inferHeadersFromComponentConfig(componentType, config);
+        const inferred = isAnnualGantt ? null : inferHeadersFromComponentConfig(componentType, config);
         if (inferred) return inferred;
         return defaultTemplate.headers;
     });
@@ -187,7 +203,7 @@ export function StaticDataEditor({ component, updateComponent }: {
             });
         }
         if (Array.isArray(d) && d.length > 0 && Array.isArray(d[0])) {
-            return d.map((r) => Array.isArray(r) ? r.map(String) : []);
+            return d.map((r) => Array.isArray(r) ? r.map(cellText) : []);
         }
         const rawRows = config.rows as unknown[] | undefined;
         if (Array.isArray(rawRows) && rawRows.length > 0 && Array.isArray(rawRows[0])) {
@@ -284,7 +300,7 @@ export function StaticDataEditor({ component, updateComponent }: {
             }
             const h = parsed[0].map(String);
             const d = parsed.slice(1).map((r: unknown) => {
-                const row = Array.isArray(r) ? r.map(String) : [];
+                const row = Array.isArray(r) ? r.map(cellText) : [];
                 while (row.length < h.length) row.push('');
                 return row.slice(0, h.length);
             });
@@ -582,9 +598,9 @@ export function StaticDataEditor({ component, updateComponent }: {
 
             <div style={{ fontSize: 10, color: 'var(--color-text-secondary)', padding: '4px 0', lineHeight: 1.4 }}>
                 {headers.length} 列 × {rows.length} 行
-                {STATIC_DATA_HINTS[componentType] && (
+                {dataHint && (
                     <span style={{ display: 'block', marginTop: 2, color: '#60a5fa' }}>
-                        格式：{STATIC_DATA_HINTS[componentType]}
+                        格式：{dataHint}
                     </span>
                 )}
             </div>

@@ -72,3 +72,105 @@ it("edits the hierarchical gantt toolbar and detail legend from the style tab", 
 	await act(async () => label?.parentElement?.querySelector<HTMLElement>(".ant-switch")?.click());
 	expect(component.config).toMatchObject({ ganttHideZoom: true, detailLegend: ["plan", "today"] });
 });
+
+it("persists named annual gantt columns, bars, and display settings through the property panel", async () => {
+	vi.stubGlobal("matchMedia", () => ({
+		matches: false,
+		addListener() {},
+		removeListener() {},
+		addEventListener() {},
+		removeEventListener() {},
+		dispatchEvent: () => false,
+	}));
+	const data = [["ERP", "阶段一", 2, 5, "成果交付"]];
+	let component: ScreenComponent = {
+		id: "annual-gantt",
+		type: "gantt-chart",
+		name: "年度里程碑",
+		x: 0,
+		y: 0,
+		width: 1816,
+		height: 426,
+		zIndex: 1,
+		locked: false,
+		visible: true,
+		config: {
+			renderMode: "annual-month",
+			header: ["项目", "阶段事项", "开始月份", "验收月份", "成果类型"],
+			data,
+		},
+	};
+	const container = document.createElement("div");
+	document.body.appendChild(container);
+	const mounted = createRoot(container);
+	root = mounted;
+	const render = () =>
+		mounted.render(
+			renderComponentConfigSection({
+				selectedComponent: component,
+				hideGroups: ["advanced"],
+				updateComponent: (_id, updates) => {
+					component = { ...component, ...(typeof updates === "function" ? updates(component) : updates) };
+					render();
+				},
+				isSectionCollapsed: () => false,
+				toggleSection: () => undefined,
+			}),
+		);
+	await act(async () => render());
+
+	const settings = container.querySelector<HTMLElement>('[data-testid="annual-gantt-settings"]')!;
+	const foldOption = (label: string) =>
+		Array.from(settings.querySelectorAll<HTMLLabelElement>('section[aria-label="提示与折叠"] > label'))
+			.find((item) => item.textContent?.trim() === label)!
+			.querySelector<HTMLInputElement>('input[type="checkbox"]')!;
+	const foldToggle = foldOption("允许折叠");
+	const defaultFold = foldOption("默认全部收起");
+	expect(foldToggle.checked).toBe(false);
+	expect(defaultFold.disabled).toBe(true);
+	await act(async () => foldToggle.click());
+	expect(defaultFold.disabled).toBe(false);
+	await act(async () => defaultFold.click());
+	await act(async () => foldToggle.click());
+	expect(foldToggle.checked).toBe(false);
+	expect(defaultFold.disabled).toBe(true);
+	expect(defaultFold.checked).toBe(true);
+
+	const choose = async (label: string, value: string) => {
+		const select = settings.querySelector<HTMLSelectElement>(`select[aria-label="${label}"]`)!;
+		await act(async () => {
+			select.value = value;
+			select.dispatchEvent(new Event("change", { bubbles: true }));
+		});
+	};
+	await choose("时间轴宽度", "scroll");
+	expect(settings.querySelector('input[aria-label="月宽"]')).toBeTruthy();
+	await choose("添加左侧列", "成果类型");
+
+	const extraColumn = settings.querySelector<HTMLElement>('[data-annual-gantt-column="成果类型"]')!;
+	await act(async () => extraColumn.querySelector<HTMLButtonElement>('button[aria-label="上移"]')!.click());
+	await act(async () => extraColumn.querySelector<HTMLInputElement>('input[type="checkbox"]')!.click());
+	await act(async () => settings.querySelector<HTMLInputElement>('fieldset input[type="checkbox"]')!.click());
+
+	const color = settings.querySelector<HTMLInputElement>('input[aria-label="验收条色"]')!;
+	await act(async () => {
+		color.focus();
+		Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(color, "#2461C1");
+		color.dispatchEvent(new Event("input", { bubbles: true }));
+	});
+	await act(async () => color.blur());
+	await act(async () => foldToggle.click());
+	expect(defaultFold.disabled).toBe(false);
+	expect(defaultFold.checked).toBe(true);
+	expect(component.config).toMatchObject({
+		data,
+		annualGantt: {
+			collapsible: true,
+			defaultCollapsed: true,
+			viewMode: "scroll",
+			columns: [{ field: "成果类型", hidden: true }, { field: "阶段事项" }],
+			tooltipFields: ["成果类型"],
+			colors: { acceptance: "#2461C1" },
+		},
+	});
+});

@@ -431,352 +431,61 @@
       }
     },
     {
-      "id": "build-gantt-month-1",
-      "type": "title",
-      "name": "1 月",
-      "x": 260,
-      "y": 308,
-      "width": 80,
-      "height": 27,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "1 月",
-        "fontSize": 15,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "build-gantt-month-2",
-      "type": "title",
-      "name": "2 月",
-      "x": 340,
-      "y": 308,
-      "width": 80,
-      "height": 27,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "2 月",
-        "fontSize": 15,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "build-gantt-month-3",
-      "type": "title",
-      "name": "3 月",
-      "x": 419,
-      "y": 308,
-      "width": 80,
-      "height": 27,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "3 月",
-        "fontSize": 15,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "build-gantt-month-4",
-      "type": "title",
-      "name": "4 月",
-      "x": 499,
-      "y": 308,
-      "width": 80,
-      "height": 27,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "4 月",
-        "fontSize": 15,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "build-gantt-month-5",
-      "type": "title",
-      "name": "5 月",
-      "x": 579,
-      "y": 308,
-      "width": 80,
-      "height": 27,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "5 月",
-        "fontSize": 15,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "build-gantt-month-6",
-      "type": "title",
-      "name": "6 月",
-      "x": 658,
-      "y": 308,
-      "width": 80,
-      "height": 27,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "6 月",
-        "fontSize": 15,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "build-gantt-month-7",
-      "type": "title",
-      "name": "7 月",
-      "x": 738,
-      "y": 308,
-      "width": 80,
-      "height": 27,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "7 月",
-        "fontSize": 15,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "build-gantt-month-8",
-      "type": "title",
-      "name": "8 月",
-      "x": 818,
-      "y": 308,
-      "width": 80,
-      "height": 27,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "8 月",
-        "fontSize": 15,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "build-gantt-month-9",
-      "type": "title",
-      "name": "9 月",
-      "x": 897,
-      "y": 308,
-      "width": 80,
-      "height": 27,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "9 月",
-        "fontSize": 15,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "build-gantt-month-10",
-      "type": "title",
-      "name": "10 月",
-      "x": 977,
-      "y": 308,
-      "width": 80,
-      "height": 27,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "10 月",
-        "fontSize": 15,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "build-gantt-month-11",
-      "type": "title",
-      "name": "11 月",
-      "x": 1057,
-      "y": 308,
-      "width": 80,
-      "height": 27,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "11 月",
-        "fontSize": 15,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "build-gantt-month-12",
-      "type": "title",
-      "name": "12 月",
-      "x": 1136,
-      "y": 308,
-      "width": 80,
-      "height": 27,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "12 月",
-        "fontSize": 15,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
       "id": "build-gantt",
-      "type": "bar-chart",
+      "type": "gantt-chart",
       "name": "代表性里程碑月度时间轴",
       "x": 50,
-      "y": 331,
+      "y": 300,
       "width": 1180,
-      "height": 308,
+      "height": 339,
       "zIndex": 6,
       "locked": false,
       "visible": true,
       "config": {
-        "title": "",
-        "titleFontSize": 0,
-        "backgroundColor": "transparent",
-        "horizontal": true,
-        "stackMode": "normal",
-        "barBorderRadius": 4,
-        "seriesColors": [
-          "transparent",
-          "#B6CCF3",
-          "#A8D6C8",
-          "#CFBFF0",
-          "#4169CB",
-          "#287C72",
-          "#6852AE"
-        ],
-        "legend": {
-          "show": false
-        },
-        "axisSeriesLabelStrategy": "none",
-        "chartPaddingLeft": 10,
-        "chartPaddingRight": 14,
-        "chartPaddingTop": 5,
-        "chartPaddingBottom": 7,
-        "xAxis": {
-          "show": false,
-          "min": 0,
-          "max": 12,
-          "splitLineShow": false
-        },
-        "yAxis": {
-          "labelWidth": 238,
-          "labelOverflow": "truncate",
-          "labelIntervalMode": "all",
-          "labelColor": "#172A46",
-          "labelFontSize": 16
-        },
+        "renderMode": "annual-month",
         "staticEditMode": "json",
         "header": [
-          "里程碑",
-          "起始月份偏移",
-          "ERP 三期实施月数",
-          "PLM 二期实施月数",
-          "BI 系统建设实施月数",
-          "ERP 三期确认月",
-          "PLM 二期确认月",
-          "BI 系统建设确认月"
+          "项目",
+          "阶段事项",
+          "开始月份",
+          "验收月份"
         ],
         "data": [
           [
-            "BI 系统建设 · 生产报表发布",
-            "7",
-            "0",
-            "0",
-            "2",
-            "0",
-            "0",
-            "1"
+            "ERP 三期",
+            "主数据治理",
+            "1",
+            "4"
           ],
           [
-            "BI 系统建设 · 指标口径确认",
-            "2",
-            "0",
-            "0",
-            "3",
-            "0",
-            "0",
-            "1"
-          ],
-          [
-            "PLM 二期 · 变更流程验收",
+            "ERP 三期",
+            "业务流程验收",
             "8",
-            "0",
+            "9"
+          ],
+          [
+            "PLM 二期",
+            "流程配置",
             "2",
-            "0",
-            "0",
-            "1",
-            "0"
+            "6"
           ],
           [
-            "PLM 二期 · 流程配置",
-            "1",
-            "0",
-            "4",
-            "0",
-            "0",
-            "1",
-            "0"
+            "PLM 二期",
+            "变更流程验收",
+            "9",
+            "11"
           ],
           [
-            "ERP 三期 · 业务流程验收",
-            "7",
-            "1",
-            "0",
-            "0",
-            "1",
-            "0",
-            "0"
-          ],
-          [
-            "ERP 三期 · 主数据治理",
-            "0",
+            "BI 系统建设",
+            "指标口径确认",
             "3",
-            "0",
-            "0",
-            "1",
-            "0",
-            "0"
+            "6"
+          ],
+          [
+            "BI 系统建设",
+            "生产报表发布",
+            "8",
+            "10"
           ]
         ]
       },
@@ -788,7 +497,7 @@
     {
       "id": "build-timeline-note",
       "type": "title",
-      "name": "浅色段为实际实施月份，深色段为实际验收月。展示 6 项代表性里程碑。",
+      "name": "深色为验收月 · 验收月份留空表示进行中",
       "x": 52,
       "y": 646,
       "width": 1145,
@@ -797,7 +506,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "浅色段为实际实施月份，深色段为实际验收月。展示 6 项代表性里程碑。",
+        "text": "深色为验收月 · 验收月份留空表示进行中",
         "fontSize": 16,
         "fontWeight": "500",
         "color": "#506580",

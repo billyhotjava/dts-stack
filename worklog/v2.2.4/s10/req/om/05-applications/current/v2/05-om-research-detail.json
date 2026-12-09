@@ -762,352 +762,61 @@
       }
     },
     {
-      "id": "research-gantt-month-1",
-      "type": "title",
-      "name": "1 月",
-      "x": 339,
-      "y": 673,
-      "width": 126,
-      "height": 27,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "1 月",
-        "fontSize": 15,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "research-gantt-month-2",
-      "type": "title",
-      "name": "2 月",
-      "x": 465,
-      "y": 673,
-      "width": 126,
-      "height": 27,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "2 月",
-        "fontSize": 15,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "research-gantt-month-3",
-      "type": "title",
-      "name": "3 月",
-      "x": 592,
-      "y": 673,
-      "width": 126,
-      "height": 27,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "3 月",
-        "fontSize": 15,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "research-gantt-month-4",
-      "type": "title",
-      "name": "4 月",
-      "x": 718,
-      "y": 673,
-      "width": 126,
-      "height": 27,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "4 月",
-        "fontSize": 15,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "research-gantt-month-5",
-      "type": "title",
-      "name": "5 月",
-      "x": 845,
-      "y": 673,
-      "width": 126,
-      "height": 27,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "5 月",
-        "fontSize": 15,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "research-gantt-month-6",
-      "type": "title",
-      "name": "6 月",
-      "x": 971,
-      "y": 673,
-      "width": 126,
-      "height": 27,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "6 月",
-        "fontSize": 15,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "research-gantt-month-7",
-      "type": "title",
-      "name": "7 月",
-      "x": 1098,
-      "y": 673,
-      "width": 126,
-      "height": 27,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "7 月",
-        "fontSize": 15,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "research-gantt-month-8",
-      "type": "title",
-      "name": "8 月",
-      "x": 1224,
-      "y": 673,
-      "width": 126,
-      "height": 27,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "8 月",
-        "fontSize": 15,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "research-gantt-month-9",
-      "type": "title",
-      "name": "9 月",
-      "x": 1350,
-      "y": 673,
-      "width": 126,
-      "height": 27,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "9 月",
-        "fontSize": 15,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "research-gantt-month-10",
-      "type": "title",
-      "name": "10 月",
-      "x": 1477,
-      "y": 673,
-      "width": 126,
-      "height": 27,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "10 月",
-        "fontSize": 15,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "research-gantt-month-11",
-      "type": "title",
-      "name": "11 月",
-      "x": 1603,
-      "y": 673,
-      "width": 126,
-      "height": 27,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "11 月",
-        "fontSize": 15,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
-      "id": "research-gantt-month-12",
-      "type": "title",
-      "name": "12 月",
-      "x": 1730,
-      "y": 673,
-      "width": 126,
-      "height": 27,
-      "zIndex": 8,
-      "locked": false,
-      "visible": true,
-      "config": {
-        "text": "12 月",
-        "fontSize": 15,
-        "fontWeight": "500",
-        "color": "#506580",
-        "textAlign": "center"
-      }
-    },
-    {
       "id": "research-gantt",
-      "type": "bar-chart",
+      "type": "gantt-chart",
       "name": "阶段成果评审与验收月度时间轴",
       "x": 50,
-      "y": 696,
+      "y": 669,
       "width": 1820,
-      "height": 290,
+      "height": 325,
       "zIndex": 6,
       "locked": false,
       "visible": true,
       "config": {
-        "title": "",
-        "titleFontSize": 0,
-        "backgroundColor": "transparent",
-        "horizontal": true,
-        "stackMode": "normal",
-        "barBorderRadius": 4,
-        "seriesColors": [
-          "transparent",
-          "#B6CCF3",
-          "#CFBFF0",
-          "#A8D6C8",
-          "#4169CB",
-          "#6852AE",
-          "#287C72"
-        ],
-        "legend": {
-          "show": false
-        },
-        "axisSeriesLabelStrategy": "none",
-        "chartPaddingLeft": 10,
-        "chartPaddingRight": 14,
-        "chartPaddingTop": 5,
-        "chartPaddingBottom": 7,
-        "xAxis": {
-          "show": false,
-          "min": 0,
-          "max": 12,
-          "splitLineShow": false
-        },
-        "yAxis": {
-          "labelWidth": 330,
-          "labelOverflow": "truncate",
-          "labelIntervalMode": "all",
-          "labelColor": "#172A46",
-          "labelFontSize": 16
-        },
+        "renderMode": "annual-month",
         "staticEditMode": "json",
         "header": [
-          "里程碑",
-          "起始月份偏移",
-          "需求与方案评审实施月数",
-          "阶段交付与评审实施月数",
-          "局域网安全验收实施月数",
-          "需求与方案评审确认月",
-          "阶段交付与评审确认月",
-          "局域网安全验收确认月"
+          "项目",
+          "阶段事项",
+          "开始月份",
+          "验收月份"
         ],
         "data": [
           [
-            "局域网安全验收 · 整改复核与归档记录",
-            "11",
-            "0",
-            "0",
-            "0",
-            "0",
-            "0",
-            "1"
+            "需求与方案评审",
+            "需求确认清单",
+            "1",
+            "3"
           ],
           [
-            "局域网安全验收 · 安全验收确认单",
-            "9",
-            "0",
-            "0",
-            "1",
-            "0",
-            "0",
-            "1"
+            "需求与方案评审",
+            "方案评审纪要",
+            "4",
+            "5"
           ],
           [
-            "阶段交付与评审 · 阶段评审记录",
-            "7",
-            "0",
-            "1",
-            "0",
-            "0",
-            "1",
-            "0"
+            "阶段交付与评审",
+            "阶段交付确认单",
+            "6",
+            "7"
           ],
           [
-            "阶段交付与评审 · 阶段交付确认单",
-            "5",
-            "0",
-            "1",
-            "0",
-            "0",
-            "1",
-            "0"
+            "阶段交付与评审",
+            "阶段评审记录",
+            "8",
+            "9"
           ],
           [
-            "需求与方案评审 · 方案评审纪要",
-            "3",
-            "1",
-            "0",
-            "0",
-            "1",
-            "0",
-            "0"
+            "局域网安全验收",
+            "安全验收确认单",
+            "10",
+            "11"
           ],
           [
-            "需求与方案评审 · 需求确认清单",
-            "0",
-            "2",
-            "0",
-            "0",
-            "1",
-            "0",
-            "0"
+            "局域网安全验收",
+            "整改复核与归档记录",
+            "12",
+            "12"
           ]
         ]
       },
@@ -1119,7 +828,7 @@
     {
       "id": "research-timeline-note",
       "type": "title",
-      "name": "浅色段为实施月份，深色段为成果确认月份。",
+      "name": "深色为验收月 · 验收月份留空表示进行中",
       "x": 52,
       "y": 1009,
       "width": 1794,
@@ -1128,7 +837,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "浅色段为实施月份，深色段为成果确认月份。",
+        "text": "深色为验收月 · 验收月份留空表示进行中",
         "fontSize": 16,
         "fontWeight": "500",
         "color": "#506580",

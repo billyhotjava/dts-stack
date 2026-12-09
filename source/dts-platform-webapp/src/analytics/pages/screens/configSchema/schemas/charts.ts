@@ -320,6 +320,7 @@ const ganttChartSchema: ComponentConfigSchema = {
             { label: '甘特图(ECharts)', value: '' },
             { label: '看板',             value: 'board' },
             { label: '详细看板',         value: 'board-hierarchical' },
+            { label: '年度月份',         value: 'annual-month' },
         ], defaultValue: '' },
         { key: 'hierarchyMode', label: '层级方式', type: 'select', group: 'chart', options: [{ label: '项目汇总', value: '' }, { label: '设备父子层级', value: 'equipment' }], defaultValue: '', showIf: isHierarchicalGantt },
         { key: 'defaultZoom',   label: '默认时间粒度', type: 'select', group: 'chart', options: [
@@ -331,7 +332,8 @@ const ganttChartSchema: ComponentConfigSchema = {
             { label: '季度', value: 'quarter' },
         ], defaultValue: '', showIf: isGanttBoard },
         { key: 'ganttDefaultCollapsed', label: '默认全部收起', type: 'boolean', group: 'chart', defaultValue: false, showIf: isEquipmentGantt },
-        { key: 'ganttFields', label: '字段对应', type: 'gantt-field-map', group: 'ganttFields' },
+        { key: 'ganttFields', label: '字段对应', type: 'gantt-field-map', group: 'ganttFields',
+            showIf: (config) => config.renderMode !== 'annual-month' },
 
         // Toolbar
         { key: 'ganttHideZoom',          label: '隐藏时间粒度', type: 'boolean', group: 'ganttToolbar', showIf: isHierarchicalGantt },

@@ -111,29 +111,31 @@ canvas.trend { display: block; width: 100%; height: 183px; }
 .overview-kpis .kpi > strong { font-size: 36px; }
 .overview-main > .panel { min-height: 373px; }
 .overview-main { --columns: 1.64fr 1fr; }
-.milestones {
-  margin-top: 16px;
-  display: grid;
-  grid-template-columns: 146px repeat(12, minmax(0, 1fr));
-  grid-template-rows: 36px repeat(3, 53px);
-  column-gap: 0;
-  align-items: stretch;
-  position: relative;
-}
-.milestone-month {
-  color: var(--muted);
-  text-align: center;
-  font-size: 15px;
-  border-bottom: 1px solid var(--line);
-  grid-row: 1;
-}
-.milestone-row { grid-column: 2 / -1; align-self: stretch; background: repeating-linear-gradient(to right, #e9eff8 0, #e9eff8 1px, #fff 1px, #fff calc(100% / 12)); border-bottom: 1px solid #edf1f7; border-right: 1px solid #e9eff8; }
-.milestone-name { align-self: center; font-size: 17px; font-weight: 750; }
-.milestone-bar { align-self: center; z-index: 1; display: flex; justify-content: space-between; align-items: center; gap: 5px; min-height: 30px; padding: 2px 9px; margin: 2px 3px; border-radius: 7px; background: var(--bg); font-size: 14px; font-weight: 750; color: var(--fg); }
-.milestone-bar i { display: block; flex: 0 0 10px; height: 10px; border-radius: 50%; background: currentColor; border: 1px solid #fff; }
-.blue-bar { --bg: #dce9ff; --fg: #315fb3; }
-.green-bar { --bg: #d8eee9; --fg: #276b63; }
-.purple-bar { --bg: #eae1fa; --fg: #5b449b; }
+.month-gantt { --label-w: 305px; --row-h: 28px; margin-top: 12px; color: #264060; font-size: 15px; }
+.overview-main .month-gantt { --label-w: 225px; --row-h: 21px; margin-top: 6px; font-size: 14px; }
+.month-gantt-heading, .month-gantt-row { display: grid; grid-template-columns: var(--label-w) minmax(0, 1fr); }
+.month-gantt-heading { min-height: 27px; background: #f2f6fd; color: #506580; font-weight: 750; border-radius: 6px 6px 0 0; }
+.month-gantt-heading > span, .month-gantt-name { align-self: center; padding-left: 10px; }
+.month-gantt-months, .month-gantt-track { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); align-items: center; }
+.month-gantt-months { text-align: center; }
+.month-gantt-group summary { display: flex; align-items: center; gap: 6px; min-height: calc(var(--row-h) + 1px); padding: 0 9px; cursor: pointer; list-style: none; color: var(--bar-ink); background: var(--bar-soft); font-weight: 750; }
+.month-gantt-group summary::-webkit-details-marker { display: none; }
+.month-gantt-group summary::before { content: "▸"; width: 12px; }
+.month-gantt-group[open] summary::before { content: "▾"; }
+.month-gantt-summary { margin-left: 6px; color: #506580; font-size: 12px; font-weight: 600; }
+.month-gantt-row { min-height: var(--row-h); position: relative; border-bottom: 1px solid #e5ebf4; }
+.month-gantt-row:hover, .month-gantt-row:focus-visible { background: #f3f7fd; z-index: 2; }
+.month-gantt-row:focus-visible, .month-gantt-group summary:focus-visible { outline: 2px solid #4169cb; outline-offset: -2px; }
+.month-gantt-name { padding-left: 24px; }
+.month-gantt-track { background: repeating-linear-gradient(to right, #e5ebf4 0, #e5ebf4 1px, transparent 1px, transparent calc(100% / 12)); }
+.month-gantt-segment { grid-row: 1; height: calc(var(--row-h) - 9px); margin: 0 2px; border-radius: 4px; background: var(--bar-soft); }
+.month-gantt-segment.accepted { background: var(--bar-ink); }
+.month-gantt-segment.ongoing { border: 1px dashed var(--bar-ink); color: var(--bar-ink); text-align: center; font-weight: 700; font-size: 11px; line-height: calc(var(--row-h) - 11px); }
+.month-gantt-tooltip { position: absolute; bottom: calc(100% + 4px); right: 10px; z-index: 3; visibility: hidden; padding: 10px 13px; border-radius: 7px; background: #1e385a; color: #fff; box-shadow: 0 3px 10px #1527413d; font-size: 15px; pointer-events: none; }
+.month-gantt-tooltip strong { display: block; margin-bottom: 4px; }
+.month-gantt-row:hover .month-gantt-tooltip, .month-gantt-row:focus-visible .month-gantt-tooltip { visibility: visible; }
+.month-gantt-note { margin-top: 8px; }
+.month-gantt-error { margin: 7px 0; color: #8e312c; }
 .overview-build-outcomes { display: grid; grid-template-columns: repeat(3, 1fr); gap: 11px; margin-top: 13px; }
 .overview-build-outcomes div { background: #f1f5fc; border-radius: 9px; padding: 8px 11px; font-size: 15px; }
 .overview-build-outcomes strong { display: block; font-size: 19px; color: #3153a2; line-height: 1.3; }
@@ -167,19 +169,6 @@ canvas.trend { display: block; width: 100%; height: 183px; }
   .screen-nav { visibility: hidden; }
 }
 
-  .om-timeline { margin-top: 24px; --name-w: 124px; --node-w: 155px; color: #264060; }
-  .om-time-row { display: grid; grid-template-columns: var(--name-w) var(--node-w) minmax(0,1fr); align-items: stretch; min-height: 49px; border-bottom: 1px solid #dee8f5; }
-  .om-time-row > b, .om-time-row > span { display: flex; align-items: center; padding-right: 10px; }
-  .om-time-row b { color: var(--bar-ink,#305db5); font-weight: 760; }
-  .om-time-row > span { color: #233955; }
-  .om-time-header { min-height: 33px; font-size: 16px; color: #566c89; }
-  .om-time-header > b { color: inherit; font-weight: 700; }
-  .om-months { display: grid; grid-template-columns: repeat(12,1fr); align-items: center; color: #566c89; text-align: center; }
-  .om-time-band { position: relative; min-height: 47px; background-image: linear-gradient(to right,#e7edf7 1px,transparent 1px); background-size: calc(100% / 12) 100%; }
-  .om-time-flag { position: absolute; left: var(--left); width: var(--width); height: 26px; top: 11px; display: flex; align-items: center; justify-content: center; gap: 8px; border-radius: 6px; color: var(--bar-ink,#305db5); background: var(--bar-soft,#e2ebfd); font-weight: 750; font-size: 15px; white-space: nowrap; }
-  .om-time-flag::after { position: absolute; right: 7px; content: ''; width: 12px; height: 12px; border: 2px solid white; border-radius: 50%; background: var(--bar-ink,#305db5); }
-  .om-time-flag.om-time-single { justify-content: flex-start; padding-left: 5px; }
-  .om-time-flag.om-time-single::after { width: 8px; height: 8px; right: 3px; }
   .om-build-erp, .om-research-plan { --bar-ink:#3e67c3; --bar-soft:#e1ebfd; }
   .om-build-plm, .om-research-review { --bar-ink:#23816f; --bar-soft:#dcf2ea; }
   .om-build-bi, .om-research-test { --bar-ink:#7055bb; --bar-soft:#ebe3fc; }
@@ -239,7 +228,6 @@ canvas.trend { display: block; width: 100%; height: 183px; }
   .om-tree-output i { display: block; width: 13px; height: 13px; flex: 0 0 13px; border-radius: 50%; background: #38a77c; }
   .om-tree-month { color: var(--bar-ink); background: var(--bar-soft); padding: 2px 7px; border-radius: 5px; white-space: nowrap; font-size: 15px; }
 .om-research-time { min-height: 396px; }
-.om-research-time .om-timeline { --name-w: 156px; --node-w: 289px; margin-top: 16px; }
 
 #security .sec-primary {
     grid-template-columns: 1.2fr 1fr;
@@ -425,24 +413,7 @@ canvas.trend { display: block; width: 100%; height: 183px; }
   <div class="grid overview-main">
     <article class="panel">
       <div class="panel-head"><h2>系统建设 · 年度实施与验收</h2></div>
-      <p class="note">色条为代表性里程碑实施月份，圆点为实际验收月。</p>
-      <div class="milestones" role="img" aria-label="ERP 三期 4月和9月验收，PLM 二期 6月和11月验收，BI 6月和10月验收">
-        <span class="milestone-month" style="grid-column:2">1 月</span><span class="milestone-month" style="grid-column:3">2 月</span>
-        <span class="milestone-month" style="grid-column:4">3 月</span><span class="milestone-month" style="grid-column:5">4 月</span>
-        <span class="milestone-month" style="grid-column:6">5 月</span><span class="milestone-month" style="grid-column:7">6 月</span>
-        <span class="milestone-month" style="grid-column:8">7 月</span><span class="milestone-month" style="grid-column:9">8 月</span>
-        <span class="milestone-month" style="grid-column:10">9 月</span><span class="milestone-month" style="grid-column:11">10 月</span>
-        <span class="milestone-month" style="grid-column:12">11 月</span><span class="milestone-month" style="grid-column:13">12 月</span>
-        <span class="milestone-name" style="grid-row:2">ERP 三期</span><span class="milestone-row" style="grid-row:2"></span>
-        <span class="milestone-bar blue-bar" style="grid-row:2;grid-column:2 / 6">主数据治理<i></i></span>
-        <span class="milestone-bar blue-bar" style="grid-row:2;grid-column:9 / 11">业务流程<i></i></span>
-        <span class="milestone-name" style="grid-row:3">PLM 二期</span><span class="milestone-row" style="grid-row:3"></span>
-        <span class="milestone-bar green-bar" style="grid-row:3;grid-column:3 / 8">图文档与流程配置<i></i></span>
-        <span class="milestone-bar green-bar" style="grid-row:3;grid-column:10 / 13">变更流程验收<i></i></span>
-        <span class="milestone-name" style="grid-row:4">BI 系统建设</span><span class="milestone-row" style="grid-row:4"></span>
-        <span class="milestone-bar purple-bar" style="grid-row:4;grid-column:4 / 8">指标口径确认<i></i></span>
-        <span class="milestone-bar purple-bar" style="grid-row:4;grid-column:9 / 12">生产报表发布<i></i></span>
-      </div>
+      <div class="month-gantt" data-monthly-gantt="overview"></div>
       <div class="overview-build-outcomes">
         <div><strong>ERP · 13 项</strong>应用主数据规范与业务流程</div>
         <div><strong>PLM · 11 项</strong>交付产品变更及审批配置</div>
@@ -523,8 +494,7 @@ canvas.trend { display: block; width: 100%; height: 183px; }
 <div class="grid om-build-analysis" style="--columns:1.95fr 1fr">
   <article class="panel">
     <h2>代表性里程碑实际验收时间</h2>
-    <div class="om-timeline" role="table" aria-label="2026 年阶段进度与完成月份"><div class="om-time-row om-time-header" role="row"><b role="columnheader">项目</b><span role="columnheader">里程碑</span><div class="om-months" role="presentation"><span role="columnheader">1月</span><span role="columnheader">2月</span><span role="columnheader">3月</span><span role="columnheader">4月</span><span role="columnheader">5月</span><span role="columnheader">6月</span><span role="columnheader">7月</span><span role="columnheader">8月</span><span role="columnheader">9月</span><span role="columnheader">10月</span><span role="columnheader">11月</span><span role="columnheader">12月</span></div></div><div class="om-time-row om-build-erp" role="row"><b role="rowheader">ERP 三期</b><span role="cell">主数据治理</span><div class="om-time-band" role="cell" aria-label="实施 1–4月，4月确认"><span class="om-time-flag" style="--left:calc(0.000000% + 5px);--width:calc(33.333333% - 10px)" aria-hidden="true">1–4月</span></div></div><div class="om-time-row om-build-erp" role="row"><b role="rowheader">ERP 三期</b><span role="cell">业务流程验收</span><div class="om-time-band" role="cell" aria-label="实施 8–9月，9月确认"><span class="om-time-flag" style="--left:calc(58.333333% + 5px);--width:calc(16.666667% - 10px)" aria-hidden="true">8–9月</span></div></div><div class="om-time-row om-build-plm" role="row"><b role="rowheader">PLM 二期</b><span role="cell">流程配置</span><div class="om-time-band" role="cell" aria-label="实施 2–6月，6月确认"><span class="om-time-flag" style="--left:calc(8.333333% + 5px);--width:calc(41.666667% - 10px)" aria-hidden="true">2–6月</span></div></div><div class="om-time-row om-build-plm" role="row"><b role="rowheader">PLM 二期</b><span role="cell">变更流程验收</span><div class="om-time-band" role="cell" aria-label="实施 9–11月，11月确认"><span class="om-time-flag" style="--left:calc(66.666667% + 5px);--width:calc(25.000000% - 10px)" aria-hidden="true">9–11月</span></div></div><div class="om-time-row om-build-bi" role="row"><b role="rowheader">BI 系统建设</b><span role="cell">指标口径确认</span><div class="om-time-band" role="cell" aria-label="实施 3–6月，6月确认"><span class="om-time-flag" style="--left:calc(16.666667% + 5px);--width:calc(33.333333% - 10px)" aria-hidden="true">3–6月</span></div></div><div class="om-time-row om-build-bi" role="row"><b role="rowheader">BI 系统建设</b><span role="cell">生产报表发布</span><div class="om-time-band" role="cell" aria-label="实施 8–10月，10月确认"><span class="om-time-flag" style="--left:calc(58.333333% + 5px);--width:calc(25.000000% - 10px)" aria-hidden="true">8–10月</span></div></div></div>
-    <p class="om-project-note">色条为实际实施月份，圆点为实际验收月。展示 6 项代表性里程碑。</p>
+    <div class="month-gantt" data-monthly-gantt="build"></div>
   </article>
   <article class="panel">
     <h2>各系统已验收里程碑（项）</h2>
@@ -757,43 +727,7 @@ canvas.trend { display: block; width: 100%; height: 183px; }
 
   <article class="panel om-research-time">
     <h2>阶段成果评审与验收月份</h2>
-    <div class="om-timeline" role="table" aria-label="2026 年评审与验收时间轴">
-      <div class="om-time-row om-time-header" role="row">
-        <b role="columnheader">子课题</b>
-        <span role="columnheader">阶段成果</span>
-        <div class="om-months" role="presentation">
-          <span role="columnheader">1月</span><span role="columnheader">2月</span><span role="columnheader">3月</span>
-          <span role="columnheader">4月</span><span role="columnheader">5月</span><span role="columnheader">6月</span>
-          <span role="columnheader">7月</span><span role="columnheader">8月</span><span role="columnheader">9月</span>
-          <span role="columnheader">10月</span><span role="columnheader">11月</span><span role="columnheader">12月</span>
-        </div>
-      </div>
-      <div class="om-time-row om-research-plan" role="row">
-        <b role="rowheader">需求与方案评审</b><span role="cell">需求确认清单</span>
-        <div class="om-time-band" role="cell"><span class="om-time-flag" style="--left:calc(0% + 5px);--width:calc(25% - 10px)" aria-label="1至3月实施，3月确认">1–3月</span></div>
-      </div>
-      <div class="om-time-row om-research-plan" role="row">
-        <b role="rowheader">需求与方案评审</b><span role="cell">方案评审纪要</span>
-        <div class="om-time-band" role="cell"><span class="om-time-flag" style="--left:calc(25% + 5px);--width:calc(16.666667% - 10px)" aria-label="4至5月实施，5月确认">4–5月</span></div>
-      </div>
-      <div class="om-time-row om-research-test" role="row">
-        <b role="rowheader">阶段交付与评审</b><span role="cell">阶段交付确认单</span>
-        <div class="om-time-band" role="cell"><span class="om-time-flag" style="--left:calc(41.666667% + 5px);--width:calc(16.666667% - 10px)" aria-label="6至7月实施，7月确认">6–7月</span></div>
-      </div>
-      <div class="om-time-row om-research-test" role="row">
-        <b role="rowheader">阶段交付与评审</b><span role="cell">阶段评审记录</span>
-        <div class="om-time-band" role="cell"><span class="om-time-flag" style="--left:calc(58.333333% + 5px);--width:calc(16.666667% - 10px)" aria-label="8至9月实施，9月确认">8–9月</span></div>
-      </div>
-      <div class="om-time-row om-research-review" role="row">
-        <b role="rowheader">局域网安全验收</b><span role="cell">安全验收确认单</span>
-        <div class="om-time-band" role="cell"><span class="om-time-flag" style="--left:calc(75% + 5px);--width:calc(16.666667% - 10px)" aria-label="10至11月实施，11月确认">10–11月</span></div>
-      </div>
-      <div class="om-time-row om-research-review" role="row">
-        <b role="rowheader">局域网安全验收</b><span role="cell">整改复核与归档记录</span>
-        <div class="om-time-band" role="cell"><span class="om-time-flag om-time-single" style="--left:calc(91.666667% + 5px);--width:calc(8.333333% - 10px)" aria-label="12月实施并确认">12月</span></div>
-      </div>
-    </div>
-    <p class="om-project-note">色条为实施月份，圆点为成果确认月份。</p>
+    <div class="month-gantt" data-monthly-gantt="research"></div>
   </article>
 </section>
 
@@ -845,6 +779,35 @@ canvas.trend { display: block; width: 100%; height: 183px; }
 </section>
 
 </main>
+<script type="application/json" id="monthly-gantt-data">
+{
+  "header": ["项目", "阶段事项", "开始月份", "验收月份"],
+  "overview": [
+    ["ERP 三期", "主数据治理", "1", "4"],
+    ["ERP 三期", "业务流程验收", "8", "9"],
+    ["PLM 二期", "图文档与流程配置", "2", "6"],
+    ["PLM 二期", "变更流程验收", "9", "11"],
+    ["BI 系统建设", "指标口径确认", "3", "6"],
+    ["BI 系统建设", "生产报表发布", "8", "10"]
+  ],
+  "build": [
+    ["ERP 三期", "主数据治理", "1", "4"],
+    ["ERP 三期", "业务流程验收", "8", "9"],
+    ["PLM 二期", "流程配置", "2", "6"],
+    ["PLM 二期", "变更流程验收", "9", "11"],
+    ["BI 系统建设", "指标口径确认", "3", "6"],
+    ["BI 系统建设", "生产报表发布", "8", "10"]
+  ],
+  "research": [
+    ["需求与方案评审", "需求确认清单", "1", "3"],
+    ["需求与方案评审", "方案评审纪要", "4", "5"],
+    ["阶段交付与评审", "阶段交付确认单", "6", "7"],
+    ["阶段交付与评审", "阶段评审记录", "8", "9"],
+    ["局域网安全验收", "安全验收确认单", "10", "11"],
+    ["局域网安全验收", "整改复核与归档记录", "12", "12"]
+  ]
+}
+</script>
 <script>
 const dashboard = document.querySelector("main");
 const screens = Array.from(dashboard.querySelectorAll(".screen"));
@@ -854,6 +817,93 @@ screens.forEach((screen) => {
   const nav = navigation.content.cloneNode(true);
   nav.querySelector('a[href="#' + screen.id + '"]').setAttribute("aria-current", "page");
   screen.querySelector(".period").before(nav);
+});
+
+const monthlyGanttData = JSON.parse(document.getElementById("monthly-gantt-data").textContent);
+
+function appendGanttElement(parent, tag, className, text) {
+  const element = document.createElement(tag);
+  if (className) element.className = className;
+  if (text) element.textContent = text;
+  parent.append(element);
+  return element;
+}
+
+function parseGanttMonth(value) {
+  const match = String(value ?? "").trim().match(/^(0?[1-9]|1[0-2])(?:\s*月)?$/);
+  return match ? Number(match[1]) : undefined;
+}
+
+function renderMonthlyGantt(host, header, rows) {
+  const fields = ["项目", "阶段事项", "开始月份", "验收月份"];
+  const columns = fields.map((field) => header.indexOf(field));
+  host.setAttribute("role", "region");
+  host.setAttribute("aria-label", "月度甘特图");
+  if (columns.includes(-1)) {
+    appendGanttElement(host, "p", "month-gantt-error", "请填写项目、阶段事项、开始月份和验收月份四列。");
+    return;
+  }
+  const heading = appendGanttElement(host, "div", "month-gantt-heading");
+  appendGanttElement(heading, "span", "", "项目 / 阶段事项");
+  const months = appendGanttElement(heading, "div", "month-gantt-months");
+  for (let month = 1; month <= 12; month++) appendGanttElement(months, "span", "", month + " 月");
+
+  const groups = new Map();
+  const invalid = [];
+  rows.forEach((record, index) => {
+    const [project, name, startValue, acceptanceValue] = columns.map((column) => String(record[column] ?? "").trim());
+    const start = parseGanttMonth(startValue);
+    const acceptance = acceptanceValue ? parseGanttMonth(acceptanceValue) : undefined;
+    if (!project || !name || !start || (acceptanceValue && (!acceptance || acceptance < start))) {
+      invalid.push(index + 1);
+      return;
+    }
+    if (!groups.has(project)) groups.set(project, []);
+    groups.get(project).push({name, start, acceptance, index});
+  });
+
+  const palette = host.dataset.monthlyGantt === "research"
+    ? ["om-research-plan", "om-research-test", "om-research-review"]
+    : ["om-build-erp", "om-build-plm", "om-build-bi"];
+  Array.from(groups).forEach(([project, tasks], groupIndex) => {
+    const group = appendGanttElement(host, "details", "month-gantt-group " + palette[groupIndex % palette.length]);
+    group.open = true;
+    const summary = appendGanttElement(group, "summary", "", project);
+    const count = tasks.filter((task) => task.acceptance).length;
+    const ongoing = tasks.length - count;
+    appendGanttElement(summary, "span", "month-gantt-summary", "已验收 " + count + " 项" + (ongoing ? " · 进行中 " + ongoing + " 项" : ""));
+
+    tasks.forEach(({name, start, acceptance, index}) => {
+      const row = appendGanttElement(group, "div", "month-gantt-row");
+      row.tabIndex = 0;
+      appendGanttElement(row, "span", "month-gantt-name", name);
+      const track = appendGanttElement(row, "div", "month-gantt-track");
+      track.setAttribute("aria-hidden", "true");
+      if (!acceptance || start < acceptance) {
+        const segment = appendGanttElement(track, "span", "month-gantt-segment" + (acceptance ? "" : " ongoing"), acceptance ? "" : "进行中");
+        segment.style.gridColumn = start + " / " + (acceptance || 13);
+      }
+      if (acceptance) {
+        const marker = appendGanttElement(track, "span", "month-gantt-segment accepted");
+        marker.style.gridColumn = acceptance + " / " + (acceptance + 1);
+      }
+      const tooltip = appendGanttElement(row, "div", "month-gantt-tooltip");
+      tooltip.id = "gantttip-" + host.dataset.monthlyGantt + "-" + index;
+      tooltip.setAttribute("role", "tooltip");
+      row.setAttribute("aria-describedby", tooltip.id);
+      appendGanttElement(tooltip, "strong", "", project + " · " + name);
+      appendGanttElement(tooltip, "div", "", "开始月份 " + start + " 月 · 验收月份 " + (acceptance ? acceptance + " 月" : "未验收"));
+      appendGanttElement(tooltip, "div", "", acceptance ? "状态 已验收" : "状态 进行中 · 截至 12 月");
+    });
+  });
+  if (invalid.length) {
+    appendGanttElement(host, "p", "month-gantt-error", "第 " + invalid.join("、") + " 行填写有误。月份须为 1–12，验收月份可留空且不得早于开始月份。");
+  }
+  appendGanttElement(host, "p", "note month-gantt-note", "点击项目展开或收起 · 浅色实施 · 深色验收 · 虚线进行中（截至 12 月）");
+}
+
+dashboard.querySelectorAll("[data-monthly-gantt]").forEach((host) => {
+  renderMonthlyGantt(host, monthlyGanttData.header, monthlyGanttData[host.dataset.monthlyGantt]);
 });
 
 function renderTrendChart(canvas) {

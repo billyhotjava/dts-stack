@@ -6,6 +6,8 @@ import { BoardHierarchicalGanttWithModal } from '../../../project-cockpit/compon
 import { readGanttDetailFields, readGanttFieldOverrides } from '../../../project-cockpit/utils/ganttFields';
 import { GanttDatabaseDay } from '../../../project-cockpit/components/GanttDatabaseDay';
 import { PlainGanttChart } from './PlainGanttChart';
+import { AnnualGantt } from './AnnualGantt';
+import { readAnnualGanttSettings } from './annualGanttSettings';
 import { type GanttLegendKey, resolveGanttStyleOptions, resolveGanttViewOptions } from '../../../project-cockpit/components/projectGanttBoard.helpers';
 import { isLightColor, SCREEN_UI_FONT_FAMILY } from './optionBuilders';
 import {
@@ -49,9 +51,13 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
 
     switch (type) {
         case 'gantt-chart': {
+            const ganttRenderMode = String(c.renderMode ?? '').trim().toLowerCase();
+            if (ganttRenderMode === 'annual-month') {
+                const settings = c.annualGantt === undefined ? undefined : readAnnualGanttSettings(c.annualGantt);
+                return <AnnualGantt cardData={cardData} theme={t} colors={seriesColors} width={width} height={height} settings={settings} />;
+            }
             /* eslint-disable @typescript-eslint/no-explicit-any */
             const tasks = Array.isArray(c.tasks) ? (c.tasks as Array<Record<string, any>>) : [];
-            const ganttRenderMode = String(c.renderMode ?? '').trim().toLowerCase();
             const defaultZoomRaw = typeof c.defaultZoom === 'string' ? c.defaultZoom.trim().toLowerCase() : '';
             const defaultZoom = (['day', 'week', 'month', 'quarter'] as const).includes(defaultZoomRaw as any)
                 ? (defaultZoomRaw as 'day' | 'week' | 'month' | 'quarter')

@@ -1,5 +1,8 @@
+import { Collapse } from 'antd';
+import { AnnualGanttSettingsEditor } from '../../configSchema/editors/AnnualGanttSettingsEditor';
 import SchemaConfigRenderer from '../../configSchema/editors/SchemaConfigRenderer';
 import { COMPONENT_CONFIG_SCHEMAS } from '../../configSchema/schemas';
+import { readAnnualGanttSettings } from '../../renderers/echarts/annualGanttSettings';
 import type { ScreenComponent, ScreenConfig } from '../../types';
 import { setByPath } from './helpers';
 
@@ -74,7 +77,40 @@ function renderComponentConfigBody(
         );
     }
 
-    return (
+    const showAnnualGantt = selectedComponent.type === 'gantt-chart'
+        && selectedComponent.config?.renderMode === 'annual-month'
+        && (!onlyGroups?.length || onlyGroups.includes('annualGantt'))
+        && !hideGroups?.includes('annualGantt');
+
+    const annualSettings = showAnnualGantt ? (
+        <Collapse
+            size="small"
+            ghost
+            bordered={false}
+            className="schema-config-collapse"
+            defaultActiveKey={['annualGantt']}
+            items={[{
+                key: 'annualGantt',
+                label: '年度甘特',
+                children: (
+                    <AnnualGanttSettingsEditor
+                        key={selectedComponent.id}
+                        config={selectedComponent.config}
+                        onUpdate={(update) => updateComponent(selectedComponent.id, (prev) => ({
+                            config: {
+                                ...prev.config,
+                                annualGantt: readAnnualGanttSettings(
+                                    update(readAnnualGanttSettings(prev.config?.annualGantt)),
+                                ),
+                            },
+                        }))}
+                    />
+                ),
+            }]}
+        />
+    ) : null;
+
+    const schemaSettings = (
         <SchemaConfigRenderer
             schema={schema}
             config={(selectedComponent.config as Record<string, unknown>) ?? {}}
@@ -108,5 +144,12 @@ function renderComponentConfigBody(
             onlyGroups={onlyGroups}
             hideGroups={hideGroups}
         />
+    );
+
+    return (
+        <>
+            {annualSettings}
+            {schemaSettings}
+        </>
     );
 }
