@@ -82,6 +82,7 @@ it("renders December work, folds child tasks, and shows the matching row informa
 			/>,
 		));
 		expect(host.querySelectorAll("[role=columnheader]")).toHaveLength(13);
+		expect(host.querySelector("[role=table]")?.getAttribute("aria-label")).toBe("年度建设与验收甘特图");
 		expect(host.querySelector(".annual-gantt__months [role=columnheader]:last-child")?.textContent).toBe("12 月");
 		expect(host.querySelector(".annual-gantt__controls")).toBeTruthy();
 		const accepted = byTask("管理报表验收")!;
@@ -275,6 +276,131 @@ it("shows all tasks until folding is enabled and resets it when the switch chang
 		await render({ collapsible: true });
 		expect(tasks()).toHaveLength(2);
 		expect(group()?.getAttribute("aria-expanded")).toBe("true");
+	} finally {
+		await act(async () => root.unmount());
+		host.remove();
+	}
+});
+
+it("applies custom labels and field roles, clips bars to the viewport and reporting month, and respects visibility switches", async () => {
+	globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+	const host = document.createElement("div");
+	document.body.append(host);
+	const root = createRoot(host);
+	const cardData = source([
+		["ERP 三期", "已交付", 2, 5],
+		["ERP 三期", "交付中", 6, ""],
+		["ERP 三期", "截止月之后启动", 8, ""],
+		["PLM 二期", "区间外完成", 2, 10],
+	], ["系统", "可交付项", "启动月", "完成月"]);
+	const settings: AnnualGanttSettings = {
+		fields: { project: "系统", task: "可交付项", start: "启动月", acceptance: "完成月" },
+		labels: {
+			acceptance: "完成", ongoing: "开展中", completed: "已完成", missingAcceptance: "待确认",
+			leftHeader: "系统 / 可交付项", project: "系统", start: "启动月", acceptanceMonth: "完成月",
+			status: "进展", countUnit: "条", monthSuffix: "月度", expandAll: "展开项目", reportCutoff: "报表截至",
+		},
+		startMonth: 4, endMonth: 9, reportMonth: 7,
+		collapsible: true, legendFontSize: 15, tooltipFontSize: 16, ongoingFontSize: 13,
+		barRadius: 0, implementationOpacity: 0, colors: { grid: "#bbb", tooltip: "#ffc" },
+	};
+	const render = (current: AnnualGanttSettings) => act(async () => root.render(
+		<AnnualGantt cardData={cardData} theme={getThemeTokens("light")} colors={[]} width={680} height={280} settings={current} />,
+	));
+	const task = (name: string) => host.querySelector<HTMLElement>(`[data-annual-gantt-task='${name}']`)!;
+	const acceptanceBar = (name: string) => task(name).querySelector<HTMLElement>(".annual-gantt__acceptance");
+	const pendingBar = (name: string) => task(name).querySelector<HTMLElement>(".annual-gantt__pending");
+	const chartStyle = () => host.querySelector<HTMLElement>(".annual-gantt")!.style;
+
+	try {
+		await render(settings);
+		expect(Array.from(host.querySelectorAll("[role=columnheader]"), (cell) => cell.textContent))
+			.toEqual(["系统 / 可交付项", "4 月度", "5 月度", "6 月度", "7 月度", "8 月度", "9 月度"]);
+		expect(host.querySelector(".annual-gantt__legend-labels")?.textContent).toBe("实施完成开展中（报表截至 7 月度）");
+		expect(host.querySelector(".annual-gantt__group-count")?.textContent).toBe("3 条");
+		expect(host.querySelector(".annual-gantt__group-status")?.textContent).toBe("已完成 1 · 开展中 2");
+		expect(host.querySelector(".annual-gantt__controls button")?.textContent).toBe("展开项目");
+		expect(task("已交付").querySelector<HTMLElement>(".annual-gantt__implementation")?.style.gridColumn).toBe("1 / 2");
+		expect(acceptanceBar("已交付")?.style.gridColumn).toBe("2");
+		expect(acceptanceBar("区间外完成")).toBeNull();
+		expect(task("区间外完成").querySelector<HTMLElement>(".annual-gantt__implementation")?.style.gridColumn).toBe("1 / 7");
+		expect(pendingBar("交付中")?.style.gridColumn).toBe("3 / 5");
+		expect(pendingBar("交付中")?.textContent).toBe("开展中");
+		expect(pendingBar("截止月之后启动")).toBeNull();
+		await act(async () => task("交付中").focus());
+		expect(host.querySelector("[role=tooltip]")?.textContent).toBe("交付中系统：ERP 三期启动月：6 月度完成月：待确认进展：开展中");
+		expect(chartStyle().getPropertyValue("--annual-gantt-month-count")).toBe("6");
+		expect(chartStyle().getPropertyValue("--annual-gantt-implementation-opacity")).toBe("0");
+		expect(chartStyle().getPropertyValue("--annual-gantt-bar-radius")).toBe("0px");
+		expect(chartStyle().getPropertyValue("--annual-gantt-tooltip-font-size")).toBe("16px");
+
+		await render({ ...settings, showReportCutoff: false });
+		expect(host.querySelector(".annual-gantt__legend-labels")?.textContent).toBe("实施完成开展中");
+		expect(pendingBar("交付中")?.style.gridColumn).toBe("3 / 5");
+
+		await render({
+			...settings,
+			columns: [{ field: "阶段事项", title: "交付事项" }, { field: "系统" }],
+			showLegend: false, showGroupCounts: false, showGroupStatus: false, showTooltip: false,
+			showOngoingLabel: false, showGridLines: false, showFoldControls: false, freezeColumns: false, freezeHeader: false,
+		});
+		expect(host.querySelector(".annual-gantt__legend, [role=tooltip]")).toBeNull();
+		expect(host.querySelector("[role=columnheader]")?.textContent).toBe("交付事项");
+		expect(task("交付中").querySelector("[role=rowheader]")?.textContent).toBe("交付中");
+		expect(host.querySelector(".annual-gantt__group-label .annual-gantt__group-count")).toBeNull();
+		expect(host.querySelector(".annual-gantt__group-status")?.textContent).toBe("");
+		expect(task("交付中").getAttribute("tabindex")).toBeNull();
+		expect(pendingBar("交付中")?.textContent).toBe("");
+		expect(chartStyle().getPropertyValue("--annual-gantt-grid-line")).toBe("transparent");
+		expect(chartStyle().getPropertyValue("--annual-gantt-frozen-position")).toBe("relative");
+		expect(chartStyle().getPropertyValue("--annual-gantt-header-position")).toBe("relative");
+	} finally {
+		await act(async () => root.unmount());
+		host.remove();
+	}
+});
+
+it("shows consecutive months across years and clips ongoing work at the selected reporting month", async () => {
+	globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+	const host = document.createElement("div");
+	document.body.append(host);
+	const root = createRoot(host);
+	const cardData = source([
+		["ERP 三期", "跨年交付", "2026-11", "2027-02"],
+		["ERP 三期", "持续实施", "2026-12", ""],
+		["ERP 三期", "截止月之后启动", "2027-02", ""],
+	]);
+	const render = (settings: AnnualGanttSettings) => act(async () => root.render(
+		<AnnualGantt cardData={cardData} theme={getThemeTokens("light")} colors={[]} width={320} height={250} settings={settings} />,
+	));
+	const monthLabels = () => Array.from(host.querySelectorAll(".annual-gantt__months [role=columnheader]"), (cell) => cell.textContent);
+	const task = (name: string) => host.querySelector<HTMLElement>(`[data-annual-gantt-task='${name}']`)!;
+	const bar = (name: string, kind: string) => task(name).querySelector<HTMLElement>(`.annual-gantt__${kind}`);
+
+	try {
+		await render({ periodMode: "year-month", labels: { acceptance: "完成" } });
+		expect(monthLabels()).toEqual(["2026-11", "2026-12", "2027-01", "2027-02"]);
+		expect(bar("跨年交付", "implementation")?.style.gridColumn).toBe("1 / 4");
+		expect(bar("跨年交付", "acceptance")?.style.gridColumn).toBe("4");
+		const style = host.querySelector<HTMLElement>(".annual-gantt")!.style;
+		expect(Number.parseFloat(style.getPropertyValue("--annual-gantt-min-width"))).toBeGreaterThan(320);
+		await act(async () => task("跨年交付").focus());
+		expect(host.querySelector("[role=tooltip]")?.textContent).toContain("开始月份：2026-11完成月份：2027-02状态：已完成");
+
+		await render({ periodMode: "year-month", startYearMonth: "2026-12", endYearMonth: "2027-03", reportYearMonth: "2027-01" });
+		expect(monthLabels()).toEqual(["2026-12", "2027-01", "2027-02", "2027-03"]);
+		expect(bar("跨年交付", "implementation")?.style.gridColumn).toBe("1 / 3");
+		expect(bar("跨年交付", "acceptance")?.style.gridColumn).toBe("3");
+		expect(bar("持续实施", "pending")?.style.gridColumn).toBe("1 / 3");
+		expect(bar("截止月之后启动", "pending")).toBeNull();
+		expect(host.querySelector(".annual-gantt__legend-labels")?.textContent).toContain("统计截至 2027-01");
+		await render({ periodMode: "year-month", showLegend: false });
+		expect(host.querySelector(".annual-gantt__legend")).toBeNull();
+		expect(host.querySelector(".annual-gantt__group-status")?.textContent).toBe("已验收 1 · 进行中 2");
+
+		await render({ periodMode: "year-month", startYearMonth: "2027-02", endYearMonth: "2026-12" });
+		expect(host.querySelector("[role=alert]")?.textContent).toContain("结束");
+		expect(monthLabels()).toHaveLength(0);
 	} finally {
 		await act(async () => root.unmount());
 		host.remove();

@@ -1,23 +1,82 @@
 import { ArrowDownOutlined, ArrowUpOutlined, DeleteOutlined } from "@ant-design/icons";
 import { Button, ColorPicker, Input, InputNumber } from "antd";
-import { useEffect, useState } from "react";
-import { ANNUAL_GANTT_HEADERS } from "../../renderers/echarts/annualGanttModel";
+import { useEffect, useId, useState } from "react";
 import {
+	ANNUAL_GANTT_DEFAULT_FIELDS,
+	ANNUAL_GANTT_LABELS,
 	ANNUAL_GANTT_LIMITS,
 	type AnnualGanttColumn,
 	type AnnualGanttSettings,
+	parseAnnualGanttYearMonth,
 	readAnnualGanttColor,
 	readAnnualGanttSettings,
+	resolveAnnualGanttFields,
+	resolveAnnualGanttLabels,
 } from "../../renderers/echarts/annualGanttSettings";
 
-const [PROJECT_FIELD, TASK_FIELD] = ANNUAL_GANTT_HEADERS;
-const DEFAULT_COLUMNS: AnnualGanttColumn[] = [{ field: TASK_FIELD }];
 const BAR_COLOR_FIELDS = [
 	{ key: "implementation", label: "实施条色" },
 	{ key: "acceptance", label: "验收条色" },
 	{ key: "ongoing", label: "进行中条色" },
 ] as const;
+const SURFACE_COLOR_FIELDS = [
+	{ key: "text", label: "主文字色" },
+	{ key: "secondary", label: "辅助文字色" },
+	{ key: "header", label: "表头与分组背景色" },
+	{ key: "surface", label: "左列背景色" },
+	{ key: "grid", label: "网格线色" },
+	{ key: "tooltip", label: "提示背景色" },
+	{ key: "tooltipBorder", label: "提示边框色" },
+] as const;
+const FIELD_BINDINGS = [
+	{ key: "project", label: "项目字段" },
+	{ key: "task", label: "事项字段" },
+	{ key: "start", label: "开始月份字段" },
+	{ key: "acceptance", label: "验收或完成月份字段" },
+] as const;
+const LEGEND_LABEL_FIELDS = [
+	{ key: "implementation", label: "实施图例文字" },
+	{ key: "acceptance", label: "验收图例文字" },
+	{ key: "ongoing", label: "进行中图例文字" },
+] as const;
+const OTHER_LABEL_FIELDS = [
+	{ key: "completed", label: "完成状态文字" },
+	{ key: "missingAcceptance", label: "未完成月份文字" },
+	{ key: "reportCutoff", label: "统计截至说明文字" },
+	{ key: "leftHeader", label: "左侧默认表头" },
+	{ key: "project", label: "提示项目名称" },
+	{ key: "start", label: "提示开始月份名称" },
+	{ key: "acceptanceMonth", label: "提示验收月份名称" },
+	{ key: "status", label: "提示状态名称" },
+	{ key: "countUnit", label: "数量单位" },
+	{ key: "expandAll", label: "展开按钮文字" },
+	{ key: "collapseAll", label: "收起按钮文字" },
+	{ key: "empty", label: "无数据提示" },
+	{ key: "monthSuffix", label: "月份后缀" },
+] as const;
+const DISPLAY_OPTIONS = [
+	{ key: "showReportCutoff", label: "图例显示统计截至月" },
+	{ key: "showGroupCounts", label: "显示分组数量" },
+	{ key: "showGroupStatus", label: "显示分组状态" },
+	{ key: "showTooltip", label: "显示悬停提示" },
+	{ key: "showOngoingLabel", label: "显示进行中条内文字" },
+	{ key: "showGridLines", label: "显示时间网格线" },
+	{ key: "showFoldControls", label: "显示全部折叠按钮" },
+	{ key: "freezeColumns", label: "冻结左侧列" },
+	{ key: "freezeHeader", label: "冻结顶部表头" },
+] as const;
+const EXTRA_FONT_FIELDS = [
+	{ key: "legendFontSize", label: "图例字号" },
+	{ key: "tooltipFontSize", label: "提示字号" },
+	{ key: "ongoingFontSize", label: "进行中文字号" },
+] as const;
+const YEAR_MONTH_FIELDS = [
+	{ key: "startYearMonth", label: "显示起始年月", placeholder: "自动" },
+	{ key: "endYearMonth", label: "显示结束年月", placeholder: "自动" },
+	{ key: "reportYearMonth", label: "统计截至年月", placeholder: "显示结束年月" },
+] as const;
 const SELECT_CLASS = "min-w-0 w-full h-6 px-2 rounded border border-border-default bg-surface-card text-text-primary";
+const SUMMARY_CLASS = "cursor-pointer font-semibold text-text-primary";
 
 type UpdateSettings = (update: (current: AnnualGanttSettings) => AnnualGanttSettings) => void;
 
@@ -115,17 +174,79 @@ function SizeSetting({
 	);
 }
 
+function TextSetting({
+	label,
+	value,
+	placeholder,
+	suggestions,
+	validate,
+	onChange,
+}: {
+	label: string;
+	value?: string;
+	placeholder: string;
+	suggestions?: string[];
+	validate?: (text: string | undefined) => string | undefined;
+	onChange: (value?: string) => void;
+}) {
+	const listId = useId();
+	const [draft, setDraft] = useState<string | null>(null);
+	const [error, setError] = useState<string>();
+	const hasSuggestions = Boolean(suggestions?.length);
+	return (
+		<label className="grid gap-1 min-w-0">
+			<span className="text-text-secondary">{label}</span>
+			<Input
+				size="small"
+				aria-label={label}
+				placeholder={placeholder}
+				list={hasSuggestions ? listId : undefined}
+				status={error ? "error" : undefined}
+				value={draft ?? value ?? ""}
+				onChange={(event) => {
+					setDraft(event.target.value);
+					setError(undefined);
+				}}
+				onBlur={(event) => {
+					const next = event.target.value.trim() || undefined;
+					const message = validate?.(next);
+					setError(message);
+					if (message) return;
+					setDraft(null);
+					if (next !== value) onChange(next);
+				}}
+				onPressEnter={(event) => event.currentTarget.blur()}
+			/>
+			{hasSuggestions && (
+				<datalist id={listId}>
+					{suggestions?.map((option) => (
+						<option key={option} value={option} />
+					))}
+				</datalist>
+			)}
+			{error && (
+				<span role="alert" className="text-error">
+					{error}
+				</span>
+			)}
+		</label>
+	);
+}
+
 export function AnnualGanttSettingsEditor({ config, onUpdate }: AnnualGanttSettingsEditorProps) {
 	const settings = readAnnualGanttSettings(config.annualGantt);
 	const collapsible = settings.collapsible === true;
-	const headers = Array.isArray(config.header)
-		? config.header.map((header) => String(header ?? "").trim())
-		: [...ANNUAL_GANTT_HEADERS];
-	const fields = Array.from(new Set(headers.filter(Boolean)));
-	const columns = settings.columns?.length ? settings.columns : DEFAULT_COLUMNS;
+	const crossYear = settings.periodMode === "year-month";
+	const bindings = resolveAnnualGanttFields(settings.fields);
+	const labelDefaults = resolveAnnualGanttLabels({ acceptance: settings.labels?.acceptance });
+	const boundFields = Object.values(bindings);
+	const headers = Array.isArray(config.header) ? config.header.map((header) => String(header ?? "").trim()) : [];
+	const headerSuggestions = Array.from(new Set(headers.filter(Boolean)));
+	const fields = headerSuggestions.length > 0 ? headerSuggestions : boundFields;
+	const columns = settings.columns?.length ? settings.columns : [{ field: bindings.task }];
 	const unusedFields = fields.filter((field) => !columns.some((column) => column.field === field));
-	const extraFields = fields.filter((field) => !(ANNUAL_GANTT_HEADERS as readonly string[]).includes(field));
-	const projectIndex = headers.indexOf(PROJECT_FIELD);
+	const extraFields = fields.filter((field) => !boundFields.includes(field) && field !== "状态");
+	const projectIndex = headers.indexOf(bindings.project);
 	const projectColors = new Map(Object.entries(settings.projectColors ?? {}));
 	const projects = new Set<string>();
 	if (projectIndex >= 0 && Array.isArray(config.data)) {
@@ -145,9 +266,161 @@ export function AnnualGanttSettingsEditor({ config, onUpdate }: AnnualGanttSetti
 		[reordered[index], reordered[target]] = [reordered[target], reordered[index]];
 		update({ columns: reordered });
 	};
+	const updateColor = (key: keyof NonNullable<AnnualGanttSettings["colors"]>, color?: string) =>
+		onUpdate((current) => ({ ...current, colors: { ...current.colors, [key]: color } }));
+	const updateBinding = (key: keyof typeof bindings, next?: string) =>
+		onUpdate((current) => {
+			const fields = { ...current.fields, [key]: next };
+			if (key !== "task" || !current.columns) return { ...current, fields };
+			const previousTask = resolveAnnualGanttFields(current.fields).task;
+			const nextTask = resolveAnnualGanttFields(fields).task;
+			const hasNextTask = current.columns.some((column) => column.field === nextTask);
+			const columns = current.columns.map((column) => {
+				if (column.field === nextTask || (!hasNextTask && column.field === previousTask)) {
+					return { ...column, field: nextTask, hidden: undefined };
+				}
+				return column;
+			});
+			return { ...current, fields, columns };
+		});
+	const renderLabel = ({ key, label }: (typeof LEGEND_LABEL_FIELDS | typeof OTHER_LABEL_FIELDS)[number]) => (
+		<TextSetting
+			key={key}
+			label={label}
+			value={settings.labels?.[key]}
+			placeholder={key === "acceptance" ? ANNUAL_GANTT_LABELS.acceptance : labelDefaults[key]}
+			onChange={(next) => onUpdate((current) => ({ ...current, labels: { ...current.labels, [key]: next } }))}
+		/>
+	);
 
 	return (
 		<div data-testid="annual-gantt-settings" className="grid gap-4 text-xs">
+			<section aria-label="图例" className="grid gap-2">
+				<h3 className="font-semibold text-text-primary">图例</h3>
+				<label className="flex items-center gap-2">
+					<input
+						type="checkbox"
+						checked={settings.showLegend !== false}
+						onChange={(event) => update({ showLegend: event.target.checked })}
+					/>
+					显示图例
+				</label>
+				{LEGEND_LABEL_FIELDS.map(renderLabel)}
+				<span className="text-text-secondary">进行中文字也用于条内和状态提示。</span>
+			</section>
+
+			<details>
+				<summary className={SUMMARY_CLASS}>字段对应</summary>
+				<div className="mt-2 grid gap-2">
+					{FIELD_BINDINGS.map(({ key, label }) => {
+						const used = FIELD_BINDINGS.filter((binding) => binding.key !== key).map(
+							(binding) => bindings[binding.key],
+						);
+						const defaultField = ANNUAL_GANTT_DEFAULT_FIELDS[key];
+						return (
+							<TextSetting
+								key={key}
+								label={label}
+								value={settings.fields?.[key]}
+								placeholder={defaultField}
+								suggestions={headerSuggestions.filter((field) => !used.includes(field))}
+								validate={(next) =>
+									used.includes(next ?? defaultField) ? "该字段已用于其他列，请选择不同的字段。" : undefined
+								}
+								onChange={(next) => updateBinding(key, next)}
+							/>
+						);
+					})}
+					<span className="text-text-secondary">填写数据表中的原始列名。留空时使用默认列名。</span>
+				</div>
+			</details>
+
+			<details>
+				<summary className={SUMMARY_CLASS}>时间范围</summary>
+				<div className="mt-2 grid grid-cols-2 gap-2">
+					<label className="col-span-2 grid gap-1 text-text-secondary">
+						周期模式
+						<select
+							aria-label="周期模式"
+							className={SELECT_CLASS}
+							value={crossYear ? "year-month" : "month"}
+							onChange={(event) =>
+								update({ periodMode: event.target.value === "year-month" ? "year-month" : undefined })
+							}
+						>
+							<option value="month">年度月份</option>
+							<option value="year-month">跨年年月</option>
+						</select>
+					</label>
+					{crossYear ? (
+						<>
+							{YEAR_MONTH_FIELDS.map(({ key, label, placeholder }) => (
+								<TextSetting
+									key={key}
+									label={label}
+									placeholder={placeholder}
+									value={settings[key]}
+									validate={(next) =>
+										next && parseAnnualGanttYearMonth(next) === null ? "请按 YYYY-MM 填写有效年月。" : undefined
+									}
+									onChange={(next) => update({ [key]: next })}
+								/>
+							))}
+							<span className="col-span-2 text-text-secondary">
+								事项和时间范围按 YYYY-MM 填写。显示起止年月留空时根据事项确定。
+							</span>
+						</>
+					) : (
+						<>
+							<SizeSetting
+								label="显示起始月"
+								min={ANNUAL_GANTT_LIMITS.month.min}
+								max={settings.endMonth ?? ANNUAL_GANTT_LIMITS.month.max}
+								value={settings.startMonth ?? ANNUAL_GANTT_LIMITS.month.min}
+								onChange={(startMonth) => update({ startMonth })}
+							/>
+							<SizeSetting
+								label="显示结束月"
+								min={settings.startMonth ?? ANNUAL_GANTT_LIMITS.month.min}
+								max={ANNUAL_GANTT_LIMITS.month.max}
+								value={settings.endMonth ?? ANNUAL_GANTT_LIMITS.month.max}
+								onChange={(endMonth) => update({ endMonth })}
+							/>
+							<SizeSetting
+								label="统计截至月"
+								{...ANNUAL_GANTT_LIMITS.month}
+								value={settings.reportMonth ?? ANNUAL_GANTT_LIMITS.month.max}
+								onChange={(reportMonth) => update({ reportMonth })}
+							/>
+						</>
+					)}
+					<span className="col-span-2 text-text-secondary">显示范围决定可见月份，统计截至月决定进行中条的终点。</span>
+				</div>
+			</details>
+
+			<details>
+				<summary className={SUMMARY_CLASS}>显示文字</summary>
+				<div className="mt-2 grid gap-2">
+					{OTHER_LABEL_FIELDS.filter(({ key }) => !crossYear || key !== "monthSuffix").map(renderLabel)}
+				</div>
+			</details>
+
+			<details>
+				<summary className={SUMMARY_CLASS}>显示控制</summary>
+				<div className="mt-2 grid gap-2">
+					{DISPLAY_OPTIONS.map(({ key, label }) => (
+						<label key={key} className="flex items-center gap-2">
+							<input
+								type="checkbox"
+								checked={settings[key] !== false}
+								onChange={(event) => update({ [key]: event.target.checked })}
+							/>
+							{label}
+						</label>
+					))}
+				</div>
+			</details>
+
 			<section aria-label="滚动设置" className="grid gap-2">
 				<h3 className="font-semibold text-text-primary">滚动设置</h3>
 				<label className="grid gap-1 text-text-secondary">
@@ -202,13 +475,22 @@ export function AnnualGanttSettingsEditor({ config, onUpdate }: AnnualGanttSetti
 						value={settings.monthFontSize}
 						onChange={(monthFontSize) => update({ monthFontSize })}
 					/>
+					{EXTRA_FONT_FIELDS.map(({ key, label }) => (
+						<SizeSetting
+							key={key}
+							label={label}
+							{...ANNUAL_GANTT_LIMITS[key]}
+							value={settings[key]}
+							onChange={(size) => update({ [key]: size })}
+						/>
+					))}
 				</div>
 			</section>
 
 			<section aria-label="左侧列" className="grid gap-2">
 				<h3 className="font-semibold text-text-primary">左侧列</h3>
 				{columns.map((column, index) => {
-					const required = column.field === TASK_FIELD;
+					const required = column.field === bindings.task;
 					return (
 						<div
 							key={column.field}
@@ -299,12 +581,26 @@ export function AnnualGanttSettingsEditor({ config, onUpdate }: AnnualGanttSetti
 
 			<section aria-label="条形配色" className="grid gap-2">
 				<h3 className="font-semibold text-text-primary">条形配色</h3>
+				<div className="grid grid-cols-2 gap-2">
+					<SizeSetting
+						label="条形圆角"
+						{...ANNUAL_GANTT_LIMITS.barRadius}
+						value={settings.barRadius}
+						onChange={(barRadius) => update({ barRadius })}
+					/>
+					<SizeSetting
+						label="实施条不透明度（%）"
+						{...ANNUAL_GANTT_LIMITS.implementationOpacity}
+						value={settings.implementationOpacity}
+						onChange={(implementationOpacity) => update({ implementationOpacity })}
+					/>
+				</div>
 				{BAR_COLOR_FIELDS.map(({ key, label }) => (
 					<ColorSetting
 						key={key}
 						label={label}
 						value={settings.colors?.[key]}
-						onChange={(color) => onUpdate((current) => ({ ...current, colors: { ...current.colors, [key]: color } }))}
+						onChange={(color) => updateColor(key, color)}
 					/>
 				))}
 				<span className="text-text-secondary">阶段颜色留空时沿用项目配色。</span>
@@ -324,6 +620,20 @@ export function AnnualGanttSettingsEditor({ config, onUpdate }: AnnualGanttSetti
 					/>
 				))}
 			</section>
+
+			<details>
+				<summary className={SUMMARY_CLASS}>界面配色</summary>
+				<div className="mt-2 grid gap-2">
+					{SURFACE_COLOR_FIELDS.map(({ key, label }) => (
+						<ColorSetting
+							key={key}
+							label={label}
+							value={settings.colors?.[key]}
+							onChange={(color) => updateColor(key, color)}
+						/>
+					))}
+				</div>
+			</details>
 
 			<section aria-label="提示与折叠" className="grid gap-2">
 				<h3 className="font-semibold text-text-primary">提示与折叠</h3>

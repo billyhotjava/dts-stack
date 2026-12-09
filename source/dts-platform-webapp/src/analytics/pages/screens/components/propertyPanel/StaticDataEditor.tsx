@@ -3,16 +3,17 @@ import { Modal } from 'antd';
 import { Plus, X } from 'lucide-react';
 import type { ScreenComponent } from '../../types';
 import { readComponentPluginMeta } from '../../plugins/runtime';
-import { ANNUAL_GANTT_HEADERS } from '../../renderers/echarts/annualGanttModel';
+import { ANNUAL_GANTT_LABELS, readAnnualGanttSettings, resolveAnnualGanttFields } from '../../renderers/echarts/annualGanttSettings';
 import { resolveBoundTableData } from '../../renderers/shared/tableUtils';
 
-const ANNUAL_GANTT_TEMPLATE = {
-    headers: [...ANNUAL_GANTT_HEADERS],
-    rows: [
-        ['系统建设', '流程验收', '3', '6'],
-        ['系统建设', '报表投用', '10', ''],
-    ],
-};
+const ANNUAL_GANTT_SAMPLE_ROWS = [
+    ['系统建设', '流程验收', '3', '6'],
+    ['系统建设', '报表投用', '10', ''],
+];
+const CROSS_YEAR_GANTT_SAMPLE_ROWS = [
+    ['系统建设', '流程验收', '2026-11', '2027-02'],
+    ['系统建设', '报表投用', '2027-01', ''],
+];
 
 // Default templates per component type
 const STATIC_DATA_TEMPLATES: Record<string, { headers: string[]; rows: string[][] }> = {
@@ -163,14 +164,18 @@ export function StaticDataEditor({ component, updateComponent }: {
         && (componentType === 'table' || componentType === 'scroll-board')
         && String(config.renderMode ?? '').trim().toLowerCase() !== 'delay-reason-matrix';
     const isAnnualGantt = componentType === 'gantt-chart' && config.renderMode === 'annual-month';
+    const annualGantt = isAnnualGantt ? readAnnualGanttSettings(config.annualGantt) : undefined;
+    const annualFields = annualGantt ? resolveAnnualGanttFields(annualGantt.fields) : undefined;
+    const crossYear = annualGantt?.periodMode === 'year-month';
     const initialJsonMode = config.staticEditMode === 'json';
     const [mode, setMode] = useState<'table' | 'json'>(initialJsonMode ? 'json' : 'table');
 
-    const defaultTemplate = isAnnualGantt
-        ? ANNUAL_GANTT_TEMPLATE
+    const defaultTemplate = annualFields
+        ? { headers: Object.values(annualFields), rows: crossYear ? CROSS_YEAR_GANTT_SAMPLE_ROWS : ANNUAL_GANTT_SAMPLE_ROWS }
         : STATIC_DATA_TEMPLATES[componentType] || { headers: ['列1', '列2', '列3'], rows: [['', '', ''], ['', '', '']] };
-    const dataHint = isAnnualGantt
-        ? '按项目分组，开始月份和验收月份填 1–12，可带“月”字。验收月份留空表示进行中。'
+    const monthHint = crossYear ? '按 YYYY-MM 填写，如 2026-11。' : '填 1–12，可带“月”字。';
+    const dataHint = annualFields
+        ? `按${annualFields.project}分组，${annualFields.start}和${annualFields.acceptance}${monthHint}${annualFields.acceptance}留空表示${annualGantt?.labels?.ongoing ?? ANNUAL_GANTT_LABELS.ongoing}。`
         : STATIC_DATA_HINTS[componentType];
     const cellText = (cell: unknown) => String(isAnnualGantt ? cell ?? '' : cell);
 

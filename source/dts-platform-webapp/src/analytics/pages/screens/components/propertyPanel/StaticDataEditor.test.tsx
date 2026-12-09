@@ -32,6 +32,44 @@ describe("StaticDataEditor for imported tables", () => {
 
 	const inputs = (section: string) => Array.from(container.querySelectorAll<HTMLInputElement>(`${section} input`));
 
+	it("uses the configured annual Gantt bindings for new static data aliases and hints", async () => {
+		await render(
+			{
+				renderMode: "annual-month",
+				annualGantt: {
+					fields: { project: "系统", start: "启动月", acceptance: "完成月" },
+					labels: { ongoing: "实施中" },
+				},
+			},
+			"gantt-chart",
+		);
+		expect(inputs("thead").map((input) => input.value)).toEqual(["系统", "阶段事项", "启动月", "完成月"]);
+		expect(container.textContent).toContain("完成月留空表示实施中");
+	});
+
+	it("offers a valid cross-year sample with an uncompleted row", async () => {
+		await render(
+			{
+				renderMode: "annual-month",
+				annualGantt: { periodMode: "year-month", fields: { start: "启动月", acceptance: "完成月" } },
+			},
+			"gantt-chart",
+		);
+		expect(inputs("thead").map((input) => input.value)).toEqual(["项目", "阶段事项", "启动月", "完成月"]);
+		expect(inputs("tbody").map((input) => input.value)).toEqual([
+			"系统建设",
+			"流程验收",
+			"2026-11",
+			"2027-02",
+			"系统建设",
+			"报表投用",
+			"2027-01",
+			"",
+		]);
+		expect(container.textContent).toContain("启动月和完成月按 YYYY-MM 填写");
+		expect(container.textContent).toContain("完成月留空表示进行中");
+	});
+
 	it("seeds all imported table columns before the first inline edit", async () => {
 		const columns = [
 			{ source: "项目型号", alias: "项目型号", width: 110 },
