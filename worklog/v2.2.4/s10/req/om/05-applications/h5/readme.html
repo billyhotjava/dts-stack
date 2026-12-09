@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>运维年度大屏操作方法</title>
+  <style>
+    :root { color: #1f2f46; background: #f3f6fa; font-family: "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif; }
+    body { margin: 0; line-height: 1.75; font-size: 15px; }
+    main { max-width: 880px; margin: 0 auto; padding: 28px 16px 48px; }
+    h1 { font-size: 26px; margin: 0 0 6px; color: #17345b; }
+    .lead { margin: 0 0 22px; color: #526781; }
+    section { background: #fff; border: 1px solid #dfe7f1; border-radius: 12px; padding: 18px 22px; margin-bottom: 16px; }
+    h2 { font-size: 18px; margin: 0 0 10px; color: #17345b; border-left: 4px solid #315fc9; padding-left: 10px; line-height: 1.3; }
+    ol, ul { margin: 0; padding-left: 22px; }
+    li + li { margin-top: 6px; }
+    p { margin: 0 0 8px; }
+    ol + p, ul + p { margin-top: 10px; }
+    code, .file { font-family: Consolas, "Courier New", monospace; background: #eef3fb; border-radius: 4px; padding: 1px 5px; font-size: 14px; }
+    .btn { display: inline-block; border: 1px solid #cddbf5; background: #f7faff; color: #284b99; border-radius: 6px; padding: 0 7px; font-size: 14px; white-space: nowrap; }
+    .note { background: #fbf6ea; border: 1px solid #f0dfb8; border-radius: 8px; padding: 10px 14px; margin-top: 10px; color: #6b4a10; }
+    table { width: 100%; border-collapse: collapse; margin-top: 6px; font-size: 14px; }
+    th, td { text-align: left; padding: 6px 10px; border-bottom: 1px solid #e5ecf5; vertical-align: top; }
+    th { background: #eef3fb; color: #294473; }
+  </style>
+</head>
+<body>
+<main>
+  <h1>运维年度大屏操作方法</h1>
+  <p class="lead">只需要一个文件 <span class="file">index.html</span>。数据在本地用 Excel 修改，改好后把新文件导入 DTS，不用调整页面。</p>
+
+  <section>
+    <h2>一、第一次导入 DTS</h2>
+    <ol>
+      <li>在 DTS 中新建大屏，选择导入单页 HTML 文件。</li>
+      <li>选择 <span class="file">index.html</span>（或下面第二步生成的更新版文件），保存。</li>
+    </ol>
+    <p class="note">仓库中的 <span class="file">index.html</span> 带的是示例数据，页面右上角显示“示例数据”。展示正式数据前，请先按第二步改好数据。</p>
+  </section>
+
+  <section>
+    <h2>二、修改数据（在本地电脑上操作）</h2>
+    <ol>
+      <li>用 Chrome 或 Edge 直接打开 <span class="file">index.html</span>，不需要联网。页面底部有一排按钮。</li>
+      <li>点 <span class="btn">下载 Excel 模板</span>，得到 <span class="file">om-annual-2026-template.xlsx</span>。模板里已是当前数据，只改需要变的部分。</li>
+      <li>在 Excel 中填写：
+        <ul>
+          <li>「统计口径」表第 4 行：填统计年度和截至月份。截至 9 月时，页面显示“1–9 月”。</li>
+          <li>其他工作表：从第 4 行起修改。第一张「填写说明」列出了每张表对应的页面，点表名可以跳转。</li>
+        </ul>
+      </li>
+      <li>回到页面点 <span class="btn">导入 Excel</span>，选择填好的文件。页面会立即按新数据显示，请逐页核对。</li>
+      <li>核对无误后点 <span class="btn">下载更新版 H5</span>，得到 <span class="file">om-annual-2026-updated.html</span>。</li>
+    </ol>
+    <p class="note">导入 DTS 后，大屏里不显示这些按钮，在 DTS 中无法直接改数据。每次换数据都按本节在本地操作。</p>
+  </section>
+
+  <section>
+    <h2>三、在 DTS 中替换数据</h2>
+    <ol>
+      <li>打开这张大屏的设计页，选中 H5 组件。</li>
+      <li>在右侧属性面板点「替换 HTML 文件」，选择更新版文件，然后保存。</li>
+      <li>打开大屏，右上角显示“数据更新 年-月-日”，说明已换成新数据。</li>
+    </ol>
+    <p>文件不能超过 2 MB（当前约 1.3 MB）。明细行加得过多时，下载更新版时页面会提示。</p>
+  </section>
+
+  <section>
+    <h2>四、填写规则</h2>
+    <ul>
+      <li>每张表的前 3 行（表标识、说明、列名）不要改动，列的顺序也不要改。</li>
+      <li>下列 7 张表只改数值，首列名称和行的顺序保持不变：
+        01 三网年度工作完成量、02 年度办结工单、03 三大系统已验收里程碑构成、04 季度验收里程碑、05 三大系统交付成果明细表、06 各专业组年末人数、09 全年终端装机作业构成。</li>
+      <li>其他表可以增加或删除行，每行第一列必须填写。</li>
+      <li>月份填 1–12，写“3”或“3月”都可以。数值直接填数字，不清楚的留空，页面显示“—”。</li>
+      <li>不要使用公式。有公式的单元格请先复制，再“粘贴为值”。</li>
+      <li>不需要更新的工作表可以整张删除，原有数据会保留。</li>
+      <li>不要自己添加“合计”行，合计由页面计算。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>五、自动计算的内容</h2>
+    <p>下列内容随数据自动变化，不用手动改：</p>
+    <ul>
+      <li>各表合计行、圆环中间的合计、百分比。</li>
+      <li>标题和说明中的数字，例如“4 个系统已配齐”“备份容灾平台缺 1 岗待补齐”“1 项重大项目 · 3 个子课题”。</li>
+      <li>与旁边图表同源的指标卡，例如 SIEM 结案数、防火墙拦截日志、合规审计复核记录、科研任务数和子课题数。</li>
+      <li>页面上的统计月份范围，以及导入后的数据更新日期。</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>六、需要两张表一起改的数据</h2>
+    <table>
+      <thead><tr><th>数据</th><th>需要同时修改的工作表</th></tr></thead>
+      <tbody>
+        <tr><td>审计报告份数</td><td>01 三网年度工作完成量（“审计报告”行）<br>10 三网审计报告、复核记录及对象覆盖（“归档报告”列）</td></tr>
+        <tr><td>已确认阶段成果</td><td>11 科研项目阶段成果（每条成果一行）<br>12 子课题已完成任务与已确认成果（“已确认成果”列）</td></tr>
+      </tbody>
+    </table>
+    <p class="note">这两项各在两张表中填写，只改一张时，页面上的数字会对不上。</p>
+  </section>
+
+  <section>
+    <h2>七、常见问题</h2>
+    <table>
+      <thead><tr><th>情况</th><th>处理方法</th></tr></thead>
+      <tbody>
+        <tr><td>导入失败</td><td>页面会提示具体单元格，例如“…!B5 应填写有效数值”。改好后重新导入，原数据不会丢失。</td></tr>
+        <tr><td>提示“首列分类及行顺序需要与原模板一致”</td><td>该表是第四节所列的固定表，请恢复首列名称和行顺序，只改数值。</td></tr>
+        <tr><td>提示“不是本大屏的 Excel 模板数据表”</td><td>请使用本页面下载的模板，不要改动各表第 1 行。</td></tr>
+        <tr><td>表格行数很多</td><td>页面会自动压缩行高；仍放不下时，可在表格内滚动查看。</td></tr>
+        <tr><td>右上角仍显示“示例数据”</td><td>导入 DTS 的是原始 <span class="file">index.html</span>，请改为导入更新版文件。</td></tr>
+      </tbody>
+    </table>
+  </section>
+</main>
+</body>
+</html>

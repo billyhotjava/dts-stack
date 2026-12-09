@@ -367,7 +367,11 @@ def make_payload():
     set_text(components["v3-ops-asset-note"], "核心设备与安全产品按定期审计口径统计；办公终端另行纳管。")
 
     # Pie categories carry names only; counts and shares are drawn from the values.
-    for identifier, header in (("v3-bd-type-pie", "已验收里程碑（项）"), ("v3-sec-siem-pie", "已结案（起）")):
+    for identifier, header, name in (
+        ("v3-bd-type-pie", "已验收里程碑（项）", "已验收里程碑按工作类型分布"),
+        ("v3-sec-siem-pie", "已结案（起）", "SIEM 已结案事件等级构成"),
+    ):
+        components[identifier]["name"] = name
         config = components[identifier]["config"]
         config["header"] = [config["header"][0], header]
         config["data"] = [[strip_count(row[0]), row[1]] for row in config["data"]]
