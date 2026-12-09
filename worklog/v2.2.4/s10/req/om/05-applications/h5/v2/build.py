@@ -206,6 +206,9 @@ def rework_team(page, components):
     duties, backups = components["om-team-duties-table"], components["om-team-coverage-table"]
     duties["width"] = left[1] - left[0] - 24
     backups["x"], backups["width"] = right[0] + 12, right[1] - right[0] - 24
+    for table in (duties, backups):  # start right under the panel title bar
+        table["height"] += table["y"] - (panel["y"] + 58)
+        table["y"] = panel["y"] + 58
     for column, width in zip(duties["config"]["columns"], (120, 345, 315), strict=True):
         column["width"] = width
     page["components"] += [note, *added]
@@ -296,6 +299,26 @@ def rework_overview(page, components):
 REWORK = {"overview": rework_overview, "security": rework_security, "support": rework_support, "team": rework_team, "research": rework_research}
 
 
+HEADER_BAND = 46  # panel title bar height in portal.html (.report-panel)
+
+
+def align_panel_headings(page):
+    """Centres every panel title and its accent marks in the panel's title bar."""
+    components = page["components"]
+    panels = [component for component in components
+              if component["type"] == "shape" and component["id"].endswith("-bg") and component["height"] >= 260]
+    for panel in panels:
+        def heading(component, kinds, depth):
+            return (component["type"] in kinds and panel["x"] <= component["x"] < panel["x"] + panel["width"]
+                    and 0 <= component["y"] - panel["y"] <= depth)
+        for component in components:
+            if heading(component, {"title"}, 20) and component["id"].endswith("-title"):
+                component["y"], component["height"] = panel["y"] + (HEADER_BAND - 32) // 2, 32
+                component["x"] = panel["x"] + 34
+            elif heading(component, {"shape"}, 30) and component["id"].endswith(("-accent", "-p-bar")):
+                component["x"], component["y"], component["height"] = panel["x"] + 15, panel["y"] + 14, 18
+
+
 def restyle(payload):
     pages = [{**page, "components": [restyle_component(component) for component in page["components"]]}
              for page in payload["pages"]]
@@ -313,6 +336,7 @@ def restyle(payload):
         if page["id"] in REWORK:
             REWORK[page["id"]](page, {component["id"]: component for component in page["components"]})
             found.add(page["id"])
+        align_panel_headings(page)
     expected = {"v3-lan-tree", "build", *REWORK}
     if found != expected:
         raise KeyError(f"v2 layout targets missing: {sorted(expected - found)}")

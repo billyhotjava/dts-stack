@@ -29,12 +29,15 @@
     [hidden] { display: none !important; }
     .workspace { display: flex; min-height: 100vh; flex-direction: column; align-items: center; justify-content: center; }
     .frame { position: relative; overflow: hidden; flex: none; max-width: 100%; }
+    /* 浅色蓝图底：细网格 + 顶部柔光，汇报场景下保留科技感但不用深色。 */
     .canvas {
       position: absolute; inset: 0 auto auto 0; transform-origin: top left; overflow: hidden;
+      background-color: #edf2f9 !important;
       background-image:
-        radial-gradient(1100px 520px at 8% -12%, rgba(47, 111, 214, .10), transparent 62%),
-        radial-gradient(900px 480px at 100% 0%, rgba(90, 160, 247, .10), transparent 60%),
-        linear-gradient(180deg, #f3f7fc 0%, #eef3f9 70%);
+        radial-gradient(1200px 560px at 50% -8%, rgba(47, 111, 214, .11), transparent 62%),
+        linear-gradient(rgba(47, 111, 214, .05) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(47, 111, 214, .05) 1px, transparent 1px);
+      background-size: auto, 24px 24px, 24px 24px;
     }
 
     /* 顶部横幅：纯色蓝底、OM 标识、胶囊页签、统计周期 */
@@ -43,7 +46,15 @@
       display: flex; align-items: center; gap: 22px; padding: 0 22px 0 16px;
       background: var(--bs-head); color: #fff;
       border: 1px solid rgba(255, 255, 255, .16); border-radius: 9px;
-      box-shadow: 0 8px 22px rgba(27, 79, 191, .28);
+      box-shadow: 0 8px 22px rgba(27, 79, 191, .28), inset 0 0 0 1px rgba(255, 255, 255, .06);
+    }
+    /* 横幅底边：左侧亮条、右侧刻度，纯色细线 */
+    .masthead::before {
+      content: ""; position: absolute; left: 16px; bottom: -1px; width: 236px; height: 3px; border-radius: 2px; background: #62a6ee;
+    }
+    .masthead::after {
+      content: ""; position: absolute; right: 22px; bottom: -1px; width: 64px; height: 3px;
+      background: repeating-linear-gradient(90deg, #62a6ee 0 10px, transparent 10px 14px);
     }
     .masthead-main { display: contents; }
     .masthead-identity { order: 0; flex: 0 0 700px; display: flex; align-items: center; min-width: 0; gap: 14px; }
@@ -52,7 +63,7 @@
       border: 1.5px solid rgba(255, 255, 255, .7); border-radius: 8px; background: rgba(255, 255, 255, .12);
       color: #fff; font: 800 15px/1 var(--dts-font); letter-spacing: .04em;
     }
-    .masthead-title { flex: none; margin: 0; white-space: nowrap; color: #fff; font-size: 27px; font-weight: 800; letter-spacing: .02em; text-shadow: 0 1px 2px rgba(9, 20, 38, .18); }
+    .masthead-title { flex: none; margin: 0; white-space: nowrap; color: #fff; font-size: 27px; font-weight: 800; letter-spacing: .05em; text-shadow: 0 1px 2px rgba(9, 20, 38, .18); }
     .masthead-description {
       min-width: 0; margin: 0; padding-left: 14px; border-left: 1px solid rgba(255, 255, 255, .35);
       color: rgba(255, 255, 255, .86); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
@@ -87,18 +98,31 @@
     .presentation-body { position: absolute; inset: 0; }
     .item { position: absolute; min-width: 0; min-height: 0; }
     .label { display: flex; align-items: center; white-space: normal; line-height: 1.28; }
+    /* 面板：浅蓝标题栏 + 底线、右上斜纹刻度、左上/右下蓝色角标 */
     .report-panel {
-      background: var(--bs-card) !important; border: 1px solid var(--bs-border) !important;
-      border-radius: 9px !important; box-shadow: 0 4px 14px rgba(30, 60, 110, .06);
+      --panel-band: 46px;
+      background:
+        repeating-linear-gradient(-60deg, rgba(47, 111, 214, .42) 0 2px, transparent 2px 6px) right 16px top 18px / 30px 10px no-repeat,
+        linear-gradient(180deg, #f1f6fe 0 calc(var(--panel-band) - 1px), #d6e3f5 calc(var(--panel-band) - 1px) var(--panel-band), #fff var(--panel-band)) !important;
+      border: 1px solid #d4e0f1 !important; border-radius: 6px !important;
+      box-shadow: 0 6px 18px rgba(35, 86, 196, .07);
     }
     .report-panel::before, .report-panel::after {
-      content: ""; position: absolute; width: 18px; height: 18px; border: 0 solid var(--c-cyan); pointer-events: none;
+      content: ""; position: absolute; width: 20px; height: 20px; border: 0 solid var(--c-cyan); pointer-events: none;
     }
-    .report-panel::before { top: -1px; left: -1px; border-top-width: 2px; border-left-width: 2px; border-top-left-radius: 9px; }
-    .report-panel::after { right: -1px; bottom: -1px; border-bottom-width: 2px; border-right-width: 2px; border-bottom-right-radius: 9px; }
-    .report-panel--hero { background: linear-gradient(135deg, #f8fbff 0%, #eef5fe 100%) !important; }
-    .report-accent { width: 4px !important; border-radius: 2px !important; }
-    .section-heading { color: var(--bs-text) !important; font-size: 19px !important; font-weight: 750 !important; letter-spacing: .01em; }
+    .report-panel::before { top: -1px; left: -1px; border-top-width: 2px; border-left-width: 2px; border-top-left-radius: 6px; }
+    .report-panel::after { right: -1px; bottom: -1px; border-bottom-width: 2px; border-right-width: 2px; border-bottom-right-radius: 6px; }
+    .report-panel--hero {
+      background:
+        repeating-linear-gradient(-60deg, rgba(47, 111, 214, .42) 0 2px, transparent 2px 6px) right 16px top 18px / 30px 10px no-repeat,
+        linear-gradient(180deg, #f1f6fe 0 calc(var(--panel-band) - 1px), #d6e3f5 calc(var(--panel-band) - 1px) var(--panel-band), #f8fbff var(--panel-band)) !important;
+    }
+    /* 标题前的双斜条 */
+    .report-accent {
+      width: 5px !important; border-radius: 1px !important; transform: skewX(-18deg);
+      box-shadow: 8px 0 0 rgba(47, 111, 214, .35);
+    }
+    .section-heading { color: var(--bs-text) !important; font-size: 19px !important; font-weight: 750 !important; letter-spacing: .03em; }
     .section-note { color: var(--bs-muted) !important; }
     .outcome-module {
       border-radius: 8px !important; border: 1px solid var(--bs-border) !important;
@@ -120,8 +144,9 @@
     .metric strong { display: block; font-weight: 800; }
     .metric--kpi {
       align-items: flex-start; justify-content: center; gap: 5px; padding: 0 64px 0 20px;
-      background: var(--bs-card) !important; border: 1px solid var(--bs-border) !important; border-radius: 9px !important;
-      box-shadow: 0 4px 14px rgba(30, 60, 110, .06); text-align: left;
+      background: linear-gradient(var(--c-cyan), var(--c-cyan)) left 20px bottom 0 / 48px 3px no-repeat, var(--bs-card) !important;
+      border: 1px solid #d4e0f1 !important; border-radius: 6px !important;
+      box-shadow: 0 6px 18px rgba(35, 86, 196, .07); text-align: left;
     }
     .metric--kpi > span { color: var(--bs-muted) !important; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
     .metric--kpi::after {
@@ -136,7 +161,7 @@
       background: var(--metric-color, #2f6fd6); opacity: .16;
     }
     .metric--priority {
-      background: var(--bs-head) !important; border-color: rgba(255, 255, 255, .2) !important;
+      background: linear-gradient(#9cc7f7, #9cc7f7) left 20px bottom 0 / 48px 3px no-repeat, var(--bs-head) !important; border-color: rgba(255, 255, 255, .2) !important;
       box-shadow: 0 8px 20px rgba(47, 111, 214, .25);
     }
     .metric--priority > span { color: rgba(255, 255, 255, .9) !important; }
@@ -187,7 +212,7 @@
     .canvas .om-gantt-track { background-image: linear-gradient(to right, rgba(30, 40, 51, .08) 1px, transparent 1px); }
     .canvas .om-gantt-bar { border-radius: 999px; }
     .canvas .om-gantt-implementation { opacity: .3; }
-    .om-gantt--grouped .om-gantt-key { position: absolute; top: -36px; right: 6px; padding: 0; font-size: 14px; }
+    .om-gantt--grouped .om-gantt-key { position: absolute; top: -36px; right: 52px; padding: 0; font-size: 14px; }
     .om-gantt--grouped .om-gantt-key i { width: 18px; height: 9px; border-radius: 999px; }
     .om-gantt--grouped .om-gantt-task .om-gantt-fixed { box-shadow: inset 4px 0 var(--og-project), 1px 0 #dce4ee; }
     .om-gantt--grouped .om-gantt-task .om-gantt-cell:first-child { padding-left: 14px; color: var(--bs-text); font-weight: 750; }
@@ -286,6 +311,7 @@
       stage: { x: 38, y: 100, width: 1844, height: 962 },
       stretch: true,
       chartPixelRatio: 2,
+      gridType: "dashed",
       overviewFromTemplate: true,
     };
   </script>

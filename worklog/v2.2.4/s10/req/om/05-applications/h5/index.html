@@ -2206,7 +2206,7 @@ function omAxisChartOption(component, config, header, rows, colors) {
     },
     axisLine: { show: false },
     axisTick: { show: false },
-    splitLine: { show: i === 0, lineStyle: { color: omChartGrid } },
+    splitLine: { show: i === 0, lineStyle: { color: omChartGrid, type: omTheme.gridType ?? 'solid' } },
   }));
   const categoryAxis = {
     type: 'category',
