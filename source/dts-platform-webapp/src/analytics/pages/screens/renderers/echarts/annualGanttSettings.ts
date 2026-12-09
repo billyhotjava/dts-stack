@@ -10,6 +10,8 @@ export interface AnnualGanttSettings {
 	monthWidth?: number;
 	rowHeight?: number;
 	barHeight?: number;
+	taskFontSize?: number;
+	monthFontSize?: number;
 	columns?: AnnualGanttColumn[];
 	colors?: Partial<Record<"implementation" | "acceptance" | "ongoing", string>>;
 	projectColors?: Record<string, string>;
@@ -23,6 +25,8 @@ export const ANNUAL_GANTT_LIMITS = {
 	columnWidth: { min: 70, max: 420 },
 	rowHeight: { min: 18, max: 64 },
 	barHeight: { min: 6, max: 40 },
+	taskFontSize: { min: 8, max: 32 },
+	monthFontSize: { min: 8, max: 32 },
 } as const;
 
 function asRecord(value: unknown): Record<string, unknown> {
@@ -82,6 +86,8 @@ export function readAnnualGanttSettings(value: unknown): AnnualGanttSettings {
 		monthWidth: readSize(settings.monthWidth, ANNUAL_GANTT_LIMITS.monthWidth),
 		rowHeight: readSize(settings.rowHeight, ANNUAL_GANTT_LIMITS.rowHeight),
 		barHeight: readSize(settings.barHeight, ANNUAL_GANTT_LIMITS.barHeight),
+		taskFontSize: readSize(settings.taskFontSize, ANNUAL_GANTT_LIMITS.taskFontSize),
+		monthFontSize: readSize(settings.monthFontSize, ANNUAL_GANTT_LIMITS.monthFontSize),
 		columns,
 		colors: {
 			implementation: readColor(colors.implementation),

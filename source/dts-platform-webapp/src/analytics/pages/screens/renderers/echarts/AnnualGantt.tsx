@@ -24,6 +24,7 @@ const [PROJECT_FIELD, TASK_FIELD, START_FIELD, ACCEPTANCE_FIELD] = ANNUAL_GANTT_
 const DEFAULT_GROUP_COLORS = ["#4169cb", "#217b71", "#7656bd"];
 const MONTHS = Array.from({ length: ANNUAL_GANTT_END_MONTH }, (_, index) => index + 1);
 const STANDARD_TOOLTIP_FIELDS = new Set<string>([...ANNUAL_GANTT_HEADERS, "状态"]);
+const LABEL_LINE_HEIGHT = 1.15;
 
 function renderTimeline(task: AnnualGanttTask) {
 	const acceptanceMonth = task.acceptanceMonth;
@@ -110,9 +111,15 @@ export function AnnualGantt({ cardData, theme, colors, width, height, settings }
 	const requestedFrozenWidth = visibleColumns.reduce((total, column) => total + column.width, 0);
 	const frozenWidth = Math.min(requestedFrozenWidth, Math.max(1, Math.floor(width * 0.75)));
 	const columnScale = frozenWidth / requestedFrozenWidth;
-	const rowHeight = settings?.rowHeight ?? (height < 390 ? 20 : 23);
-	const barHeight = Math.min(settings?.barHeight ?? 12, rowHeight - 4);
-	const fixedMonthWidth = settings?.viewMode === "scroll" ? settings.monthWidth ?? 86 : null;
+	const taskFontSize = settings?.taskFontSize;
+	const monthFontSize = settings?.monthFontSize;
+	const requestedRowHeight = settings?.rowHeight ?? (height < 390 ? 20 : 23);
+	const rowHeight = Math.max(requestedRowHeight, Math.ceil((taskFontSize ?? 0) * LABEL_LINE_HEIGHT + 2));
+	const barHeight = Math.min(settings?.barHeight ?? 12, requestedRowHeight - 4);
+	const headerHeight = Math.max(26, Math.ceil(Math.max(taskFontSize ?? 0, monthFontSize ?? 0) * LABEL_LINE_HEIGHT + 4));
+	// Reserve room for two digits, a space, and the 月 suffix when widening the month labels.
+	const minimumMonthWidth = Math.max(24, Math.ceil((monthFontSize ?? 0) * 2.5 + 6));
+	const fixedMonthWidth = settings?.viewMode === "scroll" ? Math.max(settings.monthWidth ?? 86, minimumMonthWidth) : null;
 	const themeStyle = {
 		"--annual-gantt-line": theme.echarts.splitLineColor,
 		"--annual-gantt-header": theme.canvasBackground,
@@ -124,10 +131,15 @@ export function AnnualGantt({ cardData, theme, colors, width, height, settings }
 		"--annual-gantt-frozen-width": `${frozenWidth}px`,
 		"--annual-gantt-frozen-columns": visibleColumns.map(({ width }) => `${width * columnScale}px`).join(" "),
 		"--annual-gantt-grid-width": fixedMonthWidth === null ? "100%" : `${frozenWidth + MONTHS.length * fixedMonthWidth}px`,
-		"--annual-gantt-min-width": `${frozenWidth + MONTHS.length * 24}px`,
+		"--annual-gantt-min-width": `${frozenWidth + MONTHS.length * minimumMonthWidth}px`,
+		"--annual-gantt-header-height": `${headerHeight}px`,
 		"--annual-gantt-row-height": `${rowHeight}px`,
+		"--annual-gantt-task-font-size": taskFontSize === undefined ? undefined : `${taskFontSize}px`,
+		"--annual-gantt-task-line-height": taskFontSize === undefined ? undefined : LABEL_LINE_HEIGHT,
+		"--annual-gantt-month-font-size": monthFontSize === undefined ? undefined : `${monthFontSize}px`,
+		"--annual-gantt-month-line-height": monthFontSize === undefined ? undefined : LABEL_LINE_HEIGHT,
 		"--annual-gantt-bar-height": `${barHeight}px`,
-		"--annual-gantt-pending-height": `${Math.min(barHeight + 3, rowHeight - 3)}px`,
+		"--annual-gantt-pending-height": `${Math.min(barHeight + 3, requestedRowHeight - 3)}px`,
 		"--annual-gantt-implementation-color": settings?.colors?.implementation,
 		"--annual-gantt-implementation-opacity": settings?.colors?.implementation ? 1 : 0.32,
 		"--annual-gantt-acceptance-color": settings?.colors?.acceptance,

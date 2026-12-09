@@ -722,7 +722,7 @@
       "x": 32,
       "y": 267,
       "width": 1236,
-      "height": 370,
+      "height": 378,
       "zIndex": 12,
       "locked": false,
       "visible": true,
@@ -839,6 +839,9 @@
           "viewMode": "fit",
           "collapsible": false,
           "monthWidth": 86,
+          "rowHeight": 21,
+          "taskFontSize": 16,
+          "monthFontSize": 18,
           "columns": [
             {
               "field": "阶段事项",
@@ -1379,7 +1382,7 @@
       "type": "title",
       "name": "验收月份留空表示进行中 · 滚动查看超出视窗的月份和事项",
       "x": 43,
-      "y": 642,
+      "y": 648,
       "width": 1200,
       "height": 24,
       "zIndex": 15,

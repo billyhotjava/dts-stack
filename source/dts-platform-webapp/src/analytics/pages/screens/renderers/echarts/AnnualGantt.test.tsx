@@ -191,6 +191,49 @@ it("uses configured fields and scroll dimensions without changing month bindings
 	}
 });
 
+it("sizes left labels and month headings independently and gives larger text room", async () => {
+	globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+	const host = document.createElement("div");
+	document.body.append(host);
+	const root = createRoot(host);
+	const cardData = source([["ERP 三期", "流程验收", 10, 12]]);
+	const render = (settings?: AnnualGanttSettings) => act(async () => root.render(
+		<AnnualGantt cardData={cardData} theme={getThemeTokens("light")} colors={[]} width={680} height={370} settings={settings} />,
+	));
+	const chartStyle = () => host.querySelector<HTMLElement>(".annual-gantt")!.style;
+	const size = (area: string) => chartStyle().getPropertyValue(`--annual-gantt-${area}`);
+
+	try {
+		await render();
+		expect(chartStyle().fontSize).toBe("12px");
+		expect(size("task-font-size")).toBe("");
+		expect(size("month-font-size")).toBe("");
+		expect(size("header-height")).toBe("26px");
+		expect(size("min-width")).toBe("460px");
+
+		await render({ taskFontSize: 16, rowHeight: 21 });
+		expect(size("task-font-size")).toBe("16px");
+		expect(size("month-font-size")).toBe("");
+		expect(size("row-height")).toBe("21px");
+
+		await render({ monthFontSize: 18 });
+		expect(size("task-font-size")).toBe("");
+		expect(size("month-font-size")).toBe("18px");
+		expect(size("row-height")).toBe("20px");
+
+		await render({ taskFontSize: 32, monthFontSize: 32, viewMode: "scroll", monthWidth: 48, rowHeight: 20, barHeight: 14 });
+		expect(chartStyle().fontSize).toBe("12px");
+		expect(size("header-height")).toBe("41px");
+		expect(size("row-height")).toBe("39px");
+		expect(size("bar-height")).toBe("14px");
+		expect(size("grid-width")).toBe("1204px");
+		expect(host.querySelector<HTMLElement>(".annual-gantt__acceptance")?.style.gridColumn).toBe("12");
+	} finally {
+		await act(async () => root.unmount());
+		host.remove();
+	}
+});
+
 it("shows all tasks until folding is enabled and resets it when the switch changes", async () => {
 	globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 	const host = document.createElement("div");

@@ -187,6 +187,24 @@ export function AnnualGanttSettingsEditor({ config, onUpdate }: AnnualGanttSetti
 				</div>
 			</section>
 
+			<section aria-label="字号" className="grid gap-2">
+				<h3 className="font-semibold text-text-primary">字号（px）</h3>
+				<div className="grid grid-cols-2 gap-2">
+					<SizeSetting
+						label="项目与事项字号"
+						{...ANNUAL_GANTT_LIMITS.taskFontSize}
+						value={settings.taskFontSize}
+						onChange={(taskFontSize) => update({ taskFontSize })}
+					/>
+					<SizeSetting
+						label="月份表头字号"
+						{...ANNUAL_GANTT_LIMITS.monthFontSize}
+						value={settings.monthFontSize}
+						onChange={(monthFontSize) => update({ monthFontSize })}
+					/>
+				</div>
+			</section>
+
 			<section aria-label="左侧列" className="grid gap-2">
 				<h3 className="font-semibold text-text-primary">左侧列</h3>
 				{columns.map((column, index) => {

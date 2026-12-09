@@ -6,8 +6,25 @@ test("keeps annual Gantt settings optional for existing dashboard configurations
 	expect(settings.viewMode).toBeUndefined();
 	expect(settings.columns).toBeUndefined();
 	expect(settings.rowHeight).toBeUndefined();
+	expect(settings.taskFontSize).toBeUndefined();
+	expect(settings.monthFontSize).toBeUndefined();
 	expect(settings.collapsible).toBeUndefined();
 	expect(settings.projectColors).toEqual({});
+});
+
+test("reads the two optional annual Gantt font sizes independently", () => {
+	expect(readAnnualGanttSettings({ taskFontSize: 16.4 })).toMatchObject({
+		taskFontSize: 16,
+		monthFontSize: undefined,
+	});
+	expect(readAnnualGanttSettings({ taskFontSize: 4, monthFontSize: 50 })).toMatchObject({
+		taskFontSize: 8,
+		monthFontSize: 32,
+	});
+	expect(readAnnualGanttSettings({ taskFontSize: "", monthFontSize: 18 })).toMatchObject({
+		taskFontSize: undefined,
+		monthFontSize: 18,
+	});
 });
 
 test("preserves column order and named styles while normalizing imported dimensions", () => {

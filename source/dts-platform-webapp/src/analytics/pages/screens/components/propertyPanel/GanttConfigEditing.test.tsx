@@ -61,6 +61,8 @@ it("edits the hierarchical gantt toolbar and detail legend from the style tab", 
 			element.textContent?.includes(label),
 		);
 	for (const label of ["工具栏", "左侧表格", "文字", "明细弹窗"]) expect(header(label), label).toBeDefined();
+	expect(container.querySelector('input[aria-label="项目与事项字号"]')).toBeNull();
+	expect(container.querySelector('input[aria-label="月份表头字号"]')).toBeNull();
 
 	await act(async () => header("明细弹窗")?.click());
 	const tags = Array.from(container.querySelectorAll(".ant-select-selection-item")).map((tag) => tag.textContent);
@@ -120,6 +122,26 @@ it("persists named annual gantt columns, bars, and display settings through the 
 	await act(async () => render());
 
 	const settings = container.querySelector<HTMLElement>('[data-testid="annual-gantt-settings"]')!;
+	const taskFont = settings.querySelector<HTMLInputElement>('input[aria-label="项目与事项字号"]')!;
+	const monthFont = settings.querySelector<HTMLInputElement>('input[aria-label="月份表头字号"]')!;
+	expect(taskFont.placeholder).toBe("自动");
+	expect(monthFont.placeholder).toBe("自动");
+	const enterNumber = async (input: HTMLInputElement, value: string) => {
+		await act(async () => {
+			input.focus();
+			Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, value);
+			input.dispatchEvent(new Event("input", { bubbles: true }));
+		});
+		await act(async () => input.blur());
+	};
+	await enterNumber(taskFont, "18");
+	await enterNumber(monthFont, "22");
+	expect(component.config.annualGantt).toMatchObject({ taskFontSize: 18, monthFontSize: 22 });
+	await enterNumber(taskFont, "");
+	expect(taskFont.value).toBe("");
+	expect(monthFont.value).toBe("22");
+	expect(component.config.annualGantt).toMatchObject({ taskFontSize: undefined, monthFontSize: 22 });
+
 	const foldOption = (label: string) =>
 		Array.from(settings.querySelectorAll<HTMLLabelElement>('section[aria-label="提示与折叠"] > label'))
 			.find((item) => item.textContent?.trim() === label)!
@@ -168,6 +190,7 @@ it("persists named annual gantt columns, bars, and display settings through the 
 			collapsible: true,
 			defaultCollapsed: true,
 			viewMode: "scroll",
+			monthFontSize: 22,
 			columns: [{ field: "成果类型", hidden: true }, { field: "阶段事项" }],
 			tooltipFields: ["成果类型"],
 			colors: { acceptance: "#2461C1" },

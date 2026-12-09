@@ -42,6 +42,8 @@
 	display: grid;
 	grid-template-columns: var(--annual-gantt-frozen-columns);
 	align-items: center;
+	font-size: var(--annual-gantt-task-font-size, inherit);
+	line-height: var(--annual-gantt-task-line-height, inherit);
 }
 
 .annual-gantt__months,
@@ -50,11 +52,16 @@
 	grid-template-columns: repeat(12, minmax(0, 1fr));
 }
 
+.annual-gantt__months {
+	font-size: var(--annual-gantt-month-font-size, inherit);
+	line-height: var(--annual-gantt-month-line-height, inherit);
+}
+
 .annual-gantt__header {
 	position: sticky;
 	top: 0;
 	z-index: 2;
-	height: 26px;
+	height: var(--annual-gantt-header-height);
 	background: var(--annual-gantt-header);
 	border-bottom: 1px solid var(--annual-gantt-line);
 	color: var(--annual-gantt-secondary);
@@ -88,6 +95,7 @@
 	background: transparent;
 	color: inherit;
 	font: inherit;
+	font-size: var(--annual-gantt-task-font-size, inherit);
 	font-weight: 650;
 	line-height: 1.15;
 	text-align: left;
