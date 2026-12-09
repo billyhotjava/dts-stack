@@ -214,7 +214,7 @@ def rework_research(page, components):
     """The sub-topic comparison repeats the tree's branches, so it becomes one card per sub-topic."""
     cards = components["v3-lan-sub-bar"]
     cards["_view"] = {"kind": "select", "columns": [0, 1, 2], "header": ["子课题", "已完成任务（项）", "已确认成果（项）"]}
-    retype(cards, "stat-cards", seriesColors=[BLUE, TEAL, LIGHT_BLUE], cardValueFontSize=40)
+    retype(cards, "stat-cards", seriesColors=[BLUE, TEAL, LIGHT_BLUE], cardValueFontSize=40, cardLayout="rows")
 
 
 def place(components, identifier, x, y, width=None, height=None):

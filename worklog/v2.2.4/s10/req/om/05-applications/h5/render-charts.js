@@ -597,10 +597,15 @@ function omStatusRing(node, component, config, header, rows, colors) {
   }
 }
 
-/* One card per row; every other column is a figure with its unit taken from the heading. */
+/*
+ * One card per row; every other column is a figure with its unit taken from the heading.
+ * config.cardLayout 'rows' stacks the cards as full-width rows with the figures side by side.
+ */
 function omStatCards(node, component, config, header, rows, colors) {
   node.classList.add('om-cards');
+  if (config.cardLayout === 'rows') node.classList.add('om-cards--rows');
   node.style.setProperty('--om-card-count', rows.length);
+  node.style.setProperty('--om-card-figures', header.length - 1);
   node.style.setProperty('--om-card-value', (config.cardValueFontSize ?? 30) + 'px');
   rows.forEach((row, index) => {
     const card = omAppend(node, 'div', 'om-card');
@@ -779,6 +784,11 @@ function omChartStyles() {
     .om-card-figure span{font-size:14px;color:#5a6878}
     .om-card-figure strong{font-size:var(--om-card-value);font-weight:750;color:#1e2833;font-variant-numeric:tabular-nums}
     .om-card-figure small{margin-left:4px;font-size:14px;font-weight:600;color:#5a6878}
+    .om-cards--rows{grid-template-columns:1fr;grid-template-rows:repeat(var(--om-card-count),minmax(0,1fr));gap:12px}
+    .om-cards--rows .om-card{display:grid;grid-template-columns:minmax(0,1.15fr) repeat(var(--om-card-figures),minmax(0,1fr));align-items:center;gap:0 20px;padding:0 22px;box-shadow:inset 4px 0 var(--card-color)}
+    .om-cards--rows .om-card-title{font-size:19px}
+    .om-cards--rows .om-card-figure{flex-direction:row;align-items:baseline;justify-content:space-between;gap:10px;padding-left:20px;border-left:1px solid #dce4ee}
+    .om-cards--rows .om-card-figure span{font-size:15px}
     .om-heat{height:100%;overflow:auto}
     .om-heat table{width:100%;height:100%;border-collapse:separate;border-spacing:4px;color:#263953}
     .om-heat th{font-weight:650;color:#3a4a5e;white-space:nowrap;text-align:center;padding:2px 6px}
