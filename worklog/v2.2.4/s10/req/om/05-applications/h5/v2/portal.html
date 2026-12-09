@@ -42,15 +42,15 @@
       position: absolute; z-index: 4; inset: 16px 38px auto; height: 68px;
       display: flex; align-items: center; gap: 22px; padding: 0 22px 0 16px;
       background: var(--bs-head); color: #fff;
-      border: 1px solid rgba(56, 189, 248, .36); border-radius: 9px;
+      border: 1px solid rgba(255, 255, 255, .16); border-radius: 9px;
       box-shadow: 0 8px 22px rgba(27, 79, 191, .28);
     }
     .masthead-main { display: contents; }
     .masthead-identity { order: 0; flex: 0 0 700px; display: flex; align-items: center; min-width: 0; gap: 14px; }
     .masthead-identity::before {
       content: "OM"; flex: none; display: grid; place-items: center; width: 40px; height: 40px;
-      border: 1.5px solid var(--c-sky); border-radius: 8px; background: rgba(9, 20, 38, .18);
-      color: #bfe9ff; font: 800 15px/1 var(--dts-font); letter-spacing: .04em;
+      border: 1.5px solid rgba(255, 255, 255, .7); border-radius: 8px; background: rgba(255, 255, 255, .12);
+      color: #fff; font: 800 15px/1 var(--dts-font); letter-spacing: .04em;
     }
     .masthead-title { flex: none; margin: 0; white-space: nowrap; color: #fff; font-size: 27px; font-weight: 800; letter-spacing: .02em; text-shadow: 0 1px 2px rgba(9, 20, 38, .18); }
     .masthead-description {
@@ -62,12 +62,12 @@
       flex: 0 0 auto; height: 36px; padding: 0 18px; border-radius: 999px;
       border: 1px solid rgba(255, 255, 255, .24); background: rgba(255, 255, 255, .10);
       color: #fff; font-size: 15px; font-weight: 650; white-space: nowrap;
-      transition: background .15s, border-color .15s;
+      transition: background .15s, border-color .15s, color .15s;
     }
     .masthead-tab:hover { background: rgba(255, 255, 255, .2); }
     .masthead-tab[aria-current="page"] {
-      background: #0284c7; border-color: var(--c-sky);
-      box-shadow: 0 0 0 2px rgba(56, 189, 248, .25), 0 4px 10px rgba(2, 132, 199, .35);
+      background: #fff; border-color: #fff; color: #2356c4;
+      box-shadow: 0 4px 10px rgba(9, 30, 80, .22);
     }
     .masthead-tab:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
     .masthead-period { order: 2; flex: none; display: flex; align-items: center; gap: 8px; white-space: nowrap; color: rgba(255, 255, 255, .88); font-size: 14px; }
@@ -136,7 +136,7 @@
       background: var(--metric-color, #2f6fd6); opacity: .16;
     }
     .metric--priority {
-      background: var(--bs-head) !important; border-color: rgba(56, 189, 248, .5) !important;
+      background: var(--bs-head) !important; border-color: rgba(255, 255, 255, .2) !important;
       box-shadow: 0 8px 20px rgba(47, 111, 214, .25);
     }
     .metric--priority > span { color: rgba(255, 255, 255, .9) !important; }
@@ -163,7 +163,7 @@
     .metric--team > span { white-space: nowrap; color: var(--bs-muted) !important; }
     .metric strong.delta-up, .metric strong.delta-down { letter-spacing: 0; }
     .figure-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 6px 2px 4px; align-content: start; }
-    .figure { display: flex; flex-direction: column; justify-content: center; gap: 5px; min-width: 0; height: 104px; padding: 0 14px; border-radius: 8px; background: var(--bs-card-2); border: 1px solid var(--bs-border); box-shadow: inset 3px 0 #38bdf8; }
+    .figure { display: flex; flex-direction: column; justify-content: center; gap: 5px; min-width: 0; height: 104px; padding: 0 14px; border-radius: 8px; background: var(--bs-card-2); border: 1px solid var(--bs-border); box-shadow: inset 3px 0 var(--c-cyan); }
     .figure-label { color: var(--bs-muted); font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .figure-value { color: var(--bs-text); font-size: 30px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
     .figure-value small { margin-left: 4px; color: var(--bs-muted); font-size: 14px; font-weight: 600; }
@@ -193,16 +193,16 @@
     .om-gantt--grouped .om-gantt-task .om-gantt-cell:first-child { padding-left: 14px; color: var(--bs-text); font-weight: 750; }
     .om-gantt--grouped .om-gantt-task--lead, .om-gantt--grouped .om-gantt-task--lead .om-gantt-fixed { border-top: 2px solid #dce4ee; }
     .om-gantt--grouped .om-gantt-task { border-bottom-color: #eef2f7; }
-    .canvas .om-tree-root { background: rgba(251, 191, 36, .18); color: var(--bs-text); }
+    .canvas .om-tree-root { background: rgba(47, 111, 214, .12); color: var(--bs-text); }
     /* 分解树：卡片节点（取自 index-v2 科研成果分解树） */
     .om-tree--card .om-tree-label {
       display: flex; flex-direction: column; justify-content: center; gap: 2px;
       padding: 0 16px; border-radius: 8px; color: var(--bs-text); line-height: 1.25;
     }
     .om-tree--card .om-tree-root {
-      align-items: center; background: #fef4d3; border: 2px solid #fbbf24; font-weight: 750;
+      align-items: center; background: #eaf2fe; border: 2px solid var(--c-cyan); font-weight: 750;
     }
-    .om-tree--card .om-tree-root .om-tree-note { color: #e39a2d; font-weight: 650; }
+    .om-tree--card .om-tree-root .om-tree-note { color: #2356c4; font-weight: 650; }
     .om-tree--card .om-tree-branch {
       flex-direction: row; align-items: center; gap: 8px;
       background: var(--branch-wash); border: 1.5px solid var(--branch-color); font-weight: 700;
@@ -212,7 +212,7 @@
     }
     .om-tree--card .om-tree-leaf { flex-direction: row; align-items: center; justify-content: flex-start; gap: 0; padding: 0 4px 0 24px; }
     .om-tree--card .om-tree-leaf::before {
-      left: 1px; top: calc(50% - 7px); width: 14px; height: 14px; background: #10b981; box-shadow: none;
+      left: 1px; top: calc(50% - 7px); width: 14px; height: 14px; background: var(--branch-color); box-shadow: none;
     }
     .om-tree--card .om-tree-leaf .om-tree-note { color: var(--bs-text); font-size: 1em; font-weight: 400; white-space: pre; }
     .om-tree--card .om-tree-text { overflow: hidden; text-overflow: ellipsis; }
@@ -248,12 +248,12 @@
       fontFamily: getComputedStyle(document.documentElement).getPropertyValue("--dts-font").trim(),
       treeStyle: "card",
       /* index-v2 图表色：天蓝、翠绿、靛紫、琥珀、青绿 */
-      palette: ["#38bdf8", "#10b981", "#818cf8", "#fbbf24", "#2dd4bf"],
-      insideLabel: "#1e2833",
+      palette: ["#2f6fd6", "#2a9d8f", "#62a6ee", "#e39a2d", "#8a9bd6"],
+      insideLabel: "#fff",
       /* 柱子：靠轴一端浅、末端深，非堆叠柱圆头，堆叠段之间留白缝 */
       bars: { base: 0.16, tip: -0.12, radius: 99, gap: "40%", track: "#f3f6fb", barMaxWidth: 24 },
       ganttGroupColumn: true,
-      ganttKey: [["rgba(56,189,248,.3)", "实施"], ["#38bdf8", "验收"], ["#90a8c7", "进行中"]],
+      ganttKey: [["rgba(47,111,214,.3)", "实施"], ["#2f6fd6", "验收"], ["#90a8c7", "进行中"]],
       ink: "#3a4a5e",
       strong: "#1e2833",
       muted: "#5a6878",
@@ -264,7 +264,7 @@
         renderMode: "richText",
         confine: true,
         backgroundColor: "rgba(9,20,38,.95)",
-        borderColor: "#38bdf8",
+        borderColor: "#2f6fd6",
         borderWidth: 1,
         borderRadius: 8,
         padding: [9, 12],
@@ -274,14 +274,14 @@
       },
       /* 专题标题色条，对应 index-v2 各专题 vp-bar */
       topicColors: {
-        overview: "#38bdf8",
-        build: "#818cf8",
-        security: "#10b981",
-        support: "#38bdf8",
-        research: "#fbbf24",
-        team: "#2dd4bf",
+        overview: "#2f6fd6",
+        build: "#2f6fd6",
+        security: "#2f6fd6",
+        support: "#2f6fd6",
+        research: "#2f6fd6",
+        team: "#2f6fd6",
       },
-      projectAccents: ["#38bdf8", "#10b981", "#818cf8"],
+      projectAccents: ["#2f6fd6", "#2a9d8f", "#62a6ee"],
       stage: { x: 38, y: 100, width: 1844, height: 962 },
       stretch: true,
       overviewFromTemplate: true,

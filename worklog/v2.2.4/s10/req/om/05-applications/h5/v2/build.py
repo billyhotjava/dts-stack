@@ -15,19 +15,19 @@ _spec = importlib.util.spec_from_file_location("om_h5_build", FOLDER.parent / "b
 om_build = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(om_build)
 
-# Chart series of the default build → the series colours drawn in index-v2
-# (#38bdf8 sky, #10b981 emerald, #818cf8 indigo, #fbbf24 amber).
+# One cool family around the masthead blue: blue, teal and light blue for categories, gold only
+# for the fourth slice or things still pending. Every indicator number uses the masthead blue.
+BLUE, TEAL, LIGHT_BLUE, GOLD = "#2f6fd6", "#2a9d8f", "#62a6ee", "#e39a2d"
 SERIES = {
-    "#4169cb": "#38bdf8", "#217b71": "#10b981", "#7656bd": "#818cf8", "#6491ed": "#fbbf24",
-    "#6148ab": "#818cf8", "#146a5e": "#10b981", "#2d55ac": "#38bdf8",
-    "#9eb6eb": "#bae6fd", "#ad96cf": "#c7cbfb",
+    "#4169cb": BLUE, "#217b71": TEAL, "#7656bd": LIGHT_BLUE, "#6491ed": GOLD,
+    "#6148ab": "#2356c4", "#146a5e": TEAL, "#2d55ac": LIGHT_BLUE,
+    "#9eb6eb": "#b9d3f5", "#ad96cf": "#d5dde8",
 }
-# Indicator numbers → the light-theme --c-* tokens of index-v2.
-VALUES = {"#4169cb": "#2f6fd6", "#217b71": "#2fae5e", "#7656bd": "#4f6bed", "#4f6684": "#2a9d8f"}
+VALUE_COLOR = "#2356c4"
 # Surfaces, borders and text → index-v2 light-theme --bs-* tokens and tints.
 SURFACES = {
-    "#edf3fe": "#eaf2fe", "#f1f5fd": "#eef5ff", "#e9f5f1": "#ecfaf4", "#f0f9f7": "#ecfaf4", "#f2eefc": "#eff0fe",
-    "#c8e6df": "#bdebd8", "#cbe8e2": "#bdebd8", "#d5e2fa": "#c9dcf5", "#dfd5f7": "#d6d9fc",
+    "#edf3fe": "#eef5ff", "#f1f5fd": "#eef5ff", "#e9f5f1": "#eef5ff", "#f0f9f7": "#eef5ff", "#f2eefc": "#eef5ff",
+    "#c8e6df": "#c9dcf5", "#cbe8e2": "#c9dcf5", "#d5e2fa": "#c9dcf5", "#dfd5f7": "#c9dcf5",
     "#e2e8f0": "#dce4ee", "#dce5f2": "#dce4ee",
     "#152642": "#1e2833", "#172a46": "#1e2833", "#0f172a": "#1e2833", "#1e293b": "#1e2833",
     "#4d637f": "#5a6878", "#475569": "#5a6878", "#2563eb": "#2f6fd6",
@@ -52,9 +52,11 @@ def recolor(value, colors):
 
 
 def restyle_component(component):
-    colors = {**SURFACES, **(VALUES if component["type"] == "number-card" else SERIES)}
+    colors = {**SURFACES, **({} if component["type"] == "number-card" else SERIES)}
     component = {**component, "config": recolor(component["config"], colors)}
     config = component["config"]
+    if component["type"] == "number-card":
+        config["valueColor"] = VALUE_COLOR
     if component["type"] in CHART_TYPES:
         narrow = component["width"] < 480  # overview mini charts keep every month label
         for key in ("axisFontSize", "legendFontSize", "seriesLabelFontSize"):
@@ -139,8 +141,9 @@ def align_columns(page, rows, edges):
                 component["x"] = start
 
 
-# Network colours as in the overview's three-network chart: A sky, N emerald, B indigo.
-NETWORK_ANB = ["#38bdf8", "#10b981", "#818cf8"]
+# The same network colours everywhere: B deep blue, N teal, A light blue.
+NETWORK_BNA = ["#2356c4", TEAL, LIGHT_BLUE]
+NETWORK_ANB = NETWORK_BNA[::-1]
 
 
 def retype(component, kind, **config):
@@ -157,13 +160,14 @@ def rework_security(page, components):
     retype(components["v3-sec-audit-matrix"], "ring-chart", ringRow="合计", ringMax=100, ringSuffix="%")
     retype(components["v3-sec-perm-butterfly"], "stat-cards", seriesColors=NETWORK_ANB)
     retype(components["v3-sec-break-bar"], "pie-chart", pieNested=True, seriesColors=NETWORK_ANB)
+    components["v3-sec-siem-pie"]["config"]["seriesColors"] = [LIGHT_BLUE, BLUE, GOLD]  # low, medium, high
 
 
 def rework_support(page, components):
     """Network work as a heat table (the overview keeps the stacked bars); Key loans as lines."""
     network = components["v3-ops-network-percent"]
     network["_view"] = {**network["_view"], "kind": "network-table"}
-    retype(network, "heat-table", heatColumns=[1, 2, 3], heatTotal=4, fontSize=16)
+    retype(network, "heat-table", heatColumns=[1, 2, 3], heatTotal=4, fontSize=16, seriesColors=NETWORK_BNA)
     retype(components["v3-ops-key-bar"], "line-chart", smooth=False, showArea=True, axisSeriesLabelStrategy="first")
 
 
@@ -182,7 +186,7 @@ def rework_team(page, components):
     retype(components["v3-tm-coverage-bullet"], "status-chart",
            statusPendingColumn=2, statusDoneColumn=1, statusCaption="已配齐",
            statusDoneText="已配齐 {done} 岗", statusPendingText="已配 {done} 岗 · 缺 {pending} 岗",
-           seriesColors=["#10b981", "#e39a2d"])
+           seriesColors=[TEAL, GOLD])
 
     # The backup-post table needs about 1060px, so row 3 splits at 800 and row 2 shares that edge.
     left, right = (20, 800), (816, 1900)
@@ -210,7 +214,7 @@ def rework_research(page, components):
     """The sub-topic comparison repeats the tree's branches, so it becomes one card per sub-topic."""
     cards = components["v3-lan-sub-bar"]
     cards["_view"] = {"kind": "select", "columns": [0, 1, 2], "header": ["子课题", "已完成任务（项）", "已确认成果（项）"]}
-    retype(cards, "stat-cards", seriesColors=NETWORK_ANB, cardValueFontSize=40)
+    retype(cards, "stat-cards", seriesColors=[BLUE, TEAL, LIGHT_BLUE], cardValueFontSize=40)
 
 
 def place(components, identifier, x, y, width=None, height=None):
@@ -252,6 +256,7 @@ def rework_overview(page, components):
     left = edges[1][0]
     panel("v3-ov-network", left, top, top_bottom - top)
     place(components, "v3-ov-network-share", left + 12, 275, 592, 289)
+    components["v3-ov-network-share"]["config"]["seriesColors"] = NETWORK_BNA
     place(components, "v3-ov-network-definitions", left + 20, 562, 580, 20)
     place(components, "v3-ov-network-note", left + 20, 584, 580, 22)
 
