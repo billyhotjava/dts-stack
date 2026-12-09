@@ -162,7 +162,7 @@
     .metric--team > span { white-space: nowrap; }
     .metric strong.delta-up, .metric strong.delta-down { letter-spacing: 0; }
     .figure-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 6px 2px 4px; align-content: start; }
-    .figure { display: flex; flex-direction: column; justify-content: center; gap: 5px; min-width: 0; height: 104px; padding: 0 14px; border-radius: 8px; background: var(--bs-card-2); border: 1px solid var(--bs-border); box-shadow: inset 3px 0 #e39a2d; }
+    .figure { display: flex; flex-direction: column; justify-content: center; gap: 5px; min-width: 0; height: 104px; padding: 0 14px; border-radius: 8px; background: var(--bs-card-2); border: 1px solid var(--bs-border); box-shadow: inset 3px 0 #38bdf8; }
     .figure-label { color: var(--bs-muted); font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .figure-value { color: var(--bs-text); font-size: 30px; font-weight: 800; line-height: 1.1; font-variant-numeric: tabular-nums; }
     .figure-value small { margin-left: 4px; color: var(--bs-muted); font-size: 14px; font-weight: 600; }
@@ -180,34 +180,40 @@
     tbody tr:hover { background: var(--hover-row); }
     .table-wrap--more { box-shadow: inset 0 -16px 12px -12px rgba(30, 60, 110, .22); }
 
-    /* 图表内的甘特、树状标签 */
-    .canvas .om-gantt-heading, .canvas .om-gantt-heading .om-gantt-fixed { background: #e6effb; color: #2a4a78; }
-    .canvas .om-gantt-group, .canvas .om-gantt-group .om-gantt-fixed { background: #f2f6fc; }
-    .canvas .om-tree-root { background: #e6effb; color: #234c96; }
+    /* 图表内的甘特、树状标签（颜色取自 index-v2） */
+    .canvas .om-gantt-heading, .canvas .om-gantt-heading .om-gantt-fixed { background: #eaf2fe; color: #1e4278; }
+    .canvas .om-gantt-group, .canvas .om-gantt-group .om-gantt-fixed { background: #f5f8fc; }
+    .canvas .om-gantt-track { background-image: linear-gradient(to right, rgba(30, 40, 51, .08) 1px, transparent 1px); }
+    .canvas .om-gantt-bar { border-radius: 999px; }
+    .canvas .om-gantt-implementation { opacity: .3; }
+    .om-gantt--grouped .om-gantt-key { position: absolute; top: -36px; right: 6px; padding: 0; font-size: 14px; }
+    .om-gantt--grouped .om-gantt-key i { width: 18px; height: 9px; border-radius: 999px; }
+    .om-gantt--grouped .om-gantt-task .om-gantt-fixed { box-shadow: inset 4px 0 var(--og-project), 1px 0 #dce4ee; }
+    .om-gantt--grouped .om-gantt-task .om-gantt-cell:first-child { padding-left: 14px; color: var(--bs-text); font-weight: 750; }
+    .om-gantt--grouped .om-gantt-task--lead, .om-gantt--grouped .om-gantt-task--lead .om-gantt-fixed { border-top: 2px solid #dce4ee; }
+    .om-gantt--grouped .om-gantt-task { border-bottom-color: #eef2f7; }
+    .canvas .om-tree-root { background: rgba(251, 191, 36, .18); color: var(--bs-text); }
     /* 分解树：卡片节点（取自 index-v2 科研成果分解树） */
     .om-tree--card .om-tree-label {
       display: flex; flex-direction: column; justify-content: center; gap: 2px;
-      padding: 0 16px; border-radius: 9px; color: var(--bs-text); line-height: 1.25;
+      padding: 0 16px; border-radius: 8px; color: var(--bs-text); line-height: 1.25;
     }
     .om-tree--card .om-tree-root {
-      align-items: center; background: #fff7e6; border: 2px solid #f0b43c; font-weight: 750;
-      box-shadow: 0 4px 12px rgba(227, 154, 45, .18);
+      align-items: center; background: #fef4d3; border: 2px solid #fbbf24; font-weight: 750;
     }
-    .om-tree--card .om-tree-root .om-tree-note { color: #8a5a12; }
+    .om-tree--card .om-tree-root .om-tree-note { color: #e39a2d; font-weight: 650; }
     .om-tree--card .om-tree-branch {
       flex-direction: row; align-items: center; gap: 8px;
       background: var(--branch-wash); border: 1.5px solid var(--branch-color); font-weight: 700;
-      box-shadow: 0 3px 10px var(--branch-wash);
     }
     .om-tree--card .om-tree-branch .om-tree-note {
-      padding: 1px 8px; border-radius: 999px; background: #fff; color: var(--branch-color); font-weight: 700;
+      padding: 1px 8px; border-radius: 999px; background: #fff; color: var(--bs-muted); font-weight: 650;
     }
-    .om-tree--card .om-tree-leaf { flex-direction: row; align-items: center; justify-content: flex-start; gap: 0; padding: 0 4px 0 22px; }
+    .om-tree--card .om-tree-leaf { flex-direction: row; align-items: center; justify-content: flex-start; gap: 0; padding: 0 4px 0 24px; }
     .om-tree--card .om-tree-leaf::before {
-      left: 1px; top: calc(50% - 6px); width: 12px; height: 12px;
-      background: var(--branch-color); box-shadow: 0 0 0 4px var(--branch-wash);
+      left: 1px; top: calc(50% - 7px); width: 14px; height: 14px; background: #10b981; box-shadow: none;
     }
-    .om-tree--card .om-tree-leaf .om-tree-note { color: var(--bs-muted); font-weight: 650; white-space: pre; }
+    .om-tree--card .om-tree-leaf .om-tree-note { color: var(--bs-text); font-size: 1em; font-weight: 400; white-space: pre; }
     .om-tree--card .om-tree-text { overflow: hidden; text-overflow: ellipsis; }
     .om-tree-note { font-size: .84em; font-weight: 500; color: var(--bs-muted); white-space: nowrap; }
 
@@ -240,7 +246,11 @@
     window.OM_THEME = {
       fontFamily: getComputedStyle(document.documentElement).getPropertyValue("--dts-font").trim(),
       treeStyle: "card",
-      palette: ["#2f6fd6", "#1d9a7c", "#6a5fe0", "#38a3e8"],
+      /* index-v2 图表色：天蓝、翠绿、靛紫、琥珀、青绿 */
+      palette: ["#38bdf8", "#10b981", "#818cf8", "#fbbf24", "#2dd4bf"],
+      insideLabel: "#1e2833",
+      ganttGroupColumn: true,
+      ganttKey: [["rgba(56,189,248,.3)", "实施"], ["#38bdf8", "验收"], ["#90a8c7", "进行中"]],
       ink: "#3a4a5e",
       strong: "#1e2833",
       muted: "#5a6878",
@@ -259,15 +269,16 @@
         shadowBlur: 14,
         textStyle: { color: "#e6f4ff", fontSize: 13, lineHeight: 21 },
       },
+      /* 专题标题色条，对应 index-v2 各专题 vp-bar */
       topicColors: {
-        overview: "#2f6fd6",
-        build: "#2f6fd6",
-        security: "#1d9a7c",
-        support: "#e39a2d",
-        research: "#6a5fe0",
-        team: "#0e8fb8",
+        overview: "#38bdf8",
+        build: "#818cf8",
+        security: "#10b981",
+        support: "#38bdf8",
+        research: "#fbbf24",
+        team: "#2dd4bf",
       },
-      projectAccents: ["#2f6fd6", "#1d9a7c", "#6a5fe0"],
+      projectAccents: ["#38bdf8", "#10b981", "#818cf8"],
       stage: { x: 38, y: 100, width: 1844, height: 962 },
     };
   </script>

@@ -2231,7 +2231,7 @@ function omAxisChartOption(component, config, header, rows, colors) {
         show: labelStrategy === 'all' || (labelStrategy === 'first' && i === 0),
         position: isLine ? 'top' : stack || spec.stack ? 'inside' : horizontal ? 'right' : 'top',
         distance: isLine ? 7 : 5,
-        color: isLine ? window.echarts.color.lift(color, -.25) : stack || spec.stack ? '#fff' : omChartInk,
+        color: isLine ? window.echarts.color.lift(color, -.25) : stack || spec.stack ? omTheme.insideLabel ?? '#fff' : omChartInk,
         textBorderColor: isLine ? '#fff' : undefined,
         textBorderWidth: isLine ? 3 : 0,
         fontWeight: 600,
@@ -2367,7 +2367,7 @@ function omTree(node, component, config, header, rows, colors) {
     if (card) label.style.maxWidth = maxWidth + 'px';
     else Object.assign(label.style, { width: maxWidth + 'px', lineHeight: (labelHeight - 2) + 'px' });
     label.style.setProperty('--branch-color', color);
-    label.style.setProperty('--branch-wash', window.echarts.color.modifyAlpha(color, card ? .1 : .07));
+    label.style.setProperty('--branch-wash', window.echarts.color.modifyAlpha(color, card ? .18 : .07));
     const right = x + (card ? label.offsetWidth : maxWidth);
     for (const child of children) {
       ctx.beginPath();
@@ -2394,6 +2394,9 @@ function omGantt(node, component, config, header, rows, colors) {
   const byField = (row, field) => row[header.indexOf(field)];
   const columns = (settings.columns ?? []).filter(column => !column.hidden && header.includes(column.field));
   if (!columns.length) columns.push({ field: fields.task, width: component.width < 760 ? 172 : 230 });
+  /* h5/v2 shows the project as the first column, so rows get the height group header rows would take. */
+  const grouped = omTheme.ganttGroupColumn === true;
+  if (grouped) columns.unshift({ field: fields.project, width: settings.projectColumnWidth ?? 112 });
   const groups = new Map();
   for (const row of rows) {
     const project = String(byField(row, fields.project) ?? '其他');
@@ -2413,12 +2416,13 @@ function omGantt(node, component, config, header, rows, colors) {
   let rowHeight = Math.max(settings.rowHeight ?? 23, Math.ceil(leftFont * 1.15 + 2));
   if (settings.viewMode !== 'scroll' && taskCount) {
     /* Extra tasks shrink the rows first, so a wall display still shows the whole year plan. */
-    const fitted = Math.floor((component.height - headerHeight - groups.size * groupHeight - 28) / taskCount);
+    const fitted = Math.floor((component.height - headerHeight - (grouped ? 0 : groups.size * groupHeight + 28)) / taskCount);
     rowHeight = Math.max(18, Math.min(rowHeight, fitted));
   }
   const barHeight = Math.min(settings.barHeight ?? 12, rowHeight - 4);
 
   node.classList.add('om-gantt');
+  if (grouped) node.classList.add('om-gantt--grouped');
   node.style.setProperty('--og-left-font', leftFont + 'px');
   node.style.setProperty('--og-month-font', monthFont + 'px');
   node.style.setProperty('--og-columns', columns.map(column => (column.width ?? 130) + 'px').join(' '));
@@ -2443,27 +2447,33 @@ function omGantt(node, component, config, header, rows, colors) {
   for (const [project, tasks] of groups) {
     const color = omSeriesTone(settings.projectColors?.[project] ?? colors[groupIndex % colors.length]);
     groupIndex++;
-    const groupRow = omAppend(grid, 'div', 'om-gantt-row om-gantt-group');
-    groupRow.style.setProperty('--og-project', color);
-    const groupLabel = omAppend(groupRow, 'div', 'om-gantt-fixed om-gantt-group-name');
-    const control = omAppend(groupLabel, settings.collapsible ? 'button' : 'span', '', project + '  ' + tasks.length + ' 项');
-    const groupTasks = omAppend(grid, 'div', 'om-gantt-group-tasks');
-    if (settings.collapsible) {
-      control.type = 'button';
-      groupTasks.hidden = Boolean(settings.defaultCollapsed);
-      control.setAttribute('aria-expanded', String(!groupTasks.hidden));
-      control.addEventListener('click', () => {
-        groupTasks.hidden = !groupTasks.hidden;
+    let groupTasks = grid;
+    if (!grouped) {
+      const groupRow = omAppend(grid, 'div', 'om-gantt-row om-gantt-group');
+      groupRow.style.setProperty('--og-project', color);
+      const groupLabel = omAppend(groupRow, 'div', 'om-gantt-fixed om-gantt-group-name');
+      const control = omAppend(groupLabel, settings.collapsible ? 'button' : 'span', '', project + '  ' + tasks.length + ' 项');
+      groupTasks = omAppend(grid, 'div', 'om-gantt-group-tasks');
+      if (settings.collapsible) {
+        control.type = 'button';
+        groupTasks.hidden = Boolean(settings.defaultCollapsed);
         control.setAttribute('aria-expanded', String(!groupTasks.hidden));
-      });
+        control.addEventListener('click', () => {
+          groupTasks.hidden = !groupTasks.hidden;
+          control.setAttribute('aria-expanded', String(!groupTasks.hidden));
+        });
+      }
     }
-    for (const { row, start, finish } of tasks) {
+    for (const [taskIndex, { row, start, finish }] of tasks.entries()) {
       const task = String(byField(row, fields.task) ?? '');
-      const taskRow = omAppend(groupTasks, 'div', 'om-gantt-row om-gantt-task');
+      const lead = grouped && taskIndex === 0 ? ' om-gantt-task--lead' : '';
+      const taskRow = omAppend(groupTasks, 'div', 'om-gantt-row om-gantt-task' + lead);
+      taskRow.style.setProperty('--og-project', color);
       const labels = omAppend(taskRow, 'div', 'om-gantt-fixed');
       for (const column of columns) {
-        const cell = omAppend(labels, 'span', 'om-gantt-cell', byField(row, column.field));
-        cell.title = cell.textContent;
+        const text = grouped && column.field === fields.project ? (taskIndex === 0 ? project : '') : byField(row, column.field);
+        const cell = omAppend(labels, 'span', 'om-gantt-cell', text);
+        cell.title = grouped && column.field === fields.project ? project : cell.textContent;
       }
       const tracking = omAppend(taskRow, 'div', 'om-gantt-track');
       const accepted = Number.isInteger(finish) && finish >= start && finish <= 12;
@@ -2483,7 +2493,7 @@ function omGantt(node, component, config, header, rows, colors) {
     }
   }
   const legend = omAppend(node, 'div', 'om-gantt-key');
-  for (const [color, label] of [['#bed0f6', '实施'], ['#315fc9', '验收'], ['#7c94bd', '进行中']]) {
+  for (const [color, label] of omTheme.ganttKey ?? [['#bed0f6', '实施'], ['#315fc9', '验收'], ['#7c94bd', '进行中']]) {
     const item = omAppend(legend, 'span');
     const mark = omAppend(item, 'i');
     if (label === '进行中') mark.style.border = '1px dashed ' + color;
