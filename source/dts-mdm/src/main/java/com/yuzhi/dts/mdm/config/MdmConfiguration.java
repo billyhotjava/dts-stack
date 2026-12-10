@@ -17,9 +17,11 @@ public class MdmConfiguration {
     }
 
     @Bean
-    FilterRegistrationBean<ServiceTokenAuthFilter> serviceTokenAuthFilter(MdmProperties properties, ObjectMapper objectMapper) {
+    FilterRegistrationBean<ServiceTokenAuthFilter> serviceTokenAuthFilter(
+        MdmProperties properties, ObjectMapper objectMapper, MdmSnapshotProperties snapshots
+    ) {
         FilterRegistrationBean<ServiceTokenAuthFilter> registration = new FilterRegistrationBean<>(
-            new ServiceTokenAuthFilter(properties, objectMapper)
+            new ServiceTokenAuthFilter(properties, objectMapper, snapshots)
         );
         registration.addUrlPatterns("/api/internal/*");
         registration.setOrder(Ordered.HIGHEST_PRECEDENCE + 10);
