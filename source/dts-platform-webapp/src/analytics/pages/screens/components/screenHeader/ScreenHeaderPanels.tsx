@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import type { ScreenVersion, ScreenVersionDiff } from '../../../../api/analyticsApi';
 import type { ScreenConfig, ScreenGlobalVariable } from '../../types';
+import type { LinkageLocation } from '../../screenLinkages';
 import { GlobalVariableManager } from '../GlobalVariableManager';
 import { LinkageGraphPanel } from '../LinkageGraphPanel';
 import { PublishResultModal } from '../PublishResultModal';
@@ -44,6 +45,8 @@ interface ScreenHeaderPanelsProps {
     /** Sprint108 F1-T05: the version history's "导入记录" tab. */
     importRecords?: ReactNode;
     showLinkageGraph: boolean;
+    linkageConfig?: ScreenConfig;
+    onLocateLinkage?: (location: LinkageLocation) => void;
     onCloseLinkageGraph: () => void;
 }
 
@@ -79,6 +82,8 @@ export function ScreenHeaderPanels({
     onCloseVersionHistoryPanel,
     importRecords,
     showLinkageGraph,
+    linkageConfig,
+    onLocateLinkage,
     onCloseLinkageGraph,
 }: ScreenHeaderPanelsProps) {
     return (
@@ -143,9 +148,10 @@ export function ScreenHeaderPanels({
 
             {showLinkageGraph ? (
                 <LinkageGraphPanel
-                    config={config}
+                    config={linkageConfig ?? config}
                     selectedIds={selectedIds}
                     onClose={onCloseLinkageGraph}
+                    onLocate={onLocateLinkage}
                 />
             ) : null}
         </>

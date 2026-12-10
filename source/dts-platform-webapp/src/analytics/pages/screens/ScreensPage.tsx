@@ -25,6 +25,7 @@ import { CreateScreenIntakeModal, type CreateScreenIntakePayload } from "./compo
 import { ImportPreviewModal } from "./components/ImportPreviewModal";
 import { ScreenListPreview, ScreenPreviewName } from "./components/ScreenListPreview";
 import { ScreenBatchGrantModal } from "./components/ScreenBatchGrantModal";
+import { ScreenRecycleBin, useScreenWorkspace } from "./components/ScreenWorkspace";
 import { UnclassifiedScreensModal } from "./components/UnclassifiedScreensModal";
 import { createConfigFromTemplate } from "./screenTemplates";
 import { buildScreenPayload, normalizeScreenConfig, validateScreenPayload } from "./screenSpec";
@@ -73,6 +74,8 @@ function resolveScreenRowPermissions(screen: ScreenListItem): ScreenRowPermissio
 
 export default function ScreensPage() {
 	const navigate = useNavigate();
+	const workspace = useScreenWorkspace();
+	const [recycleBinOpen, setRecycleBinOpen] = useState(false);
 	const [screens, setScreens] = useState<ScreenListItem[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
@@ -297,14 +300,14 @@ export default function ScreensPage() {
 		[canBatchShareRow, screens, selectedScreenKeys],
 	);
 	const visibleScreens = useMemo(() => filterScreenList(screens, domainControls, searchKeyword, publishFilter),
-		[screens, domainControls, searchKeyword, publishFilter]);
+		[screens, domainControls, searchKeyword, publishFilter]).filter(workspace.matches);
 
 	// 列表分页：默认 10 条/页，过滤条件变化时回到第 1 页，越界自动回正。
 	const [currentPage, setCurrentPage] = useState(1);
 	const [pageSize, setPageSize] = useState(10);
 	useEffect(() => {
 		setCurrentPage(1);
-	}, [searchKeyword, publishFilter]);
+	}, [searchKeyword, publishFilter, workspace.filterKey]);
 	useEffect(() => {
 		setCurrentPage(1);
 	}, [selectedDomain]);
@@ -584,7 +587,7 @@ export default function ScreensPage() {
 	};
 
 	const handleDelete = async (id: string | number) => {
-		if (!confirm("确定要删除这个大屏吗？")) return;
+		if (!confirm("确定移入回收站？已发布链接会停止访问，原共享权限会被撤销。")) return;
 
 		try {
 			await analyticsApi.deleteScreen(id);
@@ -825,6 +828,8 @@ export default function ScreensPage() {
 			items.push({ key: "permission", label: permissionLabel });
 		}
 		items.push(
+			{ key: "favorite", label: workspace.isFavorite(screen.id) ? "取消星标" : "加星标" },
+			{ key: "personal-folder", label: "移入个人文件夹" },
 			{ key: "copy", label: "复制链接" },
 			{ key: "publish", label: "发布", disabled: true, title: "请进入编辑器完成发布门禁" },
 		);
@@ -839,13 +844,19 @@ export default function ScreensPage() {
 		}
 		if (screen.canManage === true) items.push({ key: "display-order", label: "设置显示顺序" });
 		if (rowPermissions.canDelete) {
-			items.push({ type: "divider" }, { key: "delete", label: "删除", danger: true });
+			items.push({ type: "divider" }, { key: "delete", label: "移入回收站", danger: true });
 		}
 		return {
 			items,
 			onClick: ({ key, domEvent }) => {
 				domEvent.stopPropagation();
 				switch (key) {
+					case "favorite":
+						workspace.toggleFavorite(screen.id);
+						break;
+					case "personal-folder":
+						workspace.openFolderDialog(screen);
+						break;
 					case "preview":
 						handlePreview(screen.id);
 						break;
@@ -952,6 +963,8 @@ export default function ScreensPage() {
 						</div>
 					</div>
 					<div className="flex gap-2.5">
+						<button type="button" className="h-8 px-3 border border-border-default rounded-md bg-surface-card text-sm text-text-primary"
+							onClick={() => setRecycleBinOpen(true)}>回收站</button>
 						{canSeeUnclassifiedAudit && (
 							<button
 								className="inline-flex items-center justify-center h-8 px-4 text-sm font-normal leading-normal border border-warning rounded-md bg-surface-card text-warning cursor-pointer transition-all duration-200 whitespace-nowrap hover:bg-warning/10"
@@ -999,6 +1012,7 @@ export default function ScreensPage() {
 					<div className="min-w-0 flex-1 space-y-4 overflow-hidden">
 						<div className="flex items-center justify-between gap-2.5 rounded-lg border border-border-default bg-surface-card px-4 py-3 flex-wrap">
 							<div className="flex items-center gap-2 flex-wrap">
+								{workspace.controls}
 								<ScreenDomainSelect {...domainControls} />
 								<input
 									ref={searchInputRef}
@@ -1494,6 +1508,8 @@ export default function ScreensPage() {
 					loadScreens();
 				}}
 			/>
+			{workspace.folderDialog}
+			{recycleBinOpen && <ScreenRecycleBin onClose={() => setRecycleBinOpen(false)} onRestore={loadScreens} />}
 			{importPreview && (
 				<ImportPreviewModal
 					isOpen={!!importPreview}

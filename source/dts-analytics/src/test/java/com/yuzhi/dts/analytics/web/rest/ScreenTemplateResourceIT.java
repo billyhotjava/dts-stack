@@ -1,9 +1,12 @@
 package com.yuzhi.dts.analytics.web.rest;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -139,6 +142,92 @@ class ScreenTemplateResourceIT {
             .andExpect(status().isNoContent());
         mockMvc.perform(get("/api/screen-templates/{id}", id).cookie(owner))
             .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void departmentBlockReadersSeeOnlyExplicitReleases() throws Exception {
+        Cookie owner = regularSession("block-owner");
+        Cookie member = regularSession("block-member");
+        Cookie visitor = regularSession("block-visitor");
+        MvcResult created = mockMvc.perform(post("/api/screen-templates").cookie(owner)
+                        .header("X-DTS-Dept-Code", "ops").contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                            {"name":"巡检概览","category":"designer-block","visibilityScope":"team","listed":true,
+                             "globalVariables":[{"key":"region","type":"string","defaultValue":"PRIVATE_REGION"}],
+                             "components":[
+                               {"id":"title","type":"title","config":{"text":"首次交付","fontSize":24}},
+                               {"id":"rows","type":"table","config":{"header":["区域"],"data":[["PRIVATE_ROW"]],"columns":[{"source":"区域"}]},
+                                "dataSource":{"type":"api","apiConfig":{"url":"https://private-host.invalid/internal","headers":{"Authorization":"PRIVATE_VALUE"}}}}
+                             ]}
+                            """))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.listed").value(false)).andReturn();
+        String id = objectMapper.readTree(created.getResponse().getContentAsString()).path("id").asText();
+
+        mockMvc.perform(get("/api/screen-templates/{id}", id).cookie(member).header("X-DTS-Dept-Code", "ops"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(put("/api/screen-templates/{id}/listing", id).cookie(owner)
+                        .header("X-DTS-Dept-Code", "ops").contentType(MediaType.APPLICATION_JSON).content("""
+                            {"listed":true}
+                            """))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.publishedVersion").value(2));
+        mockMvc.perform(get("/api/screen-templates/{id}", id).cookie(owner))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.components[0].config.text").value("首次交付"))
+                .andExpect(jsonPath("$.components[1].config.data[0][0]").value("PRIVATE_ROW"));
+        mockMvc.perform(put("/api/screen-templates/{id}", id).cookie(owner)
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                            {"name":"待评审标题","components":[{"id":"title","type":"title","config":{"text":"待评审草稿","fontSize":32}}]}
+                            """))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.templateVersion").value(3))
+                .andExpect(jsonPath("$.publishedVersion").value(2));
+
+        mockMvc.perform(get("/api/screen-templates/{id}", id).cookie(member).header("X-DTS-Dept-Code", "ops"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.name").value("巡检概览"))
+                .andExpect(jsonPath("$.components[0].config.text").doesNotExist())
+                .andExpect(jsonPath("$.components[0].config.fontSize").value(24))
+                .andExpect(jsonPath("$.components[1].config.header[0]").value("区域"))
+                .andExpect(jsonPath("$.components[1].config.columns[0].source").value("区域"))
+                .andExpect(jsonPath("$.components[1].dataSource").doesNotExist())
+                .andExpect(jsonPath("$.components[1].config.data").doesNotExist())
+                .andExpect(jsonPath("$.globalVariables[0].defaultValue").doesNotExist())
+                .andExpect(jsonPath("$.templateVersion").value(2)).andExpect(jsonPath("$.canManage").value(false));
+        mockMvc.perform(get("/api/screen-templates/{id}/versions", id).cookie(member).header("X-DTS-Dept-Code", "ops"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].versionNo").value(2));
+        mockMvc.perform(get("/api/screen-templates/{id}/versions/2", id).cookie(member).header("X-DTS-Dept-Code", "ops"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.versionNo").value(2))
+                .andExpect(content().string(not(containsString("private-host.invalid"))))
+                .andExpect(content().string(not(containsString("PRIVATE_"))));
+        mockMvc.perform(get("/api/screen-templates/{id}/versions/3", id).cookie(member).header("X-DTS-Dept-Code", "ops"))
+                .andExpect(status().isNotFound());
+        mockMvc.perform(get("/api/screen-templates").cookie(member).header("X-DTS-Dept-Code", "ops")
+                        .param("category", "designer-block").param("q", "待评审标题"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+        mockMvc.perform(get("/api/screen-templates/{id}", id).cookie(visitor).header("X-DTS-Dept-Code", "finance"))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(put("/api/screen-templates/{id}/listing", id).cookie(member).header("X-DTS-Dept-Code", "ops")
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                            {"listed": false}
+                            """))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(put("/api/screen-templates/{id}/listing", id).cookie(owner)
+                        .contentType(MediaType.APPLICATION_JSON).content("""
+                            {"listed":false}
+                            """))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.listed").value(false));
+        mockMvc.perform(get("/api/screen-templates/{id}", id).cookie(member).header("X-DTS-Dept-Code", "ops"))
+                .andExpect(status().isForbidden());
+    }
+
+    private Cookie regularSession(String name) {
+        AnalyticsUser user = new AnalyticsUser();
+        user.setEmail(name + "@example.com");
+        user.setFirstName(name);
+        user.setLastName("Analyst");
+        user.setPasswordHash("test-hash");
+        user.setSuperuser(false);
+        user.setActive(true);
+        user = userRepository.save(user);
+        return new Cookie("metabase.SESSION", sessionService.createSession(user.getId()).toString());
     }
 
     private Cookie authenticate() {

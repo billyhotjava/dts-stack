@@ -32,7 +32,10 @@ export interface ScreenUpdateConflictMeta {
 	/** Sprint108: compared as whole values, so an older tab cannot silently put back pages or carousel. */
 	basePages?: ScreenPage[];
 	baseCarouselConfig?: CarouselConfig | null;
+	baseV2Spec?: ScreenConfigExtension | null;
 }
+
+type ScreenConfigExtension = Record<string, unknown>;
 
 export type ScreenWriteComponent = ScreenComponent;
 export type ScreenWritePage = ScreenPage;
@@ -53,6 +56,7 @@ export interface ScreenWritePayload extends Record<string, unknown> {
 	globalVariables: ScreenGlobalVariable[];
 	pages: ScreenWritePage[];
 	carouselConfig?: CarouselConfig;
+	v2Spec?: ScreenConfigExtension;
 	migrationFrom?: string;
 	// Sprint-24 F3：创建大屏强制必填，老版 update 路径仍可省略。
 	classification?: "PUBLIC" | "INTERNAL" | "SECRET" | "CONFIDENTIAL";

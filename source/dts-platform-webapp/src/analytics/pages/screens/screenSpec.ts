@@ -10,6 +10,7 @@ import type {
 } from "./types";
 import type { ScreenWritePayload } from "./contracts";
 import { validateComponentBehavior } from "./screenSpecBehaviorValidation";
+import { assertScreenMediaBudget } from "./utils/screenMediaAssets";
 
 export const SCREEN_SCHEMA_VERSION = 1;
 
@@ -497,6 +498,8 @@ export function normalizeScreenConfig(
 
 	const config: ScreenConfig = {
 		schemaVersion: SCREEN_SCHEMA_VERSION,
+		...(row.v2Spec && typeof row.v2Spec === "object" && !Array.isArray(row.v2Spec)
+			? { v2Spec: row.v2Spec as Record<string, unknown> } : {}),
 		id: String(id),
 		name: asString(row.name) || "未命名大屏",
 		description: asString(row.description) || "",
@@ -553,6 +556,7 @@ export function buildScreenPayload(config: ScreenConfig): ScreenWritePayload {
 		globalVariables: config.globalVariables ?? [],
 		pages: config.pages ?? [],
 		carouselConfig: config.carouselConfig,
+		...(config.v2Spec ? { v2Spec: config.v2Spec } : {}),
 		...(classification ? { classification } : {}),
 		...(domainId ? { domainId } : {}),
 	};
@@ -612,11 +616,17 @@ export function validateScreenPayload(input: unknown): { errors: string[]; warni
 
 	const rawComponents = row.components;
 	const componentEntries: Array<{ item: unknown; path: string }> = [];
+	const mediaComponents: Array<{ config?: Record<string, unknown> }> = [];
+	function countMedia(item: unknown) {
+		if (!item || typeof item !== "object" || !("config" in item) || !item.config || typeof item.config !== "object") return;
+		mediaComponents.push({ config: item.config as Record<string, unknown> });
+	}
 	const rootComponentsById = new Map<string, unknown>();
 	if (!Array.isArray(rawComponents)) {
 		errors.push("components 必须是数组");
 	} else {
 		rawComponents.forEach((item, idx) => {
+			countMedia(item);
 			componentEntries.push({ item, path: `components[${idx}]` });
 			if (item && typeof item === "object" && !Array.isArray(item)) {
 				const id = asTrimmedString((item as Record<string, unknown>).id);
@@ -641,6 +651,7 @@ export function validateScreenPayload(input: unknown): { errors: string[]; warni
 					return;
 				}
 				pageComponents.forEach((item, componentIdx) => {
+					countMedia(item);
 					if (item && typeof item === "object" && !Array.isArray(item)) {
 						const id = asTrimmedString((item as Record<string, unknown>).id);
 						if (id && isSameMirroredComponent(rootComponentsById.get(id), item)) return;
@@ -649,6 +660,11 @@ export function validateScreenPayload(input: unknown): { errors: string[]; warni
 				});
 			});
 		}
+	}
+	try {
+		assertScreenMediaBudget(mediaComponents);
+	} catch (error) {
+		errors.push(error instanceof Error ? error.message : "大屏内嵌素材超出大小限制。");
 	}
 
 	componentEntries.forEach(({ item, path }) => {

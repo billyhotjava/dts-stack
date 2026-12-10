@@ -1,262 +1,89 @@
-import { useMemo } from 'react';
-import type { ScreenConfig, ScreenComponent } from '../types';
+import { useId, useMemo } from "react";
+import { detectInteractionCycles } from "../interactionGraph";
+import { buildScreenLinkages, type LinkageLocation } from "../screenLinkages";
+import type { ScreenConfig } from "../types";
 
 interface LinkageGraphPanelProps {
 	config: ScreenConfig;
 	selectedIds: string[];
 	onClose: () => void;
+	onLocate?: (location: LinkageLocation) => void;
 }
 
-interface GraphNode {
-	id: string;
-	label: string;
-	kind: 'component' | 'variable';
-	type?: string; // component type
-	x: number;
-	y: number;
-}
+export function LinkageGraphPanel({ config, selectedIds, onClose, onLocate }: LinkageGraphPanelProps) {
+	const markerId = useId();
+	const links = useMemo(() => buildScreenLinkages(config), [config]);
+	const hasCycles = useMemo(() => config.pages?.length
+		? config.pages.some(page => detectInteractionCycles({ ...config, components: page.components }).length > 0)
+		: detectInteractionCycles(config).length > 0, [config]);
+	const { nodes, height } = useMemo(() => {
+		const emitters = new Set(links.filter(link => link.from.kind === "component").map(link => link.from.id));
+		const unique = new Map(links.flatMap(link => [[link.from.id, link.from], [link.to.id, link.to]] as const));
+		const rows = [0, 0, 0];
+		const nodes = new Map(Array.from(unique, ([id, node]) => {
+			const column = node.kind === "variable" ? 1 : emitters.has(id) ? 0 : 2;
+			return [id, { ...node, x: 14 + column * 207, y: 26 + rows[column]++ * 45 }] as const;
+		}));
+		return { nodes, height: Math.max(130, Math.max(...rows) * 45 + 30) };
+	}, [links]);
 
-interface GraphEdge {
-	from: string;
-	to: string;
-	isCycle?: boolean;
-}
-
-function emitVariables(c: ScreenComponent): string[] {
-	const keys: string[] = [];
-	if (c.type === 'filter-input' || c.type === 'filter-select') {
-		const k = String(c.config?.variableKey ?? '').trim();
-		if (k) keys.push(k);
-	} else if (c.type === 'filter-date-range') {
-		const s = String(c.config?.startKey ?? '').trim();
-		const e = String(c.config?.endKey ?? '').trim();
-		if (s) keys.push(s);
-		if (e) keys.push(e);
+	function locate(location: LinkageLocation) {
+		onLocate?.(location);
+		onClose();
 	}
-	if (c.interaction?.enabled) {
-		for (const m of c.interaction.mappings ?? []) {
-			const k = String(m.variableKey ?? '').trim();
-			if (k) keys.push(k);
-		}
-	}
-	return [...new Set(keys)];
-}
-
-function consumeVariables(c: ScreenComponent): string[] {
-	const ds = c.dataSource;
-	if (!ds) return [];
-	const st = String((ds as unknown as Record<string, unknown>).sourceType ?? (ds as unknown as Record<string, unknown>).type ?? '').toLowerCase();
-	const normalized = st === 'database' ? 'sql' : st;
-	const bindings = normalized === 'card'
-		? (ds.cardConfig?.parameterBindings ?? [])
-		: normalized === 'sql'
-			? ((ds.sqlConfig?.parameterBindings ?? ds.databaseConfig?.parameterBindings) ?? [])
-			: normalized === 'metric'
-				? (ds.metricConfig?.parameterBindings ?? [])
-				: [];
-	const keys: string[] = [];
-	for (const b of bindings) {
-		const k = String((b as unknown as Record<string, unknown>).variableKey ?? '').trim();
-		if (k) keys.push(k);
-	}
-	return [...new Set(keys)];
-}
-
-const TYPE_ICONS: Record<string, string> = {
-	'line-chart': '📈', 'bar-chart': '📊', 'pie-chart': '🥧', 'gauge-chart': '🎯',
-	'map-chart': '🗺', 'table': '📋', 'number-card': '🔢', 'filter-input': '🔍',
-	'filter-select': '📝', 'filter-date-range': '📅', 'title': 'T',
-};
-
-export function LinkageGraphPanel({ config, selectedIds, onClose }: LinkageGraphPanelProps) {
-	const { nodes, edges, hasCycles } = useMemo(() => {
-		const components = config.components ?? [];
-		const variableSet = new Set<string>();
-		const edgeList: GraphEdge[] = [];
-		const compEmit = new Map<string, string[]>();
-		const compConsume = new Map<string, string[]>();
-
-		for (const c of components) {
-			const em = emitVariables(c);
-			const co = consumeVariables(c);
-			compEmit.set(c.id, em);
-			compConsume.set(c.id, co);
-			em.forEach(v => variableSet.add(v));
-			co.forEach(v => variableSet.add(v));
-		}
-
-		// Only show components that participate in linkage
-		const linkedCompIds = new Set<string>();
-		for (const c of components) {
-			if ((compEmit.get(c.id)?.length ?? 0) > 0 || (compConsume.get(c.id)?.length ?? 0) > 0) {
-				linkedCompIds.add(c.id);
-			}
-		}
-
-		// Layout: components on left, variables in center, consuming components on right
-		const compNodes: GraphNode[] = [];
-		const varNodes: GraphNode[] = [];
-		const linkedComps = components.filter(c => linkedCompIds.has(c.id));
-		const variables = Array.from(variableSet);
-
-		// Simple force-free layout
-		const leftX = 50;
-		const midX = 260;
-		const rightX = 470;
-
-		// Emitters on left
-		const emitters = linkedComps.filter(c => (compEmit.get(c.id)?.length ?? 0) > 0);
-		const consumers = linkedComps.filter(c => (compConsume.get(c.id)?.length ?? 0) > 0 && !emitters.some(e => e.id === c.id));
-
-		emitters.forEach((c, i) => {
-			compNodes.push({
-				id: `c:${c.id}`, label: c.name || c.id, kind: 'component',
-				type: c.type, x: leftX, y: 40 + i * 56,
-			});
-		});
-
-		variables.forEach((v, i) => {
-			varNodes.push({
-				id: `v:${v}`, label: v, kind: 'variable',
-				x: midX, y: 40 + i * 56,
-			});
-		});
-
-		consumers.forEach((c, i) => {
-			compNodes.push({
-				id: `c:${c.id}`, label: c.name || c.id, kind: 'component',
-				type: c.type, x: rightX, y: 40 + i * 56,
-			});
-		});
-
-		// Build edges: comp → variable (emit) and variable → comp (consume)
-		for (const c of linkedComps) {
-			for (const v of compEmit.get(c.id) ?? []) {
-				edgeList.push({ from: `c:${c.id}`, to: `v:${v}` });
-			}
-			for (const v of compConsume.get(c.id) ?? []) {
-				edgeList.push({ from: `v:${v}`, to: `c:${c.id}` });
-			}
-		}
-
-		// Check for cycles (simple: if comp both emits and consumes same var chain)
-		let foundCycle = false;
-		for (const c of linkedComps) {
-			const em = new Set(compEmit.get(c.id) ?? []);
-			const co = new Set(compConsume.get(c.id) ?? []);
-			for (const v of em) {
-				if (co.has(v)) { foundCycle = true; break; }
-			}
-			if (foundCycle) break;
-		}
-
-		return {
-			nodes: [...compNodes, ...varNodes],
-			edges: edgeList,
-			hasCycles: foundCycle,
-		};
-	}, [config.components]);
-
-	const nodeMap = useMemo(() => new Map(nodes.map(n => [n.id, n])), [nodes]);
-	const svgWidth = 580;
-	const svgHeight = Math.max(200, nodes.length * 30 + 60);
-
-	const isSelected = (nodeId: string) => {
-		if (!nodeId.startsWith('c:')) return false;
-		return selectedIds.includes(nodeId.slice(2));
-	};
 
 	return (
-		<div
-			className="fixed flex flex-col"
-			style={{
-				top: 0,
-				right: 0,
-				bottom: 0,
-				width: 640,
-				background: 'rgba(2,6,23,0.92)',
-				zIndex: 900,
-				borderLeft: '1px solid rgba(148,163,184,0.2)',
-			}}
-			onClick={onClose}
-		>
-			<div className="flex flex-col h-full" onClick={(e) => e.stopPropagation()}>
-				{/* Header */}
-				<div
-					className="flex items-center text-primary"
-					style={{
-						gap: 12,
-						padding: '12px 16px',
-						borderBottom: '1px solid rgba(148,163,184,0.2)',
-						color: '#e2e8f0',
-					}}
-				>
-					<h3 style={{ margin: 0, fontSize: 14 }}>联动关系图</h3>
-					{hasCycles && <span className="text-xs" style={{ color: '#f87171' }}>⚠ 检测到循环依赖</span>}
-					<button
-						className="cursor-pointer"
-						style={{
-							marginLeft: 'auto',
-							background: 'none',
-							border: 'none',
-							color: '#94a3b8',
-							fontSize: 18,
-						}}
-						onClick={onClose}
-					>
-						×
-					</button>
-				</div>
-
-				{/* Body */}
-				<div className="flex-1 overflow-auto" style={{ padding: 16 }}>
-					{nodes.length === 0 ? (
-						<div className="text-center" style={{ padding: 20, color: '#94a3b8' }}>暂无联动关系</div>
-					) : (
-						<svg width={svgWidth} height={svgHeight} style={{ display: 'block' }}>
-							<defs>
-								<marker id="arrowhead" markerWidth="8" markerHeight="6" refX="8" refY="3" orient="auto">
-									<polygon points="0 0, 8 3, 0 6" fill="#64748b" />
-								</marker>
-							</defs>
-							{edges.map((e, i) => {
-								const from = nodeMap.get(e.from);
-								const to = nodeMap.get(e.to);
-								if (!from || !to) return null;
-								return (
-									<line
-										key={i}
-										x1={from.x + 80} y1={from.y + 14}
-										x2={to.x - 4} y2={to.y + 14}
-										stroke={e.isCycle ? '#f87171' : '#475569'}
-										strokeWidth={1.5}
-										markerEnd="url(#arrowhead)"
-									/>
-								);
-							})}
-							{nodes.map((n) => {
-								const selected = isSelected(n.id);
-								const fill = n.kind === 'variable' ? '#1e293b' : (selected ? '#0c4a6e' : '#1e293b');
-								const stroke = n.kind === 'variable' ? '#facc15' : (selected ? '#00d4ff' : '#334155');
-								return (
-									<g key={n.id} transform={`translate(${n.x}, ${n.y})`}>
-										<rect
-											width={160} height={28} rx={6}
-											fill={fill} stroke={stroke} strokeWidth={selected ? 2 : 1}
-										/>
-										<text x={8} y={18} fill={n.kind === 'variable' ? '#fde68a' : '#e2e8f0'} fontSize={11}>
-											{n.kind === 'component'
-												? `${TYPE_ICONS[n.type ?? ''] ?? '◼'} ${n.label.slice(0, 14)}`
-												: `⚡ ${n.label}`
-											}
+		<aside aria-label="联动关系图" className="fixed inset-y-0 right-0 z-[1200] flex w-[660px] max-w-full flex-col border-l border-border-default bg-surface-card shadow-2xl">
+			<header className="flex items-center justify-between border-b border-border-default p-4">
+				<h3 className="m-0 text-sm font-semibold text-text-primary">联动关系图</h3>
+				{hasCycles && <span className="text-xs text-error">检测到循环依赖</span>}
+				<button type="button" className="property-btn-small" onClick={onClose}>关闭</button>
+			</header>
+			<div className="min-h-0 flex-1 overflow-auto p-4">
+				{links.length === 0 ? <p className="text-sm text-text-secondary">暂无联动关系</p> : (
+					<>
+						<div className="overflow-x-auto">
+							<svg role="img" aria-label="组件、变量与动作的连接关系" width={627} height={height} className="block text-text-secondary">
+								<defs>
+									<marker id={markerId} markerWidth="8" markerHeight="6" refX="7" refY="3" orient="auto">
+										<path d="M0 0L8 3L0 6Z" fill="currentColor" />
+									</marker>
+								</defs>
+								{links.map((link, index) => {
+									const from = nodes.get(link.from.id)!;
+									const to = nodes.get(link.to.id)!;
+									const direction = Math.sign(to.x - from.x);
+									const fromX = from.x + (direction > 0 ? 180 : 0);
+									const toX = to.x + (direction < 0 ? 184 : -4);
+									const fromY = from.y + 15;
+									const toY = to.y + 15;
+									return <path key={index} d={`M${fromX},${fromY} C${fromX + direction * 22},${fromY} ${toX - direction * 22},${toY} ${toX},${toY}`}
+										fill="none" stroke="currentColor" strokeOpacity={0.65} markerEnd={`url(#${markerId})`}>
+										<title>{link.label}</title>
+									</path>;
+								})}
+								{Array.from(nodes.values(), node => (
+									<g key={node.id} transform={`translate(${node.x},${node.y})`}>
+										<rect width={180} height={30} rx={6} fill="var(--color-surface)" stroke={node.kind === "variable" ? "var(--color-brand)" : "var(--color-border)"} />
+										<text x={8} y={19} fill="currentColor" fontSize={12} fontWeight={selectedIds.some(id => node.id.endsWith(`:${id}`)) ? 700 : 400}>
+											{node.label.length > 13 ? `${node.label.slice(0, 13)}…` : node.label}
 										</text>
+										<title>{node.label}</title>
 									</g>
-								);
-							})}
-						</svg>
-					)}
-				</div>
+								))}
+							</svg>
+						</div>
+						<ul className="space-y-2 pl-0" aria-label="联动配置入口">
+							{links.map((link, index) => (
+								<li key={index} className="flex items-center justify-between gap-3 rounded-md border border-border-default p-2 text-xs">
+									<span className="min-w-0 break-words text-text-primary">{link.from.label} → {link.to.label}<br /><span className="text-text-secondary">{link.label}</span></span>
+									{onLocate && <button type="button" className="property-btn-small shrink-0" onClick={() => locate(link.location)}>定位配置</button>}
+								</li>
+							))}
+						</ul>
+					</>
+				)}
 			</div>
-		</div>
+		</aside>
 	);
 }

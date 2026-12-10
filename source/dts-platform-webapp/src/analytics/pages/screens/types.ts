@@ -446,6 +446,8 @@ export type ScreenScaleMode = "fit" | "fill" | "stretch";
 
 export interface ScreenConfig {
 	schemaVersion?: number;
+	/** Versioned extensions, including canvas layout and guides. */
+	v2Spec?: Record<string, unknown>;
 	id: string;
 	name: string;
 	description?: string;
@@ -498,7 +500,7 @@ export type ScreenAction =
 	| { type: "COPY_COMPONENTS"; payload: string[] } // Copy to clipboard
 	| { type: "PASTE_COMPONENTS"; payload: { components: ScreenComponent[]; offsetX?: number; offsetY?: number } }
 	| { type: "SELECT_COMPONENTS"; payload: string[] }
-	| { type: "REFRESH_SCREEN_BLOCK"; payload: { block: import("./screenBlocks").ScreenBlock; instanceId: string } }
+	| { type: "REFRESH_SCREEN_BLOCK"; payload: { block: import("./screenBlocks").ScreenBlock; instanceId: string; mode?: import("./screenBlocks").ScreenBlockRefreshMode } }
 	| { type: "INSERT_SCREEN_BLOCK"; payload: { block: import("./screenBlocks").ScreenBlock; x: number; y: number } }
 	| { type: "MOVE_COMPONENT"; payload: { id: string; x: number; y: number } }
 	| { type: "MOVE_COMPONENTS"; payload: Array<{ id: string; x: number; y: number }> }

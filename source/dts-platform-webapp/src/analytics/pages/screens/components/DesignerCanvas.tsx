@@ -16,6 +16,9 @@ import { resolveScreenFontFamily } from '../screenTypography';
 import { useScreenFontFaces } from '../hooks/useScreenFontFaces';
 import { hasScreenClipboard } from '../screenClipboard';
 import { PasteComponentJsonModal } from './PasteComponentJsonModal';
+import { readScreenCanvasLayout, withScreenCanvasLayout } from '../screenCanvasLayout';
+import { CanvasGuides, useCanvasGuides } from './CanvasGuides';
+import { CanvasLayoutControl } from './CanvasLayoutControl';
 
 type ContextMenuState = {
     x: number;
@@ -25,7 +28,7 @@ type ContextMenuState = {
 
 export function DesignerCanvas({ blockEditing = false, footer }: { blockEditing?: boolean; footer?: ReactNode } = {}) {
     const { preferences, setPreferences } = useCanvasPreferences();
-    const { state, addComponent, selectComponents, snapGuides, dispatch, deleteComponents, copyComponents, pasteComponents, duplicateSelected, undo, redo, clipboard, editorReadonly, setPasteDialog } = useScreen();
+    const { state, addComponent, selectComponents, snapGuides, dispatch, deleteComponents, copyComponents, pasteComponents, duplicateSelected, undo, redo, clipboard, editorReadonly, setPasteDialog, updateConfig } = useScreen();
     const { config, selectedIds, zoom, showGrid } = state;
     const containerRef = useRef<HTMLDivElement>(null);
     const scrollRef = useRef<HTMLDivElement>(null);
@@ -43,6 +46,17 @@ export function DesignerCanvas({ blockEditing = false, footer }: { blockEditing?
         return () => observer.disconnect();
     }, [measureViewport]);
     const canvasRef = useRef<HTMLDivElement>(null);
+    const canvasLayout = useMemo(() => readScreenCanvasLayout(config), [config.v2Spec, config.width, config.height]);
+    const displayGuides = preferences.rulers && !blockEditing;
+    const guides = useCanvasGuides({
+        canvas: canvasRef,
+        width: config.width,
+        height: config.height,
+        guides: canvasLayout.guides,
+        disabled: blockEditing || editorReadonly,
+        commit: next => updateConfig({ v2Spec: withScreenCanvasLayout(config, { guides: next }) }),
+        newId: () => generateId('guide'),
+    });
 
     // Apply theme CSS Variables to canvas so components pick up theme changes
     const editorTheme = resolveScreenTheme(config.theme, config.backgroundColor);
@@ -380,7 +394,10 @@ export function DesignerCanvas({ blockEditing = false, footer }: { blockEditing?
                 </div>
             )}
             {/* Horizontal ruler */}
-            <div hidden={!preferences.rulers} className="canvas-ruler canvas-ruler--h shrink-0 relative overflow-hidden h-[22px]" style={{ gridColumn: 2, minWidth: 0, background: 'var(--color-surface)', borderBottom: '1px solid var(--color-border)' }}>
+            <div hidden={!preferences.rulers} className={`canvas-ruler canvas-ruler--h shrink-0 relative overflow-hidden h-[22px]${displayGuides && !editorReadonly ? ' canvas-guide-ruler canvas-guide-ruler--horizontal' : ''}`}
+                title={displayGuides ? '拖入画布添加横向参考线' : undefined}
+                data-testid="screen-horizontal-ruler" onPointerDown={displayGuides ? event => guides.start(event, 'y') : undefined}
+                style={{ gridColumn: 2, minWidth: 0, background: 'var(--color-surface)', borderBottom: '1px solid var(--color-border)' }}>
                 <div style={{ position: 'relative', width: config.width * scale, height: '100%', transform: `translateX(${offsetX - viewport.left}px)` }}>
                     {hTicks.map(x => (
                         <span key={x} className="canvas-ruler-tick absolute text-[9px] pointer-events-none whitespace-nowrap bottom-0.5" style={{ left: x * scale, color: 'var(--color-text-tertiary)' }}>{x}</span>
@@ -389,7 +406,10 @@ export function DesignerCanvas({ blockEditing = false, footer }: { blockEditing?
             </div>
 
                 {/* Vertical ruler */}
-                <div hidden={!preferences.rulers} className="canvas-ruler canvas-ruler--v shrink-0 relative overflow-hidden w-[30px]" style={{ gridColumn: 1, gridRow: 2, minHeight: 0, background: 'var(--color-surface)', borderRight: '1px solid var(--color-border)' }}>
+                <div hidden={!preferences.rulers} className={`canvas-ruler canvas-ruler--v shrink-0 relative overflow-hidden w-[30px]${displayGuides && !editorReadonly ? ' canvas-guide-ruler canvas-guide-ruler--vertical' : ''}`}
+                    title={displayGuides ? '拖入画布添加纵向参考线' : undefined}
+                    data-testid="screen-vertical-ruler" onPointerDown={displayGuides ? event => guides.start(event, 'x') : undefined}
+                    style={{ gridColumn: 1, gridRow: 2, minHeight: 0, background: 'var(--color-surface)', borderRight: '1px solid var(--color-border)' }}>
                     <div style={{ position: 'relative', height: config.height * scale, width: '100%', transform: `translateY(${offsetY - viewport.top}px)` }}>
                         {vTicks.map(y => (
                             <span key={y} className="canvas-ruler-tick absolute text-[9px] pointer-events-none whitespace-nowrap left-0.5" style={{ top: y * scale, writingMode: 'vertical-lr', textOrientation: 'mixed', color: 'var(--color-text-tertiary)' }}>{y}</span>
@@ -443,6 +463,7 @@ export function DesignerCanvas({ blockEditing = false, footer }: { blockEditing?
                             component={component}
                             isSelected={selectedIds.includes(component.id)}
                             dragStep={preferences.step}
+                            manualGuides={displayGuides ? canvasLayout.guides : undefined}
                             theme={config.theme}
                             customTheme={config.customTheme}
                             fontFamily={screenFontFamily}
@@ -468,7 +489,8 @@ export function DesignerCanvas({ blockEditing = false, footer }: { blockEditing?
                         />
                     ) : null}
 
-                    {snapGuides.x.map((x, idx) => (
+                    {displayGuides && <CanvasGuides guides={canvasLayout.guides} disabled={editorReadonly} drag={guides} />}
+                    {snapGuides.x.filter(x => !displayGuides || !canvasLayout.guides.some(guide => guide.axis === 'x' && guide.position === x)).map((x, idx) => (
                         <div
                             key={`snap-x-${idx}`}
                             style={{
@@ -484,7 +506,7 @@ export function DesignerCanvas({ blockEditing = false, footer }: { blockEditing?
                             }}
                         />
                     ))}
-                    {snapGuides.y.map((y, idx) => (
+                    {snapGuides.y.filter(y => !displayGuides || !canvasLayout.guides.some(guide => guide.axis === 'y' && guide.position === y)).map((y, idx) => (
                         <div
                             key={`snap-y-${idx}`}
                             style={{
@@ -517,6 +539,7 @@ export function DesignerCanvas({ blockEditing = false, footer }: { blockEditing?
             <CanvasOverview components={visibleSortedComponents} selectedIds={selectedIds} width={config.width} height={config.height}
                 scale={scale} viewport={viewport} pan={(left, top) => scrollRef.current?.scrollTo(left, top)}>
                 {!blockEditing && footer}
+                {!blockEditing && <CanvasLayoutControl layout={canvasLayout} addGuide={guides.add} removeGuide={guides.remove} />}
                 <CanvasPreferencesControl preferences={preferences} setPreferences={setPreferences} />
             </CanvasOverview>
 

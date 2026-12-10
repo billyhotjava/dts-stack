@@ -49,6 +49,8 @@ public interface AnalyticsScreenRepository extends JpaRepository<AnalyticsScreen
 
     List<AnalyticsScreen> findAllByArchivedFalseOrderByIdDesc();
 
+    List<AnalyticsScreen> findAllByCreatorIdAndArchivedTrueOrderByUpdatedAtDesc(Long creatorId);
+
     List<AnalyticsScreen> findAllByIdInAndArchivedFalse(List<Long> ids);
 
     @Query("SELECT s.id FROM AnalyticsScreen s WHERE s.creatorId = :creatorId AND s.archived = false")

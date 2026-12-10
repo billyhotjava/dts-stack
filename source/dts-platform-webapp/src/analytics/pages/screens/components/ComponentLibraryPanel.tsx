@@ -403,7 +403,7 @@ export function ComponentLibraryPanel({ blockEditing = false }: { blockEditing?:
                 />
                 <div className="flex flex-wrap gap-1.5 mt-1.5">
                     <button type="button" className={`component-library-scope-btn ${activeScope === 'all' ? 'active' : ''}`} onClick={() => setActiveScope('all')}>全部</button>
-                    {!blockEditing && <button type="button" className={`component-library-scope-btn ${activeScope === 'blocks' ? 'active' : ''}`} onClick={() => setActiveScope('blocks')}>我的区块</button>}
+                    {!blockEditing && <button type="button" className={`component-library-scope-btn ${activeScope === 'blocks' ? 'active' : ''}`} onClick={() => setActiveScope('blocks')}>区块库</button>}
                     <button type="button" className={`component-library-scope-btn ${activeScope === 'materials' ? 'active' : ''}`} onClick={() => setActiveScope('materials')}>素材库</button>
                     <button type="button" className={`component-library-scope-btn inline-flex items-center gap-1 ${activeScope === 'favorites' ? 'active' : ''}`} onClick={() => setActiveScope('favorites')} title="常用组件">
                         <Star size={LIBRARY_ICON_SIZE} strokeWidth={1.8} />

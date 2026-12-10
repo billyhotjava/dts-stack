@@ -61,7 +61,7 @@ test("ScreensPage paginates the list at 10 rows per page by default", async () =
 	const source = await readFile(screensPagePath, "utf8");
 
 	assert.match(source, /useState\(10\)/);
-	assert.match(source, /setCurrentPage\(1\)[\s\S]*?\[searchKeyword,\s*publishFilter\]/);
+	assert.match(source, /setCurrentPage\(1\)[\s\S]*?\[searchKeyword,\s*publishFilter,\s*workspace\.filterKey\]/);
 	assert.match(source, /Math\.min\(currentPage,\s*totalPages\)/);
 	assert.match(source, /pagination=\{\{[\s\S]*current:\s*safePage,[\s\S]*pageSize,[\s\S]*total:\s*totalCount/);
 	assert.match(source, /dataSource=\{visibleScreens\}/);

@@ -1,4 +1,5 @@
-.screen-designer {
+.screen-designer,
+.screen-data-editor-modal {
   --color-surface: #1e1f26;
   --color-surface-secondary: #1e1f26;
   --color-surface-hover: rgba(111, 179, 242, 0.08);
@@ -18,6 +19,9 @@
   --surface-muted: #2a2b36;
   --border-default: rgba(255, 255, 255, 0.1);
   --border-muted: rgba(255, 255, 255, 0.06);
+}
+
+.screen-designer {
   display: flex;
   flex-direction: column;
   position: fixed;
@@ -30,9 +34,9 @@
   z-index: 9999;
 }
 
-.screen-designer input,
-.screen-designer select,
-.screen-designer textarea {
+:is(.screen-designer, .screen-data-editor-modal) input,
+:is(.screen-designer, .screen-data-editor-modal) select,
+:is(.screen-designer, .screen-data-editor-modal) textarea {
   color: rgba(255, 255, 255, 0.85) !important;
   background-color: #2a2b36 !important;
   border-color: rgba(255, 255, 255, 0.1) !important;
@@ -42,9 +46,25 @@
   background-color: transparent !important;
 }
 
-.screen-designer select option {
+:is(.screen-designer, .screen-data-editor-modal) select option {
   background-color: #2a2b36 !important;
   color: rgba(255, 255, 255, 0.85) !important;
+}
+
+.screen-data-editor-modal .static-data-review {
+  max-height: 65vh;
+  overflow-y: auto;
+}
+
+.screen-data-editor-modal .static-data-review button.header-btn.bg-surface-card {
+  background: var(--surface-muted);
+  border-color: var(--border-default);
+  color: var(--color-text-primary);
+}
+
+.screen-data-editor-modal .static-data-review button.header-btn.bg-surface-card:hover:not(:disabled) {
+  background: var(--color-primary-light);
+  border-color: var(--color-primary);
 }
 
 /* Force dark theme on all antd components inside screen designer */

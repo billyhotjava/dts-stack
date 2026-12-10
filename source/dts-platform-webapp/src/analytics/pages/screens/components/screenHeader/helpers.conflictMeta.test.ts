@@ -23,15 +23,17 @@ describe("buildComponentConflictMeta", () => {
 			transitionDuration: 800,
 			loop: true,
 		};
-		const meta = buildComponentConflictMeta({ ...baseline, pages, carouselConfig: carousel });
+		const v2Spec = { layout: { canvasMode: "responsive" } };
+		const meta = buildComponentConflictMeta({ ...baseline, pages, carouselConfig: carousel, v2Spec });
 		expect(meta.basePages).toEqual(pages);
 		expect(meta.baseCarouselConfig).toEqual(carousel);
+		expect(meta.baseV2Spec).toEqual(v2Spec);
 	});
 
 	it("sends an empty page list and null carousel for single-page screens", () => {
 		const meta = buildComponentConflictMeta(baseline);
 		expect(meta.basePages).toEqual([]);
 		expect(meta.baseCarouselConfig).toBeNull();
-		expect(meta).not.toHaveProperty("baseV2Spec");
+		expect(meta.baseV2Spec).toBeNull();
 	});
 });

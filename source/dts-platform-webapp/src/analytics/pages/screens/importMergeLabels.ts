@@ -45,6 +45,7 @@ const CANVAS_KEYS: Record<string, string> = {
 	theme: "主题",
 	customTheme: "自定义主题",
 	carouselConfig: "轮播",
+	v2Spec: "画布布局与参考线",
 	domainId: "所属域",
 };
 const VARIABLE_KEYS: Record<string, string> = {

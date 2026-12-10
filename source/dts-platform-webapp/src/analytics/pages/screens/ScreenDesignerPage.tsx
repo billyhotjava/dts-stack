@@ -263,7 +263,7 @@ function ScreenDesignerContent() {
         () => deriveScreenAuthoringIssues(persistedConfig),
         [persistedConfig],
     );
-    const handleLocateIssue = useCallback((issue: ScreenAuthoringIssue) => {
+    const handleLocateIssue = useCallback((issue: Pick<ScreenAuthoringIssue, 'pageIndex' | 'componentId' | 'tab'>) => {
         if (issue.pageIndex !== undefined && issue.pageIndex !== currentPageIndex) {
             handleSwitchPage(issue.pageIndex);
         }
@@ -491,6 +491,7 @@ function ScreenDesignerContent() {
                     onToggleInspectorPanel={handleToggleInspectorPanel}
                     authoringIssueCount={authoringIssues.length}
                     onOpenIssuePanel={() => setShowIssuePanel(true)}
+                    onLocateLinkage={handleLocateIssue}
                 />
 
                 <div

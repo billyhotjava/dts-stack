@@ -176,8 +176,8 @@ function screenReducer(state: ScreenState, action: ScreenAction): ScreenState {
         }
 
         case 'REFRESH_SCREEN_BLOCK': {
-            const { block, instanceId } = action.payload;
-            const updated = refreshScreenBlock(state.config, instanceId, block, generateId);
+            const { block, instanceId, mode } = action.payload;
+            const updated = refreshScreenBlock(state.config, instanceId, block, generateId, mode);
             if (!updated) return state;
             const config = { ...updated.config, components: sanitizeComponents(updated.config.components) };
             return {

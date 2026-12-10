@@ -236,6 +236,7 @@ public class ScreenAuditService {
             case "screen.create" -> "SCREEN_CREATE";
             case "screen.update" -> "SCREEN_UPDATE";
             case "screen.delete" -> "SCREEN_DELETE";
+            case "screen.restore" -> "SCREEN_RESTORE";
             case "screen.publish" -> "SCREEN_PUBLISH";
             case "screen.rollback" -> "SCREEN_ROLLBACK";
             case "screen.migrate" -> "SCREEN_MIGRATE";

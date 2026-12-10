@@ -3,6 +3,7 @@ import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useScreen } from '../../ScreenContext';
 import { detectInteractionCycles } from '../../interactionGraph';
+import type { LinkageLocation } from '../../screenLinkages';
 import {
     analyticsApi,
     HttpError,
@@ -58,6 +59,7 @@ interface ScreenHeaderProps {
     onToggleInspectorPanel?: () => void;
     authoringIssueCount?: number;
     onOpenIssuePanel?: () => void;
+    onLocateLinkage?: (location: LinkageLocation) => void;
 }
 
 export function ScreenHeader({
@@ -71,6 +73,7 @@ export function ScreenHeader({
     onToggleInspectorPanel,
     authoringIssueCount = 0,
     onOpenIssuePanel,
+    onLocateLinkage,
 }: ScreenHeaderProps = {}) {
     const navigate = useNavigate();
     const { id } = useParams<{ id: string }>();
@@ -1186,6 +1189,8 @@ export function ScreenHeader({
                     />
                 ) : undefined}
                 showLinkageGraph={showLinkageGraph}
+                linkageConfig={persistedConfig}
+                onLocateLinkage={onLocateLinkage}
                 onCloseLinkageGraph={() => setShowLinkageGraph(false)}
             />
         </>

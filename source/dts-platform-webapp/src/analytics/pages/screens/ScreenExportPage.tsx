@@ -10,6 +10,7 @@ import { RuntimeVisibilityGate } from './renderers/RuntimeVisibilityGate';
 import type { DeviceMode } from './deviceMode';
 import { isVisibleForDevice, resolveDeviceModeByViewport } from './deviceMode';
 import { normalizeScreenConfig, buildScreenPayload } from './screenSpec';
+import { screenForDeviceRender } from './screenCanvasLayout';
 import { resolveScreenTheme } from './screenThemes';
 import { applyThemeCssVariables } from './themes/screenCssVariables';
 import { safeCssBackgroundUrl } from './sanitize';
@@ -173,7 +174,12 @@ export default function ScreenExportPage() {
 	const doneRef = useRef(false);
 	const [retryNonce, setRetryNonce] = useState(0);
 
-	const [query] = useSearchParams();
+	const [routeQuery] = useSearchParams();
+	const query = useMemo(() => {
+		const combined = new URLSearchParams(window.location.search);
+		routeQuery.forEach((value, key) => combined.set(key, value));
+		return combined;
+	}, [routeQuery]);
 	const format = useMemo(() => parseFormat(query.get('format')), [query]);
 	const mode = useMemo(() => parseMode(query.get('mode')), [query]);
 	const requestedPageId = format === 'json' ? null : query.get('pageId');
@@ -208,7 +214,15 @@ export default function ScreenExportPage() {
 		}
 		return Number(baseRatio.toFixed(2));
 	}, [effectiveDevice, format, requestedPixelRatio]);
-	const exportViewport = useMemo(() => resolveExportViewport(screen), [screen]);
+	const runtimePage = runtimePageId && !requestedPageId
+		? screen?.pages?.find((page) => page.id === runtimePageId)
+		: undefined;
+	const renderScreen = useMemo(() => {
+		if (!exportScreen) return null;
+		const selectedScreen = runtimePage ? { ...exportScreen, components: runtimePage.components } : exportScreen;
+		return screenForDeviceRender(selectedScreen, effectiveDevice);
+	}, [exportScreen, effectiveDevice, runtimePage]);
+	const exportViewport = useMemo(() => resolveExportViewport(renderScreen), [renderScreen]);
 	const screenName = screen?.name || 'screen';
 
 	useEffect(() => {
@@ -395,7 +409,7 @@ export default function ScreenExportPage() {
 					mode: effectiveMode || mode,
 					device: effectiveDevice,
 					pixelRatio: exportPixelRatio,
-					screenSpec: buildScreenPayload(exportScreen),
+					screenSpec: buildScreenPayload(renderScreen ?? exportScreen),
 				};
 				let rendered;
 				try {
@@ -440,7 +454,7 @@ export default function ScreenExportPage() {
 		return () => {
 			cancelled = true;
 		};
-	}, [delayMs, effectiveDevice, effectiveMode, error, exportPixelRatio, exportScreen, format, id, loading, mode, retryNonce, screen]);
+	}, [delayMs, effectiveDevice, effectiveMode, error, exportPixelRatio, exportScreen, format, id, loading, mode, renderScreen, retryNonce, screen]);
 
 	const rawTheme = screen?.theme as ScreenTheme | undefined;
 	const screenTheme = resolveScreenTheme(rawTheme, exportScreen?.backgroundColor);
@@ -452,10 +466,7 @@ export default function ScreenExportPage() {
 		canvasRef.current.style.setProperty('--screen-font-family', screenFontFamily);
 	}, [screen, loading, screenTheme, screen?.customTheme, screenFontFamily]);
 	const isDark = screenTheme !== 'glacier';
-	const runtimePage = runtimePageId && !requestedPageId
-		? screen?.pages?.find((page) => page.id === runtimePageId)
-		: undefined;
-	const components = (runtimePage?.components ?? exportScreen?.components ?? [])
+	const components = (renderScreen?.components ?? [])
 		.filter((item) => item.visible && isVisibleForDevice(item, effectiveDevice))
 		.sort((a, b) => a.zIndex - b.zIndex);
 

@@ -195,4 +195,5 @@
     <include file="config/liquibase/changelog/20261206_02_model_governance_policy_allow_empty_targets.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261207_02_retire_project_archive_audit.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261207_03_mdm_approval_audit.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261209_01_screen_restore_audit.xml"/>
 </databaseChangeLog>

@@ -1,6 +1,11 @@
 package com.yuzhi.dts.analytics.web.rest;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.ArgumentMatchers.isNull;
+import static org.mockito.Mockito.doNothing;
+import static org.mockito.Mockito.doReturn;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
@@ -10,8 +15,12 @@ import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.analytics.domain.AnalyticsUser;
 import com.yuzhi.dts.analytics.repository.AnalyticsUserRepository;
+import com.yuzhi.dts.analytics.service.AnalyticsClassificationClient;
+import com.yuzhi.dts.analytics.service.AnalyticsConsumerClassificationService;
 import com.yuzhi.dts.analytics.service.AnalyticsSessionService;
+import com.yuzhi.dts.analytics.service.PublicLinkService;
 import jakarta.servlet.http.Cookie;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -19,11 +28,12 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.annotation.DirtiesContext;
 import org.springframework.test.context.ActiveProfiles;
+import org.springframework.test.context.bean.override.mockito.MockitoSpyBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
-@SpringBootTest
+@SpringBootTest(properties = "analytics.public-sharing.enabled=true")
 @AutoConfigureMockMvc
 @ActiveProfiles("test")
 @DirtiesContext(classMode = DirtiesContext.ClassMode.AFTER_EACH_TEST_METHOD)
@@ -41,6 +51,9 @@ class ScreenResourceIT {
     @Autowired
     private AnalyticsSessionService sessionService;
 
+    @MockitoSpyBean
+    private AnalyticsConsumerClassificationService classificationService;
+
     @Test
     void screenShouldPersistPagesAndCarouselForDraftAndPublicViews() throws Exception {
         Cookie sessionCookie = authenticate();
@@ -53,6 +66,7 @@ class ScreenResourceIT {
                                   "schemaVersion": 2,
                                   "name": "项目运营管理大屏",
                                   "description": "测试多页大屏",
+                                  "classification": "PUBLIC",
                                   "width": 1920,
                                   "height": 1080,
                                   "backgroundColor": "#08121f",
@@ -109,6 +123,14 @@ class ScreenResourceIT {
                                     "transition": "fade",
                                     "transitionDuration": 800,
                                     "loop": true
+                                  },
+                                  "v2Spec": {
+                                    "layout": {
+                                      "canvasMode": "responsive",
+                                      "grid": { "pc": 12, "tablet": 6, "mobile": 1, "gap": 16 },
+                                      "guides": [ { "id": "g1", "axis": "x", "position": 320 } ]
+                                    },
+                                    "editorNote": "private"
                                   }
                                 }
                                 """))
@@ -116,6 +138,7 @@ class ScreenResourceIT {
                 .andExpect(jsonPath("$.pages[0].components[0].id").value("overview-title"))
                 .andExpect(jsonPath("$.pages[1].components[0].id").value("risk-title"))
                 .andExpect(jsonPath("$.carouselConfig.enabled").value(true))
+                .andExpect(jsonPath("$.v2Spec.layout.guides[0].position").value(320))
                 .andReturn();
 
         JsonNode created = objectMapper.readTree(createdResult.getResponse().getContentAsString());
@@ -131,7 +154,14 @@ class ScreenResourceIT {
         mockMvc.perform(post("/api/screens/{id}/publish", screenId).cookie(sessionCookie))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.screen.pages[0].components[0].id").value("overview-title"))
-                .andExpect(jsonPath("$.screen.carouselConfig.intervalSeconds").value(15));
+                .andExpect(jsonPath("$.screen.carouselConfig.intervalSeconds").value(15))
+                .andExpect(jsonPath("$.screen.v2Spec.layout.grid.pc").value(12));
+
+        doReturn(new AnalyticsClassificationClient.ClassificationResult(
+                "SCREEN", "screen:" + screenId, "PUBLIC", "layout-test-snapshot", 1L, List.of(), null, List.of()))
+                .when(classificationService).ensurePublicConsumer(PublicLinkService.MODEL_SCREEN, screenId);
+        doReturn(null).when(classificationService)
+                .bindPublicLink(anyString(), eq(PublicLinkService.MODEL_SCREEN), eq(screenId), isNull());
 
         MvcResult publicLinkResult = mockMvc.perform(post("/api/screens/{id}/public_link", screenId)
                         .cookie(sessionCookie)
@@ -141,12 +171,17 @@ class ScreenResourceIT {
                 .andReturn();
 
         String publicUuid = objectMapper.readTree(publicLinkResult.getResponse().getContentAsString()).path("uuid").asText();
+        doNothing().when(classificationService).requireCurrentPublicLink(publicUuid);
 
-        mockMvc.perform(get("/api/public/screen/{uuid}", publicUuid))
+        mockMvc.perform(get("/api/public/screen/{uuid}", publicUuid).cookie(sessionCookie))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.pages.length()").value(2))
                 .andExpect(jsonPath("$.pages[1].components[0].id").value("risk-title"))
-                .andExpect(jsonPath("$.carouselConfig.enabled").value(true));
+                .andExpect(jsonPath("$.carouselConfig.enabled").value(true))
+                .andExpect(jsonPath("$.v2Spec.layout.canvasMode").value("responsive"))
+                .andExpect(jsonPath("$.v2Spec.layout.grid.mobile").value(1))
+                .andExpect(jsonPath("$.v2Spec.layout.guides").doesNotExist())
+                .andExpect(jsonPath("$.v2Spec.editorNote").doesNotExist());
     }
 
     @Test

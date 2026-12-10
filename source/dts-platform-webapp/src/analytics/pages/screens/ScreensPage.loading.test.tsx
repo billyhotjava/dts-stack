@@ -8,10 +8,12 @@ import ScreensPage from "./ScreensPage";
 const api = vi.hoisted(() => ({ listScreens: vi.fn() }));
 vi.mock("../../api/analyticsApi", () => ({ analyticsApi: api }));
 vi.mock("@/api/platformApi", () => ({ getDomainTree: vi.fn(async () => []) }));
-vi.mock("@/store/userStore", () => ({ useUserRoles: () => [] }));
+vi.mock("@/store/userStore", () => ({ useUserInfo: () => ({}), useUserRoles: () => [] }));
 vi.mock("react-router", () => ({ useNavigate: () => vi.fn() }));
 vi.mock("antd", () => ({
+	Button: ({ children }: { children?: ReactNode }) => children,
 	Dropdown: ({ children }: { children?: ReactNode }) => children,
+	Input: () => null,
 	message: { error: vi.fn(), success: vi.fn() },
 	Modal: Object.assign(() => null, { confirm: vi.fn() }),
 	Select: Object.assign(() => null, { Option: () => null }),

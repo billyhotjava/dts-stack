@@ -32,6 +32,7 @@ export function renderExtendedChart(type: string, props: EChartsRendererProps): 
         axisTooltipFormatter,
         plotCenterX, plotCenterY,
         echartsClickHandler,
+        hasMapFn,
         fontFamily,
         orgShortNameMap,
     } = props;
@@ -513,7 +514,12 @@ export function renderExtendedChart(type: string, props: EChartsRendererProps): 
         }
 
         case 'map3D-chart': {
-            const mapName = String(c.mapName || c.mapScope || 'dts-map');
+            const mapName = String(c.mapName || c.mapScope || 'dts-map').trim();
+            if (!hasMapFn?.(mapName)) {
+                return <div className="flex h-full items-center justify-center" style={{ color: t.textSecondary }}>
+                    地图底图未就绪，请检查 GeoJSON 设置
+                </div>;
+            }
             const data = asArray<{ name: string; value: number }>(c.data);
             return renderEChartWithHandles({
                 ...themeOptions,

@@ -1118,6 +1118,19 @@ public class PublicResource {
         if (carouselConfig != null) {
             map.put("carouselConfig", carouselConfig);
         }
+        if (parseJsonObject(publishedVersion.getV2SpecJson()) instanceof JsonNode extension
+                && "responsive".equals(extension.path("layout").path("canvasMode").asText())) {
+            // Public rendering uses only the numeric grid settings. The private spec can also contain editor metadata.
+            JsonNode source = extension.path("layout").path("grid");
+            Map<String, Integer> grid = new LinkedHashMap<>();
+            for (String key : List.of("pc", "tablet", "mobile", "gap")) {
+                JsonNode value = source.path(key);
+                if (value.isIntegralNumber() && value.canConvertToInt()) {
+                    grid.put(key, value.intValue());
+                }
+            }
+            map.put("v2Spec", Map.of("layout", Map.of("canvasMode", "responsive", "grid", grid)));
+        }
         map.put("publishedVersionNo", publishedVersion.getVersionNo());
         map.put("public_uuid", publicUuid);
         return map;

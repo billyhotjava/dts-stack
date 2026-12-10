@@ -25,8 +25,12 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
+import org.springframework.beans.BeanUtils;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.PageRequest;
 import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.transaction.annotation.Transactional;
@@ -44,6 +48,16 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/screen-templates")
 @Transactional
 public class ScreenTemplateResource {
+
+    private static final String BLOCK_CATEGORY = "designer-block";
+    private static final String PUBLISH_ACTION = "template.list";
+    private static final Set<String> PRIVATE_BLOCK_KEYS = Set.of(
+            "data", "rows", "rowdata", "staticdata", "rawdata", "value", "values", "datacategories", "categories", "tasks",
+            "datasource", "apiconfig", "databaseconfig", "sqlconfig", "datasetconfig", "metricconfig", "cardconfig", "query",
+            "querybody", "parameterbindings", "params", "authorization", "credentials", "password", "secret", "token",
+            "drilldown", "actions", "interaction", "exports", "bindings", "visibilityrule", "defaultvalue", "selectedvalue",
+            "html", "inlinehtml", "markdown", "text", "body", "geojson", "svgmap", "jumpurltemplate", "intentpayloadtemplate");
+    private static final Set<String> BLOCK_ASSET_KEYS = Set.of("src", "url", "backgroundimage", "geojsonurl", "imageurl", "videourl");
 
     private final AnalyticsSessionService sessionService;
     private final AnalyticsScreenTemplateRepository screenTemplateRepository;
@@ -124,12 +138,14 @@ public class ScreenTemplateResource {
 
         List<ObjectNode> result = screenTemplateRepository.findAllByArchivedFalseOrderByUpdatedAtDesc().stream()
                 .filter(t -> canReadTemplate(t, user.get(), context))
-                .filter(t -> filterKeyword(t, normalizedKeyword))
                 .filter(t -> filterCategory(t, normalizedCategory))
-                .filter(t -> filterTag(t, normalizedTag))
                 .filter(t -> filterVisibility(t, normalizedVisibility))
                 .filter(t -> filterListed(t, listed))
-                .map(t -> toTemplateSummary(t, user.get()))
+                .map(t -> templateView(t, user.get()))
+                .filter(Objects::nonNull)
+                .filter(view -> filterKeyword(view.template(), normalizedKeyword))
+                .filter(view -> filterTag(view.template(), normalizedTag))
+                .map(view -> toViewRow(view, false, user.get()))
                 .toList();
 
         return ResponseEntity.ok(result);
@@ -150,7 +166,8 @@ public class ScreenTemplateResource {
         if (!canReadTemplate(template, user.get(), context)) {
             return forbidden();
         }
-        return ResponseEntity.ok(toTemplateDetail(template, user.get()));
+        TemplateView view = templateView(template, user.get());
+        return view == null ? forbidden() : ResponseEntity.ok(toViewRow(view, true, user.get()));
     }
 
     @GetMapping(path = "/{id}/versions", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -172,10 +189,33 @@ public class ScreenTemplateResource {
             return forbidden();
         }
 
-        List<ObjectNode> result = screenTemplateVersionService.listVersions(template.getId(), limit).stream()
+        boolean publishedOnly = isDesignerBlock(template.getCategory()) && !canManageTemplate(template, user.get());
+        if (publishedOnly && templateView(template, user.get()) == null) return forbidden();
+        List<AnalyticsScreenTemplateVersion> visibleVersions = publishedOnly
+                ? screenTemplateVersionRepository.findAllByTemplateIdAndActionOrderByVersionNoDesc(
+                        template.getId(), PUBLISH_ACTION, PageRequest.of(0, Math.max(1, Math.min(limit, 200))))
+                : screenTemplateVersionService.listVersions(template.getId(), limit);
+        List<ObjectNode> result = visibleVersions.stream()
                 .map(this::toTemplateVersionRow)
                 .toList();
         return ResponseEntity.ok(result);
+    }
+
+    @GetMapping(path = "/{id}/versions/{versionNo}", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<?> version(
+            @PathVariable("id") long id,
+            @PathVariable("versionNo") int versionNo,
+            HttpServletRequest request) {
+        Optional<AnalyticsUser> user = MetabaseAuth.currentUser(sessionService, request);
+        if (user.isEmpty()) return unauthorized();
+        AnalyticsScreenTemplate template = screenTemplateRepository.findByIdAndArchivedFalse(id).orElse(null);
+        if (template == null) return ResponseEntity.notFound().build();
+        if (!canReadTemplate(template, user.get(), PlatformContext.from(request))) return forbidden();
+        boolean publishedOnly = isDesignerBlock(template.getCategory()) && !canManageTemplate(template, user.get());
+        if (publishedOnly && templateView(template, user.get()) == null) return forbidden();
+        AnalyticsScreenTemplateVersion version = screenTemplateVersionRepository.findByTemplateIdAndVersionNo(id, versionNo).orElse(null);
+        if (version == null || (publishedOnly && !PUBLISH_ACTION.equals(version.getAction()))) return ResponseEntity.notFound().build();
+        return ResponseEntity.ok(toTemplateVersionRow(version));
     }
 
     @PostMapping(path = "/{id}/restore/{versionNo}", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -203,7 +243,17 @@ public class ScreenTemplateResource {
         }
 
         Map<String, Object> before = toTemplateAuditSnapshot(template);
+        boolean block = isDesignerBlock(template.getCategory());
+        String scope = template.getVisibilityScope();
+        String department = template.getOwnerDept();
+        boolean listed = template.isListed();
         applyTemplateSnapshot(template, version.getSnapshotJson());
+        if (block) {
+            template.setCategory(BLOCK_CATEGORY);
+            template.setVisibilityScope(scope);
+            template.setOwnerDept(department);
+            template.setListed(listed);
+        }
         template = screenTemplateRepository.save(template);
         int nextVersion = screenTemplateVersionService.appendVersion(template, user.get().getId(), "template.restore", versionNo);
         template.setTemplateVersion(nextVersion);
@@ -218,7 +268,7 @@ public class ScreenTemplateResource {
                 "success",
                 Map.of("before", before, "after", toTemplateAuditSnapshot(template), "restoredFromVersion", versionNo),
                 requestIdFrom(request));
-        return ResponseEntity.ok(toTemplateDetail(template, user.get()));
+        return ResponseEntity.ok(toViewRow(templateView(template, user.get()), true, user.get()));
     }
 
     @PutMapping(path = "/{id}/listing", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
@@ -240,12 +290,21 @@ public class ScreenTemplateResource {
 
         boolean listed = body == null || body.path("listed").asBoolean(true);
         Map<String, Object> before = toTemplateAuditSnapshot(template);
+        if (listed && isDesignerBlock(template.getCategory())) {
+            String department = trimToNull(template.getOwnerDept());
+            if (department == null) department = trimToNull(PlatformContext.from(request).dept());
+            if (!"team".equals(template.getVisibilityScope()) || department == null) {
+                return ResponseEntity.badRequest().body(Map.of("message", "发布区块需要部门共享范围及有效的所属部门。"));
+            }
+            template.setOwnerDept(department);
+        }
         template.setListed(listed);
         template = screenTemplateRepository.save(template);
+        AnalyticsScreenTemplate snapshot = listed && isDesignerBlock(template.getCategory()) ? blockPublication(template) : template;
         int nextVersion = screenTemplateVersionService.appendVersion(
-                template,
+                snapshot,
                 user.get().getId(),
-                listed ? "template.list" : "template.unlist",
+                listed ? PUBLISH_ACTION : "template.unlist",
                 null);
         template.setTemplateVersion(nextVersion);
         template = screenTemplateRepository.save(template);
@@ -254,12 +313,12 @@ public class ScreenTemplateResource {
                 "template",
                 template.getId(),
                 user.get().getId(),
-                listed ? "template.list" : "template.unlist",
+                listed ? PUBLISH_ACTION : "template.unlist",
                 "manual",
                 "success",
                 Map.of("before", before, "after", toTemplateAuditSnapshot(template)),
                 requestIdFrom(request));
-        return ResponseEntity.ok(toTemplateDetail(template, user.get()));
+        return ResponseEntity.ok(toViewRow(templateView(template, user.get()), true, user.get()));
     }
 
     @GetMapping(path = "/audit", produces = MediaType.APPLICATION_JSON_VALUE)
@@ -325,6 +384,10 @@ public class ScreenTemplateResource {
         if (body == null || !body.has("listed")) {
             template.setListed(true);
         }
+        if (isDesignerBlock(template.getCategory())) {
+            if ("global".equals(template.getVisibilityScope())) return invalidBlockScope();
+            template.setListed(false);
+        }
         template.setArchived(false);
 
         template = screenTemplateRepository.save(template);
@@ -340,7 +403,7 @@ public class ScreenTemplateResource {
                 "success",
                 toTemplateAuditSnapshot(template),
                 requestIdFrom(request));
-        return ResponseEntity.ok(toTemplateDetail(template, user.get()));
+        return ResponseEntity.ok(toViewRow(templateView(template, user.get()), true, user.get()));
     }
 
     @PostMapping(path = "/from-screen/{screenId}", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
@@ -388,6 +451,10 @@ public class ScreenTemplateResource {
         template.setArchived(false);
 
         applyTemplatePayload(template, body);
+        if (isDesignerBlock(template.getCategory())) {
+            if ("global".equals(template.getVisibilityScope())) return invalidBlockScope();
+            template.setListed(false);
+        }
         if (trimToNull(template.getName()) == null) {
             template.setName(screen.getName() == null ? "未命名模板" : screen.getName());
         }
@@ -421,7 +488,7 @@ public class ScreenTemplateResource {
                 "success",
                 toTemplateAuditSnapshot(template),
                 requestIdFrom(request));
-        return ResponseEntity.ok(toTemplateDetail(template, user.get()));
+        return ResponseEntity.ok(toViewRow(templateView(template, user.get()), true, user.get()));
     }
 
     @PutMapping(path = "/{id}", consumes = MediaType.APPLICATION_JSON_VALUE, produces = MediaType.APPLICATION_JSON_VALUE)
@@ -451,6 +518,20 @@ public class ScreenTemplateResource {
             return forbidden();
         }
 
+        if (body != null) {
+            boolean block = isDesignerBlock(template.getCategory());
+            String wantedCategory = trimToNull(body.path("category").asText(null));
+            if (wantedCategory != null && block != isDesignerBlock(wantedCategory)) {
+                return ResponseEntity.badRequest().body(Map.of("message", "区块与普通模板不能互相转换。"));
+            }
+            if (block && (body.has("visibilityScope") || body.has("listed"))) {
+                String wantedScope = normalizeVisibilityScope(body.path("visibilityScope").asText(template.getVisibilityScope()));
+                if ("global".equals(wantedScope)) return invalidBlockScope();
+                if (body.has("listed") || (template.isListed() && !wantedScope.equals(template.getVisibilityScope()))) {
+                    return ResponseEntity.badRequest().body(Map.of("message", "请通过区块发布操作变更发布状态，修改共享范围前请先撤回发布。"));
+                }
+            }
+        }
         Map<String, Object> before = toTemplateAuditSnapshot(template);
         applyTemplatePayload(template, body);
         if (isProtectedCategory(template.getCategory()) && !user.get().isSuperuser()) {
@@ -478,7 +559,7 @@ public class ScreenTemplateResource {
                 "success",
                 Map.of("before", before, "after", toTemplateAuditSnapshot(template)),
                 requestIdFrom(request));
-        return ResponseEntity.ok(toTemplateDetail(template, user.get()));
+        return ResponseEntity.ok(toViewRow(templateView(template, user.get()), true, user.get()));
     }
 
     @DeleteMapping(path = "/{id}")
@@ -538,6 +619,10 @@ public class ScreenTemplateResource {
         if (!canReadTemplate(template, user.get(), context)) {
             return forbidden();
         }
+
+        TemplateView visible = templateView(template, user.get());
+        if (visible == null) return forbidden();
+        template = visible.template();
 
         AnalyticsScreen screen = new AnalyticsScreen();
         screen.setName(trimToNull(body == null ? null : body.path("name").asText(null)) == null
@@ -696,16 +781,88 @@ public class ScreenTemplateResource {
         return template.getCreatorId() != null && template.getCreatorId().equals(user.getId());
     }
 
+    private boolean isDesignerBlock(String category) {
+        return BLOCK_CATEGORY.equalsIgnoreCase(category);
+    }
+
+    private AnalyticsScreenTemplate blockPublication(AnalyticsScreenTemplate draft) {
+        AnalyticsScreenTemplate publication = new AnalyticsScreenTemplate();
+        BeanUtils.copyProperties(draft, publication);
+        publication.setSourceScreenId(null);
+        publication.setSourceTemplateId(null);
+        publication.setBackgroundImage(sharedBlockAsset(draft.getBackgroundImage()));
+        publication.setComponentsJson(blockDesignOnly(parseArray(draft.getComponentsJson())).toString());
+        publication.setVariablesJson(blockDesignOnly(parseArray(draft.getVariablesJson())).toString());
+        if (draft.getThemePackJson() != null) publication.setThemePackJson(blockDesignOnly(parseObject(draft.getThemePackJson())).toString());
+        return publication;
+    }
+
+    private JsonNode blockDesignOnly(JsonNode node) {
+        if (node.isArray()) {
+            ArrayNode items = objectMapper.createArrayNode();
+            node.forEach(item -> items.add(blockDesignOnly(item)));
+            return items;
+        }
+        if (!node.isObject()) return node;
+        ObjectNode design = objectMapper.createObjectNode();
+        node.fields().forEachRemaining(field -> {
+            String key = field.getKey().toLowerCase(Locale.ROOT);
+            if (PRIVATE_BLOCK_KEYS.contains(key) || ("headers".equals(key) && !field.getValue().isArray())) return;
+            if (BLOCK_ASSET_KEYS.contains(key)) {
+                String asset = sharedBlockAsset(field.getValue().asText(null));
+                if (asset != null) design.put(field.getKey(), asset);
+            } else {
+                design.set(field.getKey(), blockDesignOnly(field.getValue()));
+            }
+        });
+        return design;
+    }
+
+    private String sharedBlockAsset(String raw) {
+        if (raw == null || raw.contains("?") || raw.contains("#") || raw.contains("..") || raw.contains("%") || raw.contains("\\")) return null;
+        return raw.matches("^(?:/api)?/infra/screen-(?:images|media|assets)/[A-Za-z0-9._/-]+$") ? raw : null;
+    }
+
+    private ResponseEntity<Map<String, String>> invalidBlockScope() {
+        return ResponseEntity.badRequest().body(Map.of("message", "区块共享范围可以设置为个人或部门。"));
+    }
+
+    private record TemplateView(AnalyticsScreenTemplate template, Integer publishedVersion, boolean canManage) {}
+
+    private TemplateView templateView(AnalyticsScreenTemplate template, AnalyticsUser user) {
+        boolean canManage = canManageTemplate(template, user);
+        if (!isDesignerBlock(template.getCategory())) return new TemplateView(template, null, canManage);
+        AnalyticsScreenTemplateVersion published = template.isListed() && "team".equals(template.getVisibilityScope())
+                ? screenTemplateVersionRepository.findFirstByTemplateIdAndActionOrderByVersionNoDesc(template.getId(), PUBLISH_ACTION).orElse(null)
+                : null;
+        if (canManage) return new TemplateView(template, published == null ? null : published.getVersionNo(), true);
+        if (published == null) return null;
+
+        AnalyticsScreenTemplate released = new AnalyticsScreenTemplate();
+        applyTemplateSnapshot(released, published.getSnapshotJson());
+        if (!isDesignerBlock(released.getCategory()) || !sameDept(released.getOwnerDept(), template.getOwnerDept())) return null;
+        released.setId(template.getId());
+        released.setCreatorId(template.getCreatorId());
+        released.setTemplateVersion(published.getVersionNo());
+        return new TemplateView(released, published.getVersionNo(), false);
+    }
+
+    private ObjectNode toViewRow(TemplateView view, boolean detail, AnalyticsUser actor) {
+        AnalyticsScreenTemplate template = view.template();
+        ObjectNode row = detail ? toTemplateDetail(template, actor) : toTemplateSummary(template, actor);
+        if (isDesignerBlock(template.getCategory())) {
+            row.put("canManage", view.canManage());
+            row.putPOJO("publishedVersion", view.publishedVersion());
+        }
+        return row;
+    }
+
     private boolean isProtectedCategory(String category) {
         if (category == null) {
             return false;
         }
         String normalized = category.trim().toLowerCase(Locale.ROOT);
         return "builtin".equals(normalized) || "official".equals(normalized) || "industry".equals(normalized);
-    }
-
-    private ObjectNode toTemplateSummary(AnalyticsScreenTemplate template) {
-        return toTemplateSummary(template, null);
     }
 
     private ObjectNode toTemplateSummary(AnalyticsScreenTemplate template, AnalyticsUser actor) {
@@ -737,10 +894,6 @@ public class ScreenTemplateResource {
         node.putPOJO("updatedAt", template.getUpdatedAt());
         node.putPOJO("createdAt", template.getCreatedAt());
         return node;
-    }
-
-    private ObjectNode toTemplateDetail(AnalyticsScreenTemplate template) {
-        return toTemplateDetail(template, null);
     }
 
     private ObjectNode toTemplateDetail(AnalyticsScreenTemplate template, AnalyticsUser actor) {

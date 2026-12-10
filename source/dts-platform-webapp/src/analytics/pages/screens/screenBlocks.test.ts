@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { blockInstance, buildScreenBlock, detachScreenBlock, insertScreenBlock, refreshScreenBlock } from "./screenBlocks";
+import { blockInstance, buildScreenBlock, decodeScreenBlock, detachScreenBlock, insertScreenBlock, previewScreenBlockRefresh, refreshScreenBlock } from "./screenBlocks";
 import type { ScreenComponent, ScreenConfig } from "./types";
 
 const shape = (id: string, props: Partial<ScreenComponent> = {}): ScreenComponent => ({
@@ -65,4 +65,57 @@ it("refreshes just the chosen instance and reuses matching member IDs", () => {
 	expect(blockInstance(result.inserted[1])?.version).toBe(2);
 	expect(result.config.components.filter(c => b.inserted.some(item => item.id === c.id))).toEqual(b.inserted);
 	expect(blockInstance(detachScreenBlock(result.inserted[0]))).toBeUndefined();
+});
+
+it("updates style and geometry while keeping the instance's data and interaction bindings", () => {
+	let sequence = 0;
+	const id = () => `component-${++sequence}`;
+	const source = { source: { id: "7", version: 1 }, variables: [], components: [
+		shape("list", { type: "table", config: { header: ["系统"], data: [["旧示例"]], columns: [{ source: "系统" }], backgroundColor: "#222" } }),
+	] };
+	const { config: inserted, inserted: [row] } = insertScreenBlock(config, source, 120, 100, id);
+	const instanceId = blockInstance(row)!.instanceId;
+	row.dataSource = { type: "sql", sqlConfig: { databaseId: 2, query: "select region from local_table", parameterBindings: [{ name: "dept", variableKey: "region" }] } };
+	row.config = { ...row.config, header: ["区域"], data: [["现场填报"]], columns: [{ source: "区域" }], _fieldMapping: { dimension: "区域" } };
+	row.actions = [{ type: "set-variable", mappings: [{ variableKey: "region", sourcePath: "区域" }] }];
+	const next = { ...source, source: { id: "7", version: 2 }, components: [
+		shape("list", { type: "table", config: { header: ["平台"], data: [["新版示例"]], columns: [{ source: "平台" }], backgroundColor: "#555" }, dataSource: { type: "static" } }),
+	] };
+	const result = refreshScreenBlock(inserted, instanceId, next, id)!;
+	expect(result.inserted[0]).toMatchObject({ id: row.id, dataSource: row.dataSource, actions: row.actions, config: {
+		header: ["区域"], data: [["现场填报"]], columns: [{ source: "区域" }], _fieldMapping: { dimension: "区域" }, backgroundColor: "#555",
+	} });
+	const replaced = refreshScreenBlock(inserted, instanceId, next, id, "replace")!;
+	expect(replaced.inserted[0]).toMatchObject({ dataSource: { type: "static" }, config: { header: ["平台"], data: [["新版示例"]] } });
+	expect(replaced.inserted[0].actions).toBeUndefined();
+});
+	it("previews structural changes and refuses a data-losing refresh without explicit replacement", () => {
+	let sequence = 0;
+	const id = () => `component-${++sequence}`;
+	const source = { source: { id: "8", version: 1 }, variables: [], components: [
+		shape("sales", { type: "table", config: { data: [[10]] } }),
+		shape("keep", { config: { fillColor: "#333" } }),
+		shape("erase", { type: "number-card", dataSource: { type: "card", cardConfig: { cardId: 7 } } }),
+	] };
+	const { config: inserted, inserted: [row] } = insertScreenBlock(config, source, 120, 100, id);
+	const instanceId = blockInstance(row)!.instanceId;
+	const next = { ...source, source: { id: "8", version: 2 }, components: [shape("sales", { type: "bar-chart" }), shape("keep"), shape("new")] };
+	const preview = previewScreenBlockRefresh(inserted, instanceId, next)!;
+	expect(preview.members.map(item => [item.name, item.change, item.keepsData])).toEqual([
+		["sales", "type-changed", true], ["keep", "update", false], ["erase", "removed", true], ["new", "added", false],
+	]);
+	expect(preview.requiresReplacement).toBe(true);
+	expect(refreshScreenBlock(inserted, instanceId, next, id)).toBeUndefined();
+	const replaced = refreshScreenBlock(inserted, instanceId, next, id, "replace")!;
+	expect(replaced.inserted.map(item => item.name)).toEqual(["sales", "keep", "new"]);
+	expect(replaced.inserted[0].id).not.toBe(row.id);
+});
+
+it("decodes pinned releases from their snapshots without inheriting the draft's components or variables", () => {
+	const detail = { id: "9", templateVersion: 12, components: [shape("draft")], globalVariables: [variable] };
+	const published = { versionNo: 5, snapshot: { componentsJson: JSON.stringify([shape("released")]) } };
+	expect(decodeScreenBlock(detail, published)).toMatchObject({
+		source: { id: "9", version: 5 }, components: [{ id: "released" }], variables: [],
+	});
+	expect(() => decodeScreenBlock(detail, { versionNo: 5, snapshot: {} })).toThrow("此版本缺少组件配置");
 });

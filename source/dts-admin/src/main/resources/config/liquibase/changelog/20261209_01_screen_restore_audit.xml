@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.22.xsd">
+    <changeSet id="20261209-01-screen-restore-audit" author="codex" dbms="postgresql">
+        <sql><![CDATA[
+            INSERT INTO audit_action_catalog (source_system, action_code, module_key, module_name,
+                operation_code, operation_name, operation_kind, resource_type, allow_empty_targets,
+                enabled, version, updated_at)
+            VALUES ('analytics', 'SCREEN_RESTORE', 'analytics.screen', '数据大屏',
+                'SCREEN_RESTORE', '恢复大屏草稿', 'UPDATE', 'SCREEN', false, true, 'screen-restore-v1', CURRENT_TIMESTAMP)
+            ON CONFLICT (source_system, action_code) DO NOTHING;
+        ]]></sql>
+        <rollback><sql>DELETE FROM audit_action_catalog WHERE source_system = 'analytics' AND action_code = 'SCREEN_RESTORE' AND version = 'screen-restore-v1';</sql></rollback>
+    </changeSet>
+</databaseChangeLog>

@@ -26,6 +26,7 @@ import {
 } from './deviceMode';
 import { resolveComponentAppearanceStyle } from './componentAppearance';
 import { resolveScreenFontFamily } from './screenTypography';
+import { projectResponsiveCanvas } from './screenCanvasLayout';
 import './screenRuntimeKeyframes.css';
 
 /* ── Theme-dependent inline style helpers ── */
@@ -113,6 +114,7 @@ export default function PublicScreenPage() {
 	const [manualScale, setManualScale] = useState<number | null>(null);
 	const [overrideScaleMode, setOverrideScaleMode] = useState<ScaleMode | null>(null);
 	const [deviceMode, setDeviceMode] = useState<DeviceMode>('pc');
+	const [viewportWidth, setViewportWidth] = useState(() => window.innerWidth);
 	const [terminalPreset, setTerminalPreset] = useState<RuntimeTerminalPreset>('auto');
 	const [fabOpen, setFabOpen] = useState(false);
 	const [authError, setAuthError] = useState<'not-authenticated' | 'forbidden' | null>(null);
@@ -125,10 +127,10 @@ export default function PublicScreenPage() {
 	const searchParams = useMemo(() => new URLSearchParams(window.location.search), []);
 	const isEmbedMode = searchParams.get('embed') === '1';
 	const hideControls = isEmbedMode || searchParams.get('hideControls') === '1';
-	// ScaleAdapter mode: user switcher > ?scaleMode=fit|fill|stretch > screen.scaleMode > 'fit'
+	// ScaleAdapter mode: user switcher > ?scaleMode=fit|fill|stretch > screen.scaleMode > 'stretch'
 	const scaleModeParam = useMemo(() => parseScaleMode(searchParams.get('scaleMode')), [searchParams]);
 	const effectiveScaleMode = useMemo(
-		() => overrideScaleMode ?? resolveEffectiveScaleMode(scaleModeParam, screen?.scaleMode),
+		() => overrideScaleMode ?? resolveEffectiveScaleMode(scaleModeParam, screen?.scaleMode ?? 'stretch'),
 		[overrideScaleMode, scaleModeParam, screen?.scaleMode],
 	);
 	const initialVisibilityById = useMemo(() => buildInitialVisibilityMap(screen), [screen]);
@@ -215,8 +217,14 @@ export default function PublicScreenPage() {
 			.filter((c) => c.visible && isComponentEffectivelyVisible(c, componentMap)),
 		[componentMap, deviceSortedComponents],
 	);
+	const responsiveLayout = useMemo(() => screen ? projectResponsiveCanvas(
+		screen, deviceSortedComponents, effectiveDeviceMode, viewportWidth,
+	) : undefined, [screen, deviceSortedComponents, effectiveDeviceMode, viewportWidth]);
+	const isResponsive = Boolean(responsiveLayout);
+	const renderedComponents = responsiveLayout?.components ?? deviceSortedComponents;
 
 	const contentBounds = useMemo(() => {
+		if (responsiveLayout) return { minLeft: 0, minTop: 0, width: responsiveLayout.width, height: responsiveLayout.height };
 		const baseWidth = Math.max(1, screen?.width || 1920);
 		const baseHeight = Math.max(1, screen?.height || 1080);
 		let minLeft = 0;
@@ -239,16 +247,18 @@ export default function PublicScreenPage() {
 			width: Math.max(1, maxRight - minLeft),
 			height: Math.max(1, maxBottom - minTop),
 		};
-	}, [screen?.height, screen?.width, visibleSortedComponents]);
+	}, [screen?.height, screen?.width, visibleSortedComponents, responsiveLayout]);
 
 	const computeScale = useCallback(() => {
 		if (!screen) return;
 		const viewport = window.visualViewport;
 		const vw = viewport?.width ?? window.innerWidth;
 		const vh = viewport?.height ?? window.innerHeight;
+		const nextWidth = isResponsive ? Math.floor(Math.min(vw, scrollContainerRef.current?.clientWidth || vw)) : vw;
+		setViewportWidth(nextWidth);
 		const nextMode: DeviceMode = resolveDeviceModeByViewport(vw);
 		setDeviceMode(nextMode);
-		const nextAutoScale = resolveRuntimeScale({
+		const nextAutoScale = isResponsive ? 1 : resolveRuntimeScale({
 			viewportWidth: vw,
 			viewportHeight: vh,
 			screenWidth: contentBounds.width,
@@ -260,7 +270,7 @@ export default function PublicScreenPage() {
 		if (manualScale === null) {
 			setScale(nextAutoScale);
 		}
-	}, [manualScale, screen, contentBounds]);
+	}, [manualScale, screen, contentBounds, isResponsive]);
 
 	useEffect(() => {
 		computeScale();
@@ -502,6 +512,7 @@ export default function PublicScreenPage() {
 		<div
 			ref={publicCanvasRef}
 			className="relative overflow-hidden origin-top-left"
+			data-layout={isResponsive ? 'responsive' : undefined}
 			style={{
 				width: screenWidth,
 				height: screenHeight,
@@ -520,7 +531,7 @@ export default function PublicScreenPage() {
 				...(carousel.transitioning ? { willChange: 'opacity, transform' } : {}),
 			}}
 		>
-			{deviceSortedComponents
+			{renderedComponents
 				.map((component) => (
 					<RuntimeVisibilityGate key={component.id} component={component} componentMap={componentMap}>
 					<div
@@ -566,8 +577,8 @@ export default function PublicScreenPage() {
 				className={`fixed inset-0 overflow-hidden box-border ${isEmbedMode ? 'p-0' : 'p-0'}`}
 				style={{ ...themeVars(isDark), background: themeBg(isDark), color: themeColor(isDark) }}
 			>
-				<div ref={scrollContainerRef} className="w-full h-full overflow-auto">
-					{manualScale === null ? (
+				<div ref={scrollContainerRef} className="w-full h-full overflow-auto" style={isResponsive ? { overflowY: 'scroll' } : undefined}>
+					{manualScale === null && !isResponsive ? (
 						<ScaleAdapter
 							designWidth={screenWidth}
 							designHeight={screenHeight}

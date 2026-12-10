@@ -561,7 +561,7 @@ export function PropertyPanel({ activeTab = 'style' }: { activeTab?: PropertyPan
                             />
                         </div>
                         {!isSectionCollapsed('data-source')
-                            ? renderDataSourceConfig(selectedComponent, updateComponent, config.globalVariables ?? [])
+                            ? renderDataSourceConfig(selectedComponent, updateComponent, config.globalVariables ?? [], { previewStyle: config })
                             : null}
                     </div>
                 )}

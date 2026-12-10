@@ -680,6 +680,7 @@ export type ScreenListItem = {
 	creatorId?: number | string | null;
 	creatorName?: string | null;
 	creatorDisplayName?: string | null;
+	createdByMe?: boolean;
 	publishedVersionNo?: number | null;
 	publishedAt?: string | null;
 	canRead?: boolean;
@@ -943,6 +944,7 @@ export type ScreenTemplateItem = {
 	sourceScreenId?: number | string;
 	sourceTemplateId?: number | string;
 	templateVersion?: number;
+	publishedVersion?: number | null;
 	createdAt?: string;
 	updatedAt?: string;
 };
@@ -2600,6 +2602,8 @@ export const analyticsApi = {
 				"/versions?limit=" +
 				encodeURIComponent(String(limit)),
 		),
+	getScreenTemplateVersion: (id: string | number, version: number) =>
+		fetchJson<ScreenTemplateVersionItem>("/bi/api/screen-templates/" + encodeURIComponent(String(id)) + "/versions/" + encodeURIComponent(String(version))),
 	restoreScreenTemplateVersion: (id: string | number, versionNo: number) =>
 		sendJson<ScreenTemplateItem>(
 			"/bi/api/screen-templates/" +
@@ -2680,6 +2684,9 @@ export const analyticsApi = {
 		}),
 	deleteScreen: (id: string | number) =>
 		requestJson<void>(`/bi/api/screens/${encodeURIComponent(String(id))}`, "DELETE"),
+	listArchivedScreens: () => fetchJson<Array<{ id: number; name: string; archivedAt?: string }>>("/bi/api/screens/archive"),
+	restoreArchivedScreen: (id: number) =>
+		requestJson<void>(`/bi/api/screens/${encodeURIComponent(String(id))}/restore`, "POST"),
 	getScreenAcl: async (id: string | number): Promise<ScreenAclEntry[]> => {
 		type PlatformGrant = {
 			id?: number;

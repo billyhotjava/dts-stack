@@ -5,6 +5,7 @@ import type { ScreenComponent } from '../../types';
 import { readComponentPluginMeta } from '../../plugins/runtime';
 import { ANNUAL_GANTT_LABELS, readAnnualGanttSettings, resolveAnnualGanttFields } from '../../renderers/echarts/annualGanttSettings';
 import { resolveBoundTableData } from '../../renderers/shared/tableUtils';
+import { StaticDataReviewPanel, type StaticDataPreviewStyle } from './StaticDataReviewPanel';
 
 const ANNUAL_GANTT_SAMPLE_ROWS = [
     ['系统建设', '流程验收', '3', '6'],
@@ -152,9 +153,10 @@ function inferHeadersFromComponentConfig(componentType: string, config: Record<s
     return null;
 }
 
-export function StaticDataEditor({ component, updateComponent }: {
+export function StaticDataEditor({ component, updateComponent, previewStyle }: {
     component: ScreenComponent;
     updateComponent: (id: string, updates: Partial<ScreenComponent>) => void;
+    previewStyle?: StaticDataPreviewStyle;
 }) {
     const config = component.config;
     const componentType = component.type;
@@ -545,6 +547,22 @@ export function StaticDataEditor({ component, updateComponent }: {
         );
     };
 
+    const renderJsonEditor = () => (
+        <div className="border border-border-default rounded bg-surface-card p-2">
+            <textarea
+                className="property-input flex-1 px-2.5 py-1.5 border border-border-default rounded bg-surface-card text-text-primary text-xs focus:outline-none focus:border-brand"
+                style={{ width: '100%', height: 200, fontFamily: 'monospace', fontSize: 13, resize: 'vertical', color: 'var(--color-text-primary, #e2e8f0)' }}
+                value={jsonText}
+                onChange={(e) => { setJsonText(e.target.value); setJsonError(null); }}
+                spellCheck={false}
+            />
+            {jsonError && <div style={{ color: '#ef4444', fontSize: 13, marginTop: 4 }}>{jsonError}</div>}
+            <button type="button" className="property-btn-small inline-flex items-center justify-center px-3 py-1.5 min-h-8 border border-border-default rounded bg-surface-card text-text-primary text-xs cursor-pointer hover:border-brand hover:bg-brand/10" style={{ marginTop: 6, width: '100%' }} onClick={applyJson}>
+                应用 JSON
+            </button>
+        </div>
+    );
+
     return (
         <>
             <div className="text-xs text-text-secondary mb-1" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 6 }}>
@@ -574,31 +592,29 @@ export function StaticDataEditor({ component, updateComponent }: {
                 </span>
             </div>
 
-            {mode === 'table' ? renderEditableTable(false) : (
-                <div className="border border-border-default rounded bg-surface-card p-2">
-                    <textarea
-                        className="property-input flex-1 px-2.5 py-1.5 border border-border-default rounded bg-surface-card text-text-primary text-xs focus:outline-none focus:border-brand"
-                        style={{ width: '100%', height: 200, fontFamily: 'monospace', fontSize: 13, resize: 'vertical', color: 'var(--color-text-primary, #e2e8f0)' }}
-                        value={jsonText}
-                        onChange={(e) => { setJsonText(e.target.value); setJsonError(null); }}
-                        spellCheck={false}
-                    />
-                    {jsonError && <div style={{ color: '#ef4444', fontSize: 13, marginTop: 4 }}>{jsonError}</div>}
-                    <button type="button" className="property-btn-small inline-flex items-center justify-center px-3 py-1.5 min-h-8 border border-border-default rounded bg-surface-card text-text-primary text-xs cursor-pointer hover:border-brand hover:bg-brand/10" style={{ marginTop: 6, width: '100%' }} onClick={applyJson}>
-                        应用 JSON
-                    </button>
-                </div>
-            )}
+            {mode === 'table' ? renderEditableTable(false) : renderJsonEditor()}
 
             <Modal
                 open={expandedOpen}
+                className="screen-data-editor-modal"
                 title={`静态数据表格编辑（${headers.length} 列 × ${rows.length} 行）`}
-                width={1040}
+                width={1180}
+                style={{ top: 44 }}
                 footer={null}
                 onCancel={() => setExpandedOpen(false)}
                 destroyOnClose
             >
-                {renderEditableTable(true)}
+                <div className="grid gap-4 md:grid-cols-[minmax(0,1fr)_minmax(250px,30%)]">
+                    <div className="min-w-0">
+                        <div className="mb-2 flex gap-2">
+                            <button type="button" className="property-btn-small" aria-pressed={mode === 'table'} onClick={() => setMode('table')}>表格编辑</button>
+                            <button type="button" className="property-btn-small" aria-pressed={mode === 'json'} onClick={() => { if (mode !== 'json') switchToJson(); }}>JSON 编辑</button>
+                        </div>
+                        {mode === 'table' ? renderEditableTable(true) : renderJsonEditor()}
+                    </div>
+                    {expandedOpen && <StaticDataReviewPanel component={component} headers={headers} rows={rows} style={previewStyle}
+                        nativeTable={isNativeTable} onConfig={patch => updateComponent(component.id, { config: { ...config, ...patch } })} />}
+                </div>
             </Modal>
 
             <div style={{ fontSize: 10, color: 'var(--color-text-secondary)', padding: '4px 0', lineHeight: 1.4 }}>

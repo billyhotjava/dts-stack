@@ -43,6 +43,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -202,6 +203,7 @@ public class ScreenResource {
                         return null;
                     }
                     ObjectNode item = toListResponse(screen, currentPublished, permissions);
+                    item.put("createdByMe", Objects.equals(screen.getCreatorId(), user.orElseThrow().getId()));
                     GrantCapabilities grantCaps = resolveGrantCapabilities(
                             screen,
                             currentPublished != null,
@@ -1391,7 +1393,7 @@ public class ScreenResource {
             return unauthorized();
         }
 
-        AnalyticsScreen screen = screenRepository.findById(id).orElse(null);
+        AnalyticsScreen screen = screenRepository.findByIdForUpdate(id).orElse(null);
         if (screen == null) {
             return ResponseEntity.notFound().build();
         }
@@ -1400,6 +1402,9 @@ public class ScreenResource {
         if (!screenPermissionService.snapshot(screen, user.orElseThrow(), context).isOwner()) {
             return ResponseEntity.status(403).contentType(MediaType.APPLICATION_JSON).body(
                 objectMapper.createObjectNode().put("error", "Only the owner can delete this screen"));
+        }
+        if (screen.isArchived()) {
+            return ResponseEntity.noContent().build();
         }
         ScreenEditLockService.LockSnapshot blockingLock =
                 screenEditLockService.currentBlockingLock(screen.getId(), user.orElseThrow().getId());
@@ -1418,6 +1423,50 @@ public class ScreenResource {
 
         screenAuditService.log(screen.getId(), user.orElseThrow().getId(), "screen.delete", before, null, requestIdFrom(request));
 
+        return ResponseEntity.noContent().build();
+    }
+
+    @GetMapping(path = "/archive", produces = MediaType.APPLICATION_JSON_VALUE)
+    public ResponseEntity<?> listArchived(HttpServletRequest request) {
+        Optional<AnalyticsUser> user = MetabaseAuth.currentUser(sessionService, request);
+        if (user.isEmpty()) {
+            return unauthorized();
+        }
+        return ResponseEntity.ok(screenRepository.findAllByCreatorIdAndArchivedTrueOrderByUpdatedAtDesc(user.orElseThrow().getId())
+                .stream().map(screen -> objectMapper.createObjectNode()
+                        .put("id", screen.getId())
+                        .put("name", screen.getName())
+                        .putPOJO("archivedAt", screen.getUpdatedAt()))
+                .toList());
+    }
+
+    @PostMapping(path = "/{id}/restore")
+    public ResponseEntity<?> restoreArchived(@PathVariable("id") long id, HttpServletRequest request) {
+        Optional<AnalyticsUser> user = MetabaseAuth.currentUser(sessionService, request);
+        if (user.isEmpty()) {
+            return unauthorized();
+        }
+        AnalyticsUser owner = user.orElseThrow();
+        AnalyticsScreen screen = screenRepository.findByIdForUpdate(id).orElse(null);
+        if (screen == null || !Objects.equals(screen.getCreatorId(), owner.getId())) {
+            return ResponseEntity.notFound().build();
+        }
+        if (!screen.isArchived()) {
+            return ResponseEntity.noContent().build();
+        }
+
+        ObjectNode before = toAuditScreenSnapshot(
+                screen, screenVersionRepository.findFirstByScreenIdAndCurrentPublishedTrue(id).orElse(null));
+        // Clear the current publication and old links before making the draft readable again.
+        screenVersionRepository.clearCurrentPublished(id);
+        publicLinkService.delete(PublicLinkService.MODEL_SCREEN, id);
+        screenOwnershipService.removeAllGrants(id);
+        String ownerGrantee = owner.getPlatformUsername() != null && !owner.getPlatformUsername().isBlank()
+                ? owner.getPlatformUsername() : String.valueOf(owner.getId());
+        screenOwnershipService.createGrant(id, "USER", ownerGrantee, "OWNER", owner.getId());
+        screen.setArchived(false);
+        screenRepository.save(screen);
+        screenAuditService.log(id, owner.getId(), "screen.restore", before, toAuditScreenSnapshot(screen, null), requestIdFrom(request));
         return ResponseEntity.noContent().build();
     }
 
@@ -3070,6 +3119,10 @@ public class ScreenResource {
     private ObjectNode buildExportScreenSpec(AnalyticsScreen screen, AnalyticsScreenVersion effectiveVersion) {
         ObjectNode node = objectMapper.createObjectNode();
         node.put("schemaVersion", 2);
+        JsonNode v2Spec = parseV2Spec(effectiveVersion != null ? effectiveVersion.getV2SpecJson() : screen.getV2SpecJson());
+        if (v2Spec != null) {
+            node.set("v2Spec", v2Spec);
+        }
         if (effectiveVersion != null) {
             node.put("name", effectiveVersion.getName());
             node.put("description", effectiveVersion.getDescription());

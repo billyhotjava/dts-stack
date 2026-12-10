@@ -61,10 +61,19 @@ function BlockCard({ summary, onManage }: { summary: ScreenTemplateItem; onManag
 		let active = true;
 		async function load() {
 			const detail = summary.components ? summary : await analyticsApi.getScreenTemplate(summary.id);
-			const decoded = decodeScreenBlock(detail);
+			const publishedVersion = detail.publishedVersion;
+			const readPublishedSnapshot = detail.listed && publishedVersion && (detail.canManage !== false || publishedVersion !== detail.templateVersion);
+			const pinned = readPublishedSnapshot
+				? await analyticsApi.getScreenTemplateVersion(summary.id, publishedVersion)
+				: undefined;
+			if (readPublishedSnapshot && !pinned?.snapshot) {
+				throw new Error("已发布版本暂不可读取");
+			}
+			const decoded = decodeScreenBlock(detail, pinned);
 			if (active) { setBlock(decoded); setError(""); }
 		}
-		void load().catch(e => { if (active) setError(String(e.message || e)); });
+		setBlock(null);
+		void load().catch(e => { if (active) setError(e instanceof Error ? e.message : "区块加载失败"); });
 		return () => { active = false; };
 	}, [summary, visible]);
 	const [, drag] = useDrag(() => ({ type: BLOCK_DRAG_TYPE, item: () => block, canDrag: !!block && !editorReadonly }), [block, editorReadonly]);
@@ -77,6 +86,7 @@ function BlockCard({ summary, onManage }: { summary: ScreenTemplateItem; onManag
 					block, x: state.config.width / 2, y: state.config.height / 2,
 				} });
 			}}>{summary.name}</button>
+		{summary.visibilityScope === "team" && <small>{summary.publishedVersion ? `部门 · 已发布 v${summary.publishedVersion}` : "部门 · 待发布"}</small>}
 		<button type="button" className="screen-block-manage" aria-label={`管理区块 ${summary.name}`} onClick={onManage}>管理</button>
 		{error && <small role="alert">{error}</small>}
 	</div>;
@@ -89,12 +99,17 @@ export function BlockLibrary({ query }: { query: string }) {
 	const [loading, setLoading] = useState(true);
 	const [saving, setSaving] = useState(false);
 	const [name, setName] = useState("");
+	const [scope, setScope] = useState<"personal" | "team">("personal");
+	const [filter, setFilter] = useState("");
 	const [error, setError] = useState("");
 	const [notice, setNotice] = useState("");
 	useEffect(() => {
 		let active = true;
-		analyticsApi.listScreenTemplates({ category: BLOCK_CATEGORY, visibility: "personal", listed: false })
-			.then(rows => { if (active) setList(rows); })
+		Promise.all([
+			analyticsApi.listScreenTemplates({ category: BLOCK_CATEGORY, visibility: "personal" }),
+			analyticsApi.listScreenTemplates({ category: BLOCK_CATEGORY, visibility: "team" }),
+		])
+			.then(([personal, team]) => { if (active) setList([...personal, ...team]); })
 			.catch(e => { if (active) setError(String(e.message || e)); })
 			.finally(() => { if (active) setLoading(false); });
 		return () => { active = false; };
@@ -106,25 +121,32 @@ export function BlockLibrary({ query }: { query: string }) {
 		const { width, height } = componentBounds(block.components);
 		try {
 			const created = await analyticsApi.createScreenTemplate({
-				name: name.trim(), category: BLOCK_CATEGORY, visibilityScope: "personal", listed: false,
+				name: name.trim(), category: BLOCK_CATEGORY, visibilityScope: scope, listed: false,
 				width, height, theme: state.config.theme, components: block.components, globalVariables: block.variables,
 			});
 			setList(previous => [created, ...previous]);
-			setNotice(`已保存「${created.name}」`); setName("");
+			setNotice(scope === "team" ? `已保存「${created.name}」为部门草稿` : `已保存「${created.name}」`); setName("");
 		} catch (e) {
 			setError(e instanceof Error ? e.message : "保存区块失败");
 		} finally { setSaving(false); }
 	};
-	const matches = list.filter(row => row.name?.toLowerCase().includes(query.trim().toLowerCase()));
+	const matches = list.filter(row => (!filter || row.visibilityScope === filter) && row.name?.toLowerCase().includes(query.trim().toLowerCase()));
 	return <div className="screen-block-library">
 		<form onSubmit={e => { e.preventDefault(); void save(); }}>
 			<label>区块名称<input className="property-input" value={name} maxLength={255} disabled={editorReadonly} onChange={e => setName(e.target.value)} /></label>
+			<label>保存范围<select className="property-input" value={scope} disabled={editorReadonly}
+				onChange={e => setScope(e.target.value === "team" ? "team" : "personal")}>
+				<option value="personal">个人区块</option><option value="team">部门草稿</option>
+			</select></label>
 			<button type="submit" className="toolbar-btn" disabled={!name.trim() || !state.selectedIds.length || saving || loading || editorReadonly}>
 				{saving ? "正在保存…" : "将选区保存为区块"}
 			</button>
 		</form>
 		{error && <div role="alert">{error}</div>}
 		{notice && <small role="status">{notice}</small>}
+		<select aria-label="筛选区块范围" className="property-input" value={filter} onChange={event => setFilter(event.target.value)}>
+			<option value="">全部区块</option><option value="personal">个人区块</option><option value="team">部门区块</option>
+		</select>
 		{loading ? <small>正在加载区块…</small> : !error && !matches.length && <small>{query ? "没有匹配的区块" : "选中画布组件并命名，即可跨大屏复用。"}</small>}
 		{matches.map(row => <BlockCard key={row.id} summary={row} onManage={() => setManaged(row)} />)}
 		{managed && <BlockManagement item={managed} onClose={() => setManaged(null)} onChange={updated => {

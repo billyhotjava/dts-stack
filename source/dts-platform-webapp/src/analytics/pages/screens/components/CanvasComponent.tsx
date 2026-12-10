@@ -7,6 +7,7 @@ import { resolveComponentAppearanceStyle } from '../componentAppearance';
 import { resizeSelection } from './selectionResize';
 import { resolveInteractionScale, resolveScaledPointerDelta } from '../canvasInteraction';
 import { useScreenDataFeedbackDispatch, type ComponentDataFeedback } from '../ScreenDataFeedbackContext';
+import type { CanvasGuide } from '../screenCanvasLayout';
 
 interface CanvasComponentProps {
     component: ScreenComponent;
@@ -15,6 +16,7 @@ interface CanvasComponentProps {
     customTheme?: ScreenCustomTheme;
     fontFamily?: string;
     dragStep?: number;
+    manualGuides?: CanvasGuide[];
 }
 
 type ResizeDirection = 'nw' | 'n' | 'ne' | 'e' | 'se' | 's' | 'sw' | 'w';
@@ -89,7 +91,7 @@ function clampGroupDelta(
     return { dx, dy };
 }
 
-export function CanvasComponent({ component, isSelected, theme, customTheme, fontFamily, dragStep = 1 }: CanvasComponentProps) {
+export function CanvasComponent({ component, isSelected, theme, customTheme, fontFamily, dragStep = 1, manualGuides }: CanvasComponentProps) {
     const { state, dispatch, selectComponents, updateComponent, snapshotTransform, setSnapGuides, clearSnapGuides, editorReadonly } = useScreen();
     const { publishComponentDataFeedback, clearComponentDataFeedback } = useScreenDataFeedbackDispatch();
     const { config, selectedIds } = state;
@@ -194,12 +196,14 @@ export function CanvasComponent({ component, isSelected, theme, customTheme, fon
             const tentativeY = Math.max(0, startCompPos.current.y + deltaY);
             const otherComponents = config.components.filter((item) => item.id !== component.id);
             const xCandidates = [
+                ...(manualGuides ?? []).filter(guide => guide.axis === 'x').map(guide => guide.position),
                 0,
                 config.width / 2,
                 config.width,
                 ...otherComponents.flatMap((item) => [item.x, item.x + item.width / 2, item.x + item.width]),
             ];
             const yCandidates = [
+                ...(manualGuides ?? []).filter(guide => guide.axis === 'y').map(guide => guide.position),
                 0,
                 config.height / 2,
                 config.height,
@@ -257,7 +261,7 @@ export function CanvasComponent({ component, isSelected, theme, customTheme, fon
         document.addEventListener('pointermove', handlePointerMove, { passive: false });
         document.addEventListener('pointerup', handlePointerEnd);
         document.addEventListener('pointercancel', handlePointerEnd);
-    }, [activePointerId, clearSnapGuides, component.groupId, component.height, component.id, component.locked, component.width, component.x, component.y, config.components, config.height, config.width, dispatch, editorReadonly, endPointerCapture, selectedIds, selectComponents, setSnapGuides, snapshotTransform, dragStep]);
+    }, [activePointerId, clearSnapGuides, component.groupId, component.height, component.id, component.locked, component.width, component.x, component.y, config.components, config.height, config.width, dispatch, editorReadonly, endPointerCapture, selectedIds, selectComponents, setSnapGuides, snapshotTransform, dragStep, manualGuides]);
 
     const handleResizeStart = useCallback((e: React.PointerEvent<HTMLDivElement>, direction: ResizeDirection) => {
         if (component.locked || editorReadonly) return;

@@ -9,6 +9,7 @@ import {
 } from '../../../../api/analyticsApi';
 import { resolveRouteForOpen } from '../../../../helpers/resolveAnalyticsUrl';
 import { buildScreenPayload } from '../../screenSpec';
+import { screenForDeviceRender } from '../../screenCanvasLayout';
 import type { ScreenConfig } from '../../types';
 import {
     DEFAULT_DESIGNER_EXCLUDE_SELECTORS,
@@ -161,7 +162,9 @@ export function useScreenExportActions({
             mode: 'draft',
             ...(previewDeviceMode === 'auto' ? {} : { device: previewDeviceMode }),
             pixelRatio: resolveExportPixelRatio(format, previewDeviceMode),
-            screenSpec: buildScreenPayload(persistedConfig) as unknown as Record<string, unknown>,
+            screenSpec: buildScreenPayload(screenForDeviceRender(
+                persistedConfig, previewDeviceMode === 'auto' ? 'pc' : previewDeviceMode,
+            )) as unknown as Record<string, unknown>,
         };
         let rendered: ScreenExportRenderResult;
         try {

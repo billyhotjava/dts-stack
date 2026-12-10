@@ -22,11 +22,13 @@ import { hasInteractiveRuntimeFilters, resolveRuntimeCanvasScaleStyle } from './
 import { parseScaleMode, resolveEffectiveScaleMode, ScaleAdapter, type ScaleMode } from './renderers/ScaleAdapter';
 import {
 	isVisibleForDevice,
+	parseForcedDeviceModeFromSearch,
 	resolveDeviceModeByViewport,
 	type DeviceMode,
 } from './deviceMode';
 import { resolveComponentAppearanceStyle } from './componentAppearance';
 import { resolveScreenFontFamily } from './screenTypography';
+import { PREVIEW_DEVICE_WIDTHS, projectResponsiveCanvas } from './screenCanvasLayout';
 import './screenRuntimeKeyframes.css';
 
 const PREVIEW_BATCH_SIZE = 20;
@@ -209,6 +211,8 @@ function ScreenPreview({ id }: { id?: string }) {
 	const [manualScale, setManualScale] = useState<number | null>(null);
 	const [deviceMode, setDeviceMode] = useState<DeviceMode>('pc');
 	const [terminalPreset, setTerminalPreset] = useState<RuntimeTerminalPreset>('auto');
+	const [viewportWidth, setViewportWidth] = useState(() => window.innerWidth);
+	const forcedDeviceMode = parseForcedDeviceModeFromSearch(location.search);
 	const [visibleCount, setVisibleCount] = useState(PREVIEW_BATCH_SIZE);
 	// ScaleAdapter mode: user switcher > ?scaleMode=fit|fill|stretch > screen.scaleMode > 'fit'
 	const scaleModeParam = useMemo(
@@ -312,8 +316,15 @@ function ScreenPreview({ id }: { id?: string }) {
 			.filter((c) => c.visible && isComponentEffectivelyVisible(c, componentMap)),
 		[componentMap, deviceSortedComponents],
 	);
+	const responsiveLayout = useMemo(() => screen ? projectResponsiveCanvas(
+		screen, deviceSortedComponents, effectiveDeviceMode,
+		terminalPreset === 'auto' && !forcedDeviceMode ? viewportWidth : PREVIEW_DEVICE_WIDTHS[effectiveDeviceMode],
+	) : undefined, [screen, deviceSortedComponents, effectiveDeviceMode, terminalPreset, forcedDeviceMode, viewportWidth]);
+	const isResponsive = Boolean(responsiveLayout);
+	const renderedComponents = responsiveLayout?.components ?? deviceSortedComponents;
 
 	const contentBounds = useMemo(() => {
+		if (responsiveLayout) return { minLeft: 0, minTop: 0, width: responsiveLayout.width, height: responsiveLayout.height };
 		const baseWidth = Math.max(1, screen?.width || 1920);
 		const baseHeight = Math.max(1, screen?.height || 1080);
 		let minLeft = 0;
@@ -336,16 +347,17 @@ function ScreenPreview({ id }: { id?: string }) {
 			width: Math.max(1, maxRight - minLeft),
 			height: Math.max(1, maxBottom - minTop),
 		};
-	}, [screen, visibleSortedComponents]);
+	}, [screen, visibleSortedComponents, responsiveLayout]);
 
 	const computeScale = useCallback(() => {
 		if (!screen) return;
 		const viewport = window.visualViewport;
 		const vw = viewport?.width ?? window.innerWidth;
 		const vh = viewport?.height ?? window.innerHeight;
-		const nextMode: DeviceMode = resolveDeviceModeByViewport(vw);
+		if (isResponsive) setViewportWidth(Math.floor(Math.min(vw, scrollContainerRef.current?.clientWidth || vw)));
+		const nextMode = isResponsive && forcedDeviceMode ? forcedDeviceMode : resolveDeviceModeByViewport(vw);
 		setDeviceMode(nextMode);
-		const nextAutoScale = resolveRuntimeScale({
+		const nextAutoScale = isResponsive ? 1 : resolveRuntimeScale({
 			viewportWidth: vw,
 			viewportHeight: vh,
 			screenWidth: contentBounds.width,
@@ -357,7 +369,7 @@ function ScreenPreview({ id }: { id?: string }) {
 		if (manualScale === null) {
 			setScale(nextAutoScale);
 		}
-	}, [manualScale, screen, contentBounds]);
+	}, [manualScale, screen, contentBounds, isResponsive, forcedDeviceMode]);
 
 	useEffect(() => {
 		computeScale();
@@ -366,14 +378,14 @@ function ScreenPreview({ id }: { id?: string }) {
 	}, [computeScale]);
 
 	useEffect(() => {
-		if (!deviceSortedComponents.length) {
+		if (!renderedComponents.length) {
 			setVisibleCount(PREVIEW_BATCH_SIZE);
 			return;
 		}
 
-		setVisibleCount(Math.min(PREVIEW_BATCH_SIZE, deviceSortedComponents.length));
+		setVisibleCount(Math.min(PREVIEW_BATCH_SIZE, renderedComponents.length));
 
-		if (deviceSortedComponents.length <= PREVIEW_BATCH_SIZE) {
+		if (renderedComponents.length <= PREVIEW_BATCH_SIZE) {
 			return;
 		}
 
@@ -381,7 +393,7 @@ function ScreenPreview({ id }: { id?: string }) {
 		const loadNextBatch = () => {
 			if (cancelled) return;
 			setVisibleCount((prev) => {
-				const next = Math.min(prev + PREVIEW_BATCH_SIZE, deviceSortedComponents.length);
+				const next = Math.min(prev + PREVIEW_BATCH_SIZE, renderedComponents.length);
 				return next;
 			});
 		};
@@ -389,11 +401,11 @@ function ScreenPreview({ id }: { id?: string }) {
 		const timer = window.setInterval(() => {
 			if (cancelled) return;
 			setVisibleCount((prev) => {
-				if (prev >= deviceSortedComponents.length) {
+				if (prev >= renderedComponents.length) {
 					window.clearInterval(timer);
 					return prev;
 				}
-				return Math.min(prev + PREVIEW_BATCH_SIZE, deviceSortedComponents.length);
+				return Math.min(prev + PREVIEW_BATCH_SIZE, renderedComponents.length);
 			});
 		}, 30);
 
@@ -403,7 +415,7 @@ function ScreenPreview({ id }: { id?: string }) {
 			cancelled = true;
 			window.clearInterval(timer);
 		};
-	}, [deviceSortedComponents]);
+	}, [renderedComponents]);
 
 	const clampScale = (value: number) => Math.max(0.2, Math.min(2, value));
 	const setFitScale = useCallback(() => {
@@ -598,6 +610,7 @@ function ScreenPreview({ id }: { id?: string }) {
 		<div
 			ref={canvasRef}
 			className="relative overflow-hidden origin-top-left"
+			data-layout={isResponsive ? 'responsive' : undefined}
 			style={{
 				width: screenWidth,
 				height: screenHeight,
@@ -610,7 +623,7 @@ function ScreenPreview({ id }: { id?: string }) {
 				...extraStyle,
 			}}
 		>
-			{deviceSortedComponents
+			{renderedComponents
 				.slice(0, visibleCount)
 				.map((component) => (
 					<RuntimeVisibilityGate key={component.id} component={component} componentMap={componentMap}>
@@ -642,7 +655,7 @@ function ScreenPreview({ id }: { id?: string }) {
 					</RuntimeVisibilityGate>
 				))}
 
-			{visibleCount < deviceSortedComponents.length && (
+			{visibleCount < renderedComponents.length && (
 				<div
 					className="absolute right-3.5 bottom-3.5 z-[1000] inline-flex items-center rounded-full text-xs font-semibold"
 					style={{
@@ -654,7 +667,7 @@ function ScreenPreview({ id }: { id?: string }) {
 						borderColor: isDark ? 'rgba(255, 255, 255, 0.1)' : 'rgba(148, 163, 184, 0.18)',
 					}}
 				>
-					组件加载中 {visibleCount}/{deviceSortedComponents.length}
+					组件加载中 {visibleCount}/{renderedComponents.length}
 				</div>
 			)}
 		</div>
@@ -674,8 +687,8 @@ function ScreenPreview({ id }: { id?: string }) {
 			className="fixed inset-0 overflow-hidden p-0 box-border"
 			style={{ ...themeVars(isDark), background: themeBg(isDark), color: themeColor(isDark) }}
 		>
-			<div ref={scrollContainerRef} className="w-full h-full overflow-auto">
-				{manualScale === null ? (
+			<div ref={scrollContainerRef} className="w-full h-full overflow-auto" style={isResponsive ? { overflowY: 'scroll' } : undefined}>
+				{manualScale === null && !isResponsive ? (
 				<ScaleAdapter
 					designWidth={screenWidth}
 					designHeight={screenHeight}

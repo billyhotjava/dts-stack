@@ -78,6 +78,7 @@ const CANVAS_KEYS = [
 	"theme",
 	"customTheme",
 	"carouselConfig",
+	"v2Spec",
 	"domainId",
 ] as const;
 const CANVAS_LOOK_KEYS = new Set<string>([
@@ -164,7 +165,7 @@ export function categorizePath(scope: MergeScope, path: string): MergeCategory {
 	const [head, next] = path.split(".");
 	switch (scope) {
 		case "canvas":
-			if (head === "width" || head === "height") return "layout";
+			if (head === "width" || head === "height" || head === "v2Spec") return "layout";
 			return CANVAS_LOOK_KEYS.has(head) ? "look" : "other";
 		case "component":
 			if (LAYOUT_KEYS.has(head)) return "layout";
@@ -172,6 +173,7 @@ export function categorizePath(scope: MergeScope, path: string): MergeCategory {
 			if (head === "dataSource") return "data";
 			if (INTERACTION_KEYS.has(head)) return "interaction";
 			if (head === "config") {
+				if (next === "responsiveGrid") return "layout";
 				if (next && DATA_CONFIG_KEYS.has(next)) return "data";
 				if (next && INTERACTION_CONFIG_KEYS.has(next)) return "interaction";
 				return "look";

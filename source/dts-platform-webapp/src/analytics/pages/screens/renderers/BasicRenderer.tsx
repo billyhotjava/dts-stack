@@ -8,6 +8,7 @@ import { renderMarkdownToHtml } from './shared/markdownUtils';
 import { NumberCardBasic, StatCardBasic, TitleBasic } from './basic/ResponsiveText';
 import { prepareH5SrcDoc } from './h5SrcDoc';
 import { resolveScreenFontFamily } from '../screenTypography';
+import { isSafeScreenVideoSource } from '../utils/screenMediaAssets';
 
 /**
  * Props for basic renderer — all outer-scope values used by the basic display cases.
@@ -623,12 +624,14 @@ export function renderBasic(
             );
 
         case 'video':
-            return isSafeSrcUrl(c.src) ? (
+            return isSafeScreenVideoSource(c.src) ? (
                 <video
-                    src={c.src as string}
+                    src={c.src}
                     autoPlay={c.autoplay as boolean}
                     loop={c.loop as boolean}
                     muted={c.muted as boolean}
+                    controls={c.controls === true}
+                    playsInline
                     style={{ width: '100%', height: '100%', objectFit: 'cover' }}
                 />
             ) : (

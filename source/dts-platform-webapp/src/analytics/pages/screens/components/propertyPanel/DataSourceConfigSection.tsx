@@ -19,12 +19,13 @@ import {
 } from './helpers';
 import { SqlQueryDraftEditor } from './SqlQueryDraftEditor';
 import { StaticDataEditor } from './StaticDataEditor';
+import type { StaticDataPreviewStyle } from './StaticDataReviewPanel';
 
 export function renderDataSourceConfig(
     component: ScreenComponent,
     updateComponent: (id: string, updates: Partial<ScreenComponent>) => void,
     globalVariables: ScreenGlobalVariable[],
-    options?: { allowedTypes?: DataSourceType[] },
+    options?: { allowedTypes?: DataSourceType[]; previewStyle?: StaticDataPreviewStyle },
 ) {
     const ds = component.dataSource;
     const dsType = resolveDataSourceType(ds);
@@ -189,7 +190,7 @@ export function renderDataSourceConfig(
             </div>
 
             {dsType === 'static' && (
-                <StaticDataEditor key={component.id} component={component} updateComponent={updateComponent} />
+                <StaticDataEditor key={component.id} component={component} updateComponent={updateComponent} previewStyle={options?.previewStyle} />
             )}
 
             {dsType === 'card' && (

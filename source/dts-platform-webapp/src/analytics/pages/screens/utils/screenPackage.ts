@@ -1,13 +1,18 @@
 import { countInlinedResources } from "./resourceRestorer";
 import { resolveScreenImageUploadUrl } from "./screenImageUpload";
+import {
+	assertScreenMediaBudget, embeddedMediaType, embeddedScreenMediaBytes, encodeScreenMedia,
+	isRelativeScreenAssetUrl, screenMediaFormat, SCREEN_MEDIA_FILE_LIMIT, validateScreenMedia, type ScreenMediaKind,
+} from "./screenMediaAssets";
 
 export const SCREEN_PACKAGE_SCHEMA = "dts.screen.package";
 export const SCREEN_PACKAGE_VERSION = 1;
+const MEDIA_PACKAGE_VERSION = 2;
 export const SCREEN_PACKAGE_SCREEN_FILE = "screen.json";
 export const SCREEN_PACKAGE_MANIFEST_FILE = "manifest.json";
 
 type ScreenPackageResource = {
-	kind: "image";
+	kind: "image" | ScreenMediaKind;
 	originalUrl: string;
 	path: string;
 	contentType?: string;
@@ -52,6 +57,8 @@ export type ParseScreenImportFileOptions = {
 
 const IMAGE_URL_PATTERN = /\.(png|jpe?g|gif|svg|webp)(\?.*)?(#.*)?$/i;
 const INTERNAL_IMAGE_URL_PATTERN = /^(\/api\/infra\/screen-images\/|\/infra\/screen-images\/|\/analytics\/|\/?uploads\/)/i;
+const MEDIA_FOLDERS = { video: "resources/videos/", geojson: "resources/geojson/" } as const;
+const MEDIA_REFERENCE_PREFIX = "dts-offline-media:";
 
 async function createZip() {
 	const { default: JSZip } = await import("jszip");
@@ -136,8 +143,7 @@ async function parseHtmlImportFile(file: File): Promise<ScreenImportFileResult> 
 function isPackageableImageUrl(value: unknown): value is string {
 	if (typeof value !== "string") return false;
 	const trimmed = value.trim();
-	if (!trimmed || trimmed.startsWith("data:")) return false;
-	if (/^https?:\/\//i.test(trimmed)) return false;
+	if (!isRelativeScreenAssetUrl(trimmed)) return false;
 	return INTERNAL_IMAGE_URL_PATTERN.test(trimmed) || IMAGE_URL_PATTERN.test(trimmed);
 }
 
@@ -223,7 +229,7 @@ function normalizeResourceFetchUrl(url: string): string {
 
 async function defaultFetchResource(url: string): Promise<Blob> {
 	const { fetchWithPlatformAuth } = await import("@/analytics/api/analyticsApi");
-	const response = await fetchWithPlatformAuth(normalizeResourceFetchUrl(url));
+	const response = await fetchWithPlatformAuth(normalizeResourceFetchUrl(url), { redirect: "error" });
 	if (!response.ok) {
 		throw new Error(`HTTP ${response.status}`);
 	}
@@ -250,6 +256,52 @@ async function defaultUploadImage(blob: Blob, fileName: string, _contentType: st
 	return url;
 }
 
+type MediaSlot = {
+	config: Record<string, unknown>;
+	key: "src" | "geoJsonUrl";
+	kind: ScreenMediaKind;
+};
+
+function screenMediaSlots(spec: Record<string, unknown>): MediaSlot[] {
+	const pages = Array.isArray(spec.pages) ? spec.pages.filter(isRecord) : [];
+	const components = [spec, ...pages].flatMap(page => Array.isArray(page.components) ? page.components : []);
+	return components.flatMap<MediaSlot>((component: unknown) => {
+		if (!isRecord(component) || !isRecord(component.config)) return [];
+		if (component.type === "video") return [{ config: component.config, key: "src", kind: "video" }];
+		if (component.type === "map-chart" || component.type === "map3D-chart") {
+			return [{ config: component.config, key: "geoJsonUrl", kind: "geojson" }];
+		}
+		return [];
+	});
+}
+
+function mediaFileName(contentType: string | undefined, kind: ScreenMediaKind) {
+	if (kind === "geojson") return "asset.geojson";
+	if (contentType === "video/webm") return "asset.webm";
+	if (contentType === "video/ogg") return "asset.ogv";
+	return "asset.mp4";
+}
+
+function mediaSource({ config, key, kind }: MediaSlot) {
+	if (kind === "geojson" && typeof config.svgMap === "string" && config.svgMap.trim()) return null;
+	if (kind === "geojson" && isRecord(config.geoJson)) return { content: JSON.stringify(config.geoJson), geometry: true };
+	const value = config[key];
+	const content = typeof value === "string" ? value.trim() : "";
+	return content ? { content, geometry: false } : null;
+}
+
+async function collectMediaBytes(content: string, geometry: boolean, kind: ScreenMediaKind, fetchResource: NonNullable<BuildScreenPackageOptions["fetchResource"]>) {
+	if (geometry) return { bytes: new TextEncoder().encode(content), fileName: mediaFileName(undefined, kind) };
+	const inlineType = embeddedMediaType(content);
+	if (inlineType) return { bytes: embeddedScreenMediaBytes(content), fileName: mediaFileName(inlineType, kind) };
+	if (!isRelativeScreenAssetUrl(content)) return null;
+	const blob = await fetchResource(content);
+	if (blob.size > SCREEN_MEDIA_FILE_LIMIT) throw new Error("本地素材超过 8 MB。");
+	const urlName = fileNameFromUrl(content, 0);
+	const fileName = screenMediaFormat(urlName)?.kind === kind ? urlName : mediaFileName(blob.type, kind);
+	return { bytes: await blobToBytes(blob), fileName };
+}
+
 export async function buildScreenPackageZip({
 	screenName,
 	screenSpec,
@@ -263,6 +315,7 @@ export async function buildScreenPackageZip({
 	const resources: ScreenPackageResource[] = [];
 	const exportedAt = now().toISOString();
 	const packageableUrls = collectPackageableImageUrls(screenSpec);
+	const packagedSpec = cloneRecord(screenSpec);
 
 	for (let index = 0; index < packageableUrls.length; index++) {
 		const originalUrl = packageableUrls[index];
@@ -284,6 +337,29 @@ export async function buildScreenPackageZip({
 		}
 	}
 
+	const packageMediaRefs = { video: new Map<string, string>(), geojson: new Map<string, string>() };
+	for (const slot of screenMediaSlots(packagedSpec)) {
+		const source = mediaSource(slot);
+		if (!source) continue;
+		try {
+			let originalUrl = packageMediaRefs[slot.kind].get(source.content);
+			if (!originalUrl) {
+				const media = await collectMediaBytes(source.content, source.geometry, slot.kind, fetchResource);
+				if (!media) continue;
+				const contentType = validateScreenMedia(media.bytes, slot.kind, media.fileName);
+				const path = `${MEDIA_FOLDERS[slot.kind]}${resources.length + 1}-${media.fileName}`;
+				originalUrl = MEDIA_REFERENCE_PREFIX + path;
+				zip.file(path, media.bytes);
+				resources.push({ kind: slot.kind, originalUrl, path, contentType });
+				packageMediaRefs[slot.kind].set(source.content, originalUrl);
+			}
+			slot.config[slot.key] = originalUrl;
+			if (slot.kind === "geojson") delete slot.config.geoJson;
+		} catch (error) {
+			warnings.push(`${slot.kind === "video" ? "视频" : "GeoJSON"}：${error instanceof Error ? error.message : String(error)}`);
+		}
+	}
+
 	const screenPayload = {
 		schema: "dts.screen.spec",
 		exportedAt,
@@ -291,11 +367,11 @@ export async function buildScreenPackageZip({
 		resourcesInlined: false,
 		packagedResources: resources.length,
 		...(templateMeta ? { templateMeta } : {}),
-		screenSpec,
+		screenSpec: packagedSpec,
 	};
 	const manifest: ScreenPackageManifest = {
 		schema: SCREEN_PACKAGE_SCHEMA,
-		version: SCREEN_PACKAGE_VERSION,
+		version: resources.some(resource => resource.kind !== "image") ? MEDIA_PACKAGE_VERSION : SCREEN_PACKAGE_VERSION,
 		exportedAt,
 		resources,
 	};
@@ -356,6 +432,11 @@ function replaceResourceUrls(source: Record<string, unknown>, replacements: Map<
 async function parseJsonImportFile(file: File): Promise<ScreenImportFileResult> {
 	const payload = JSON.parse(await file.text()) as Record<string, unknown>;
 	const source = readScreenSource(payload);
+	const slots = screenMediaSlots(source);
+	if (slots.some(({ config, key }) => typeof config[key] === "string" && config[key].startsWith(MEDIA_REFERENCE_PREFIX))) {
+		throw new Error("此大屏引用了离线素材，请导入完整的 ZIP 包。");
+	}
+	assertScreenMediaBudget(slots);
 	const resourcesInlined = payload.resourcesInlined === true;
 	return {
 		kind: "json",
@@ -387,8 +468,16 @@ async function parseZipImportFile(
 		: ({ resources: [] } satisfies Partial<ScreenPackageManifest>);
 	const warnings: string[] = [];
 	const replacements = new Map<string, string>();
+	const mediaEntries = new Map<string, ScreenPackageResource>();
 
 	for (const resource of Array.isArray(manifest.resources) ? manifest.resources : []) {
+		if (resource?.kind === "video" || resource?.kind === "geojson") {
+			if (typeof resource.path === "string" && resource.path.startsWith(MEDIA_FOLDERS[resource.kind]) &&
+				resource.originalUrl === MEDIA_REFERENCE_PREFIX + resource.path) {
+				mediaEntries.set(resource.originalUrl, resource);
+			}
+			continue;
+		}
 		if (resource?.kind !== "image" || !resource.originalUrl || !resource.path) continue;
 		const resourceEntry = zip.file(resource.path);
 		if (!resourceEntry) {
@@ -408,6 +497,24 @@ async function parseZipImportFile(
 	}
 
 	const restoredSource = replaceResourceUrls(source, replacements);
+	const slots = screenMediaSlots(restoredSource);
+	const restoredMedia = new Map<string, string>();
+	for (const slot of slots) {
+		const ref = slot.config[slot.key];
+		if (typeof ref !== "string" || !ref.startsWith(MEDIA_REFERENCE_PREFIX)) continue;
+		const media = mediaEntries.get(ref);
+		if (!media || media.kind !== slot.kind) throw new Error("大屏 ZIP 缺少视频或 GeoJSON 素材文件。");
+		let url = restoredMedia.get(ref);
+		if (!url) {
+			const resourceEntry = zip.file(media.path);
+			if (!resourceEntry) throw new Error("大屏 ZIP 缺少视频或 GeoJSON 素材文件。");
+			const fileName = sanitizePackageFileName(media.path.split("/").pop() ?? "", "resource");
+			url = encodeScreenMedia(await resourceEntry.async("uint8array"), slot.kind, fileName);
+			restoredMedia.set(ref, url);
+		}
+		slot.config[slot.key] = url;
+	}
+	assertScreenMediaBudget(slots);
 	const resourcesInlined = payload.resourcesInlined === true;
 	return {
 		kind: "zip",
@@ -417,7 +524,7 @@ async function parseZipImportFile(
 		templateMeta: readTemplateMeta(payload),
 		resourcesInlined,
 		inlinedResourceCount: resourcesInlined ? countInlinedResources(restoredSource) : 0,
-		restoredResourceCount: replacements.size,
+		restoredResourceCount: replacements.size + restoredMedia.size,
 		warnings,
 	};
 }

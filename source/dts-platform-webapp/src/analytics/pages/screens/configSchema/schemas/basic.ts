@@ -273,6 +273,7 @@ const videoSchema: ComponentConfigSchema = {
         { key: 'autoplay', label: '自动播放', type: 'boolean', group: 'behavior', defaultValue: false },
         { key: 'loop',     label: '循环播放', type: 'boolean', group: 'behavior', defaultValue: false },
         { key: 'muted',    label: '静音',     type: 'boolean', group: 'behavior', defaultValue: false },
+        { key: 'controls', label: '显示播放控件', type: 'boolean', group: 'behavior', defaultValue: false },
     ],
 };
 

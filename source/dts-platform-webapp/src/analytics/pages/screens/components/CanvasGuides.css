@@ -1,0 +1,75 @@
+.canvas-guide-ruler {
+	touch-action: none;
+}
+
+.canvas-guide-ruler--horizontal {
+	cursor: ns-resize;
+}
+
+.canvas-guide-ruler--vertical {
+	cursor: ew-resize;
+}
+
+.canvas-manual-guide {
+	position: absolute;
+	z-index: 9998;
+	padding: 0;
+	border: 0;
+	background: transparent;
+	touch-action: none;
+}
+
+.canvas-manual-guide::before {
+	position: absolute;
+	content: "";
+	pointer-events: none;
+}
+
+.canvas-manual-guide--x {
+	top: 0;
+	width: 8px;
+	height: 100%;
+	transform: translateX(-50%);
+	cursor: ew-resize;
+}
+
+.canvas-manual-guide--x::before {
+	inset: 0 auto 0 4px;
+	border-left: 1px dashed #8b8cfb;
+}
+
+.canvas-manual-guide--y {
+	left: 0;
+	width: 100%;
+	height: 8px;
+	transform: translateY(-50%);
+	cursor: ns-resize;
+}
+
+.canvas-manual-guide--y::before {
+	inset: 4px 0 auto;
+	border-top: 1px dashed #8b8cfb;
+}
+
+.canvas-manual-guide:disabled,
+.canvas-manual-guide[data-draft] {
+	pointer-events: none;
+}
+
+.canvas-manual-guide:focus-visible {
+	outline: 1px solid #8b8cfb;
+}
+
+.property-input.canvas-layout-select {
+	color: inherit;
+}
+
+.canvas-layout-select option {
+	background: #fff;
+	color: #17233a;
+}
+
+.canvas-layout-preview-item {
+	border: 1px solid rgba(115, 164, 255, 0.55);
+	background: rgba(115, 164, 255, 0.16);
+}
