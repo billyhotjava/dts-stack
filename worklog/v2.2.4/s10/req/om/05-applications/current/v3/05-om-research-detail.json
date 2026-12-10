@@ -1,0 +1,1222 @@
+{
+  "schemaVersion": 2,
+  "id": "s10-om-v3-research",
+  "name": "运维与信息化年度大屏（v3）-专网科研",
+  "description": "2026 年示例。以一个装备系统配套局域网课题的阶段任务和确认成果展示年度科研工作。",
+  "classification": "INTERNAL",
+  "width": 1920,
+  "height": 1080,
+  "backgroundColor": "#EEF3F9",
+  "theme": "glacier",
+  "globalVariables": [],
+  "components": [
+    {
+      "id": "v3-lan-header-bg",
+      "type": "shape",
+      "name": "标题栏背景",
+      "x": 20,
+      "y": 12,
+      "width": 1880,
+      "height": 84,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(90deg, #455FC6 0%, #5576D8 62%, #7395EF 100%)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 18
+      }
+    },
+    {
+      "id": "v3-lan-header-title",
+      "type": "title",
+      "name": "大屏主标题",
+      "x": 44,
+      "y": 20,
+      "width": 560,
+      "height": 38,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "专网科研 · 装备系统配套局域网",
+        "fontSize": 26,
+        "fontWeight": "700",
+        "color": "#FFFFFF",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "v3-lan-header-subtitle",
+      "type": "title",
+      "name": "大屏副标题",
+      "x": 44,
+      "y": 58,
+      "width": 580,
+      "height": 24,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "1–12 月 · 3 个子课题 · 阶段任务与确认成果",
+        "fontSize": 13,
+        "fontWeight": "400",
+        "color": "rgba(255, 255, 255, 0.88)",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "v3-lan-header-date",
+      "type": "title",
+      "name": "统计年度",
+      "x": 1654,
+      "y": 34,
+      "width": 228,
+      "height": 36,
+      "zIndex": 16,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "2026 年度 1–12 月 · 示例数据",
+        "fontSize": 15,
+        "color": "#FFFFFF",
+        "fontWeight": "600",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "v3-lan-nav-overview-bg",
+      "type": "shape",
+      "name": "导航底-全域总览",
+      "x": 646,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255, 255, 255, 0.16)",
+        "borderColor": "rgba(255, 255, 255, 0.45)",
+        "borderWidth": 1,
+        "radius": 20
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-全域总览",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-全域总览"
+        }
+      ]
+    },
+    {
+      "id": "v3-lan-nav-overview-txt",
+      "type": "title",
+      "name": "导航-全域总览",
+      "x": 646,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 25,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "全域总览",
+        "fontSize": 15,
+        "fontWeight": "600",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-全域总览",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-全域总览"
+        }
+      ]
+    },
+    {
+      "id": "v3-lan-nav-build-bg",
+      "type": "shape",
+      "name": "导航底-① 系统建设",
+      "x": 814,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255, 255, 255, 0.16)",
+        "borderColor": "rgba(255, 255, 255, 0.45)",
+        "borderWidth": 1,
+        "radius": 20
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-系统建设",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-系统建设"
+        }
+      ]
+    },
+    {
+      "id": "v3-lan-nav-build-txt",
+      "type": "title",
+      "name": "导航-① 系统建设",
+      "x": 814,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 25,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "系统建设",
+        "fontSize": 15,
+        "fontWeight": "600",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-系统建设",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-系统建设"
+        }
+      ]
+    },
+    {
+      "id": "v3-lan-nav-security-bg",
+      "type": "shape",
+      "name": "导航底-② 信息安全",
+      "x": 982,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255, 255, 255, 0.16)",
+        "borderColor": "rgba(255, 255, 255, 0.45)",
+        "borderWidth": 1,
+        "radius": 20
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-信息安全与审计",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-信息安全与审计"
+        }
+      ]
+    },
+    {
+      "id": "v3-lan-nav-security-txt",
+      "type": "title",
+      "name": "导航-② 信息安全",
+      "x": 982,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 25,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "信息安全",
+        "fontSize": 15,
+        "fontWeight": "600",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-信息安全与审计",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-信息安全与审计"
+        }
+      ]
+    },
+    {
+      "id": "v3-lan-nav-support-bg",
+      "type": "shape",
+      "name": "导航底-③ 运维资产",
+      "x": 1150,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255, 255, 255, 0.16)",
+        "borderColor": "rgba(255, 255, 255, 0.45)",
+        "borderWidth": 1,
+        "radius": 20
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-运维支撑与资产",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-运维支撑与资产"
+        }
+      ]
+    },
+    {
+      "id": "v3-lan-nav-support-txt",
+      "type": "title",
+      "name": "导航-③ 运维资产",
+      "x": 1150,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 25,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "运维与技术支撑",
+        "fontSize": 15,
+        "fontWeight": "600",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-运维支撑与资产",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-运维支撑与资产"
+        }
+      ]
+    },
+    {
+      "id": "v3-lan-nav-research-bg",
+      "type": "shape",
+      "name": "导航底-④ 专网科研",
+      "x": 1318,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#FFFFFF",
+        "borderWidth": 1,
+        "radius": 20
+      }
+    },
+    {
+      "id": "v3-lan-nav-research-txt",
+      "type": "title",
+      "name": "导航-④ 专网科研",
+      "x": 1318,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 25,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "专网科研",
+        "fontSize": 15,
+        "fontWeight": "700",
+        "color": "#2563EB",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "v3-lan-nav-team-bg",
+      "type": "shape",
+      "name": "导航底-⑤ 队伍保障",
+      "x": 1486,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255, 255, 255, 0.16)",
+        "borderColor": "rgba(255, 255, 255, 0.45)",
+        "borderWidth": 1,
+        "radius": 20
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-队伍保障",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-队伍保障"
+        }
+      ]
+    },
+    {
+      "id": "v3-lan-nav-team-txt",
+      "type": "title",
+      "name": "导航-⑤ 队伍保障",
+      "x": 1486,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 25,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "队伍保障",
+        "fontSize": 15,
+        "fontWeight": "600",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-队伍保障",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-队伍保障"
+        }
+      ]
+    },
+    {
+      "id": "v3-lan-kpi-1",
+      "type": "number-card",
+      "name": "承担重大科研项目",
+      "x": 20,
+      "y": 108,
+      "width": 300,
+      "height": 98,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "承担重大科研项目",
+        "value": 1,
+        "prefix": "",
+        "suffix": " 项",
+        "precision": 0,
+        "valueField": "数值",
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "数值"
+        ],
+        "data": [
+          [
+            "承担重大科研项目",
+            "1"
+          ]
+        ],
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#475569",
+        "valueColor": "#4169CB",
+        "backgroundColor": "#FFFFFF",
+        "borderRadius": 14,
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1,
+        "valueSourceMode": "data"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "v3-lan-kpi-2",
+      "type": "number-card",
+      "name": "纳入统计子课题",
+      "x": 336,
+      "y": 108,
+      "width": 300,
+      "height": 98,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "纳入统计子课题",
+        "value": 3,
+        "prefix": "",
+        "suffix": " 个",
+        "precision": 0,
+        "valueField": "数值",
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "数值"
+        ],
+        "data": [
+          [
+            "纳入统计子课题",
+            "3"
+          ]
+        ],
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#475569",
+        "valueColor": "#7656BD",
+        "backgroundColor": "#FFFFFF",
+        "borderRadius": 14,
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1,
+        "valueSourceMode": "data"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "v3-lan-kpi-3",
+      "type": "number-card",
+      "name": "已完成阶段任务",
+      "x": 652,
+      "y": 108,
+      "width": 300,
+      "height": 98,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "已完成阶段任务",
+        "value": 12,
+        "prefix": "",
+        "suffix": " 项",
+        "precision": 0,
+        "valueField": "数值",
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "数值"
+        ],
+        "data": [
+          [
+            "已完成阶段任务",
+            "12"
+          ]
+        ],
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#475569",
+        "valueColor": "#217B71",
+        "backgroundColor": "#FFFFFF",
+        "borderRadius": 14,
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1,
+        "valueSourceMode": "data"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "v3-lan-kpi-4",
+      "type": "number-card",
+      "name": "已确认阶段成果",
+      "x": 968,
+      "y": 108,
+      "width": 300,
+      "height": 98,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "已确认阶段成果",
+        "value": 6,
+        "prefix": "",
+        "suffix": " 项",
+        "precision": 0,
+        "valueField": "数值",
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "数值"
+        ],
+        "data": [
+          [
+            "已确认阶段成果",
+            "6"
+          ]
+        ],
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#475569",
+        "valueColor": "#4169CB",
+        "backgroundColor": "#FFFFFF",
+        "borderRadius": 14,
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1,
+        "valueSourceMode": "data"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "v3-lan-kpi-5",
+      "type": "number-card",
+      "name": "安全验收方向已完成任务",
+      "x": 1284,
+      "y": 108,
+      "width": 300,
+      "height": 98,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "安全验收方向已完成任务",
+        "value": 3,
+        "prefix": "",
+        "suffix": " 项",
+        "precision": 0,
+        "valueField": "数值",
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "数值"
+        ],
+        "data": [
+          [
+            "安全验收方向已完成任务",
+            "3"
+          ]
+        ],
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#475569",
+        "valueColor": "#217B71",
+        "backgroundColor": "#FFFFFF",
+        "borderRadius": 14,
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1,
+        "valueSourceMode": "data"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "v3-lan-kpi-6",
+      "type": "number-card",
+      "name": "安全验收方向已确认成果",
+      "x": 1600,
+      "y": 108,
+      "width": 300,
+      "height": 98,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "安全验收方向已确认成果",
+        "value": 2,
+        "prefix": "",
+        "suffix": " 项",
+        "precision": 0,
+        "valueField": "数值",
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "数值"
+        ],
+        "data": [
+          [
+            "安全验收方向已确认成果",
+            "2"
+          ]
+        ],
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#475569",
+        "valueColor": "#7656BD",
+        "backgroundColor": "#FFFFFF",
+        "borderRadius": 14,
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1,
+        "valueSourceMode": "data"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "v3-lan-tree-p-bg",
+      "type": "shape",
+      "name": "装备系统配套局域网重大项目成果分解树-面板底",
+      "x": 20,
+      "y": 220,
+      "width": 1160,
+      "height": 388,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1,
+        "radius": 16
+      }
+    },
+    {
+      "id": "v3-lan-tree-p-bar",
+      "type": "shape",
+      "name": "装备系统配套局域网重大项目成果分解树-强调条",
+      "x": 36,
+      "y": 236,
+      "width": 5,
+      "height": 22,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#7656BD",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 3
+      }
+    },
+    {
+      "id": "v3-lan-tree-p-title",
+      "type": "title",
+      "name": "装备系统配套局域网重大项目成果分解树-标题",
+      "x": 48,
+      "y": 232,
+      "width": 1116,
+      "height": 30,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "装备系统配套局域网课题成果分解树",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#152642",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "v3-lan-tree",
+      "type": "tree-chart",
+      "name": "专网科研成果分解树",
+      "x": 32,
+      "y": 266,
+      "width": 1136,
+      "height": 330,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "layout": "orthogonal",
+        "orient": "LR",
+        "axisFontSize": 14,
+        "seriesLabelFontSize": 14,
+        "staticEditMode": "json",
+        "header": [
+          "重大项目",
+          "子课题",
+          "阶段成果",
+          "成果数"
+        ],
+        "data": [
+          [
+            "装备系统配套局域网",
+            "需求与方案评审（4 项）",
+            "3 月 · 需求确认清单",
+            "1"
+          ],
+          [
+            "装备系统配套局域网",
+            "需求与方案评审（4 项）",
+            "5 月 · 方案评审纪要",
+            "1"
+          ],
+          [
+            "装备系统配套局域网",
+            "阶段交付与评审（5 项）",
+            "7 月 · 阶段交付确认单",
+            "1"
+          ],
+          [
+            "装备系统配套局域网",
+            "阶段交付与评审（5 项）",
+            "9 月 · 阶段评审记录",
+            "1"
+          ],
+          [
+            "装备系统配套局域网",
+            "局域网安全验收（3 项）",
+            "11 月 · 安全验收确认单",
+            "1"
+          ],
+          [
+            "装备系统配套局域网",
+            "局域网安全验收（3 项）",
+            "12 月 · 整改复核与归档记录",
+            "1"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "v3-lan-range-p-bg",
+      "type": "shape",
+      "name": "阶段成果评审与验收月度窗口-面板底",
+      "x": 1196,
+      "y": 220,
+      "width": 704,
+      "height": 388,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1,
+        "radius": 16
+      }
+    },
+    {
+      "id": "v3-lan-range-p-bar",
+      "type": "shape",
+      "name": "阶段成果评审与验收月度窗口-强调条",
+      "x": 1212,
+      "y": 236,
+      "width": 5,
+      "height": 22,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#217B71",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 3
+      }
+    },
+    {
+      "id": "v3-lan-range-p-title",
+      "type": "title",
+      "name": "阶段成果评审与验收月度窗口-标题",
+      "x": 1224,
+      "y": 232,
+      "width": 660,
+      "height": 30,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "阶段成果确认时间（1–12 月）",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#152642",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "v3-lan-range",
+      "type": "gantt-chart",
+      "name": "阶段成果评审区间条",
+      "x": 1208,
+      "y": 266,
+      "width": 680,
+      "height": 296,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "renderMode": "annual-month",
+        "staticEditMode": "json",
+        "header": [
+          "项目",
+          "阶段事项",
+          "开始月份",
+          "验收月份"
+        ],
+        "data": [
+          [
+            "需求与方案评审",
+            "需求确认清单",
+            "1",
+            "3"
+          ],
+          [
+            "需求与方案评审",
+            "方案评审纪要",
+            "4",
+            "5"
+          ],
+          [
+            "阶段交付与评审",
+            "阶段交付确认单",
+            "6",
+            "7"
+          ],
+          [
+            "阶段交付与评审",
+            "阶段评审记录",
+            "8",
+            "9"
+          ],
+          [
+            "局域网安全验收",
+            "安全验收确认单",
+            "10",
+            "11"
+          ],
+          [
+            "局域网安全验收",
+            "整改复核归档",
+            "12",
+            "12"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "v3-lan-gantt-p-bg",
+      "type": "shape",
+      "name": "专网科研核心阶段任务执行甘特看板-面板底",
+      "x": 20,
+      "y": 624,
+      "width": 1240,
+      "height": 436,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1,
+        "radius": 16
+      }
+    },
+    {
+      "id": "v3-lan-gantt-p-bar",
+      "type": "shape",
+      "name": "专网科研核心阶段任务执行甘特看板-强调条",
+      "x": 36,
+      "y": 640,
+      "width": 5,
+      "height": 22,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#4169CB",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 3
+      }
+    },
+    {
+      "id": "v3-lan-gantt-p-title",
+      "type": "title",
+      "name": "阶段成果月度确认与累计（项）",
+      "x": 48,
+      "y": 636,
+      "width": 1196,
+      "height": 30,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "阶段成果月度确认与累计（项）",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#152642",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "v3-lan-gantt",
+      "type": "combo-chart",
+      "name": "阶段成果月度确认与累计",
+      "x": 32,
+      "y": 670,
+      "width": 1216,
+      "height": 378,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "staticEditMode": "json",
+        "header": [
+          "月份",
+          "当月确认（项）",
+          "累计确认（项）"
+        ],
+        "data": [
+          [
+            "1月",
+            "0",
+            "0"
+          ],
+          [
+            "2月",
+            "0",
+            "0"
+          ],
+          [
+            "3月",
+            "1",
+            "1"
+          ],
+          [
+            "4月",
+            "0",
+            "1"
+          ],
+          [
+            "5月",
+            "1",
+            "2"
+          ],
+          [
+            "6月",
+            "0",
+            "2"
+          ],
+          [
+            "7月",
+            "1",
+            "3"
+          ],
+          [
+            "8月",
+            "0",
+            "3"
+          ],
+          [
+            "9月",
+            "1",
+            "4"
+          ],
+          [
+            "10月",
+            "0",
+            "4"
+          ],
+          [
+            "11月",
+            "1",
+            "5"
+          ],
+          [
+            "12月",
+            "1",
+            "6"
+          ]
+        ],
+        "xAxisField": "月份",
+        "xAxis": {
+          "labelIntervalMode": "all",
+          "labelRotate": 0
+        },
+        "yAxis": [
+          {
+            "name": "当月（项）",
+            "min": 0,
+            "max": 3
+          },
+          {
+            "name": "累计（项）",
+            "min": 0,
+            "max": 8
+          }
+        ],
+        "axisFontSize": 14,
+        "legendFontSize": 14,
+        "legendDisplay": "show",
+        "legendPosition": "top",
+        "axisSeriesLabelStrategy": "all",
+        "chartPaddingLeft": 44,
+        "chartPaddingRight": 44,
+        "seriesColors": [
+          "#4169CB",
+          "#7656BD"
+        ],
+        "series": [
+          {
+            "name": "当月确认（项）",
+            "field": "当月确认（项）",
+            "type": "bar",
+            "yAxisIndex": 0
+          },
+          {
+            "name": "累计确认（项）",
+            "field": "累计确认（项）",
+            "type": "line",
+            "yAxisIndex": 1
+          }
+        ],
+        "seriesLabelFontSize": 13,
+        "chartPaddingTop": 50
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "v3-lan-bar-p-bg",
+      "type": "shape",
+      "name": "三子课题任务、过审成果与联调对比-面板底",
+      "x": 1276,
+      "y": 624,
+      "width": 624,
+      "height": 436,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1,
+        "radius": 16
+      }
+    },
+    {
+      "id": "v3-lan-bar-p-bar",
+      "type": "shape",
+      "name": "三子课题任务、过审成果与联调对比-强调条",
+      "x": 1292,
+      "y": 640,
+      "width": 5,
+      "height": 22,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#7656BD",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 3
+      }
+    },
+    {
+      "id": "v3-lan-bar-p-title",
+      "type": "title",
+      "name": "三子课题任务、过审成果与联调对比-标题",
+      "x": 1304,
+      "y": 636,
+      "width": 580,
+      "height": 30,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "按子课题对比已完成任务与已确认成果",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#152642",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "v3-lan-sub-bar",
+      "type": "bar-chart",
+      "name": "子课题任务成果对比柱图",
+      "x": 1288,
+      "y": 670,
+      "width": 600,
+      "height": 378,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "showBackground": true,
+        "axisFontSize": 13,
+        "legendFontSize": 13,
+        "seriesLabelFontSize": 13,
+        "seriesColors": [
+          "#4169CB",
+          "#217B71"
+        ],
+        "staticEditMode": "json",
+        "header": [
+          "子课题",
+          "已完成任务",
+          "已确认成果"
+        ],
+        "data": [
+          [
+            "需求与方案",
+            "4",
+            "2"
+          ],
+          [
+            "阶段交付",
+            "5",
+            "2"
+          ],
+          [
+            "安全验收",
+            "3",
+            "2"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "v3-lan-timeline-note",
+      "type": "title",
+      "name": "深色为验收月 · 验收月份留空表示进行中",
+      "x": 1224,
+      "y": 570,
+      "width": 648,
+      "height": 24,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "深色为验收月 · 验收月份留空表示进行中",
+        "fontSize": 13,
+        "fontWeight": "500",
+        "color": "#4D637F",
+        "textAlign": "flex-start"
+      }
+    }
+  ]
+}

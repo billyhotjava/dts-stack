@@ -4,7 +4,11 @@ import com.yuzhi.dts.platform.security.SessionDepartmentValidator;
 import com.yuzhi.dts.platform.service.admin.gateway.directory.AdminDirectoryGateway;
 import com.yuzhi.dts.platform.service.admin.gateway.directory.AdminDirectoryGateway.OrgNode;
 import com.yuzhi.dts.platform.service.admin.gateway.directory.AdminDirectoryGateway.UserSummary;
+import java.time.Clock;
+import java.time.Duration;
 import java.util.List;
+import java.util.Map;
+import java.util.concurrent.ConcurrentHashMap;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.lang.Nullable;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -20,11 +24,15 @@ import org.springframework.web.bind.annotation.RestController;
 @RequestMapping("/api/directory")
 public class DirectoryResource {
 
-    private final AdminDirectoryGateway adminDirectoryGateway;
+    private static final Duration ORG_TREE_CACHE_TTL = Duration.ofSeconds(60);
     private final SessionDepartmentValidator sessionDepartmentValidator;
 
+    private final AdminDirectoryGateway adminDirectoryGateway;
+    private final Clock clock;
+    private final Map<Boolean, CachedOrgTree> orgTreeCache = new ConcurrentHashMap<>();
+
     public DirectoryResource(AdminDirectoryGateway adminDirectoryGateway) {
-        this(adminDirectoryGateway, null);
+        this(adminDirectoryGateway, null, Clock.systemUTC());
     }
 
     @Autowired
@@ -32,13 +40,34 @@ public class DirectoryResource {
         AdminDirectoryGateway adminDirectoryGateway,
         @Nullable SessionDepartmentValidator sessionDepartmentValidator
     ) {
+        this(adminDirectoryGateway, sessionDepartmentValidator, Clock.systemUTC());
+    }
+
+    DirectoryResource(AdminDirectoryGateway adminDirectoryGateway, Clock clock) {
+        this(adminDirectoryGateway, null, clock);
+    }
+
+    private DirectoryResource(
+        AdminDirectoryGateway adminDirectoryGateway,
+        @Nullable SessionDepartmentValidator sessionDepartmentValidator,
+        Clock clock
+    ) {
         this.adminDirectoryGateway = adminDirectoryGateway;
         this.sessionDepartmentValidator = sessionDepartmentValidator;
+        this.clock = clock;
     }
 
     @GetMapping("/orgs")
     public ApiResponse<List<OrgNode>> orgs(@RequestParam(name = "availableOnly", defaultValue = "true") boolean availableOnly) {
+        long now = clock.millis();
+        CachedOrgTree cached = orgTreeCache.get(availableOnly);
+        if (cached != null && now < cached.expiresAtMillis()) {
+            return ApiResponses.ok(cached.tree());
+        }
         List<OrgNode> tree = adminDirectoryGateway.fetchOrgTree(availableOnly);
+        if (tree != null && !tree.isEmpty()) {
+            orgTreeCache.put(availableOnly, new CachedOrgTree(tree, now + ORG_TREE_CACHE_TTL.toMillis()));
+        }
         return ApiResponses.ok(tree);
     }
 
@@ -51,6 +80,8 @@ public class DirectoryResource {
             : new SessionDepartmentValidator(adminDirectoryGateway);
         return ApiResponses.ok(validator.validateDepartmentCode(deptCode, false));
     }
+
+    private record CachedOrgTree(List<OrgNode> tree, long expiresAtMillis) {}
 
     @GetMapping("/users")
     public ApiResponse<List<UserSummary>> users(@RequestParam(name = "keyword", required = false) String keyword,

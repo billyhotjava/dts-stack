@@ -21,7 +21,7 @@ test("ComponentRenderer delegates DataV component rendering to DataVRenderer", a
 	]);
 
 	assert.match(componentSource, /from '\.\.\/renderers\/DataVRenderer'/);
-	assert.match(componentSource, /renderDataV\(\{ type, c, width, height, t \}\)/);
+	assert.match(componentSource, /renderDataV\(\{ type, c, width, height, t\b/);
 	assert.equal(componentSource.includes("from '../renderers/datav/WaterLevel'"), false);
 	assert.equal(componentSource.includes("from '../renderers/datav/DigitalFlop'"), false);
 	assert.equal(componentSource.includes("from '../renderers/datav/PercentPond'"), false);

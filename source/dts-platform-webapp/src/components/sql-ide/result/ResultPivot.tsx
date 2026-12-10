@@ -2,6 +2,7 @@ import { useQuery } from "@tanstack/react-query";
 import { Empty, Select, Spin } from "antd";
 import { type FC, useMemo, useState } from "react";
 import { getExecutionMeta, getExecutionPage } from "../api/sqlIdeExecution";
+import { isJsonColumn } from "./jsonCell";
 
 export interface ResultPivotProps {
   executionId: string;
@@ -61,9 +62,11 @@ export const ResultPivot: FC<ResultPivotProps> = ({ executionId }) => {
   const [aggFn, setAggFn] = useState<AggFn>("SUM");
 
   const tooLarge = (page?.total ?? 0) > MAX_ROWS;
+  const scalarColumns = useMemo(() => (page?.columns ?? meta?.columns ?? []).filter((c) => !isJsonColumn(c.dataType)), [meta, page]);
 
   const pivot = useMemo(() => {
-    if (!page || !rowField || !valueField) return null;
+    if (!page || !rowField || !valueField || [rowField, colField, valueField]
+      .some((field) => field && !scalarColumns.some((c) => c.name === field))) return null;
     const rowKeys = new Set<string>();
     const colKeys = new Set<string>();
     const cell = new Map<string, Map<string, unknown[]>>();
@@ -82,7 +85,7 @@ export const ResultPivot: FC<ResultPivotProps> = ({ executionId }) => {
     const sortedRows = [...rowKeys].sort();
     const sortedCols = [...colKeys].sort();
     return { rows: sortedRows, cols: sortedCols, cell };
-  }, [page, rowField, colField, valueField]);
+  }, [page, rowField, colField, valueField, scalarColumns]);
 
   const aggregated = useMemo(() => {
     if (!pivot) return null;
@@ -106,7 +109,8 @@ export const ResultPivot: FC<ResultPivotProps> = ({ executionId }) => {
     return <Empty description={`数据量 ${page.total} 行 > ${MAX_ROWS}，请在 SQL 中先聚合`} />;
   }
 
-  const colOptions = meta.columns.map((c) => ({ value: c.name, label: c.name }));
+  if (scalarColumns.length === 0) return <Empty description="请在 SQL 中提取 JSON 子字段后建立透视表" />;
+  const colOptions = scalarColumns.map((c) => ({ value: c.name, label: c.name }));
 
   return (
     <div style={{ display: "flex", height: "100%" }}>

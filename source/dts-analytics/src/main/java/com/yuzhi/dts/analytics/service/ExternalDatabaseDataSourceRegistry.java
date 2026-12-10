@@ -8,8 +8,10 @@ import com.zaxxer.hikari.HikariConfig;
 import com.zaxxer.hikari.HikariDataSource;
 import jakarta.annotation.PreDestroy;
 import java.io.IOException;
+import java.time.ZoneId;
 import java.util.Map;
 import java.util.concurrent.ConcurrentHashMap;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 
 @Service
@@ -19,13 +21,32 @@ public class ExternalDatabaseDataSourceRegistry {
     private final ObjectMapper objectMapper;
     private final JdbcDetailsResolver jdbcDetailsResolver;
 
+    private final String sessionTimeZone;
+
     private final Map<Long, DataSourceEntry> dataSources = new ConcurrentHashMap<>();
 
     public ExternalDatabaseDataSourceRegistry(
-            AnalyticsDatabaseRepository databaseRepository, ObjectMapper objectMapper, JdbcDetailsResolver jdbcDetailsResolver) {
+            AnalyticsDatabaseRepository databaseRepository,
+            ObjectMapper objectMapper,
+            JdbcDetailsResolver jdbcDetailsResolver,
+            @Value("${dts.analytics.jdbc.session-time-zone:}") String sessionTimeZone) {
         this.databaseRepository = databaseRepository;
         this.objectMapper = objectMapper;
         this.jdbcDetailsResolver = jdbcDetailsResolver;
+        this.sessionTimeZone = validSessionTimeZone(sessionTimeZone);
+    }
+
+    // The JVM runs in UTC (LocaleConfiguration) and PgJDBC sends that zone as the session TimeZone,
+    // so CURRENT_DATE in screen SQL would follow the UTC day. Use the deployment time zone instead.
+    private static String validSessionTimeZone(String value) {
+        if (value == null || value.isBlank()) {
+            return null;
+        }
+        String zone = value.trim();
+        if (!ZoneId.getAvailableZoneIds().contains(zone)) {
+            throw new IllegalStateException("dts.analytics.jdbc.session-time-zone 不是有效的时区名称（如 Asia/Shanghai）：" + zone);
+        }
+        return zone;
     }
 
     public HikariDataSource get(long databaseId) {
@@ -58,6 +79,9 @@ public class ExternalDatabaseDataSourceRegistry {
         // Avoid fail-fast startup exceptions when external DB is temporarily unavailable.
         // Connection failures should surface on query execution as SQL exceptions.
         config.setInitializationFailTimeout(-1);
+        if (sessionTimeZone != null && jdbcDetails.jdbcUrl().startsWith("jdbc:postgresql:")) {
+            config.setConnectionInitSql("SET TIME ZONE '" + sessionTimeZone + "'");
+        }
 
         HikariDataSource created = new HikariDataSource(config);
         DataSourceEntry entry = new DataSourceEntry(fingerprint, created);

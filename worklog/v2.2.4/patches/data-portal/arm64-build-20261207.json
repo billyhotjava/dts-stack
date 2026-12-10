@@ -1,0 +1,20 @@
+{
+  "source_commit": "f1b2fbfae08117db285c70d721570901349efa63",
+  "branch": "v2.2.4",
+  "server": "116.204.84.99",
+  "platform": "linux/arm64",
+  "command": "builds/dts-build.sh --legacy --image dts-platform-webapp",
+  "build_timestamp": "20261207172813",
+  "image_tag": "dts-platform-webapp:1.0.0",
+  "image_id": "sha256:7189ad7541f789e495a0d28eab76fb102efdf2dd616c59c70e59c88a28f5ee4d",
+  "previous_image_id": "sha256:07d74471ffe12422ff5eb124eacb8b0f4706ba3613129b96fef64e530cfa24fa",
+  "previous_image_source": "44fff0d5edfbe2a0cab507e390983b9ffc04e8e1",
+  "manifest": "/opt/prod/s10/v2.2.4/builds/legacy-dist/build-manifest-20261207172813.conf",
+  "manifest_sha256": "9d9d447b37ba2cba604b320d863babbae9d62f5ac900b064cbf5cbef6c9b7489",
+  "archive": "/opt/prod/s10/v2.2.4/builds/legacy-dist/dts-platform-webapp_1.0.0-20261207172813.tar",
+  "archive_bytes": 122873344,
+  "archive_sha256": "d032fc7cd29ddcbd78531132cfc4eb113aef70a9d3bc1706e8843f0c65b71d88",
+  "build_log": "/var/tmp/dts-release/portal-frontend-20261207172813/build.log",
+  "running_containers_unchanged": true,
+  "deployment_performed": false
+}

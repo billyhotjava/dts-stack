@@ -1,0 +1,353 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>运维数据治理与实施方案</title>
+  <style>
+    :root {
+      --page: #f4f7fb;
+      --ink: #192e49;
+      --muted: #50647f;
+      --line: #dce5f0;
+      --blue: #225fc0;
+      --surface: #fff;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-padding-top: 82px; }
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--ink);
+      font: 15px/1.7 "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+    }
+    a { color: var(--blue); text-underline-offset: .2em; }
+    a:hover { color: #153f86; }
+    :focus-visible { outline: 3px solid #3779cf; outline-offset: 3px; }
+    .wrap { max-width: 1200px; margin: 0 auto; padding: 0 28px; }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 1;
+      background: var(--surface);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar .wrap { min-height: 60px; display: flex; gap: 12px 28px; align-items: center; justify-content: space-between; }
+    .breadcrumb { margin: 0; color: var(--muted); font-size: 13px; }
+    .breadcrumb strong { color: var(--ink); }
+    nav { display: flex; flex-wrap: wrap; gap: 5px 22px; }
+    nav a { font-size: 14px; font-weight: 650; text-decoration: none; }
+    nav a:hover { text-decoration: underline; }
+    main { padding-bottom: 42px; }
+    .hero {
+      background: #eaf2fd;
+      border: 1px solid #d4e2f4;
+      border-top: 4px solid var(--blue);
+      border-radius: 12px;
+      margin: 32px 0 26px;
+      padding: 26px 30px;
+    }
+    h1, h2, h3, p { margin: 0; }
+    h1 { font-size: clamp(26px, 3.4vw, 38px); line-height: 1.3; }
+    h2 { font-size: 22px; line-height: 1.35; }
+    h3 { font-size: 16px; }
+    .hero p { color: var(--muted); margin-top: 12px; }
+    .hero-actions, .resources { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; }
+    .hero-actions { margin-top: 18px; }
+    .primary { background: var(--blue); color: white; padding: 7px 13px; border-radius: 6px; text-decoration: none; }
+    .primary:hover { background: #184d9c; color: white; }
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: 10px;
+      margin-bottom: 20px;
+      padding: 22px 24px;
+    }
+    .section h2 { margin-bottom: 10px; }
+    .section p + p { margin-top: 8px; }
+    .muted, figcaption { color: var(--muted); }
+    .resources { margin-top: 12px; font-size: 14px; }
+    .table-wrap { overflow-x: auto; margin-top: 14px; }
+    table { width: 100%; min-width: 570px; border-collapse: collapse; font-size: 14px; }
+    th, td { text-align: left; vertical-align: top; padding: 9px 12px; border-bottom: 1px solid var(--line); }
+    thead th { background: #edf4fe; color: #224773; }
+    tbody th { white-space: nowrap; }
+    .screen-explorer { margin-top: 14px; }
+    .screen-explorer [hidden] { display: none; }
+    .screen-tabs { gap: 6px; margin-bottom: 10px; }
+    .screen-tabs a {
+      background: #f1f6fd;
+      border: 1px solid var(--line);
+      border-radius: 6px;
+      padding: 5px 11px;
+    }
+    .screen-tabs a[aria-current="page"] { background: var(--blue); border-color: var(--blue); color: white; }
+    .screen-preview { margin: 0; min-width: 0; }
+    .screen-border { border: 1px solid var(--line); border-radius: 7px; overflow: hidden; }
+    .screen-frame { position: relative; }
+    .screen-frame img { display: block; width: 100%; height: auto; }
+    .screen-hotspot {
+      position: absolute;
+      top: var(--hotspot-top);
+      left: var(--hotspot-left);
+      width: var(--hotspot-width, 4.89583%);
+      height: var(--hotspot-height, 3.14815%);
+      border-radius: 4px;
+    }
+    .screen-hotspot:hover { box-shadow: 0 0 0 2px var(--blue); }
+    .screen-hotspot--back {
+      --hotspot-left: 89.58333%;
+      --hotspot-top: 4.25926%;
+      --hotspot-width: 7.34375%;
+      --hotspot-height: 4.44444%;
+    }
+    .screen-frame[data-view="ops"] .screen-hotspot--back {
+      --hotspot-left: 89.0625%;
+      --hotspot-width: 7.8125%;
+      --hotspot-height: 3.98148%;
+    }
+    .screen-caption { display: flex; flex-wrap: wrap; gap: 5px 16px; font-size: 13px; margin-top: 6px; }
+    .screen-list { margin: 0; padding-left: 19px; }
+    .screen-list li + li { margin-top: 6px; }
+    .section .runtime { margin-top: 15px; padding-top: 12px; border-top: 1px solid var(--line); }
+    .section .runtime a { display: inline-block; margin: 4px 13px 0 0; }
+    code {
+      background: #edf3fb;
+      border-radius: 4px;
+      padding: 1px 5px;
+      color: #24476f;
+      font: .9em/1.6 ui-monospace, Consolas, monospace;
+      overflow-wrap: anywhere;
+    }
+    details { margin: 12px 0 6px; }
+    summary { cursor: pointer; color: var(--blue); font-weight: 650; width: fit-content; }
+    .sources { margin-top: 18px; }
+    ol { margin: 12px 0 0; padding-left: 23px; }
+    ol li + li { margin-top: 8px; }
+    .check {
+      border-left: 3px solid #5789cc;
+      background: #f0f6fe;
+      color: var(--ink);
+      margin-top: 14px;
+      padding: 10px 13px;
+    }
+    @media (max-width: 720px) {
+      html { scroll-padding-top: 100px; }
+      .wrap { padding-right: 14px; padding-left: 14px; }
+      .topbar .wrap { align-items: flex-start; flex-direction: column; gap: 4px; padding-top: 8px; padding-bottom: 8px; }
+      .hero { margin: 18px 0; padding: 20px 16px; }
+      .section { padding: 17px 15px; }
+      nav { column-gap: 17px; }
+      .screen-tabs { column-gap: 6px; }
+    }
+    @media print {
+      body { background: white; }
+      .topbar { position: static; }
+      .table-wrap { overflow: visible; }
+      table { min-width: 0; }
+      figure, tr { break-inside: avoid; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap">
+      <p class="breadcrumb"><a href="../../datagovernance/index.html">数据治理资料</a> / <strong>运维</strong></p>
+      <nav aria-label="本页目录">
+        <a href="#metrics">指标口径</a>
+        <a href="#screens">大屏</a>
+        <a href="#ods">ODS 接入</a>
+        <a href="#implementation">实施与验收</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <h1>运维数据治理与实施方案</h1>
+      <p>年度大屏重点展示 ERP 三期、PLM 二期和 BI 的建设验收与交付成果，同时汇报信息安全、运维与技术支撑，以及专用网络科研课题。</p>
+      <div class="hero-actions">
+        <a class="primary" href="#screens">查看年度大屏</a>
+        <a href="01-planning/运维工作大屏-数据收集模板.xlsx">下载数据收集模板</a>
+      </div>
+    </section>
+
+    <section class="section" id="metrics" aria-labelledby="metrics-heading">
+      <h2 id="metrics-heading">指标口径</h2>
+      <p>年度成果按 1–12 月汇总。系统建设按系统展示，以里程碑实际验收月归期。科研课题的阶段任务按确认完成月统计，阶段成果按评审通过月统计。信息安全和运维工单按办结月统计。</p>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="指标与来源表">
+        <table>
+          <thead><tr><th scope="col">板块</th><th scope="col">主要指标</th><th scope="col">取数依据</th></tr></thead>
+          <tbody>
+            <tr><th scope="row">系统建设</th><td>3 个建设系统、34 个已验收里程碑。按系统查看季度验收矩阵、关键节点时间轴与代表性交付</td><td>建设系统、里程碑编号、实际验收日期、交付物及验收记录</td></tr>
+            <tr><th scope="row">信息安全</th><td>安全检查、整改复核、防火墙拦截、审计复核及 SIEM 已关闭事件</td><td>安全工单、防火墙日志、审计复核记录及安全中心事件导出</td></tr>
+            <tr><th scope="row">运维与技术支撑</th><td>支撑工单、装机和故障恢复，以及设备借还、已完成配置变更、登录 Key 借还</td><td>工单、装机和故障记录，以及设备、变更和登录 Key 台账</td></tr>
+            <tr><th scope="row">专用网络科研课题</th><td>按重大项目和子课题展示阶段进展。示例为 1 个重大项目、3 个子课题、12 项已完成阶段任务、6 项评审通过成果</td><td>项目及子课题编号、阶段、任务与成果编号、完成或评审日期</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="check">年度示例的 773 单由信息安全 188 单和运维与技术支撑 585 单构成。系统建设、科研阶段任务和成果使用各自台账统计。装机台数按设备跨月去重，台次按完成记录累加。</p>
+      <details id="source-mapping">
+        <summary>查看安全设备与运维台账取数示例</summary>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="设备日志和台账取数示例">
+          <table>
+            <thead><tr><th scope="col">来源</th><th scope="col">导出字段</th><th scope="col">统计与呈现</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">防火墙</th><td>记录标识、事件时间、设备、设备记录的处理动作</td><td>按事件季度汇总去重后的拦截记录，用柱图展示。</td></tr>
+              <tr><th scope="row">审计系统</th><td>复核记录号、事件类别、来源、结果、复核日期</td><td>按复核完成日期统计，按登录、权限、操作用条形图展示。</td></tr>
+              <tr><th scope="row">安全中心（SIEM）</th><td>事件编号、事件级别、状态、关闭时间</td><td>按已关闭事件编号去重，归入最终关闭月份，按级别用环图展示。</td></tr>
+              <tr><th scope="row">设备借还台账</th><td>借还单号、设备登记号、设备类别、借出和归还确认日期</td><td>笔记本、光驱和台式机按已确认的借出、归还台次并列展示。</td></tr>
+              <tr><th scope="row">配置变更台账</th><td>变更编号、系统、变更类别、验证结果、完成日期</td><td>按变更编号统计已完成且验证通过的变更，按类别展示构成。</td></tr>
+              <tr><th scope="row">登录 Key 台账</th><td>借还单号、脱敏登记编号、借出和归还确认日期</td><td>以可借还的认证介质为示例，按季度并列展示借出和归还件次。</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="check">借出与归还分别按确认日期归入相应期间。大屏展示汇总数和经脱敏的办结示例。</p>
+        <p class="resources">
+          <a href="https://www.rfc-editor.org/rfc/rfc5424.html#section-6">Syslog 字段格式 RFC 5424</a>
+          <a href="https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final">审计记录与复核 NIST SP 800-53 AU-3 / AU-6</a>
+          <a href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-61r3.pdf">事件响应 NIST SP 800-61 Rev.3</a>
+        </p>
+      </details>
+      <p class="resources"><a href="01-planning/指标与取数清单.md">完整指标口径与取数清单</a></p>
+    </section>
+
+    <section class="section" id="screens" aria-labelledby="screens-heading">
+      <h2 id="screens-heading">大屏</h2>
+      <p><strong>年度成果版</strong>使用 2026 年 1–12 月静态示例。总览重点展示系统建设，四个专题可通过「查看详情」或图上方的入口打开。</p>
+      <div class="screen-explorer">
+        <span id="screen-overview" hidden></span>
+        <span id="screen-build" hidden></span>
+        <span id="screen-security" hidden></span>
+        <span id="screen-ops" hidden></span>
+        <span id="screen-lan" hidden></span>
+        <nav class="screen-tabs" id="screen-tabs" aria-label="切换大屏" hidden>
+          <a href="#screen-overview" data-screen="overview" data-image="05-applications/drafts/light-metrics/preview.jpg" aria-current="page">年度总览</a>
+          <a href="#screen-build" data-screen="build" data-image="05-applications/drafts/light-metrics/preview-build.jpg">系统建设</a>
+          <a href="#screen-security" data-screen="security" data-image="05-applications/drafts/light-metrics/preview-security.jpg">信息安全</a>
+          <a href="#screen-ops" data-screen="ops" data-image="05-applications/drafts/light-metrics/preview-ops.jpg">运维与技术支撑</a>
+          <a href="#screen-lan" data-screen="lan" data-image="05-applications/drafts/light-metrics/preview-lan.jpg">专用网络科研课题（局域网）</a>
+        </nav>
+        <figure class="screen-preview">
+          <div class="screen-border">
+            <div class="screen-frame" id="screen-preview-frame" data-view="overview">
+              <img id="screen-preview-image" src="05-applications/drafts/light-metrics/preview.jpg" alt="运维年度总览（静态示例）" width="1920" height="1080" loading="lazy">
+              <a class="screen-hotspot" data-screen-hotspot="build" href="#screen-build" aria-label="查看系统建设详情" style="--hotspot-left:55.41667%; --hotspot-top:12.31481%" hidden></a>
+              <a class="screen-hotspot" data-screen-hotspot="security" href="#screen-security" aria-label="查看信息安全详情" style="--hotspot-left:92.1875%; --hotspot-top:12.31481%" hidden></a>
+              <a class="screen-hotspot" data-screen-hotspot="ops" href="#screen-ops" aria-label="查看运维与技术支撑详情" style="--hotspot-left:92.1875%; --hotspot-top:40.27778%" hidden></a>
+              <a class="screen-hotspot" data-screen-hotspot="lan" href="#screen-lan" aria-label="查看专用网络科研课题详情" style="--hotspot-left:92.1875%; --hotspot-top:68.24074%" hidden></a>
+              <a class="screen-hotspot screen-hotspot--back" data-screen-hotspot="overview" href="#screen-overview" aria-label="返回年度总览" hidden></a>
+            </div>
+          </div>
+          <figcaption class="screen-caption">
+            <span id="screen-view-name" aria-live="polite">年度总览</span>
+            <a href="#screen-overview" id="screen-return" hidden>返回总览</a>
+            <a id="screen-original" href="05-applications/drafts/light-metrics/preview.jpg" target="_blank" rel="noopener">查看原图</a>
+          </figcaption>
+        </figure>
+      </div>
+      <details>
+        <summary>下载年度成果版 DTS 配置</summary>
+        <ul class="screen-list" aria-label="年度评审配置">
+          <li><a href="05-applications/drafts/light-metrics/s10-om-work-overview-light-metrics-demo.json">工作总览 JSON</a> · 建设验收、运维工作与科研成果</li>
+          <li><a href="05-applications/drafts/light-metrics/s10-om-light-build-detail.json">系统建设 JSON</a> · 季度验收、月度节点与成果</li>
+          <li><a href="05-applications/drafts/light-metrics/s10-om-light-security-detail.json">信息安全 JSON</a> · 安全工单、防火墙、审计及 SIEM</li>
+          <li><a href="05-applications/drafts/light-metrics/s10-om-light-ops-detail.json">运维与技术支撑 JSON</a> · 装机、故障恢复及运维台账</li>
+          <li><a href="05-applications/drafts/light-metrics/s10-om-light-lan-detail.json">专用网络科研课题 JSON</a> · 项目层级、阶段任务与评审成果</li>
+        </ul>
+      </details>
+      <details class="runtime">
+        <summary>大屏版本与预览</summary>
+        <a href="05-applications/current/v1/01-om-overview.json" download>下载 v1 DTS 总览 JSON</a>
+        <a href="05-applications/current/v2/index.html">打开 v2 白色年度评审大屏</a>
+      </details>
+    </section>
+
+    <section class="section" id="ods" aria-labelledby="ods-heading">
+      <h2 id="ods-heading">ODS 接入</h2>
+      <p><strong>已交付 <code>public.ods_om_ticket</code> 工单离线快照。</strong>支持 Excel 或 UTF-8 CSV，每行一张工单，每批导入同一快照日期的完整台账，批内工单号唯一。</p>
+      <p>Excel 第一行保留英文字段名，从第二行填写，日期用 <code>YYYY-MM-DD</code>。DTS 标准落库时自动生成主键 <code>id</code> 和接入元数据。ODS 保留历史批次，下游按入库顺序选取最新非空批次。</p>
+      <details>
+        <summary>查看 15 个工单字段</summary>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="工单字段表">
+          <table>
+            <thead><tr><th scope="col">用途</th><th scope="col">接入字段</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">快照和工单</th><td><code>snapshot_date</code> <code>ticket_no</code> <code>title</code></td></tr>
+              <tr><th scope="row">业务归属</th><td><code>workstream_code</code> <code>system_code</code> <code>system_name</code> <code>project_code</code> <code>project_name</code> <code>owner_team</code></td></tr>
+              <tr><th scope="row">工单分类</th><td><code>ticket_type_code</code> <code>priority_code</code> <code>status_code</code></td></tr>
+              <tr><th scope="row">业务日期</th><td><code>created_date</code> <code>due_date</code> <code>closed_date</code></td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+      <p class="resources">
+        <a href="02-ingestion/ods_om_ticket-template.xlsx">工单 Excel 空模板</a>
+        <a href="02-ingestion/ods_om_ticket-template.csv">CSV 空模板</a>
+        <a href="02-ingestion/ods_om_ticket.csv">84 条工单样例</a>
+        <a href="03-modeling/dbt/ods-tables.json">ODS 表结构</a>
+        <a href="03-modeling/dbt/file-ods-contract.json">文件接入字段</a>
+      </p>
+      <h3 class="sources">年度版待补数据</h3>
+      <p>系统建设以项目验收台账为来源。科研课题以重大项目、子课题的阶段任务和成果台账为来源。信息安全和运维与技术支撑可提供全年办结工单、设备报表及装机、故障恢复、设备借还、配置变更和登录 Key 台账，先用 Excel 或 CSV 样表核对字段和计数口径。</p>
+    </section>
+
+    <section class="section" id="implementation" aria-labelledby="implementation-heading">
+      <h2 id="implementation-heading">实施与验收</h2>
+      <ol>
+        <li><strong>确认口径与收数。</strong>确定年度、责任组和来源，收全年已完成事项。提前核对办结状态、工作分类和跨月去重标识。</li>
+        <li><strong>登记 ODS、导入工单。</strong>在 DTS 数据建模导入 dbt 包并建表，通过文件接入按模板对齐 15 个业务字段，采用标准落库、追加批次和自动主键。</li>
+        <li><strong>加工并对账。</strong>运行运维工单模型，检查批次日期、重复工单和状态日期关系，核对应用表 <code>public.biz_ads_om_ticket</code> 的新增、办结、待办和逾期。</li>
+        <li><strong>绑定大屏并逐步接入年度数据。</strong>把现有工单屏配置中的 <code>{{DATABASE_ID}}</code> 替换为目标数仓数据源 ID。年度大屏先验收静态图表和四个下钻，确认年度台账后再加工月度指标并绑定。</li>
+      </ol>
+      <p class="check"><strong>本机对账基线</strong> · 84 张工单样例近 30 天办结 41，重复导入后应用表仍为 84 行。年度静态版分别核对建设系统的验收记录、科研课题的完成与评审记录，以及信息安全和运维的月度办结量。</p>
+      <p class="resources">
+        <a href="06-delivery/om-dbt-model-20261207-r1-local-validation.zip">下载 dbt 模型包</a>
+        <a href="06-delivery/om-platform-offline-check-20261207-r1.json">本机离线校验报告</a>
+        <a href="03-modeling/README.md">模型与批次说明</a>
+      </p>
+    </section>
+  </main>
+  <script>
+    const screenTabs = document.getElementById("screen-tabs");
+    const screenLinks = Array.from(screenTabs.querySelectorAll("[data-screen]"));
+    const screenHotspots = document.querySelectorAll("[data-screen-hotspot]");
+    const screenImage = document.getElementById("screen-preview-image");
+    const screenFrame = document.getElementById("screen-preview-frame");
+    const screenOriginal = document.getElementById("screen-original");
+    const screenReturn = document.getElementById("screen-return");
+    const screenViewName = document.getElementById("screen-view-name");
+
+    function showScreen() {
+      const active = screenLinks.find(link => link.hash === window.location.hash) || screenLinks[0];
+      const previousFocus = document.activeElement;
+      const view = active.dataset.screen;
+      const isOverview = view === "overview";
+      const title = active.textContent;
+      const imagePath = active.dataset.image;
+
+      if (screenImage.getAttribute("src") !== imagePath) screenImage.src = imagePath;
+      screenImage.alt = title + "（2026 年度静态示例）";
+      screenFrame.dataset.view = view;
+      screenOriginal.href = imagePath;
+      screenViewName.textContent = title;
+      screenReturn.hidden = isOverview;
+      for (const hotspot of screenHotspots) {
+        hotspot.hidden = (hotspot.dataset.screenHotspot === "overview") === isOverview;
+      }
+      for (const link of screenLinks) {
+        if (link === active) link.setAttribute("aria-current", "page");
+        else link.removeAttribute("aria-current");
+      }
+      if (previousFocus.hidden && window.location.hash === active.hash) active.focus({preventScroll: true});
+    }
+
+    screenTabs.hidden = false;
+    showScreen();
+    if (screenLinks.some(link => link.hash === window.location.hash)) {
+      document.getElementById("screens").scrollIntoView();
+    }
+    window.addEventListener("hashchange", showScreen);
+  </script>
+</body>
+</html>

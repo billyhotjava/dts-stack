@@ -1,0 +1,2217 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>运维年度工作成果与数据治理方案 (v2)</title>
+  <style>
+    :root {
+      --page: #f2f6fc;
+      --ink: #13253d;
+      --muted: #526782;
+      --line: #d8e2ef;
+      --blue: #1d5bbf;
+      --blue-hover: #144391;
+      --surface: #ffffff;
+      --radius: 12px;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    html { scroll-padding-top: 76px; scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--page);
+      color: var(--ink);
+      font: 14.5px/1.65 "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", system-ui, -apple-system, sans-serif;
+      font-variant-numeric: tabular-nums;
+    }
+    a { color: var(--blue); text-underline-offset: .2em; }
+    a:hover { color: var(--blue-hover); }
+    button { font: inherit; }
+    :focus-visible { outline: 3px solid #3779cf; outline-offset: 2px; }
+
+    .wrap { max-width: 1400px; margin: 0 auto; padding: 0 24px; }
+
+    /* Sticky Topbar */
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(8px);
+      border-bottom: 1px solid var(--line);
+    }
+    .topbar .wrap {
+      min-height: 58px;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px 24px;
+      align-items: center;
+      justify-content: space-between;
+    }
+    .breadcrumb { margin: 0; color: var(--muted); font-size: 13px; display: flex; align-items: center; gap: 8px; }
+    .breadcrumb strong { color: var(--ink); }
+    .ver-pill {
+      display: inline-block;
+      background: #e0ecff;
+      color: #1849a9;
+      border: 1px solid #b9d2fe;
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 1px 8px;
+      border-radius: 999px;
+    }
+    nav.topnav { display: flex; flex-wrap: wrap; gap: 6px 20px; align-items: center; }
+    nav.topnav a { font-size: 13.5px; font-weight: 650; text-decoration: none; }
+    nav.topnav a:hover { text-decoration: underline; }
+    .nav-v1 {
+      font-size: 12px !important;
+      padding: 3px 9px;
+      border-radius: 6px;
+      background: #f1f5f9;
+      border: 1px solid var(--line);
+      color: var(--muted) !important;
+    }
+
+    main { padding-bottom: 48px; }
+
+    /* Hero Banner */
+    .hero {
+      background: linear-gradient(135deg, #eaf2ff 0%, #f4f8ff 60%, #eef5ff 100%);
+      border: 1px solid #cddff6;
+      border-top: 4px solid var(--blue);
+      border-radius: var(--radius);
+      margin: 22px 0 20px;
+      padding: 22px 26px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px 24px;
+    }
+    h1, h2, h3, h4, p { margin: 0; }
+    h1 { font-size: clamp(23px, 2.6vw, 31px); line-height: 1.28; }
+    h2 { font-size: 20px; line-height: 1.35; }
+    h3 { font-size: 15.5px; }
+    .hero-copy { max-width: 870px; }
+    .hero-copy p { color: var(--muted); margin-top: 8px; font-size: 14px; }
+    .hero-highlights {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 12px;
+    }
+    .hl-tag {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 3px 10px;
+      border-radius: 6px;
+      background: #ffffff;
+      border: 1px solid #c9dcf5;
+      color: #1e4278;
+    }
+    .hero-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+    .btn-primary {
+      background: var(--blue);
+      color: #fff;
+      border: none;
+      padding: 8px 15px;
+      border-radius: 7px;
+      font-weight: 650;
+      font-size: 13.5px;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn-primary:hover { background: var(--blue-hover); color: #fff; }
+    .btn-ghost {
+      background: #fff;
+      color: var(--blue);
+      border: 1px solid #bfd3ee;
+      padding: 7px 13px;
+      border-radius: 7px;
+      font-weight: 600;
+      font-size: 13.5px;
+      text-decoration: none;
+      cursor: pointer;
+    }
+    .btn-ghost:hover { background: #f4f8ff; }
+
+    /* Content Sections */
+    .section {
+      background: var(--surface);
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      margin-bottom: 20px;
+      padding: 20px 24px;
+      box-shadow: 0 1px 4px rgba(15, 35, 60, 0.03);
+    }
+    .section-head {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 8px 16px;
+      margin-bottom: 10px;
+    }
+    .muted { color: var(--muted); font-size: 13.5px; }
+
+    /* ================== BIG SCREEN INTERACTIVE STAGE ================== */
+    .stage-toolbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px 14px;
+      margin: 12px 0;
+      padding: 9px 12px;
+      background: #f5f8fd;
+      border: 1px solid var(--line);
+      border-radius: 9px;
+    }
+    .stage-tabs, .stage-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .st-btn {
+      appearance: none;
+      border: 1px solid #cbd8ea;
+      background: #ffffff;
+      color: #1f3653;
+      padding: 5px 11px;
+      border-radius: 6px;
+      font-size: 12.5px;
+      font-weight: 650;
+      cursor: pointer;
+      transition: all .15s ease;
+    }
+    .st-btn:hover { background: #eaf2fe; border-color: #96b8e8; }
+    .st-btn[aria-selected="true"], .st-btn.is-on {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #ffffff;
+    }
+    .st-sep { width: 1px; height: 20px; background: var(--line); margin: 0 2px; }
+
+    /* Scoped Big Screen Canvas */
+    .bigscreen-shell {
+      position: relative;
+      border-radius: 12px;
+      overflow: hidden;
+      border: 1px solid #1e3a5f;
+    }
+    .bigscreen-shell:fullscreen {
+      border-radius: 0;
+      border: none;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .om-screen[data-theme="dark"] {
+      --bs-bg: radial-gradient(1000px 420px at 50% -70px, rgba(14, 165, 233, 0.26), transparent 72%), linear-gradient(180deg, #050d1a 0%, #081628 55%, #06101e 100%);
+      --bs-card: rgba(11, 25, 46, 0.88);
+      --bs-card-2: rgba(17, 37, 66, 0.74);
+      --bs-border: rgba(56, 189, 248, 0.23);
+      --bs-border-hi: rgba(56, 189, 248, 0.58);
+      --bs-head: linear-gradient(90deg, rgba(8, 22, 43, 0.94) 0%, rgba(18, 49, 92, 0.97) 50%, rgba(8, 22, 43, 0.94) 100%);
+      --bs-text: #eef6ff;
+      --bs-muted: #90a8c7;
+      --bs-grid: rgba(148, 163, 184, 0.14);
+      --bs-drawer: rgba(8, 20, 38, 0.97);
+      --c-cyan: #38bdf8;
+      --c-indigo: #818cf8;
+      --c-emerald: #10b981;
+      --c-teal: #2dd4bf;
+      --c-gold: #fbbf24;
+    }
+    .om-screen[data-theme="light"] {
+      --bs-bg: #eef3f9;
+      --bs-card: #ffffff;
+      --bs-card-2: #f5f8fc;
+      --bs-border: #dce4ee;
+      --bs-border-hi: #2f6fd6;
+      --bs-head: linear-gradient(90deg, #2F6FD6 0%, #4A90F0 60%, #5AA0F7 100%);
+      --bs-text: #1e2833;
+      --bs-muted: #5a6878;
+      --bs-grid: rgba(30, 40, 51, 0.08);
+      --bs-drawer: rgba(255, 255, 255, 0.98);
+      --c-cyan: #2f6fd6;
+      --c-indigo: #4f6bed;
+      --c-emerald: #2fae5e;
+      --c-teal: #2a9d8f;
+      --c-gold: #e39a2d;
+    }
+
+    .om-screen {
+      background: var(--bs-bg);
+      color: var(--bs-text);
+      padding: 16px 18px;
+      min-height: 700px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      position: relative;
+      user-select: none;
+    }
+
+    /* Big Screen Masthead */
+    .bs-mast {
+      background: var(--bs-head);
+      border: 1px solid rgba(56, 189, 248, 0.36);
+      border-radius: 9px;
+      padding: 9px 16px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 16px;
+      color: #ffffff;
+      position: relative;
+    }
+    .bs-mast::after {
+      content: "";
+      position: absolute;
+      left: 16%; right: 16%; bottom: 0; height: 2px;
+      background: linear-gradient(90deg, transparent, #38bdf8, transparent);
+    }
+    .bs-brand { display: flex; align-items: center; gap: 10px; }
+    .bs-logo {
+      width: 30px; height: 30px;
+      border-radius: 7px;
+      background: rgba(56, 189, 248, 0.2);
+      border: 1px solid rgba(56, 189, 248, 0.55);
+      display: grid;
+      place-items: center;
+      font-weight: 800;
+      font-size: 12px;
+      color: #38bdf8;
+    }
+    .bs-title { font-size: 18px; font-weight: 800; letter-spacing: 0.8px; margin: 0; }
+    .bs-nav-pills { display: flex; flex-wrap: wrap; gap: 5px; }
+    .bs-pill-btn {
+      appearance: none;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      color: #dbeafe;
+      padding: 3px 9px;
+      border-radius: 99px;
+      font-size: 11px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .bs-pill-btn:hover { background: rgba(56, 189, 248, 0.24); }
+    .bs-pill-btn.active {
+      background: #0284c7;
+      border-color: #38bdf8;
+      color: #ffffff;
+    }
+    .bs-meta { display: flex; align-items: center; gap: 8px; font-size: 11px; color: #bae6fd; }
+    .bs-tag {
+      padding: 2px 8px;
+      border-radius: 99px;
+      background: rgba(56, 189, 248, 0.2);
+      border: 1px solid rgba(56, 189, 248, 0.5);
+      color: #e0f2fe;
+      font-weight: 650;
+    }
+
+    /* Top 6 Micro-Chart Digital Flop Ribbon (100% Completed Achievements & Concrete Work) */
+    .bs-flops {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: 9px;
+    }
+    .bs-flop {
+      background: var(--bs-card);
+      border: 1px solid var(--bs-border);
+      border-radius: 8px;
+      padding: 7px 11px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      cursor: pointer;
+      transition: border-color .15s ease, transform .15s ease;
+    }
+    .bs-flop:hover {
+      border-color: var(--bs-border-hi);
+      transform: translateY(-1px);
+    }
+    .bs-flop-lbl { font-size: 11.5px; color: var(--bs-muted); white-space: nowrap; }
+    .bs-flop-num { font-size: 20px; font-weight: 800; line-height: 1.15; margin-top: 2px; white-space: nowrap; }
+    .bs-flop-sub { font-size: 10.5px; color: var(--bs-muted); margin-top: 2px; white-space: nowrap; }
+    .om-screen svg.bs-flop-svg { width: 45px; height: 45px; flex: 0 0 45px; }
+
+    /* 3:4:3 Command Cockpit Layout */
+    .bs-cockpit {
+      display: grid;
+      grid-template-columns: 3fr 4fr 3fr;
+      gap: 10px;
+      flex: 1;
+    }
+    .bs-col {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      min-width: 0;
+    }
+
+    /* High-Density 3-Column Layout for Expanded 系统建设 Sub-Screen */
+    .build-cockpit {
+      display: grid;
+      grid-template-columns: 1.38fr 1fr 1.02fr;
+      gap: 10px;
+      flex: 1;
+    }
+    .build-deliverables {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 8px;
+      margin-top: 2px;
+    }
+    .deliv-card {
+      background: var(--bs-card-2);
+      border: 1px solid var(--bs-border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      cursor: pointer;
+      transition: border-color .15s ease;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .deliv-card:hover { border-color: var(--bs-border-hi); }
+    .deliv-top {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 12px;
+      font-weight: 750;
+    }
+    .deliv-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 4px;
+    }
+    .d-pill {
+      font-size: 10.5px;
+      padding: 1.5px 6px;
+      border-radius: 4px;
+      background: rgba(56, 189, 248, 0.12);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      color: var(--bs-text);
+      white-space: nowrap;
+    }
+
+    /* 2x2 Chart Layout for Other Detail Views */
+    .bs-grid-2x2 {
+      display: grid;
+      grid-template-columns: 1.15fr 1fr;
+      gap: 10px;
+      flex: 1;
+    }
+    .bs-span-2 { grid-column: 1 / -1; }
+
+    /* Visual Panel Card */
+    .v-panel {
+      background: var(--bs-card);
+      border: 1px solid var(--bs-border);
+      border-radius: 9px;
+      padding: 10px 12px;
+      position: relative;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      gap: 6px;
+      min-width: 0;
+    }
+    .v-panel::before {
+      content: "";
+      position: absolute;
+      top: -1px; left: -1px;
+      width: 11px; height: 11px;
+      border-top: 2px solid var(--c-cyan);
+      border-left: 2px solid var(--c-cyan);
+      border-top-left-radius: 8px;
+      pointer-events: none;
+    }
+    .v-panel::after {
+      content: "";
+      position: absolute;
+      bottom: -1px; right: -1px;
+      width: 11px; height: 11px;
+      border-bottom: 2px solid var(--c-cyan);
+      border-right: 2px solid var(--c-cyan);
+      border-bottom-right-radius: 8px;
+      pointer-events: none;
+      opacity: 0.55;
+    }
+    .vp-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+    }
+    .vp-title {
+      margin: 0;
+      font-size: 12.5px;
+      font-weight: 750;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      white-space: nowrap;
+    }
+    .vp-bar {
+      width: 3px; height: 13px;
+      border-radius: 2px;
+      background: var(--vp-c, var(--c-cyan));
+      flex-shrink: 0;
+    }
+    .vp-right { display: flex; align-items: center; gap: 5px; flex-shrink: 0; }
+    .dts-tag {
+      font-size: 9.5px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      background: rgba(56, 189, 248, 0.13);
+      color: var(--c-cyan);
+      font-family: ui-monospace, Consolas, monospace;
+      white-space: nowrap;
+    }
+    .vp-btn {
+      appearance: none;
+      background: var(--bs-card-2);
+      border: 1px solid var(--bs-border);
+      color: var(--c-cyan);
+      font-size: 10.5px;
+      font-weight: 650;
+      padding: 2px 7px;
+      border-radius: 4px;
+      cursor: pointer;
+      white-space: nowrap;
+    }
+    .vp-btn:hover { border-color: var(--bs-border-hi); }
+
+    .vp-legend {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 9px;
+      font-size: 10.5px;
+      color: var(--bs-muted);
+      align-items: center;
+    }
+    .ldot {
+      display: inline-block;
+      width: 7px; height: 7px;
+      border-radius: 50%;
+      margin-right: 3px;
+    }
+
+    /* Bottom Core Work Content Strip */
+    .bs-footer {
+      background: var(--bs-card);
+      border: 1px solid var(--bs-border);
+      border-radius: 8px;
+      padding: 6px 12px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px 12px;
+      font-size: 11px;
+    }
+    .bs-foot-grp { display: flex; flex-wrap: wrap; align-items: center; gap: 7px; }
+    .work-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 2px 9px;
+      border-radius: 99px;
+      font-size: 10.8px;
+      font-weight: 600;
+      cursor: pointer;
+      border: 1px solid transparent;
+    }
+    .work-chip--indigo { background: rgba(129, 140, 248, 0.16); border-color: rgba(129, 140, 248, 0.38); color: var(--c-indigo); }
+    .work-chip--emerald { background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.38); color: var(--c-emerald); }
+    .work-chip--cyan { background: rgba(56, 189, 248, 0.14); border-color: rgba(56, 189, 248, 0.36); color: var(--c-cyan); }
+    .work-chip--gold { background: rgba(251, 191, 36, 0.15); border-color: rgba(251, 191, 36, 0.38); color: var(--c-gold); }
+
+    /* SVG Interactive Elements */
+    .om-screen svg { display: block; width: 100%; height: auto; overflow: visible; }
+    .om-screen svg text { fill: currentColor; font-family: inherit; }
+    [data-inspect], [data-tip] { cursor: pointer; transition: opacity .15s ease; }
+    [data-inspect]:hover, [data-tip]:hover { opacity: 0.86; }
+    @keyframes softOrbit {
+      0% { transform: scale(0.97); opacity: 0.55; }
+      50% { transform: scale(1.08); opacity: 0.2; }
+      100% { transform: scale(0.97); opacity: 0.55; }
+    }
+    .glow-ring {
+      transform-box: fill-box;
+      transform-origin: center;
+      animation: softOrbit 3s infinite ease-in-out;
+    }
+
+    /* Screen Views */
+    .bs-view { display: none; flex-direction: column; gap: 10px; flex: 1; }
+    .bs-view.active { display: flex; }
+
+    /* Floating Hover Tooltip */
+    .bs-tooltip {
+      position: fixed;
+      z-index: 90;
+      pointer-events: none;
+      background: rgba(9, 20, 38, 0.95);
+      color: #f8fafc;
+      border: 1px solid #38bdf8;
+      border-radius: 7px;
+      padding: 6px 10px;
+      font-size: 11.5px;
+      line-height: 1.45;
+      max-width: 280px;
+      box-shadow: 0 8px 22px rgba(0, 0, 0, 0.45);
+      display: none;
+    }
+
+    /* Slide-over Detail Drawer */
+    .bs-drawer {
+      position: absolute;
+      top: 56px;
+      right: 14px;
+      bottom: 14px;
+      width: min(360px, calc(100% - 28px));
+      background: var(--bs-drawer);
+      border: 1px solid var(--bs-border-hi);
+      border-radius: 10px;
+      padding: 14px 16px;
+      box-shadow: -8px 0 28px rgba(0, 0, 0, 0.38);
+      z-index: 40;
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      overflow-y: auto;
+      user-select: text;
+    }
+    .bs-drawer.open { display: flex; }
+    .dr-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--bs-border);
+      padding-bottom: 8px;
+    }
+    .dr-close {
+      appearance: none;
+      border: 1px solid var(--bs-border);
+      background: transparent;
+      color: var(--bs-text);
+      border-radius: 5px;
+      padding: 2px 8px;
+      font-size: 12px;
+      cursor: pointer;
+    }
+    .dr-kv {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 7px;
+    }
+    .dr-box {
+      background: var(--bs-card-2);
+      border: 1px solid var(--bs-border);
+      border-radius: 6px;
+      padding: 7px 9px;
+      font-size: 11.5px;
+    }
+    .dr-box span { display: block; color: var(--bs-muted); font-size: 10.5px; }
+    .dr-box strong { font-size: 14px; }
+    .dr-list {
+      margin: 0;
+      padding-left: 17px;
+      font-size: 12px;
+      line-height: 1.6;
+      color: var(--bs-muted);
+    }
+
+    /* Governance Tables & Details below Big Screen */
+    .table-wrap { overflow-x: auto; margin-top: 12px; }
+    table.doc-table { width: 100%; min-width: 640px; border-collapse: collapse; font-size: 13.5px; }
+    table.doc-table th, table.doc-table td {
+      text-align: left;
+      vertical-align: top;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--line);
+    }
+    table.doc-table thead th { background: #edf4fe; color: #1e4273; font-weight: 700; }
+    table.doc-table tbody th { white-space: nowrap; color: #163256; }
+
+    .tag-new {
+      display: inline-block;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: #dcfce7;
+      color: #166534;
+      margin-left: 4px;
+    }
+    .tag-dts {
+      display: inline-block;
+      font-size: 11.5px;
+      font-family: ui-monospace, Consolas, monospace;
+      padding: 1px 6px;
+      border-radius: 4px;
+      background: #e0f2fe;
+      color: #0369a1;
+      margin: 1px 3px 1px 0;
+    }
+    code {
+      background: #edf3fb;
+      border-radius: 4px;
+      padding: 1px 5px;
+      color: #20436b;
+      font: .9em/1.55 ui-monospace, Consolas, monospace;
+    }
+    .callout {
+      border-left: 3px solid var(--blue);
+      background: #f0f6fe;
+      padding: 10px 14px;
+      border-radius: 0 7px 7px 0;
+      margin-top: 12px;
+      font-size: 13.5px;
+    }
+    details { margin: 12px 0 4px; }
+    summary { cursor: pointer; color: var(--blue); font-weight: 650; width: fit-content; }
+    .resources { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 12px; font-size: 13.5px; }
+    ol.steps { margin: 12px 0 0; padding-left: 22px; }
+    ol.steps li + li { margin-top: 8px; }
+
+    .v1-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 10px;
+    }
+    .v1-card {
+      border: 1px solid var(--line);
+      border-radius: 7px;
+      overflow: hidden;
+      background: #f8fafc;
+      font-size: 12px;
+    }
+    .v1-card img { display: block; width: 100%; height: auto; }
+    .v1-card div { padding: 5px 8px; display: flex; justify-content: space-between; }
+
+    @media (max-width: 1120px) {
+      .bs-flops { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+      .bs-cockpit, .build-cockpit, .bs-grid-2x2, .build-deliverables { grid-template-columns: 1fr; }
+      .v1-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 640px) {
+      .wrap { padding: 0 14px; }
+      .bs-flops { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .v1-grid { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="wrap">
+      <p class="breadcrumb">
+        <a href="../../datagovernance/index.html">数据治理资料</a> / <strong>运维</strong>
+        <span class="ver-pill">v2 年度工作成果可视化版</span>
+      </p>
+      <nav class="topnav" aria-label="本页目录">
+        <a href="#screens">交互大屏</a>
+        <a href="#metrics">工作成果指标口径</a>
+        <a href="#viz-mapping">可视化组件映射</a>
+        <a href="#ods">ODS 接入</a>
+        <a href="#implementation">实施与验收</a>
+        <a class="nav-v1" href="index.html">对比 v1 基线版</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="wrap">
+    <section class="hero">
+      <div class="hero-copy">
+        <h1>运维年度工作成果与数据治理实施方案（v2）</h1>
+        <p>围绕<strong>系统建设、信息安全、运维与技术支撑、专用网络科研课题</strong>四大方向及专业队伍底座，聚焦全年已落地工作内容与业务交付成效，采用<strong>「3 : 4 : 3 指挥舱构图 + 高阶可视化组件」</strong>直观呈现建设贯通、安全防护、运行保障与科研攻关成果。</p>
+        <div class="hero-highlights">
+          <span class="hl-tag">突出四大方向具体工作内容与交付物</span>
+          <span class="hl-tag">「系统建设」扩充为 6 大深度可视化模块</span>
+          <span class="hl-tag">图字面积比 &gt; 85% · DTS 原生图表直映</span>
+          <span class="hl-tag">深空指挥舱 / 冰川浅色屏 + 全屏 16:9 投屏</span>
+        </div>
+      </div>
+      <div class="hero-actions">
+        <button type="button" class="btn-primary" id="heroFullscreenBtn">全屏投屏预览大屏</button>
+        <a class="btn-ghost" href="#v2-screen-json">下载 v2 大屏 JSON (6张)</a>
+        <a class="btn-ghost" href="01-planning/运维工作大屏-数据收集模板.xlsx">下载收数模板 (.xlsx)</a>
+      </div>
+    </section>
+
+    <!-- ==================== 1. EMBEDDED INTERACTIVE BIG SCREEN V2 ==================== -->
+    <section class="section" id="screens" aria-labelledby="screens-heading">
+      <div class="section-head">
+        <h2 id="screens-heading">运维年度工作成果可视化大屏（v2 交互评审稿）</h2>
+        <span class="muted">提示：悬停图表查看工作明细气泡；点击系统节点、里程碑色条、桑基流或科研成果可在右侧抽屉展开具体工作内容清单。</span>
+      </div>
+
+      <div class="stage-toolbar" role="region" aria-label="大屏视图与主题控制栏">
+        <div class="stage-tabs" role="tablist" aria-label="切换大屏专题">
+          <button type="button" class="st-btn" role="tab" aria-selected="true" data-screen-tab="overview">全景总览主屏 (3:4:3)</button>
+          <button type="button" class="st-btn" role="tab" aria-selected="false" data-screen-tab="build">① 系统建设 (重点扩充)</button>
+          <button type="button" class="st-btn" role="tab" aria-selected="false" data-screen-tab="security">② 信息安全</button>
+          <button type="button" class="st-btn" role="tab" aria-selected="false" data-screen-tab="ops">③ 运维与技术支撑</button>
+          <button type="button" class="st-btn" role="tab" aria-selected="false" data-screen-tab="lan">④ 专用网络科研课题</button>
+          <button type="button" class="st-btn" role="tab" aria-selected="false" data-screen-tab="team">⑤ 队伍与职责保障</button>
+        </div>
+        <div class="stage-actions">
+          <button type="button" class="st-btn is-on" data-theme-pick="light">财务冰川蓝（默认）</button>
+          <button type="button" class="st-btn" data-theme-pick="dark">深空指挥舱</button>
+          <span class="st-sep" aria-hidden="true"></span>
+          <button type="button" class="st-btn" id="btnFullscreen">⛶ 全屏 16:9 投屏</button>
+        </div>
+      </div>
+
+      <!-- Interactive Big Screen Shell -->
+      <div class="bigscreen-shell" id="bigscreenShell">
+        <div class="om-screen" id="omScreen" data-theme="light">
+          <!-- Screen Header -->
+          <header class="bs-mast">
+            <div class="bs-brand">
+              <div class="bs-logo">OM</div>
+              <div>
+                <h3 class="bs-title">运维与信息化年度工作成果大屏</h3>
+              </div>
+            </div>
+            <div class="bs-nav-pills" aria-label="屏内快捷导航">
+              <button type="button" class="bs-pill-btn active" data-screen-tab="overview">全域总览</button>
+              <button type="button" class="bs-pill-btn" data-screen-tab="build">系统建设</button>
+              <button type="button" class="bs-pill-btn" data-screen-tab="security">信息安全</button>
+              <button type="button" class="bs-pill-btn" data-screen-tab="ops">运维支撑</button>
+              <button type="button" class="bs-pill-btn" data-screen-tab="lan">专网科研</button>
+              <button type="button" class="bs-pill-btn" data-screen-tab="team">队伍保障</button>
+            </div>
+            <div class="bs-meta">
+              <span>统计周期：2026 年度（1–12 月）</span>
+              <span class="bs-tag">示例数据</span>
+            </div>
+          </header>
+
+          <!-- Top 6 Completed Work Achievement Flops (100% Positive Work Outcomes) -->
+          <div class="bs-flops">
+            <div class="bs-flop" data-goto="build" data-tip="系统建设全年完成验收 34 项里程碑：ERP 三期 13 项、PLM 二期 11 项、BI 系统建设 10 项，贯通 28 条业务流程与 42 张经营报表">
+              <div>
+                <div class="bs-flop-lbl">系统建设验收成果</div>
+                <div class="bs-flop-num" style="color:var(--c-indigo)">34 项</div>
+                <div class="bs-flop-sub">ERP 13 · PLM 11 · BI 10</div>
+              </div>
+              <svg class="bs-flop-svg" viewBox="0 0 42 42" aria-hidden="true">
+                <circle cx="21" cy="21" r="16" fill="none" stroke="#818cf8" stroke-opacity="0.22" stroke-width="4"/>
+                <circle cx="21" cy="21" r="16" fill="none" stroke="#818cf8" stroke-width="4" stroke-dasharray="100 101" stroke-linecap="round" transform="rotate(-90 21 21)"/>
+                <text x="21" y="24" font-size="7.5" text-anchor="middle" font-weight="700">3大系统</text>
+              </svg>
+            </div>
+
+            <div class="bs-flop" data-goto="security" data-tip="信息安全全年完成安全检查 135 单、整改复核 53 单（共 188 单），审计复核 128 条，SIEM 确认关闭事件 36 起">
+              <div>
+                <div class="bs-flop-lbl">安全检查与整改复核</div>
+                <div class="bs-flop-num" style="color:var(--c-emerald)">188 单</div>
+                <div class="bs-flop-sub">检查135 · 复核53 · 审计128</div>
+              </div>
+              <svg class="bs-flop-svg" viewBox="0 0 42 42" aria-hidden="true">
+                <circle cx="21" cy="21" r="16" fill="none" stroke="#10b981" stroke-opacity="0.22" stroke-width="4"/>
+                <circle cx="21" cy="21" r="16" fill="none" stroke="#10b981" stroke-width="4" stroke-dasharray="96 101" stroke-linecap="round" transform="rotate(-90 21 21)"/>
+                <text x="21" y="24" font-size="7.5" text-anchor="middle" fill="#10b981" font-weight="700">纵深防护</text>
+              </svg>
+            </div>
+
+            <div class="bs-flop" data-goto="ops" data-tip="四大核心业务系统（ERP/PLM/BI/IAM）全年可用率 99.95%，完成生产发布 21 次、自动化备份任务 118 个、配置变更 36 单">
+              <div>
+                <div class="bs-flop-lbl">核心系统运行保障</div>
+                <div class="bs-flop-num" style="color:var(--c-cyan)">99.95%</div>
+                <div class="bs-flop-sub">发布21次 · 备份118个</div>
+              </div>
+              <svg class="bs-flop-svg" viewBox="0 0 44 38" aria-hidden="true">
+                <polyline fill="none" stroke="#38bdf8" stroke-width="2.2" points="2,22 10,18 18,19 26,12 34,13 42,8"/>
+                <circle cx="42" cy="8" r="2.8" fill="#10b981"/>
+                <text x="22" y="35" font-size="7.5" text-anchor="middle" opacity="0.8">全年稳行</text>
+              </svg>
+            </div>
+
+            <div class="bs-flop" data-goto="ops" data-tip="运维与技术支撑全年办结 585 单（技术支撑 306 + 巡检维护 183 + 故障恢复 96），完成终端装机 246 台（268 台次）">
+              <div>
+                <div class="bs-flop-lbl">运维支撑与终端装机</div>
+                <div class="bs-flop-num" style="color:var(--c-cyan)">585 单</div>
+                <div class="bs-flop-sub">装机246台 · 变更36单</div>
+              </div>
+              <svg class="bs-flop-svg" viewBox="0 0 44 38" aria-hidden="true">
+                <rect x="3" y="18" width="5" height="10" rx="1" fill="#38bdf8" opacity="0.5"/>
+                <rect x="11" y="14" width="5" height="14" rx="1" fill="#38bdf8" opacity="0.65"/>
+                <rect x="19" y="11" width="5" height="17" rx="1" fill="#38bdf8" opacity="0.8"/>
+                <rect x="27" y="7" width="5" height="21" rx="1" fill="#38bdf8"/>
+                <rect x="35" y="6" width="5" height="22" rx="1" fill="#10b981"/>
+                <text x="22" y="36" font-size="7.5" text-anchor="middle" opacity="0.8">268台次</text>
+              </svg>
+            </div>
+
+            <div class="bs-flop" data-goto="lan" data-tip="专用网络设备配套重大科研项目：3 个子课题，全年完成 12 项阶段研究任务，6 项阶段成果全部通过专家评审并归档">
+              <div>
+                <div class="bs-flop-lbl">专网科研攻关成果</div>
+                <div class="bs-flop-num" style="color:var(--c-gold)">12 项任务</div>
+                <div class="bs-flop-sub">1重大 · 3子课题 · 6成果</div>
+              </div>
+              <svg class="bs-flop-svg" viewBox="0 0 42 42" aria-hidden="true">
+                <circle cx="21" cy="21" r="16" fill="none" stroke="#fbbf24" stroke-opacity="0.22" stroke-width="4"/>
+                <circle cx="21" cy="21" r="16" fill="none" stroke="#fbbf24" stroke-width="4" stroke-dasharray="100 101" stroke-linecap="round" transform="rotate(-90 21 21)"/>
+                <text x="21" y="24" font-size="7.5" text-anchor="middle" font-weight="700">6项过审</text>
+              </svg>
+            </div>
+
+            <div class="bs-flop" data-goto="team" data-tip="3 大专业组 18 人团队协同护航 5 大关键系统，全年完成办公设备借还服务 228 台次、登录 Key 认证介质借还 92 件次">
+              <div>
+                <div class="bs-flop-lbl">台账服务与团队护航</div>
+                <div class="bs-flop-num" style="color:var(--c-teal)">320 次</div>
+                <div class="bs-flop-sub">设备借还228 · Key 92</div>
+              </div>
+              <svg class="bs-flop-svg" viewBox="0 0 42 42" aria-hidden="true">
+                <circle cx="21" cy="21" r="16" fill="none" stroke="#2dd4bf" stroke-opacity="0.22" stroke-width="4"/>
+                <circle cx="21" cy="21" r="16" fill="none" stroke="#2dd4bf" stroke-width="4" stroke-dasharray="100 101" stroke-linecap="round" transform="rotate(-90 21 21)"/>
+                <text x="21" y="24" font-size="7.5" text-anchor="middle" fill="#2dd4bf" font-weight="700">18人团队</text>
+              </svg>
+            </div>
+          </div>
+
+          <!-- ==================== VIEW 0: 3:4:3 COMMAND COCKPIT ==================== -->
+          <div class="bs-view active" id="bs-view-overview">
+            <div class="bs-cockpit">
+              <!-- LEFT WING (30%): 系统建设 + 专网科研 -->
+              <div class="bs-col">
+                <article class="v-panel">
+                  <div class="vp-head">
+                    <h4 class="vp-title"><span class="vp-bar" style="--vp-c:#818cf8"></span>系统建设 · 实施轴与季度热力</h4>
+                    <div class="vp-right">
+                      <span class="dts-tag">bar-chart + number-card</span>
+                      <button type="button" class="vp-btn" data-goto="build">下钻 →</button>
+                    </div>
+                  </div>
+                  <div class="vp-legend">
+                    <span><i class="ldot" style="background:#818cf8"></i>ERP三期(13项)</span>
+                    <span><i class="ldot" style="background:#38bdf8"></i>PLM二期(11项)</span>
+                    <span><i class="ldot" style="background:#10b981"></i>BI建设(10项)</span>
+                  </div>
+                  <svg viewBox="0 0 310 176" aria-label="三大系统实施验收时间轴与季度热力矩阵">
+                    <g stroke="currentColor" stroke-opacity="0.11" stroke-dasharray="2 2">
+                      <line x1="70" y1="12" x2="70" y2="104"/><line x1="126" y1="12" x2="126" y2="104"/>
+                      <line x1="182" y1="12" x2="182" y2="104"/><line x1="238" y1="12" x2="238" y2="104"/><line x1="294" y1="12" x2="294" y2="104"/>
+                    </g>
+                    <text x="98" y="10" font-size="8.5" text-anchor="middle" opacity="0.65">Q1</text>
+                    <text x="154" y="10" font-size="8.5" text-anchor="middle" opacity="0.65">Q2</text>
+                    <text x="210" y="10" font-size="8.5" text-anchor="middle" opacity="0.65">Q3</text>
+                    <text x="266" y="10" font-size="8.5" text-anchor="middle" opacity="0.65">Q4</text>
+
+                    <!-- ERP3 Concrete Stages -->
+                    <g data-inspect="erp" data-tip="ERP三期（13项已验收）：完成主数据规范治理、采购库存协同、生产排程报工及业财一体化流程上线">
+                      <text x="4" y="29" font-size="9.5" font-weight="650">ERP 三期</text>
+                      <rect x="70" y="21" width="76" height="9" rx="4.5" fill="#818cf8" fill-opacity="0.82"/>
+                      <text x="108" y="28.5" font-size="7" text-anchor="middle" fill="#fff">主数据&amp;采购</text>
+                      <rect x="154" y="21" width="136" height="9" rx="4.5" fill="#818cf8"/>
+                      <text x="222" y="28.5" font-size="7" text-anchor="middle" fill="#fff">生产流程&amp;业财条码上线</text>
+                      <circle cx="144" cy="25.5" r="3.2" fill="#fbbf24"/><circle cx="288" cy="25.5" r="3.2" fill="#fbbf24"/>
+                    </g>
+                    <!-- PLM2 Concrete Stages -->
+                    <g data-inspect="plm" data-tip="PLM二期（11项已验收）：完成图文档模板化、设计工艺BOM配置、跨部门签审流及工程变更(ECN)闭环验收">
+                      <text x="4" y="59" font-size="9.5" font-weight="650">PLM 二期</text>
+                      <rect x="82" y="51" width="96" height="9" rx="4.5" fill="#38bdf8" fill-opacity="0.82"/>
+                      <text x="130" y="58.5" font-size="7" text-anchor="middle" fill="#fff">图文档&amp;BOM配置</text>
+                      <rect x="186" y="51" width="102" height="9" rx="4.5" fill="#38bdf8"/>
+                      <text x="237" y="58.5" font-size="7" text-anchor="middle" fill="#fff">ECN变更流&amp;ERP接口</text>
+                      <circle cx="176" cy="55.5" r="3.2" fill="#fbbf24"/><circle cx="286" cy="55.5" r="3.2" fill="#fbbf24"/>
+                    </g>
+                    <!-- BI Concrete Stages -->
+                    <g data-inspect="bi" data-tip="BI系统建设（10项已验收）：完成数仓采集底座、68项统一指标字典及采购/生产/财务42张主题报表发布">
+                      <text x="4" y="89" font-size="9.5" font-weight="650">BI 建设</text>
+                      <rect x="92" y="81" width="92" height="9" rx="4.5" fill="#10b981" fill-opacity="0.82"/>
+                      <text x="138" y="88.5" font-size="7" text-anchor="middle" fill="#fff">数仓&amp;指标口径库</text>
+                      <rect x="192" y="81" width="96" height="9" rx="4.5" fill="#10b981"/>
+                      <text x="240" y="88.5" font-size="7" text-anchor="middle" fill="#fff">三大主题经营报表群</text>
+                      <circle cx="182" cy="85.5" r="3.2" fill="#fbbf24"/><circle cx="286" cy="85.5" r="3.2" fill="#fbbf24"/>
+                    </g>
+
+                    <!-- 3x4 Heatmap Matrix -->
+                    <text x="4" y="122" font-size="8.5" opacity="0.75">ERP (13)</text>
+                    <rect x="70" y="112" width="52" height="14" rx="2.5" fill="#818cf8" fill-opacity="0.25"/><text x="96" y="122" font-size="8.5" text-anchor="middle">1</text>
+                    <rect x="126" y="112" width="52" height="14" rx="2.5" fill="#818cf8" fill-opacity="0.68"/><text x="152" y="122" font-size="8.5" text-anchor="middle">4</text>
+                    <rect x="182" y="112" width="52" height="14" rx="2.5" fill="#818cf8" fill-opacity="0.52"/><text x="208" y="122" font-size="8.5" text-anchor="middle">3</text>
+                    <rect x="238" y="112" width="56" height="14" rx="2.5" fill="#818cf8" fill-opacity="0.92"/><text x="266" y="122" font-size="8.5" text-anchor="middle" fill="#fff">5</text>
+
+                    <text x="4" y="140" font-size="8.5" opacity="0.75">PLM (11)</text>
+                    <rect x="70" y="130" width="52" height="14" rx="2.5" fill="#38bdf8" fill-opacity="0.25"/><text x="96" y="140" font-size="8.5" text-anchor="middle">1</text>
+                    <rect x="126" y="130" width="52" height="14" rx="2.5" fill="#38bdf8" fill-opacity="0.45"/><text x="152" y="140" font-size="8.5" text-anchor="middle">2</text>
+                    <rect x="182" y="130" width="52" height="14" rx="2.5" fill="#38bdf8" fill-opacity="0.6"/><text x="208" y="140" font-size="8.5" text-anchor="middle">3</text>
+                    <rect x="238" y="130" width="56" height="14" rx="2.5" fill="#38bdf8" fill-opacity="0.92"/><text x="266" y="140" font-size="8.5" text-anchor="middle" fill="#fff">5</text>
+
+                    <text x="4" y="158" font-size="8.5" opacity="0.75">BI (10)</text>
+                    <rect x="70" y="148" width="52" height="14" rx="2.5" fill="#10b981" fill-opacity="0.25"/><text x="96" y="158" font-size="8.5" text-anchor="middle">1</text>
+                    <rect x="126" y="148" width="52" height="14" rx="2.5" fill="#10b981" fill-opacity="0.58"/><text x="152" y="158" font-size="8.5" text-anchor="middle">3</text>
+                    <rect x="182" y="148" width="52" height="14" rx="2.5" fill="#10b981" fill-opacity="0.45"/><text x="208" y="158" font-size="8.5" text-anchor="middle">2</text>
+                    <rect x="238" y="148" width="56" height="14" rx="2.5" fill="#10b981" fill-opacity="0.85"/><text x="266" y="158" font-size="8.5" text-anchor="middle" fill="#fff">4</text>
+                  </svg>
+                </article>
+
+                <article class="v-panel">
+                  <div class="vp-head">
+                    <h4 class="vp-title"><span class="vp-bar" style="--vp-c:#fbbf24"></span>专网科研 · 课题旭日环与评审成果</h4>
+                    <div class="vp-right">
+                      <span class="dts-tag">pie-chart</span>
+                      <button type="button" class="vp-btn" data-goto="lan">下钻 →</button>
+                    </div>
+                  </div>
+                  <svg viewBox="0 0 310 164" aria-label="专用网络科研课题三层成果旭日图">
+                    <g transform="translate(78, 82)" data-inspect="research" data-tip="专用网络设备配套研究：3大子课题协同攻关，全年完成 12 项阶段任务，产出 6 项评审通过成果">
+                      <!-- Full closed 3-segment outer ring: 4 tasks (120deg), 5 tasks (150deg), 3 tasks (90deg) -->
+                      <circle r="59" fill="none" stroke="#38bdf8" stroke-width="14" stroke-dasharray="120 371" transform="rotate(-90)"/>
+                      <circle r="59" fill="none" stroke="#10b981" stroke-width="14" stroke-dasharray="148 371" transform="rotate(32)"/>
+                      <circle r="59" fill="none" stroke="#818cf8" stroke-width="14" stroke-dasharray="88 371" transform="rotate(184)"/>
+                      <!-- Middle ring: 3 subtopics -->
+                      <circle r="40" fill="none" stroke="#38bdf8" stroke-opacity="0.65" stroke-width="11" stroke-dasharray="81 252" transform="rotate(-90)"/>
+                      <circle r="40" fill="none" stroke="#10b981" stroke-opacity="0.65" stroke-width="11" stroke-dasharray="100 252" transform="rotate(32)"/>
+                      <circle r="40" fill="none" stroke="#818cf8" stroke-opacity="0.65" stroke-width="11" stroke-dasharray="60 252" transform="rotate(184)"/>
+                      <!-- Core -->
+                      <circle r="25" fill="rgba(251,191,36,0.18)" stroke="#fbbf24" stroke-width="1.6"/>
+                      <text y="-2" font-size="9.5" font-weight="800" text-anchor="middle">1 重大</text>
+                      <text y="10" font-size="8" text-anchor="middle" fill="#fbbf24">12任务</text>
+                      <!-- 6 Reviewed Outcomes -->
+                      <circle cx="38" cy="-57" r="4" fill="#fbbf24"/><circle cx="65" cy="-14" r="4" fill="#fbbf24"/>
+                      <circle cx="36" cy="57" r="4" fill="#fbbf24"/><circle cx="-18" cy="65" r="4" fill="#fbbf24"/>
+                      <circle cx="-62" cy="18" r="4" fill="#fbbf24"/><circle cx="-46" cy="-49" r="4" fill="#fbbf24"/>
+                    </g>
+                    <g transform="translate(156, 18)">
+                      <text x="0" y="10" font-size="9" font-weight="700" fill="#38bdf8">方案与需求 (4任务·2成果)</text>
+                      <rect x="0" y="15" width="144" height="12" rx="4" fill="#38bdf8" fill-opacity="0.22"/>
+                      <text x="6" y="24" font-size="7.8">需求确认记录 · 方案评审纪要</text>
+
+                      <text x="0" y="52" font-size="9" font-weight="700" fill="#10b981">样机与联调 (5任务·2成果)</text>
+                      <rect x="0" y="57" width="144" height="12" rx="4" fill="#10b981" fill-opacity="0.22"/>
+                      <text x="6" y="66" font-size="7.8">样机交付清单 · 阶段联调评审</text>
+
+                      <text x="0" y="94" font-size="9" font-weight="700" fill="#818cf8">验证与归档 (3任务·2成果)</text>
+                      <rect x="0" y="99" width="144" height="12" rx="4" fill="#818cf8" fill-opacity="0.22"/>
+                      <text x="6" y="108" font-size="7.8">综合验证记录 · 年度成果汇编</text>
+
+                      <text x="0" y="132" font-size="8.2" fill="#fbbf24">★ 6 项阶段成果全部通过专家评审</text>
+                    </g>
+                  </svg>
+                </article>
+              </div>
+
+              <!-- CENTER COCKPIT (40%): 全域工作版图星云拓扑+雷达 & 1-12月四维工作脉冲 -->
+              <div class="bs-col">
+                <article class="v-panel">
+                  <div class="vp-head">
+                    <h4 class="vp-title"><span class="vp-bar" style="--vp-c:#38bdf8"></span>全域运维工作版图星云拓扑 &amp; 五维业务赋能雷达</h4>
+                    <span class="dts-tag">radar-chart + pie-chart</span>
+                  </div>
+                  <svg viewBox="0 0 420 192" aria-label="全域工作版图拓扑与五维赋能雷达">
+                    <!-- Left: Positive Work Domain Topology -->
+                    <g transform="translate(114, 96)">
+                      <circle class="glow-ring" r="74" fill="none" stroke="#38bdf8" stroke-opacity="0.24" stroke-dasharray="4 3"/>
+                      <circle r="45" fill="none" stroke="#38bdf8" stroke-opacity="0.14"/>
+                      <line x1="0" y1="0" x2="0" y2="-70" stroke="#818cf8" stroke-width="1.7" stroke-opacity="0.8"/>
+                      <line x1="0" y1="0" x2="62" y2="-35" stroke="#38bdf8" stroke-width="1.7" stroke-opacity="0.8"/>
+                      <line x1="0" y1="0" x2="62" y2="35" stroke="#10b981" stroke-width="1.7" stroke-opacity="0.8"/>
+                      <line x1="0" y1="0" x2="0" y2="70" stroke="#10b981" stroke-width="1.7" stroke-opacity="0.8"/>
+                      <line x1="0" y1="0" x2="-62" y2="35" stroke="#fbbf24" stroke-width="1.7" stroke-opacity="0.8"/>
+                      <line x1="0" y1="0" x2="-62" y2="-35" stroke="#2dd4bf" stroke-width="1.7" stroke-opacity="0.8"/>
+
+                      <g data-inspect="erp" data-tip="ERP三期：完成主数据规范、采购生产与业财流程等 13 项里程碑验收，赋能 6 大部门">
+                        <circle cx="0" cy="-70" r="16" fill="rgba(129,140,248,0.24)" stroke="#818cf8" stroke-width="1.8"/>
+                        <text x="0" y="-71" font-size="8" text-anchor="middle" font-weight="700">ERP三期</text>
+                        <text x="0" y="-61" font-size="7" text-anchor="middle" fill="#818cf8">13项验收</text>
+                      </g>
+                      <g data-inspect="plm" data-tip="PLM二期：完成研发流程配置、工程变更流与ERP接口等 11 项里程碑验收">
+                        <circle cx="62" cy="-35" r="16" fill="rgba(56,189,248,0.22)" stroke="#38bdf8" stroke-width="1.8"/>
+                        <text x="62" y="-36" font-size="8" text-anchor="middle" font-weight="700">PLM二期</text>
+                        <text x="62" y="-26" font-size="7" text-anchor="middle" fill="#38bdf8">11项验收</text>
+                      </g>
+                      <g data-inspect="bi" data-tip="BI决策平台：完成数仓建模、统一指标字典与 42 张采购生产财务报表上线（10项验收）">
+                        <circle cx="62" cy="35" r="16" fill="rgba(16,185,129,0.22)" stroke="#10b981" stroke-width="1.8"/>
+                        <text x="62" y="34" font-size="8" text-anchor="middle" font-weight="700">BI平台</text>
+                        <text x="62" y="44" font-size="7" text-anchor="middle" fill="#10b981">42张报表</text>
+                      </g>
+                      <g data-inspect="security" data-tip="安全防护体系：边界拦截 18,240 条、安全检查与整改 188 单、审计复核 128 条、SIEM关闭 36 起">
+                        <circle cx="0" cy="70" r="16" fill="rgba(16,185,129,0.22)" stroke="#10b981" stroke-width="1.8"/>
+                        <text x="0" y="69" font-size="8" text-anchor="middle" font-weight="700">安全防线</text>
+                        <text x="0" y="79" font-size="7" text-anchor="middle" fill="#10b981">188单+审计</text>
+                      </g>
+                      <g data-inspect="research" data-tip="专用网络科研：完成需求论证、样机联调、综合验证 12 项任务与 6 项过审成果">
+                        <circle cx="-62" cy="35" r="16" fill="rgba(251,191,36,0.2)" stroke="#fbbf24" stroke-width="1.8"/>
+                        <text x="-62" y="34" font-size="8" text-anchor="middle" font-weight="700">专网科研</text>
+                        <text x="-62" y="44" font-size="7" text-anchor="middle" fill="#fbbf24">6项成果</text>
+                      </g>
+                      <g data-inspect="ops" data-tip="基础运维与支撑：完成工单 585 单、装机 246 台、生产发布 21 次、备份任务 118 个">
+                        <circle cx="-62" cy="-35" r="16" fill="rgba(45,212,191,0.22)" stroke="#2dd4bf" stroke-width="1.8"/>
+                        <text x="-62" y="-36" font-size="8" text-anchor="middle" font-weight="700">运维支撑</text>
+                        <text x="-62" y="-26" font-size="7" text-anchor="middle" fill="#2dd4bf">585单+装机</text>
+                      </g>
+
+                      <circle r="24" fill="rgba(56,189,248,0.24)" stroke="#38bdf8" stroke-width="2.2"/>
+                      <text y="-2" font-size="9.5" text-anchor="middle" font-weight="800">运维中枢</text>
+                      <text y="10" font-size="7.8" text-anchor="middle" fill="#38bdf8">四大方向</text>
+                    </g>
+
+                    <!-- Right: 5-Axis Work Capability Coverage Radar -->
+                    <g transform="translate(314, 98)">
+                      <polygon points="0,-64 61,-20 38,52 -38,52 -61,-20" fill="none" stroke="currentColor" stroke-opacity="0.2"/>
+                      <polygon points="0,-44 42,-14 26,36 -26,36 -42,-14" fill="none" stroke="currentColor" stroke-opacity="0.12"/>
+                      <polygon points="0,-24 23,-7 14,19 -14,19 -23,-7" fill="none" stroke="currentColor" stroke-opacity="0.08"/>
+                      <polygon points="0,-60 58,-19 37,51 -36,49 -56,-18" fill="rgba(56,189,248,0.28)" stroke="#38bdf8" stroke-width="2"/>
+                      <circle cx="0" cy="-60" r="3.2" fill="#818cf8"/>
+                      <circle cx="58" cy="-19" r="3.2" fill="#10b981"/>
+                      <circle cx="37" cy="51" r="3.2" fill="#38bdf8"/>
+                      <circle cx="-36" cy="49" r="3.2" fill="#2dd4bf"/>
+                      <circle cx="-56" cy="-18" r="3.2" fill="#fbbf24"/>
+                      <text x="0" y="-71" font-size="8.5" text-anchor="middle">系统建设交付</text>
+                      <text x="65" y="-17" font-size="8.5">纵深安全防护</text>
+                      <text x="44" y="65" font-size="8.5" text-anchor="middle">核心系统稳行</text>
+                      <text x="-44" y="65" font-size="8.5" text-anchor="middle">终端与台账服务</text>
+                      <text x="-65" y="-17" font-size="8.5" text-anchor="end">专网科研攻关</text>
+                    </g>
+                  </svg>
+                </article>
+
+                <article class="v-panel">
+                  <div class="vp-head">
+                    <h4 class="vp-title"><span class="vp-bar" style="--vp-c:#10b981"></span>1–12 月四大方向工作产出月度脉冲复合图（工单 773 单 + 节点 46 项）</h4>
+                    <span class="dts-tag">line-chart</span>
+                  </div>
+                  <div class="vp-legend">
+                    <span><i class="ldot" style="background:#38bdf8"></i>运维与技术支撑(585)</span>
+                    <span><i class="ldot" style="background:#10b981"></i>安全检查与整改(188)</span>
+                    <span><i class="ldot" style="background:#818cf8"></i>建设验收与科研任务(46)</span>
+                    <span><i class="ldot" style="background:#fbbf24"></i>月度总产出趋势</span>
+                  </div>
+                  <svg viewBox="0 0 420 132" id="monthlyComboSvg" aria-label="1至12月四维工作产出堆叠柱与总趋势曲线"></svg>
+                </article>
+              </div>
+
+              <!-- RIGHT WING (30%): 信息安全 + 运维与技术支撑 -->
+              <div class="bs-col">
+                <article class="v-panel">
+                  <div class="vp-head">
+                    <h4 class="vp-title"><span class="vp-bar" style="--vp-c:#10b981"></span>信息安全 · 四层防护工作漏斗与覆盖环</h4>
+                    <div class="vp-right">
+                      <span class="dts-tag">bar-chart + number-card</span>
+                      <button type="button" class="vp-btn" data-goto="security">下钻 →</button>
+                    </div>
+                  </div>
+                  <svg viewBox="0 0 310 176" aria-label="信息安全四层防护工作漏斗与基线环">
+                    <g transform="translate(6, 14)" data-inspect="security">
+                      <polygon points="0,4 168,4 148,36 20,36" fill="#38bdf8" fill-opacity="0.84" data-tip="边界安全防护：防火墙全年自动识别并拦截外部异常访问日志 18,240 条"/>
+                      <text x="84" y="24" font-size="9.2" text-anchor="middle" fill="#fff" font-weight="700">防火墙拦截 18,240 条</text>
+
+                      <polygon points="22,41 146,41 128,73 40,73" fill="#818cf8" fill-opacity="0.86" data-tip="主动安全检查与加固：全年办结安全检查 135 单、整改复核 53 单，合计 188 单"/>
+                      <text x="84" y="61" font-size="9.2" text-anchor="middle" fill="#fff" font-weight="700">检查与整改办结 188 单</text>
+
+                      <polygon points="42,78 126,78 110,110 58,110" fill="#10b981" fill-opacity="0.88" data-tip="合规审计复核：完成登录复核 54 条、权限复核 46 条、关键操作复核 28 条，共 128 条"/>
+                      <text x="84" y="98" font-size="9" text-anchor="middle" fill="#fff" font-weight="700">合规审计复核 128 条</text>
+
+                      <polygon points="59,115 109,115 99,143 69,143" fill="#2dd4bf" fill-opacity="0.92" data-tip="安全中心 SIEM 平台：全年联动研判并确认关闭安全事件 36 起（高危4/中危11/低危21）"/>
+                      <text x="84" y="133" font-size="8.5" text-anchor="middle" fill="#042f2e" font-weight="800">SIEM关闭 36 起</text>
+                    </g>
+                    <g transform="translate(240, 84)">
+                      <circle r="54" fill="none" stroke="currentColor" stroke-opacity="0.12" stroke-width="7.5"/>
+                      <circle r="54" fill="none" stroke="#10b981" stroke-width="7.5" stroke-dasharray="336 340" stroke-linecap="round" transform="rotate(-90)"/>
+                      <circle r="41" fill="none" stroke="currentColor" stroke-opacity="0.12" stroke-width="7.5"/>
+                      <circle r="41" fill="none" stroke="#38bdf8" stroke-width="7.5" stroke-dasharray="252 258" stroke-linecap="round" transform="rotate(-90)"/>
+                      <circle r="28" fill="none" stroke="currentColor" stroke-opacity="0.12" stroke-width="7.5"/>
+                      <circle r="28" fill="none" stroke="#818cf8" stroke-width="7.5" stroke-dasharray="172 176" stroke-linecap="round" transform="rotate(-90)"/>
+                      <text y="-2" font-size="9" text-anchor="middle" font-weight="800">全域护航</text>
+                      <text y="10" font-size="7.5" text-anchor="middle" fill="#10b981">闭环归档</text>
+                      <text x="0" y="72" font-size="7.8" text-anchor="middle" opacity="0.8">账号核查 · 补丁加固 · 审计</text>
+                    </g>
+                  </svg>
+                </article>
+
+                <article class="v-panel">
+                  <div class="vp-head">
+                    <h4 class="vp-title"><span class="vp-bar" style="--vp-c:#38bdf8"></span>运维支撑 · 水波球与借还蝴蝶图</h4>
+                    <div class="vp-right">
+                      <span class="dts-tag">bar-chart + number-card</span>
+                      <button type="button" class="vp-btn" data-goto="ops">下钻 →</button>
+                    </div>
+                  </div>
+                  <svg viewBox="0 0 310 164" aria-label="核心系统稳行水波球与设备登录Key借还蝴蝶图">
+                    <g transform="translate(54, 60)" data-inspect="ops" data-tip="全年办结支撑306单、巡检183单、故障恢复96单；完成装机246台（新装190/重装78台次）、配置变更36单">
+                      <circle r="40" fill="rgba(56,189,248,0.1)" stroke="#38bdf8" stroke-width="2"/>
+                      <path d="M -37 6 Q -18 -3 0 6 T 37 6 A 38 38 0 0 1 -37 6 Z" fill="#38bdf8" fill-opacity="0.45"/>
+                      <path d="M -38 12 Q -18 20 0 12 T 38 12 A 38 38 0 0 1 -38 12 Z" fill="#0284c7" fill-opacity="0.68"/>
+                      <text y="-3" font-size="12" font-weight="800" text-anchor="middle">99.95%</text>
+                      <text y="10" font-size="7.5" text-anchor="middle">核心可用率</text>
+                      <text y="56" font-size="8.3" text-anchor="middle" opacity="0.85">装机246台 · 变更36单</text>
+                    </g>
+                    <g transform="translate(116, 14)" data-inspect="ledger">
+                      <text x="94" y="9" font-size="8.5" text-anchor="middle" opacity="0.8">← 借出保障服务 | 归还核验入库 →</text>
+                      <line x1="94" y1="16" x2="94" y2="126" stroke="currentColor" stroke-opacity="0.25"/>
+
+                      <text x="94" y="29" font-size="8.5" text-anchor="middle">笔记本电脑 (借72 / 还66 台次)</text>
+                      <rect x="22" y="33" width="72" height="10" rx="2" fill="#38bdf8" data-tip="笔记本借还保障：全年办理借出确认 72 台次、归还核验 66 台次"/>
+                      <rect x="94" y="33" width="66" height="10" rx="2" fill="#10b981"/>
+
+                      <text x="94" y="64" font-size="8.5" text-anchor="middle">台式机与光驱 (借48 / 还42 台次)</text>
+                      <rect x="46" y="68" width="48" height="10" rx="2" fill="#38bdf8" data-tip="台式机借出30/归还26台次；外置光驱借出18/归还16台次"/>
+                      <rect x="94" y="68" width="42" height="10" rx="2" fill="#10b981"/>
+
+                      <text x="94" y="99" font-size="8.5" text-anchor="middle">登录 Key 介质 (借48 / 还44 件次)</text>
+                      <rect x="46" y="103" width="48" height="10" rx="2" fill="#818cf8" data-tip="身份认证登录Key：全年规范办理领用借出 48 件次、归还核销 44 件次"/>
+                      <rect x="94" y="103" width="44" height="10" rx="2" fill="#2dd4bf"/>
+
+                      <text x="94" y="138" font-size="8" text-anchor="middle" fill="#38bdf8">全年累计办理设备与介质借还 320 次</text>
+                    </g>
+                  </svg>
+                </article>
+              </div>
+            </div>
+          </div>
+
+          <!-- ==================== VIEW 1: ① 系统建设专题 (EXPANDED 6-MODULE SHOWCASE!) ==================== -->
+          <div class="bs-view" id="bs-view-build">
+            <div class="build-cockpit">
+              <!-- Column 1 (Left Wide): 12 Concrete Milestones Gantt + 3 System Flagship Deliverable Cards -->
+              <div class="bs-col">
+                <article class="v-panel">
+                  <div class="vp-head">
+                    <h4 class="vp-title"><span class="vp-bar" style="--vp-c:#818cf8"></span>三大系统 12 项代表性建设工作实施与验收时间轴（共验收 34 项）</h4>
+                    <div class="vp-right"><span class="dts-tag">gantt-chart</span><button type="button" class="vp-btn" data-goto="overview">← 总览</button></div>
+                  </div>
+                  <svg viewBox="0 0 430 236" aria-label="三大系统全年12项重点建设工作实施与验收甘特图">
+                    <g stroke="currentColor" stroke-opacity="0.11" stroke-dasharray="2 2">
+                      <line x1="126" y1="14" x2="126" y2="222"/><line x1="199" y1="14" x2="199" y2="222"/>
+                      <line x1="272" y1="14" x2="272" y2="222"/><line x1="345" y1="14" x2="345" y2="222"/><line x1="418" y1="14" x2="418" y2="222"/>
+                    </g>
+                    <text x="162" y="11" font-size="8.5" text-anchor="middle" opacity="0.68">一季度 (1-3月)</text>
+                    <text x="235" y="11" font-size="8.5" text-anchor="middle" opacity="0.68">二季度 (4-6月)</text>
+                    <text x="308" y="11" font-size="8.5" text-anchor="middle" opacity="0.68">三季度 (7-9月)</text>
+                    <text x="381" y="11" font-size="8.5" text-anchor="middle" opacity="0.68">四季度 (10-12月)</text>
+
+                    <!-- ERP 三期 (5 key milestones representing 13 accepted items) -->
+                    <g data-inspect="erp">
+                      <text x="2" y="29" font-size="8.8" fill="#818cf8" font-weight="700">ERP · 主数据标准治理</text>
+                      <rect x="126" y="21" width="73" height="8" rx="4" fill="#818cf8"/><circle cx="199" cy="25" r="3.5" fill="#fbbf24"/>
+
+                      <text x="2" y="46" font-size="8.8" fill="#818cf8">ERP · 采购寻源与合同</text>
+                      <rect x="174" y="38" width="74" height="8" rx="4" fill="#818cf8" fill-opacity="0.88"/><circle cx="248" cy="42" r="3.5" fill="#fbbf24"/>
+
+                      <text x="2" y="63" font-size="8.8" fill="#818cf8">ERP · 生产排程与报工</text>
+                      <rect x="224" y="55" width="96" height="8" rx="4" fill="#818cf8"/><circle cx="320" cy="59" r="3.5" fill="#fbbf24"/>
+
+                      <text x="2" y="80" font-size="8.8" fill="#818cf8">ERP · 业财一体化核算</text>
+                      <rect x="296" y="72" width="50" height="8" rx="4" fill="#818cf8" fill-opacity="0.9"/><circle cx="346" cy="76" r="3.5" fill="#fbbf24"/>
+
+                      <text x="2" y="97" font-size="8.8" fill="#818cf8">ERP · 仓储条码与年结</text>
+                      <rect x="345" y="89" width="70" height="8" rx="4" fill="#818cf8"/><circle cx="415" cy="93" r="3.5" fill="#fbbf24"/>
+                    </g>
+
+                    <!-- PLM 二期 (4 key milestones representing 11 accepted items) -->
+                    <g data-inspect="plm">
+                      <text x="2" y="117" font-size="8.8" fill="#38bdf8" font-weight="700">PLM · 图文档模板规范</text>
+                      <rect x="134" y="109" width="88" height="8" rx="4" fill="#38bdf8"/><circle cx="222" cy="113" r="3.5" fill="#fbbf24"/>
+
+                      <text x="2" y="134" font-size="8.8" fill="#38bdf8">PLM · 设计与工艺BOM</text>
+                      <rect x="176" y="126" width="96" height="8" rx="4" fill="#38bdf8" fill-opacity="0.88"/><circle cx="272" cy="130" r="3.5" fill="#fbbf24"/>
+
+                      <text x="2" y="151" font-size="8.8" fill="#38bdf8">PLM · 跨部门签审工作流</text>
+                      <rect x="248" y="143" width="97" height="8" rx="4" fill="#38bdf8"/><circle cx="345" cy="147" r="3.5" fill="#fbbf24"/>
+
+                      <text x="2" y="168" font-size="8.8" fill="#38bdf8">PLM · ECN变更与ERP接口</text>
+                      <rect x="320" y="160" width="76" height="8" rx="4" fill="#38bdf8"/><circle cx="396" cy="164" r="3.5" fill="#fbbf24"/>
+                    </g>
+
+                    <!-- BI 系统建设 (3 key milestones representing 10 accepted items) -->
+                    <g data-inspect="bi">
+                      <text x="2" y="188" font-size="8.8" fill="#10b981" font-weight="700">BI · 经营数仓采集底座</text>
+                      <rect x="150" y="180" width="98" height="8" rx="4" fill="#10b981"/><circle cx="248" cy="184" r="3.5" fill="#fbbf24"/>
+
+                      <text x="2" y="205" font-size="8.8" fill="#10b981">BI · 68项统一指标建模</text>
+                      <rect x="200" y="197" width="98" height="8" rx="4" fill="#10b981" fill-opacity="0.88"/><circle cx="298" cy="201" r="3.5" fill="#fbbf24"/>
+
+                      <text x="2" y="222" font-size="8.8" fill="#10b981">BI · 采购/生产/财务报表</text>
+                      <rect x="296" y="214" width="102" height="8" rx="4" fill="#10b981"/><circle cx="398" cy="218" r="3.5" fill="#fbbf24"/>
+                    </g>
+                  </svg>
+                </article>
+
+                <!-- Module 2: Three Systems Concrete Deliverable Spectrum -->
+                <article class="v-panel">
+                  <div class="vp-head">
+                    <h4 class="vp-title"><span class="vp-bar" style="--vp-c:#fbbf24"></span>三大系统标志性交付成果包（点击卡片查看完整交付清单）</h4>
+                    <span class="dts-tag">number-card</span>
+                  </div>
+                  <div class="build-deliverables">
+                    <div class="deliv-card" data-inspect="erp">
+                      <div class="deliv-top"><span style="color:var(--c-indigo)">ERP 三期</span><span>13 项验收</span></div>
+                      <div class="deliv-pills">
+                        <span class="d-pill">5类主数据规范</span>
+                        <span class="d-pill">14条采购生产流</span>
+                        <span class="d-pill">仓储扫码&amp;业财</span>
+                      </div>
+                    </div>
+                    <div class="deliv-card" data-inspect="plm">
+                      <div class="deliv-top"><span style="color:var(--c-cyan)">PLM 二期</span><span>11 项验收</span></div>
+                      <div class="deliv-pills">
+                        <span class="d-pill">8类研发签审流</span>
+                        <span class="d-pill">ECN工程变更闭环</span>
+                        <span class="d-pill">PLM↔ERP贯通</span>
+                      </div>
+                    </div>
+                    <div class="deliv-card" data-inspect="bi">
+                      <div class="deliv-top"><span style="color:var(--c-emerald)">BI 决策系统</span><span>10 项验收</span></div>
+                      <div class="deliv-pills">
+                        <span class="d-pill">3大主题数仓域</span>
+                        <span class="d-pill">68项指标口径</span>
+                        <span class="d-pill">42张经营报表</span>
+                      </div>
+                    </div>
+                  </div>
+                </article>
+              </div>
+
+              <!-- Column 2 (Center): PLM->ERP->BI Integration Architecture Topology + Quarterly Heatmap & Cumulative Curve -->
+              <div class="bs-col">
+                <!-- Module 3: Cross-System Data & Process Integration Topology -->
+                <article class="v-panel">
+                  <div class="vp-head">
+                    <h4 class="vp-title"><span class="vp-bar" style="--vp-c:#38bdf8"></span>跨系统业务与数据贯通架构成果图</h4>
+                    <span class="dts-tag">shape + title</span>
+                  </div>
+                  <svg viewBox="0 0 320 172" aria-label="PLM至ERP至BI跨系统数据与业务贯通拓扑图">
+                    <!-- Flow Ribbons -->
+                    <path d="M78,52 L122,52" fill="none" stroke="#38bdf8" stroke-width="5" stroke-opacity="0.45"/>
+                    <path d="M198,52 L242,52" fill="none" stroke="#10b981" stroke-width="6" stroke-opacity="0.45"/>
+                    <path d="M42,80 C42,108 120,114 160,114" fill="none" stroke="#818cf8" stroke-width="1.8" stroke-dasharray="3 2"/>
+                    <path d="M160,84 L160,112" fill="none" stroke="#818cf8" stroke-width="1.8" stroke-dasharray="3 2"/>
+                    <path d="M278,80 C278,108 200,114 160,114" fill="none" stroke="#10b981" stroke-width="1.8" stroke-dasharray="3 2"/>
+
+                    <!-- PLM Node -->
+                    <g data-inspect="plm">
+                      <rect x="4" y="24" width="74" height="56" rx="7" fill="rgba(56,189,248,0.18)" stroke="#38bdf8" stroke-width="1.6"/>
+                      <text x="41" y="42" font-size="9.2" font-weight="800" text-anchor="middle">PLM 二期</text>
+                      <text x="41" y="55" font-size="7.5" text-anchor="middle" opacity="0.85">设计/工艺BOM</text>
+                      <text x="41" y="67" font-size="7.4" text-anchor="middle" fill="#38bdf8">1.2万图档受控</text>
+                    </g>
+                    <text x="100" y="43" font-size="7" text-anchor="middle" fill="#38bdf8">BOM/ECN</text>
+
+                    <!-- ERP Node -->
+                    <g data-inspect="erp">
+                      <rect x="122" y="20" width="76" height="64" rx="7" fill="rgba(129,140,248,0.22)" stroke="#818cf8" stroke-width="1.8"/>
+                      <text x="160" y="39" font-size="9.5" font-weight="800" text-anchor="middle">ERP 三期</text>
+                      <text x="160" y="52" font-size="7.6" text-anchor="middle" opacity="0.85">采购·生产·仓储</text>
+                      <text x="160" y="64" font-size="7.6" text-anchor="middle" opacity="0.85">业财一体核算</text>
+                      <text x="160" y="76" font-size="7.4" text-anchor="middle" fill="#818cf8">14条核心流程</text>
+                    </g>
+                    <text x="220" y="43" font-size="7" text-anchor="middle" fill="#10b981">T+1抽取</text>
+
+                    <!-- BI Node -->
+                    <g data-inspect="bi">
+                      <rect x="242" y="24" width="74" height="56" rx="7" fill="rgba(16,185,129,0.18)" stroke="#10b981" stroke-width="1.6"/>
+                      <text x="279" y="42" font-size="9.2" font-weight="800" text-anchor="middle">BI 决策平台</text>
+                      <text x="279" y="55" font-size="7.5" text-anchor="middle" opacity="0.85">68项统一指标</text>
+                      <text x="279" y="67" font-size="7.5" text-anchor="middle" fill="#10b981">42张主题报表</text>
+                    </g>
+
+                    <!-- Shared Governance Base -->
+                    <rect x="8" y="112" width="304" height="46" rx="7" fill="rgba(251,191,36,0.12)" stroke="#fbbf24" stroke-width="1.4"/>
+                    <text x="160" y="130" font-size="8.4" font-weight="700" text-anchor="middle" fill="#fbbf24">统一主数据标准库(1.8万条) · 跨系统接口贯通(16个) · IAM认证</text>
+                    <text x="160" y="146" font-size="7.6" text-anchor="middle" opacity="0.85">打通「研发设计 → 采购排产 → 仓储业财 → 经营分析」全数字链路</text>
+                  </svg>
+                </article>
+
+                <!-- Module 4: Quarterly Acceptance Heatmap + Cumulative 34 Curve -->
+                <article class="v-panel">
+                  <div class="vp-head">
+                    <h4 class="vp-title"><span class="vp-bar" style="--vp-c:#10b981"></span>季度验收推进柱图与年内累计跃升曲线</h4>
+                    <span class="dts-tag">line-chart</span>
+                  </div>
+                  <svg viewBox="0 0 320 156" aria-label="季度验收量与年内累计34项增长曲线">
+                    <line x1="30" y1="128" x2="298" y2="128" stroke="currentColor" stroke-opacity="0.22"/>
+                    <!-- Q1:3 (1+1+1), Q2:9 (4+2+3), Q3:8 (3+3+2), Q4:14 (5+5+4) -->
+                    <g transform="translate(52,0)">
+                      <rect x="0" y="110" width="26" height="18" rx="2" fill="#38bdf8" fill-opacity="0.75"/>
+                      <text x="13" y="143" font-size="8.5" text-anchor="middle">一季度(3)</text>
+                    </g>
+                    <g transform="translate(116,0)">
+                      <rect x="0" y="76" width="26" height="52" rx="2" fill="#38bdf8" fill-opacity="0.82"/>
+                      <text x="13" y="143" font-size="8.5" text-anchor="middle">二季度(9)</text>
+                    </g>
+                    <g transform="translate(180,0)">
+                      <rect x="0" y="82" width="26" height="46" rx="2" fill="#38bdf8" fill-opacity="0.86"/>
+                      <text x="13" y="143" font-size="8.5" text-anchor="middle">三季度(8)</text>
+                    </g>
+                    <g transform="translate(244,0)">
+                      <rect x="0" y="46" width="26" height="82" rx="2" fill="#10b981"/>
+                      <text x="13" y="143" font-size="8.5" text-anchor="middle">四季度(14)</text>
+                    </g>
+
+                    <!-- Cumulative Line: 3 -> 12 -> 20 -> 34 -->
+                    <polyline fill="none" stroke="#fbbf24" stroke-width="2.4" points="65,114 129,82 193,56 257,18"/>
+                    <circle cx="65" cy="114" r="3.5" fill="#fbbf24"/><text x="65" y="105" font-size="8.5" text-anchor="middle">3项</text>
+                    <circle cx="129" cy="82" r="3.5" fill="#fbbf24"/><text x="129" y="71" font-size="8.5" text-anchor="middle">累计12</text>
+                    <circle cx="193" cy="56" r="3.5" fill="#fbbf24"/><text x="193" y="46" font-size="8.5" text-anchor="middle">累计20</text>
+                    <circle cx="257" cy="18" r="4" fill="#fbbf24"/><text x="257" y="11" font-size="9" font-weight="800" text-anchor="middle" fill="#fbbf24">全年34项</text>
+                  </svg>
+                </article>
+              </div>
+
+              <!-- Column 3 (Right): Construction Work Category Sunburst + 6 Business Departments Empowerment Bar Chart -->
+              <div class="bs-col">
+                <!-- Module 5: 34 Milestones Construction Work Content Breakdown Donut -->
+                <article class="v-panel">
+                  <div class="vp-head">
+                    <h4 class="vp-title"><span class="vp-bar" style="--vp-c:#818cf8"></span>34 项里程碑建设工作内容构成</h4>
+                    <span class="dts-tag">pie-chart</span>
+                  </div>
+                  <svg viewBox="0 0 320 162" aria-label="系统建设工作内容分类环图">
+                    <g transform="translate(74, 81)">
+                      <circle r="54" fill="none" stroke="#818cf8" stroke-width="14" stroke-dasharray="120 340" transform="rotate(-90)"/>
+                      <circle r="54" fill="none" stroke="#38bdf8" stroke-width="14" stroke-dasharray="80 340" transform="rotate(38)"/>
+                      <circle r="54" fill="none" stroke="#10b981" stroke-width="14" stroke-dasharray="70 340" transform="rotate(124)"/>
+                      <circle r="54" fill="none" stroke="#fbbf24" stroke-width="14" stroke-dasharray="66 340" transform="rotate(199)"/>
+                      <text y="-2" font-size="11" font-weight="800" text-anchor="middle">34 项</text>
+                      <text y="11" font-size="7.8" text-anchor="middle" opacity="0.78">建设内容</text>
+                    </g>
+                    <g transform="translate(148, 28)" font-size="9">
+                      <text y="0" fill="#818cf8" font-weight="700">● 业务流程构建与配置 (12项)</text>
+                      <text y="13" font-size="7.8" opacity="0.75">采购、生产、签审、ECN变更流</text>
+                      <text y="36" fill="#38bdf8" font-weight="700">● 主数据与指标口径建模 (8项)</text>
+                      <text y="49" font-size="7.8" opacity="0.75">物料客商规范、68项经营指标字典</text>
+                      <text y="72" fill="#10b981" font-weight="700">● 跨系统接口与报表开发 (7项)</text>
+                      <text y="85" font-size="7.8" opacity="0.75">PLM-ERP接口、42张BI主题报表</text>
+                      <text y="108" fill="#fbbf24" font-weight="700">● 权限安全与生产切换上线 (7项)</text>
+                      <text y="121" font-size="7.8" opacity="0.75">角色矩阵、用户培训与正式投用</text>
+                    </g>
+                  </svg>
+                </article>
+
+                <!-- Module 6: 6 Business Departments Empowered by ERP/PLM/BI -->
+                <article class="v-panel">
+                  <div class="vp-head">
+                    <h4 class="vp-title"><span class="vp-bar" style="--vp-c:#2dd4bf"></span>六大业务部门投用赋能与月均线上承载</h4>
+                    <span class="dts-tag">bar-chart</span>
+                  </div>
+                  <svg viewBox="0 0 320 166" aria-label="六大业务部门建设成果赋能横向条形图">
+                    <g font-size="8.8">
+                      <text x="2" y="20">仓储物流 (ERP扫码出入库)</text>
+                      <rect x="138" y="11" width="122" height="10" rx="5" fill="#818cf8"/>
+                      <text x="316" y="20" text-anchor="end" font-weight="700">3,100单/月</text>
+
+                      <text x="2" y="46">生产制造 (排程报工+BI产销)</text>
+                      <rect x="138" y="37" width="104" height="10" rx="5" fill="#38bdf8"/>
+                      <text x="316" y="46" text-anchor="end" font-weight="700">2,350单/月</text>
+
+                      <text x="2" y="72">研发设计 (PLM图档+BOM变更)</text>
+                      <rect x="138" y="63" width="88" height="10" rx="5" fill="#0ea5e9"/>
+                      <text x="316" y="72" text-anchor="end" font-weight="700">1,860单/月</text>
+
+                      <text x="2" y="98">财务管理 (业财凭证+财务报表)</text>
+                      <rect x="138" y="89" width="80" height="10" rx="5" fill="#10b981"/>
+                      <text x="316" y="98" text-anchor="end" font-weight="700">1,680笔/月</text>
+
+                      <text x="2" y="124">采购供应 (寻源合同+采购看板)</text>
+                      <rect x="138" y="115" width="70" height="10" rx="5" fill="#2dd4bf"/>
+                      <text x="316" y="124" text-anchor="end" font-weight="700">1,420单/月</text>
+
+                      <text x="2" y="150">经营决策 (BI三大主题分析群)</text>
+                      <rect x="138" y="141" width="112" height="10" rx="5" fill="#fbbf24"/>
+                      <text x="316" y="150" text-anchor="end" font-weight="700" fill="#fbbf24">42张报表</text>
+                    </g>
+                  </svg>
+                </article>
+              </div>
+            </div>
+          </div>
+
+          <!-- ==================== VIEW 2: ② 信息安全专题 (100% POSITIVE WORK CONTENT) ==================== -->
+          <div class="bs-view" id="bs-view-security">
+            <div class="bs-grid-2x2">
+              <article class="v-panel">
+                <div class="vp-head">
+                  <h4 class="vp-title"><span class="vp-bar" style="--vp-c:#10b981"></span>安全工作全链路流向桑基图 (工作来源 → 专项内容 → 归档成果)</h4>
+                  <div class="vp-right"><span class="dts-tag">radar-chart + pie-chart</span><button type="button" class="vp-btn" data-goto="overview">← 总览</button></div>
+                </div>
+                <svg viewBox="0 0 450 188" aria-label="信息安全工作内容与归档成果桑基图">
+                  <!-- Left: Work Sources -->
+                  <rect x="12" y="18" width="12" height="58" rx="2" fill="#38bdf8"/><text x="28" y="50" font-size="9.2">例行安全检查 (135)</text>
+                  <rect x="12" y="84" width="12" height="44" rx="2" fill="#818cf8"/><text x="28" y="109" font-size="9.2">专项加固与审计 (181)</text>
+                  <rect x="12" y="136" width="12" height="36" rx="2" fill="#2dd4bf"/><text x="28" y="157" font-size="9.2">SIEM平台研判 (36)</text>
+
+                  <!-- Middle: Concrete Security Work Categories -->
+                  <rect x="196" y="18" width="12" height="44" rx="2" fill="#38bdf8"/><text x="212" y="43" font-size="9">账号与特权核查 (116)</text>
+                  <rect x="196" y="70" width="12" height="48" rx="2" fill="#10b981"/><text x="212" y="97" font-size="9">终端补丁与基线加固 (122)</text>
+                  <rect x="196" y="126" width="12" height="46" rx="2" fill="#818cf8"/><text x="212" y="152" font-size="9">操作审计与告警处置 (114)</text>
+
+                  <!-- Right: Completed Deliverables -->
+                  <rect x="416" y="18" width="12" height="58" rx="2" fill="#10b981"/><text x="410" y="50" font-size="9.2" text-anchor="end">检查核验归档 (135单)</text>
+                  <rect x="416" y="84" width="12" height="48" rx="2" fill="#38bdf8"/><text x="410" y="111" font-size="9.2" text-anchor="end">审计与整改复核 (181项)</text>
+                  <rect x="416" y="140" width="12" height="32" rx="2" fill="#2dd4bf"/><text x="410" y="159" font-size="9.2" text-anchor="end">SIEM确认关闭 (36起)</text>
+
+                  <path d="M24,36 C110,36 110,32 196,32" fill="none" stroke="#38bdf8" stroke-opacity="0.28" stroke-width="22"/>
+                  <path d="M24,60 C110,60 110,88 196,88" fill="none" stroke="#38bdf8" stroke-opacity="0.25" stroke-width="26"/>
+                  <path d="M24,98 C110,98 110,50 196,50" fill="none" stroke="#818cf8" stroke-opacity="0.26" stroke-width="18"/>
+                  <path d="M24,114 C110,114 110,106 196,106" fill="none" stroke="#818cf8" stroke-opacity="0.26" stroke-width="20"/>
+                  <path d="M24,124 C110,124 110,140 196,140" fill="none" stroke="#818cf8" stroke-opacity="0.24" stroke-width="16"/>
+                  <path d="M24,154 C110,154 110,160 196,160" fill="none" stroke="#2dd4bf" stroke-opacity="0.3" stroke-width="24"/>
+
+                  <path d="M208,38 C312,38 312,38 416,38" fill="none" stroke="#10b981" stroke-opacity="0.28" stroke-width="28"/>
+                  <path d="M208,94 C312,94 312,62 416,62" fill="none" stroke="#10b981" stroke-opacity="0.26" stroke-width="24"/>
+                  <path d="M208,106 C312,106 312,104 416,104" fill="none" stroke="#38bdf8" stroke-opacity="0.28" stroke-width="32"/>
+                  <path d="M208,144 C312,144 312,120 416,120" fill="none" stroke="#818cf8" stroke-opacity="0.26" stroke-width="20"/>
+                  <path d="M208,160 C312,160 312,156 416,156" fill="none" stroke="#2dd4bf" stroke-opacity="0.32" stroke-width="24"/>
+                </svg>
+              </article>
+
+              <article class="v-panel">
+                <div class="vp-head">
+                  <h4 class="vp-title"><span class="vp-bar" style="--vp-c:#38bdf8"></span>审计复核(128条) &amp; SIEM已关闭事件(36起)分类图</h4>
+                  <span class="dts-tag">pie + bar</span>
+                </div>
+                <svg viewBox="0 0 380 188">
+                  <!-- Left: Audit Review Horizontal Bars -->
+                  <g transform="translate(10, 26)" font-size="9">
+                    <text x="0" y="10" font-weight="700" fill="#38bdf8">审计复核归档 (128条)</text>
+                    <text x="0" y="36">登录复核</text><rect x="52" y="27" width="108" height="11" rx="3" fill="#38bdf8"/><text x="166" y="36" font-weight="700">54</text>
+                    <text x="0" y="68">权限复核</text><rect x="52" y="59" width="92" height="11" rx="3" fill="#10b981"/><text x="150" y="68" font-weight="700">46</text>
+                    <text x="0" y="100">操作复核</text><rect x="52" y="91" width="56" height="11" rx="3" fill="#818cf8"/><text x="114" y="100" font-weight="700">28</text>
+                    <text x="0" y="132" font-size="8" opacity="0.75">覆盖关键系统特权与日常审计</text>
+                  </g>
+                  <!-- Right: SIEM Closed Events Donut -->
+                  <g transform="translate(292, 92)">
+                    <circle r="48" fill="none" stroke="#38bdf8" stroke-width="13" stroke-dasharray="176 302" transform="rotate(-90)"/>
+                    <circle r="48" fill="none" stroke="#818cf8" stroke-width="13" stroke-dasharray="92 302" transform="rotate(120)"/>
+                    <circle r="48" fill="none" stroke="#fbbf24" stroke-width="13" stroke-dasharray="33 302" transform="rotate(230)"/>
+                    <text y="-2" font-size="10.5" font-weight="800" text-anchor="middle">36 起</text>
+                    <text y="10" font-size="7.8" text-anchor="middle" fill="#10b981">全部关闭</text>
+                    <text y="68" font-size="8" text-anchor="middle" opacity="0.82">低危21 · 中危11 · 高危4</text>
+                  </g>
+                </svg>
+              </article>
+
+              <article class="v-panel bs-span-2">
+                <div class="vp-head">
+                  <h4 class="vp-title"><span class="vp-bar" style="--vp-c:#fbbf24"></span>Q1–Q4 防火墙边界拦截量(18,240条) × 1–12 月安全检查与整改办结(188单)趋势</h4>
+                  <span class="dts-tag">line-chart</span>
+                </div>
+                <svg viewBox="0 0 840 124">
+                  <line x1="44" y1="100" x2="810" y2="100" stroke="currentColor" stroke-opacity="0.2"/>
+                  <rect x="70" y="34" width="130" height="66" rx="4" fill="#38bdf8" fill-opacity="0.18"/><text x="135" y="28" font-size="8.8" text-anchor="middle" fill="#38bdf8">一季度拦截 4,120 条</text>
+                  <rect x="255" y="29" width="130" height="71" rx="4" fill="#38bdf8" fill-opacity="0.22"/><text x="320" y="23" font-size="8.8" text-anchor="middle" fill="#38bdf8">二季度拦截 4,380 条</text>
+                  <rect x="440" y="23" width="130" height="77" rx="4" fill="#38bdf8" fill-opacity="0.26"/><text x="505" y="17" font-size="8.8" text-anchor="middle" fill="#38bdf8">三季度拦截 4,720 条</text>
+                  <rect x="625" y="17" width="130" height="83" rx="4" fill="#38bdf8" fill-opacity="0.3"/><text x="690" y="12" font-size="8.8" text-anchor="middle" fill="#38bdf8">四季度拦截 5,020 条</text>
+
+                  <polyline fill="none" stroke="#10b981" stroke-width="2.5" points="80,72 142,69 204,69 266,63 328,60 390,56 452,50 514,44 576,44 638,38 700,35 762,53"/>
+                  <circle cx="80" cy="72" r="3" fill="#10b981"/><circle cx="266" cy="63" r="3" fill="#10b981"/>
+                  <circle cx="452" cy="50" r="3" fill="#10b981"/><circle cx="700" cy="35" r="3.5" fill="#10b981"/>
+                  <text x="700" y="26" font-size="8.5" fill="#10b981" text-anchor="middle">11月峰值 22单</text>
+                </svg>
+              </article>
+            </div>
+          </div>
+
+          <!-- ==================== VIEW 3: ③ 运维与技术支撑专题 ==================== -->
+          <div class="bs-view" id="bs-view-ops">
+            <div class="bs-grid-2x2">
+              <article class="v-panel">
+                <div class="vp-head">
+                  <h4 class="vp-title"><span class="vp-bar" style="--vp-c:#38bdf8"></span>四大核心系统稳定运行仪表簇与发布备份保障</h4>
+                  <div class="vp-right"><span class="dts-tag">gauge-chart</span><button type="button" class="vp-btn" data-goto="overview">← 总览</button></div>
+                </div>
+                <svg viewBox="0 0 450 180">
+                  <g transform="translate(62, 74)"><path d="M-40,0 A40,40 0 0,1 40,0" fill="none" stroke="currentColor" stroke-opacity="0.15" stroke-width="8" stroke-linecap="round"/><path d="M-40,0 A40,40 0 0,1 39,-4" fill="none" stroke="#38bdf8" stroke-width="8" stroke-linecap="round"/><text y="-6" font-size="11" font-weight="800" text-anchor="middle">99.96%</text><text y="14" font-size="9" text-anchor="middle" opacity="0.85">ERP 稳定运行</text></g>
+                  <g transform="translate(170, 74)"><path d="M-40,0 A40,40 0 0,1 40,0" fill="none" stroke="currentColor" stroke-opacity="0.15" stroke-width="8" stroke-linecap="round"/><path d="M-40,0 A40,40 0 0,1 39,-5" fill="none" stroke="#818cf8" stroke-width="8" stroke-linecap="round"/><text y="-6" font-size="11" font-weight="800" text-anchor="middle">99.94%</text><text y="14" font-size="9" text-anchor="middle" opacity="0.85">PLM 稳定运行</text></g>
+                  <g transform="translate(278, 74)"><path d="M-40,0 A40,40 0 0,1 40,0" fill="none" stroke="currentColor" stroke-opacity="0.15" stroke-width="8" stroke-linecap="round"/><path d="M-40,0 A40,40 0 0,1 39,-6" fill="none" stroke="#10b981" stroke-width="8" stroke-linecap="round"/><text y="-6" font-size="11" font-weight="800" text-anchor="middle">99.93%</text><text y="14" font-size="9" text-anchor="middle" opacity="0.85">BI 稳定运行</text></g>
+                  <g transform="translate(386, 74)"><path d="M-40,0 A40,40 0 0,1 40,0" fill="none" stroke="currentColor" stroke-opacity="0.15" stroke-width="8" stroke-linecap="round"/><path d="M-40,0 A40,40 0 0,1 40,-1" fill="none" stroke="#2dd4bf" stroke-width="8" stroke-linecap="round"/><text y="-6" font-size="11" font-weight="800" text-anchor="middle">99.99%</text><text y="14" font-size="9" text-anchor="middle" opacity="0.85">IAM 统一认证</text></g>
+
+                  <text x="18" y="130" font-size="9.5">生产版本发布与重大故障恢复</text>
+                  <rect x="172" y="121" width="210" height="9" rx="4.5" fill="#10b981"/>
+                  <text x="440" y="130" font-size="9" text-anchor="end" font-weight="700" fill="#10b981">发布21次 · 恢复8起</text>
+
+                  <text x="18" y="158" font-size="9.5">数据备份任务与恢复演练验证</text>
+                  <rect x="172" y="149" width="210" height="9" rx="4.5" fill="#38bdf8"/>
+                  <text x="440" y="158" font-size="9" text-anchor="end" font-weight="700" fill="#38bdf8">备份118个 · 100%</text>
+                </svg>
+              </article>
+
+              <article class="v-panel">
+                <div class="vp-head">
+                  <h4 class="vp-title"><span class="vp-bar" style="--vp-c:#818cf8"></span>支撑工单(585) · 装机(268台次) · 变更(36) 工作结构</h4>
+                  <span class="dts-tag">pie-chart</span>
+                </div>
+                <svg viewBox="0 0 380 180">
+                  <g transform="translate(110, 90)">
+                    <circle r="60" fill="none" stroke="#38bdf8" stroke-width="14" stroke-dasharray="144 377" transform="rotate(-90)"/>
+                    <circle r="60" fill="none" stroke="#0284c7" stroke-width="14" stroke-dasharray="86 377" transform="rotate(49)"/>
+                    <circle r="60" fill="none" stroke="#2dd4bf" stroke-width="14" stroke-dasharray="45 377" transform="rotate(133)"/>
+                    <circle r="60" fill="none" stroke="#818cf8" stroke-width="14" stroke-dasharray="65 377" transform="rotate(178)"/>
+                    <circle r="60" fill="none" stroke="#10b981" stroke-width="14" stroke-dasharray="32 377" transform="rotate(242)"/>
+                    <circle r="39" fill="none" stroke="#38bdf8" stroke-opacity="0.7" stroke-width="12" stroke-dasharray="176 245" transform="rotate(-90)"/>
+                    <circle r="39" fill="none" stroke="#818cf8" stroke-opacity="0.7" stroke-width="12" stroke-dasharray="65 245" transform="rotate(174)"/>
+                    <text y="-2" font-size="10.5" font-weight="800" text-anchor="middle">889 项</text>
+                    <text y="10" font-size="8" text-anchor="middle" opacity="0.75">年度作业</text>
+                  </g>
+                  <g transform="translate(198, 26)" font-size="9.2">
+                    <text y="0" fill="#38bdf8">● 桌面与技术支撑：306 单</text>
+                    <text y="26" fill="#0284c7">● 系统例行巡检维护：183 单</text>
+                    <text y="52" fill="#2dd4bf">● 故障应急响应恢复：96 单</text>
+                    <text y="78" fill="#818cf8">● 终端装机：246台 (新190/重78)</text>
+                    <text y="104" fill="#10b981">● 配置变更：36单 (参数18/环境12/调度6)</text>
+                  </g>
+                </svg>
+              </article>
+
+              <article class="v-panel bs-span-2">
+                <div class="vp-head">
+                  <h4 class="vp-title"><span class="vp-bar" style="--vp-c:#2dd4bf"></span>登录 Key 季度借还柱图(借48/还44) &amp; 办公设备分类借还服务对比(借120/还108)</h4>
+                  <span class="dts-tag">bar-chart</span>
+                </div>
+                <svg viewBox="0 0 840 124">
+                  <line x1="40" y1="100" x2="500" y2="100" stroke="currentColor" stroke-opacity="0.2"/>
+                  <text x="265" y="14" font-size="9.5" text-anchor="middle" font-weight="700">认证登录 Key 一至四季度借出与归还件次</text>
+                  <g transform="translate(72,0)">
+                    <rect x="0" y="55" width="22" height="45" rx="2" fill="#38bdf8"/><rect x="25" y="60" width="22" height="40" rx="2" fill="#10b981"/><text x="23" y="114" font-size="8.5" text-anchor="middle">一季度 (9/8)</text>
+                    <rect x="108" y="45" width="22" height="55" rx="2" fill="#38bdf8"/><rect x="133" y="50" width="22" height="50" rx="2" fill="#10b981"/><text x="131" y="114" font-size="8.5" text-anchor="middle">二季度 (11/10)</text>
+                    <rect x="216" y="40" width="22" height="60" rx="2" fill="#38bdf8"/><rect x="241" y="45" width="22" height="55" rx="2" fill="#10b981"/><text x="239" y="114" font-size="8.5" text-anchor="middle">三季度 (12/11)</text>
+                    <rect x="324" y="22" width="22" height="78" rx="2" fill="#38bdf8"/><rect x="349" y="27" width="22" height="73" rx="2" fill="#10b981"/><text x="347" y="114" font-size="8.5" text-anchor="middle">四季度 (16/15)</text>
+                  </g>
+                  <g transform="translate(545, 16)">
+                    <text x="0" y="8" font-size="9.5" font-weight="700">办公设备借出与归还台次汇总</text>
+                    <text x="0" y="32" font-size="8.8">笔记本电脑 (借72 / 还66)</text>
+                    <rect x="128" y="21" width="144" height="7" rx="3.5" fill="#38bdf8"/><rect x="128" y="30" width="132" height="7" rx="3.5" fill="#10b981"/>
+                    <text x="0" y="60" font-size="8.8">台式机设备 (借30 / 还26)</text>
+                    <rect x="128" y="49" width="84" height="7" rx="3.5" fill="#38bdf8"/><rect x="128" y="58" width="73" height="7" rx="3.5" fill="#10b981"/>
+                    <text x="0" y="88" font-size="8.8">外置光驱 (借18 / 还16)</text>
+                    <rect x="128" y="77" width="54" height="7" rx="3.5" fill="#818cf8"/><rect x="128" y="86" width="48" height="7" rx="3.5" fill="#10b981"/>
+                  </g>
+                </svg>
+              </article>
+            </div>
+          </div>
+
+          <!-- ==================== VIEW 4: ④ 专用网络科研课题专题 (100% COMPLETED WORK & OUTCOMES) ==================== -->
+          <div class="bs-view" id="bs-view-lan">
+            <div class="bs-grid-2x2">
+              <article class="v-panel">
+                <div class="vp-head">
+                  <h4 class="vp-title"><span class="vp-bar" style="--vp-c:#fbbf24"></span>重大项目 → 3 子课题 → 6 项过审成果分解树</h4>
+                  <div class="vp-right"><span class="dts-tag">shape + title</span><button type="button" class="vp-btn" data-goto="overview">← 总览</button></div>
+                </div>
+                <svg viewBox="0 0 450 184">
+                  <rect x="8" y="72" width="92" height="38" rx="6" fill="rgba(251,191,36,0.18)" stroke="#fbbf24" stroke-width="1.6"/>
+                  <text x="54" y="88" font-size="9.5" font-weight="700" text-anchor="middle">专网设备配套研究</text>
+                  <text x="54" y="101" font-size="8" text-anchor="middle" fill="#fbbf24">12项任务 · 6项成果</text>
+
+                  <path d="M100,91 C135,91 135,36 170,36" fill="none" stroke="#38bdf8" stroke-width="1.6"/>
+                  <path d="M100,91 C135,91 135,91 170,91" fill="none" stroke="#10b981" stroke-width="1.6"/>
+                  <path d="M100,91 C135,91 135,146 170,146" fill="none" stroke="#818cf8" stroke-width="1.6"/>
+
+                  <rect x="170" y="21" width="92" height="30" rx="5" fill="rgba(56,189,248,0.18)" stroke="#38bdf8"/><text x="216" y="39" font-size="9" text-anchor="middle" font-weight="700">方案与需求 (4任务)</text>
+                  <rect x="170" y="76" width="92" height="30" rx="5" fill="rgba(16,185,129,0.18)" stroke="#10b981"/><text x="216" y="94" font-size="9" text-anchor="middle" font-weight="700">样机与联调 (5任务)</text>
+                  <rect x="170" y="131" width="92" height="30" rx="5" fill="rgba(129,140,248,0.18)" stroke="#818cf8"/><text x="216" y="149" font-size="9" text-anchor="middle" font-weight="700">验证与归档 (3任务)</text>
+
+                  <path d="M262,36 C286,36 286,22 310,22" fill="none" stroke="#38bdf8" stroke-opacity="0.65"/>
+                  <path d="M262,36 C286,36 286,49 310,49" fill="none" stroke="#38bdf8" stroke-opacity="0.65"/>
+                  <g data-inspect="research"><circle cx="314" cy="22" r="4.5" fill="#10b981"/><text x="324" y="25" font-size="9">2月 · 需求确认记录</text></g>
+                  <g data-inspect="research"><circle cx="314" cy="49" r="4.5" fill="#10b981"/><text x="324" y="52" font-size="9">3月 · 方案评审纪要</text></g>
+
+                  <path d="M262,91 C286,91 286,78 310,78" fill="none" stroke="#10b981" stroke-opacity="0.65"/>
+                  <path d="M262,91 C286,91 286,105 310,105" fill="none" stroke="#10b981" stroke-opacity="0.65"/>
+                  <g data-inspect="research"><circle cx="314" cy="78" r="4.5" fill="#10b981"/><text x="324" y="81" font-size="9">5月 · 样机阶段交付清单</text></g>
+                  <g data-inspect="research"><circle cx="314" cy="105" r="4.5" fill="#10b981"/><text x="324" y="108" font-size="9">6月 · 阶段联调评审记录</text></g>
+
+                  <path d="M262,146 C286,146 286,133 310,133" fill="none" stroke="#818cf8" stroke-opacity="0.65"/>
+                  <path d="M262,146 C286,146 286,160 310,160" fill="none" stroke="#818cf8" stroke-opacity="0.65"/>
+                  <g data-inspect="research"><circle cx="314" cy="133" r="4.5" fill="#10b981"/><text x="324" y="136" font-size="9">10月 · 综合验证记录</text></g>
+                  <g data-inspect="research"><circle cx="314" cy="160" r="4.5" fill="#10b981"/><text x="324" y="163" font-size="9">12月 · 年度阶段成果汇编</text></g>
+                </svg>
+              </article>
+
+              <article class="v-panel">
+                <div class="vp-head">
+                  <h4 class="vp-title"><span class="vp-bar" style="--vp-c:#10b981"></span>三大子课题研究任务与评审成果结构环</h4>
+                  <span class="dts-tag">bar-chart + pie-chart</span>
+                </div>
+                <svg viewBox="0 0 380 184">
+                  <g transform="translate(114, 92)">
+                    <circle r="60" fill="none" stroke="#38bdf8" stroke-width="13" stroke-dasharray="122 377" transform="rotate(-90)"/>
+                    <circle r="60" fill="none" stroke="#10b981" stroke-width="13" stroke-dasharray="152 377" transform="rotate(30)"/>
+                    <circle r="60" fill="none" stroke="#818cf8" stroke-width="13" stroke-dasharray="92 377" transform="rotate(180)"/>
+                    <circle r="38" fill="none" stroke="#fbbf24" stroke-width="10" stroke-dasharray="76 239" transform="rotate(-90)"/>
+                    <circle r="38" fill="none" stroke="#fbbf24" stroke-opacity="0.8" stroke-width="10" stroke-dasharray="76 239" transform="rotate(30)"/>
+                    <circle r="38" fill="none" stroke="#fbbf24" stroke-opacity="0.65" stroke-width="10" stroke-dasharray="76 239" transform="rotate(150)"/>
+                    <text y="-2" font-size="11" font-weight="800" text-anchor="middle">12 任务</text>
+                    <text y="11" font-size="8.5" text-anchor="middle" fill="#fbbf24">6 项成果</text>
+                  </g>
+                  <g transform="translate(198, 38)" font-size="9.2">
+                    <text y="0" fill="#38bdf8" font-weight="700">● 方案与需求：4 项任务 · 2 项成果</text>
+                    <text y="15" font-size="8" opacity="0.78">场景需求梳理与总体技术方案论证</text>
+                    <text y="42" fill="#10b981" font-weight="700">● 样机与联调：5 项任务 · 2 项成果</text>
+                    <text y="57" font-size="8" opacity="0.78">专用网络样机研制、协议适配与联调</text>
+                    <text y="84" fill="#818cf8" font-weight="700">● 验证与归档：3 项任务 · 2 项成果</text>
+                    <text y="99" font-size="8" opacity="0.78">场景综合运行验证与年度成果归档</text>
+                  </g>
+                </svg>
+              </article>
+
+              <article class="v-panel bs-span-2">
+                <div class="vp-head">
+                  <h4 class="vp-title"><span class="vp-bar" style="--vp-c:#38bdf8"></span>1–12 月科研阶段任务推进气泡轴与成果评审节点（◆ 标记评审通过月）</h4>
+                  <span class="dts-tag">gantt-chart + line-chart</span>
+                </div>
+                <svg viewBox="0 0 840 126">
+                  <g stroke="currentColor" stroke-opacity="0.1" stroke-dasharray="2 2">
+                    <line x1="120" y1="14" x2="120" y2="104"/><line x1="295" y1="14" x2="295" y2="104"/>
+                    <line x1="470" y1="14" x2="470" y2="104"/><line x1="645" y1="14" x2="645" y2="104"/><line x1="820" y1="14" x2="820" y2="104"/>
+                  </g>
+                  <text x="16" y="34" font-size="9.5" fill="#38bdf8" font-weight="700">方案与需求</text>
+                  <rect x="120" y="24" width="175" height="12" rx="6" fill="#38bdf8" fill-opacity="0.24"/>
+                  <circle cx="148" cy="30" r="6" fill="#38bdf8"/><circle cx="206" cy="30" r="9" fill="#38bdf8"/><circle cx="265" cy="30" r="6" fill="#38bdf8"/>
+                  <polygon points="214,19 219,24 214,29 209,24" fill="#fbbf24"/><polygon points="273,19 278,24 273,29 268,24" fill="#fbbf24"/>
+
+                  <text x="16" y="64" font-size="9.5" fill="#10b981" font-weight="700">样机与联调</text>
+                  <rect x="295" y="54" width="175" height="12" rx="6" fill="#10b981" fill-opacity="0.24"/>
+                  <circle cx="324" cy="60" r="6" fill="#10b981"/><circle cx="382" cy="60" r="9" fill="#10b981"/><circle cx="440" cy="60" r="9" fill="#10b981"/>
+                  <polygon points="390,49 395,54 390,59 385,54" fill="#fbbf24"/><polygon points="448,49 453,54 448,59 443,54" fill="#fbbf24"/>
+
+                  <text x="16" y="94" font-size="9.5" fill="#818cf8" font-weight="700">验证与归档</text>
+                  <rect x="528" y="84" width="292" height="12" rx="6" fill="#818cf8" fill-opacity="0.24"/>
+                  <circle cx="558" cy="90" r="6" fill="#818cf8"/><circle cx="675" cy="90" r="6" fill="#818cf8"/><circle cx="792" cy="90" r="6" fill="#818cf8"/>
+                  <polygon points="683,79 688,84 683,89 678,84" fill="#fbbf24"/><polygon points="800,79 805,84 800,89 795,84" fill="#fbbf24"/>
+
+                  <text x="148" y="118" font-size="8.5" opacity="0.75">1月(1)</text><text x="206" y="118" font-size="8.5" opacity="0.75">2月(2·审)</text><text x="265" y="118" font-size="8.5" opacity="0.75">3月(1·审)</text>
+                  <text x="382" y="118" font-size="8.5" opacity="0.75">5月(2·审)</text><text x="440" y="118" font-size="8.5" opacity="0.75">6月(2·审)</text>
+                  <text x="558" y="118" font-size="8.5" opacity="0.75">8月(1)</text><text x="675" y="118" font-size="8.5" opacity="0.75">10月(1·审)</text><text x="784" y="118" font-size="8.5" opacity="0.75">12月(1·审)</text>
+                </svg>
+              </article>
+            </div>
+          </div>
+
+          <!-- ==================== VIEW 5: ⑤ 队伍与职责保障 (100% POSITIVE CAPABILITY & WORKLOAD) ==================== -->
+          <div class="bs-view" id="bs-view-team">
+            <div class="bs-grid-2x2">
+              <article class="v-panel">
+                <div class="vp-head">
+                  <h4 class="vp-title"><span class="vp-bar" style="--vp-c:#38bdf8"></span>三大专业组人员结构（18人）与人均年度工作产出复合图</h4>
+                  <div class="vp-right"><span class="dts-tag">bar-chart</span><button type="button" class="vp-btn" data-goto="overview">← 总览</button></div>
+                </div>
+                <svg viewBox="0 0 430 190">
+                  <line x1="40" y1="150" x2="395" y2="150" stroke="currentColor" stroke-opacity="0.22"/>
+                  <!-- 应用建设组 6人 -->
+                  <rect x="78" y="72" width="38" height="78" rx="4" fill="#818cf8"/>
+                  <text x="97" y="166" font-size="9.2" text-anchor="middle" font-weight="700">应用建设组 (6人)</text>
+                  <text x="97" y="179" font-size="7.8" text-anchor="middle" opacity="0.75">ERP·PLM·BI建设交付</text>
+
+                  <!-- 信息安全组 4人 -->
+                  <rect x="200" y="96" width="38" height="54" rx="4" fill="#10b981"/>
+                  <text x="219" y="166" font-size="9.2" text-anchor="middle" font-weight="700">信息安全组 (4人)</text>
+                  <text x="219" y="179" font-size="7.8" text-anchor="middle" opacity="0.75">检查加固·审计·SIEM</text>
+
+                  <!-- 运维技术支撑组 8人 (系统5 + 桌面3) -->
+                  <rect x="322" y="48" width="38" height="102" rx="4" fill="#38bdf8"/>
+                  <text x="341" y="166" font-size="9.2" text-anchor="middle" font-weight="700">运维支撑组 (8人)</text>
+                  <text x="341" y="179" font-size="7.8" text-anchor="middle" opacity="0.75">系统运维5 · 桌面终端3</text>
+
+                  <polyline fill="none" stroke="#fbbf24" stroke-width="2.2" points="97,56 219,44 341,26"/>
+                  <circle cx="97" cy="56" r="3.5" fill="#fbbf24"/><text x="97" y="46" font-size="8.5" text-anchor="middle" fill="#fbbf24">34项验收+科研</text>
+                  <circle cx="219" cy="44" r="3.5" fill="#fbbf24"/><text x="219" y="34" font-size="8.5" text-anchor="middle" fill="#fbbf24">47单+32审计/人</text>
+                  <circle cx="341" cy="26" r="3.5" fill="#fbbf24"/><text x="341" y="16" font-size="8.5" text-anchor="middle" fill="#fbbf24">73单+31装机/人</text>
+                </svg>
+              </article>
+
+              <article class="v-panel">
+                <div class="vp-head">
+                  <h4 class="vp-title"><span class="vp-bar" style="--vp-c:#10b981"></span>五大关键业务系统专业岗位护航矩阵</h4>
+                  <span class="dts-tag">radar-chart + table</span>
+                </div>
+                <svg viewBox="0 0 390 190">
+                  <g transform="translate(72, 58)"><circle r="28" fill="rgba(129,140,248,0.16)" stroke="#818cf8" stroke-width="2.4"/><text y="-3" font-size="10" font-weight="800" text-anchor="middle">ERP</text><text y="10" font-size="7.5" text-anchor="middle" fill="#818cf8">应用建设组</text></g>
+                  <g transform="translate(195, 58)"><circle r="28" fill="rgba(56,189,248,0.16)" stroke="#38bdf8" stroke-width="2.4"/><text y="-3" font-size="10" font-weight="800" text-anchor="middle">PLM</text><text y="10" font-size="7.5" text-anchor="middle" fill="#38bdf8">应用建设组</text></g>
+                  <g transform="translate(318, 58)"><circle r="28" fill="rgba(16,185,129,0.16)" stroke="#10b981" stroke-width="2.4"/><text y="-3" font-size="10" font-weight="800" text-anchor="middle">BI 平台</text><text y="10" font-size="7.5" text-anchor="middle" fill="#10b981">应用建设组</text></g>
+                  <g transform="translate(132, 138)"><circle r="28" fill="rgba(16,185,129,0.16)" stroke="#10b981" stroke-width="2.4"/><text y="-3" font-size="10" font-weight="800" text-anchor="middle">IAM 认证</text><text y="10" font-size="7.5" text-anchor="middle" fill="#10b981">信息安全组</text></g>
+                  <g transform="translate(258, 138)"><circle r="28" fill="rgba(45,212,191,0.16)" stroke="#2dd4bf" stroke-width="2.4"/><text y="-3" font-size="9.5" font-weight="800" text-anchor="middle">备份平台</text><text y="10" font-size="7.5" text-anchor="middle" fill="#2dd4bf">运维支撑组</text></g>
+                </svg>
+              </article>
+            </div>
+          </div>
+
+          <!-- Bottom Concrete Work Content Strip (Zero negative alerts, highlights core work streams!) -->
+          <footer class="bs-footer">
+            <div class="bs-foot-grp">
+              <strong style="color:var(--c-cyan)">四大方向重点工作：</strong>
+              <span class="work-chip work-chip--indigo" data-goto="build">系统建设：主数据治理 · 采购生产业财流 · PLM变更流 · BI 42张报表</span>
+              <span class="work-chip work-chip--emerald" data-goto="security">信息安全：权限核查 · 补丁加固 · 防火墙拦截 · 审计与SIEM处置</span>
+              <span class="work-chip work-chip--cyan" data-goto="ops">运维支撑：桌面服务 · 装机246台 · 发布21次 · 备份118个 · 借还320次</span>
+              <span class="work-chip work-chip--gold" data-goto="lan">专网科研：方案论证 · 样机联调 · 综合验证6项成果</span>
+            </div>
+          </footer>
+
+          <!-- Slide-over Detail Drawer (Concrete Work Content Details) -->
+          <aside class="bs-drawer" id="bsDrawer" aria-label="工作内容明细抽屉">
+            <div class="dr-head">
+              <strong id="drTitle">工作内容详情</strong>
+              <button type="button" class="dr-close" id="drClose">关闭 ×</button>
+            </div>
+            <div class="dr-kv" id="drMetrics"></div>
+            <ul class="dr-list" id="drBullets"></ul>
+          </aside>
+        </div>
+      </div>
+
+      <div class="bs-tooltip" id="bsTooltip" role="tooltip"></div>
+
+      <div class="callout" id="v2-screen-json">
+        <strong>1. v1 DTS 原生大屏 · 6 张 JSON，对接 dbt 数仓应用层（<code>public.biz_ads_om_*</code> / <code>{{DATABASE_ID}}</code>）</strong>
+        <div class="resources" style="margin-top:8px">
+          <a href="05-applications/current/v1/01-om-overview.json" download>① 全域总览</a>
+          <a href="05-applications/current/v1/02-om-build-detail.json" download>② 系统建设</a>
+          <a href="05-applications/current/v1/03-om-security-detail.json" download>③ 信息安全</a>
+          <a href="05-applications/current/v1/04-om-support-detail.json" download>④ 运维支撑</a>
+          <a href="05-applications/current/v1/05-om-research-detail.json" download>⑤ 专网科研</a>
+          <a href="05-applications/current/v1/06-om-team-detail.json" download>⑥ 队伍保障</a>
+        </div>
+        <div style="margin-top:12px">
+          <strong>2. 静态可编辑版 · 免库可直接导入并在右侧面板编辑表格数据的 DTS 原生大屏 JSON（<code>05-applications/static-demo/</code>，共 6 张）：</strong>
+          <div class="resources" style="margin-top:8px">
+            <a href="05-applications/static-demo/01-om-overview.json" download>① 全域总览 (static-demo/01-om-overview.json)</a>
+            <a href="05-applications/static-demo/02-om-build-detail.json" download>② 系统建设 (static-demo/02-om-build-detail.json)</a>
+            <a href="05-applications/static-demo/03-om-security-detail.json" download>③ 信息安全 (static-demo/03-om-security-detail.json)</a>
+            <a href="05-applications/static-demo/04-om-support-detail.json" download>④ 运维支撑 (static-demo/04-om-support-detail.json)</a>
+            <a href="05-applications/static-demo/05-om-research-detail.json" download>⑤ 专网科研 (static-demo/05-om-research-detail.json)</a>
+            <a href="05-applications/static-demo/06-om-team-detail.json" download>⑥ 队伍保障 (static-demo/06-om-team-detail.json)</a>
+          </div>
+        </div>
+        <div style="margin-top:12px">
+          <strong>3. v2 白色年度评审版 · 离线 HTML，含三网工作完成量与专网科研成果分解树</strong>
+          <div class="resources" style="margin-top:8px">
+            <a href="05-applications/current/v2/index.html">打开 v2 大屏</a>
+          </div>
+        </div>
+      </div>
+
+      <!-- Original Downloads & V1 Baseline Gallery Preserved -->
+      <details style="margin-top:16px">
+        <summary>查看 v1 历史草稿大屏配置与静态截图基线（6 张）</summary>
+        <div class="resources">
+          <a href="05-applications/drafts/light-metrics/s10-om-work-overview-light-metrics-demo.json">v1 年度总览 JSON</a>
+          <a href="05-applications/drafts/light-metrics/s10-om-light-build-detail.json">v1 系统建设 JSON</a>
+          <a href="05-applications/drafts/light-metrics/s10-om-light-security-detail.json">v1 信息安全 JSON</a>
+          <a href="05-applications/drafts/light-metrics/s10-om-light-ops-detail.json">v1 运维与技术支撑 JSON</a>
+          <a href="05-applications/drafts/light-metrics/s10-om-light-lan-detail.json">v1 专用网络科研 JSON</a>
+          <a href="05-applications/drafts/light-metrics/s10-om-light-team-detail.json">v1 队伍人员与职责 JSON</a>
+        </div>
+        <div class="v1-grid">
+          <div class="v1-card"><img src="05-applications/drafts/light-metrics/preview.jpg" alt="v1年度总览" loading="lazy"><div><span>v1 年度总览</span><a href="05-applications/drafts/light-metrics/preview.jpg" target="_blank" rel="noopener">原图</a></div></div>
+          <div class="v1-card"><img src="05-applications/drafts/light-metrics/preview-build.jpg" alt="v1系统建设" loading="lazy"><div><span>v1 系统建设</span><a href="05-applications/drafts/light-metrics/preview-build.jpg" target="_blank" rel="noopener">原图</a></div></div>
+          <div class="v1-card"><img src="05-applications/drafts/light-metrics/preview-security.jpg" alt="v1信息安全" loading="lazy"><div><span>v1 信息安全</span><a href="05-applications/drafts/light-metrics/preview-security.jpg" target="_blank" rel="noopener">原图</a></div></div>
+          <div class="v1-card"><img src="05-applications/drafts/light-metrics/preview-ops.jpg" alt="v1运维支撑" loading="lazy"><div><span>v1 运维支撑</span><a href="05-applications/drafts/light-metrics/preview-ops.jpg" target="_blank" rel="noopener">原图</a></div></div>
+          <div class="v1-card"><img src="05-applications/drafts/light-metrics/preview-lan.jpg" alt="v1专网科研" loading="lazy"><div><span>v1 专网科研</span><a href="05-applications/drafts/light-metrics/preview-lan.jpg" target="_blank" rel="noopener">原图</a></div></div>
+          <div class="v1-card"><img src="05-applications/drafts/light-metrics/preview-team.jpg" alt="v1队伍职责" loading="lazy"><div><span>v1 队伍与职责</span><a href="05-applications/drafts/light-metrics/preview-team.jpg" target="_blank" rel="noopener">原图</a></div></div>
+        </div>
+      </details>
+    </section>
+
+    <!-- ==================== 2. WORK ACHIEVEMENT METRIC DEFINITIONS ==================== -->
+    <section class="section" id="metrics" aria-labelledby="metrics-heading">
+      <div class="section-head">
+        <h2 id="metrics-heading">工作成果指标口径（v2 业务内容深化版）</h2>
+        <span class="muted">全部聚焦全年已完成工作内容、系统贯通价值与运行服务成果，按 1–12 月统计归期</span>
+      </div>
+      <p>年度成果按 1–12 月汇总。系统建设按系统展示已验收里程碑、工作分类、跨系统集成链路及业务部门赋能成效；科研课题阶段任务按确认完成月、阶段成果按评审通过月统计；信息安全与运维支撑按办结月及设备/台账完成记录汇总。</p>
+
+      <div class="table-wrap" tabindex="0" role="region" aria-label="四大方向工作成果指标口径表">
+        <table class="doc-table">
+          <thead>
+            <tr>
+              <th scope="col">板块</th>
+              <th scope="col">核心量化成果</th>
+              <th scope="col">深化的工作内容与业务价值维度（v2 丰富项）</th>
+              <th scope="col">取数依据</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">系统建设</th>
+              <td>3 个建设系统（ERP 三期 13 项、PLM 二期 11 项、BI 10 项），共 34 个已验收里程碑</td>
+              <td>
+                <strong>12 项核心工作实施时间轴</strong>（主数据治理、采购生产业财流、图档BOM、ECN变更、数仓建模等）<span class="tag-new">深化</span><br>
+                <strong>建设工作类型结构</strong>（流程构建12 / 数据与指标建模8 / 跨系统接口7 / 权限与切换上线7）<span class="tag-new">新增</span><br>
+                <strong>PLM↔ERP↔BI 跨系统贯通拓扑</strong>（16个接口、1.8万主数据、42张报表）与<strong>六大部门投用承载量</strong><span class="tag-new">新增</span>
+              </td>
+              <td>建设系统验收台账、里程碑实施起止月与实际验收日期、上线流程/接口/报表清单及业务部门启用记录</td>
+            </tr>
+            <tr>
+              <th scope="row">信息安全</th>
+              <td>安全工单办结 188 单（检查 135、整改复核 53）、防火墙拦截 18,240 条、审计复核 128 条、SIEM 关闭 36 起</td>
+              <td>
+                <strong>纵深防护四层工作漏斗</strong>（边界拦截 → 检查整改 → 合规审计 → SIEM 研判关闭）<span class="tag-new">深化</span><br>
+                <strong>安全工作专项分布</strong>（账号与特权核查、终端补丁与基线加固、操作审计与事件处置闭环）<span class="tag-new">新增</span>
+              </td>
+              <td>安全办结工单、防火墙季度去重拦截报表、审计复核归档记录（登录/权限/操作）及安全中心已关闭事件导出</td>
+            </tr>
+            <tr>
+              <th scope="row">运维与技术支撑</th>
+              <td>办结 585 单（支撑 306、巡检 183、故障恢复 96）、装机 246 台（268 台次）、设备借还 228 台次、变更 36 单、登录 Key 借还 92 件次</td>
+              <td>
+                <strong>四大核心系统稳定运行保障</strong>（全年综合可用率 99.95%、生产发布 21 次、备份任务 118 个）<span class="tag-new">新增</span><br>
+                <strong>支撑作业与台账服务全景结构</strong>（新装190/重装78；应用参数18/运行环境12/调度配置6；借出与归还双向服务量）<span class="tag-new">深化</span>
+              </td>
+              <td>运维办结工单、装机完成台账、生产发布与备份执行记录，以及设备借还、配置变更和登录 Key 确认台账</td>
+            </tr>
+            <tr>
+              <th scope="row">专用网络科研课题</th>
+              <td>1 个重大项目（专用网络设备配套研究）、3 个子课题、12 项已完成阶段任务、6 项评审通过成果</td>
+              <td>
+                <strong>课题→子课题→评审成果三级拓扑分解树</strong>（方案与需求、样机与联调、验证与归档全链路成果）<span class="tag-new">深化</span><br>
+                <strong>1–12 月科研阶段演进脉冲与专家评审里程碑</strong><span class="tag-new">新增</span>
+              </td>
+              <td>科研项目与子课题台账、已完成阶段任务记录、专家评审通过纪要与成果归档索引</td>
+            </tr>
+            <tr>
+              <th scope="row">队伍与职责保障</th>
+              <td>18 人专业团队（应用建设组 6 人、信息安全组 4 人、运维技术支撑组 8 人）</td>
+              <td>
+                <strong>三大专业组业务分工、人均年度产出效能与五大关键系统（ERP/PLM/BI/IAM/备份）护航矩阵</strong><span class="tag-new">已挂接</span>
+              </td>
+              <td>各组人员岗位职责汇总与关键业务系统保障分工清单</td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <details id="source-mapping">
+        <summary>查看安全设备日志与运维台账取数规范（RFC 5424 / NIST 口径）</summary>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="设备日志与台账取数细则">
+          <table class="doc-table">
+            <thead><tr><th scope="col">来源</th><th scope="col">导出字段</th><th scope="col">统计与可视化呈现</th></tr></thead>
+            <tbody>
+              <tr><th scope="row">防火墙日志</th><td>来源设备、记录标识、事件时间、拦截动作</td><td>按「来源设备 + 记录标识」去重拦截日志（参考 <a href="https://www.rfc-editor.org/rfc/rfc5424.html#section-6">RFC 5424 §6</a>），按季度汇总展示边界防护体量。</td></tr>
+              <tr><th scope="row">审计复核报表</th><td>复核记录号、类别（登录/权限/操作）、复核完成日期</td><td>统计已完成复核归档记录（参考 <a href="https://csrc.nist.gov/pubs/sp/800/53/r5/upd1/final">NIST SP 800-53 AU-3/AU-6</a>），分类展示合规核查工作量。</td></tr>
+              <tr><th scope="row">安全中心（SIEM）</th><td>平台+事件编号、事件级别、关闭时间</td><td>按已关闭事件编号去重归入最终关闭月（参考 <a href="https://nvlpubs.nist.gov/nistpubs/SpecialPublications/NIST.SP.800-61r3.pdf">NIST SP 800-61 Rev.3</a>），按级别环形图展示。</td></tr>
+              <tr><th scope="row">设备与登录 Key 台账</th><td>借还单号、脱敏资产/介质编号、借出确认日、归还确认日</td><td>每次已确认借出或归还各计 1 次服务量，采用双向蝴蝶图与季度并列柱图展示借还保障频次。</td></tr>
+              <tr><th scope="row">配置变更与备份台账</th><td>变更/任务编号、系统、变更类别、完成日期、验证结果</td><td>统计已实施且验证通过的配置变更（应用参数、运行环境、调度配置）及自动化备份成功任务数。</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </details>
+      <p class="resources"><a href="01-planning/指标与取数清单.md">查看完整指标与取数清单 (.md)</a></p>
+    </section>
+
+    <!-- ==================== 3. DTS NATIVE VISUALIZATION COMPONENT MAPPING ==================== -->
+    <section class="section" id="viz-mapping" aria-labelledby="viz-heading">
+      <div class="section-head">
+        <h2 id="viz-heading">去文字化 · DTS 原生可视化组件映射清单</h2>
+        <span class="muted">将具体工作内容转化为高表现力图形组件，替代 v1 手绘静态文字框</span>
+      </div>
+      <div class="table-wrap" tabindex="0" role="region" aria-label="DTS大屏组件映射表">
+        <table class="doc-table">
+          <thead>
+            <tr>
+              <th scope="col">大屏区域</th>
+              <th scope="col">可视化表达的工作内容</th>
+              <th scope="col">DTS 原生组件类型 (ComponentType)</th>
+              <th scope="col">目标应用模型建议</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr>
+              <th scope="row">全域主屏中枢</th>
+              <td>四大方向季度/专项对比柱图、五维能力覆盖雷达、年度成果结构环图、1–12月四维产出脉冲曲线与核心KPI数字卡</td>
+              <td><span class="tag-dts">radar-chart</span><span class="tag-dts">pie-chart</span><span class="tag-dts">line-chart</span><span class="tag-dts">bar-chart</span><span class="tag-dts">number-card</span></td>
+              <td>绑定 <code>biz_ads_om_work_overview</code> 与 <code>biz_ads_om_monthly_output</code></td>
+            </tr>
+            <tr>
+              <th scope="row">① 系统建设（6模块）</th>
+              <td>12项重点工作实施验收甘特轴、PLM-ERP-BI贯通架构卡、1–12月累计验收跃升曲线、工作类型环图、6部门赋能横向柱图</td>
+              <td><span class="tag-dts">gantt-chart</span><span class="tag-dts">line-chart</span><span class="tag-dts">pie-chart</span><span class="tag-dts">bar-chart</span><span class="tag-dts">number-card</span><span class="tag-dts">shape + title</span></td>
+              <td>绑定 <code>biz_ads_om_build_milestone</code> 与 <code>biz_ads_om_build_empowerment</code></td>
+            </tr>
+            <tr>
+              <th scope="row">② 信息安全</th>
+              <td>五维安全防护效能雷达、188单安全工作构成环图、季度防火墙拦截与审计柱图、合规审计横向柱图、SIEM分级环图与月度脉冲线</td>
+              <td><span class="tag-dts">radar-chart</span><span class="tag-dts">pie-chart</span><span class="tag-dts">bar-chart</span><span class="tag-dts">line-chart</span><span class="tag-dts">number-card</span></td>
+              <td>绑定 <code>biz_ads_om_sec_workstream</code></td>
+            </tr>
+            <tr>
+              <th scope="row">③ 运维与技术支撑</th>
+              <td>四大核心系统可用率仪表簇、585单工单与268台次装机构成双环图、季度设备/Key/变更三类服务台账柱图、1–12月运维支撑脉冲曲线</td>
+              <td><span class="tag-dts">gauge-chart</span><span class="tag-dts">pie-chart</span><span class="tag-dts">bar-chart</span><span class="tag-dts">line-chart</span><span class="tag-dts">number-card</span></td>
+              <td>绑定 <code>biz_ads_om_ops_achievement</code> 与 <code>biz_ads_om_ledger_service</code></td>
+            </tr>
+            <tr>
+              <th scope="row">④ 专用网络科研</th>
+              <td>重大项目→3子课题→6过审成果分解架构卡、6项科研攻关与专家评审甘特时间轴、子课题任务成果柱图、任务类型环图与累计演进曲线</td>
+              <td><span class="tag-dts">gantt-chart</span><span class="tag-dts">bar-chart</span><span class="tag-dts">pie-chart</span><span class="tag-dts">line-chart</span><span class="tag-dts">number-card</span><span class="tag-dts">shape + title</span></td>
+              <td>绑定 <code>biz_ads_om_research_outcome</code></td>
+            </tr>
+            <tr>
+              <th scope="row">⑤ 队伍与职责保障</th>
+              <td>三大专业组人员结构与产出对比柱图、五大关键业务系统护航雷达、全年重点专项投入横向柱图、关键系统AB角主备岗保障矩阵表</td>
+              <td><span class="tag-dts">bar-chart</span><span class="tag-dts">radar-chart</span><span class="tag-dts">table</span><span class="tag-dts">number-card</span></td>
+              <td>绑定 <code>biz_ads_om_team_coverage</code></td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- ==================== 4. ODS INGESTION ==================== -->
+    <section class="section" id="ods" aria-labelledby="ods-heading">
+      <div class="section-head">
+        <h2 id="ods-heading">ODS 接入与多源成果台账</h2>
+        <span class="muted">支持离线 Excel / UTF-8 CSV 标准落库与批次追加</span>
+      </div>
+      <p><strong>1. 全域 7 张 ODS 源表接入基线：</strong>通过 DTS「数据接入 → 文件接入」按模板对齐各表业务字段，自动生成主键 <code>id</code> 与批次接入元数据，下游模型自动读取最新有效非空批次。</p>
+      <div class="resources">
+        <a href="02-ingestion/ods_om_annual-templates.xlsx">7表合并 ODS Excel 空模板</a>
+        <a href="02-ingestion/ods_om_build_milestone.csv">建设里程碑样例 (34条)</a>
+        <a href="02-ingestion/ods_om_build_empower.csv">部门数字化赋能样例 (6条)</a>
+        <a href="02-ingestion/ods_om_ticket.csv">安全与运维办结工单样例 (773条)</a>
+        <a href="02-ingestion/ods_om_security_log.csv">安全拦截与审计月报样例 (84条)</a>
+        <a href="02-ingestion/ods_om_ops_ledger.csv">装机与借还变更台账样例 (624条)</a>
+        <a href="02-ingestion/ods_om_research_task.csv">专网科研任务与成果样例 (12条)</a>
+        <a href="02-ingestion/ods_om_team_governance.csv">队伍与关键系统职责样例 (24条)</a>
+        <a href="03-modeling/dbt/ods-tables.json">ODS 表结构定义</a>
+        <a href="03-modeling/dbt/file-ods-contract.json">文件接入契约</a>
+      </div>
+
+      <div class="callout">
+        <strong>2. 年度四大方向成果台账收集：</strong>
+        在 <a href="01-planning/运维工作大屏-数据收集模板.xlsx">运维工作大屏-数据收集模板.xlsx</a>（已补齐全部 7 张工作表）基础上，按四大方向归集<strong>《系统建设里程碑与数字化赋能》</strong>、<strong>《专网科研阶段任务与评审成果》</strong>、<strong>《安全与运维工单及安全日志月报》</strong>、<strong>《终端装机与借还/变更台账及队伍职责保障》</strong>，即可驱动 <code>05-applications/current/v1/</code> 下的 6 张 DTS 原生大屏。
+      </div>
+    </section>
+
+    <!-- ==================== 5. IMPLEMENTATION & VERIFICATION ==================== -->
+    <section class="section" id="implementation" aria-labelledby="implementation-heading">
+      <h2 id="implementation-heading">实施与验收路径</h2>
+      <ol class="steps">
+        <li><strong>确认大屏主题与四大方向成果台账：</strong>核对各组全年已完成事项、里程碑验收记录、科研评审纪要及设备/介质服务汇总数。</li>
+        <li><strong>登记 ODS 并导入台账：</strong>在 DTS 数据建模导入 dbt 包建立 7 张 <code>public.ods_om_*</code> 表，通过文件接入导入各组确认后的 Excel/CSV 台账。</li>
+        <li><strong>dbt 数仓加工并对账：</strong>运行 <code>om_work_analytics</code> 模型生成 8 张 <code>public.biz_ads_om_*</code> 应用表，核对跨月装机设备去重、季度里程碑归期与分类工单办结总数。</li>
+        <li><strong>绑定 DTS 原生可视化图表发布。</strong>导入 <code>05-applications/current/v1/</code> 下的 6 份 JSON，将 <code>{{DATABASE_ID}}</code> 绑定为目标数仓数据源 ID，完成跨屏跳转与投屏验收。</li>
+      </ol>
+      <p class="resources">
+        <a href="06-delivery/om-dbt-model-20261208-r1-local-validation.zip">下载已验证 dbt 模型包 (.zip)</a>
+        <a href="06-delivery/om-platform-offline-check-20261208-r1.json">DTS 平台离线校验报告 (.json)</a>
+        <a href="03-modeling/README.md">数仓模型与批次规则说明</a>
+      </p>
+    </section>
+  </main>
+
+  <script>
+    (function () {
+      const screen = document.getElementById("omScreen");
+      const shell = document.getElementById("bigscreenShell");
+      const tabButtons = document.querySelectorAll("[data-screen-tab]");
+      const views = document.querySelectorAll(".bs-view");
+      const themeButtons = document.querySelectorAll("[data-theme-pick]");
+      const tooltip = document.getElementById("bsTooltip");
+      const drawer = document.getElementById("bsDrawer");
+      const drTitle = document.getElementById("drTitle");
+      const drMetrics = document.getElementById("drMetrics");
+      const drBullets = document.getElementById("drBullets");
+
+      // Render 1-12 Monthly Four-Direction Positive Output Combo Chart
+      const comboSvg = document.getElementById("monthlyComboSvg");
+      const months = [
+        { m: "1月", ops: 35, sec: 10, ms: 2 },
+        { m: "2月", ops: 37, sec: 11, ms: 3 },
+        { m: "3月", ops: 43, sec: 11, ms: 3 },
+        { m: "4月", ops: 46, sec: 13, ms: 4 },
+        { m: "5月", ops: 51, sec: 14, ms: 4 },
+        { m: "6月", ops: 53, sec: 15, ms: 6 },
+        { m: "7月", ops: 55, sec: 17, ms: 3 },
+        { m: "8月", ops: 56, sec: 19, ms: 4 },
+        { m: "9月", ops: 56, sec: 19, ms: 5 },
+        { m: "10月", ops: 58, sec: 21, ms: 5 },
+        { m: "11月", ops: 57, sec: 22, ms: 4 },
+        { m: "12月", ops: 38, sec: 16, ms: 3 }
+      ];
+      if (comboSvg) {
+        const baseY = 108, scale = 1.05;
+        let barsHtml = '<line x1="26" y1="108" x2="408" y2="108" stroke="currentColor" stroke-opacity="0.2"/>';
+        barsHtml += '<line x1="26" y1="58" x2="408" y2="58" stroke="currentColor" stroke-opacity="0.08" stroke-dasharray="3 3"/>';
+        const pts = [];
+        months.forEach((d, idx) => {
+          const x = 35 + idx * 31;
+          const hOps = d.ops * scale;
+          const hSec = d.sec * scale;
+          const hMs = d.ms * 2.2;
+          const yOps = baseY - hOps;
+          const ySec = yOps - hSec;
+          const yMs = ySec - hMs;
+          const total = d.ops + d.sec + d.ms;
+          const tip = d.m + "工作成果：运维办结 " + d.ops + " 单 · 安全办结 " + d.sec + " 单 · 建设验收与科研节点 " + d.ms + " 项（月度合计 " + total + " 项）";
+          barsHtml += '<g data-tip="' + tip + '">' +
+            '<rect x="' + x + '" y="' + yOps.toFixed(1) + '" width="15" height="' + hOps.toFixed(1) + '" fill="#38bdf8"/>' +
+            '<rect x="' + x + '" y="' + ySec.toFixed(1) + '" width="15" height="' + hSec.toFixed(1) + '" fill="#10b981"/>' +
+            '<rect x="' + x + '" y="' + yMs.toFixed(1) + '" width="15" height="' + hMs.toFixed(1) + '" rx="1.5" fill="#818cf8"/>' +
+            '<text x="' + (x + 7.5) + '" y="121" font-size="8" text-anchor="middle" opacity="0.75">' + d.m + '</text>' +
+            '</g>';
+          pts.push((x + 7.5).toFixed(1) + "," + (yMs - 3).toFixed(1));
+        });
+        barsHtml += '<polyline fill="none" stroke="#fbbf24" stroke-width="2" points="' + pts.join(" ") + '"/>';
+        pts.forEach((p, idx) => {
+          const [cx, cy] = p.split(",");
+          const total = months[idx].ops + months[idx].sec + months[idx].ms;
+          barsHtml += '<circle cx="' + cx + '" cy="' + cy + '" r="2.6" fill="#fbbf24" data-tip="' + months[idx].m + '综合交付产出：' + total + ' 项"/>';
+        });
+        comboSvg.innerHTML = barsHtml;
+      }
+
+      // View Switching
+      function switchScreenView(viewKey) {
+        tabButtons.forEach(btn => {
+          const matched = btn.dataset.screenTab === viewKey;
+          if (btn.hasAttribute("aria-selected")) btn.setAttribute("aria-selected", String(matched));
+          btn.classList.toggle("active", matched);
+        });
+        views.forEach(v => v.classList.toggle("active", v.id === "bs-view-" + viewKey));
+        drawer.classList.remove("open");
+      }
+
+      tabButtons.forEach(btn => {
+        btn.addEventListener("click", () => switchScreenView(btn.dataset.screenTab));
+      });
+      document.querySelectorAll("[data-goto]").forEach(el => {
+        el.addEventListener("click", () => switchScreenView(el.dataset.goto));
+      });
+
+      function syncFromHash() {
+        const m = window.location.hash.match(/^#view=(overview|build|security|ops|lan|team)$/);
+        if (m) switchScreenView(m[1]);
+      }
+      syncFromHash();
+      window.addEventListener("hashchange", syncFromHash);
+
+      // Theme Switching
+      themeButtons.forEach(btn => {
+        btn.addEventListener("click", () => {
+          screen.setAttribute("data-theme", btn.dataset.themePick);
+          themeButtons.forEach(b => b.classList.toggle("is-on", b === btn));
+        });
+      });
+
+      // Fullscreen Presentation Mode
+      function toggleFullscreen() {
+        document.getElementById("screens").scrollIntoView({ behavior: "smooth", block: "start" });
+        if (!document.fullscreenElement && shell.requestFullscreen) {
+          shell.requestFullscreen().catch(() => {});
+        } else if (document.fullscreenElement && document.exitFullscreen) {
+          document.exitFullscreen().catch(() => {});
+        }
+      }
+      document.getElementById("btnFullscreen").addEventListener("click", toggleFullscreen);
+      document.getElementById("heroFullscreenBtn").addEventListener("click", toggleFullscreen);
+
+      // Detail Drawer Data: Concrete Work Content & Positive Deliverables Only!
+      const inspectData = {
+        erp: {
+          title: "ERP 三期建设 · 核心工作内容与交付成果",
+          metrics: [["已验收里程碑", "13 项"], ["贯通核心流程", "14 条"], ["赋能业务部门", "6 个部门"], ["月均线上单据", "4,200+ 笔"]],
+          bullets: [
+            "主数据治理：统一物料、供应商、客户、BOM 与会计科目 5 大类主数据编码规范（入库 1.8 万条）。",
+            "业务流程建设：完成采购寻源与合同、生产排程与车间报工、仓储条码扫码出入库全流程配置验收。",
+            "业财一体化：打通业务单据自动生成财务凭证链路，完成年结对账切换与关键用户实操培训。"
+          ]
+        },
+        plm: {
+          title: "PLM 二期建设 · 核心工作内容与交付成果",
+          metrics: [["已验收里程碑", "11 项"], ["研发签审流程", "8 类"], ["受控图文档", "1.2 万份"], ["系统集成接口", "PLM↔ERP双向"]],
+          bullets: [
+            "研发标准化：完成产品图文档分类模板、版本受控规则及电子签名归档机制建设。",
+            "BOM与工艺协同：实现设计 BOM 向制造工艺路线的一体化转换配置。",
+            "工程变更闭环：上线 ECN 工程变更申请、跨部门会签审批及变更结果向 ERP 物料接口自动同步。"
+          ]
+        },
+        bi: {
+          title: "BI 系统建设 · 核心工作内容与交付成果",
+          metrics: [["已验收里程碑", "10 项"], ["统一指标口径", "68 项"], ["发布主题报表", "42 张"], ["覆盖业务线", "采购/生产/财务"]],
+          bullets: [
+            "数仓底座建设：打通 ERP、PLM 核心业务库 T+1 自动化数据抽取、清洗与主题层建模链路。",
+            "指标治理：联合业务部门梳理并固化 68 项核心经营与生产管理指标计算口径。",
+            "主题报表上线：发布采购执行看板、生产齐套与产销日报、财务成本费用分析等 42 张可视化报表。"
+          ]
+        },
+        security: {
+          title: "信息安全 · 全年重点防护工作内容",
+          metrics: [["检查与整改", "188 单"], ["边界拦截日志", "18,240 条"], ["合规审计复核", "128 条"], ["SIEM关闭事件", "36 起"]],
+          bullets: [
+            "安全检查（135单）：开展关键系统账号权限核查、终端补丁安装巡检、服务器基线配置核验。",
+            "整改复核（53单）：完成临时授权账号规范清理、终端安全加固验收及漏洞修复闭环归档。",
+            "平台与审计：完成登录(54)、权限(46)、操作(28)审计复核及 SIEM 平台 36 起告警事件研判关闭。"
+          ]
+        },
+        ops: {
+          title: "运维与技术支撑 · 全年保障工作内容",
+          metrics: [["运维工单办结", "585 单"], ["完成终端装机", "246 台 (去重)"], ["系统配置变更", "36 单 (100%)"], ["生产发布/备份", "21次 / 118个"]],
+          bullets: [
+            "日常服务支撑：办结桌面与软硬件技术支撑 306 单、例行巡检维护 183 单、故障应急恢复 96 单。",
+            "终端装机作业：全年执行装机 268 台次（新设备部署 190 台次、系统重装优化 78 台次，去重 246 台）。",
+            "变更与容灾：完成应用参数(18)、运行环境(12)、调度配置(6)共 36 单验证变更及定期恢复演练。"
+          ]
+        },
+        ledger: {
+          title: "设备与认证介质 · 台账保障服务明细",
+          metrics: [["设备借出服务", "120 台次"], ["设备归还核验", "108 台次"], ["登录Key借出", "48 件次"], ["登录Key归还", "44 件次"]],
+          bullets: [
+            "办公设备周转保障：笔记本借出72/归还66台次，台式机借出30/归还26台次，外置光驱借出18/归还16台次。",
+            "认证介质规范管理：全年按审批流程办理登录 Key 领用借出与归还核销共 92 件次，全程台账可追溯。"
+          ]
+        },
+        research: {
+          title: "专用网络科研课题 · 阶段研究内容与成果",
+          metrics: [["课题架构", "1 重大 + 3 子课题"], ["完成阶段任务", "12 项"], ["评审通过成果", "6 项"], ["成果归档率", "100%"]],
+          bullets: [
+            "子课题一（方案与需求，4项任务）：完成《需求确认记录》（2月评审）、《方案评审纪要》（3月评审）。",
+            "子课题二（样机与联调，5项任务）：完成《样机阶段交付清单》（5月评审）、《阶段联调评审记录》（6月评审）。",
+            "子课题三（验证与归档，3项任务）：完成《综合验证记录》（10月评审）、《年度阶段成果汇编》（12月评审）。"
+          ]
+        }
+      };
+
+      document.querySelectorAll("[data-inspect]").forEach(el => {
+        el.addEventListener("click", (e) => {
+          e.stopPropagation();
+          const item = inspectData[el.dataset.inspect];
+          if (!item) return;
+          drTitle.textContent = item.title;
+          drMetrics.innerHTML = item.metrics.map(([k, v]) => '<div class="dr-box"><span>' + k + '</span><strong>' + v + '</strong></div>').join("");
+          drBullets.innerHTML = item.bullets.map(t => "<li>" + t + "</li>").join("");
+          drawer.classList.add("open");
+        });
+      });
+      document.getElementById("drClose").addEventListener("click", () => drawer.classList.remove("open"));
+
+      // Floating Hover Tooltip Delegation
+      screen.addEventListener("mouseover", (e) => {
+        const target = e.target.closest("[data-tip]");
+        if (!target) {
+          tooltip.style.display = "none";
+          return;
+        }
+        tooltip.textContent = target.getAttribute("data-tip");
+        tooltip.style.display = "block";
+      });
+      screen.addEventListener("mousemove", (e) => {
+        if (tooltip.style.display === "block") {
+          const x = Math.min(e.clientX + 14, window.innerWidth - 290);
+          const y = Math.min(e.clientY + 14, window.innerHeight - 90);
+          tooltip.style.left = x + "px";
+          tooltip.style.top = y + "px";
+        }
+      });
+      screen.addEventListener("mouseleave", () => { tooltip.style.display = "none"; });
+    })();
+  </script>
+</body>
+</html>

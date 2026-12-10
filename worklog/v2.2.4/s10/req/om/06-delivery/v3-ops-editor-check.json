@@ -1,0 +1,59 @@
+{
+  "date": "2026-12-09",
+  "screen": "运维与信息化年度大屏（v3）-运维支撑与资产",
+  "fixture": "worklog/v2.2.4/s10/req/om/05-applications/current/v3/04-om-support-detail.json",
+  "fixture_sha256": "55ef8d4ac6d4daece0bc3e7e6ef375103b83350d831e8413e37c173a36f235a1",
+  "environment": "本机生产构建，真实编辑器和预览页面，保存、发布及身份接口使用模拟响应。",
+  "browser": "Chromium 95.0.4638.0",
+  "viewports": [
+    "1366x768",
+    "768x720"
+  ],
+  "checks_passed": [
+    "清空指标卡标题后保留 585 单；标题行收起。",
+    "卡片圆角和边框支持 0，清空边框宽度后恢复主题宽度。",
+    "修改借还说明、重命名差值并关闭再开启差值显示。",
+    "保存、重新进入编辑器、发布并加载发布快照。",
+    "借还图的实际纯色柱像素与选择的 #ac186a 一致，悬停显示“借还差额”。",
+    "逐组件比对，56 个组件的 value、header、data 与 V3 原始配置一致。",
+    "浏览器运行无控制台错误、页面异常或 HTTP 错误状态。"
+  ],
+  "build": "npm run build（TypeScript 与旧版浏览器 Vite 构建）",
+  "tests": {
+    "vitest": 33,
+    "node_test": 17
+  },
+  "blank_screen_drag": {
+    "route": "/#/bi/screens/new",
+    "instances": { "shape": 19, "title": 19, "number-card": 12, "bar-chart": 5, "pie-chart": 1 },
+    "library_entries": ["基础形状", "标题", "指标卡", "水平条形图", "百分比堆叠柱", "双向蝴蝶对比图", "柱状图", "饼图"],
+    "checks": "从 0 个组件开始，每次投放后核对画布数量。修改一个标题并保存草稿，核对 56 个独立 ID、类型分布和标题，再打开该草稿核对 56 个组件。",
+    "browsers_passed": [
+      "Chrome 158.0.8127.107，Playwright 鼠标拖放",
+      "Chromium 95.0.4638.0，CDP 鼠标启动拖动，截获原生拖动数据后通过浏览器投放"
+    ],
+    "limitations": "接口使用本机模拟响应。Chromium 95 在 Xvfb 下单用系统鼠标的投放未能验证通过。"
+  },
+  "shift_selection_drag": {
+    "fixture_check": "Chromium 95 在原始 V3 配置中按住 Shift 选中并拖动前两张指标卡，两者在设计画布上均向右移动 49、向下移动 29，其余 54 个组件坐标逐项一致。撤销、重做、保存草稿和重新打开后的坐标均通过核对。",
+    "gesture_checks": "Chrome 158 桌面和 Chromium 95 窄屏验证逐个点选、按住 Shift 拖动、Shift 点击移出选区、从空白处框选并松开 Shift 后拖动。",
+    "test_environment": "本机生产构建，浏览器鼠标和键盘操作，草稿与身份接口使用模拟响应。",
+    "focused_tests_passed": 16
+  },
+  "editor_reuse": {
+    "fixture_check": "在 V3 图层列表用 Shift 选中连续区间，将设备借还面板的底板、强调条、标题、图表和说明保存为个人区块。在空白大屏拖入两份，核对 10 个独立 ID 和两份相对布局。只改一份标题，保存后重新进入编辑器。",
+    "canvas_check": "检查组件库预设缩略图，缩放到 200% 后点击缩略导航，核对画布滚动以及横纵标尺的起点。窄屏检查了点击插入、选区尺寸和缩略导航。",
+    "browsers": ["Chromium 95.0.4638.0（1366×768、768×768，桌面拖放使用浏览器协议）", "Chrome 158.0.8127.107（1366×768，鼠标拖放）"],
+    "environment": "前端本机构建，浏览器验收的区块和草稿接口使用模拟响应。另在隔离 PostgreSQL 上运行现有模板接口集成测试。",
+    "checks_passed": { "vitest": 28, "node_test": 2, "screen_template_integration": 1 }
+  },
+  "block_management_and_canvas_preferences": {
+    "fixture_check": "选择 V3 设备借还的五个组件，另存区块并重命名、复制。新建大屏插入两份，打开区块编辑器修改标题并保存新版本。仅更新一份区块，确认另一份标题及配置保留。保存大屏后重新打开，仍保留 2 份来源记录和 10 个组件。",
+    "material_check": "上传图片并保存到个人素材库，核对文件夹、图片组件和背景图。重新打开另一张空白大屏，从同一素材库使用原图片。",
+    "canvas_check": "关闭标尺并设定 32 像素网格，验证偏好在重开后生效。用相交但未完全覆盖图标的选框验证排除效果，再用完整包含的选框选中图标。拖动步幅设为 8 后，约 17 个画布单位的鼠标拖动吸附为 16 个单位，并确认关闭标尺时信息条仍在画布底部。",
+    "browsers": ["Chromium 95.0.4638.0（1366×768、768×768）", "Chrome 158.0.8127.107（1366×768）"],
+    "environment": "前端本机构建，浏览器使用模拟接口。个人区块创建、访问隔离、版本更新、恢复及归档在隔离 PostgreSQL 上另作接口集成验证。",
+    "checks_passed": { "vitest": 19, "screen_template_integration": 2 }
+  },
+  "remote_deployment": false
+}

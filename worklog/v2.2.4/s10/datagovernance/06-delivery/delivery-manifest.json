@@ -89,21 +89,21 @@
       "platformOfflineCheck": "06-delivery/packages/eqp/eqp-platform-offline-check-20261202-r4.json"
     },
     "finance": {
-      "package": "06-delivery/packages/finance/finance-dbt-model-20261204-r5-integrated.zip",
-      "sha256": "d7f30727cd47f437a19e6b9e11ef174e9054205c6cc77248e241ad5ddd85d272",
-      "sourceCommit": "2eb10aeca314abfc0c49bb9f306f8c4d5c47537e",
+      "package": "06-delivery/packages/finance/finance-dbt-model-20261206-r6-integrated.zip",
+      "sha256": "e50c7c472ea74b86a641338496d6e29ce973fc6f826d9fe77cf86d5eac018e31",
+      "sourceCommit": "5492b5053cad7547fcc0a5b2c33f87ccce6c7027",
       "currentSourceDirectory": "03-modeling/finance/dbt",
       "sourceFiles": 52,
       "sourceSnapshot": "Pinned canonical sources compiled with local helpers expanded; source-provenance.json records input/output hashes and source commit",
       "excludedSnapshotPrefixes": [
         "target/"
       ],
-      "models": 29,
-      "canonicalModels": 24,
+      "models": 30,
+      "canonicalModels": 25,
       "technicalModels": 5,
       "odsModels": 5,
       "externalSources": 0,
-      "buildEvidence": "06-delivery/packages/finance/finance-integrated-build-evidence-20261204-r5.json",
+      "buildEvidence": "06-delivery/packages/finance/finance-integrated-build-evidence-20261206-r6.json",
       "dbtImageId": "sha256:ec2df1e02d5bc5f593249fa7db37d503d550c836fa9f32879093f969919fb6ee",
       "ingestionStructureValidation": "PASS",
       "platformMacroCopies": {
@@ -123,12 +123,13 @@
         }
       ],
       "buildResults": {
-        "success": 30,
+        "success": 31,
         "pass": 87
       },
       "fullReloadBusinessDataUnchanged": true,
       "architecture": "linux/arm64",
-      "platformOfflineCheck": "06-delivery/packages/finance/finance-platform-offline-check-20261204-r5.json"
+      "platformOfflineCheck": "06-delivery/packages/finance/finance-platform-offline-check-20261206-r6.json",
+      "researchFundFixture": "02-ingestion/finance/ods_finance_research_fund-multi-dept.csv"
     },
     "patent": {
       "package": "06-delivery/packages/patent/patent-dbt-model-20261113-r5-integrated.zip",
@@ -721,9 +722,8 @@
     },
     {
       "file": "05-applications/finance/current/s10-fin-research-fund.json",
-      "sha256": "d84338403e3087e284fdda37984e88cc2f508eb5e3e821418be53df23ff67837",
-      "origin": "v2.2.3 source patch on the recorded 06patch base",
-      "provenance": "06-delivery/provenance/screens-from-06patch.json"
+      "sha256": "4ae3479000fd853a4c326ee64c0856eeeec0e87ce9d9beaa8e35d67e76adebb3",
+      "origin": "v2.2.4 canonical source 5492b5053cad7547fcc0a5b2c33f87ccce6c7027"
     },
     {
       "file": "05-applications/finance/current/s10-fin-contract-balance.json",
@@ -893,8 +893,8 @@
     },
     {
       "file": "03-modeling/finance/dbt/models/dwd/biz_dwd_research_fund.sql",
-      "sha256": "01fa00aaee96f2005325127abe4bdde0e90de22fff094b335402b1dbdfe2942f",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-r2-integrated.zip#models/dwd/biz_dwd_research_fund.sql"
+      "sha256": "7c7cdc6d2f2136799304b9710c6cf0913e0ec3a6a2c7fc919a2c9c123196d11d",
+      "origin": "v2.2.4 canonical source 5492b5053cad7547fcc0a5b2c33f87ccce6c7027"
     },
     {
       "file": "03-modeling/finance/dbt/models/dwd/dim_balance_direction.sql",
@@ -958,8 +958,8 @@
     },
     {
       "file": "03-modeling/finance/dbt/models/fin_ads.yml",
-      "sha256": "1b963369ec1f07b94bc01d3429cd959e1de3f4a011237abf49bcb18469d73c76",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-r2-integrated.zip#models/fin_ads.yml"
+      "sha256": "1cdb7a49547949247b3913b8e525497c24cbbeff243579d75db3b03c100bb362",
+      "origin": "v2.2.4 canonical source 5492b5053cad7547fcc0a5b2c33f87ccce6c7027"
     },
     {
       "file": "03-modeling/finance/dbt/models/fin_dimensions.yml",
@@ -968,8 +968,8 @@
     },
     {
       "file": "03-modeling/finance/dbt/models/fin_dwd.yml",
-      "sha256": "1c526a90d7f0b6a44b146d944d50d96db45265bd85fbd7e1f850baffed894f11",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-r2-integrated.zip#models/fin_dwd.yml"
+      "sha256": "d374c38b6e56ac96ca076d11907bb90667c9fc9850661c55dc9ecaf0f6d6f9ed",
+      "origin": "v2.2.4 canonical source 5492b5053cad7547fcc0a5b2c33f87ccce6c7027"
     },
     {
       "file": "03-modeling/finance/dbt/models/fin_dws.yml",
@@ -983,8 +983,8 @@
     },
     {
       "file": "03-modeling/finance/dbt/models/fin_stg.yml",
-      "sha256": "dbdd155ac3fc0e76d13b26508a81ceb215aeb6d8b60b5f21d6acdaf8a0dd3a2c",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-r2-integrated.zip#models/fin_stg.yml"
+      "sha256": "aba04da91f22a2bf4650a8da5e8f37cdbafb343ef920f7d202eb67dde58969c1",
+      "origin": "v2.2.4 canonical source 5492b5053cad7547fcc0a5b2c33f87ccce6c7027"
     },
     {
       "file": "03-modeling/finance/dbt/models/ods/ods_finance_aux_balance_personal.sql",
@@ -1043,8 +1043,8 @@
     },
     {
       "file": "03-modeling/finance/dbt/models/stg/stg_fin__research_fund.sql",
-      "sha256": "2c694c1f60d4d4b0fbaa223c95ea1d7e78c18d499edc13e2b79d4c2b00ef48d6",
-      "origin": "06-delivery/packages/finance/finance-dbt-model-20261109-r2-integrated.zip#models/stg/stg_fin__research_fund.sql"
+      "sha256": "1c30461264df1a34561cc6e1c752abf67de5021c7ece57de5e52e5dd7b04e68e",
+      "origin": "v2.2.4 canonical source 5492b5053cad7547fcc0a5b2c33f87ccce6c7027"
     },
     {
       "file": "03-modeling/finance/dbt/ods-tables.json",
@@ -2199,6 +2199,41 @@
     {
       "file": "06-delivery/packages/eqp/eqp-platform-offline-check-20261202-r4.json",
       "sha256": "c17503cc27bda6a84eceb7ade7017975cf4670eb695b5f466cdc0a99593dd886",
+      "origin": "ModelPackageOfflineCheck dts-model-import-rules/v1"
+    },
+    {
+      "file": "06-delivery/packages/finance/finance-dbt-model-20261206-r6-integrated.zip",
+      "sha256": "e50c7c472ea74b86a641338496d6e29ce973fc6f826d9fe77cf86d5eac018e31",
+      "origin": "arm64 isolated dbt build from committed canonical source 5492b5053cad7547fcc0a5b2c33f87ccce6c7027"
+    },
+    {
+      "file": "06-delivery/packages/finance/finance-dbt-model-20261206-r6-integrated.zip.sha256",
+      "sha256": "49360484b6f3b8f63b6edadf9f837a23437ab68b2fd16ee3678ac9fb6d17d1af",
+      "origin": "delivery-checksum"
+    },
+    {
+      "file": "06-delivery/packages/finance/finance-integrated-build-evidence-20261206-r6.json",
+      "sha256": "d856bd62bb40abf26de18b57fb1a2737cf5b7fc6579c7733e8a84317476b7f3d",
+      "origin": "arm64 build and local verification for 5492b5053cad7547fcc0a5b2c33f87ccce6c7027"
+    },
+    {
+      "file": "06-delivery/packages/finance/finance-platform-offline-check-20261206-r6.json",
+      "sha256": "28d68af9abfda5ca9caa5d824d8e06e3a563f42ac60f32dadc4d44c2c43baeb8",
+      "origin": "ModelPackageOfflineCheck dts-model-import-rules/v1"
+    },
+    {
+      "file": "06-delivery/packages/finance/finance-dbt-model-20261206-r7-local-validation.zip",
+      "sha256": "7aeb2d78bcbfdb5561f058a31ebb106b530998d94940dcc2f1036f189f6fa918",
+      "origin": "local dbt validation from committed canonical source ecc99fb82670bd1e865d737f279d334dfe11ee6e"
+    },
+    {
+      "file": "06-delivery/packages/finance/finance-dbt-model-20261206-r7-local-validation.zip.sha256",
+      "sha256": "9fd48d951663d1a5aa8699962a0d85a44c1a23e18e263793534662c8ff45bc88",
+      "origin": "delivery-checksum"
+    },
+    {
+      "file": "06-delivery/packages/finance/finance-platform-offline-check-20261206-r7.json",
+      "sha256": "ab853ccd4e98e0116424af20627edb81a185be40cfbe963dee4f9286f7f45be8",
       "origin": "ModelPackageOfflineCheck dts-model-import-rules/v1"
     }
   ],

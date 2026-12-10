@@ -1,4 +1,7 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { MaterialLibrary } from "./MaterialLibrary";
+import { BlockLibrary } from "./BlockLibrary";
+import { libraryPreviewStyle } from "./LibraryPreview";
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDrag } from 'react-dnd';
 import {
     Box,
@@ -64,21 +67,23 @@ function DraggableComponentItem({ item, favorite, disabled, onToggleFavorite, on
     const [{ isDragging }, drag] = useDrag(() => ({
         type: 'COMPONENT',
         canDrag: !disabled,
-        item: () => {
-            if (disabled) return null;
-            onUse(item);
-            return item;
+        item,
+        end: (usedItem, monitor) => {
+            if (monitor.didDrop()) onUse(usedItem);
         },
         collect: (monitor) => ({
             isDragging: monitor.isDragging(),
         }),
     }), [disabled, item, onUse]);
 
+    const preview = !item.defaultConfig?.__plugin && libraryPreviewStyle(String(item.type), item.name);
+    const attachDragSource = useCallback((node: HTMLDivElement | null) => {
+        drag(node);
+    }, [drag]);
+
     return (
         <div
-            ref={(node) => {
-                drag(node);
-            }}
+            ref={attachDragSource}
             data-testid={`analytics-screen-library-item-${String(item.type)}`}
             aria-disabled={disabled}
             className={`relative flex flex-col items-center pt-2.5 px-1 pb-1.5 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg overflow-hidden transition-all duration-150 ${disabled ? 'cursor-not-allowed' : 'cursor-grab hover:border-[var(--color-primary)] hover:shadow-[0_2px_8px_rgba(80,158,227,0.12)] hover:-translate-y-px active:cursor-grabbing active:translate-y-0'}`}
@@ -96,9 +101,9 @@ function DraggableComponentItem({ item, favorite, disabled, onToggleFavorite, on
             >
                 <Star size={12} strokeWidth={1.8} fill={favorite ? 'currentColor' : 'none'} />
             </button>
-            <div className="w-9 h-9 flex items-center justify-center text-[var(--color-primary)] mb-0.5 bg-[var(--color-primary-light,rgba(80,158,227,0.08))] rounded-lg">
+            {preview ? <div className="component-library-sample" aria-hidden="true" style={preview} /> : <div className="w-9 h-9 flex items-center justify-center text-[var(--color-primary)] mb-0.5 bg-[var(--color-primary-light,rgba(80,158,227,0.08))] rounded-lg">
                 {renderLibraryIcon(item, ITEM_ICON_SIZE)}
-            </div>
+            </div>}
             <span className="text-[10px] text-[var(--color-text-secondary)] text-center leading-tight max-w-full overflow-hidden text-ellipsis whitespace-nowrap">{item.name}</span>
         </div>
     );
@@ -122,7 +127,7 @@ function toComponentKey(item: ComponentItem): string {
     return `builtin:${item.type}::${item.name}`;
 }
 
-export function ComponentLibraryPanel() {
+export function ComponentLibraryPanel({ blockEditing = false }: { blockEditing?: boolean } = {}) {
     const { editorReadonly } = useScreen();
     const searchInputRef = useRef<HTMLInputElement | null>(null);
     const [plugins, setPlugins] = useState<ScreenPluginManifest[]>([]);
@@ -130,7 +135,7 @@ export function ComponentLibraryPanel() {
     const [query, setQuery] = useState('');
     const [favorites, setFavorites] = useState<string[]>([]);
     const [recent, setRecent] = useState<string[]>([]);
-    const [activeScope, setActiveScope] = useState<'all' | 'builtin' | 'plugin' | 'favorites' | 'recent'>('all');
+    const [activeScope, setActiveScope] = useState<'all' | 'builtin' | 'plugin' | 'favorites' | 'recent' | 'blocks' | 'materials'>('all');
     const [collapsedCategories, setCollapsedCategories] = useState<string[]>([]);
 
     useEffect(() => {
@@ -398,6 +403,8 @@ export function ComponentLibraryPanel() {
                 />
                 <div className="flex flex-wrap gap-1.5 mt-1.5">
                     <button type="button" className={`component-library-scope-btn ${activeScope === 'all' ? 'active' : ''}`} onClick={() => setActiveScope('all')}>全部</button>
+                    {!blockEditing && <button type="button" className={`component-library-scope-btn ${activeScope === 'blocks' ? 'active' : ''}`} onClick={() => setActiveScope('blocks')}>我的区块</button>}
+                    <button type="button" className={`component-library-scope-btn ${activeScope === 'materials' ? 'active' : ''}`} onClick={() => setActiveScope('materials')}>素材库</button>
                     <button type="button" className={`component-library-scope-btn inline-flex items-center gap-1 ${activeScope === 'favorites' ? 'active' : ''}`} onClick={() => setActiveScope('favorites')} title="常用组件">
                         <Star size={LIBRARY_ICON_SIZE} strokeWidth={1.8} />
                         {favorites.length}
@@ -410,7 +417,7 @@ export function ComponentLibraryPanel() {
                         <Plug size={LIBRARY_ICON_SIZE} strokeWidth={1.8} />
                     </button>
                 </div>
-                <div className="component-library-tags flex flex-wrap gap-1 mt-1">
+                {activeScope !== 'blocks' && activeScope !== 'materials' && <div className="component-library-tags flex flex-wrap gap-1 mt-1">
                     {CATEGORY_TAGS.map(tag => (
                         <button
                             key={tag}
@@ -421,9 +428,10 @@ export function ComponentLibraryPanel() {
                             {tag}
                         </button>
                     ))}
-                </div>
+                </div>}
             </div>
             <div className="flex-1 overflow-y-auto p-3">
+                {activeScope === 'blocks' ? <BlockLibrary query={query} /> : activeScope === 'materials' ? <MaterialLibrary query={query} /> : <>
                 {pluginError && (
                     <div className="text-amber-400 text-xs mb-2">{pluginError}</div>
                 )}
@@ -505,6 +513,7 @@ export function ComponentLibraryPanel() {
                         未找到匹配组件
                     </div>
                 ) : null}
+                </>}
             </div>
         </div>
     );

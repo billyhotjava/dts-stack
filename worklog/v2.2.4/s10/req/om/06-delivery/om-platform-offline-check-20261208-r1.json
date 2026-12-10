@@ -1,0 +1,90 @@
+{
+  "rules": "dts-model-import-rules/v1",
+  "archive": "om-dbt-model-20261208-r1-local-validation.zip",
+  "packageChecksum": "b5100184b6a6c3463374d7d2fc03796bebcb84c63701c5a2c279540d2abc6706",
+  "models": 27,
+  "technicalNodes": 517,
+  "errors": 0,
+  "warnings": 0,
+  "findings": [
+    {
+      "severity": "INFO",
+      "code": "DBT_RUNTIME_NOT_CERTIFIED",
+      "model": null,
+      "message": "[INSPECT] The exact dbt PostgreSQL runtime profile has not been certified"
+    }
+  ],
+  "toolVersion": "2.2.4-SNAPSHOT",
+  "toolCommit": "unknown",
+  "rootCauses": [
+    {
+      "severity": "INFO",
+      "code": "DBT_RUNTIME_NOT_CERTIFIED",
+      "message": "[INSPECT] The exact dbt PostgreSQL runtime profile has not been certified",
+      "recoveryAction": null,
+      "occurrences": 1,
+      "models": [],
+      "files": []
+    }
+  ],
+  "archiveSha256": "3a818cddc8d06123e04906b21d93e7afbd6ec229159047b8a91b37efae686f18",
+  "localVerification": {
+    "postgresVersion": "17.6 (Debian 17.6-2.pgdg13+1)",
+    "validatedBuilds": 2,
+    "odsTablesLoaded": {
+      "ods_om_ticket": 773,
+      "ods_om_build_milestone": 34,
+      "ods_om_build_empower": 6,
+      "ods_om_security_log": 84,
+      "ods_om_ops_ledger": 624,
+      "ods_om_research_task": 12,
+      "ods_om_team_governance": 24
+    },
+    "fixtureRowsTotal": 1557,
+    "odsRowsAfterReimport": 3114,
+    "adsReconciledMetrics": {
+      "snapshot_date": "2026-12-31",
+      "build_system_count": 3,
+      "build_milestone_count": 34,
+      "build_interface_count": 16,
+      "build_master_data_wan": 1.8,
+      "build_report_count": 42,
+      "security_closed_tickets": 188,
+      "security_inspection_tickets": 135,
+      "security_remediation_tickets": 53,
+      "firewall_block_logs": 18240,
+      "audit_review_logs": 128,
+      "siem_closed_events": 36,
+      "ops_closed_tickets": 585,
+      "ops_major_recoveries": 8,
+      "ops_install_devices": 246,
+      "ops_install_runs": 268,
+      "ops_loan_services": 320,
+      "ops_config_changes": 36,
+      "core_availability_pct": 99.95,
+      "backup_task_count": 118,
+      "prod_release_count": 21,
+      "research_major_projects": 1,
+      "research_subtopics": 3,
+      "research_completed_tasks": 12,
+      "research_approved_deliverables": 6,
+      "research_joint_test_nodes": 18,
+      "team_headcount": 18,
+      "team_ab_coverage_pct": 100,
+      "team_empowered_depts": 12
+    },
+    "screenSqlVerification": {
+      "screensVerified": 6,
+      "sqlQueriesExecuted": 72,
+      "hybridStaticDefaultWidgets": 72
+    },
+    "dbtVersion": "1.10.22",
+    "dockerArchitecture": "amd64",
+    "dockerImages": {
+      "IMAGE_POSTGRES": "postgres:17.6",
+      "IMAGE_DBT": "dts-dbt:1.10.0"
+    },
+    "platformJarSha256": "8e2a21846c60ebcd632adfc18a51cf6fb5c67659c4412939b908a9140b1ed0ad",
+    "dataTestsPerBuild": 495
+  }
+}

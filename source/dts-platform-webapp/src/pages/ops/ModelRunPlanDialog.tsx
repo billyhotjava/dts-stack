@@ -31,6 +31,19 @@ import { emptyModelChangeDraft, ModelChangeIntentFields, modelChangeIntent } fro
 
 type RunMode = "INCREMENTAL" | "INITIALIZE";
 type FullInputMode = "whole" | "selected" | "table_snapshot";
+type MissingInputColumns = { tableName: string; columns: string[] };
+type RunPlanFailure = string | { tables: MissingInputColumns[]; diagnostics: string; title: string };
+
+function missingInputColumns(error: unknown): MissingInputColumns[] {
+	const response = (error as { response?: { data?: { data?: { missingColumns?: unknown } } } } | null)?.response;
+	const tables = response?.data?.data?.missingColumns;
+	if (!Array.isArray(tables)) return [];
+	return tables.filter((table): table is MissingInputColumns =>
+		typeof table?.tableName === "string" && table.tableName.length > 0 &&
+		Array.isArray(table.columns) && table.columns.length > 0 &&
+		table.columns.every((column: unknown) => typeof column === "string" && column.length > 0),
+	);
+}
 
 type Props = {
 	planId: string;
@@ -74,7 +87,7 @@ export function ModelRunPlanDialog({
 	onPolicySaved,
 }: Props) {
 	const [options, setOptions] = useState<ModelRunOptions>();
-	const [failure, setFailure] = useState("");
+	const [failure, setFailure] = useState<RunPlanFailure>("");
 	const [loading, setLoading] = useState(true);
 	const [mode, setMode] = useState<RunMode>(initialMode);
 	const [batchKeys, setBatchKeys] = useState<Record<string, string>>({});
@@ -306,7 +319,14 @@ export function ModelRunPlanDialog({
 					const status = (error as { response?: { status?: number } } | null)?.response?.status;
 					setRunState((previous) => (previous === "uncertain" || !status || status >= 500 ? "uncertain" : "retry"));
 				}
-				setFailure(failure.message.startsWith(title) ? failure.message : `${title} ${failure.message}`);
+				const tables = failure.code === "MODEL_RUN_INPUT_COLUMNS_MISSING" ? missingInputColumns(error) : [];
+				if (tables.length) {
+					const operation = action === "policy" ? "定时运行配置未保存" :
+						mode === "INITIALIZE" ? "重算未提交" : "增量运行未提交";
+					setFailure({ tables, title: `${operation}，来源表缺少字段`, diagnostics: failure.message });
+				} else {
+					setFailure(failure.message.startsWith(title) ? failure.message : `${title} ${failure.message}`);
+				}
 			}
 			return;
 		} finally {
@@ -402,7 +422,36 @@ export function ModelRunPlanDialog({
 				</>
 			}
 		>
-			{failure ? <Alert type="error" showIcon message={failure} style={{ marginBottom: 12 }} /> : null}
+			{failure ? (
+				<Alert
+					type="error"
+					showIcon
+					message={typeof failure === "string" ? failure : failure.title}
+					description={typeof failure === "string" ? undefined : (
+						<div style={{ overflowWrap: "anywhere" }}>
+							<ul style={{ marginBottom: 8, paddingInlineStart: 20 }}>
+								{failure.tables.map(({ tableName, columns }) => (
+									<li key={tableName}>
+										来源表 <code>{tableName}</code> 缺少字段{" "}
+										{columns.map((column, index) => (
+											<span key={column}>{index > 0 && "、"}<code>{column}</code></span>
+										))}
+									</li>
+								))}
+							</ul>
+							<p style={{ marginBottom: 8 }}>
+								请在数据集成中按 ODS 模板补齐缺失字段。
+								{useTableSnapshot ? "补齐后请重新读取全表快照，再提交重算。" : "补齐后请重新提交。"}
+							</p>
+							<details>
+								<summary>诊断详情</summary>
+								{failure.diagnostics}
+							</details>
+						</div>
+					)}
+					style={{ marginBottom: 12 }}
+				/>
+			) : null}
 			{unavailable.length > 0 ? (
 				<Alert
 					type="warning"

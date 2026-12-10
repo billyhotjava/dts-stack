@@ -19,6 +19,8 @@ export interface ParsedScreenImport {
 	revision: string | null;
 	/** Database ids still set to {{DATABASE_ID}}, counted on the parsed object. */
 	placeholderCount: number;
+	/** Active SQL/database placeholders that require a database binding immediately on import. */
+	requiredPlaceholderCount: number;
 }
 
 export async function readScreenImportFile(file: File): Promise<ParsedScreenImport> {
@@ -36,6 +38,7 @@ export async function readScreenImportFile(file: File): Promise<ParsedScreenImpo
 		sourceKey: typeof id === "string" && SOURCE_KEY_PATTERN.test(id.trim()) ? id.trim() : null,
 		revision: file.name.replace(/\.json$/i, "") || null,
 		placeholderCount: countDatabasePlaceholders(normalized),
+		requiredPlaceholderCount: countRequiredDatabasePlaceholders(normalized),
 	};
 }
 
@@ -43,6 +46,12 @@ export async function readScreenImportFile(file: File): Promise<ParsedScreenImpo
 export async function countFilePlaceholders(file: File): Promise<number> {
 	const raw = await parseScreenImportFile(file, { uploadImage: async () => "" });
 	return countDatabasePlaceholders(raw.source);
+}
+
+/** Placeholders inside active SQL/database sources (or enabled drill chains) that require a DB immediately. */
+export async function countRequiredFilePlaceholders(file: File): Promise<number> {
+	const raw = await parseScreenImportFile(file, { uploadImage: async () => "" });
+	return countRequiredDatabasePlaceholders(raw.source);
 }
 
 /** The stored base text of the last import, normalized like a fresh file. */
@@ -58,5 +67,28 @@ export function countDatabasePlaceholders(value: unknown): number {
 		(sum, [key, child]) =>
 			sum + (key === "databaseId" && child === DATABASE_PLACEHOLDER ? 1 : countDatabasePlaceholders(child)),
 		0,
+	);
+}
+
+export function countRequiredDatabasePlaceholders(source: unknown): number {
+	if (!source || typeof source !== "object") return 0;
+	const root = source as Record<string, unknown>;
+	const visitComponents = (list: unknown): number => {
+		if (!Array.isArray(list)) return 0;
+		return list.reduce<number>((sum, item) => {
+			if (!item || typeof item !== "object") return sum;
+			const comp = item as Record<string, unknown>;
+			const ds = comp.dataSource as Record<string, unknown> | undefined;
+			const rawType = String((ds?.sourceType ?? ds?.type) || "static").trim().toLowerCase();
+			const dsCount = rawType === "sql" || rawType === "database" ? countDatabasePlaceholders(ds) : 0;
+			const drill = comp.drillDown as Record<string, unknown> | undefined;
+			const drillCount = drill?.enabled === true ? countDatabasePlaceholders(drill) : 0;
+			return sum + dsCount + drillCount;
+		}, 0);
+	};
+	const pages = Array.isArray(root.pages) ? (root.pages as Array<Record<string, unknown>>) : [];
+	return (
+		visitComponents(root.components) +
+		pages.reduce<number>((sum, page) => sum + visitComponents(page?.components), 0)
 	);
 }

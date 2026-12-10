@@ -1,5 +1,435 @@
 {
   "version": "v2.2.4",
+  "sourceCommit": "0716e09ad27546ac53f40738b5ca61428b242fb1",
+  "screenSchemaVersion": 2,
+  "domains": {
+    "pjm": {
+      "sqlModels": 73,
+      "fixtureRows": 605,
+      "excel": [
+        "02-ingestion/pjm/ods_budget_v2.xlsx",
+        "02-ingestion/pjm/ods_material_info_v2.xlsx",
+        "02-ingestion/pjm/ods_progress_measure_v2.xlsx",
+        "02-ingestion/pjm/ods_project_subject_domain_v2.xlsx",
+        "02-ingestion/pjm/ods_quality_issue_v2.xlsx",
+        "02-ingestion/pjm/ods_quality_measure_v2.xlsx",
+        "02-ingestion/pjm/ods_risk_info_v2.xlsx",
+        "02-ingestion/pjm/ods_risk_measure_v2.xlsx",
+        "02-ingestion/pjm/ods_tech_state_measure_v2.xlsx",
+        "02-ingestion/pjm/ods_tech_state_v2.xlsx"
+      ],
+      "screens": [
+        {
+          "path": "05-applications/pjm/current/gpmc-budget-board-v4.json",
+          "status": "current"
+        },
+        {
+          "path": "05-applications/pjm/current/gpmc-drill-budget-v4.json",
+          "status": "current"
+        },
+        {
+          "path": "05-applications/pjm/current/gpmc-drill-execution-v4.json",
+          "status": "current"
+        },
+        {
+          "path": "05-applications/pjm/current/gpmc-drill-quality-v4.json",
+          "status": "current"
+        },
+        {
+          "path": "05-applications/pjm/current/gpmc-drill-risk-v4.json",
+          "status": "current"
+        },
+        {
+          "path": "05-applications/pjm/current/gpmc-drill-tech-state-v4.json",
+          "status": "current"
+        },
+        {
+          "path": "05-applications/pjm/current/gpmc-execution-board-v4.json",
+          "status": "current"
+        },
+        {
+          "path": "05-applications/pjm/current/gpmc-overview-v4.json",
+          "status": "current"
+        },
+        {
+          "path": "05-applications/pjm/current/gpmc-quality-board-v4.json",
+          "status": "current"
+        },
+        {
+          "path": "05-applications/pjm/current/gpmc-risk-board-v4.json",
+          "status": "current"
+        },
+        {
+          "path": "05-applications/pjm/current/gpmc-strategic-overview-v4.json",
+          "status": "current"
+        },
+        {
+          "path": "05-applications/pjm/current/gpmc-tech-state-board-v4.json",
+          "status": "current"
+        },
+        {
+          "path": "05-applications/pjm/drafts/gpmc-strategic-overview-v5-dark.json",
+          "status": "candidate"
+        },
+        {
+          "path": "05-applications/pjm/drafts/gpmc-strategic-overview-v5-light.json",
+          "status": "candidate"
+        }
+      ],
+      "modelPackage": "06-delivery/packages/pjm/pjm-dbt-model-20261113-r8-integrated.zip",
+      "currentModelPackage": "06-delivery/packages/pjm/pjm-dbt-model-20261113-r8-integrated.zip"
+    },
+    "eqp": {
+      "sqlModels": 24,
+      "fixtureRows": 187,
+      "excel": [
+        "02-ingestion/eqp/ods_eqp_node_plan_import.xlsx",
+        "02-ingestion/eqp/ods_eqp_payment_plan.xlsx",
+        "02-ingestion/eqp/ods_eqp_project_info.xlsx",
+        "02-ingestion/eqp/ods_eqp_risk.xlsx"
+      ],
+      "screens": [
+        {
+          "path": "05-applications/eqp/current/gpmc-eqp-tracking-20261026-r3.json",
+          "status": "current"
+        },
+        {
+          "path": "05-applications/eqp/current/gpmc-eqp-risk-20261026.json",
+          "status": "current"
+        }
+      ],
+      "modelPackage": "06-delivery/packages/eqp/eqp-dbt-model-20261113-r3-integrated.zip",
+      "excelColumnMappings": {
+        "ods_eqp_risk": {
+          "excel": [
+            "序号",
+            "项目编号",
+            "项目名称",
+            "风险名称",
+            "风险描述",
+            "风险分类",
+            "管控完成时间",
+            "实际完成时间",
+            "牵头领导",
+            "牵头部门",
+            "责任人",
+            "风险级别"
+          ],
+          "ods": [
+            "seq_no",
+            "project_no",
+            "project_name",
+            "risk_name",
+            "risk_desc",
+            "risk_category",
+            "control_finish_date",
+            "actual_finish_date",
+            "lead_leader",
+            "lead_dept",
+            "resp_person",
+            "risk_level"
+          ]
+        }
+      },
+      "currentModelPackage": "06-delivery/packages/eqp/eqp-dbt-model-20261113-r3-integrated.zip"
+    },
+    "finance": {
+      "sqlModels": 30,
+      "fixtureRows": 92,
+      "excel": [
+        "02-ingestion/finance/ods_finance_budget.xlsx",
+        "02-ingestion/finance/ods_finance_research_fund.xlsx",
+        "02-ingestion/finance/ods_finance_contract_balance.xlsx",
+        "02-ingestion/finance/ods_finance_aux_balance_personal.xlsx",
+        "02-ingestion/finance/ods_finance_research_contract.xlsx"
+      ],
+      "screens": [
+        {
+          "path": "05-applications/finance/current/s10-fin-budget-execution.json",
+          "status": "Jira S10DC-195..198; site acceptance pending"
+        },
+        {
+          "path": "05-applications/finance/current/s10-fin-research-fund.json",
+          "status": "Jira S10DC-195..198; site acceptance pending"
+        },
+        {
+          "path": "05-applications/finance/current/s10-fin-personal-balance.json",
+          "status": "Jira S10DC-195..198; site acceptance pending"
+        },
+        {
+          "path": "05-applications/finance/current/s10-fin-contract-balance.json",
+          "status": "Jira S10DC-195..198; site acceptance pending"
+        },
+        {
+          "path": "05-applications/finance/current/s10-fin-research-contract.json",
+          "status": "科研采购合同执行情况 (2026-11-09, no Jira issue); site acceptance pending"
+        }
+      ],
+      "modelPackage": "06-delivery/packages/finance/finance-dbt-model-20261206-r6-integrated.zip",
+      "excelColumnMappings": {
+        "ods_finance_budget": {
+          "excel": [
+            "项目号",
+            "研制周期",
+            "预算编号",
+            "科室",
+            "采购名称/预算内容",
+            "总预算",
+            "账面成本",
+            "是否重大项目"
+          ],
+          "ods": [
+            "project_no",
+            "cycle",
+            "cycle_start",
+            "cycle_end",
+            "budget_no",
+            "dept_name",
+            "budget_content",
+            "total_budget",
+            "book_cost",
+            "is_major_project"
+          ],
+          "csvReservedEmpty": [
+            "cycle_start",
+            "cycle_end"
+          ]
+        },
+        "ods_finance_research_fund": {
+          "excel": [
+            "科研事业型号",
+            "渠道",
+            "科室",
+            "甲方单位",
+            "项目研制周期",
+            "总经费",
+            "累计收款",
+            "欠拨费用",
+            "总支出",
+            "是否重大项目"
+          ],
+          "ods": [
+            "project_model",
+            "channel",
+            "dept_name",
+            "client_unit",
+            "cycle",
+            "cycle_start",
+            "cycle_end",
+            "total_fund",
+            "received_fund",
+            "arrears_fund",
+            "total_spent",
+            "is_major_project"
+          ],
+          "csvReservedEmpty": [
+            "cycle_start",
+            "cycle_end"
+          ]
+        },
+        "ods_finance_contract_balance": {
+          "excel": [
+            "科目编号",
+            "科目名称",
+            "部门名称",
+            "合同名称",
+            "合同状态",
+            "余额(元)"
+          ],
+          "ods": [
+            "subject_code",
+            "subject_name",
+            "dept_name",
+            "contract_name",
+            "contract_status",
+            "balance"
+          ]
+        },
+        "ods_finance_aux_balance_personal": {
+          "excel": [
+            "科目编号",
+            "科目名称",
+            "职工部门",
+            "职工名称",
+            "余额(元)"
+          ],
+          "ods": [
+            "subject_code",
+            "subject_name",
+            "employee_dept",
+            "employee_name",
+            "balance"
+          ]
+        },
+        "ods_finance_research_contract": {
+          "excel": [
+            "年份",
+            "合同编号",
+            "合同名称",
+            "研究方",
+            "合同经费(万元)",
+            "人工成本",
+            "预付账款",
+            "应付款",
+            "责任人",
+            "责任单位"
+          ],
+          "ods": [
+            "contract_year",
+            "contract_no",
+            "contract_name",
+            "research_party",
+            "contract_amount",
+            "labor_cost",
+            "prepaid_amount",
+            "payable_amount",
+            "resp_person",
+            "resp_unit"
+          ]
+        }
+      },
+      "sourceCommit": "5492b5053cad7547fcc0a5b2c33f87ccce6c7027",
+      "currentModelPackage": "06-delivery/packages/finance/finance-dbt-model-20261206-r6-integrated.zip"
+    },
+    "patent": {
+      "modelPackage": "06-delivery/packages/patent/patent-dbt-model-20261113-r5-integrated.zip",
+      "sqlModels": 7,
+      "fixtureRows": 100,
+      "excel": [
+        "02-ingestion/patent/9259_专利测试数据_20260204.xlsx"
+      ],
+      "excelColumnMappings": {
+        "ods_patent_register": {
+          "excel": [
+            "序号",
+            "专利名称（中文）",
+            "专利类型",
+            "专利号",
+            "申请日",
+            "授权日",
+            "首次公开日",
+            "专利权人",
+            "发明人",
+            "部门",
+            "代理公司",
+            "状态"
+          ],
+          "ods": [
+            "seq_no",
+            "patent_name",
+            "patent_type",
+            "patent_no",
+            "application_date",
+            "authorization_date",
+            "first_publication_date",
+            "patentee",
+            "inventors",
+            "department_name",
+            "agency_name",
+            "patent_status"
+          ]
+        },
+        "9259_专利测试数据_20260204": {
+          "excel": [
+            "序号",
+            "专利名称（中文）",
+            "专利类型",
+            "专利号",
+            "申请日",
+            "授权日",
+            "首次公开日",
+            "专利权人",
+            "发明人",
+            "部门",
+            "代理公司",
+            "状态"
+          ],
+          "ods": [
+            "seq_no",
+            "patent_name",
+            "patent_type",
+            "patent_no",
+            "application_date",
+            "authorization_date",
+            "first_publication_date",
+            "patentee",
+            "inventors",
+            "department_name",
+            "agency_name",
+            "patent_status"
+          ]
+        }
+      },
+      "screens": [
+        {
+          "path": "05-applications/patent/current/s10-patent-overview.json",
+          "name": "专利数据中心"
+        }
+      ],
+      "note": "Formal workbook Sheet1 only, four original types; r3 source SHA 5f61a71550933ff109f0814897a5b2652ced191a; consumption scenario declared; isolated dbt QA passed, deployed import acceptance not executed.",
+      "excelCsv": {
+        "02-ingestion/patent/9259_专利测试数据_20260204.xlsx": "02-ingestion/patent/ods_patent_register.csv"
+      },
+      "currentModelPackage": "06-delivery/packages/patent/patent-dbt-model-20261113-r5-integrated.zip"
+    },
+    "research-contract": {
+      "sqlModels": 4,
+      "currentModelPackage": "06-delivery/packages/research-contract/research-contract-dbt-model-20261113-r3-integrated.zip"
+    },
+    "quality": {
+      "sqlModels": 17,
+      "fixtureRows": 63,
+      "excel": [
+        "02-ingestion/quality/ods_quality_nonconforming.xlsx",
+        "02-ingestion/quality/ods_quality_goal.xlsx"
+      ],
+      "screens": [
+        {
+          "path": "05-applications/quality/current/s10-quality-ncr-board.json",
+          "status": "current"
+        },
+        {
+          "path": "05-applications/quality/current/s10-quality-goal-overview-v3.json",
+          "status": "current"
+        },
+        {
+          "path": "05-applications/quality/current/s10-quality-goal-detail-v3.json",
+          "status": "current"
+        },
+        {
+          "path": "05-applications/quality/current/s10-quality-goal-board-v2.json",
+          "status": "historical",
+          "pages": [
+            "overview",
+            "detail"
+          ]
+        },
+        {
+          "path": "05-applications/quality/current/s10-quality-goal-board.json",
+          "status": "historical",
+          "pages": [
+            "overview",
+            "detail"
+          ]
+        }
+      ],
+      "package": "06-delivery/packages/quality/quality-dbt-model-20261130-r5-integrated.zip",
+      "odsTables": [
+        "ods_quality_nonconforming",
+        "ods_quality_goal"
+      ],
+      "currentModelPackage": "06-delivery/packages/quality/quality-dbt-model-20261130-r5-integrated.zip",
+      "odsInitialization": "06-delivery/packages/quality/initialize-ods-quality-nonconforming-20261130-r5.sql",
+      "sourceVerification": "06-delivery/acceptance/quality/quality-goal-verification.json",
+      "formalPackageScope": "不合格品管控、质量目标执行（r5）",
+      "odsInitializations": {
+        "ods_quality_nonconforming": "06-delivery/packages/quality/initialize-ods-quality-nonconforming-20261130-r5.sql",
+        "ods_quality_goal": "06-delivery/packages/quality/initialize-ods-quality-goal-20261130-r5.sql"
+      },
+      "formalBuildEvidence": "06-delivery/packages/quality/quality-integrated-build-evidence-20261130-r5.json",
+      "screenVerification": "06-delivery/acceptance/quality/quality-goal-dual-screen-verification.json"
+    }
+  },
   "files": [
     {
       "path": "01-planning/business-categories-and-domains.json",
@@ -39,7 +469,7 @@
     {
       "path": "01-planning/finance/index.html",
       "kind": "support",
-      "sha256": "cc9fdc88ac866bc6ea7d3878f9f92c0e8006068a5c000f8c26ad874ab831e83c"
+      "sha256": "a9228b4116335bb6de2fb4f02e97c6e399865cc6f2aad443f1b5fb6edb28060a"
     },
     {
       "path": "01-planning/finance/model-map.csv",
@@ -64,7 +494,7 @@
     {
       "path": "01-planning/index.html",
       "kind": "support",
-      "sha256": "2df972c5bbd1f9d72164ad259db77ed1f453171004cbf2909df5979606817486"
+      "sha256": "4303f13251bd7e8bdad6ab4fe78cce1d237ed1c1c869949afe007d8db213073b"
     },
     {
       "path": "01-planning/overview.html",
@@ -315,6 +745,16 @@
       "path": "02-ingestion/finance/ods_finance_research_contract.xlsx",
       "kind": "support",
       "sha256": "0c0b33d2216005c710945c8abf6daada18ee3bb50ce1fb2210567d80ff10f4bf"
+    },
+    {
+      "path": "02-ingestion/finance/ods_finance_research_fund-multi-dept.csv",
+      "kind": "support",
+      "sha256": "b29c47aaf4bb8f1cfc7eff7c2318f838e6d05f8c46fef1fc925c7547b446ed12"
+    },
+    {
+      "path": "02-ingestion/finance/ods_finance_research_fund-multi-dept.xlsx",
+      "kind": "support",
+      "sha256": "57da75a6e2fdce99f37105d7e608bfa834b663164dd0d844660df0acd906d985"
     },
     {
       "path": "02-ingestion/finance/ods_finance_research_fund.csv",
@@ -857,6 +1297,11 @@
       "sha256": "5964e61451f9a8b2fb39fa6cfef9b2fca3eda5b8db9c47d28f3b7eae4de0e68f"
     },
     {
+      "path": "03-modeling/finance/dbt/models/ads/biz_ads_research_fund_department.sql",
+      "kind": "source",
+      "sha256": "bfca95c7f8ed71c06d50c0cc5e651577c63e1e258a2b19d206cda02a0daaa0cc"
+    },
+    {
       "path": "03-modeling/finance/dbt/models/ads/biz_ads_research_fund_status.sql",
       "kind": "source",
       "sha256": "6c84ba77e675f208d5a33775aa5b08e6bd489c87a61d0126a341f8ad7d7b6f71"
@@ -884,7 +1329,7 @@
     {
       "path": "03-modeling/finance/dbt/models/dwd/biz_dwd_research_fund.sql",
       "kind": "source",
-      "sha256": "01fa00aaee96f2005325127abe4bdde0e90de22fff094b335402b1dbdfe2942f"
+      "sha256": "05da7e5362fc61a2d6fc987274cedff9af5255e8f0cd1010a5b325f0a91fb24b"
     },
     {
       "path": "03-modeling/finance/dbt/models/dwd/dim_balance_direction.sql",
@@ -949,7 +1394,7 @@
     {
       "path": "03-modeling/finance/dbt/models/fin_ads.yml",
       "kind": "source",
-      "sha256": "1b963369ec1f07b94bc01d3429cd959e1de3f4a011237abf49bcb18469d73c76"
+      "sha256": "7c588b8d594f939b1ed063f227d3e83ab30f475e22c145ad36f86e0938548292"
     },
     {
       "path": "03-modeling/finance/dbt/models/fin_dimensions.yml",
@@ -959,7 +1404,7 @@
     {
       "path": "03-modeling/finance/dbt/models/fin_dwd.yml",
       "kind": "source",
-      "sha256": "1c526a90d7f0b6a44b146d944d50d96db45265bd85fbd7e1f850baffed894f11"
+      "sha256": "d461d00d8f09410e1c1eb7509228230be02a1272560632bc2721fb47759a57cb"
     },
     {
       "path": "03-modeling/finance/dbt/models/fin_dws.yml",
@@ -974,7 +1419,7 @@
     {
       "path": "03-modeling/finance/dbt/models/fin_stg.yml",
       "kind": "source",
-      "sha256": "dbdd155ac3fc0e76d13b26508a81ceb215aeb6d8b60b5f21d6acdaf8a0dd3a2c"
+      "sha256": "dddc50709882277757a416935f802ce7c1d4498cdc10c614f2f1e83877425ab5"
     },
     {
       "path": "03-modeling/finance/dbt/models/ods/ods_finance_aux_balance_personal.sql",
@@ -1034,7 +1479,7 @@
     {
       "path": "03-modeling/finance/dbt/models/stg/stg_fin__research_fund.sql",
       "kind": "source",
-      "sha256": "2c694c1f60d4d4b0fbaa223c95ea1d7e78c18d499edc13e2b79d4c2b00ef48d6"
+      "sha256": "c7447b2a75a18686e5378e9800a12a487ac684e0ebb869764f336d284e404152"
     },
     {
       "path": "03-modeling/finance/dbt/ods-tables.json",
@@ -1049,7 +1494,7 @@
     {
       "path": "03-modeling/finance/dbt/package-contract.yml",
       "kind": "source",
-      "sha256": "43e9bdaea682a7d84264979294697c88f6abd684a9a6c664888d867739d73365"
+      "sha256": "7a1cc17a4badb9ee3038a2deb13a67192ad5eac2d0c07473a2f810eeaf214b92"
     },
     {
       "path": "03-modeling/finance/dbt/tests/assert_fin_cycle_parsing.sql",
@@ -1094,12 +1539,12 @@
     {
       "path": "03-modeling/finance/index.html",
       "kind": "source",
-      "sha256": "03bbf95455f30450dc05e86fbd281617221790ffbd79850250a9e94224a835e7"
+      "sha256": "e236d2b94edfba429f2c015ab8b2a4f1489f1cd74f90a12f02a90648ee4ac8c1"
     },
     {
       "path": "03-modeling/finance/integrated-model-semantics.json",
       "kind": "source",
-      "sha256": "af76c9494d0bec8d8ecaf75717912c64c6ec424d9889e43dfb9ef16d9fbf3c63"
+      "sha256": "6755135c039b8342996e912ab36a50b086c6e45b4728ba08518d13a75696dba7"
     },
     {
       "path": "03-modeling/finance/source-patches/macros/fin_parse_numeric_safe.sql",
@@ -2224,7 +2669,7 @@
     {
       "path": "05-applications/finance/current/SHA256SUMS",
       "kind": "screen",
-      "sha256": "f7659fa3c900c9e4b67476a328fb93baaa4b5316642919b4808752d48f61206d"
+      "sha256": "cd21ad6c4795d014b18e1e96f6e68e054fc5d4a58006780dec3f374613506062"
     },
     {
       "path": "05-applications/finance/current/s10-fin-budget-execution.json",
@@ -2254,7 +2699,7 @@
     {
       "path": "05-applications/finance/current/s10-fin-research-fund.json",
       "kind": "screen",
-      "sha256": "d84338403e3087e284fdda37984e88cc2f508eb5e3e821418be53df23ff67837"
+      "sha256": "177d635e53d3da3be5506df5869a779fc5e57a9af4b94329b095c22a3734f3b5"
     },
     {
       "path": "05-applications/finance/index.html",
@@ -2499,12 +2944,12 @@
     {
       "path": "06-delivery/delivery-manifest.json",
       "kind": "support",
-      "sha256": "fa431d169e3d0f4f69f2ef23ce95a5c36fd18790b8b871b40df0ed59f79c4f9c"
+      "sha256": "0f7cae7ac296265511e3f952f250c1e0150ffb83306705113c0b1866c00fb131"
     },
     {
       "path": "06-delivery/index.html",
       "kind": "support",
-      "sha256": "83463210d8d2a97c77d38a84a4f8db883e73bee6794bd9a9205de8bf139d12c4"
+      "sha256": "f7ecb2e91fc52496104c5d1cafcf18d92692e3e3868f95767d02ef50389433cc"
     },
     {
       "path": "06-delivery/packages/eqp/eqp-dbt-model-20261113-r2-integrated.zip",
@@ -2582,6 +3027,26 @@
       "sha256": "554ddf13c64f1e80433689e21cae8e8c8d21e09cf97702e5331f6b1de4385958"
     },
     {
+      "path": "06-delivery/packages/finance/finance-dbt-model-20261206-r6-integrated.zip",
+      "kind": "model",
+      "sha256": "e50c7c472ea74b86a641338496d6e29ce973fc6f826d9fe77cf86d5eac018e31"
+    },
+    {
+      "path": "06-delivery/packages/finance/finance-dbt-model-20261206-r6-integrated.zip.sha256",
+      "kind": "support",
+      "sha256": "49360484b6f3b8f63b6edadf9f837a23437ab68b2fd16ee3678ac9fb6d17d1af"
+    },
+    {
+      "path": "06-delivery/packages/finance/finance-dbt-model-20261206-r7-local-validation.zip",
+      "kind": "model",
+      "sha256": "7aeb2d78bcbfdb5561f058a31ebb106b530998d94940dcc2f1036f189f6fa918"
+    },
+    {
+      "path": "06-delivery/packages/finance/finance-dbt-model-20261206-r7-local-validation.zip.sha256",
+      "kind": "support",
+      "sha256": "9fd48d951663d1a5aa8699962a0d85a44c1a23e18e263793534662c8ff45bc88"
+    },
+    {
       "path": "06-delivery/packages/finance/finance-integrated-build-evidence-20261109-r2.json",
       "kind": "support",
       "sha256": "d8444545b4779e7f3f155f7d939abe25cc1a7f09a296f00d96f84bf8504e035d"
@@ -2597,9 +3062,24 @@
       "sha256": "622570f1765b41bba5acddc5a80fea4267c0e39f584dd80bb510da4e7ba3c41c"
     },
     {
+      "path": "06-delivery/packages/finance/finance-integrated-build-evidence-20261206-r6.json",
+      "kind": "support",
+      "sha256": "d856bd62bb40abf26de18b57fb1a2737cf5b7fc6579c7733e8a84317476b7f3d"
+    },
+    {
       "path": "06-delivery/packages/finance/finance-platform-offline-check-20261204-r5.json",
       "kind": "support",
       "sha256": "20a5fde79bd663cc996180fa0db1402c4d06e210ae25dfbf89e3fd4ba78b9345"
+    },
+    {
+      "path": "06-delivery/packages/finance/finance-platform-offline-check-20261206-r6.json",
+      "kind": "support",
+      "sha256": "28d68af9abfda5ca9caa5d824d8e06e3a563f42ac60f32dadc4d44c2c43baeb8"
+    },
+    {
+      "path": "06-delivery/packages/finance/finance-platform-offline-check-20261206-r7.json",
+      "kind": "support",
+      "sha256": "ab853ccd4e98e0116424af20627edb81a185be40cfbe963dee4f9286f7f45be8"
     },
     {
       "path": "06-delivery/packages/patent/patent-dbt-model-20261113-r4-integrated.zip",
@@ -2939,7 +3419,7 @@
     {
       "path": "departments/finance/index.html",
       "kind": "support",
-      "sha256": "1729ae1ac4fa4c0d779073fe3c4d9c1b15102c796879de95153b6454b1d393f0"
+      "sha256": "442853d11685d79d6dce60defefeaa169b9a8013f8f65d23bc11132312f5861c"
     },
     {
       "path": "departments/patent/index.html",
@@ -2959,7 +3439,7 @@
     {
       "path": "guide.html",
       "kind": "support",
-      "sha256": "7a75e76b1972ece12939ff6c39a89f240689ac8d067486392547c2e9cc01d424"
+      "sha256": "fc91a610728103f011ef68fd5e75a4e61d6d1573a59becc8521b18c026d3578d"
     },
     {
       "path": "index.html",

@@ -38,11 +38,17 @@ class AdminApiResourceDirectoryCandidatesTest {
 
     @Test
     void completePlatformAndAdministrativeReadsStillIncludeUnavailableDepartments() throws Exception {
-        MockMvc mvc = controller(List.of(node(1L, "OLD", "0")));
+        OrganizationNode oldNode = node(1L, "OLD", "0");
+        oldNode.setShortName("旧简称");
+        MockMvc mvc = controller(List.of(oldNode));
         mvc.perform(get("/api/admin/platform/orgs"))
-            .andExpect(status().isOk()).andExpect(jsonPath("$.data[0].status").value("0"));
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data[0].status").value("0"))
+            .andExpect(jsonPath("$.data[0].shortName").value("旧简称"));
         mvc.perform(get("/api/admin/orgs"))
-            .andExpect(status().isOk()).andExpect(jsonPath("$.data[0].status").value("0"));
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data[0].status").value("0"))
+            .andExpect(jsonPath("$.data[0].shortName").value("旧简称"));
     }
 
     @Test

@@ -83,10 +83,19 @@ export function mapCardDataToConfig(
 
     switch (type) {
         case 'number-card':
-        case 'gauge-chart': {
+        case 'gauge-chart':
+        case 'water-level':
+        case 'percent-pond': {
             const valueSourceMode = String(config?.valueSourceMode ?? 'data').trim().toLowerCase();
             if (valueSourceMode === 'manual') {
                 return {};
+            }
+            if (type === 'gauge-chart' && String(config?.gaugeVariant ?? '').trim().toLowerCase() === 'ring' && rows.length >= 2 && cols.length >= 2) {
+                const rings = rows.map((row) => ({
+                    name: String(row[0] ?? ''),
+                    value: toNumber(row[1]),
+                }));
+                return { rings, value: rings[0]?.value ?? 0 };
             }
             const vf = config?.valueField as string | undefined;
             if (vf) {
@@ -96,7 +105,16 @@ export function mapCardDataToConfig(
                     return { value: toNumber(lastRow?.[colIdx]) };
                 }
             }
-            return { value: toNumber(rows[0]?.[0]) };
+            const firstCell = rows[0]?.[0];
+            const secondCell = cols.length >= 2 ? rows[0]?.[1] : undefined;
+            if (
+                secondCell !== undefined
+                && !Number.isFinite(Number(firstCell))
+                && Number.isFinite(Number(secondCell))
+            ) {
+                return { value: toNumber(secondCell) };
+            }
+            return { value: toNumber(firstCell) };
         }
 
         case 'line-chart':
@@ -116,13 +134,26 @@ export function mapCardDataToConfig(
             };
         }
 
-        case 'map-chart':
+        case 'map-chart': {
+            const existingRegions = Array.isArray(config?.regions)
+                ? (config.regions as Array<Record<string, unknown>>)
+                : [];
+            const existingByName = new Map(existingRegions.map((r) => [String(r.name ?? ''), r] as const));
             return {
-                regions: rows.map((row) => ({
-                    name: String(row[0] ?? ''),
-                    value: toNumber(row[1]),
-                })),
+                regions: rows.map((row) => {
+                    const name = String(row[0] ?? '');
+                    const prev = existingByName.get(name);
+                    return {
+                        ...(prev || {}),
+                        name,
+                        value: toNumber(row[1]),
+                        ...(cols.length >= 3 && row[2] != null && String(row[2]).trim() !== ''
+                            ? { summary: String(row[2]) }
+                            : {}),
+                    };
+                }),
             };
+        }
 
         case 'scroll-board':
         case 'table': {
@@ -168,6 +199,9 @@ export function mapCardDataToConfig(
             const idIdx = at('id');
             const nameIdx = at('name');
             const typeIdx = at('stage');
+            const planStartIdx = at('planStart');
+            const planEndIdx = at('planEnd');
+            const actualStartIdx = at('actualStart');
             const planIdx = at('planDate');
             const baselineStartIdx = at('baselineStart');
             const baselineEndIdx = at('baselineEnd');
@@ -194,7 +228,12 @@ export function mapCardDataToConfig(
                     id: idIdx >= 0 ? String(row[idIdx] ?? '') : '',
                     name: String(row[nameIdx] ?? ''),
                     type: String(row[typeIdx] ?? ''),
-                    planDate: String(row[planIdx] ?? ''),
+                    planDate: planIdx >= 0
+                        ? String(row[planIdx] ?? '')
+                        : (planEndIdx >= 0 ? String(row[planEndIdx] ?? '') : ''),
+                    ...(planStartIdx >= 0 ? { planStartDate: String(row[planStartIdx] ?? '') } : {}),
+                    ...(planEndIdx >= 0 ? { planEndDate: String(row[planEndIdx] ?? '') } : {}),
+                    ...(actualStartIdx >= 0 ? { actualStartDate: String(row[actualStartIdx] ?? '') } : {}),
                     baselineStartDate: baselineStartIdx >= 0 ? String(row[baselineStartIdx] ?? '') : '',
                     baselineEndDate: baselineEndIdx >= 0 ? String(row[baselineEndIdx] ?? '') : '',
                     actualDate: String(row[actualIdx] ?? ''),
@@ -262,9 +301,190 @@ export function mapCardDataToConfig(
             };
         }
 
+        case 'radar-chart': {
+            const maxIdx = cols.findIndex((c) => c.name.toLowerCase() === 'max');
+            const measureIndices = cols
+                .map((_, idx) => idx)
+                .filter((idx) => idx !== 0 && idx !== maxIdx);
+            if (measureIndices.length === 0) return {};
+            const indicator = rows.map((row) => ({
+                name: String(row[0] ?? ''),
+                ...(maxIdx >= 0 ? { max: toNumber(row[maxIdx]) || 100 } : {}),
+            }));
+            const series = measureIndices.map((mIdx) => ({
+                name: cols[mIdx].display_name || cols[mIdx].name,
+                data: rows.map((row) => toNumber(row[mIdx])),
+            }));
+            return { indicator, series };
+        }
+
+        case 'sankey-chart':
+        case 'graph-chart':
+        case 'chord-chart':
+        case 'heatmap-chart': {
+            const fallbackValue = type === 'heatmap-chart' ? 0 : 1;
+            return {
+                rows: rows.map((row) => [
+                    String(row[0] ?? ''),
+                    String(row[1] ?? ''),
+                    row[2] != null && String(row[2]).trim() !== '' ? toNumber(row[2]) : fallbackValue,
+                ]),
+            };
+        }
+
+        case 'matrix-chart': {
+            const xCategories = cols.slice(1).map((c) => c.display_name || c.name);
+            const yCategories = rows.map((row, idx) => String(row[0] ?? `行${idx + 1}`));
+            const matrixRows = rows.map((row) => row.slice(1).map((cell) => String(cell ?? '')));
+            return {
+                xCategories,
+                yCategories,
+                matrixRows,
+                cornerLabel: cols[0]?.display_name || cols[0]?.name || '',
+            };
+        }
+
+        case 'bullet-chart': {
+            const items = rows.map((row, idx) => {
+                const name = String(row[0] ?? `指标${idx + 1}`);
+                const rawActual = String(row[1] ?? '').trim();
+                const frac = /^\s*(-?\d+(?:\.\d+)?)\s*[/／]\s*(\d+(?:\.\d+)?)\s*$/.exec(rawActual);
+                if (frac) {
+                    const actual = Number(frac[1]);
+                    const max = Number(frac[2]) || 100;
+                    const target = cols.length >= 3 && row[2] != null && String(row[2]).trim() !== '' ? toNumber(row[2]) : max;
+                    const displayLabel = cols.length >= 4 && row[3] != null && String(row[3]).trim() !== ''
+                        ? String(row[3])
+                        : `${rawActual} (${((actual / max) * 100).toFixed(1)}%)`;
+                    return { name, actual, target, max, displayLabel };
+                }
+                const actual = toNumber(row[1]);
+                const target = cols.length >= 3 && row[2] != null && String(row[2]).trim() !== '' ? toNumber(row[2]) : 100;
+                const max = cols.length >= 4 && row[3] != null && String(row[3]).trim() !== ''
+                    ? Math.max(actual, target, toNumber(row[3]))
+                    : Math.max(actual, target, 100);
+                const displayLabel = cols.length >= 5 && row[4] != null && String(row[4]).trim() !== ''
+                    ? String(row[4])
+                    : undefined;
+                return { name, actual, target, max, ...(displayLabel ? { displayLabel } : {}) };
+            });
+            return { items };
+        }
+
+        case 'range-bar-chart': {
+            const items = rows.map((row, idx) => {
+                const name = String(row[0] ?? `任务${idx + 1}`);
+                const start = toNumber(row[1]);
+                const end = Math.max(start, toNumber(row[2]));
+                const milestone = cols.length >= 4 && row[3] != null && String(row[3]).trim() !== ''
+                    ? toNumber(row[3])
+                    : end;
+                const group = cols.length >= 5 && row[4] != null && String(row[4]).trim() !== ''
+                    ? String(row[4])
+                    : undefined;
+                const label = cols.length >= 6 && row[5] != null && String(row[5]).trim() !== ''
+                    ? String(row[5])
+                    : undefined;
+                return {
+                    name,
+                    start,
+                    end,
+                    milestone,
+                    ...(group ? { group } : {}),
+                    ...(label ? { label } : {}),
+                };
+            });
+            return { items };
+        }
+
+        case 'treemap-chart':
+        case 'sunburst-chart':
+        case 'tree-chart': {
+            const treeNodes = buildHierarchyTree(rows, cols.length);
+            if (type === 'tree-chart') {
+                if (treeNodes.length === 1) {
+                    return { data: treeNodes[0] };
+                }
+                const rootName = asTrimmedString(config?.rootName) ?? asTrimmedString(config?.title) ?? '根节点';
+                return { data: { name: rootName, children: treeNodes } };
+            }
+            return { data: treeNodes };
+        }
+
+        case 'polar-bar-chart':
+        case 'polar-line-chart': {
+            const axisMapped = mapAxisChart(rows, cols, config);
+            return {
+                categories: axisMapped.xAxisData,
+                xAxisData: axisMapped.xAxisData,
+                series: axisMapped.series,
+            };
+        }
+
+        case 'liquidFill-chart': {
+            const valField = config?.valueField as string | undefined;
+            const valIdx = valField
+                ? cols.findIndex((c) => c.name === valField)
+                : (cols.length > 1 ? 1 : 0);
+            const raw = toNumber(rows[0]?.[valIdx >= 0 ? valIdx : 0]);
+            return { value: raw > 1 ? raw / 100 : raw };
+        }
+
         default:
             return {};
     }
+}
+
+type HierarchyNode = {
+    name: string;
+    value?: number;
+    children?: HierarchyNode[];
+};
+
+function buildHierarchyTree(rows: unknown[][], colCount: number): HierarchyNode[] {
+    if (colCount <= 2) {
+        return rows
+            .map((row) => ({
+                name: String(row[0] ?? '').trim(),
+                ...(colCount === 2 && row[1] != null && String(row[1]).trim() !== ''
+                    ? { value: toNumber(row[1]) }
+                    : {}),
+            }))
+            .filter((node) => node.name.length > 0);
+    }
+    const pathCols = colCount - 1;
+    const valueCol = colCount - 1;
+    const roots: HierarchyNode[] = [];
+    for (const row of rows) {
+        const segments: string[] = [];
+        for (let i = 0; i < pathCols; i++) {
+            const seg = String(row[i] ?? '').trim();
+            if (seg) segments.push(seg);
+        }
+        if (segments.length === 0) continue;
+        const leafValRaw = row[valueCol];
+        const hasVal = leafValRaw != null && String(leafValRaw).trim() !== '';
+        const leafVal = hasVal ? toNumber(leafValRaw) : undefined;
+        let level = roots;
+        for (let depth = 0; depth < segments.length; depth++) {
+            const name = segments[depth];
+            const isLeaf = depth === segments.length - 1;
+            let node = level.find((n) => n.name === name);
+            if (!node) {
+                node = { name };
+                level.push(node);
+            }
+            if (isLeaf) {
+                if (leafVal !== undefined) {
+                    node.value = (node.value ?? 0) + leafVal;
+                }
+            } else {
+                if (!node.children) node.children = [];
+                level = node.children;
+            }
+        }
+    }
+    return roots;
 }
 
 /** Map axis chart data respecting config.xAxisField and config.series[].field */
@@ -275,7 +495,7 @@ function mapAxisChart(
     isComboChart = false,
 ): Record<string, unknown> {
     const xField = config?.xAxisField as string | undefined;
-    const cfgSeries = config?.series as Array<{ field?: string; name?: string; type?: 'bar' | 'line'; yAxisIndex?: number }> | undefined;
+    const cfgSeries = config?.series as Array<{ field?: string; name?: string; type?: 'bar' | 'line'; yAxisIndex?: number; stack?: string }> | undefined;
 
     // Resolve x-axis column index
     // A single-column result (e.g. `select 1` / `select count(*)`) has no category column: draw that column
@@ -301,7 +521,11 @@ function mapAxisChart(
                 const colIdx = cols.findIndex((c) => c.name === s.field);
                 return {
                     name: s.name || s.field!,
-                    ...(isComboChart ? { type: s.type ?? 'bar', yAxisIndex: s.yAxisIndex ?? 0 } : {}),
+                    ...(isComboChart ? {
+                        type: s.type ?? 'bar',
+                        yAxisIndex: s.yAxisIndex ?? 0,
+                        ...(s.stack ? { stack: s.stack } : {}),
+                    } : {}),
                     data: rows.map((row) => isComboChart && row[colIdx] == null ? null : toNumber(row[colIdx])),
                 };
             });

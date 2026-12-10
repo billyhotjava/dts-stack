@@ -33,6 +33,7 @@ export function PublishResultModal({ open, onClose, publishInfo, isOwner }: Prop
 	return (
 		<ConfigProvider
 			theme={{
+				inherit: false,
 				algorithm: antdTheme.defaultAlgorithm,
 				token: { zIndexPopupBase: 10050 },
 			}}

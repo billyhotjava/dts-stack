@@ -58,6 +58,7 @@ class ApiDiagnosticLoggingTest {
 
         startServer(exchange -> {
             exchange.getResponseHeaders().set("Server", "nginx/1.20.1");
+            exchange.getResponseHeaders().set("Via", "1.1 corp-gateway");
             exchange.getResponseHeaders().set("Content-Type", "application/json;charset=UTF-8");
             exchange.getResponseHeaders().set("X-Request-Id", "req-opm-20261203-001");
             exchange.getResponseHeaders().set("Date", "Thu, 03 Dec 2026 09:45:00 GMT");
@@ -95,16 +96,19 @@ class ApiDiagnosticLoggingTest {
                 .contains("endpoint=http://127.0.0.1:")
                 .contains("/nccloud/opm/accesstoken")
                 .contains("query_keys=[grant_type, client_id, biz_center, client_secret, signature]")
+                .contains("auth_len=" + accessToken.length())
                 .contains("expires_in_type=INTEGER")
                 .contains("expires_in_raw=3600")
                 .contains("ttl_sec=3600")
                 .contains("server=nginx/1.20.1")
+                .contains("via=1.1 corp-gateway")
+                .contains("content_length=")
                 .contains("trace_id=req-opm-20261203-001")
                 .contains("data=OBJECT(keys=[access_token, security_key, expires_in],expires_in=3600)"));
 
             assertThat(messages).anySatisfy(msg -> assertThat(msg)
                 .contains("event=api_http_call_ok")
-                .contains("token_source=LOGIN")
+                .contains("auth_source=LOGIN")
                 .contains("req_content_type=application/json; charset=UTF-8")
                 .contains("has_opm_sig=true")
                 .contains("sig_source=opm_body_signature")
@@ -113,13 +117,15 @@ class ApiDiagnosticLoggingTest {
                 .contains("records=2")
                 .contains("declared_total=2")
                 .contains("server=nginx/1.20.1")
+                .contains("via=1.1 corp-gateway")
+                .contains("content_length=")
                 .contains("trace_id=req-opm-20261203-001")
                 .contains("access_token")
                 .contains("signature"));
 
             assertThat(messages).anySatisfy(msg -> assertThat(msg)
                 .contains("event=api_http_call_ok")
-                .contains("token_source=CACHE"));
+                .contains("auth_source=CACHE"));
 
             assertNoLeak(messages, List.of(
                 encSecret,
@@ -378,7 +384,7 @@ class ApiDiagnosticLoggingTest {
 
             assertThat(messages).anySatisfy(msg -> assertThat(msg)
                 .contains("event=api_response_validation_failed")
-                .contains("token_expired_hint=true")
+                .contains("auth_expired_hint=true")
                 .contains("msg_hint=TOKEN_EXPIRED_OR_INVALID"));
 
             assertThat(messages).anySatisfy(msg -> assertThat(msg)
@@ -411,23 +417,83 @@ class ApiDiagnosticLoggingTest {
             .doesNotContain("MY_SECRET_123");
 
         assertThat(ApiDiagnosticLogSupport.classifyMessageHint("token失效，请重新获取token")).isEqualTo("TOKEN_EXPIRED_OR_INVALID");
+        assertThat(ApiDiagnosticLogSupport.classifyMessageHint("请求头 access_token 不能为空")).isEqualTo("MISSING_AUTH_HEADER");
+        assertThat(ApiDiagnosticLogSupport.classifyMessageHint("缺少 client_id 请求头")).isEqualTo("MISSING_AUTH_HEADER");
         assertThat(ApiDiagnosticLogSupport.classifyMessageHint("验签失败 signature invalid")).isEqualTo("SIGNATURE_ERROR");
         assertThat(ApiDiagnosticLogSupport.classifyMessageHint("AES decrypt error")).isEqualTo("DECRYPT_OR_ENCRYPT_ERROR");
+        assertThat(ApiDiagnosticLogSupport.classifyMessageHint("安全等级不匹配")).isEqualTo("DECRYPT_OR_ENCRYPT_ERROR");
         assertThat(ApiDiagnosticLogSupport.classifyMessageHint("重复提交 repeat_check")).isEqualTo("REPEAT_CHECK_ERROR");
+        assertThat(ApiDiagnosticLogSupport.classifyMessageHint("当前应用未绑定默认用户 usercode 为空")).isEqualTo("USER_CONTEXT_ERROR");
         assertThat(ApiDiagnosticLogSupport.classifyMessageHint("账套 biz_center 错误")).isEqualTo("BIZ_CENTER_OR_ORG_ERROR");
+        assertThat(ApiDiagnosticLogSupport.classifyMessageHint("应用未启用或已停用")).isEqualTo("APP_OR_CLIENT_DISABLED");
+        assertThat(ApiDiagnosticLogSupport.classifyMessageHint("接口未注册或路由不存在")).isEqualTo("ENDPOINT_OR_API_NOT_FOUND");
         assertThat(ApiDiagnosticLogSupport.classifyMessageHint("无权限访问 forbidden")).isEqualTo("AUTH_OR_PERMISSION_ERROR");
         assertThat(ApiDiagnosticLogSupport.classifyMessageHint("请求频率过高 rate limit")).isEqualTo("RATE_LIMIT_OR_BUSY");
         assertThat(ApiDiagnosticLogSupport.classifyMessageHint("upstream gateway timeout")).isEqualTo("TIMEOUT_OR_UPSTREAM");
+        assertThat(ApiDiagnosticLogSupport.classifyMessageHint("未查询到符合条件的数据")).isEqualTo("EMPTY_OR_NO_DATA");
         assertThat(ApiDiagnosticLogSupport.classifyMessageHint("请求体 JSON 参数格式错误")).isEqualTo("PARAM_OR_BODY_ERROR");
+        assertThat(ApiDiagnosticLogSupport.classifyMessageHint("查询条件不合法")).isEqualTo("PARAM_OR_BODY_ERROR");
         assertThat(ApiDiagnosticLogSupport.classifyMessageHint("系统异常 NullPointerException")).isEqualTo("SYSTEM_INTERNAL_ERROR");
         assertThat(ApiDiagnosticLogSupport.classifyMessageHint("   ")).isEqualTo("BLANK");
         assertThat(ApiDiagnosticLogSupport.classifyMessageHint("arbitrary opaque payload")).isEqualTo("UNKNOWN");
+        assertThat(ApiDiagnosticLogSupport.classifyMessageClues("access_token为空且未授权访问接口"))
+            .containsExactly("MISSING_AUTH_HEADER", "AUTH_OR_PERMISSION_ERROR");
+
+        // Nested data.code / data.msg extraction without leaking raw text
+        String nestedSummary = ApiDiagnosticLogSupport.safeEnvelopeSummary(
+            OBJECT_MAPPER.readTree("{\"success\":false,\"code\":\"\",\"message\":null,\"data\":{\"code\":\"E403\",\"msg\":\"默认用户未绑定 SECRET_NESTED\"}}")
+        );
+        assertThat(nestedSummary)
+            .contains("code=data.code:E403")
+            .contains("msg_field=data.msg(len=")
+            .contains("msg_hint=USER_CONTEXT_ERROR")
+            .doesNotContain("SECRET_NESTED");
 
         assertThat(ApiDiagnosticLogSupport.safeScalarPreview(OBJECT_MAPPER.readTree("\"true\""))).isEqualTo("\"true\"");
         assertThat(ApiDiagnosticLogSupport.safeScalarPreview(OBJECT_MAPPER.readTree("\"1000000000\""))).isEqualTo("\"1000000000\"");
         assertThat(ApiDiagnosticLogSupport.safeScalarPreview(OBJECT_MAPPER.readTree("\"E401\""))).isEqualTo("\"E401\"");
         assertThat(ApiDiagnosticLogSupport.safeScalarPreview(OBJECT_MAPPER.readTree("\"SYN_RAW_BODY_PRIVATE_PAYLOAD\"")))
             .isEqualTo("<string len=28>");
+    }
+
+    @Test
+    void businessCallIoError_logsPreparedRequestContextWithoutLeakingSecrets() throws Exception {
+        String encSecret = "ENC_IO_SECRET_01";
+        String loginSig = "7".repeat(64);
+        String bizSig = "8".repeat(64);
+        String accessToken = "TOK_IO_SECRET_99";
+
+        startServer(exchange -> {
+            if ("/nccloud/opm/accesstoken".equals(exchange.getRequestURI().getPath())) {
+                write(exchange, 200, "{\"success\":true,\"code\":\"1000000000\",\"data\":{\"access_token\":\"" + accessToken + "\",\"expires_in\":3600}}");
+                return;
+            }
+            // Abruptly close socket without sending HTTP response headers -> triggers IOException on business call
+            exchange.close();
+        });
+
+        Logger logger = (Logger) LoggerFactory.getLogger("com.yuzhi.dts.ingestion.service.etl.api");
+        ListAppender<ILoggingEvent> appender = attach(logger);
+        try {
+            assertThatThrownBy(() -> engine().execute(opmPlan(encSecret, loginSig, bizSig)))
+                .isInstanceOf(ApiHttpException.class)
+                .extracting("code").isEqualTo("API_RUNTIME_NETWORK");
+
+            List<String> messages = formattedMessages(appender);
+            assertThat(messages).anySatisfy(msg -> assertThat(msg)
+                .contains("event=api_http_call_io_error")
+                .contains("auth=jwtLogin")
+                .contains("auth_source=LOGIN")
+                .contains("has_opm_sig=true")
+                .contains("sig_source=opm_body_signature")
+                .contains("req_body_sha8=461ea485")
+                .contains("req_body_bytes=15")
+                .contains("sent_headers=[")
+                .contains("will_retry=false"));
+            assertNoLeak(messages, List.of(encSecret, loginSig, bizSig, accessToken));
+        } finally {
+            logger.detachAppender(appender);
+        }
     }
 
     private ExecutionPlan opmPlan(String encryptedSecret, String loginSig, String bizSig) {

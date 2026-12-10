@@ -237,7 +237,7 @@ dts_sync_local_runtime_services() {
       *.sh) chmod 0755 -- "${dest}" || return 1 ;;
       *) chmod 0644 -- "${dest}" || return 1 ;;
     esac
-  done < <(find "${source_root}/services" -type f -print0)
+  done < <(find "${source_root}/services" -type d -name data -prune -o -type f -print0)
   while IFS= read -r -d '' rel; do
     dts_no_symlink_path "${target_root}" "${rel}" || {
       echo "[dts-runtime] Unsafe retired macro target: ${rel}" >&2

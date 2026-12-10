@@ -244,7 +244,9 @@ public class OrganizationService {
                 node.setParentCode(r.parentCode());
                 node.setMdmParentCode(StringUtils.defaultString(r.parentCode()));
                 node.setName(StringUtils.defaultIfBlank(r.deptName(), r.shortName()));
-                node.setShortName(r.shortName());
+                if (StringUtils.isBlank(node.getShortName()) && StringUtils.isNotBlank(r.shortName())) {
+                    node.setShortName(r.shortName().trim());
+                }
                 if (StringUtils.isNotBlank(r.status()) || node.getId() == null) {
                     node.setStatus(r.status());
                 }
@@ -310,10 +312,20 @@ public class OrganizationService {
     }
 
     public OrganizationNode create(String name, Long parentId, String description, boolean isRoot) {
-        return create(name, parentId, description, isRoot, null);
+        return create(name, null, parentId, description, isRoot, null);
     }
 
     public OrganizationNode create(String name, Long parentId, String description, boolean isRoot, String requestedDeptCode) {
+        return create(name, null, parentId, description, isRoot, requestedDeptCode);
+    }
+
+    public OrganizationNode create(String name, String shortName, Long parentId, String description, boolean isRoot) {
+        return create(name, shortName, parentId, description, isRoot, null);
+    }
+
+    public OrganizationNode create(
+        String name, String shortName, Long parentId, String description, boolean isRoot, String requestedDeptCode
+    ) {
         adminKeycloakUserRepository.lockDirectoryWriter();
         OrganizationNode parent = null;
         if (isRoot) {
@@ -333,6 +345,7 @@ public class OrganizationService {
         OrganizationNode entity = new OrganizationNode();
         entity.setName(name);
         entity.setDeptCode(assignedDeptCode);
+        entity.setShortName(StringUtils.trimToNull(shortName));
         entity.setDataLevel(determineDataLevel(parent, null));
         entity.setContact(null);
         entity.setPhone(null);
@@ -374,12 +387,30 @@ public class OrganizationService {
     }
 
     public Optional<OrganizationNode> update(Long id, String name, String description, Long parentId, Boolean isRoot) {
-        return update(id, name, description, parentId, isRoot, null);
+        return updateInternal(id, name, null, false, description, parentId, isRoot, null);
     }
 
     public Optional<OrganizationNode> update(
+        Long id, String name, String description, Long parentId, Boolean isRoot, String requestedDeptCode
+    ) {
+        return updateInternal(id, name, null, false, description, parentId, isRoot, requestedDeptCode);
+    }
+
+    public Optional<OrganizationNode> update(Long id, String name, String shortName, String description, Long parentId, Boolean isRoot) {
+        return update(id, name, shortName, description, parentId, isRoot, null);
+    }
+
+    public Optional<OrganizationNode> update(
+        Long id, String name, String shortName, String description, Long parentId, Boolean isRoot, String requestedDeptCode
+    ) {
+        return updateInternal(id, name, shortName, true, description, parentId, isRoot, requestedDeptCode);
+    }
+
+    private Optional<OrganizationNode> updateInternal(
         Long id,
         String name,
+        String shortName,
+        boolean applyShortName,
         String description,
         Long parentId,
         Boolean isRoot,
@@ -431,6 +462,9 @@ public class OrganizationService {
                 }
                 entity.setRoot(targetRoot);
                 entity.setName(name);
+                if (applyShortName) {
+                    entity.setShortName(StringUtils.trimToNull(shortName));
+                }
                 OrganizationNode dataLevelParent = targetRoot ? null : entity.getParent();
                 entity.setDataLevel(determineDataLevel(dataLevelParent, entity.getDataLevel()));
                 entity.setContact(null);

@@ -442,6 +442,47 @@ it("shows a planning failure with its correlation ID and retries plan creation w
 	expect(api.run).toHaveBeenCalledTimes(1);
 });
 
+it("shows the missing table fields in the recompute alert before expanding diagnostics", async () => {
+	const source = { ...budgetSource, reference: "public.ods_finance_research_fund", batches: [] };
+	const correlationId = "7c14acbb-6260-457a-807a-db551210f640";
+	api.options.mockResolvedValue({ ...options, sources: [source] });
+	api.snapshot.mockResolvedValue({
+		...source,
+		schemaName: "public",
+		tableName: "ods_finance_research_fund",
+		taskId: 0,
+		executionId: 0,
+		committedRows: 17,
+		batchId: `table-snapshot:v1:${"a".repeat(32)}`,
+		inputScope: "TABLE_SNAPSHOT",
+		objectId: 901,
+		columnDigest: "b".repeat(32),
+	});
+	api.create.mockRejectedValueOnce({
+		response: {
+			status: 422,
+			data: {
+				code: "MODEL_RUN_INPUT_COLUMNS_MISSING",
+				message: "来源表缺少 ODS 模板字段，请按模板补齐后重新提交",
+				data: { missingColumns: [{ tableName: source.reference, columns: ["cycle_start", "cycle_end"] }] },
+			},
+			headers: { "x-correlation-id": correlationId },
+		},
+	});
+	await mount();
+	await act(async () => document.body.querySelector<HTMLInputElement>('input[value="table_snapshot"]')?.click());
+	await act(async () => checkbox()?.click());
+	await act(async () => button("提交全量重算").click());
+	const alert = [...document.querySelectorAll('[role="alert"]')].find((node) =>
+		node.textContent?.includes("重算未提交，来源表缺少字段"),
+	);
+	expect(alert?.querySelector("li")?.textContent).toBe("来源表 public.ods_finance_research_fund 缺少字段 cycle_start、cycle_end");
+	expect(alert?.textContent).toContain("补齐后请重新读取全表快照，再提交重算。");
+	expect(alert?.querySelector("details")?.open).toBe(false);
+	expect(alert?.querySelector("details")?.textContent).toContain(correlationId);
+	expect(api.run).not.toHaveBeenCalled();
+});
+
 it("does not start a run when options change before plan creation returns", async () => {
 	let resolvePlan!: (value: ReturnType<typeof plan>) => void;
 	api.create.mockReturnValueOnce(

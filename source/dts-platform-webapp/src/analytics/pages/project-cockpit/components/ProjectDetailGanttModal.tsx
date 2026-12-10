@@ -1,4 +1,5 @@
 // @ts-nocheck — relies on @ts-nocheck'd ProjectGanttBoard, JSX-heavy modal
+import { useScreenRuntime } from "../../screens/ScreenRuntimeContext";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ReactDOM from "react-dom";
 import type { CardData, MajorProject, MajorProjectRisk } from "../../screens/types";
@@ -6,6 +7,7 @@ import { EquipmentDateContext, useEquipmentDay } from "../utils/useEquipmentDay"
 import { buildEquipmentGanttProjects } from "../utils/equipmentGanttAdapter";
 import {
 	formatDetailValue,
+	formatGanttUnit,
 	type GanttDetailField,
 	type GanttFieldKey,
 	type ResolvedDetailField,
@@ -245,12 +247,13 @@ export function ProjectDetailGanttModal({ project, onClose, detail }: Props) {
 }
 
 function ModalHeader({ project, onClose }: { project: MajorProject; onClose: () => void }) {
+	const { orgShortNameMap } = useScreenRuntime();
 	return (
 		<div className="flex items-center justify-between px-6 h-14 border-b border-slate-200 flex-shrink-0">
 			<div className="flex items-baseline gap-3">
 				<h2 className="text-xl font-bold text-slate-900">{project.name}</h2>
 				<span className="text-sm text-slate-500">
-					{project.responsibleDept ?? ""}
+					{formatGanttUnit(project.responsibleDept, orgShortNameMap)}
 					{project.manager ? ` · ${project.manager}` : ""}
 				</span>
 			</div>
@@ -279,6 +282,7 @@ function ModalSidebar({
 	hideEmpty?: boolean;
 	fields?: ResolvedDetailField[];
 }) {
+	const { orgShortNameMap } = useScreenRuntime();
 	const milestoneRatePct = project.kpi?.milestoneRate != null ? Math.round(project.kpi.milestoneRate * 100) : undefined;
 	return (
 		<aside className="w-80 flex-shrink-0 border-r border-slate-200 overflow-y-auto p-5 flex flex-col gap-5">
@@ -290,9 +294,13 @@ function ModalSidebar({
 				<dl className="grid grid-cols-[80px_1fr] gap-y-1.5 text-xs">
 					{(
 						(fields
-							? fields.map((field) => [field.label, field.kind === "raw" ? formatDetailValue(project.raw?.[field.column]) : undefined])
+							? fields.map((field) => {
+								const raw = formatDetailValue(project.raw?.[field.column]);
+								if (field.kind === "unit") return [field.label, formatGanttUnit(raw, orgShortNameMap)];
+								return [field.label, field.kind === "raw" ? raw : undefined];
+							})
 							: [
-							[equipment ? "责任单位" : "责任部门", project.responsibleDept],
+							[equipment ? "责任单位" : "责任部门", project.responsibleDept && formatGanttUnit(project.responsibleDept, orgShortNameMap)],
 							[equipment ? "责任人" : "项目经理", project.manager],
 							["所领导", project.instituteLeader],
 							[equipment ? "计划开始" : "启动", project.startDate],

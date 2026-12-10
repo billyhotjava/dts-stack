@@ -156,6 +156,7 @@ export function ProjectGanttBoard(props: Props) {
 			defaultZoom={props.defaultZoom}
 			columns={resolveGanttFlatColumns(props.flatColumns)}
 			detailFields={props.detailFields}
+			styleOptions={props.styleOptions}
 		/>
 	);
 }
@@ -175,6 +176,7 @@ function FlatGantt({
 	defaultZoom,
 	columns,
 	detailFields,
+	styleOptions,
 }: {
 	equipment?: boolean;
 	columns: GanttFlatColumnLayout;
@@ -186,6 +188,7 @@ function FlatGantt({
 	dark?: boolean;
 	highlightedTaskName?: string;
 	defaultZoom?: GanttZoom;
+	styleOptions?: GanttStyleOptions;
 }) {
 	// Equipment details measure the board so the grid and a fitted timeline share its width.
 	const [boardEl, setBoardEl] = useState<HTMLDivElement | null>(null);
@@ -270,13 +273,23 @@ function FlatGantt({
 
 	const meta = `${tasks.length} 项 · ${formatDateShort(scale.start)} ~ ${formatDateShort(scale.end)}`;
 
+	const axisFontSize = styleOptions?.axisFontSize;
+	const labelFontSize = styleOptions?.labelFontSize;
+
 	return (
-		<div className="flex flex-col">
+		<div
+			className="flex flex-col"
+			style={{
+				height: maxHeight ?? undefined,
+				maxHeight: maxHeight ?? 560,
+			}}
+		>
 			<GanttZoomToolbar
 				zoom={zoom}
 				setZoom={setZoom}
 				dark={dark}
 				meta={meta}
+				fontSize={axisFontSize}
 				fitOption={equipment}
 				actions={
 					equipment ? (
@@ -298,7 +311,10 @@ function FlatGantt({
 				ref={equipment ? setBoardEl : undefined}
 				data-equipment-detail-scroll={equipment ? "" : undefined}
 				style={{
-					maxHeight: maxHeight ?? 520,
+					flex: "1 1 0",
+					minHeight: 120,
+					overflowX: equipment && zoom === "fit" ? "auto" : "scroll",
+					overflowY: "auto",
 					borderColor: lineColor,
 					background: dark ? "rgba(15,23,36,0.4)" : "#fff",
 				}}
@@ -318,8 +334,9 @@ function FlatGantt({
 							headerBg={headerBg}
 							lineColor={lineColor}
 							columns={columns}
+							labelFontSize={labelFontSize}
 						/>
-						<GanttTimelineHeader scale={scale} dark={dark} />
+						<GanttTimelineHeader scale={scale} dark={dark} fontSize={axisFontSize} />
 					</div>
 
 					{/* Body rows */}
@@ -403,6 +420,7 @@ function FlatGridHeader({
 	headerBg,
 	lineColor,
 	columns,
+	labelFontSize,
 }: {
 	equipment?: boolean;
 	equipmentGrid: { width: number; template: string };
@@ -412,6 +430,7 @@ function FlatGridHeader({
 	dark?: boolean;
 	headerBg: string;
 	lineColor: string;
+	labelFontSize?: number;
 }) {
 	const text = dark ? "text-white/70" : "text-[#475569]";
 	return (
@@ -423,7 +442,7 @@ function FlatGridHeader({
 				height: HEADER_HEIGHT,
 				gridTemplateColumns: equipment ? equipmentGrid.template : columns.template,
 				background: headerBg,
-				fontSize: equipment ? 14 : undefined,
+				fontSize: labelFontSize ?? (equipment ? 14 : undefined),
 				borderRight: `1px solid ${lineColor}`,
 			}}
 		>
@@ -496,7 +515,10 @@ const FlatGanttRow = memo(function FlatGanttRow({
 	const today = useContext(EquipmentDateContext);
 	const openEnd = today ?? Math.max(planEnd, (actualStart ?? planStart) + 86_400_000);
 	const actual = hasActualEnd ? actualEnd! : hasActualStart ? openEnd : planStart;
-	const isMilestone = task.type === "里程碑节点";
+	const hasSpan =
+		(Boolean(task.planStartDate) && planEnd > planStart) ||
+		(hasActualStart && hasActualEnd && actual > actualStart!);
+	const isMilestone = task.type === "里程碑节点" && !hasSpan;
 	const isHighlighted = !!highlightedTaskName && highlightedTaskName === task.name;
 
 	// Pixel positions against the current scale
@@ -507,7 +529,7 @@ const FlatGanttRow = memo(function FlatGanttRow({
 	const todayPx = today == null ? null : scale.toPx(today);
 	const showToday = todayPx != null && todayPx >= 0 && todayPx <= scale.totalPx;
 
-	const tone = task.riskLevel === "高" ? "high" : task.delayDays ? "warn" : "normal";
+	const tone = task.riskLevel === "高" ? "high" : (task.delayDays ?? 0) > 0 ? "warn" : "normal";
 	const owner = String(task.owner ?? "").trim();
 	// The compact equipment grid drops the owner column, so the owner leads the row's second line.
 	const subtitle = compact

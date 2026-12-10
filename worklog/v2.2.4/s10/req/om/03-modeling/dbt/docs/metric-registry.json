@@ -1,0 +1,204 @@
+{
+  "version": 2,
+  "domainPackage": "om",
+  "dataDomainCode": "OM",
+  "dbtProject": "om_work_analytics",
+  "metrics": [
+    {
+      "code": "OM_BUILD_SYSTEM_CNT",
+      "name": "年度建设核心系统数",
+      "unit": "个",
+      "model": "biz_ads_om_build_milestone",
+      "expression": "count(distinct system_code)"
+    },
+    {
+      "code": "OM_BUILD_ACCEPTED_MILESTONE_CNT",
+      "name": "已验收建设里程碑数",
+      "unit": "项",
+      "model": "biz_ads_om_build_milestone",
+      "expression": "count(*) filter (where acceptance_status = 'ACCEPTED')"
+    },
+    {
+      "code": "OM_BUILD_INTERFACE_CNT",
+      "name": "跨系统贯通标准接口数",
+      "unit": "个",
+      "model": "biz_ads_om_build_empower",
+      "expression": "coalesce(sum(interface_count), 0)"
+    },
+    {
+      "code": "OM_BUILD_MASTER_DATA_WAN",
+      "name": "同源主数据治理规模",
+      "unit": "万条",
+      "model": "biz_ads_om_build_empower",
+      "expression": "round(coalesce(sum(master_data_count), 0) / 10000.0, 1)"
+    },
+    {
+      "code": "OM_BUILD_REPORT_CNT",
+      "name": "上线主题分析报表数",
+      "unit": "张",
+      "model": "biz_ads_om_build_empower",
+      "expression": "coalesce(sum(online_report_count), 0)"
+    },
+    {
+      "code": "OM_SEC_CLOSED_TICKET_CNT",
+      "name": "信息安全年度办结工单数",
+      "unit": "单",
+      "model": "biz_ads_om_ticket",
+      "expression": "count(*) filter (where workstream_code = 'SECURITY' and is_closed)"
+    },
+    {
+      "code": "OM_SEC_INSPECTION_CNT",
+      "name": "例行安全检查办结数",
+      "unit": "单",
+      "model": "biz_ads_om_ticket",
+      "expression": "count(*) filter (where workstream_code = 'SECURITY' and ticket_type_code = 'INSPECTION' and is_closed)"
+    },
+    {
+      "code": "OM_SEC_REMEDIATION_CNT",
+      "name": "隐患整改加固复核办结数",
+      "unit": "单",
+      "model": "biz_ads_om_ticket",
+      "expression": "count(*) filter (where workstream_code = 'SECURITY' and ticket_type_code = 'REMEDIATION' and is_closed)"
+    },
+    {
+      "code": "OM_SEC_FW_BLOCK_CNT",
+      "name": "防火墙去重拦截日志条数",
+      "unit": "条",
+      "model": "biz_ads_om_security_log",
+      "expression": "coalesce(sum(record_count) filter (where log_domain_code = 'FW_BLOCK'), 0)"
+    },
+    {
+      "code": "OM_SEC_AUDIT_REVIEW_CNT",
+      "name": "合规审计复核归档条数",
+      "unit": "条",
+      "model": "biz_ads_om_security_log",
+      "expression": "coalesce(sum(record_count) filter (where log_domain_code = 'AUDIT_REVIEW'), 0)"
+    },
+    {
+      "code": "OM_SEC_SIEM_CLOSED_CNT",
+      "name": "SIEM事件研判关闭起数",
+      "unit": "起",
+      "model": "biz_ads_om_security_log",
+      "expression": "coalesce(sum(record_count) filter (where log_domain_code = 'SIEM_CLOSED'), 0)"
+    },
+    {
+      "code": "OM_OPS_CLOSED_TICKET_CNT",
+      "name": "运维与技术支撑办结工单数",
+      "unit": "单",
+      "model": "biz_ads_om_ticket",
+      "expression": "count(*) filter (where workstream_code = 'OPS' and is_closed)"
+    },
+    {
+      "code": "OM_OPS_MAJOR_RECOVERY_CNT",
+      "name": "重大故障应急恢复起数",
+      "unit": "起",
+      "model": "biz_ads_om_ticket",
+      "expression": "count(*) filter (where workstream_code = 'OPS' and is_major_recovery and is_closed)"
+    },
+    {
+      "code": "OM_OPS_INSTALL_DEVICE_CNT",
+      "name": "终端标准化装机交付台数(去重)",
+      "unit": "台",
+      "model": "biz_ads_om_ops_ledger",
+      "expression": "count(distinct asset_code) filter (where ledger_domain_code = 'INSTALL')"
+    },
+    {
+      "code": "OM_OPS_INSTALL_RUN_CNT",
+      "name": "累计装机服务台次",
+      "unit": "台次",
+      "model": "biz_ads_om_ops_ledger",
+      "expression": "count(*) filter (where ledger_domain_code = 'INSTALL')"
+    },
+    {
+      "code": "OM_OPS_LOAN_SERVICE_CNT",
+      "name": "设备与Key借还服务总次数",
+      "unit": "次",
+      "model": "biz_ads_om_ops_ledger",
+      "expression": "count(*) filter (where ledger_domain_code in ('DEVICE_LOAN', 'KEY_LOAN'))"
+    },
+    {
+      "code": "OM_OPS_CONFIG_CHANGE_CNT",
+      "name": "生产环境配置变更完成单数",
+      "unit": "单",
+      "model": "biz_ads_om_ops_ledger",
+      "expression": "count(*) filter (where ledger_domain_code = 'CONFIG_CHANGE')"
+    },
+    {
+      "code": "OM_OPS_CORE_AVAILABILITY_PCT",
+      "name": "核心系统全年综合可用率",
+      "unit": "%",
+      "model": "biz_ads_om_team_governance",
+      "expression": "round(sum(available_minutes) filter (where record_type_code = 'SYSTEM_DUTY' and is_core_sla) * 100.0 / nullif(sum(service_window_minutes) filter (where record_type_code = 'SYSTEM_DUTY' and is_core_sla), 0), 2)"
+    },
+    {
+      "code": "OM_OPS_BACKUP_TASK_CNT",
+      "name": "自动化备份策略与任务数",
+      "unit": "个",
+      "model": "biz_ads_om_team_governance",
+      "expression": "coalesce(sum(backup_task_count) filter (where record_type_code = 'SYSTEM_DUTY'), 0)"
+    },
+    {
+      "code": "OM_OPS_PROD_RELEASE_CNT",
+      "name": "生产环境一次成功发布次数",
+      "unit": "次",
+      "model": "biz_ads_om_team_governance",
+      "expression": "coalesce(sum(prod_release_count) filter (where record_type_code = 'SYSTEM_DUTY'), 0)"
+    },
+    {
+      "code": "OM_RES_MAJOR_PROJECT_CNT",
+      "name": "承担重大科研项目数",
+      "unit": "项",
+      "model": "biz_ads_om_research_task",
+      "expression": "count(distinct major_project_code)"
+    },
+    {
+      "code": "OM_RES_SUBTOPIC_CNT",
+      "name": "并行攻关子课题数",
+      "unit": "个",
+      "model": "biz_ads_om_research_task",
+      "expression": "count(distinct subtopic_code)"
+    },
+    {
+      "code": "OM_RES_COMPLETED_TASK_CNT",
+      "name": "已完成科研阶段任务数",
+      "unit": "项",
+      "model": "biz_ads_om_research_task",
+      "expression": "count(*) filter (where task_status = 'COMPLETED')"
+    },
+    {
+      "code": "OM_RES_APPROVED_DELIVERABLE_CNT",
+      "name": "专家评审通过成果数",
+      "unit": "项",
+      "model": "biz_ads_om_research_task",
+      "expression": "count(distinct deliverable_code) filter (where has_deliverable)"
+    },
+    {
+      "code": "OM_RES_JOINT_TEST_NODES",
+      "name": "专网联调验证节点数",
+      "unit": "个",
+      "model": "biz_ads_om_research_task",
+      "expression": "coalesce(sum(joint_test_nodes), 0)"
+    },
+    {
+      "code": "OM_TEAM_HEADCOUNT",
+      "name": "运维信息化团队总人数",
+      "unit": "人",
+      "model": "biz_ads_om_team_governance",
+      "expression": "coalesce(sum(headcount) filter (where record_type_code = 'TEAM_GROUP'), 0)"
+    },
+    {
+      "code": "OM_TEAM_AB_COVERAGE_PCT",
+      "name": "关键系统AB角双岗覆盖率",
+      "unit": "%",
+      "model": "biz_ads_om_team_governance",
+      "expression": "round(count(*) filter (where record_type_code = 'SYSTEM_DUTY' and is_ab_covered) * 100.0 / nullif(count(*) filter (where record_type_code = 'SYSTEM_DUTY'), 0), 0)"
+    },
+    {
+      "code": "OM_TEAM_EMPOWERED_DEPT_CNT",
+      "name": "协同赋能业务部门数",
+      "unit": "个",
+      "model": "biz_ads_om_team_governance",
+      "expression": "coalesce(sum(empowered_dept_count) filter (where record_type_code = 'TEAM_GROUP'), 0)"
+    }
+  ]
+}

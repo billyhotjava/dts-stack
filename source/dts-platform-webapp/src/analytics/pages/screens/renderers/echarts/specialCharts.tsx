@@ -6,17 +6,30 @@ import { BoardHierarchicalGanttWithModal } from '../../../project-cockpit/compon
 import { readGanttDetailFields, readGanttFieldOverrides } from '../../../project-cockpit/utils/ganttFields';
 import { GanttDatabaseDay } from '../../../project-cockpit/components/GanttDatabaseDay';
 import { PlainGanttChart } from './PlainGanttChart';
+import { AnnualGantt } from './AnnualGantt';
+import { readAnnualGanttSettings } from './annualGanttSettings';
 import { type GanttLegendKey, resolveGanttStyleOptions, resolveGanttViewOptions } from '../../../project-cockpit/components/projectGanttBoard.helpers';
 import { isLightColor, SCREEN_UI_FONT_FAMILY } from './optionBuilders';
+import {
+    applyAxisOverridesToOption,
+    pickFiniteNumber,
+    resolveCategoryAxisLabelOptions,
+} from '../shared/chartStyleConfig';
+import { formatOrgShortName, hasMatchingOrgShortName } from '../shared/orgShortName';
 import type { EChartsRendererProps } from './types';
 
 export function renderSpecialChart(type: string, props: EChartsRendererProps): ReactNode | null {
     const {
-        c, t, height, mode, componentId, runtime,
+        c, t, width, height, mode, componentId, runtime,
         EChart, renderEChartWithHandles,
         themeOptions, chartMotionOption, chartTitleLayout, legendConfig, axisGrid, seriesColors,
-        axisFontSize, axisLabelColor: axisLabelColorOverride, seriesLabelFontSize,
-        xAxisLabelRotate,
+        axisFontSize, xAxisFontSize: xAxisFontSizeProp, yAxisFontSize: yAxisFontSizeProp,
+        axisLabelColor: axisLabelColorOverride,
+        xAxisLabelColor: xAxisLabelColorOverride,
+        yAxisLabelColor: yAxisLabelColorOverride,
+        seriesLabelFontSize,
+        xAxisLabelRotate, yAxisLabelRotate, xAxisLabelPolicy, yAxisLabelPolicy, axisOverrides,
+        isCompactCanvas, isTinyCanvas,
         axisSeriesLabelShow,
         echartsClickHandler, componentActions, executeComponentActions,
         plotCenterX, plotCenterY, radarRadius,
@@ -24,16 +37,27 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
         radarSeriesLabelShow, radarSeriesLabelPosition,
         mapDrillRegion, setMapDrillRegion, mapReadyVersion, hasMapFn,
         cardData, fontFamily,
+        orgShortNameMap,
     } = props;
 
+    const formatDept = (value: unknown) => formatOrgShortName(value, orgShortNameMap);
+
     const axisLabelColor = axisLabelColorOverride || t.echarts.axisLabelColor;
+    const xAxisFontSize = xAxisFontSizeProp ?? axisFontSize;
+    const yAxisFontSize = yAxisFontSizeProp ?? axisFontSize;
+    const xAxisLabelColor = xAxisLabelColorOverride || t.echarts.axisLabelColor;
+    const yAxisLabelColor = yAxisLabelColorOverride || t.echarts.axisLabelColor;
     const component = { id: componentId };
 
     switch (type) {
         case 'gantt-chart': {
+            const ganttRenderMode = String(c.renderMode ?? '').trim().toLowerCase();
+            if (ganttRenderMode === 'annual-month') {
+                const settings = c.annualGantt === undefined ? undefined : readAnnualGanttSettings(c.annualGantt);
+                return <AnnualGantt cardData={cardData} theme={t} colors={seriesColors} width={width} height={height} settings={settings} />;
+            }
             /* eslint-disable @typescript-eslint/no-explicit-any */
             const tasks = Array.isArray(c.tasks) ? (c.tasks as Array<Record<string, any>>) : [];
-            const ganttRenderMode = String(c.renderMode ?? '').trim().toLowerCase();
             const defaultZoomRaw = typeof c.defaultZoom === 'string' ? c.defaultZoom.trim().toLowerCase() : '';
             const defaultZoom = (['day', 'week', 'month', 'quarter'] as const).includes(defaultZoomRaw as any)
                 ? (defaultZoomRaw as 'day' | 'week' | 'month' | 'quarter')
@@ -80,6 +104,7 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
                             sideTextColor={typeof c.sideTextColor === 'string' ? c.sideTextColor : undefined}
                             dark={isLightColor(t.textPrimary)}
                             defaultZoom={defaultZoom}
+                            styleOptions={resolveGanttStyleOptions(c)}
                         />
                     </GanttDatabaseDay>
                 );
@@ -120,6 +145,17 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
                         symbol: 'circle',
                         symbolSize: 5,
                     }];
+                const radarIndicators = Array.isArray(c.indicator)
+                    ? (c.indicator as Array<{ name: string; max: number }>)
+                    : [];
+                const displayRadarIndicators = radarIndicators.map((ind) => ({
+                    ...ind,
+                    name: formatDept(ind.name),
+                }));
+                const hasRadarShortName = hasMatchingOrgShortName(
+                    radarIndicators.map((ind) => ind.name),
+                    orgShortNameMap,
+                );
             return renderEChartWithHandles({
                 ...themeOptions,
                 ...chartMotionOption,
@@ -128,15 +164,19 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
                 legend: legendConfig,
                 ...(c.valueSuffix === "%" ? { tooltip: {
                     trigger: "item", renderMode: "richText",
-                    formatter: (params) => formatRadarPercentage(c.indicator ?? [], params.value),
+                    formatter: (params) => formatRadarPercentage(displayRadarIndicators, params.value),
                 }} : {}),
                 radar: {
-                    indicator: c.indicator as Array<{ name: string; max: number }>,
+                    indicator: radarIndicators,
                     center: [plotCenterX, plotCenterY],
                     radius: radarRadius,
                     axisNameGap: radarAxisNameGap,
                     ...(c.valueSuffix === "%" ? { axisLabel: { show: true, formatter: "{value}%" } } : {}),
-                    axisName: { color: radarAxisNameColor || t.radar.axisNameColor, fontSize: radarAxisNameFontSize },
+                    axisName: {
+                        color: radarAxisNameColor || t.radar.axisNameColor,
+                        fontSize: radarAxisNameFontSize,
+                        ...(hasRadarShortName ? { formatter: (value: string) => formatDept(value) } : {}),
+                    },
                     axisLine: { lineStyle: { color: t.radar.splitLineColor } },
                     splitLine: { lineStyle: { color: t.radar.splitLineColor } },
                     // 交错色带替代单色背景，视觉更专业
@@ -181,7 +221,7 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
                         color: () => t.echarts.colorPalette[Math.floor(Math.random() * t.echarts.colorPalette.length)],
                     },
                     data: (c.data as Array<{ name: string; value: number }>)?.map(d => ({
-                        name: d.name,
+                        name: formatDept(d.name),
                         value: d.value,
                     })) || [],
                 }],
@@ -270,7 +310,137 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
 
                 // Build mapMode-specific ECharts options
                 let mapOption: Record<string, unknown>;
-                if (mapMode === 'bubble' || mapMode === 'scatter') {
+                const isSvgMapMode = mapMode === 'svg' || (typeof c.svgMap === 'string' && c.svgMap.trim().length > 0);
+                if (isSvgMapMode) {
+                    const scatterData = (c.scatterData as Array<{
+                        name: string;
+                        value: [number, number, number?];
+                        status?: string;
+                        detail?: string;
+                    }>) || [];
+                    const flowData = (c.flowData as Array<{
+                        from: { name: string; coord: [number, number] };
+                        to: { name: string; coord: [number, number] };
+                        value?: number;
+                    }>) || [];
+                    const statusColor = (status?: string) => {
+                        if (status === 'alert' || status === 'high') return '#ef4444';
+                        if (status === 'warn' || status === 'medium') return '#f59e0b';
+                        return '#10b981';
+                    };
+                    const regionByName = new Map(regions.map((item) => [String(item.name ?? ''), item] as const));
+                    const showRegionValue = c.showRegionValue === true;
+                    const regionValueSuffix = typeof c.regionValueSuffix === 'string' ? c.regionValueSuffix : '';
+                    const geoRegions = regions.map((item) => {
+                        const rName = String(item.name ?? '');
+                        const areaColor = typeof item.areaColor === 'string' && item.areaColor.trim() ? item.areaColor.trim() : undefined;
+                        const borderColor = typeof item.borderColor === 'string' && item.borderColor.trim() ? item.borderColor.trim() : undefined;
+                        return {
+                            name: rName,
+                            itemStyle: {
+                                ...(areaColor ? { areaColor } : {}),
+                                ...(borderColor ? { borderColor, borderWidth: 1.5 } : {}),
+                            },
+                            emphasis: {
+                                itemStyle: {
+                                    areaColor: areaColor || 'rgba(59,130,246,0.22)',
+                                    borderColor: borderColor || '#2563eb',
+                                    borderWidth: 2,
+                                },
+                            },
+                        };
+                    });
+                    const svgSeries: Array<Record<string, unknown>> = [];
+                    if (flowData.length > 0) {
+                        svgSeries.push({
+                            type: 'lines',
+                            coordinateSystem: 'geo',
+                            zlevel: 2,
+                            data: flowData.map((f) => ({
+                                name: `${f.from?.name ?? ''} → ${f.to?.name ?? ''}`,
+                                coords: [f.from.coord, f.to.coord],
+                                value: f.value,
+                            })),
+                            lineStyle: { color: '#3b82f6', width: 2, curveness: 0.16, opacity: 0.65 },
+                            effect: { show: true, period: 4, trailLength: 0.25, symbol: 'arrow', symbolSize: 6, color: '#2563eb' },
+                        });
+                    }
+                    if (scatterData.length > 0) {
+                        svgSeries.push({
+                            type: 'effectScatter',
+                            coordinateSystem: 'geo',
+                            zlevel: 3,
+                            rippleEffect: { brushType: 'stroke', scale: 2.6 },
+                            symbolSize: (val: number[]) => Math.max(9, Math.min(20, 8 + Math.sqrt(Math.abs(val?.[2] ?? 4)) * 1.6)),
+                            data: scatterData.map((d) => ({
+                                name: d.name,
+                                value: d.value,
+                                status: d.status,
+                                detail: d.detail,
+                                itemStyle: { color: statusColor(d.status) },
+                            })),
+                            label: {
+                                show: true,
+                                formatter: '{b}',
+                                position: 'right',
+                                color: t.textPrimary,
+                                fontSize: 11,
+                                fontWeight: 600,
+                                distance: 5,
+                            },
+                        });
+                    }
+                    mapOption = {
+                        ...themeOptions,
+                        ...chartMotionOption,
+                        title: baseTitle,
+                        tooltip: {
+                            ...themeOptions.tooltip,
+                            trigger: 'item',
+                            renderMode: 'richText',
+                            confine: true,
+                            formatter: (p: Record<string, unknown>) => {
+                                const name = String(p?.name ?? '');
+                                const dataObj = (p?.data && typeof p.data === 'object' ? p.data : undefined) as Record<string, unknown> | undefined;
+                                if (dataObj?.detail) {
+                                    return `${name}\n${String(dataObj.detail)}`;
+                                }
+                                const region = regionByName.get(name);
+                                if (region) {
+                                    const summary = typeof region.summary === 'string' && region.summary.trim()
+                                        ? `\n${region.summary.trim()}`
+                                        : '';
+                                    const val = region.value != null ? `：${region.value}${regionValueSuffix}` : '';
+                                    return `${name}${val}${summary}`;
+                                }
+                                return name;
+                            },
+                        },
+                        geo: {
+                            map: mapName,
+                            roam: c.roam === true,
+                            ...(showRegionValue ? {
+                                left: '2%', right: '2%', top: '4%', bottom: '4%',
+                                label: {
+                                    show: true,
+                                    position: 'inside',
+                                    color: t.textPrimary,
+                                    fontSize: seriesLabelFontSize,
+                                    fontWeight: 600,
+                                    lineHeight: seriesLabelFontSize * 1.6,
+                                    formatter: ({ name }: { name: string }) => {
+                                        const value = regionByName.get(name)?.value;
+                                        return value == null ? name : `${name}\n${value}${regionValueSuffix}`;
+                                    },
+                                },
+                            } : { layoutCenter: ['50%', '50%'], layoutSize: '96%' }),
+                            selectedMode: false,
+                            tooltip: { show: true },
+                            regions: geoRegions,
+                        },
+                        series: svgSeries,
+                    };
+                } else if (mapMode === 'bubble' || mapMode === 'scatter') {
                     const scatterData = (c.scatterData as Array<{ name: string; value: [number, number, number] }>) || [];
                     const sizeRange = (c.bubbleSizeRange as [number, number]) || (mapMode === 'scatter' ? [6, 6] : [8, 40]);
                     const maxMag = Math.max(1, ...scatterData.map(d => Math.abs(d.value?.[2] ?? 0)));
@@ -469,11 +639,11 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
 
         case 'heatmap-chart': {
             /* eslint-disable @typescript-eslint/no-explicit-any */
-            const heatmapRows = Array.isArray(c.rows) ? (c.rows as Array<Record<string, any>>) : [];
+            const heatmapRows = Array.isArray(c.rows) ? (c.rows as Array<Record<string, any>>) : undefined;
             const xCatSet = new Set<string>();
             const yCatSet = new Set<string>();
             const heatmapParsed: Array<[string, string, number]> = [];
-            for (const row of heatmapRows) {
+            for (const row of heatmapRows ?? []) {
                 const vals = Array.isArray(row) ? row : Object.values(row);
                 const x = String(vals[0] ?? '');
                 const y = String(vals[1] ?? '');
@@ -482,31 +652,83 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
                 yCatSet.add(y);
                 heatmapParsed.push([x, y, v]);
             }
-            const xCategories = Array.from(xCatSet);
-            const yCategories = Array.from(yCatSet);
-            const heatmapData = heatmapParsed.map(([x, y, v]) => [xCategories.indexOf(x), yCategories.indexOf(y), v]);
-            return renderEChartWithHandles({
+            // Library defaults and older screens store axis labels separately from indexed cells.
+            const xCategories = heatmapRows ? Array.from(xCatSet) : Array.isArray(c.xAxisData) ? c.xAxisData.map(String) : [];
+            const yCategories = heatmapRows ? Array.from(yCatSet) : Array.isArray(c.yAxisData) ? c.yAxisData.map(String) : [];
+            const heatmapData = heatmapRows
+                ? heatmapParsed.map(([x, y, v]) => [xCategories.indexOf(x), yCategories.indexOf(y), v])
+                : Array.isArray(c.data) ? c.data : [];
+            const heatmapPlotWidth = Math.max(120, width - (Number(axisGrid?.left) || 0) - (Number(axisGrid?.right) || 0));
+            const heatmapPlotHeight = Math.max(80, height - (Number(axisGrid?.top) || 0) - (Number(axisGrid?.bottom) || 0));
+            const longestHeatmapX = xCategories.reduce((m, s) => Math.max(m, formatDept(s).length), 0);
+            const longestHeatmapY = yCategories.reduce((m, s) => Math.max(m, formatDept(s).length), 0);
+            const heatmapXMapper = hasMatchingOrgShortName(xCategories, orgShortNameMap)
+                ? (value: unknown) => formatDept(value)
+                : undefined;
+            const heatmapYMapper = hasMatchingOrgShortName(yCategories, orgShortNameMap)
+                ? (value: unknown) => formatDept(value)
+                : undefined;
+            return renderEChartWithHandles(applyAxisOverridesToOption({
                 ...themeOptions,
                 ...chartMotionOption,
                 title: chartTitleLayout.titleOption,
-                tooltip: { ...themeOptions.tooltip, position: 'top' },
+                tooltip: {
+                    ...themeOptions.tooltip,
+                    renderMode: 'richText',
+                    position: 'top',
+                    formatter: (params: { value?: unknown }) => {
+                        const val = Array.isArray(params?.value) ? params.value : [];
+                        const xLabel = formatDept(xCategories[Number(val[0])] ?? val[0]);
+                        const yLabel = formatDept(yCategories[Number(val[1])] ?? val[1]);
+                        return `${xLabel} / ${yLabel}: ${val[2] ?? ''}`;
+                    },
+                },
                 xAxis: {
                     type: 'category',
                     data: xCategories,
                     axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
-                    axisLabel: { color: axisLabelColor, fontSize: axisFontSize, rotate: xAxisLabelRotate, hideOverlap: true },
+                    axisLabel: resolveCategoryAxisLabelOptions({
+                        color: xAxisLabelColor,
+                        fontSize: xAxisFontSize,
+                        rotate: xAxisLabelRotate,
+                        policy: xAxisLabelPolicy,
+                        orientation: 'horizontal',
+                        axisSpanPx: heatmapPlotWidth,
+                        canvasWidth: width,
+                        categoryCount: xCategories.length,
+                        longestLabelLength: longestHeatmapX,
+                        isCompactCanvas,
+                        isTinyCanvas,
+                        legacyInterval: pickFiniteNumber(c.xAxisLabelInterval),
+                        legacyMaxLength: pickFiniteNumber(c.xAxisLabelMaxLength),
+                        labelMapper: heatmapXMapper,
+                    }),
                 },
                 yAxis: {
                     type: 'category',
                     data: yCategories,
                     axisLine: { lineStyle: { color: t.echarts.axisLineColor } },
-                    axisLabel: { color: axisLabelColor, fontSize: axisFontSize },
+                    axisLabel: resolveCategoryAxisLabelOptions({
+                        color: yAxisLabelColor,
+                        fontSize: yAxisFontSize,
+                        rotate: yAxisLabelRotate,
+                        policy: yAxisLabelPolicy,
+                        orientation: 'vertical',
+                        axisSpanPx: heatmapPlotHeight,
+                        canvasWidth: width,
+                        categoryCount: yCategories.length,
+                        longestLabelLength: longestHeatmapY,
+                        isCompactCanvas,
+                        isTinyCanvas,
+                        labelMapper: heatmapYMapper,
+                    }),
                 },
                 visualMap: {
+                    show: c.showVisualMap !== false,
                     min: (c.visualMapMin as number) ?? 0,
                     max: (c.visualMapMax as number) ?? 100,
                     inRange: { color: (c.visualMapColors as string[]) || ['#313695', '#4575b4', '#74add1', '#abd9e9', '#fee090', '#fdae61', '#f46d43', '#d73027', '#a50026'] },
-                    calculable: true,
+                    calculable: c.showVisualMap !== false,
                     textStyle: { color: t.textSecondary },
                 },
                 series: [{
@@ -522,7 +744,7 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
                     label: { show: axisSeriesLabelShow, color: t.textPrimary, fontSize: seriesLabelFontSize },
                 }],
                 grid: axisGrid,
-            }, echartsClickHandler);
+            }, axisOverrides), echartsClickHandler);
             /* eslint-enable @typescript-eslint/no-explicit-any */
         }
 
@@ -557,27 +779,126 @@ export function renderSpecialChart(type: string, props: EChartsRendererProps): R
                     }
                 }
                 graphNodes = Array.from(nodeSet).map(name => ({ name }));
+                // The component library stores its initial graph directly on the config.
+                if (!Array.isArray(c.rows) && Array.isArray(c.nodes)) {
+                    graphNodes = c.nodes as typeof graphNodes;
+                    if (graphLinks.length === 0 && Array.isArray(c.links)) {
+                        graphLinks = c.links as typeof graphLinks;
+                    }
+                }
             }
+            const rawLayout = String(c.layout ?? 'force');
+            const isStarLayout = rawLayout === 'star';
+            const palette = seriesColors.length > 0 ? seriesColors : t.echarts.colorPalette;
+            const blendHexTint = (hex: string, ratio = 0.14): string => {
+                const raw = hex.trim().replace(/^#/, '');
+                const full = raw.length === 3 ? raw.split('').map((ch) => ch + ch).join('') : raw;
+                if (!/^[0-9a-fA-F]{6}$/.test(full)) return isLightColor(t.textPrimary) ? '#1e293b' : '#eef6ff';
+                const r = parseInt(full.slice(0, 2), 16);
+                const g = parseInt(full.slice(2, 4), 16);
+                const b = parseInt(full.slice(4, 6), 16);
+                const base = isLightColor(t.textPrimary) ? 24 : 255;
+                const mix = (ch: number) => Math.round(base * (1 - ratio) + ch * ratio);
+                return `rgb(${mix(r)}, ${mix(g)}, ${mix(b)})`;
+            };
+            const degreeMap = new Map<string, number>();
+            for (const link of graphLinks) {
+                degreeMap.set(link.source, (degreeMap.get(link.source) ?? 0) + 1);
+                degreeMap.set(link.target, (degreeMap.get(link.target) ?? 0) + 1);
+            }
+            let hubName = graphNodes[0]?.name ?? '';
+            let maxDeg = -1;
+            for (const n of graphNodes) {
+                const deg = degreeMap.get(n.name) ?? 0;
+                if (deg > maxDeg) {
+                    maxDeg = deg;
+                    hubName = n.name;
+                }
+            }
+            const satellites = graphNodes.filter((n) => n.name !== hubName);
+            const satIndexByName = new Map(satellites.map((s, i) => [s.name, i]));
+            const cx = width / 2;
+            const cy = height / 2;
+            const radius = Math.max(48, Math.min(width, height) * 0.34);
+            const hubSize = Number(c.hubSymbolSize) || 74;
+            const satSize = Number(c.symbolSize) || (isStarLayout ? 60 : 20);
+            const styledNodes = graphNodes.map((n) => {
+                const isHub = isStarLayout && n.name === hubName;
+                const satIdx = satIndexByName.get(n.name) ?? -1;
+                const angle = -Math.PI / 2 + (2 * Math.PI * Math.max(0, satIdx)) / Math.max(1, satellites.length);
+                const accent = palette[(isHub ? 0 : Math.max(0, satIdx) + 1) % Math.max(1, palette.length)] || '#3A7BDB';
+                return {
+                    ...n,
+                    ...(isStarLayout
+                        ? {
+                            x: isHub ? cx : cx + radius * Math.cos(angle),
+                            y: isHub ? cy : cy + radius * Math.sin(angle),
+                        }
+                        : {}),
+                    symbolSize: n.symbolSize || (isHub ? hubSize : satSize),
+                    itemStyle: isStarLayout
+                        ? {
+                            color: blendHexTint(accent, isHub ? 0.18 : 0.14),
+                            borderColor: accent,
+                            borderWidth: isHub ? 2.4 : 2,
+                        }
+                        : undefined,
+                    label: {
+                        show: true,
+                        position: isStarLayout ? 'inside' : ((c.labelPosition as 'inside' | 'right' | 'top' | 'bottom') || 'right'),
+                        color: t.textPrimary,
+                        fontSize: isHub ? (seriesLabelFontSize || 12) + 1 : (seriesLabelFontSize || 11),
+                        fontWeight: isHub ? 700 : 600,
+                        lineHeight: 14,
+                    },
+                };
+            });
+            const styledLinks = isStarLayout
+                ? graphLinks.map((link, idx) => {
+                    const satName = link.target === hubName ? link.source : link.target;
+                    const satIdx = satIndexByName.get(satName);
+                    const colorIdx = satIdx != null ? satIdx + 1 : idx + 1;
+                    return {
+                        ...link,
+                        lineStyle: {
+                            color: palette[colorIdx % Math.max(1, palette.length)] || t.echarts.splitLineColor,
+                            width: 2,
+                            opacity: 0.78,
+                            curveness: 0,
+                        },
+                    };
+                })
+                : graphLinks;
+            const cleanGraphLabel = (raw: unknown) => formatDept(String(raw ?? '').replace(/\s*\n+\s*/g, ' · '));
             return renderEChartWithHandles({
                 ...themeOptions,
                 ...chartMotionOption,
+                ...(seriesColors.length > 0 ? { color: seriesColors } : {}),
                 title: chartTitleLayout.titleOption,
-                tooltip: { ...themeOptions.tooltip },
+                tooltip: {
+                    ...themeOptions.tooltip,
+                    renderMode: 'richText',
+                    formatter: (params: { dataType?: string; name?: unknown; value?: unknown; data?: { source?: unknown; target?: unknown; value?: unknown } }) => {
+                        if (params?.dataType === 'edge' && params.data) {
+                            const edgeVal = params.data.value ?? params.value;
+                            const suffix = edgeVal != null && String(edgeVal) !== '' ? `: ${edgeVal}` : '';
+                            return `${cleanGraphLabel(params.data.source)} → ${cleanGraphLabel(params.data.target)}${suffix}`;
+                        }
+                        return cleanGraphLabel(params?.name);
+                    },
+                },
                 series: [{
                     type: 'graph',
-                    layout: (c.layout as string) || 'force',
-                    roam: c.roam !== false,
-                    draggable: c.draggable !== false,
-                    data: graphNodes.map(n => ({
-                        ...n,
-                        symbolSize: n.symbolSize || (c.symbolSize as number) || 20,
-                        label: { show: true, color: t.textPrimary, fontSize: seriesLabelFontSize },
-                    })),
-                    links: graphLinks,
+                    layout: isStarLayout ? 'none' : rawLayout,
+                    ...(isStarLayout ? { left: '14%', right: '14%', top: '13%', bottom: '13%' } : {}),
+                    roam: isStarLayout ? false : c.roam !== false,
+                    draggable: isStarLayout ? false : c.draggable !== false,
+                    data: styledNodes,
+                    links: styledLinks,
                     force: { repulsion: (c.repulsion as number) || 200, edgeLength: [50, 200] },
                     emphasis: { focus: 'adjacency' },
-                    lineStyle: { curveness: 0.3, color: t.echarts.splitLineColor },
-                    label: { show: true, position: 'right', color: t.textPrimary, fontSize: seriesLabelFontSize },
+                    lineStyle: { curveness: isStarLayout ? 0 : 0.3, color: t.echarts.splitLineColor },
+                    label: { show: true, position: isStarLayout ? 'inside' : 'right', color: t.textPrimary, fontSize: seriesLabelFontSize },
                 }],
             }, echartsClickHandler);
             /* eslint-enable @typescript-eslint/no-explicit-any */

@@ -32,6 +32,13 @@ import { isAssignableOrganization } from "./user-department";
 const orgFormSchema = z
 	.object({
 		name: z.string().trim().min(1, "请输入部门名称"),
+		shortName: z.preprocess((value) => {
+			if (typeof value === "string") {
+				const trimmed = value.trim();
+				return trimmed.length === 0 ? undefined : trimmed;
+			}
+			return value ?? undefined;
+		}, z.string().max(64, "部门简称不能超过 64 个字符").optional()),
 		description: z.preprocess((value) => {
 			if (typeof value === "string") {
 				const trimmed = value.trim();
@@ -315,6 +322,7 @@ export default function OrgManagementView() {
 			}
 			const payload: OrganizationCreatePayload = {
 				name: values.name,
+				shortName: values.shortName ?? null,
 				description: values.description,
 				parentId,
 				isRoot: rootFlag,
@@ -334,6 +342,7 @@ export default function OrgManagementView() {
 		if (formState.mode === "edit" && formState.target) {
 			const payload: OrganizationUpdatePayload = {
 				name: values.name,
+				shortName: values.shortName ?? null,
 				description: values.description,
 				parentId,
 				isRoot: values.isRoot,
@@ -401,12 +410,14 @@ export default function OrgManagementView() {
 	const initialValues: OrgFormValues = editingNode
 		? {
 				name: editingNode.name,
+				shortName: editingNode.shortName ?? "",
 				description: editingNode.description ?? "",
 				parentId: editingNode.parentId ?? null,
 				isRoot: Boolean(editingNode.isRoot),
 			}
 		: {
 				name: "",
+				shortName: "",
 				description: "",
 				parentId: formState.parentId ?? null,
 				isRoot: formState.parentId == null ? !rootExists : false,
@@ -498,7 +509,7 @@ export default function OrgManagementView() {
 						<AntInput
 							allowClear
 							prefix={<Search size={14} className="text-muted-foreground" />}
-							placeholder="搜索部门名称、编码或组路径"
+							placeholder="搜索部门名称、简称、编码或组路径"
 							value={search}
 							onChange={(event) => setSearch(event.target.value)}
 						/>
@@ -546,6 +557,13 @@ export default function OrgManagementView() {
 						{selected ? (
 							<div className="space-y-4 px-5 py-4">
 								<dl className="grid gap-x-6 gap-y-3 text-sm sm:grid-cols-2">
+									<DetailItem label="部门简称">
+										{selected.shortName ? (
+											<span>{selected.shortName}</span>
+										) : (
+											<span className="text-muted-foreground">未设置（默认显示部门全称）</span>
+										)}
+									</DetailItem>
 									<DetailItem label="部门编码">
 										{selected.deptCode ? (
 											<span className="font-mono">{selected.deptCode}</span>
@@ -763,6 +781,7 @@ function filterTree(tree: OrganizationNode[], keyword: string): OrganizationNode
 	const matchNode = (node: OrganizationNode): OrganizationNode | null => {
 		const hit =
 			includesKeyword(node.name) ||
+			includesKeyword(node.shortName) ||
 			includesKeyword(node.deptCode) ||
 			includesKeyword(node.description) ||
 			includesKeyword(node.id ? String(node.id) : undefined) ||
@@ -824,6 +843,11 @@ function OrganizationTree({ tree, onSelect, selectedId, expandAll, depth = 0 }: 
 								>
 									{node.name}
 								</span>
+								{node.shortName && node.shortName.trim() && node.shortName.trim() !== node.name.trim() ? (
+									<Tag color="blue" className="m-0 shrink-0 text-[11px] leading-4">
+										{node.shortName.trim()}
+									</Tag>
+								) : null}
 								{hasChildren ? (
 									<span className="shrink-0 rounded bg-muted px-1.5 text-[11px] text-muted-foreground">
 										{node.children?.length}
@@ -935,6 +959,20 @@ function OrganizationFormDialog({
 									<FormControl>
 										<Input placeholder="请输入部门名称" {...field} />
 									</FormControl>
+									<FormMessage />
+								</FormItem>
+							)}
+						/>
+						<FormField
+							control={form.control}
+							name="shortName"
+							render={({ field }) => (
+								<FormItem>
+									<FormLabel>部门简称</FormLabel>
+									<FormControl>
+										<Input placeholder="可选，用于大屏图表、表格与筛选器展示（建议 2-8 字）" {...field} value={field.value ?? ""} />
+									</FormControl>
+									<FormDescription>留空则默认显示部门全称；院端同步不会覆盖已维护的简称。</FormDescription>
 									<FormMessage />
 								</FormItem>
 							)}

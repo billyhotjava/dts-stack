@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { Modal, Input, Select } from "antd";
-import { countFilePlaceholders } from "../screenImportFile";
+import { countFilePlaceholders, countRequiredFilePlaceholders } from "../screenImportFile";
 import { DatabaseIdPicker } from "./DatabaseIdPicker";
 
 /**
@@ -73,6 +73,7 @@ export function CreateScreenIntakeModal({
 	const [domainId, setDomainId] = useState<string | undefined>(defaultDomainId);
 	const [file, setFile] = useState<File | undefined>(undefined);
 	const [placeholderCount, setPlaceholderCount] = useState(0);
+	const [requiredPlaceholderCount, setRequiredPlaceholderCount] = useState(0);
 	const [databaseId, setDatabaseId] = useState<number | undefined>(undefined);
 	const [submitting, setSubmitting] = useState(false);
 
@@ -84,6 +85,7 @@ export function CreateScreenIntakeModal({
 			setDomainId(defaultDomainId);
 			setFile(undefined);
 			setPlaceholderCount(0);
+			setRequiredPlaceholderCount(0);
 			setDatabaseId(undefined);
 			setSubmitting(false);
 		}
@@ -98,17 +100,24 @@ export function CreateScreenIntakeModal({
 		!trimmedName ||
 		!classification ||
 		(mode === "import" && !file) ||
-		(placeholderCount > 0 && !databaseId) ||
+		(requiredPlaceholderCount > 0 && !databaseId) ||
 		submitting;
 
 	const chooseFile = (next: File | undefined) => {
 		setFile(next);
 		setPlaceholderCount(0);
+		setRequiredPlaceholderCount(0);
 		setDatabaseId(undefined);
 		if (!next) return;
-		void countFilePlaceholders(next)
-			.then(setPlaceholderCount)
-			.catch(() => setPlaceholderCount(0));
+		void Promise.all([countFilePlaceholders(next), countRequiredFilePlaceholders(next)])
+			.then(([total, required]) => {
+				setPlaceholderCount(total);
+				setRequiredPlaceholderCount(required);
+			})
+			.catch(() => {
+				setPlaceholderCount(0);
+				setRequiredPlaceholderCount(0);
+			});
 	};
 
 	const handleOk = async () => {
@@ -187,11 +196,18 @@ export function CreateScreenIntakeModal({
 				{mode === "import" && placeholderCount > 0 && (
 					<div data-testid="import-database">
 						<div style={{ fontSize: 13, fontWeight: 500, marginBottom: 6 }}>
-							查询数据库 <span style={{ color: "#ff4d4f" }}>*</span>
+							查询数据库{" "}
+							{requiredPlaceholderCount > 0 ? (
+								<span style={{ color: "#ff4d4f" }}>*</span>
+							) : (
+								<span style={{ color: "var(--color-text-tertiary, #6b7280)", fontWeight: 400 }}>（可选）</span>
+							)}
 						</div>
 						<DatabaseIdPicker value={databaseId ?? 0} onChange={setDatabaseId} />
 						<div style={{ fontSize: 12, color: "var(--color-text-tertiary, #6b7280)", marginTop: 6 }}>
-							文件里有 {placeholderCount} 处数据源需要绑定数据库，将全部使用此数据库。
+							{requiredPlaceholderCount > 0
+								? `文件里有 ${placeholderCount} 处数据源需要绑定数据库，将全部使用此数据库。`
+								: `文件预置了 ${placeholderCount} 处 SQL 数据源（默认使用内置静态 JSON 样例，可不选数据库直接导入；若此刻选库则一并绑定）。`}
 						</div>
 					</div>
 				)}

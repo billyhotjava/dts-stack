@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>运维年度工作成果</title>
+  <style>
+    :root {
+      color-scheme: light;
+      color: #152744;
+      background: #edf2f8;
+      font-family: "Microsoft YaHei", "Noto Sans CJK SC", system-ui, sans-serif;
+      --ink: #152744;
+      --muted: #526781;
+      --accent: #315fc9;
+      --line: #dee7f2;
+    }
+    *, *::before, *::after { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; }
+    button { font: inherit; cursor: pointer; }
+    [hidden] { display: none !important; }
+    .workspace { display: flex; min-height: 100vh; flex-direction: column; align-items: center; justify-content: center; }
+    .frame { position: relative; overflow: hidden; flex: none; max-width: 100%; }
+    .canvas {
+      position: absolute; inset: 0 auto auto 0; transform-origin: top left; overflow: hidden;
+      background-image: linear-gradient(180deg, #f5f8fc 0%, #edf3fa 72%, #edf2f8 100%);
+    }
+    .masthead {
+      position: absolute; z-index: 4; inset: 18px 38px auto; height: 104px; --topic: #315fc9;
+      background: #ffffff; border: 1px solid #dce6f1; border-radius: 19px;
+      box-shadow: 0 5px 20px #2039580a;
+    }
+    .masthead-main {
+      display: flex; align-items: center; justify-content: space-between;
+      height: 63px; padding: 0 23px; gap: 24px;
+    }
+    .masthead-identity { flex: 1; display: flex; align-items: center; min-width: 0; gap: 14px; }
+    .masthead-identity::before {
+      content: ""; flex: 0 0 5px; height: 38px; border-radius: 4px;
+      background: var(--topic);
+    }
+    .masthead-title { flex: none; margin: 0; white-space: nowrap; color: var(--ink); font-size: 30px; font-weight: 750; letter-spacing: .015em; }
+    .masthead-description {
+      min-width: 0; margin: 0; padding-left: 18px; border-left: 1px solid var(--line);
+      color: var(--muted); font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    }
+    .masthead-period { flex: none; display: flex; align-items: center; gap: 11px; white-space: nowrap; }
+    .period-year { color: #234477; font-size: 17px; font-weight: 750; font-variant-numeric: tabular-nums; }
+    .period-months { color: var(--muted); font-size: 14px; }
+    .period-source {
+      color: #17695f; background: #e8f5f2; border-radius: 6px; padding: 5px 9px;
+      font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums;
+    }
+    .period-source--sample { color: #8a5a12; background: #fbf1df; }
+    .masthead-tabs {
+      display: flex; gap: 5px; padding: 0 21px; height: 40px; align-items: stretch;
+      border-top: 1px solid #e7edf5;
+    }
+    .masthead-tab {
+      position: relative; flex: 0 0 auto; min-width: 140px; padding: 0 22px; border: 0; background: transparent; color: #486078;
+      display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+      font-size: 15px; font-weight: 650; border-radius: 6px 6px 0 0;
+    }
+    .masthead-tab::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--topic); opacity: .55; }
+    .masthead-tab[aria-current="page"] { color: #17345b; background: #f1f5fc; }
+    .masthead-tab[aria-current="page"]::before { opacity: 1; }
+    .masthead-tab[aria-current="page"]::after {
+      content: ""; position: absolute; inset: auto 14px 0; height: 3px; border-radius: 3px 3px 0 0;
+      background: var(--topic);
+    }
+    .masthead-tab:hover { color: #17345b; background: #f1f5fc; }
+    .masthead-tab:focus-visible { outline: 2px solid #315fc9; outline-offset: -3px; }
+    .presentation-body { position: absolute; inset: 0; }
+    .item { position: absolute; min-width: 0; min-height: 0; }
+    .label { display: flex; align-items: center; white-space: normal; line-height: 1.28; }
+    .report-panel {
+      background: #fff !important; border: 1px solid #dfe7f0 !important;
+      border-radius: 19px !important; box-shadow: 0 6px 15px #1f36520a;
+    }
+    .report-panel--hero {
+      background: radial-gradient(ellipse at 13% 62%, #deebfc70, transparent 48%), linear-gradient(122deg,#fafcff 0%,#f2f7ff 100%) !important;
+      border-color: #d5e1f1 !important;
+    }
+    .report-accent { border-radius: 5px !important; opacity: .82; }
+    .section-heading { color: #173253 !important; font-size: 20px !important; font-weight: 740 !important; letter-spacing: .01em; }
+    .section-note { color: #536983 !important; }
+    .outcome-module {
+      border-radius: 15px !important; border: 1px solid #dce7f3 !important;
+      background: linear-gradient(180deg,#fff,#f9fbff) !important;
+      box-shadow: 0 5px 12px #25446b08;
+    }
+    .outcome-module::before {
+      content: ""; position: absolute; top: 0; left: 18px; right: 18px;
+      height: 3px; border-radius: 0 0 3px 3px; background: var(--project-accent);
+    }
+    .outcome-lead, .outcome-explanation {
+      display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3;
+      overflow: hidden; padding-top: 5px;
+    }
+    .outcome-lead { color: #173253 !important; font-size: 16px !important; }
+    .outcome-explanation { color: #536983 !important; font-size: 13px !important; }
+    .metric { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; line-height: 1.18; text-align: center; letter-spacing: .01em; font-variant-numeric: tabular-nums; }
+    .metric strong { display: block; font-weight: 750; }
+    .metric--kpi {
+      align-items: flex-start; justify-content: center; gap: 4px; padding: 0 19px;
+      background: #fff !important; border: 1px solid #dfe7f1 !important; border-radius: 17px !important;
+      box-shadow: 0 4px 12px #1f36520b; text-align: left;
+    }
+    .metric--kpi > span { color: #4d647e !important; font-weight: 600; }
+    .metric--kpi > strong { color: #17345b !important; }
+    .metric--priority {
+      background: linear-gradient(118deg, #244786 3%,#3867b2 100%) !important;
+      border-color: #2d508b !important;
+    }
+    .metric--priority > span { color: #e9f2ff !important; }
+    .metric--priority > strong { color: #fff !important; }
+    .metric--topic {
+      flex-direction: row; justify-content: space-between; align-items: center; gap: 10px;
+      padding: 0 15px; background: #f4f7fb !important;
+      border: 1px solid #e8eef6 !important; border-radius: 12px !important; text-align: left;
+    }
+    .metric--topic > span { color: #4c6480 !important; min-width: 0; }
+    .metric--topic > strong { flex: none; white-space: nowrap; }
+    .metric--delivery, .metric--team {
+      align-items: flex-start; padding: 0; text-align: left;
+      background: transparent !important; border: 0 !important;
+    }
+    .metric--delivery > span { font-weight: 650; }
+    .metric--team > span { white-space: nowrap; }
+    .metric strong.delta-up, .metric strong.delta-down { letter-spacing: 0; }
+    .figure-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; padding: 6px 2px 4px; align-content: start; }
+    .figure { display: flex; flex-direction: column; justify-content: center; gap: 5px; min-width: 0; height: 104px; padding: 0 14px; border-radius: 12px; background: #f4f7fb; border: 1px solid #e6edf6; }
+    .figure-label { color: #4c6480; font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .figure-value { color: #17345b; font-size: 30px; font-weight: 750; line-height: 1.1; font-variant-numeric: tabular-nums; }
+    .figure-value small { margin-left: 4px; color: #5a6e8b; font-size: 14px; font-weight: 600; }
+    .metric[role="button"]:hover { box-shadow: 0 0 0 2px #8ca8dd inset; }
+    .metric[role="button"]:focus-visible { outline: 2px solid #315fc9; outline-offset: -3px; }
+    .table-wrap { overflow: auto; scrollbar-width: thin; }
+    table { width: 100%; border-collapse: collapse; table-layout: fixed; }
+    th, td { padding: var(--cell-padding, 5px 9px); border-bottom: 1px solid var(--grid); line-height: 1.38; overflow-wrap: anywhere; }
+    thead { background: var(--table-header); color: var(--table-heading-text); }
+    thead th { position: sticky; top: 0; z-index: 1; background: inherit; font-weight: 650; }
+    tbody tr { background: var(--odd-row); }
+    tbody tr:nth-child(even) { background: var(--even-row); }
+    tbody tr:hover { background: var(--hover-row); }
+    .table-wrap--more { box-shadow: inset 0 -16px 12px -12px #20395838; }
+    .toolbar { width: 100%; min-height: 42px; display: flex; justify-content: space-between; flex-wrap: wrap; align-items: center; gap: 6px 12px; padding: 4px 18px; font-size: 13px; color: #42536d; background: #fff; border-top: 1px solid #dce5f4; }
+    .toolbar button { color: #284b99; background: #fff; border: 1px solid #cddbf5; border-radius: 7px; padding: 5px 11px; white-space: nowrap; }
+    .toolbar button:hover { background: #edf3ff; }
+    .toolbar button:disabled { color: #67748a; background: #f1f5fa; border-color: #dce5f4; cursor: default; }
+    .toolbar .primary { color: #fff; background: #3b5bb5; border-color: #3b5bb5; }
+    .toolbar .primary:hover { background: #3152ad; }
+    .toolbar-actions { display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+    .toolbar-status { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+    .toolbar output { min-width: 0; }
+    #import-status[data-kind="success"] { color: #146657; }
+    #import-status[data-kind="error"] { color: #982528; }
+    .help { position: fixed; z-index: 5; bottom: var(--toolbar-offset, 50px); right: 14px; width: min(420px, calc(100vw - 28px)); background: #fff; border: 1px solid #cddbf5; border-radius: 12px; box-shadow: 0 12px 32px #233a642e; padding: 15px 18px; line-height: 1.55; font-size: 14px; }
+    .help h2 { font-size: 16px; margin: 0 0 8px; color: #253b71; }
+    .help ol { margin: 0; padding-left: 22px; }
+    .help li + li { margin-top: 7px; }
+    .notice { padding: 24px; background: #fff; border: 1px solid #cddbf5; border-radius: 12px; width: min(700px, 90vw); color: #263b68; }
+    .notice h1 { margin: 0 0 10px; font-size: 21px; }
+    .notice p { margin: 0; overflow-wrap: anywhere; }
+    @media (max-width: 520px) {
+      .toolbar { align-items: flex-start; padding: 7px 8px; }
+      .toolbar button { font-size: 11px; }
+    }
+  </style>
+</head>
+<body>
+  <main class="workspace">
+    <section id="failure" class="notice" role="alert" hidden><h1>无法读取大屏数据</h1><p></p></section>
+    <div id="frame" class="frame"><section id="canvas" class="canvas" aria-label="运维年度大屏"></section></div>
+    <footer class="toolbar" id="toolbar">
+      <div class="toolbar-status">
+        <output id="page-status" aria-live="polite"></output>
+        <output id="import-status" aria-live="polite" hidden></output>
+      </div>
+      <div id="local-tools" class="toolbar-actions">
+        <button id="data-help" type="button" aria-expanded="false" aria-controls="help">修改数据说明</button>
+        <button id="download-template" type="button">下载 Excel 模板</button>
+        <button id="import-excel" type="button">导入 Excel</button>
+        <input id="excel-file" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+        <button id="download-h5" class="primary" type="button" disabled>下载更新版 H5</button>
+      </div>
+    </footer>
+  </main>
+  <aside id="help" class="help" hidden>
+    <h2>更新大屏数据</h2>
+    <ol>
+      <li>点「下载 Excel 模板」，按工作表填写。保留前 3 行、列顺序和固定的首列分类，未知值留空。不需要更新的工作表可以删掉，原数据会保留。</li>
+      <li>点「导入 Excel」，逐页核对。合计、标题和说明里的数字按数据自动计算，不用调整页面。</li>
+      <li>点「下载更新版 H5」。在 DTS 打开这张大屏的设计页，选中 H5 组件，在属性面板点「替换 HTML 文件」并保存。右上角显示的数据更新日期可用来确认已替换。</li>
+      <li>第一次使用时，在 DTS 新建大屏，选择这个 HTML 文件导入。</li>
+    </ol>
+  </aside>
+  <!--OM_DATA-->
+  <!--OM_TEMPLATE-->
+  <!--OM_ECHARTS-->
+  <!--OM_CHARTS-->
+  <!--OM_XLSX-->
+  <!--OM_WORKBOOK-->
+  <!--OM_APP-->
+</body>
+</html>

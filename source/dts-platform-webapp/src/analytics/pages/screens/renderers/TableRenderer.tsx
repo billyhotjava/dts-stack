@@ -8,12 +8,14 @@ import type { CardData, ScreenComponent } from '../types';
 import type { ScreenThemeTokens } from '../screenThemes';
 import type { ScreenTheme } from '../types';
 import { resolveTextColor } from './shared/chartUtils';
+import { formatOrgShortName, type OrgShortNameMap } from './shared/orgShortName';
 import { MetricNoteBadge, type MetricNote } from './shared/MetricNote';
 import {
     compareTableValues, estimateTablePlaceholderRowCount, resolveTableConditionalStyle,
     resolveTableRowConditionalStyle, ThemedScrollTable, resolveBoundTableData,
     resolveFrozenColumnOffsets, resolveTableRowBackgrounds, resolveTableColumnResizePreview,
-    resizeTableColumnConfig,
+    resizeTableColumnConfig, resolveTableRowHeight, resolveTableRowHeightMap,
+    resizeTableRowHeightConfig, resolveTableCellPaddingY,
     type ColumnEntry,
 } from './shared/tableUtils';
 import {
@@ -61,6 +63,7 @@ export interface TableRendererProps {
     highlightedValue?: string | null;
     renderUnavailableState: (title: string, detail?: string) => ReactNode;
     onConfigMeta?: (meta: Record<string, unknown>) => void;
+    orgShortNameMap?: OrgShortNameMap;
 }
 
 export function renderTable(props: TableRendererProps): ReactNode {
@@ -88,12 +91,16 @@ export function renderTable(props: TableRendererProps): ReactNode {
         clearHoverHighlight,
         highlightedValue,
         onConfigMeta,
+        orgShortNameMap,
     } = props;
 
     // 抽出的"滚动表格"渲染逻辑 —— 供 legacy `type='scroll-board'` 与
     // 新的 `type='table' && renderMode='scroll'` 两处调用，保证行为完全一致。
     const renderAsScrollBoard = (sourceTag: string): ReactNode => {
-        const { header: displayHeader, data: displayData, columnMeta } = resolveBoundTableData(c, { defaultAlign: 'center' });
+        const { header: displayHeader, data: displayData, columnMeta } = resolveBoundTableData(c, {
+            defaultAlign: 'center',
+            defaultWrap: c.wrapText === true,
+        });
         const filteredConfig = { ...c, header: displayHeader, data: displayData, _columnMeta: columnMeta };
         const canRunScrollBoardActions = mode === 'preview' && componentActions.length > 0;
         const canRunScrollBoardDefaultDrill = mode === 'preview' && !canRunScrollBoardActions && drillRuntimeEnabled && drillState.canDrillDown && !drillLoading;
@@ -127,6 +134,7 @@ export function renderTable(props: TableRendererProps): ReactNode {
                     tokens={t}
                     isRowInteractive={canRunScrollBoardActions || canRunScrollBoardDefaultDrill}
                     onRowClick={handleScrollBoardRowClick}
+                    orgShortNameMap={orgShortNameMap}
                 />
             </div>
         );
@@ -173,6 +181,7 @@ export function renderTable(props: TableRendererProps): ReactNode {
                     <div style={{ width: '100%', height: '100%', overflow: 'auto' }}>
                         <DelayReasonMatrix
                             rows={matrixRows}
+                            formatDeptLabel={(dept) => formatOrgShortName(dept, orgShortNameMap)}
                             onDrillDept={canRunMatrixActions
                                 ? (dept) => {
                                     executeComponentActions({
@@ -196,9 +205,16 @@ export function renderTable(props: TableRendererProps): ReactNode {
                     </div>
                 );
             }
-            const { header: displayHeader, data: displayData, columnMeta } = resolveBoundTableData(c, { defaultAlign: 'left' });
+            const tableWrapText = c.wrapText !== false;
+            const { header: displayHeader, data: displayData, columnMeta } = resolveBoundTableData(c, {
+                defaultAlign: 'left',
+                defaultWrap: tableWrapText,
+            });
             const fontSize = Number(c.fontSize) || 16;
             const headerFontSize = Number(c.headerFontSize) || fontSize;
+            const configuredHeaderRowHeight = resolveTableRowHeight(c.headerRowHeight, { min: 24, max: 200 });
+            const configuredBodyRowHeight = resolveTableRowHeight(c.rowHeight, { min: 24, max: 300 });
+            const rowHeightOverrides = resolveTableRowHeightMap(c.rowHeights, { min: 24, max: 300 });
             const headerColor = resolveTextColor(c.headerColor as string | undefined, '#ffffff');
             // 表头必须完全不透明,否则 sticky 表头会被滚动的行数据透出看不清
             // 用 hex 纯色 #0f2a55(深蓝),与已显式配置该值的看板对齐
@@ -219,8 +235,12 @@ export function renderTable(props: TableRendererProps): ReactNode {
             // - minColumnWidth: 单列下限宽度，低于这个值容器会触发横向滚动
             //   （而不是 fixed tableLayout 压缩列内容到不可读）
             // - autoPageSize: 根据容器高度动态算 pageSize（优先级高于 c.pageSize）
-            const estimatedHeaderHeight = displayHeader.length > 0 ? Math.max(36, Math.ceil(headerFontSize * 1.8)) : 0;
-            const estimatedBodyRowHeight = Math.max(36, Math.ceil(fontSize * 1.8));
+            const estimatedHeaderHeight = displayHeader.length > 0
+                ? (configuredHeaderRowHeight ?? Math.max(36, Math.ceil(headerFontSize * 1.8)))
+                : 0;
+            const estimatedBodyRowHeight = configuredBodyRowHeight ?? Math.max(36, Math.ceil(fontSize * 1.8));
+            const headerPaddingY = resolveTableCellPaddingY(configuredHeaderRowHeight, headerFontSize);
+            const placeholderPaddingY = resolveTableCellPaddingY(configuredBodyRowHeight, fontSize);
             const minColumnWidth = Math.max(60, Number(c.minColumnWidth || 100));
             const autoPageSize = c.autoPageSize === true;
             const computedTableMinWidth = columnMeta.reduce((total, meta) => {
@@ -246,12 +266,13 @@ export function renderTable(props: TableRendererProps): ReactNode {
             const activeTableSort = tableSort && enableSort && columnMeta[tableSort.colIndex]?.sortable !== false
                 ? tableSort
                 : null;
+            const indexedRows = displayData.map((cells, originalIndex) => ({ cells, originalIndex }));
             const sortedRows = activeTableSort
-                ? [...displayData].sort((a, b) => {
-                    const v = compareTableValues(a[activeTableSort.colIndex], b[activeTableSort.colIndex]);
+                ? [...indexedRows].sort((a, b) => {
+                    const v = compareTableValues(a.cells[activeTableSort.colIndex], b.cells[activeTableSort.colIndex]);
                     return activeTableSort.order === 'asc' ? v : -v;
                 })
-                : displayData;
+                : indexedRows;
             const totalPages = enablePagination ? Math.max(1, Math.ceil(sortedRows.length / pageSize)) : 1;
             const safePage = Math.max(1, Math.min(tablePage, totalPages));
             const pageRows = enablePagination
@@ -271,6 +292,7 @@ export function renderTable(props: TableRendererProps): ReactNode {
             const canRunTableActions = mode === 'preview' && componentActions.length > 0;
             const canRunTableDefaultDrill = mode === 'preview' && !canRunTableActions && drillRuntimeEnabled && drillState.canDrillDown && !drillLoading;
             const canResizeTableColumns = mode === 'designer' && typeof onConfigMeta === 'function';
+            const canResizeTableRows = canResizeTableColumns;
 
             const handleColumnResizeMouseDown = (event: ReactMouseEvent<HTMLSpanElement>, columnIndex: number) => {
                 if (!canResizeTableColumns) return;
@@ -369,6 +391,133 @@ export function renderTable(props: TableRendererProps): ReactNode {
                 window.addEventListener('blur', handleWindowBlur);
             };
 
+            const handleRowResizeMouseDown = (
+                event: ReactMouseEvent<HTMLSpanElement>,
+                target: { kind: 'header' } | { kind: 'body'; rowKey: string },
+            ) => {
+                if (!canResizeTableRows) return;
+                event.preventDefault();
+                event.stopPropagation();
+
+                const handleEl = event.currentTarget;
+                const tr = handleEl.closest('tr') as HTMLTableRowElement | null;
+                const table = handleEl.closest('table') as HTMLTableElement | null;
+                if (!tr || !table) return;
+
+                const minHeight = 24;
+                const maxHeight = target.kind === 'header' ? 200 : 300;
+                const targetFontSize = target.kind === 'header' ? headerFontSize : fontSize;
+                const fallbackHeight = target.kind === 'header' ? estimatedHeaderHeight : estimatedBodyRowHeight;
+                const startY = event.clientY;
+                const startHeight = tr.offsetHeight || fallbackHeight;
+                const tableRect = table.getBoundingClientRect();
+                const verticalScale = table.offsetHeight > 0 && tableRect.height > 0
+                    ? tableRect.height / table.offsetHeight
+                    : (table.offsetWidth > 0 && tableRect.width > 0 ? tableRect.width / table.offsetWidth : 1);
+                const safeScale = Number.isFinite(verticalScale) && verticalScale > 0 ? verticalScale : 1;
+                const rowCells = Array.from(tr.children) as HTMLTableCellElement[];
+                const previousBodyCursor = document.body.style.cursor;
+                const previousBodyUserSelect = document.body.style.userSelect;
+                const previousTrHeight = tr.style.height;
+                const previousCellStyles = rowCells.map((cell) => ({
+                    height: cell.style.height,
+                    paddingTop: cell.style.paddingTop,
+                    paddingBottom: cell.style.paddingBottom,
+                }));
+                let nextHeight = resolveTableRowHeight(startHeight, { min: minHeight, max: maxHeight }) ?? minHeight;
+
+                const applyPreviewHeight = (rawHeight: number) => {
+                    const resolved = resolveTableRowHeight(rawHeight, { min: minHeight, max: maxHeight });
+                    if (resolved == null) return;
+                    nextHeight = resolved;
+                    const previewPaddingY = resolveTableCellPaddingY(nextHeight, targetFontSize);
+                    tr.style.height = `${nextHeight}px`;
+                    rowCells.forEach((cell) => {
+                        cell.style.height = `${nextHeight}px`;
+                        cell.style.paddingTop = `${previewPaddingY}px`;
+                        cell.style.paddingBottom = `${previewPaddingY}px`;
+                    });
+                };
+
+                const restoreDocumentState = () => {
+                    document.body.style.cursor = previousBodyCursor;
+                    document.body.style.userSelect = previousBodyUserSelect;
+                };
+
+                const restorePreviewStyles = () => {
+                    tr.style.height = previousTrHeight;
+                    rowCells.forEach((cell, idx) => {
+                        cell.style.height = previousCellStyles[idx]?.height ?? '';
+                        cell.style.paddingTop = previousCellStyles[idx]?.paddingTop ?? '';
+                        cell.style.paddingBottom = previousCellStyles[idx]?.paddingBottom ?? '';
+                    });
+                };
+
+                const cleanupResizeListeners = () => {
+                    document.removeEventListener('mousemove', handleMouseMove);
+                    document.removeEventListener('mouseup', handleMouseUp);
+                    window.removeEventListener('blur', handleWindowBlur);
+                    restoreDocumentState();
+                };
+
+                const handleMouseMove = (moveEvent: MouseEvent) => {
+                    moveEvent.preventDefault();
+                    const deltaY = (moveEvent.clientY - startY) / safeScale;
+                    applyPreviewHeight(startHeight + deltaY);
+                };
+
+                const handleMouseUp = (upEvent: MouseEvent) => {
+                    upEvent.preventDefault();
+                    cleanupResizeListeners();
+                    if (target.kind === 'header') {
+                        onConfigMeta?.({ headerRowHeight: nextHeight });
+                        return;
+                    }
+                    if (upEvent.shiftKey) {
+                        onConfigMeta?.({ rowHeight: nextHeight, rowHeights: undefined });
+                        return;
+                    }
+                    const nextRowHeights = resizeTableRowHeightConfig({
+                        rowHeights: c.rowHeights as Record<string, unknown> | undefined,
+                        rowKey: target.rowKey,
+                        heightPx: nextHeight,
+                        minHeight,
+                        maxHeight,
+                    });
+                    onConfigMeta?.({ rowHeights: nextRowHeights });
+                };
+
+                const handleWindowBlur = () => {
+                    cleanupResizeListeners();
+                    restorePreviewStyles();
+                };
+
+                document.body.style.cursor = 'row-resize';
+                document.body.style.userSelect = 'none';
+                document.addEventListener('mousemove', handleMouseMove, { passive: false });
+                document.addEventListener('mouseup', handleMouseUp);
+                window.addEventListener('blur', handleWindowBlur);
+            };
+
+            const handleRowResizeReset = (
+                event: ReactMouseEvent<HTMLSpanElement>,
+                target: { kind: 'header' } | { kind: 'body'; rowKey: string },
+            ) => {
+                if (!canResizeTableRows) return;
+                event.preventDefault();
+                event.stopPropagation();
+                if (target.kind === 'header') {
+                    onConfigMeta?.({ headerRowHeight: undefined });
+                    return;
+                }
+                const nextRowHeights = resizeTableRowHeightConfig({
+                    rowHeights: c.rowHeights as Record<string, unknown> | undefined,
+                    rowKey: target.rowKey,
+                    heightPx: null,
+                });
+                onConfigMeta?.({ rowHeights: nextRowHeights });
+            };
+
             return (
                 <div style={{ width: '100%', height: '100%', overflow: 'hidden', display: 'flex', flexDirection: 'column', fontFamily }}>
                     {/*
@@ -408,24 +557,27 @@ export function renderTable(props: TableRendererProps): ReactNode {
                         </colgroup>
                         {displayHeader.length > 0 && (
                             <thead>
-                                <tr style={{ background: headerBackground }}>
+                                <tr style={{ background: headerBackground, height: configuredHeaderRowHeight }}>
                                     {displayHeader.map((title, i) => {
                                         const isColumnSortable = enableSort && columnMeta[i]?.sortable !== false;
                                         const frozenLeft = frozenColumnOffsets[i];
                                         const isColumnFrozen = typeof frozenLeft === 'number';
                                         return (
-                                        <th key={i} style={{
+                                        <th key={i} title={title || undefined} style={{
                                             color: headerColor,
                                             fontSize: headerFontSize,
                                             width: columnMeta[i]?.widthCss,
+                                            height: configuredHeaderRowHeight,
+                                            boxSizing: 'border-box',
                                             // 每个 th 也应用 headerBackground,防止 sticky 时被下方滚动行透出
                                             background: headerBackground,
                                             borderBottom: '1px solid ' + borderColor,
                                             borderRight: i < displayHeader.length - 1 ? '1px solid ' + borderColor : 'none',
-                                            padding: '8px 10px',
+                                            padding: `${headerPaddingY}px 10px`,
                                             textAlign: columnMeta[i]?.headerAlign ?? columnMeta[i]?.align ?? 'left',
                                             fontWeight: 600,
                                             position: 'relative',
+                                            verticalAlign: 'middle',
                                             whiteSpace: columnMeta[i]?.wrap ? 'normal' : 'nowrap',
                                             overflow: 'hidden',
                                             textOverflow: columnMeta[i]?.wrap ? undefined : 'ellipsis',
@@ -472,6 +624,9 @@ export function renderTable(props: TableRendererProps): ReactNode {
                                                     alignItems: 'center',
                                                     gap: 4,
                                                     padding: 0,
+                                                    maxWidth: '100%',
+                                                    textAlign: 'inherit',
+                                                    whiteSpace: columnMeta[i]?.wrap ? 'normal' : 'nowrap',
                                                 }}
                                             >
                                                 <span>{title}</span>
@@ -518,6 +673,30 @@ export function renderTable(props: TableRendererProps): ReactNode {
                                                     }}
                                                 />
                                             ) : null}
+                                            {canResizeTableRows ? (
+                                                <span
+                                                    className="screen-table-row-resize-handle"
+                                                    data-row-resize-target="header"
+                                                    role="separator"
+                                                    aria-orientation="horizontal"
+                                                    title="拖拽调整表头行高（双击恢复默认）"
+                                                    onPointerDown={(event) => event.stopPropagation()}
+                                                    onClick={(event) => event.stopPropagation()}
+                                                    onMouseDown={(event) => handleRowResizeMouseDown(event, { kind: 'header' })}
+                                                    onDoubleClick={(event) => handleRowResizeReset(event, { kind: 'header' })}
+                                                    style={{
+                                                        position: 'absolute',
+                                                        left: 0,
+                                                        right: 6,
+                                                        bottom: 0,
+                                                        height: 6,
+                                                        cursor: 'row-resize',
+                                                        userSelect: 'none',
+                                                        zIndex: 25,
+                                                        background: 'transparent',
+                                                    }}
+                                                />
+                                            ) : null}
                                         </th>
                                         );
                                     })}
@@ -525,7 +704,11 @@ export function renderTable(props: TableRendererProps): ReactNode {
                             </thead>
                         )}
                         <tbody>
-                            {pageRows.map((row, rowIndex) => {
+                            {pageRows.map((rowItem, rowIndex) => {
+                                const row = rowItem.cells;
+                                const rowKey = String(rowItem.originalIndex);
+                                const effectiveRowHeight = rowHeightOverrides[rowKey] ?? configuredBodyRowHeight;
+                                const rowPaddingY = resolveTableCellPaddingY(effectiveRowHeight, fontSize);
                                 // 整行所有字段拼接 — 作为 tr 的 title,鼠标悬停 0.5s 自动浏览器弹窗显示完整记录
                                 const rowFullText = displayHeader
                                     .map((h, i) => `${h}: ${row[i] ?? ''}`)
@@ -550,6 +733,7 @@ export function renderTable(props: TableRendererProps): ReactNode {
                                             ? 'rgba(59, 130, 246, 0.28)'
                                             : (rowIndex % 2 === 0 ? oddRowBackground : evenRowBackground),
                                         boxShadow: isRowHighlighted ? 'inset 3px 0 0 #3b82f6' : undefined,
+                                        height: effectiveRowHeight,
                                         cursor: canRunTableActions || canRunTableDefaultDrill ? 'pointer' : 'default',
                                         // CSS 变量 — hover 时由 .screen-table-row:hover > td 规则消费
                                         ['--screen-table-row-hover' as string]: rowHoverBackground,
@@ -594,8 +778,9 @@ export function renderTable(props: TableRendererProps): ReactNode {
                                         const cellBackground = isRowHighlighted
                                             ? 'rgba(59, 130, 246, 0.28)'
                                             : (conditional.background || rowConditional.background || rowBackground);
-                                        // 单元格原生 title — 容器窄时被截断的列可悬浮看完整值
+                                        // 单元格原生 title — 悬停保留完整部门名称/原始值，单元格内容优先显示简称
                                         const cellText = row[colIndex] == null ? '' : String(row[colIndex]);
+                                        const displayCellText = formatOrgShortName(cellText, orgShortNameMap);
                                         return (
                                             <td
                                                 key={colIndex}
@@ -605,19 +790,22 @@ export function renderTable(props: TableRendererProps): ReactNode {
                                                 fontWeight: conditional.fontWeight || rowConditional.fontWeight,
                                                 color: conditional.color || rowConditional.color || bodyColor,
                                                 background: cellBackground,
+                                                height: effectiveRowHeight,
+                                                boxSizing: 'border-box',
                                                 borderBottom: '1px solid ' + borderColor,
                                                 borderRight: colIndex < displayHeader.length - 1 ? '1px solid ' + borderColor : 'none',
-                                                padding: '8px 10px',
+                                                padding: `${rowPaddingY}px 10px`,
+                                                verticalAlign: 'middle',
+                                                position: isColumnFrozen ? 'sticky' : 'relative',
                                                 textAlign: columnMeta[colIndex]?.align || 'left',
                                                 whiteSpace: columnMeta[colIndex]?.wrap ? 'normal' : 'nowrap',
                                                 overflow: 'hidden',
                                                 textOverflow: columnMeta[colIndex]?.wrap ? undefined : 'ellipsis',
                                                 overflowWrap: columnMeta[colIndex]?.wrap ? 'anywhere' : undefined,
                                                 wordBreak: columnMeta[colIndex]?.wrap ? 'break-word' : undefined,
-                                                lineHeight: columnMeta[colIndex]?.wrap ? 1.35 : undefined,
+                                                lineHeight: columnMeta[colIndex]?.wrap ? 1.4 : undefined,
                                                 ...(isColumnFrozen
                                                     ? {
-                                                        position: 'sticky',
                                                         left: frozenLeft,
                                                         zIndex: 1,
                                                         boxShadow: `1px 0 0 ${borderColor}`,
@@ -633,8 +821,33 @@ export function renderTable(props: TableRendererProps): ReactNode {
                                                         {row[colIndex] ?? '***'}
                                                     </span>
                                                 ) : (
-                                                    row[colIndex] ?? ''
+                                                    displayCellText
                                                 )}
+                                                {canResizeTableRows ? (
+                                                    <span
+                                                        className="screen-table-row-resize-handle"
+                                                        data-row-resize-target="body"
+                                                        data-row-key={rowKey}
+                                                        role="separator"
+                                                        aria-orientation="horizontal"
+                                                        title="拖拽调整行高（按住 Shift 同步所有行，双击恢复默认）"
+                                                        onPointerDown={(event) => event.stopPropagation()}
+                                                        onClick={(event) => event.stopPropagation()}
+                                                        onMouseDown={(event) => handleRowResizeMouseDown(event, { kind: 'body', rowKey })}
+                                                        onDoubleClick={(event) => handleRowResizeReset(event, { kind: 'body', rowKey })}
+                                                        style={{
+                                                            position: 'absolute',
+                                                            left: 0,
+                                                            right: 0,
+                                                            bottom: 0,
+                                                            height: 6,
+                                                            cursor: 'row-resize',
+                                                            userSelect: 'none',
+                                                            zIndex: 15,
+                                                            background: 'transparent',
+                                                        }}
+                                                    />
+                                                ) : null}
                                             </td>
                                         );
                                     })}
@@ -657,15 +870,16 @@ export function renderTable(props: TableRendererProps): ReactNode {
                                                 background: fillerBackground,
                                                 borderBottom: '1px solid ' + borderColor,
                                                 borderRight: colIndex < displayHeader.length - 1 ? '1px solid ' + borderColor : 'none',
-                                                padding: '8px 10px',
+                                                padding: `${placeholderPaddingY}px 10px`,
                                                 height: estimatedBodyRowHeight,
+                                                boxSizing: 'border-box',
                                                 textAlign: columnMeta[colIndex]?.align || 'left',
                                                 whiteSpace: columnMeta[colIndex]?.wrap ? 'normal' : 'nowrap',
                                                 overflow: 'hidden',
                                                 textOverflow: columnMeta[colIndex]?.wrap ? undefined : 'ellipsis',
                                                 overflowWrap: columnMeta[colIndex]?.wrap ? 'anywhere' : undefined,
                                                 wordBreak: columnMeta[colIndex]?.wrap ? 'break-word' : undefined,
-                                                lineHeight: columnMeta[colIndex]?.wrap ? 1.35 : undefined,
+                                                lineHeight: columnMeta[colIndex]?.wrap ? 1.4 : undefined,
                                                 ...(typeof frozenColumnOffsets[colIndex] === 'number'
                                                     ? {
                                                         position: 'sticky',

@@ -1,0 +1,26 @@
+{
+  "rules" : "dts-model-import-rules/v1",
+  "archive" : "06-delivery/packages/finance/finance-dbt-model-20261206-r7-local-validation.zip",
+  "packageChecksum" : "12d1b5bdba984693f153ac836f18373db3c48d7efdcf9b2c6e8aaf4e438c63ab",
+  "models" : 25,
+  "technicalNodes" : 109,
+  "errors" : 0,
+  "warnings" : 0,
+  "findings" : [ {
+    "severity" : "INFO",
+    "code" : "DBT_RUNTIME_NOT_CERTIFIED",
+    "model" : null,
+    "message" : "[INSPECT] The exact dbt PostgreSQL runtime profile has not been certified"
+  } ],
+  "toolVersion" : "2.2.4-SNAPSHOT",
+  "toolCommit" : "unknown",
+  "rootCauses" : [ {
+    "severity" : "INFO",
+    "code" : "DBT_RUNTIME_NOT_CERTIFIED",
+    "message" : "[INSPECT] The exact dbt PostgreSQL runtime profile has not been certified",
+    "recoveryAction" : null,
+    "occurrences" : 1,
+    "models" : [ ],
+    "files" : [ ]
+  } ]
+}

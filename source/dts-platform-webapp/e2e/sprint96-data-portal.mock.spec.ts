@@ -1,6 +1,4 @@
-import { mkdirSync, readFileSync } from "node:fs";
-import { dirname } from "node:path";
-import { fileURLToPath } from "node:url";
+import { readFileSync } from "node:fs";
 import { expect, type Page, type Route, test } from "@playwright/test";
 
 type Scenario = "success" | "empty" | "error";
@@ -15,82 +13,12 @@ type SeedNode = {
 	children?: SeedNode[];
 };
 
-type PortalDirectory = {
-	id: number;
-	name: string;
-	parent_id: number | null;
-	sort_order: number;
-};
-
-type PortalBinding = {
-	id: number;
-	directory_id: number;
-	content_type: "SCREEN" | "DASHBOARD";
-	content_id: number;
-	sort_order: number;
-};
-
 const menuSeed = JSON.parse(
 	readFileSync(
 		new URL("../../dts-admin/src/main/resources/config/data/portal-menu-seed.json", import.meta.url),
 		"utf8",
 	),
 ) as { portalNavSections: SeedNode[] };
-
-const menuEvidencePath = fileURLToPath(
-	new URL(
-		"../../../worklog/v2.2.3/sprint-96-202608-data-portal/it/evidence/chrome95/menu-separation-1366x768.png",
-		import.meta.url,
-	),
-);
-
-const screens = [
-	{
-		id: 101,
-		name: "项目进度总览",
-		description: "项目节点与进度",
-		classification: "INTERNAL",
-		publishedVersionNo: 3,
-		publishedAt: "2026-08-20T08:00:00Z",
-		canRead: true,
-	},
-	{
-		id: 102,
-		name: "项目风险跟踪",
-		description: "项目风险变化",
-		classification: "INTERNAL",
-		publishedVersionNo: 2,
-		publishedAt: "2026-08-20T08:10:00Z",
-		canRead: true,
-	},
-];
-
-const dashboards = [
-	{
-		id: 201,
-		name: "财务执行看板",
-		description: "预算执行",
-		lifecycle_status: "PUBLISHED",
-		published_revision_id: 9,
-		registration_status: "AVAILABLE",
-		version_no: 4,
-	},
-];
-
-function initialPortal() {
-	return {
-		directories: [
-			{ id: 11, name: "一月", parent_id: null, sort_order: 10 },
-			{ id: 12, name: "项目管理", parent_id: 11, sort_order: 10 },
-			{ id: 13, name: "财务管理", parent_id: 11, sort_order: 20 },
-			{ id: 21, name: "二月", parent_id: null, sort_order: 20 },
-		] satisfies PortalDirectory[],
-		items: [
-			{ id: 31, directory_id: 12, content_type: "SCREEN", content_id: 101, sort_order: 10 },
-			{ id: 32, directory_id: 13, content_type: "DASHBOARD", content_id: 201, sort_order: 10 },
-		] satisfies PortalBinding[],
-	};
-}
 
 function platformEnvelope(data: unknown) {
 	return JSON.stringify({ status: 200, data, message: "OK" });
@@ -153,103 +81,48 @@ async function installIdentity(page: Page) {
 	});
 }
 
-async function installApis(page: Page, scenario: Scenario, canWrite = false) {
-	const portal = scenario === "empty" ? { directories: [] as PortalDirectory[], items: [] as PortalBinding[] } : initialPortal();
-	await page.route(/^https?:\/\/[^/]+\/(?:bi\/api\/|api\/)/, async (route) => {
-		const request = route.request();
-		const url = new URL(request.url());
-		if (url.pathname === "/api/session/status") {
-			return json(route, { authenticated: true, remainingSeconds: 3600 }, true);
-		}
-		if (url.pathname === "/api/menu/tree") return json(route, [], true);
-		if (url.pathname === "/api/reports/visit") return json(route, { recorded: true }, true);
-		if (url.pathname === "/bi/api/data-portal") {
-			if (scenario === "error") return json(route, { message: "portal unavailable" }, false, 503);
-			return json(route, { can_write: canWrite, directories: portal.directories, items: portal.items });
-		}
-		if (url.pathname === "/bi/api/data-portal/directories" && request.method() === "POST") {
-			const body = request.postDataJSON() as { name: string; parent_id: number | null };
-			const id = Math.max(0, ...portal.directories.map((item) => item.id)) + 1;
-			const siblings = portal.directories.filter((item) => item.parent_id === body.parent_id);
-			const created = { id, name: body.name, parent_id: body.parent_id, sort_order: (siblings.at(-1)?.sort_order ?? 0) + 10 };
-			portal.directories.push(created);
-			return json(route, created, false, 201);
-		}
-		const directoryMatch = url.pathname.match(/^\/bi\/api\/data-portal\/directories\/(\d+)$/);
-		if (directoryMatch && request.method() === "PUT") {
-			const id = Number(directoryMatch[1]);
-			const body = request.postDataJSON() as { name: string; parent_id: number | null };
-			const current = portal.directories.find((item) => item.id === id);
-			if (!current) return json(route, { message: "not found" }, false, 404);
-			Object.assign(current, body);
-			return json(route, current);
-		}
-		if (directoryMatch && request.method() === "DELETE") {
-			const id = Number(directoryMatch[1]);
-			portal.directories = portal.directories.filter((item) => item.id !== id);
-			return route.fulfill({ status: 204 });
-		}
-		if (url.pathname === "/bi/api/data-portal/items" && request.method() === "POST") {
-			const body = request.postDataJSON() as Omit<PortalBinding, "id" | "sort_order">;
-			const id = Math.max(0, ...portal.items.map((item) => item.id)) + 1;
-			const siblings = portal.items.filter((item) => item.directory_id === body.directory_id);
-			const created: PortalBinding = { ...body, id, sort_order: (siblings.at(-1)?.sort_order ?? 0) + 10 };
-			portal.items.push(created);
-			return json(route, created, false, 201);
-		}
-		const bindingMatch = url.pathname.match(/^\/bi\/api\/data-portal\/items\/(\d+)$/);
-		if (bindingMatch && request.method() === "DELETE") {
-			const id = Number(bindingMatch[1]);
-			portal.items = portal.items.filter((item) => item.id !== id);
-			return route.fulfill({ status: 204 });
-		}
-		if (url.pathname === "/bi/api/screens") {
-			expect(url.searchParams.get("publishedOnly")).toBe("true");
-			return json(route, screens);
-		}
-		if (url.pathname === "/bi/api/dashboard") return json(route, dashboards);
-		const dashboardMatch = url.pathname.match(/^\/bi\/api\/dashboard\/(\d+)$/);
-		if (dashboardMatch) {
-			const dashboard = dashboards.find((item) => String(item.id) === dashboardMatch[1]) ?? dashboards[0];
-			return json(route, { ...dashboard, parameters: [], ordered_cards: [] });
-		}
-		const detailMatch = url.pathname.match(/^\/bi\/api\/screens\/(\d+)$/);
-		if (detailMatch) {
-			expect(url.searchParams.get("mode")).toBe("published");
-			expect(url.searchParams.get("fallbackDraft")).toBe("false");
-			const screen = screens.find((item) => String(item.id) === detailMatch[1]) ?? screens[0];
-			return json(route, {
-				...screen,
-				sourceMode: "published",
-				width: 1920,
-				height: 1080,
-				backgroundColor: "#08121f",
-				theme: "dark-command",
-				components: [],
-				globalVariables: [],
-			});
-		}
-		return json(route, url.pathname.startsWith("/bi/api/") ? {} : {}, !url.pathname.startsWith("/bi/api/"));
-	});
-	return portal;
-}
-
-async function installMenuApis(page: Page) {
+async function installApis(page: Page, scenario: Scenario, canManage = false, portalOnly = false) {
+	const screens = [
+		{ id: 101, name: "项目进度总览", domainId: "project", publishedVersionNo: 3, classification: "INTERNAL", displayOrder: 20 as number | null },
+		{ id: 102, name: "项目风险跟踪", domainId: "project", publishedVersionNo: 1, classification: "CONFIDENTIAL", displayOrder: 10 as number | null },
+		{ id: 103, name: "草稿", domainId: "project", publishedVersionNo: null, displayOrder: null },
+		{ id: 104, name: "其他大屏", domainId: null, publishedVersionNo: 1, displayOrder: null },
+	];
 	await page.route(/^https?:\/\/[^/]+\/(?:bi\/api\/|api\/)/, async (route) => {
 		const url = new URL(route.request().url());
-		if (url.pathname === "/api/session/status") {
-			return json(route, { authenticated: true, remainingSeconds: 3600 }, true);
+		const path = url.pathname;
+		if (path === "/api/session/status") return json(route, { authenticated: true, remainingSeconds: 3600 }, true);
+		if (path === "/api/keycloak/auth/refresh") return json(route, { authenticated: true, expiresIn: 3600 }, true);
+		if (path === "/api/menu/tree") return json(route, menuTree().filter((item) => !portalOnly || item.path !== "/bi/screens"), true);
+		if (path === "/api/catalog/domains/tree") return json(route, [
+			{ id: "business", name: "研究所业务", children: [{ id: "project", name: "项目管理域" }] },
+		], true);
+		if (path === "/bi/api/data-portal") return json(route, { items: [
+			{ id: 31, content_type: "SCREEN", content_id: 101 }, { id: 32, content_type: "DASHBOARD", content_id: 201 },
+		] });
+		if (path === "/bi/api/screens") {
+			if (scenario === "error") return json(route, {}, false, 503);
+			const rows = url.searchParams.get("publishedOnly") ? screens.filter((s) => s.publishedVersionNo) : screens;
+			return json(route, scenario === "empty" ? [] : rows.map((row) => ({ ...row, canRead: true, canManage })));
 		}
-		if (url.pathname === "/api/keycloak/auth/refresh") {
-			return json(route, { authenticated: true, expiresIn: 3600, portalExpiresIn: 3600 }, true);
+		if (path.endsWith("/display-order")) {
+			expect(route.request().method()).toBe("PATCH");
+			const screen = screens.find((row) => path === `/bi/api/screens/${row.id}/display-order`)!;
+			screen.displayOrder = route.request().postDataJSON().displayOrder;
+			return route.fulfill({ status: 204 });
 		}
-		if (url.pathname === "/api/menu/tree") return json(route, menuTree(), true);
-		if (url.pathname === "/api/infra/screen-fonts") return json(route, [], true);
-		if (url.pathname === "/api/reports/visit") return json(route, { recorded: true }, true);
-		if (url.pathname === "/bi/api/data-portal") return json(route, { can_write: false, directories: [], items: [] });
-		if (url.pathname === "/bi/api/screens" || url.pathname === "/bi/api/dashboard") return json(route, []);
-		return json(route, {}, !url.pathname.startsWith("/bi/api/"));
+		if (/^\/bi\/api\/screens\/\d+$/.test(path)) {
+			expect(url.searchParams.get("mode")).toBe("published");
+			expect(url.searchParams.get("fallbackDraft")).toBe("false");
+			const screen = screens.find((row) => path.endsWith(`/${row.id}`));
+			return json(route, { ...screen, sourceMode: "published", width: 1920, height: 1080, components: [{
+				id: "screen-title", type: "title", name: "大屏标题", x: 40, y: 40, width: 1200, height: 100, zIndex: 1, visible: true,
+				config: { text: screen?.name, fontSize: 48, color: "#fff" },
+			}] });
+		}
+		return json(route, [], !path.startsWith("/bi/api/"));
 	});
+	return screens;
 }
 
 function collectFailures(page: Page) {
@@ -266,106 +139,119 @@ function collectFailures(page: Page) {
 	return { consoleErrors, pageErrors, failedResponses };
 }
 
-test("navigates nested portal menus and renders both screen and dashboard content", async ({ page }, testInfo) => {
+test("shows ordered screen names and classifications under domains and switches preview in place", async ({ page }, testInfo) => {
 	await installIdentity(page);
-	await installApis(page, "success");
+	const screens = await installApis(page, "success", true);
 	const failures = collectFailures(page);
-
+	await page.goto("/#/bi/screens");
+	await page.getByTestId("analytics-screen-more-101").click();
+	await page.getByText("设置显示顺序", { exact: true }).click();
+	const dialog = page.getByRole("dialog");
+	await dialog.getByRole("textbox").fill("5");
+	await page.screenshot({ path: testInfo.outputPath("screen-display-order.png") });
+	await dialog.getByRole("button", { name: /保\s*存/ }).click();
+	await expect(dialog).toHaveCount(0);
+	await expect(page.locator("tbody tr[data-row-key]").first()).toHaveAttribute("data-row-key", "101");
 	await page.goto("/#/bi/portal");
 	await expect(page.getByTestId("data-portal-page")).toBeVisible();
-	await expect(page.getByRole("tree").getByText("一月", { exact: true })).toBeVisible();
-	await expect(page.getByRole("tree").getByText("项目管理", { exact: true })).toBeHidden();
-	await page.getByRole("tree").getByText("一月", { exact: true }).click();
-	await expect(page.getByRole("tree").getByText("项目管理", { exact: true })).toBeVisible();
-	await page.getByRole("tree").getByText("项目管理", { exact: true }).click();
-	await page.getByRole("tree").getByText("项目进度总览", { exact: true }).click();
-	await expect(page).toHaveURL(/\/bi\/portal\/item\/31$/);
-
-	const runtime = page.getByTestId("data-portal-runtime");
-	await expect(runtime).toHaveAttribute("src", /mode=published/);
-	await expect(runtime).toHaveAttribute("src", /embed=1/);
-	await expect(runtime.contentFrame().getByTestId("analytics-screen-preview")).toBeVisible();
-
-	await page.getByRole("tree").getByText("财务管理", { exact: true }).click();
-	await page.getByRole("tree").getByText("财务执行看板", { exact: true }).click();
-	await expect(page).toHaveURL(/\/bi\/portal\/item\/32$/);
-	await expect(page.getByTestId("analytics-dashboard-detail")).toBeVisible();
-	await expect(page.getByText("该看板暂未配置图表", { exact: true })).toBeVisible();
-
-	await page.screenshot({ path: testInfo.outputPath("data-portal-desktop.png"), fullPage: true });
+	const portal = page.getByTestId("data-portal-page");
+	const tree = portal.getByRole("tree");
+	await expect(portal.getByRole("table")).toHaveCount(0);
+	await expect(portal.getByRole("link", { name: "大屏管理" })).toHaveCount(0);
+	await expect(tree.getByText("项目管理域")).toBeVisible();
+	await expect(tree.getByText("草稿")).toHaveCount(0);
+	await page.getByPlaceholder("搜索大屏名称或描述").fill("项目");
+	await expect(tree.locator("[title='项目进度总览'], [title='项目风险跟踪']").filter({ hasText: /^项目/ }).first()).toContainText("项目进度总览");
+	const overview = tree.getByText("项目进度总览", { exact: true });
+	const risk = tree.getByText("项目风险跟踪", { exact: true });
+	await expect(overview.locator("..")).toContainText("内部");
+	await expect(risk.locator("..")).toContainText("机密");
+	await overview.click();
+	const frame = page.getByTestId("data-portal-runtime");
+	await expect(frame).toHaveAttribute("src", /screens\/101\/preview\?mode=published&fallbackDraft=false/);
+	await risk.click();
+	await expect(frame).toHaveAttribute("src", /screens\/102\/preview/);
+	await expect(portal.getByText("返回大屏列表")).toHaveCount(0);
+	await expect(page.getByPlaceholder("搜索大屏名称或描述")).toHaveValue("项目");
+	await expect(frame.contentFrame().getByTestId("analytics-screen-preview")).toBeVisible();
+	const sidebarBox = await portal.getByRole("complementary").boundingBox();
+	const previewBox = await frame.boundingBox();
+	expect(sidebarBox!.x + sidebarBox!.width).toBeLessThanOrEqual(previewBox!.x);
+	await page.screenshot({ path: testInfo.outputPath("portal-1366.png") });
+	screens[1].publishedVersionNo = 4;
+	await Promise.all([
+		page.waitForResponse((r) => r.url().includes("/catalog/domains/tree")),
+		page.waitForResponse((r) => r.url().includes("/screens?publishedOnly=true")),
+		portal.getByRole("button", { name: /刷\s*新/ }).click(),
+	]);
+	await expect(portal.getByText("项目风险跟踪 · 已发布 v4")).toBeVisible();
+	await expect(frame.contentFrame().getByTestId("analytics-screen-preview")).toBeVisible();
+	screens[1].publishedVersionNo = null;
+	await portal.getByRole("button", { name: /刷\s*新/ }).click();
+	await expect(portal.getByText(/该大屏当前不可用/)).toBeVisible();
+	await expect(risk).toHaveCount(0);
+	await expect(frame).toHaveCount(0);
 	expect(failures).toEqual({ consoleErrors: [], pageErrors: [], failedResponses: [] });
 });
 
-test("creates nested custom menus and binds another published screen", async ({ page }, testInfo) => {
+test("shows all domains on desktop and resolves old portal bookmarks", async ({ page }, testInfo) => {
+	await page.setViewportSize({ width: 1920, height: 930 });
 	await installIdentity(page);
-	await installApis(page, "success", true);
-	const failures = collectFailures(page);
-
+	await installApis(page, "success", false, true);
 	await page.goto("/#/bi/portal");
-	await page.getByRole("button", { name: "门户编排" }).click();
-	await expect(page.getByText("先建立月份、业务主题等多级目录")).toBeVisible();
-	const drawer = page.getByRole("dialog", { name: "门户编排" });
-
-	await page.getByRole("button", { name: "新建一级目录" }).click();
-	let dialog = page.getByRole("dialog", { name: "新建门户目录" });
-	await dialog.getByLabel("目录名称").fill("三月");
-	await dialog.getByRole("button", { name: /保\s*存/ }).click();
-	await expect(drawer.getByRole("tree").getByText("三月", { exact: true })).toBeVisible();
-
-	await drawer.getByRole("tree").getByText("三月", { exact: true }).click();
-	await page.getByRole("button", { name: "新建下级目录" }).click();
-	dialog = page.getByRole("dialog", { name: "新建门户目录" });
-	await dialog.getByLabel("目录名称").fill("项目复盘");
-	await dialog.getByRole("button", { name: /保\s*存/ }).click();
-	await expect(drawer.getByRole("tree").getByText("项目复盘", { exact: true })).toBeVisible();
-
-	await drawer.getByRole("tree").getByText("项目复盘", { exact: true }).click();
-	await page.getByRole("button", { name: "添加大屏或看板" }).click();
-	dialog = page.getByRole("dialog", { name: "向“项目复盘”添加内容" });
-	await dialog.getByRole("combobox", { name: "已发布内容" }).click();
-	await page.getByText("项目风险跟踪", { exact: true }).last().click();
-	await dialog.getByRole("button", { name: "加入门户" }).click();
-	await expect(drawer.getByRole("treeitem", { name: /项目风险跟踪/ })).toBeVisible();
-
-	await page.screenshot({ path: testInfo.outputPath("data-portal-editor.png"), fullPage: true });
-	await page.keyboard.press("Escape");
-	await page.getByRole("tree").first().getByText("三月", { exact: true }).click();
-	await page.getByRole("tree").first().getByText("项目复盘", { exact: true }).click();
-	await page.getByRole("tree").first().getByText("项目风险跟踪", { exact: true }).click();
-	await expect(page).toHaveURL(/\/bi\/portal\/item\/33$/);
-	expect(failures).toEqual({ consoleErrors: [], pageErrors: [], failedResponses: [] });
+	await expect(page.getByTestId("data-portal-page").getByRole("link", { name: "大屏管理" })).toHaveCount(0);
+	const tree = page.getByRole("tree");
+	await expect(tree.getByText("其他大屏")).toBeVisible();
+	await tree.getByText("未归类").click();
+	await expect(tree.getByText("其他大屏")).toBeHidden();
+	await expect(tree.getByText("项目风险跟踪")).toBeVisible();
+	await tree.getByText("项目风险跟踪").click();
+	await expect(page.getByTestId("data-portal-runtime").contentFrame().getByTestId("analytics-screen-preview")).toBeVisible();
+	await page.screenshot({ path: testInfo.outputPath("portal-1920.png") });
+	await page.goto("/#/bi/portal/item/31");
+	await expect(page.frameLocator('iframe[data-testid="data-portal-runtime"]').getByTestId("analytics-screen-preview")).toBeVisible();
+	await page.goto("/#/bi/portal/item/32");
+	await expect(page).toHaveURL(/\/bi\/portal$/);
+	await page.goto("/#/bi/portal/103");
+	await expect(page.getByText(/该大屏当前不可用/)).toBeVisible();
 });
 
-test("shows an actionable unconfigured state at a narrow viewport", async ({ page }, testInfo) => {
+test("keeps a selected screen reachable on a phone", async ({ page }) => {
+	await page.setViewportSize({ width: 390, height: 844 });
+	await installIdentity(page);
+	await installApis(page, "success");
+	await page.goto("/#/bi/portal");
+	await page.getByRole("tree").getByText("项目进度总览").click();
+	await expect(page.getByTestId("data-portal-runtime").contentFrame().getByText("项目进度总览", { exact: true })).toBeVisible();
+	await expect(page.getByRole("tree").getByText("项目风险跟踪")).toBeVisible();
+});
+
+test("shows an empty published catalog on a narrow viewport", async ({ page }, testInfo) => {
 	await page.setViewportSize({ width: 820, height: 720 });
 	await installIdentity(page);
 	await installApis(page, "empty");
-	const failures = collectFailures(page);
-
 	await page.goto("/#/bi/portal");
-	await expect(page.getByTestId("data-portal-empty")).toBeVisible();
-	await expect(page.getByText("请联系数据管理员完成门户编排。")).toBeVisible();
-	await expect(page.getByTestId("data-portal-loading")).toHaveCount(0);
-	await page.evaluate(() => new Promise<void>((resolve) => {
-		requestAnimationFrame(() => requestAnimationFrame(() => resolve()));
-	}));
-	await page.screenshot({ path: testInfo.outputPath("data-portal-empty-narrow.png"), fullPage: true });
-	expect(failures).toEqual({ consoleErrors: [], pageErrors: [], failedResponses: [] });
+	const empty = page.getByTestId("data-portal-empty");
+	await expect(empty).toBeVisible();
+	const sidebar = await page.getByTestId("data-portal-page").getByRole("complementary").boundingBox();
+	const preview = await empty.locator("xpath=ancestor::section[1]").boundingBox();
+	expect(preview!.y).toBeGreaterThanOrEqual(sidebar!.y + sidebar!.height);
+	expect(preview!.width).toBeGreaterThanOrEqual(sidebar!.width - 1);
+	await expect(page.getByRole("tree").getByText("研究所业务")).toBeVisible();
+	await page.screenshot({ path: testInfo.outputPath("portal-820.png") });
 });
 
-test("shows a retryable directory error without rendering a runtime", async ({ page }) => {
+test("shows a retryable list error", async ({ page }) => {
 	await installIdentity(page);
 	await installApis(page, "error");
-
 	await page.goto("/#/bi/portal");
 	await expect(page.getByTestId("data-portal-error")).toBeVisible();
 	await expect(page.getByRole("button", { name: "重新加载" })).toBeVisible();
-	await expect(page.getByTestId("data-portal-runtime")).toHaveCount(0);
 });
 
 test("keeps screen management direct and nests the data portal under BI analysis", async ({ page }) => {
 	await installIdentity(page);
-	await installMenuApis(page);
+	await installApis(page, "empty");
 	const failures = collectFailures(page);
 
 	await page.goto("/#/bi/screens");
@@ -374,7 +260,7 @@ test("keeps screen management direct and nests the data portal under BI analysis
 	await navigation.getByText("数据分析与服务", { exact: true }).last().click();
 	const screenLink = navigation.locator('a[href*="/bi/screens"]').last();
 	await expect(screenLink).toBeVisible();
-	await expect(screenLink).toContainText("大屏管理");
+	await expect(screenLink).toContainText("数据大屏");
 
 	const businessIntelligence = navigation.getByText("商业智能应用", { exact: true }).last();
 	if (!(await navigation.getByText("BI 分析", { exact: true }).last().isVisible())) {
@@ -388,8 +274,7 @@ test("keeps screen management direct and nests the data portal under BI analysis
 	const portalLink = navigation.locator('a[href*="/bi/portal"]').last();
 	await expect(portalLink).toBeVisible();
 	await expect(portalLink).toContainText("数据门户");
-	mkdirSync(dirname(menuEvidencePath), { recursive: true });
-	await page.screenshot({ path: menuEvidencePath, fullPage: true });
+
 
 	await portalLink.click();
 	await expect(page).toHaveURL(/\/#\/bi\/portal$/);

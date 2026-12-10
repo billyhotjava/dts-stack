@@ -1,0 +1,7 @@
+snapshot_date,dept_code,dept_name,sort_order,online_flow_count,online_report_count,interface_count,master_data_count,empower_summary
+2026-12-31,DEPT_RD,研发设计部,1,9,8,4,4500,三维图档签审、EBOM自动转换与研发进度主题分析投用
+2026-12-31,DEPT_MFG,生产制造部,2,8,7,4,4200,车间生产工单、MBOM齐套核验与制造执行看板上线
+2026-12-31,DEPT_SCM,采购供应链,3,7,8,3,3800,采购请购-订单-到货入库全流程贯通与供应商履约分析
+2026-12-31,DEPT_FIN,财务资产部,4,6,9,3,3100,业财一体自动凭证、预算执行与科研经费多维核算上线
+2026-12-31,DEPT_QM,质量管理部,5,5,6,1,1400,质量检验闭环追踪与质量目标多维统计报表启用
+2026-12-31,DEPT_OM,综合运维部,6,4,4,1,1000,IT服务台账标准化入湖与运维年度工作成果大屏投用

@@ -32,6 +32,11 @@ import {
 } from '../renderers/shared/chartStyleConfig';
 import { resolveChartTitleLayout } from '../renderers/shared/chartTitleLayout';
 import {
+    EMPTY_ORG_SHORT_NAME_MAP,
+    formatOrgShortName,
+    hasMatchingOrgShortName,
+} from '../renderers/shared/orgShortName';
+import {
     buildTableRowActionParams,
     resolvePreferredDrillValue,
 } from '../renderers/shared/actionUtils';
@@ -63,6 +68,11 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
     const { type, config, width, height, dataSource, drillDown } = component;
 
     const runtime = useScreenRuntime();
+    const orgShortNameMap = runtime?.orgShortNameMap ?? EMPTY_ORG_SHORT_NAME_MAP;
+    const formatDeptLabel = useCallback(
+        (value: unknown) => formatOrgShortName(value, orgShortNameMap),
+        [orgShortNameMap],
+    );
     const pluginRuntimeVersion = useScreenPluginRuntime();
     const [pluginRecoveryVersion, setPluginRecoveryVersion] = useState(0);
     const t = useMemo(() => getThemeTokens(theme, customTheme), [theme, customTheme]);
@@ -443,7 +453,10 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
             );
         }
         const {
-            xAxisCfg, yAxisCfg, axisFontSize, axisLabelColor, yAxisLabelRotate, axisOverrides,
+            xAxisCfg,
+            axisFontSize, xAxisFontSize, yAxisFontSize,
+            axisLabelColor, xAxisLabelColor, yAxisLabelColor,
+            yAxisLabelRotate, xAxisLabelPolicy, yAxisLabelPolicy, axisOverrides,
         } = resolveAxisStyleConfig(c);
         const {
             legendDisplayOverride,
@@ -464,33 +477,37 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
         const xAxisData = Array.isArray(c.xAxisData) ? (c.xAxisData as unknown[]) : [];
         const xAxisCategoryCount = xAxisData.length;
         const longestXAxisLabelLength = xAxisData.reduce<number>(
-            (max, item) => Math.max(max, String(item ?? '').trim().length),
+            (max, item) => Math.max(max, formatDeptLabel(item).trim().length),
             0,
         );
+        const isHorizontalCategoryXAxis = !Boolean(c.horizontal)
+            && type !== 'scatter-chart'
+            && type !== 'effectScatter-chart'
+            && type !== 'lines-chart'
+            && type !== 'bar-racing-chart';
         // Nested xAxis.labelRotate (AxisConfigEditor) wins over flat xAxisLabelRotate.
+        // Auto-rotation only applies when xAxis is actually a horizontal category axis.
         const xAxisNestedRotate = pickNum(xAxisCfg.labelRotate);
-        const xAxisLabelRotateRaw = Number(c.xAxisLabelRotate);
-        const autoXAxisLabelRotate = isCompactCanvas && (xAxisCategoryCount >= 7 || longestXAxisLabelLength >= 8)
+        const xAxisLabelRotateRaw = pickNum(c.xAxisLabelRotate);
+        const autoXAxisLabelRotate = isHorizontalCategoryXAxis
+            && isCompactCanvas
+            && (xAxisCategoryCount >= 7 || longestXAxisLabelLength >= 8)
             ? (isTinyCanvas ? -45 : -30)
             : 0;
         const xAxisLabelRotate = xAxisNestedRotate !== undefined
             ? toNumber(xAxisNestedRotate, 0, -90, 90)
-            : (Number.isFinite(xAxisLabelRotateRaw)
-                ? toNumber(c.xAxisLabelRotate, 0, -90, 90)
+            : (xAxisLabelRotateRaw !== undefined
+                ? toNumber(xAxisLabelRotateRaw, 0, -90, 90)
                 : autoXAxisLabelRotate);
-        const xAxisLabelMaxLengthRaw = Number(c.xAxisLabelMaxLength);
-        const autoXAxisLabelMaxLength = isCompactCanvas ? (isTinyCanvas ? 8 : 12) : 0;
-        const xAxisLabelMaxLength = Number.isFinite(xAxisLabelMaxLengthRaw)
-            ? Math.round(Math.min(40, Math.max(0, xAxisLabelMaxLengthRaw)))
-            : (longestXAxisLabelLength > autoXAxisLabelMaxLength ? autoXAxisLabelMaxLength : 0);
-        const formatXAxisLabel = (value: unknown) => {
-            const text = String(value ?? '');
-            if (xAxisLabelMaxLength <= 0 || text.length <= xAxisLabelMaxLength) {
-                return text;
-            }
-            const keep = Math.max(1, xAxisLabelMaxLength);
-            return `${text.slice(0, keep)}...`;
-        };
+        const xAxisLabelMaxLengthRaw = pickNum(c.xAxisLabelMaxLength);
+        const autoXAxisLabelMaxLength = isHorizontalCategoryXAxis && isCompactCanvas
+            ? (isTinyCanvas ? 8 : 12)
+            : 0;
+        const xAxisLabelMaxLength = isHorizontalCategoryXAxis
+            ? (xAxisLabelMaxLengthRaw !== undefined
+                ? Math.round(Math.min(40, Math.max(0, xAxisLabelMaxLengthRaw)))
+                : (longestXAxisLabelLength > autoXAxisLabelMaxLength ? autoXAxisLabelMaxLength : 0))
+            : 0;
         const legendNames = (() => {
             const out: string[] = [];
             const seen = new Set<string>();
@@ -517,9 +534,10 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
         const legendDisplayRaw = String(legendDisplayOverride ?? c.legendDisplay ?? 'auto').trim().toLowerCase();
         const legendDisplayMode = legendDisplayRaw === 'show' || legendDisplayRaw === 'hide' ? legendDisplayRaw : 'auto';
         const longestLegendTextWidth = legendNames.reduce(
-            (max, name) => Math.max(max, estimateVisualTextWidth(name, legendFontSize)),
+            (max, name) => Math.max(max, estimateVisualTextWidth(formatDeptLabel(name), legendFontSize)),
             0,
         );
+        const hasShortLegendName = hasMatchingOrgShortName(legendNames, orgShortNameMap);
         const autoHideLegendForDensity = isTinyCanvas
             && legendCount >= 16
             && longestLegendTextWidth >= 90;
@@ -638,10 +656,11 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
             && legendTextMaxWidth > 0
             && (isCompactCanvas || longestLegendTextWidth > legendTextMaxWidth + 8);
         const formatLegendText = (name: string) => {
+            const displayName = formatDeptLabel(name);
             if (!shouldTruncateLegend) {
-                return name;
+                return displayName;
             }
-            return truncateTextByVisualWidth(String(name ?? ''), legendTextMaxWidth, legendFontSize);
+            return truncateTextByVisualWidth(displayName, legendTextMaxWidth, legendFontSize);
         };
         const estimateHorizontalLegendReserve = () => {
             if (!legendVisible || legendCount <= 0) return 0;
@@ -796,7 +815,7 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
             type: c.legendScrollable === false ? 'plain' : 'scroll',
             orient: legendOrient,
             itemGap: legendItemGap,
-            ...(shouldTruncateLegend ? { formatter: (name: string) => formatLegendText(name) } : {}),
+            ...((shouldTruncateLegend || hasShortLegendName) ? { formatter: (name: string) => formatLegendText(name) } : {}),
             textStyle: { color: legendColorOverride ?? t.textPrimary, fontSize: legendFontSize },
             pageTextStyle: { color: legendColorOverride ?? t.textSecondary, fontSize: Math.max(10, legendFontSize - 1) },
             pageIconColor: t.textSecondary,
@@ -822,23 +841,6 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
             bottom: Math.max(0, axisBaseBottom + Math.max(0, -chartOffsetY)),
             containLabel: true,
         };
-        const xAxisLabelIntervalRaw = Number(c.xAxisLabelInterval);
-        const autoXAxisLabelInterval = (() => {
-            if (!xAxisCategoryCount || xAxisCategoryCount <= 1) return 0;
-            if (!isCompactCanvas && xAxisCategoryCount <= 12) return 0;
-            const projectedWidth = Math.max(
-                axisFontSize + 6,
-                estimateVisualTextWidth('W'.repeat(Math.max(1, Math.min(16, xAxisLabelMaxLength || longestXAxisLabelLength))), axisFontSize),
-            );
-            const plotSpan = Math.max(120, width - axisGrid.left - axisGrid.right);
-            const perCategorySpan = Math.max(8, plotSpan / xAxisCategoryCount);
-            const rotationFactor = Math.max(0.3, Math.cos(Math.abs(xAxisLabelRotate) * Math.PI / 180));
-            const neededStep = Math.ceil((projectedWidth * rotationFactor) / perCategorySpan);
-            return Math.max(0, Math.min(xAxisCategoryCount - 1, neededStep - 1));
-        })();
-        const xAxisLabelInterval = Number.isFinite(xAxisLabelIntervalRaw) && xAxisLabelIntervalRaw > 0
-            ? Math.max(0, Math.round(xAxisLabelIntervalRaw))
-            : autoXAxisLabelInterval;
         const visualAutoPadding = {
             left: 12 + (legendPosition === 'left' ? visualLegendReserve : 0),
             right: 12 + (legendPosition === 'right' ? visualLegendReserve : 0),
@@ -979,7 +981,8 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
                 return '';
             }
             const first = rows[0] ?? {};
-            const axisTitle = String(first.axisValueLabel ?? first.axisValue ?? first.name ?? '').trim();
+            const rawAxisTitle = String(first.axisValue ?? first.axisValueLabel ?? first.name ?? '').trim();
+            const axisTitle = formatDeptLabel(rawAxisTitle);
             const lines = [axisTitle];
             const withPriority = rows.map((row, index) => {
                 const value = resolveAxisPointValue(row.value ?? row.data);
@@ -1000,7 +1003,7 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
             for (const item of limitedRows) {
                 const row = item.row;
                 const marker = typeof row.marker === 'string' ? row.marker : '';
-                const seriesName = String(row.seriesName ?? '').trim() || '系列';
+                const seriesName = formatDeptLabel(String(row.seriesName ?? '').trim() || '系列');
                 lines.push(`${marker}${seriesName}: ${formatMeasureValue(item.value)}`);
             }
             const hidden = rows.length - limitedRows.length;
@@ -1053,7 +1056,25 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
             plotCenterY - (hasTitle ? 28 : 0) - (legendPosition === 'top' && legendVisible ? visualLegendReserve : 0),
             height - plotCenterY - (legendPosition === 'bottom' && legendVisible ? visualLegendReserve : 0),
         );
-        const radarMaxSafeRadius = Math.max(20, radarVerticalHalfSpace - radarLabelVerticalAllowance);
+        const radarIndicators = Array.isArray(c.indicator) ? (c.indicator as Array<{ name?: unknown }>) : [];
+        const longestRadarName = radarIndicators.reduce(
+            (max, item) => Math.max(max, String(item?.name ?? '').length),
+            0,
+        );
+        const radarLabelHorizontalAllowance = longestRadarName > 0
+            ? Math.min(Math.floor(plotWidth * 0.3), Math.ceil(longestRadarName * radarAxisNameFontSize * 0.95) + radarAxisNameGap + 6)
+            : radarAxisNameGap + 16;
+        const radarHorizontalHalfSpace = Math.min(
+            plotCenterX - (legendPosition === 'left' && legendVisible ? visualLegendReserve : 0),
+            width - plotCenterX - (legendPosition === 'right' && legendVisible ? visualLegendReserve : 0),
+        );
+        const radarMaxSafeRadius = Math.max(
+            20,
+            Math.min(
+                radarVerticalHalfSpace - radarLabelVerticalAllowance,
+                radarHorizontalHalfSpace - radarLabelHorizontalAllowance,
+            ),
+        );
         const radarBaseRadius = Math.max(20, Math.min(plotWidth, plotHeight) * 0.42 * chartScale);
         const radarRadius = Math.min(radarBaseRadius, radarMaxSafeRadius);
         const funnelLeft = Math.max(0, visualPadding.left + chartOffsetX);
@@ -1302,10 +1323,19 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
             case 'combo-chart':
             case 'treemap-chart':
             case 'sunburst-chart':
+            case 'sankey-chart':
+            case 'tree-chart':
             case 'wordcloud-chart':
             case 'waterfall-chart':
             case 'map-chart':
-            // 新增 ECharts 扩展图表（P2/P3）
+            case 'heatmap-chart':
+            case 'graph-chart':
+            case 'candlestick-chart':
+            case 'boxplot-chart':
+            case 'parallel-chart':
+            case 'calendar-chart':
+            case 'themeRiver-chart':
+            case 'pictorialBar-chart':
             case 'effectScatter-chart':
             case 'lines-chart':
             case 'bar-racing-chart':
@@ -1317,15 +1347,21 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
             case 'line3D-chart':
             case 'surface-chart':
             case 'map3D-chart':
-            {
+            case 'matrix-chart':
+            case 'bullet-chart':
+            case 'range-bar-chart':
+            case 'chord-chart': {
                 const chartNode = renderECharts({
                     type, c, t, width, height, mode, componentId: component.id, runtime,
                     fontFamily: screenFontFamily,
                     EChart, renderEChartWithHandles,
                     themeOptions, chartMotionOption, chartTitleLayout, legendConfig, axisGrid, seriesColors,
                     axisOverrides,
-                    axisFontSize, axisLabelColor, seriesLabelFontSize,
-                    xAxisLabelRotate, yAxisLabelRotate, xAxisLabelInterval, formatXAxisLabel,
+                    axisFontSize, xAxisFontSize, yAxisFontSize,
+                    axisLabelColor, xAxisLabelColor, yAxisLabelColor,
+                    seriesLabelFontSize,
+                    xAxisLabelRotate, yAxisLabelRotate,
+                    xAxisLabelPolicy, yAxisLabelPolicy, longestXAxisLabelLength,
                     axisSeriesLabelShow, resolvedAxisSeriesLabelStrategy, axisSeriesLabelFormatter,
                     axisLineLabelPosition, axisBarLabelPosition, axisBarLabelColor, axisTooltipFormatter,
                     isCompactCanvas, isTinyCanvas, xAxisCategoryCount,
@@ -1337,6 +1373,7 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
                     echartsClickHandler, componentActions, executeComponentActions,
                     mapDrillRegion, setMapDrillRegion, mapReadyVersion, hasMapFn,
                     cardData,
+                    orgShortNameMap,
                 });
                 const metricNote = c.metricNote as MetricNote | undefined;
                 if (!metricNote) return chartNode;
@@ -1383,6 +1420,7 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
                     currentTime,
                     carouselItems, carouselIndex, setCarouselIndex, setCarouselPaused,
                     tabOptions, tabRuntimeValue, tabDefaultValue, tabVariableKey,
+                    orgShortNameMap,
                 });
 
             // ==================== Filter 组件 (delegated to FilterRenderer) ====================
@@ -1395,6 +1433,7 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
                     filterSelectVariableKey, filterSelectOptions,
                     filterDateStartKey, filterDateEndKey,
                     scheduleFilterVariableUpdate,
+                    orgShortNameMap,
                 });
 
             // ==================== DataV 组件 (delegated to DataVRenderer) ====================
@@ -1405,7 +1444,7 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
             case 'digital-flop':
             case 'percent-pond':
             case 'flyline-chart':
-                return renderDataV({ type, c, width, height, t, fontFamily: screenFontFamily });
+                return renderDataV({ type, c, width, height, t, fontFamily: screenFontFamily, orgShortNameMap });
 
             // ==================== Table-family (delegated to TableRenderer) ====================
             case 'scroll-board':
@@ -1438,6 +1477,7 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
                     highlightedValue: activeHighlight?.value ?? null,
                     renderUnavailableState,
                     onConfigMeta: persistConfigMeta,
+                    orgShortNameMap,
                 });
 
             // ==================== 3D 可视化 (echarts-gl) ====================
@@ -1655,6 +1695,8 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
         clearLegendDragHandlers,
         runtime.values,
         runtime,
+        orgShortNameMap,
+        formatDeptLabel,
         runtimePlugin,
         persistConfigMeta,
         activeHighlight,
@@ -1731,10 +1773,13 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
                             <span key={crumb.depth} style={{ display: 'flex', alignItems: 'center', gap: 2 }}>
                                 {i > 0 && <span style={{ color: t.textMuted, margin: '0 2px' }}>/</span>}
                                 {isLast ? (
-                                    <span style={{ color: t.textPrimary }}>{crumb.label}</span>
+                                    <span style={{ color: t.textPrimary }} title={crumb.label}>
+                                        {formatDeptLabel(crumb.label)}
+                                    </span>
                                 ) : (
                                     <span
                                         style={{ color: t.breadcrumb.linkColor, cursor: 'pointer' }}
+                                        title={crumb.label}
                                         onClick={() => {
                                             runtime.trackEvent({
                                                 kind: 'drill-up',
@@ -1745,7 +1790,7 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
                                             drillState.handleRollUp(crumb.depth);
                                         }}
                                     >
-                                        {crumb.label}
+                                        {formatDeptLabel(crumb.label)}
                                     </span>
                                 )}
                             </span>

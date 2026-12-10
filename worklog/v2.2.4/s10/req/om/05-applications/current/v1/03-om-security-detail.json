@@ -1,0 +1,1720 @@
+{
+  "schemaVersion": 1,
+  "id": "s10-om-security-detail",
+  "name": "运维工作成果-信息安全",
+  "description": "② 信息安全专题大屏（对齐 index-v2.html 桑基流向图、审计/SIEM 分类与月度复合图），默认静态 JSON 样例可零库预览，预置 dbt SQL 查询。",
+  "width": 1920,
+  "height": 1080,
+  "backgroundColor": "#EEF3F9",
+  "theme": "glacier",
+  "classification": "INTERNAL",
+  "globalVariables": [],
+  "components": [
+    {
+      "id": "hdr-banner",
+      "type": "shape",
+      "name": "顶部导航蓝条",
+      "x": 24,
+      "y": 16,
+      "width": 1872,
+      "height": 72,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(90deg, #2F6FD6 0%, #4A90F0 60%, #5AA0F7 100%)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 16
+      }
+    },
+    {
+      "id": "hdr-logo-bg",
+      "type": "shape",
+      "name": "OM标识框",
+      "x": 42,
+      "y": 32,
+      "width": 40,
+      "height": 40,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255,255,255,0.22)",
+        "borderColor": "rgba(255,255,255,0.45)",
+        "borderWidth": 1,
+        "radius": 10
+      }
+    },
+    {
+      "id": "hdr-logo-tx",
+      "type": "title",
+      "name": "OM",
+      "x": 42,
+      "y": 36,
+      "width": 40,
+      "height": 32,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "OM",
+        "fontSize": 17,
+        "fontWeight": "800",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "hdr-title",
+      "type": "title",
+      "name": "运维与信息化年度工作成果大屏",
+      "x": 94,
+      "y": 24,
+      "width": 460,
+      "height": 34,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "运维与信息化年度工作成果大屏",
+        "fontSize": 25,
+        "fontWeight": "700",
+        "color": "#FFFFFF",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "hdr-sub",
+      "type": "title",
+      "name": "② 信息安全专题 · 四层纵深防护流向桑基图、合规审计复",
+      "x": 94,
+      "y": 58,
+      "width": 520,
+      "height": 22,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "② 信息安全专题 · 四层纵深防护流向桑基图、合规审计复核与边界拦截趋势",
+        "fontSize": 12,
+        "fontWeight": "500",
+        "color": "rgba(255,255,255,0.88)",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "nav-pill-bg-1",
+      "type": "shape",
+      "name": "导航-全域总览",
+      "x": 670,
+      "y": 34,
+      "width": 104,
+      "height": 36,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255,255,255,0.16)",
+        "borderColor": "rgba(255,255,255,0.34)",
+        "borderWidth": 1,
+        "radius": 18
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度工作成果大屏"
+        }
+      ]
+    },
+    {
+      "id": "nav-pill-tx-1",
+      "type": "title",
+      "name": "全域总览",
+      "x": 670,
+      "y": 38,
+      "width": 104,
+      "height": 28,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "全域总览",
+        "fontSize": 15,
+        "fontWeight": "500",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度工作成果大屏"
+        }
+      ]
+    },
+    {
+      "id": "nav-pill-bg-2",
+      "type": "shape",
+      "name": "导航-系统建设",
+      "x": 784,
+      "y": 34,
+      "width": 104,
+      "height": 36,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255,255,255,0.16)",
+        "borderColor": "rgba(255,255,255,0.34)",
+        "borderWidth": 1,
+        "radius": 18
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-系统建设"
+        }
+      ]
+    },
+    {
+      "id": "nav-pill-tx-2",
+      "type": "title",
+      "name": "系统建设",
+      "x": 784,
+      "y": 38,
+      "width": 104,
+      "height": 28,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "系统建设",
+        "fontSize": 15,
+        "fontWeight": "500",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-系统建设"
+        }
+      ]
+    },
+    {
+      "id": "nav-pill-bg-3",
+      "type": "shape",
+      "name": "导航-信息安全",
+      "x": 898,
+      "y": 34,
+      "width": 104,
+      "height": 36,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#FFFFFF",
+        "borderWidth": 1,
+        "radius": 18
+      }
+    },
+    {
+      "id": "nav-pill-tx-3",
+      "type": "title",
+      "name": "信息安全",
+      "x": 898,
+      "y": 38,
+      "width": 104,
+      "height": 28,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "信息安全",
+        "fontSize": 15,
+        "fontWeight": "700",
+        "color": "#1D4ED8",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "nav-pill-bg-4",
+      "type": "shape",
+      "name": "导航-运维支撑",
+      "x": 1012,
+      "y": 34,
+      "width": 104,
+      "height": 36,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255,255,255,0.16)",
+        "borderColor": "rgba(255,255,255,0.34)",
+        "borderWidth": 1,
+        "radius": 18
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-运维支撑"
+        }
+      ]
+    },
+    {
+      "id": "nav-pill-tx-4",
+      "type": "title",
+      "name": "运维支撑",
+      "x": 1012,
+      "y": 38,
+      "width": 104,
+      "height": 28,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "运维支撑",
+        "fontSize": 15,
+        "fontWeight": "500",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-运维支撑"
+        }
+      ]
+    },
+    {
+      "id": "nav-pill-bg-5",
+      "type": "shape",
+      "name": "导航-专网科研",
+      "x": 1126,
+      "y": 34,
+      "width": 104,
+      "height": 36,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255,255,255,0.16)",
+        "borderColor": "rgba(255,255,255,0.34)",
+        "borderWidth": 1,
+        "radius": 18
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-专网科研"
+        }
+      ]
+    },
+    {
+      "id": "nav-pill-tx-5",
+      "type": "title",
+      "name": "专网科研",
+      "x": 1126,
+      "y": 38,
+      "width": 104,
+      "height": 28,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "专网科研",
+        "fontSize": 15,
+        "fontWeight": "500",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-专网科研"
+        }
+      ]
+    },
+    {
+      "id": "nav-pill-bg-6",
+      "type": "shape",
+      "name": "导航-队伍保障",
+      "x": 1240,
+      "y": 34,
+      "width": 104,
+      "height": 36,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255,255,255,0.16)",
+        "borderColor": "rgba(255,255,255,0.34)",
+        "borderWidth": 1,
+        "radius": 18
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-队伍保障"
+        }
+      ]
+    },
+    {
+      "id": "nav-pill-tx-6",
+      "type": "title",
+      "name": "队伍保障",
+      "x": 1240,
+      "y": 38,
+      "width": 104,
+      "height": 28,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "队伍保障",
+        "fontSize": 15,
+        "fontWeight": "500",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-队伍保障"
+        }
+      ]
+    },
+    {
+      "id": "hdr-period",
+      "type": "title",
+      "name": "统计周期：2026 年度（1–12 月）",
+      "x": 1450,
+      "y": 30,
+      "width": 250,
+      "height": 22,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "统计周期：2026 年度（1–12 月）",
+        "fontSize": 13,
+        "fontWeight": "500",
+        "color": "rgba(255,255,255,0.92)",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "hdr-clock",
+      "type": "datetime",
+      "name": "系统时间",
+      "x": 1710,
+      "y": 30,
+      "width": 168,
+      "height": 24,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "format": "YYYY-MM-DD HH:mm",
+        "fontSize": 13,
+        "color": "rgba(255,255,255,0.92)",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "hdr-mode",
+      "type": "title",
+      "name": "支持静态JSON编辑 · 预置dbt SQL",
+      "x": 1548,
+      "y": 54,
+      "width": 330,
+      "height": 20,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "支持静态JSON编辑 · 预置dbt SQL",
+        "fontSize": 11,
+        "fontWeight": "500",
+        "color": "rgba(255,255,255,0.82)",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "sec-kpi-1-bg",
+      "type": "shape",
+      "name": "安全工单年度办结底卡",
+      "x": 24,
+      "y": 100,
+      "width": 300,
+      "height": 104,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "sec-kpi-1",
+      "type": "number-card",
+      "name": "安全工单年度办结",
+      "x": 32,
+      "y": 106,
+      "width": 218,
+      "height": 92,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "安全工单年度办结",
+        "value": 188,
+        "prefix": "",
+        "suffix": " 单",
+        "precision": 0,
+        "valueField": "value",
+        "valueSourceMode": "data",
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "value"
+        ],
+        "data": [
+          [
+            "安全工单年度办结",
+            "188"
+          ]
+        ],
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#334155",
+        "valueColor": "#10B981",
+        "backgroundColor": "transparent"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT count(*) FILTER (WHERE workstream_code = 'SECURITY' AND is_closed) AS value FROM public.biz_ads_om_ticket",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    },
+    {
+      "id": "sec-kpi-1-ring",
+      "type": "shape",
+      "name": "100%闭环圆环",
+      "x": 256,
+      "y": 124,
+      "width": 56,
+      "height": 56,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "circle",
+        "fillColor": "#10B98114",
+        "borderColor": "#10B981",
+        "borderWidth": 4,
+        "radius": 28
+      }
+    },
+    {
+      "id": "sec-kpi-1-ring-tx",
+      "type": "title",
+      "name": "100%闭环",
+      "x": 252,
+      "y": 141,
+      "width": 64,
+      "height": 22,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "100%闭环",
+        "fontSize": 12,
+        "fontWeight": "700",
+        "color": "#10B981",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "sec-kpi-2-bg",
+      "type": "shape",
+      "name": "例行安全检查办结底卡",
+      "x": 338,
+      "y": 100,
+      "width": 300,
+      "height": 104,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "sec-kpi-2",
+      "type": "number-card",
+      "name": "例行安全检查办结",
+      "x": 346,
+      "y": 106,
+      "width": 218,
+      "height": 92,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "例行安全检查办结",
+        "value": 135,
+        "prefix": "",
+        "suffix": " 单",
+        "precision": 0,
+        "valueField": "value",
+        "valueSourceMode": "data",
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "value"
+        ],
+        "data": [
+          [
+            "例行安全检查办结",
+            "135"
+          ]
+        ],
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#334155",
+        "valueColor": "#2563EB",
+        "backgroundColor": "transparent"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT count(*) FILTER (WHERE workstream_code = 'SECURITY' AND ticket_type_code = 'INSPECTION' AND is_closed) AS value FROM public.biz_ads_om_ticket",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    },
+    {
+      "id": "sec-kpi-2-ring",
+      "type": "shape",
+      "name": "常态检查圆环",
+      "x": 570,
+      "y": 124,
+      "width": 56,
+      "height": 56,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "circle",
+        "fillColor": "#2563EB14",
+        "borderColor": "#2563EB",
+        "borderWidth": 4,
+        "radius": 28
+      }
+    },
+    {
+      "id": "sec-kpi-2-ring-tx",
+      "type": "title",
+      "name": "常态检查",
+      "x": 566,
+      "y": 141,
+      "width": 64,
+      "height": 22,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "常态检查",
+        "fontSize": 12,
+        "fontWeight": "700",
+        "color": "#2563EB",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "sec-kpi-3-bg",
+      "type": "shape",
+      "name": "隐患整改加固复核底卡",
+      "x": 652,
+      "y": 100,
+      "width": 300,
+      "height": 104,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "sec-kpi-3",
+      "type": "number-card",
+      "name": "隐患整改加固复核",
+      "x": 660,
+      "y": 106,
+      "width": 218,
+      "height": 92,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "隐患整改加固复核",
+        "value": 53,
+        "prefix": "",
+        "suffix": " 单",
+        "precision": 0,
+        "valueField": "value",
+        "valueSourceMode": "data",
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "value"
+        ],
+        "data": [
+          [
+            "隐患整改加固复核",
+            "53"
+          ]
+        ],
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#334155",
+        "valueColor": "#4F46E5",
+        "backgroundColor": "transparent"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT count(*) FILTER (WHERE workstream_code = 'SECURITY' AND ticket_type_code = 'REMEDIATION' AND is_closed) AS value FROM public.biz_ads_om_ticket",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    },
+    {
+      "id": "sec-kpi-3-ring",
+      "type": "shape",
+      "name": "加固闭环圆环",
+      "x": 884,
+      "y": 124,
+      "width": 56,
+      "height": 56,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "circle",
+        "fillColor": "#4F46E514",
+        "borderColor": "#4F46E5",
+        "borderWidth": 4,
+        "radius": 28
+      }
+    },
+    {
+      "id": "sec-kpi-3-ring-tx",
+      "type": "title",
+      "name": "加固闭环",
+      "x": 880,
+      "y": 141,
+      "width": 64,
+      "height": 22,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "加固闭环",
+        "fontSize": 12,
+        "fontWeight": "700",
+        "color": "#4F46E5",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "sec-kpi-4-bg",
+      "type": "shape",
+      "name": "防火墙去重拦截日志底卡",
+      "x": 966,
+      "y": 100,
+      "width": 300,
+      "height": 104,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "sec-kpi-4",
+      "type": "number-card",
+      "name": "防火墙去重拦截日志",
+      "x": 974,
+      "y": 106,
+      "width": 218,
+      "height": 92,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "防火墙去重拦截日志",
+        "value": 18240,
+        "prefix": "",
+        "suffix": " 条",
+        "precision": 0,
+        "valueField": "value",
+        "valueSourceMode": "data",
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "value"
+        ],
+        "data": [
+          [
+            "防火墙去重拦截日志",
+            "18240"
+          ]
+        ],
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#334155",
+        "valueColor": "#0284C7",
+        "backgroundColor": "transparent"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT coalesce(sum(record_count) FILTER (WHERE log_domain_code = 'FW_BLOCK'), 0) AS value FROM public.biz_ads_om_security_log",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    },
+    {
+      "id": "sec-kpi-4-ring",
+      "type": "shape",
+      "name": "边界防线圆环",
+      "x": 1198,
+      "y": 124,
+      "width": 56,
+      "height": 56,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "circle",
+        "fillColor": "#0284C714",
+        "borderColor": "#0284C7",
+        "borderWidth": 4,
+        "radius": 28
+      }
+    },
+    {
+      "id": "sec-kpi-4-ring-tx",
+      "type": "title",
+      "name": "边界防线",
+      "x": 1194,
+      "y": 141,
+      "width": 64,
+      "height": 22,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "边界防线",
+        "fontSize": 12,
+        "fontWeight": "700",
+        "color": "#0284C7",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "sec-kpi-5-bg",
+      "type": "shape",
+      "name": "合规审计复核归档底卡",
+      "x": 1280,
+      "y": 100,
+      "width": 300,
+      "height": 104,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "sec-kpi-5",
+      "type": "number-card",
+      "name": "合规审计复核归档",
+      "x": 1288,
+      "y": 106,
+      "width": 218,
+      "height": 92,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "合规审计复核归档",
+        "value": 128,
+        "prefix": "",
+        "suffix": " 条",
+        "precision": 0,
+        "valueField": "value",
+        "valueSourceMode": "data",
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "value"
+        ],
+        "data": [
+          [
+            "合规审计复核归档",
+            "128"
+          ]
+        ],
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#334155",
+        "valueColor": "#0D9488",
+        "backgroundColor": "transparent"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT coalesce(sum(record_count) FILTER (WHERE log_domain_code = 'AUDIT_REVIEW'), 0) AS value FROM public.biz_ads_om_security_log",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    },
+    {
+      "id": "sec-kpi-5-ring",
+      "type": "shape",
+      "name": "审计留痕圆环",
+      "x": 1512,
+      "y": 124,
+      "width": 56,
+      "height": 56,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "circle",
+        "fillColor": "#0D948814",
+        "borderColor": "#0D9488",
+        "borderWidth": 4,
+        "radius": 28
+      }
+    },
+    {
+      "id": "sec-kpi-5-ring-tx",
+      "type": "title",
+      "name": "审计留痕",
+      "x": 1508,
+      "y": 141,
+      "width": 64,
+      "height": 22,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "审计留痕",
+        "fontSize": 12,
+        "fontWeight": "700",
+        "color": "#0D9488",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "sec-kpi-6-bg",
+      "type": "shape",
+      "name": "SIEM事件研判关闭底卡",
+      "x": 1594,
+      "y": 100,
+      "width": 300,
+      "height": 104,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "sec-kpi-6",
+      "type": "number-card",
+      "name": "SIEM事件研判关闭",
+      "x": 1602,
+      "y": 106,
+      "width": 218,
+      "height": 92,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "SIEM事件研判关闭",
+        "value": 36,
+        "prefix": "",
+        "suffix": " 起",
+        "precision": 0,
+        "valueField": "value",
+        "valueSourceMode": "data",
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "value"
+        ],
+        "data": [
+          [
+            "SIEM事件研判关闭",
+            "36"
+          ]
+        ],
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#334155",
+        "valueColor": "#D97706",
+        "backgroundColor": "transparent"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT coalesce(sum(record_count) FILTER (WHERE log_domain_code = 'SIEM_CLOSED'), 0) AS value FROM public.biz_ads_om_security_log",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    },
+    {
+      "id": "sec-kpi-6-ring",
+      "type": "shape",
+      "name": "研判归零圆环",
+      "x": 1826,
+      "y": 124,
+      "width": 56,
+      "height": 56,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "circle",
+        "fillColor": "#D9770614",
+        "borderColor": "#D97706",
+        "borderWidth": 4,
+        "radius": 28
+      }
+    },
+    {
+      "id": "sec-kpi-6-ring-tx",
+      "type": "title",
+      "name": "研判归零",
+      "x": 1822,
+      "y": 141,
+      "width": 64,
+      "height": 22,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "研判归零",
+        "fontSize": 12,
+        "fontWeight": "700",
+        "color": "#D97706",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "sec-tl-bg",
+      "type": "shape",
+      "name": "安全工作全链路流向桑基图（工作来源 → 专项内容 → 归档成果）卡片",
+      "x": 24,
+      "y": 216,
+      "width": 928,
+      "height": 436,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "sec-tl-bar",
+      "type": "shape",
+      "name": "安全工作全链路流向桑基图（工作来源 → 专项内容 → 归档成果）色条",
+      "x": 40,
+      "y": 230,
+      "width": 4,
+      "height": 20,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#10B981",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 2
+      }
+    },
+    {
+      "id": "sec-tl-title",
+      "type": "title",
+      "name": "安全工作全链路流向桑基图（工作来源 → 专项内容 → 归",
+      "x": 52,
+      "y": 226,
+      "width": 778,
+      "height": 28,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "安全工作全链路流向桑基图（工作来源 → 专项内容 → 归档成果）",
+        "fontSize": 18,
+        "fontWeight": "700",
+        "color": "#1E293B",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "sec-tl-btn-bg",
+      "type": "shape",
+      "name": "← 总览按钮背景",
+      "x": 870,
+      "y": 227,
+      "width": 68,
+      "height": 26,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#EFF6FF",
+        "borderColor": "#BFDBFE",
+        "borderWidth": 1,
+        "radius": 8
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度工作成果大屏"
+        }
+      ]
+    },
+    {
+      "id": "sec-tl-btn-tx",
+      "type": "title",
+      "name": "← 总览",
+      "x": 870,
+      "y": 229,
+      "width": 68,
+      "height": 22,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "← 总览",
+        "fontSize": 13,
+        "fontWeight": "600",
+        "color": "#2563EB",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度工作成果大屏"
+        }
+      ]
+    },
+    {
+      "id": "sec-sankey",
+      "type": "sankey-chart",
+      "name": "安全工作全链路流向桑基图",
+      "x": 40,
+      "y": 268,
+      "width": 896,
+      "height": 372,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "staticEditMode": "json",
+        "seriesColors": [
+          "#38BDF8",
+          "#818CF8",
+          "#10B981",
+          "#2DD4BF",
+          "#2563EB",
+          "#F59E0B"
+        ],
+        "seriesLabelFontSize": 15,
+        "chartPaddingRight": 135,
+        "header": [
+          "源阶段",
+          "目标阶段",
+          "完成量"
+        ],
+        "data": [
+          [
+            "例行安全检查",
+            "终端基线加固",
+            "68"
+          ],
+          [
+            "例行安全检查",
+            "特权账号核查",
+            "41"
+          ],
+          [
+            "例行安全检查",
+            "边界策略收紧",
+            "26"
+          ],
+          [
+            "隐患整改复核",
+            "特权账号核查",
+            "11"
+          ],
+          [
+            "隐患整改复核",
+            "边界策略收紧",
+            "16"
+          ],
+          [
+            "隐患整改复核",
+            "日志审计归档",
+            "26"
+          ],
+          [
+            "合规审计与SIEM",
+            "日志审计归档",
+            "128"
+          ],
+          [
+            "合规审计与SIEM",
+            "SIEM联防研判",
+            "36"
+          ],
+          [
+            "终端基线加固",
+            "检查核验归档",
+            "68"
+          ],
+          [
+            "特权账号核查",
+            "检查核验归档",
+            "52"
+          ],
+          [
+            "边界策略收紧",
+            "整改加固复核",
+            "42"
+          ],
+          [
+            "日志审计归档",
+            "审计合规归档",
+            "154"
+          ],
+          [
+            "SIEM联防研判",
+            "SIEM确认关闭",
+            "36"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT src AS \"源阶段\", dst AS \"目标阶段\", sum(val) AS \"完成量\"\nFROM (\n  SELECT\n    CASE ticket_type_code WHEN 'INSPECTION' THEN '例行安全检查' ELSE '隐患整改复核' END AS src,\n    specialty_name AS dst,\n    count(*) AS val\n  FROM public.biz_ads_om_ticket\n  WHERE workstream_code = 'SECURITY' AND is_closed\n  GROUP BY 1, 2\n  UNION ALL\n  SELECT '合规审计与SIEM', '日志审计归档', coalesce(sum(record_count) FILTER (WHERE log_domain_code = 'AUDIT_REVIEW'), 0) FROM public.biz_ads_om_security_log\n  UNION ALL\n  SELECT '合规审计与SIEM', 'SIEM联防研判', coalesce(sum(record_count) FILTER (WHERE log_domain_code = 'SIEM_CLOSED'), 0) FROM public.biz_ads_om_security_log\n  UNION ALL\n  SELECT specialty_name,\n    CASE specialty_code WHEN 'SEC_BOUNDARY' THEN '整改加固复核' WHEN 'SEC_LOG_ARCH' THEN '审计合规归档' ELSE '检查核验归档' END,\n    count(*)\n  FROM public.biz_ads_om_ticket\n  WHERE workstream_code = 'SECURITY' AND is_closed\n  GROUP BY 1, 2\n  UNION ALL\n  SELECT '日志审计归档', '审计合规归档', coalesce(sum(record_count) FILTER (WHERE log_domain_code = 'AUDIT_REVIEW'), 0) FROM public.biz_ads_om_security_log\n  UNION ALL\n  SELECT 'SIEM联防研判', 'SIEM确认关闭', coalesce(sum(record_count) FILTER (WHERE log_domain_code = 'SIEM_CLOSED'), 0) FROM public.biz_ads_om_security_log\n) sk WHERE val > 0\nGROUP BY src, dst",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    },
+    {
+      "id": "sec-tr-bg",
+      "type": "shape",
+      "name": "审计复核(128条) & SIEM已关闭事件(36起)分类图卡片",
+      "x": 968,
+      "y": 216,
+      "width": 928,
+      "height": 436,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "sec-tr-bar",
+      "type": "shape",
+      "name": "审计复核(128条) & SIEM已关闭事件(36起)分类图色条",
+      "x": 984,
+      "y": 230,
+      "width": 4,
+      "height": 20,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#0EA5E9",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 2
+      }
+    },
+    {
+      "id": "sec-tr-title",
+      "type": "title",
+      "name": "审计复核(128条) & SIEM已关闭事件(36起)分",
+      "x": 996,
+      "y": 226,
+      "width": 778,
+      "height": 28,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "审计复核(128条) & SIEM已关闭事件(36起)分类图",
+        "fontSize": 18,
+        "fontWeight": "700",
+        "color": "#1E293B",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "sec-audit-hbar",
+      "type": "bar-chart",
+      "name": "合规审计复核三大类别",
+      "x": 984,
+      "y": 274,
+      "width": 456,
+      "height": 356,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "staticEditMode": "json",
+        "horizontal": true,
+        "xAxisField": "审计复核类别",
+        "series": [
+          {
+            "name": "归档记录条数",
+            "field": "归档记录条数"
+          }
+        ],
+        "seriesColors": [
+          "#38BDF8"
+        ],
+        "legend": {
+          "show": false
+        },
+        "axisFontSize": 15,
+        "axisLabelColor": "#334155",
+        "axisSeriesLabelStrategy": "all",
+        "seriesLabelFontSize": 15,
+        "barBorderRadius": 6,
+        "chartPaddingTop": 24,
+        "chartPaddingBottom": 24,
+        "chartPaddingLeft": 12,
+        "chartPaddingRight": 36,
+        "header": [
+          "审计复核类别",
+          "归档记录条数"
+        ],
+        "data": [
+          [
+            "权限变更复核",
+            "32"
+          ],
+          [
+            "系统登录核查",
+            "44"
+          ],
+          [
+            "特权操作审计",
+            "52"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT category_name AS \"审计复核类别\", sum(record_count) AS \"归档记录条数\"\nFROM public.biz_ads_om_security_log\nWHERE log_domain_code = 'AUDIT_REVIEW'\nGROUP BY category_name, sort_order\nORDER BY sort_order DESC",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    },
+    {
+      "id": "sec-siem-pie",
+      "type": "pie-chart",
+      "name": "36起SIEM已关闭事件级别分布",
+      "x": 1452,
+      "y": 274,
+      "width": 428,
+      "height": 356,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "staticEditMode": "json",
+        "seriesColors": [
+          "#F59E0B",
+          "#818CF8",
+          "#38BDF8"
+        ],
+        "pieInnerRadius": "48%",
+        "pieOuterRadius": "74%",
+        "seriesLabelPosition": "outside",
+        "seriesLabelFontSize": 15,
+        "legend": {
+          "show": true,
+          "color": "#475569",
+          "position": "bottom",
+          "fontSize": 15
+        },
+        "legendFontSize": 15,
+        "header": [
+          "事件级别",
+          "已关闭起数"
+        ],
+        "data": [
+          [
+            "重点关注级",
+            "6"
+          ],
+          [
+            "中等关注级",
+            "12"
+          ],
+          [
+            "常规核查级",
+            "18"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT category_name AS \"事件级别\", sum(record_count) AS \"已关闭起数\"\nFROM public.biz_ads_om_security_log\nWHERE log_domain_code = 'SIEM_CLOSED'\nGROUP BY category_name, sort_order\nORDER BY sort_order",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    },
+    {
+      "id": "sec-bot-bg",
+      "type": "shape",
+      "name": "1–12 月防火墙边界拦截量(百条) × 安全检查、审计复核与整改办结趋势复合图卡片",
+      "x": 24,
+      "y": 666,
+      "width": 1872,
+      "height": 392,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "sec-bot-bar",
+      "type": "shape",
+      "name": "1–12 月防火墙边界拦截量(百条) × 安全检查、审计复核与整改办结趋势复合图色条",
+      "x": 40,
+      "y": 680,
+      "width": 4,
+      "height": 20,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#F59E0B",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 2
+      }
+    },
+    {
+      "id": "sec-bot-title",
+      "type": "title",
+      "name": "1–12 月防火墙边界拦截量(百条) × 安全检查、审计",
+      "x": 52,
+      "y": 676,
+      "width": 1722,
+      "height": 28,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "1–12 月防火墙边界拦截量(百条) × 安全检查、审计复核与整改办结趋势复合图",
+        "fontSize": 18,
+        "fontWeight": "700",
+        "color": "#1E293B",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "sec-month-combo",
+      "type": "combo-chart",
+      "name": "防火墙拦截与安全工作月度复合趋势",
+      "x": 40,
+      "y": 716,
+      "width": 1840,
+      "height": 328,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "staticEditMode": "json",
+        "xAxisField": "月份",
+        "yAxis": [
+          {
+            "name": "拦截(百条)"
+          },
+          {
+            "name": "办结/归档(单/条)"
+          }
+        ],
+        "series": [
+          {
+            "name": "防火墙拦截(百条)",
+            "field": "防火墙拦截百条",
+            "type": "bar",
+            "yAxisIndex": 0
+          },
+          {
+            "name": "例行安全检查(单)",
+            "field": "例行安全检查",
+            "type": "line",
+            "yAxisIndex": 1
+          },
+          {
+            "name": "合规审计复核(条)",
+            "field": "合规审计复核",
+            "type": "line",
+            "yAxisIndex": 1
+          },
+          {
+            "name": "隐患整改加固(单)",
+            "field": "隐患整改加固",
+            "type": "line",
+            "yAxisIndex": 1
+          }
+        ],
+        "seriesColors": [
+          "#93C5FD",
+          "#10B981",
+          "#4F46E5",
+          "#F59E0B"
+        ],
+        "legend": {
+          "show": true,
+          "color": "#475569",
+          "position": "top",
+          "fontSize": 15
+        },
+        "legendFontSize": 15,
+        "axisFontSize": 15,
+        "axisLabelColor": "#334155",
+        "chartPaddingTop": 50,
+        "chartPaddingBottom": 26,
+        "header": [
+          "月份",
+          "防火墙拦截百条",
+          "例行安全检查",
+          "合规审计复核",
+          "隐患整改加固"
+        ],
+        "data": [
+          [
+            "1月",
+            "13.2",
+            "10",
+            "9",
+            "4"
+          ],
+          [
+            "2月",
+            "12.8",
+            "9",
+            "8",
+            "3"
+          ],
+          [
+            "3月",
+            "15.2",
+            "12",
+            "11",
+            "5"
+          ],
+          [
+            "4月",
+            "15.1",
+            "11",
+            "10",
+            "4"
+          ],
+          [
+            "5月",
+            "15.6",
+            "11",
+            "10",
+            "5"
+          ],
+          [
+            "6月",
+            "16.1",
+            "12",
+            "12",
+            "6"
+          ],
+          [
+            "7月",
+            "15.9",
+            "12",
+            "12",
+            "4"
+          ],
+          [
+            "8月",
+            "16.1",
+            "11",
+            "11",
+            "4"
+          ],
+          [
+            "9月",
+            "16.5",
+            "13",
+            "12",
+            "5"
+          ],
+          [
+            "10月",
+            "15.4",
+            "11",
+            "11",
+            "4"
+          ],
+          [
+            "11月",
+            "15.5",
+            "12",
+            "12",
+            "5"
+          ],
+          [
+            "12月",
+            "15.0",
+            "11",
+            "10",
+            "4"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT\n  month_label AS \"月份\",\n  round(fw_block_cnt / 100.0, 1) AS \"防火墙拦截百条\",\n  sec_inspection_cnt AS \"例行安全检查\",\n  audit_review_cnt AS \"合规审计复核\",\n  sec_remediation_cnt AS \"隐患整改加固\"\nFROM public.biz_ads_om_monthly_trend\nORDER BY month_no",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    }
+  ]
+}

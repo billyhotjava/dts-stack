@@ -14,6 +14,7 @@ import { resolveNumberCardDataState } from "./numberCardDataState";
 import { mapCardDataToConfig } from '../hooks/cardDataMapper';
 import { applyFieldMapping } from '../hooks/fieldMappingTransform';
 import { applyDataTransform } from '../hooks/dataTransformPipeline';
+import { readComponentPluginMeta } from '../plugins/runtime';
 import {
     normalizeParameterBindings, resolveDataSourceType,
     resolveComponentVariableVisibility,
@@ -58,6 +59,9 @@ export function useComponentData(
     );
     const effectiveDataSource = drillRuntimeEnabled ? drillState.effectiveDataSource : dataSource;
     const dataSourceType = useMemo(() => resolveDataSourceType(effectiveDataSource), [effectiveDataSource]);
+    const isStaticSource = !dataSourceType || dataSourceType === 'static';
+    const isStaticTable = isStaticSource && (type === 'table' || type === 'scroll-board')
+        && !readComponentPluginMeta(config);
     const sourceBindings = useMemo(() => {
         if (dataSourceType === "card") {
             return normalizeParameterBindings(effectiveDataSource?.cardConfig?.parameterBindings);
@@ -125,7 +129,7 @@ export function useComponentData(
     const componentRefreshTick = (runtime.refreshTicks?.[component.id] ?? 0) + (runtime.refreshTicks?.['*'] ?? 0);
 
     // Existing source hook is the unified SQL/API/Card/Dataset/Metric adapter.
-    const { data: rawCardData, loading: cardLoading, error: cardError } = useCardDataSource(
+    const queryResult = useCardDataSource(
         visibleByVariableRule ? effectiveDataSource : undefined,
         undefined,
         mergedQueryParameters.length > 0 ? mergedQueryParameters : undefined,
@@ -134,10 +138,13 @@ export function useComponentData(
     );
 
     const dataTransform = (config._dataTransform as DataTransformConfig | undefined) ?? effectiveDataSource?.dataTransform;
+    const rawCardData = isStaticTable ? null : queryResult.data;
     const cardData = useMemo(
         () => (rawCardData && dataTransform?.enabled ? applyDataTransform(rawCardData, dataTransform) : rawCardData),
         [dataTransform, rawCardData],
     );
+    const cardLoading = !isStaticTable && queryResult.loading;
+    const cardError = isStaticTable ? null : queryResult.error;
 
     // Write component exports to shared store after data loads
     useEffect(() => {
@@ -159,29 +166,39 @@ export function useComponentData(
         sharedStore.setValue(key, value);
     }, [cardData, config.exports, mode, sharedStore]);
 
+    // For static sources with inline header+data, synthesize CardData once so both
+    // cardDataMapper and cardData-reading renderers (e.g. BoardHierarchicalGanttWithModal) work.
+    // Inline static rows must not leak into a SQL/Card/API source that has not returned data yet.
+    const resolvedCardData = useMemo<CardData | null>(() => {
+        if (cardData) return cardData;
+        if (!isStaticSource || !Array.isArray(config.header) || !Array.isArray(config.data)) {
+            return null;
+        }
+        const header = config.header as string[];
+        const data = config.data as string[][];
+        if (header.length === 0) return null;
+        const inlineData: CardData = {
+            cols: header.map((h) => ({ name: String(h), display_name: String(h), base_type: 'type/Text' })),
+            rows: data,
+        };
+        return dataTransform?.enabled ? applyDataTransform(inlineData, dataTransform) : inlineData;
+    }, [cardData, config.data, config.header, dataTransform, isStaticSource]);
+
     // Merge card data into config: card data overrides data fields only, not display fields
     const effectiveConfig = useMemo(() => {
+        if (isStaticTable) {
+            // Inline table rows use the static column resolver, including positional
+            // fallback for imported bindings that refer to the previous query.
+            const tableConfig = dataTransform?.enabled && resolvedCardData
+                ? { ...config, ...mapCardDataToConfig(type, resolvedCardData, config) }
+                : config;
+            const { _sourceColumns, ...staticConfig } = tableConfig;
+            return staticConfig;
+        }
         if (type === "number-card") {
             if (String(config.valueSourceMode ?? "data").trim().toLowerCase() === "manual") return config;
             const state = resolveNumberCardDataState(dataSourceType, config, cardData, cardLoading, cardError);
             if (state) return state;
-        }
-        // For static sources with inline header+data, construct CardData and map it.
-        // Inline static rows must not leak into a SQL/Card/API source that has not returned data yet.
-        let resolvedCardData = cardData;
-        const isStaticSource = !dataSourceType || dataSourceType === 'static';
-        if (!resolvedCardData && isStaticSource && Array.isArray(config.header) && Array.isArray(config.data)) {
-            const header = config.header as string[];
-            const data = config.data as string[][];
-            if (header.length > 0) {
-                const inlineCardData: CardData = {
-                    cols: header.map((h) => ({ name: String(h), display_name: String(h), base_type: 'type/Text' })),
-                    rows: data,
-                };
-                resolvedCardData = dataTransform?.enabled
-                    ? applyDataTransform(inlineCardData, dataTransform)
-                    : inlineCardData;
-            }
         }
         if (!resolvedCardData) return config;
         const fieldMapping = config._fieldMapping as FieldMapping | undefined;
@@ -197,10 +214,10 @@ export function useComponentData(
         }
         const mapped = mapCardDataToConfig(type, resolvedCardData, config);
         return { ...config, ...mapped };
-    }, [config, cardData, cardLoading, cardError, dataSourceType, dataTransform, type]);
+    }, [config, cardData, resolvedCardData, cardLoading, cardError, dataSourceType, dataTransform, isStaticTable, type]);
 
     return {
-        cardData,
+        cardData: isStaticTable ? cardData : resolvedCardData,
         cardLoading,
         cardError,
         effectiveConfig,

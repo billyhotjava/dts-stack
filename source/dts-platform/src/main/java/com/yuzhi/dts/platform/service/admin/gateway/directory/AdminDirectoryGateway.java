@@ -611,6 +611,8 @@ public class AdminDirectoryGateway {
     public static class OrgNode {
         private Long id;
         private String name;
+        @JsonProperty("shortName")
+        private String shortName;
         @JsonProperty("deptCode")
         private String deptCode;
         private Long parentId;
@@ -629,6 +631,8 @@ public class AdminDirectoryGateway {
         public void setId(Long id) { this.id = id; }
         public String getName() { return name; }
         public void setName(String name) { this.name = name; }
+        public String getShortName() { return shortName; }
+        public void setShortName(String shortName) { this.shortName = shortName; }
         public String getDeptCode() { return deptCode; }
         public void setDeptCode(String deptCode) { this.deptCode = deptCode; }
         public Long getParentId() { return parentId; }

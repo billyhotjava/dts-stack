@@ -1,7 +1,14 @@
-import { createContext, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { createContext, useContext, useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react';
 import type { ScreenViewerScope } from '../../api/analyticsApi';
 import type { ScreenConfig, ScreenGlobalVariable, VisibilityActionMode } from './types';
 import { useDrillView, type DrillViewState } from './hooks/useDrillView';
+import {
+    EMPTY_ORG_SHORT_NAME_MAP,
+    formatOrgShortName,
+    getCachedOrgShortNameMap,
+    loadOrgShortNameMap,
+    type OrgShortNameMap,
+} from './renderers/shared/orgShortName';
 import './ScreenRuntimeShell.css';
 
 const DEPT_VARIABLE_KEYS = new Set([
@@ -44,20 +51,50 @@ export function isDepartmentVariableKey(key?: string | null): boolean {
     return DEPT_VARIABLE_KEYS.has(String(key).trim().toLowerCase().replace(/-/g, '_'));
 }
 
-export function formatViewerScopeBadgeText(viewerScope?: ScreenViewerScope | null): string | null {
+export function formatViewerScopeBadgeText(
+    viewerScope?: ScreenViewerScope | null,
+    orgShortNameMap?: OrgShortNameMap | null,
+): string | null {
     if (!viewerScope) return null;
     if (viewerScope.scope === 'ALL') {
         return '数据范围：全所';
     }
     if (viewerScope.scope === 'DEPTS') {
         const names = (viewerScope.deptCodes || [])
-            .map((code) => viewerScope.deptLabels?.[code] || code)
+            .map((code) => {
+                const raw = viewerScope.deptLabels?.[code] || code;
+                return formatOrgShortName(raw, orgShortNameMap);
+            })
             .filter(Boolean);
         if (names.length === 0) return '数据范围：无可用部门';
         if (names.length <= 3) return `数据范围：${names.join('、')}`;
         return `数据范围：${names.slice(0, 3).join('、')} 等 ${names.length} 个部门`;
     }
     return '数据范围：无权限';
+}
+
+export function ViewerScopeBadge({
+    viewerScope,
+    className,
+    style,
+}: {
+    viewerScope: ScreenViewerScope;
+    className?: string;
+    style?: CSSProperties;
+}) {
+    const { orgShortNameMap } = useScreenRuntime();
+    const displayText = formatViewerScopeBadgeText(viewerScope, orgShortNameMap);
+    const fullText = formatViewerScopeBadgeText(viewerScope);
+    if (!displayText) return null;
+    return (
+        <span
+            className={className}
+            style={style}
+            title={fullText && fullText !== displayText ? fullText : undefined}
+        >
+            {displayText}
+        </span>
+    );
 }
 
 export type RuntimeEventKind =
@@ -125,6 +162,7 @@ interface ScreenRuntimeContextValue {
     values: Record<string, string>;
     panel: RuntimeActionPanelState;
     runtimeMeta?: ScreenRuntimeMeta;
+    orgShortNameMap: OrgShortNameMap;
     drillView: DrillViewState;
     /** Currently highlighted or selected item from a component interaction (Sprint113 S9/T02). */
     highlightedItem: RuntimeHighlightState | null;
@@ -172,6 +210,7 @@ const emptyValue: ScreenRuntimeContextValue = {
     values: {},
     panel: emptyPanel,
     runtimeMeta: undefined,
+    orgShortNameMap: EMPTY_ORG_SHORT_NAME_MAP,
     drillView: emptyDrillView,
     highlightedItem: null,
     visibilityOverrides: {},
@@ -248,6 +287,7 @@ export function ScreenRuntimeProvider({
     definitions,
     runtimeMeta,
     initialVisibilityById,
+    orgShortNameMap: orgShortNameMapOverride,
     onDrillViewChange,
     onPageSwitch,
     children,
@@ -256,6 +296,7 @@ export function ScreenRuntimeProvider({
     runtimeMeta?: ScreenRuntimeMeta;
     /** Initial authored component visibility map (id -> visible), so toggle can reveal visible:false components. */
     initialVisibilityById?: Record<string, boolean>;
+    orgShortNameMap?: OrgShortNameMap;
     onDrillViewChange?: (viewId: string | null) => void;
     onPageSwitch?: (pageId: string) => void;
     children: ReactNode;
@@ -277,6 +318,10 @@ export function ScreenRuntimeProvider({
     const [activePageId, setActivePageId] = useState<string | null>(null);
     const [refreshTicks, setRefreshTicks] = useState<Record<string, number>>({});
     const [timersPaused, setTimersPausedState] = useState<boolean>(false);
+    const [loadedOrgShortNameMap, setLoadedOrgShortNameMap] = useState<OrgShortNameMap>(() =>
+        orgShortNameMapOverride ?? getCachedOrgShortNameMap(),
+    );
+    const orgShortNameMap = orgShortNameMapOverride ?? loadedOrgShortNameMap;
     const rawDrillView = useDrillView();
     const drillValueSnapshotsRef = useRef<Record<string, string>[]>([]);
     const onDrillViewChangeRef = useRef(onDrillViewChange);
@@ -285,6 +330,20 @@ export function ScreenRuntimeProvider({
     onDrillViewChangeRef.current = onDrillViewChange;
     onPageSwitchRef.current = onPageSwitch;
     const [panel, setPanel] = useState<RuntimeActionPanelState>(emptyPanel);
+
+    useEffect(() => {
+        if (orgShortNameMapOverride) {
+            return;
+        }
+        let cancelled = false;
+        void loadOrgShortNameMap().then((nextMap) => {
+            if (cancelled) return;
+            setLoadedOrgShortNameMap((prev) => (prev.size === 0 && nextMap.size === 0 ? prev : nextMap));
+        });
+        return () => {
+            cancelled = true;
+        };
+    }, [orgShortNameMapOverride]);
 
     // Phase 1.5: use ref for events so context consumers don't re-render on every event
     const eventsRef = useRef(events);
@@ -363,6 +422,7 @@ export function ScreenRuntimeProvider({
         values,
         panel,
         runtimeMeta,
+        orgShortNameMap,
         drillView,
         highlightedItem,
         visibilityOverrides,
@@ -546,6 +606,7 @@ export function ScreenRuntimeProvider({
         hiddenComponentIds,
         highlightedItem,
         normalizedDefinitions,
+        orgShortNameMap,
         panel,
         refreshTicks,
         runtimeMeta,

@@ -287,4 +287,30 @@ class ScreenSpecValidatorTest {
                 .isInstanceOf(ScreenSpecValidationException.class)
                 .hasMessageContaining("requires an enabled drillDown chain");
     }
+
+    @Test
+    void validateForWrite_extendedChartTypesSyncedWithFrontend_accepted() throws Exception {
+        ScreenSpecValidator validator = new ScreenSpecValidator();
+        var payload = objectMapper.readTree("""
+                {
+                  "schemaVersion": 2,
+                  "width": 1920,
+                  "height": 1080,
+                  "components": [
+                    {"id": "c-graph", "type": "graph-chart", "x": 0, "y": 0, "width": 400, "height": 300},
+                    {"id": "c-sankey", "type": "sankey-chart", "x": 0, "y": 0, "width": 400, "height": 300},
+                    {"id": "c-tree", "type": "tree-chart", "x": 0, "y": 0, "width": 400, "height": 300},
+                    {"id": "c-heatmap", "type": "heatmap-chart", "x": 0, "y": 0, "width": 400, "height": 300},
+                    {"id": "c-polar", "type": "polar-bar-chart", "x": 0, "y": 0, "width": 400, "height": 300},
+                    {"id": "c-matrix", "type": "matrix-chart", "x": 0, "y": 0, "width": 500, "height": 320},
+                    {"id": "c-bullet", "type": "bullet-chart", "x": 0, "y": 0, "width": 500, "height": 280},
+                    {"id": "c-range", "type": "range-bar-chart", "x": 0, "y": 0, "width": 560, "height": 300},
+                    {"id": "c-chord", "type": "chord-chart", "x": 0, "y": 0, "width": 420, "height": 360}
+                  ]
+                }
+                """);
+
+        ScreenSpecValidator.ValidationResult result = validator.validateForWrite(payload);
+        assertThat(result.errors()).isEmpty();
+    }
 }

@@ -78,6 +78,14 @@ public class AnalyticsScreen implements Serializable {
     @Column(name = "classification_evidence_json", columnDefinition = "text")
     private String classificationEvidenceJson;
 
+    // Changed only by the display-order operation, independently of draft edits.
+    @Column(name = "display_order", updatable = false)
+    private Integer displayOrder;
+
+    public Integer getDisplayOrder() {
+        return displayOrder;
+    }
+
     @Column(name = "domain_id", length = 64)
     private String domainId;
 

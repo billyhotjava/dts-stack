@@ -1,4 +1,7 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type MutableRefObject } from 'react';
+import { CanvasPreferencesControl, useCanvasPreferences } from "../canvasPreferences";
+import { CanvasOverview, type CanvasViewport } from "./CanvasOverview";
+import { BLOCK_DRAG_TYPE, type ScreenBlock } from "../screenBlocks";
+import { useCallback, useEffect, useMemo, useRef, useState, type MouseEvent, type MutableRefObject, type ReactNode } from 'react';
 import { useDrop } from 'react-dnd';
 import { useScreen } from '../ScreenContext';
 import { generateId } from '../ScreenContext';
@@ -20,10 +23,25 @@ type ContextMenuState = {
     componentId?: string;
 } | null;
 
-export function DesignerCanvas() {
+export function DesignerCanvas({ blockEditing = false, footer }: { blockEditing?: boolean; footer?: ReactNode } = {}) {
+    const { preferences, setPreferences } = useCanvasPreferences();
     const { state, addComponent, selectComponents, snapGuides, dispatch, deleteComponents, copyComponents, pasteComponents, duplicateSelected, undo, redo, clipboard, editorReadonly, setPasteDialog } = useScreen();
     const { config, selectedIds, zoom, showGrid } = state;
     const containerRef = useRef<HTMLDivElement>(null);
+    const scrollRef = useRef<HTMLDivElement>(null);
+    const [viewport, setViewport] = useState<CanvasViewport>({ width: 0, height: 0, left: 0, top: 0 });
+    const measureViewport = useCallback(() => {
+        const node = scrollRef.current;
+        if (node) setViewport({ width: node.clientWidth, height: node.clientHeight, left: node.scrollLeft, top: node.scrollTop });
+    }, []);
+    useEffect(() => {
+        const node = scrollRef.current;
+        if (!node) return;
+        const observer = new ResizeObserver(measureViewport);
+        observer.observe(node);
+        measureViewport();
+        return () => observer.disconnect();
+    }, [measureViewport]);
     const canvasRef = useRef<HTMLDivElement>(null);
 
     // Apply theme CSS Variables to canvas so components pick up theme changes
@@ -57,8 +75,8 @@ export function DesignerCanvas() {
             if (!containerNode) {
                 return;
             }
-            const availableWidth = Math.max(containerNode.clientWidth - 24, 320);
-            const availableHeight = Math.max(containerNode.clientHeight - 24, 240);
+            const availableWidth = Math.max(containerNode.clientWidth - 48, 100);
+            const availableHeight = Math.max(containerNode.clientHeight - 76, 80);
             const baseWidth = Math.max(config.width || 1920, 1);
             const baseHeight = Math.max(config.height || 1080, 1);
             const raw = Math.max(0.1, Math.min(1, availableWidth / baseWidth, availableHeight / baseHeight));
@@ -108,8 +126,8 @@ export function DesignerCanvas() {
     componentsRef.current = config.components;
 
     const [{ isOver }, drop] = useDrop(() => ({
-        accept: 'COMPONENT',
-        drop: (item: ComponentItem, monitor) => {
+        accept: ['COMPONENT', BLOCK_DRAG_TYPE],
+        drop: (item: ComponentItem | ScreenBlock, monitor) => {
             if (editorReadonly) {
                 return;
             }
@@ -123,6 +141,10 @@ export function DesignerCanvas() {
     const scale = Math.round(Math.max(0.1, (zoom / 100) * fitScale) * 1000) / 1000;
                 const x = Math.round((offset.x - canvasRect.left) / scale);
                 const y = Math.round((offset.y - canvasRect.top) / scale);
+                if ('components' in item) {
+                    dispatch({ type: 'INSERT_SCREEN_BLOCK', payload: { block: item, x, y } });
+                    return;
+                }
                 const dropX = x - item.defaultWidth / 2;
                 const dropY = y - item.defaultHeight / 2;
 
@@ -182,37 +204,26 @@ export function DesignerCanvas() {
         collect: (monitor) => ({
             isOver: monitor.isOver(),
         }),
-    }), [zoom, fitScale, addComponent, editorReadonly]);
+    }), [zoom, fitScale, addComponent, dispatch, editorReadonly, config.theme]);
 
     // scale 提前声明 — 供框选/坐标换算使用
     // 用同样的量化方式保证与 line ~354 处的 scale 严格相等
     const _designerScale = Math.round(Math.max(0.1, (zoom / 100) * fitScale) * 1000) / 1000;
 
-    const handleCanvasClick = useCallback((e: MouseEvent<HTMLDivElement>) => {
-        // Deselect all when clicking on empty canvas area
-        if (e.target === e.currentTarget || (e.target as HTMLElement).classList.contains('canvas-grid')) {
-            selectComponents([]);
-        }
-    }, [selectComponents]);
-
-    // ============================================================
-    // Shift + 拖框选(marquee selection)
-    // - 在画布空白区按住 Shift 并拖动 → 进入框选模式
-    // - 框选过程显示半透明蓝色矩形选区
-    // - 抬起时将选区命中的组件加入 selectedIds(累加,不覆盖)
-    // - 不按 Shift 拖空白 → 走原 onClick 清空选区流程,不框选
-    // ============================================================
+    // Shift 从空白处拖动时累加框选，普通点击空白处清空选区。
     const [marquee, setMarquee] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null);
     const marqueeStartRef = useRef<{ x: number; y: number; baseSelectedIds: string[] } | null>(null);
 
     const handleCanvasPointerDown = useCallback((e: React.PointerEvent<HTMLDivElement>) => {
         if (editorReadonly) return;
         if (!e.isPrimary || e.button !== 0) return;
-        // 仅在按 Shift + 鼠标按下在空白区(画布自身或网格)时进入框选
-        if (!e.shiftKey) return;
         const targetEl = e.target as HTMLElement;
         const isEmptyArea = targetEl === e.currentTarget || targetEl.classList.contains('canvas-grid');
         if (!isEmptyArea) return;
+        if (!e.shiftKey) {
+            selectComponents([]);
+            return;
+        }
 
         const rect = canvasRef.current?.getBoundingClientRect();
         if (!rect) return;
@@ -224,7 +235,7 @@ export function DesignerCanvas() {
         e.stopPropagation();
         marqueeStartRef.current = { x: designX, y: designY, baseSelectedIds: [...selectedIds] };
         setMarquee({ x1: designX, y1: designY, x2: designX, y2: designY });
-    }, [editorReadonly, _designerScale, selectedIds]);
+    }, [editorReadonly, _designerScale, selectedIds, selectComponents]);
 
     useEffect(() => {
         if (!marquee || !marqueeStartRef.current) return;
@@ -236,15 +247,18 @@ export function DesignerCanvas() {
             const start = marqueeStartRef.current!;
             setMarquee({ x1: start.x, y1: start.y, x2: designX, y2: designY });
         };
-        const onUp = () => {
-            if (!marqueeStartRef.current) return;
-            const m = { ...marquee! };
-            const left = Math.min(m.x1, m.x2);
-            const right = Math.max(m.x1, m.x2);
-            const top = Math.min(m.y1, m.y2);
-            const bottom = Math.max(m.y1, m.y2);
+        const onUp = (ev: PointerEvent) => {
+            const start = marqueeStartRef.current;
+            const rect = canvasRef.current?.getBoundingClientRect();
+            if (!start || !rect) return;
+            const endX = (ev.clientX - rect.left) / _designerScale;
+            const endY = (ev.clientY - rect.top) / _designerScale;
+            const left = Math.min(start.x, endX);
+            const right = Math.max(start.x, endX);
+            const top = Math.min(start.y, endY);
+            const bottom = Math.max(start.y, endY);
             const isClick = (right - left < 4) && (bottom - top < 4);
-            if (!isClick) {
+            if (!isClick && ev.type === 'pointerup') {
                 // 选取所有与选区相交的可见组件
                 const hit = config.components
                     .filter((c) => c.visible !== false && !c.locked)
@@ -254,13 +268,14 @@ export function DesignerCanvas() {
                         const cTop = c.y;
                         const cBottom = c.y + c.height;
                         // 相交判断(任何重叠就算命中)
-                        return cLeft < right && cRight > left && cTop < bottom && cBottom > top;
+                        return preferences.marquee === "contain"
+                            ? cLeft >= left && cRight <= right && cTop >= top && cBottom <= bottom
+                            : cLeft < right && cRight > left && cTop < bottom && cBottom > top;
                     })
                     .map((c) => c.id);
-                if (hit.length > 0) {
+                if (hit.length > 0 || !preferences.additive) {
                     // Shift + 框选 = 累加到当前选区(去重)
-                    const base = marqueeStartRef.current.baseSelectedIds;
-                    const merged = Array.from(new Set([...base, ...hit]));
+                    const merged = preferences.additive ? Array.from(new Set([...start.baseSelectedIds, ...hit])) : hit;
                     selectComponents(merged);
                 }
             }
@@ -275,7 +290,7 @@ export function DesignerCanvas() {
             window.removeEventListener('pointerup', onUp);
             window.removeEventListener('pointercancel', onUp);
         };
-    }, [marquee, _designerScale, config.components, selectComponents]);
+    }, [marquee, _designerScale, config.components, selectComponents, preferences.marquee, preferences.additive]);
 
     // Right-click context menu
     const [ctxMenu, setCtxMenu] = useState<ContextMenuState>(null);
@@ -324,6 +339,12 @@ export function DesignerCanvas() {
     // 否则 React 每次重渲都会产生新的浮点 width/height,触发不必要的 layout
     const scale = Math.round(Math.max(0.1, (zoom / 100) * fitScale) * 1000) / 1000;
 
+    const attachCanvas = useCallback((node: HTMLDivElement | null) => {
+        drop(node);
+        (canvasRef as MutableRefObject<HTMLDivElement | null>).current = node;
+    }, [drop]);
+    const offsetX = Math.max(0, (viewport.width - config.width * scale) / 2);
+    const offsetY = Math.max(0, (viewport.height - config.height * scale) / 2);
     // Ruler tick marks
     const rulerStep = scale >= 0.5 ? 100 : scale >= 0.25 ? 200 : 400;
     const hTicks = useMemo(() => {
@@ -340,9 +361,9 @@ export function DesignerCanvas() {
     return (
         <div
             data-testid="analytics-screen-canvas-shell"
-            className="flex-1 min-h-0 overflow-auto grid place-items-center p-10 relative"
+            className="designer-drawing-area"
             ref={containerRef}
-            style={{ background: 'var(--color-surface)' }}
+            style={{ background: 'var(--color-surface)', gridTemplateColumns: preferences.rulers ? undefined : '0 minmax(0, 1fr)', gridTemplateRows: preferences.rulers ? undefined : '0 minmax(0, 1fr) auto' }}
         >
             {editorReadonly && (
                 <div
@@ -359,17 +380,17 @@ export function DesignerCanvas() {
                 </div>
             )}
             {/* Horizontal ruler */}
-            <div className="canvas-ruler canvas-ruler--h shrink-0 relative overflow-hidden h-[22px]" style={{ paddingLeft: 30, background: 'var(--color-surface)', borderBottom: '1px solid var(--color-border)' }}>
-                <div style={{ position: 'relative', width: config.width * scale, height: '100%', overflow: 'hidden' }}>
+            <div hidden={!preferences.rulers} className="canvas-ruler canvas-ruler--h shrink-0 relative overflow-hidden h-[22px]" style={{ gridColumn: 2, minWidth: 0, background: 'var(--color-surface)', borderBottom: '1px solid var(--color-border)' }}>
+                <div style={{ position: 'relative', width: config.width * scale, height: '100%', transform: `translateX(${offsetX - viewport.left}px)` }}>
                     {hTicks.map(x => (
                         <span key={x} className="canvas-ruler-tick absolute text-[9px] pointer-events-none whitespace-nowrap bottom-0.5" style={{ left: x * scale, color: 'var(--color-text-tertiary)' }}>{x}</span>
                     ))}
                 </div>
             </div>
-            <div className="flex flex-1 min-h-0">
+
                 {/* Vertical ruler */}
-                <div className="canvas-ruler canvas-ruler--v shrink-0 relative overflow-hidden w-[30px]" style={{ background: 'var(--color-surface)', borderRight: '1px solid var(--color-border)' }}>
-                    <div style={{ position: 'relative', height: config.height * scale, width: '100%', overflow: 'hidden' }}>
+                <div hidden={!preferences.rulers} className="canvas-ruler canvas-ruler--v shrink-0 relative overflow-hidden w-[30px]" style={{ gridColumn: 1, gridRow: 2, minHeight: 0, background: 'var(--color-surface)', borderRight: '1px solid var(--color-border)' }}>
+                    <div style={{ position: 'relative', height: config.height * scale, width: '100%', transform: `translateY(${offsetY - viewport.top}px)` }}>
                         {vTicks.map(y => (
                             <span key={y} className="canvas-ruler-tick absolute text-[9px] pointer-events-none whitespace-nowrap left-0.5" style={{ top: y * scale, writingMode: 'vertical-lr', textOrientation: 'mixed', color: 'var(--color-text-tertiary)' }}>{y}</span>
                         ))}
@@ -379,10 +400,11 @@ export function DesignerCanvas() {
               使用 overflow:scroll 而非 auto,让滚动条永久占位,避免出现/消失反复触发 ResizeObserver
               缩放反馈循环 (用户体验上"按 + 抖动"的根因之一)
             */}
-            <div className="flex-1 relative" style={{ overflow: 'scroll', scrollbarGutter: 'stable' }}>
+            <div ref={scrollRef} data-testid="canvas-scroll-area" onScroll={measureViewport} className="designer-scroll-area">
             <div
                 className="relative shadow-[0_4px_20px_rgba(0,0,0,0.5)] origin-center"
                 style={{
+                    marginLeft: offsetX, marginTop: offsetY, overflow: 'hidden',
                     width: config.width * scale,
                     height: config.height * scale,
                     // ❗ 不要在 width/height 上加 CSS transition:
@@ -391,10 +413,7 @@ export function DesignerCanvas() {
                 }}
             >
                 <div
-                    ref={(node) => {
-                        drop(node);
-                        (canvasRef as MutableRefObject<HTMLDivElement | null>).current = node;
-                    }}
+                    ref={attachCanvas}
                     data-testid="analytics-screen-canvas"
                     data-scale={scale}
                     aria-readonly={editorReadonly}
@@ -411,17 +430,19 @@ export function DesignerCanvas() {
                         transformOrigin: 'top left',
                         // 同上: 不在 transform 上加 transition,避免编辑属性时画布抖动
                     }}
-                    onClick={handleCanvasClick}
                     onContextMenu={handleContextMenu}
                     onPointerDown={handleCanvasPointerDown}
                 >
-                    {showGrid && <div className="canvas-grid absolute inset-0 pointer-events-none" />}
+                    {showGrid && <div className="canvas-grid absolute inset-0 pointer-events-none" style={{
+                        backgroundSize: `${preferences.gridSpacing * 5}px ${preferences.gridSpacing * 5}px, ${preferences.gridSpacing * 5}px ${preferences.gridSpacing * 5}px, ${preferences.gridSpacing}px ${preferences.gridSpacing}px, ${preferences.gridSpacing}px ${preferences.gridSpacing}px`,
+                    }} />}
 
                     {visibleSortedComponents.map((component) => (
                         <CanvasComponent
                             key={component.id}
                             component={component}
                             isSelected={selectedIds.includes(component.id)}
+                            dragStep={preferences.step}
                             theme={config.theme}
                             customTheme={config.customTheme}
                             fontFamily={screenFontFamily}
@@ -493,7 +514,11 @@ export function DesignerCanvas() {
             </div>
 
             </div>{/* end canvas-scroll-area */}
-            </div>{/* end flex row (ruler + canvas) */}
+            <CanvasOverview components={visibleSortedComponents} selectedIds={selectedIds} width={config.width} height={config.height}
+                scale={scale} viewport={viewport} pan={(left, top) => scrollRef.current?.scrollTo(left, top)}>
+                {!blockEditing && footer}
+                <CanvasPreferencesControl preferences={preferences} setPreferences={setPreferences} />
+            </CanvasOverview>
 
             {/* Right-click context menu */}
             {ctxMenu && (

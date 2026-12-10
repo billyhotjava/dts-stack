@@ -40,6 +40,7 @@ import java.util.Optional;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.ConcurrentMap;
 import java.util.concurrent.Semaphore;
+import java.util.concurrent.atomic.AtomicReference;
 import java.util.function.Consumer;
 import java.util.regex.Pattern;
 import javax.net.ssl.SSLContext;
@@ -445,6 +446,7 @@ public class ApiHttpEngine {
             long attemptStartNanos = System.nanoTime();
             String safeEndpoint = ApiDiagnosticLogSupport.safeEndpoint(requestUri);
             String queryKeys = ApiDiagnosticLogSupport.safeQueryKeys(requestUri);
+            AtomicReference<AuthenticatedRequest> lastPrepared = new AtomicReference<>();
             try {
                 Semaphore semaphore = concurrencyGate(resourceId, rateLimit);
                 Integer retryStatus = null;
@@ -462,7 +464,7 @@ public class ApiHttpEngine {
                             requestPolicy,
                             tlsPolicy,
                             positiveBytes(requestPolicy.get("maxResponseBytes"), apiProperties.maxResponseBytesAsInt()),
-                            attempts, resourceId, pageNo, snapshotBody
+                            attempts, resourceId, pageNo, snapshotBody, lastPrepared
                         );
                     } catch (ApiHttpException ex) {
                         if (ex.isRetryableTokenFailure() && isJwtLogin(sourceConfig) && !jwtTokenRefreshedAfterAuthFailure) {
@@ -485,7 +487,10 @@ public class ApiHttpEngine {
                     byte[] body = response.body();
                     int status = response.statusCode();
                     String serverHeader = ApiDiagnosticLogSupport.firstHeader(response.headers(), "Server");
+                    String viaHeader = ApiDiagnosticLogSupport.firstHeader(response.headers(), "Via");
                     String contentType = ApiDiagnosticLogSupport.firstHeader(response.headers(), "Content-Type");
+                    String contentEncoding = ApiDiagnosticLogSupport.firstHeader(response.headers(), "Content-Encoding");
+                    String contentLength = ApiDiagnosticLogSupport.firstHeader(response.headers(), "Content-Length");
                     String traceId = ApiDiagnosticLogSupport.extractTraceId(response.headers());
                     String respDate = ApiDiagnosticLogSupport.extractHttpDate(response.headers());
                     int respBytes = body == null ? 0 : body.length;
@@ -493,7 +498,7 @@ public class ApiHttpEngine {
                         String location = response.firstHeader("Location").orElse(null);
                         boolean followRedirects = bool(requestPolicy.get("followRedirects"), false);
                         LOG.warn(
-                            "event=api_http_call_redirect resource={} page={} attempt={} method={} endpoint={} query_keys={} status={} elapsed_ms={} follow_redirects={} location_target={} server={} trace_id={}",
+                            "event=api_http_call_redirect resource={} page={} attempt={} method={} endpoint={} query_keys={} status={} elapsed_ms={} follow_redirects={} location_target={} server={} via={} content_encoding={} content_length={} trace_id={}",
                             resourceId,
                             pageNo,
                             attempts,
@@ -505,6 +510,9 @@ public class ApiHttpEngine {
                             followRedirects,
                             ApiDiagnosticLogSupport.safeLocation(requestUri, location),
                             serverHeader,
+                            viaHeader,
+                            contentEncoding,
+                            contentLength,
                             traceId
                         );
                         if (!followRedirects) {
@@ -530,7 +538,7 @@ public class ApiHttpEngine {
                     if (status >= 200 && status < 300) {
                         if (snapshotBody != null) {
                             LOG.info(
-                                "event=api_http_call_ok resource={} page={} attempt={} method={} endpoint={} query_keys={} auth={} token_source={} sent_headers={} req_content_type={} req_body_bytes={} has_opm_sig={} sig_source={} req_body_sha8={} status={} elapsed_ms={} mode=snapshot_stream server={} content_type={} trace_id={}",
+                                "event=api_http_call_ok resource={} page={} attempt={} method={} endpoint={} query_keys={} auth={} auth_source={} sent_headers={} req_content_type={} req_body_bytes={} has_opm_sig={} sig_source={} req_body_sha8={} status={} elapsed_ms={} mode=snapshot_stream server={} via={} content_type={} content_encoding={} content_length={} trace_id={}",
                                 resourceId,
                                 pageNo,
                                 attempts,
@@ -548,7 +556,10 @@ public class ApiHttpEngine {
                                 status,
                                 elapsedMs,
                                 serverHeader,
+                                viaHeader,
                                 contentType,
+                                contentEncoding,
+                                contentLength,
                                 traceId
                             );
                             return new ApiHttpResult(resourceId, requestUri, status, response.headers(), null, attempts, pageNo, List.of(), null);
@@ -558,7 +569,7 @@ public class ApiHttpEngine {
                             checked = checkResponse(body, sourceConfig, resource, status, attempts, contentType, probe);
                         } catch (ApiHttpException ex) {
                             LOG.warn(
-                                "event=api_http_call_validation_failed resource={} page={} attempt={} method={} endpoint={} query_keys={} auth={} token_source={} sent_headers={} req_content_type={} req_body_bytes={} has_opm_sig={} sig_source={} req_body_sha8={} status={} elapsed_ms={} resp_bytes={} server={} content_type={} trace_id={} resp_date=\"{}\" error_code={} retryable_token_failure={} message={}",
+                                "event=api_http_call_validation_failed resource={} page={} attempt={} method={} endpoint={} query_keys={} auth={} auth_source={} sent_headers={} req_content_type={} req_body_bytes={} has_opm_sig={} sig_source={} req_body_sha8={} status={} elapsed_ms={} resp_bytes={} server={} via={} content_type={} content_encoding={} content_length={} trace_id={} resp_date=\"{}\" error_code={} retryable_auth_failure={} message={}",
                                 resourceId,
                                 pageNo,
                                 attempts,
@@ -577,7 +588,10 @@ public class ApiHttpEngine {
                                 elapsedMs,
                                 respBytes,
                                 serverHeader,
+                                viaHeader,
                                 contentType,
+                                contentEncoding,
+                                contentLength,
                                 traceId,
                                 respDate,
                                 ex.getCode(),
@@ -607,7 +621,7 @@ public class ApiHttpEngine {
                         }
                         List<JsonNode> records = checked.records();
                         LOG.info(
-                            "event=api_http_call_ok resource={} page={} attempt={} method={} endpoint={} query_keys={} auth={} token_source={} sent_headers={} req_content_type={} req_body_bytes={} has_opm_sig={} sig_source={} req_body_sha8={} status={} elapsed_ms={} resp_bytes={} records={} declared_total={} server={} content_type={} trace_id={}",
+                            "event=api_http_call_ok resource={} page={} attempt={} method={} endpoint={} query_keys={} auth={} auth_source={} sent_headers={} req_content_type={} req_body_bytes={} has_opm_sig={} sig_source={} req_body_sha8={} status={} elapsed_ms={} resp_bytes={} records={} declared_total={} server={} via={} content_type={} content_encoding={} content_length={} trace_id={}",
                             resourceId,
                             pageNo,
                             attempts,
@@ -628,7 +642,10 @@ public class ApiHttpEngine {
                             records.size(),
                             checked.declaredTotal(),
                             serverHeader,
+                            viaHeader,
                             contentType,
+                            contentEncoding,
+                            contentLength,
                             traceId
                         );
                         String cursorValue = cursorTracker.advance(records, cursor);
@@ -648,7 +665,7 @@ public class ApiHttpEngine {
                     boolean willRefreshJwt = status == 401 && isJwtLogin(sourceConfig) && !jwtTokenRefreshedAfterAuthFailure;
                     boolean willRetry = willRefreshJwt || (shouldRetry(status) && retries < maxRetries);
                     LOG.warn(
-                        "event=api_http_call_http_error resource={} page={} attempt={} method={} endpoint={} query_keys={} auth={} token_source={} sent_headers={} req_content_type={} req_body_bytes={} has_opm_sig={} sig_source={} req_body_sha8={} status={} elapsed_ms={} resp_bytes={} server={} content_type={} trace_id={} resp_date=\"{}\" will_retry={} response_summary={}",
+                        "event=api_http_call_http_error resource={} page={} attempt={} method={} endpoint={} query_keys={} auth={} auth_source={} sent_headers={} req_content_type={} req_body_bytes={} has_opm_sig={} sig_source={} req_body_sha8={} status={} elapsed_ms={} resp_bytes={} server={} via={} content_type={} content_encoding={} content_length={} trace_id={} resp_date=\"{}\" will_retry={} response_summary={}",
                         resourceId,
                         pageNo,
                         attempts,
@@ -667,7 +684,10 @@ public class ApiHttpEngine {
                         elapsedMs,
                         respBytes,
                         serverHeader,
+                        viaHeader,
                         contentType,
+                        contentEncoding,
+                        contentLength,
                         traceId,
                         respDate,
                         willRetry,
@@ -705,13 +725,23 @@ public class ApiHttpEngine {
                 throw ex;
             } catch (IOException ex) {
                 boolean willRetry = retries < maxRetries;
+                AuthenticatedRequest prepared = lastPrepared.get();
                 LOG.warn(
-                    "event=api_http_call_io_error resource={} page={} attempt={} method={} endpoint={} elapsed_ms={} error_type={} will_retry={}",
+                    "event=api_http_call_io_error resource={} page={} attempt={} method={} endpoint={} query_keys={} auth={} auth_source={} sent_headers={} req_content_type={} req_body_bytes={} has_opm_sig={} sig_source={} req_body_sha8={} elapsed_ms={} error_type={} will_retry={}",
                     resourceId,
                     pageNo,
                     attempts,
                     method,
                     safeEndpoint,
+                    queryKeys,
+                    prepared == null ? Optional.ofNullable(firstText(normalizedAuth(sourceConfig), "provider")).orElse("none") : prepared.authProvider(),
+                    prepared == null ? "NONE" : prepared.tokenSource(),
+                    prepared == null ? "[]" : ApiDiagnosticLogSupport.safeHeaderNames(prepared.sentHeaderNames()),
+                    prepared == null ? "-" : prepared.reqContentType(),
+                    prepared == null ? 0 : prepared.requestBodyBytes(),
+                    prepared != null && prepared.hasOpmSig(),
+                    prepared == null ? "none" : prepared.sigSource(),
+                    prepared == null ? "-" : prepared.reqBodySha8(),
                     elapsedMillis(attemptStartNanos),
                     ApiDiagnosticLogSupport.exceptionTypeSummary(ex),
                     willRetry
@@ -1033,6 +1063,34 @@ public class ApiHttpEngine {
         String extraMsgHint,
         boolean extraHasErrorStack
     ) {
+        return validateResponsePolicy(
+            root,
+            policy,
+            status,
+            attempts,
+            tokenExpiredHint,
+            extraTopKeys,
+            extraCode,
+            extraMsgField,
+            extraMsgHint,
+            List.of(),
+            extraHasErrorStack
+        );
+    }
+
+    static Long validateResponsePolicy(
+        JsonNode root,
+        Map<String, Object> policy,
+        int status,
+        int attempts,
+        boolean tokenExpiredHint,
+        List<String> extraTopKeys,
+        String extraCode,
+        String extraMsgField,
+        String extraMsgHint,
+        List<String> extraMsgClues,
+        boolean extraHasErrorStack
+    ) {
         checkResponseValue(
             root,
             policy,
@@ -1045,6 +1103,7 @@ public class ApiHttpEngine {
             extraCode,
             extraMsgField,
             extraMsgHint,
+            extraMsgClues,
             extraHasErrorStack
         );
         checkResponseValue(
@@ -1059,6 +1118,7 @@ public class ApiHttpEngine {
             extraCode,
             extraMsgField,
             extraMsgHint,
+            extraMsgClues,
             extraHasErrorStack
         );
         Long total = null;
@@ -1079,6 +1139,7 @@ public class ApiHttpEngine {
                         extraCode,
                         extraMsgField,
                         extraMsgHint,
+                        extraMsgClues,
                         extraHasErrorStack
                     )
                 );
@@ -1101,6 +1162,7 @@ public class ApiHttpEngine {
         String extraCode,
         String extraMsgField,
         String extraMsgHint,
+        List<String> extraMsgClues,
         boolean extraHasErrorStack
     ) {
         if (!policy.containsKey(pathKey) && !policy.containsKey(valueKey)) {
@@ -1118,7 +1180,7 @@ public class ApiHttpEngine {
         if (!matches) {
             String check = "successPath".equals(pathKey) ? "成功标识" : "业务状态码";
             LOG.warn(
-                "event=api_response_validation_failed check={} status={} attempt={} path={} expected_type={} expected_val={} actual_type={} actual_val={} token_expired_hint={} envelope={}",
+                "event=api_response_validation_failed check={} status={} attempt={} path={} expected_type={} expected_val={} actual_type={} actual_val={} auth_expired_hint={} envelope={}",
                 pathKey,
                 status,
                 attempts,
@@ -1134,6 +1196,7 @@ public class ApiHttpEngine {
                     extraCode,
                     extraMsgField,
                     extraMsgHint,
+                    extraMsgClues,
                     extraHasErrorStack
                 )
             );
@@ -1382,7 +1445,8 @@ public class ApiHttpEngine {
         Map<String, Object> requestPolicy,
         Map<String, Object> tlsPolicy,
         int maxResponseBytes,
-        int attempts, String resourceId, int pageNo, SnapshotBody snapshotBody
+        int attempts, String resourceId, int pageNo, SnapshotBody snapshotBody,
+        AtomicReference<AuthenticatedRequest> preparedCapture
     ) throws IOException {
         validateUri(uri, requestPolicy);
         ResolvedTarget target = resolveTarget(uri, sourceConfig);
@@ -1393,6 +1457,9 @@ public class ApiHttpEngine {
             sourceConfig.put(PINNED_PRIVATE_ORIGIN, target);
         }
         AuthenticatedRequest prepared = buildRequest(uri, method, sourceConfig, resource, requestPolicy);
+        if (preparedCapture != null) {
+            preparedCapture.set(prepared);
+        }
         try (CloseableHttpClient client = buildClient(requestPolicy, tlsPolicy, sourceConfig, target)) {
             return client.execute(prepared.request(), response -> {
                 if (response.getCode() == 401 && prepared.jwt() != null) {
@@ -1406,7 +1473,7 @@ public class ApiHttpEngine {
                         snapshotBody.read(page, entity == null ? InputStream.nullInputStream() : entity.getContent(), maxResponseBytes);
                     } catch (ApiHttpException ex) {
                         LOG.warn(
-                            "event=api_http_call_validation_failed resource={} page={} attempt={} method={} endpoint={} query_keys={} auth={} token_source={} sent_headers={} req_content_type={} req_body_bytes={} has_opm_sig={} sig_source={} req_body_sha8={} status={} mode=snapshot_stream server={} content_type={} trace_id={} resp_date=\"{}\" error_code={} retryable_token_failure={} message={}",
+                            "event=api_http_call_validation_failed resource={} page={} attempt={} method={} endpoint={} query_keys={} auth={} auth_source={} sent_headers={} req_content_type={} req_body_bytes={} has_opm_sig={} sig_source={} req_body_sha8={} status={} mode=snapshot_stream server={} via={} content_type={} content_encoding={} content_length={} trace_id={} resp_date=\"{}\" error_code={} retryable_auth_failure={} message={}",
                             resourceId,
                             pageNo,
                             attempts,
@@ -1423,7 +1490,10 @@ public class ApiHttpEngine {
                             prepared.reqBodySha8(),
                             page.statusCode(),
                             ApiDiagnosticLogSupport.firstHeader(headers, "Server"),
+                            ApiDiagnosticLogSupport.firstHeader(headers, "Via"),
                             ApiDiagnosticLogSupport.firstHeader(headers, "Content-Type"),
+                            ApiDiagnosticLogSupport.firstHeader(headers, "Content-Encoding"),
+                            ApiDiagnosticLogSupport.firstHeader(headers, "Content-Length"),
                             ApiDiagnosticLogSupport.extractTraceId(headers),
                             ApiDiagnosticLogSupport.extractHttpDate(headers),
                             ex.getCode(),
@@ -1941,18 +2011,24 @@ public class ApiHttpEngine {
             long elapsedMs = elapsedMillis(startNanos);
             byte[] bodyBytes = response.body();
             String serverHeader = ApiDiagnosticLogSupport.firstHeader(response.headers(), "Server");
+            String viaHeader = ApiDiagnosticLogSupport.firstHeader(response.headers(), "Via");
             String contentType = ApiDiagnosticLogSupport.firstHeader(response.headers(), "Content-Type");
+            String contentEncoding = ApiDiagnosticLogSupport.firstHeader(response.headers(), "Content-Encoding");
+            String contentLength = ApiDiagnosticLogSupport.firstHeader(response.headers(), "Content-Length");
             String traceId = ApiDiagnosticLogSupport.extractTraceId(response.headers());
             String respDate = ApiDiagnosticLogSupport.extractHttpDate(response.headers());
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
                 LOG.warn(
-                    "event=api_oauth2_token_http_error endpoint={} query_keys={} status={} elapsed_ms={} server={} content_type={} trace_id={} resp_date=\"{}\" resp_bytes={} response_summary={}",
+                    "event=api_oauth2_token_http_error endpoint={} query_keys={} status={} elapsed_ms={} server={} via={} content_type={} content_encoding={} content_length={} trace_id={} resp_date=\"{}\" resp_bytes={} response_summary={}",
                     safeEndpoint,
                     queryKeys,
                     response.statusCode(),
                     elapsedMs,
                     serverHeader,
+                    viaHeader,
                     contentType,
+                    contentEncoding,
+                    contentLength,
                     traceId,
                     respDate,
                     bodyBytes == null ? 0 : bodyBytes.length,
@@ -1970,13 +2046,16 @@ public class ApiHttpEngine {
                 json = OBJECT_MAPPER.readTree(bodyBytes);
             } catch (JsonProcessingException ex) {
                 LOG.warn(
-                    "event=api_oauth2_token_parse_error endpoint={} query_keys={} status={} elapsed_ms={} server={} content_type={} trace_id={} resp_bytes={} error_type={} body_summary={}",
+                    "event=api_oauth2_token_parse_error endpoint={} query_keys={} status={} elapsed_ms={} server={} via={} content_type={} content_encoding={} content_length={} trace_id={} resp_bytes={} error_type={} body_summary={}",
                     safeEndpoint,
                     queryKeys,
                     response.statusCode(),
                     elapsedMs,
                     serverHeader,
+                    viaHeader,
                     contentType,
+                    contentEncoding,
+                    contentLength,
                     traceId,
                     bodyBytes == null ? 0 : bodyBytes.length,
                     ApiDiagnosticLogSupport.exceptionTypeSummary(ex),
@@ -1987,13 +2066,16 @@ public class ApiHttpEngine {
             String token = text(json.path("access_token").asText(null));
             if (!StringUtils.hasText(token)) {
                 LOG.warn(
-                    "event=api_oauth2_token_missing_token endpoint={} query_keys={} status={} elapsed_ms={} server={} content_type={} trace_id={} resp_date=\"{}\" envelope={}",
+                    "event=api_oauth2_token_missing_token endpoint={} query_keys={} status={} elapsed_ms={} server={} via={} content_type={} content_encoding={} content_length={} trace_id={} resp_date=\"{}\" envelope={}",
                     safeEndpoint,
                     queryKeys,
                     response.statusCode(),
                     elapsedMs,
                     serverHeader,
+                    viaHeader,
                     contentType,
+                    contentEncoding,
+                    contentLength,
                     traceId,
                     respDate,
                     ApiDiagnosticLogSupport.safeEnvelopeSummary(json)
@@ -2002,7 +2084,7 @@ public class ApiHttpEngine {
             }
             Instant expiresAt = resolveTokenExpiresAt(json, "$.expires_in", token, now);
             LOG.info(
-                "event=api_oauth2_token_ok endpoint={} query_keys={} status={} elapsed_ms={} token_len={} ttl_sec={} server={} content_type={} trace_id={}",
+                "event=api_oauth2_token_ok endpoint={} query_keys={} status={} elapsed_ms={} auth_len={} ttl_sec={} server={} via={} content_type={} content_encoding={} content_length={} trace_id={}",
                 safeEndpoint,
                 queryKeys,
                 response.statusCode(),
@@ -2010,7 +2092,10 @@ public class ApiHttpEngine {
                 token.length(),
                 Math.max(0L, Duration.between(now, expiresAt).toSeconds()),
                 serverHeader,
+                viaHeader,
                 contentType,
+                contentEncoding,
+                contentLength,
                 traceId
             );
             return new CachedToken(token, expiresAt);
@@ -2069,12 +2154,15 @@ public class ApiHttpEngine {
             long elapsedMs = elapsedMillis(startNanos);
             byte[] bodyBytes = response.body();
             String serverHeader = ApiDiagnosticLogSupport.firstHeader(response.headers(), "Server");
+            String viaHeader = ApiDiagnosticLogSupport.firstHeader(response.headers(), "Via");
             String contentType = ApiDiagnosticLogSupport.firstHeader(response.headers(), "Content-Type");
+            String contentEncoding = ApiDiagnosticLogSupport.firstHeader(response.headers(), "Content-Encoding");
+            String contentLength = ApiDiagnosticLogSupport.firstHeader(response.headers(), "Content-Length");
             String traceId = ApiDiagnosticLogSupport.extractTraceId(response.headers());
             String respDate = ApiDiagnosticLogSupport.extractHttpDate(response.headers());
             if (response.statusCode() < 200 || response.statusCode() >= 300) {
                 LOG.warn(
-                    "event=api_jwt_login_http_error method={} endpoint={} query_keys={} req_content_type={} status={} elapsed_ms={} server={} content_type={} trace_id={} resp_date=\"{}\" resp_bytes={} response_summary={}",
+                    "event=api_jwt_login_http_error method={} endpoint={} query_keys={} req_content_type={} status={} elapsed_ms={} server={} via={} content_type={} content_encoding={} content_length={} trace_id={} resp_date=\"{}\" resp_bytes={} response_summary={}",
                     loginMethod,
                     safeEndpoint,
                     queryKeys,
@@ -2082,7 +2170,10 @@ public class ApiHttpEngine {
                     response.statusCode(),
                     elapsedMs,
                     serverHeader,
+                    viaHeader,
                     contentType,
+                    contentEncoding,
+                    contentLength,
                     traceId,
                     respDate,
                     bodyBytes == null ? 0 : bodyBytes.length,
@@ -2095,14 +2186,17 @@ public class ApiHttpEngine {
                 json = OBJECT_MAPPER.readTree(bodyBytes);
             } catch (JsonProcessingException ex) {
                 LOG.warn(
-                    "event=api_jwt_login_parse_error method={} endpoint={} query_keys={} status={} elapsed_ms={} server={} content_type={} trace_id={} resp_bytes={} error_type={} body_summary={}",
+                    "event=api_jwt_login_parse_error method={} endpoint={} query_keys={} status={} elapsed_ms={} server={} via={} content_type={} content_encoding={} content_length={} trace_id={} resp_bytes={} error_type={} body_summary={}",
                     loginMethod,
                     safeEndpoint,
                     queryKeys,
                     response.statusCode(),
                     elapsedMs,
                     serverHeader,
+                    viaHeader,
                     contentType,
+                    contentEncoding,
+                    contentLength,
                     traceId,
                     bodyBytes == null ? 0 : bodyBytes.length,
                     ApiDiagnosticLogSupport.exceptionTypeSummary(ex),
@@ -2113,7 +2207,7 @@ public class ApiHttpEngine {
             String token = text(jsonAt(json, tokenPath).asText(null));
             if (!StringUtils.hasText(token)) {
                 LOG.warn(
-                    "event=api_jwt_login_missing_token method={} endpoint={} query_keys={} status={} elapsed_ms={} token_path={} server={} content_type={} trace_id={} resp_date=\"{}\" envelope={}",
+                    "event=api_jwt_login_missing_token method={} endpoint={} query_keys={} status={} elapsed_ms={} auth_extract_path={} server={} via={} content_type={} content_encoding={} content_length={} trace_id={} resp_date=\"{}\" envelope={}",
                     loginMethod,
                     safeEndpoint,
                     queryKeys,
@@ -2121,7 +2215,10 @@ public class ApiHttpEngine {
                     elapsedMs,
                     tokenPath,
                     serverHeader,
+                    viaHeader,
                     contentType,
+                    contentEncoding,
+                    contentLength,
                     traceId,
                     respDate,
                     ApiDiagnosticLogSupport.safeEnvelopeSummary(json)
@@ -2131,7 +2228,7 @@ public class ApiHttpEngine {
             JsonNode expiresInNode = StringUtils.hasText(expiresInPath) ? jsonAt(json, expiresInPath) : MissingNode.getInstance();
             Instant expiresAt = resolveTokenExpiresAt(json, expiresInPath, token, now);
             LOG.info(
-                "event=api_jwt_login_ok method={} endpoint={} query_keys={} status={} elapsed_ms={} token_len={} expires_in_path={} expires_in_type={} expires_in_raw={} ttl_sec={} server={} content_type={} trace_id={} envelope={}",
+                "event=api_jwt_login_ok method={} endpoint={} query_keys={} status={} elapsed_ms={} auth_len={} expires_in_path={} expires_in_type={} expires_in_raw={} ttl_sec={} server={} via={} content_type={} content_encoding={} content_length={} trace_id={} envelope={}",
                 loginMethod,
                 safeEndpoint,
                 queryKeys,
@@ -2143,7 +2240,10 @@ public class ApiHttpEngine {
                 ApiDiagnosticLogSupport.safeScalarPreview(expiresInNode),
                 Math.max(0L, Duration.between(now, expiresAt).toSeconds()),
                 serverHeader,
+                viaHeader,
                 contentType,
+                contentEncoding,
+                contentLength,
                 traceId,
                 ApiDiagnosticLogSupport.safeEnvelopeSummary(json)
             );

@@ -345,10 +345,19 @@ public final class ApiConnectionDiagnosis {
         }
         if (login != null) {
             boolean loginOk = login.name().equals("api_jwt_login_ok") || login.name().equals("api_oauth2_token_ok");
-            steps.add(step("取令牌", loginOk ? "OK" : "FAIL", login,
-                "status", "elapsed_ms", "ttl_sec", "expires_in_type", "expires_in_raw", "server", "content_type", "trace_id", "error_type",
-                "envelope", "response_summary", "body_summary"));
-        } else if (call != null && "CACHE".equals(call.field("token_source"))) {
+            Map<String, Object> loginStep = step("取令牌", loginOk ? "OK" : "FAIL", login,
+                "status", "elapsed_ms", "auth_len", "ttl_sec", "expires_in_type", "expires_in_raw", "server", "content_type",
+                "trace_id", "error_type", "envelope", "response_summary", "body_summary");
+            @SuppressWarnings("unchecked")
+            Map<String, Object> loginFields = (Map<String, Object>) loginStep.get("fields");
+            if (!loginFields.containsKey("auth_len")) {
+                putIfPresent(loginFields, "auth_len", login.field("token_len"));
+            }
+            putIfInformative(loginFields, "via", login.field("via"));
+            putIfInformative(loginFields, "content_encoding", login.field("content_encoding"));
+            putIfInformative(loginFields, "content_length", login.field("content_length"));
+            steps.add(loginStep);
+        } else if (call != null && "CACHE".equals(authSourceField(call))) {
             // Use auth_source rather than token_source so the platform response sanitizer does not drop this non-secret flag.
             steps.add(orderedMap("name", "取令牌", "status", "INFO", "event", "-", "fields", orderedMap("auth_source", "CACHE"),
                 "note", "本次使用缓存的令牌，没有重新登录"));
@@ -357,19 +366,29 @@ public final class ApiConnectionDiagnosis {
             Map<String, Object> callStep = step("业务调用", call.name().equals("api_http_call_ok") ? "OK" : "FAIL", call,
                 "status", "elapsed_ms", "sent_headers", "has_opm_sig", "sig_source", "req_body_sha8", "req_content_type",
                 "req_body_bytes", "resp_bytes", "records", "declared_total", "location_target", "follow_redirects",
-                "server", "content_type", "trace_id", "error_type", "error_code", "response_summary");
-            String authSource = call.field("token_source");
-            if (authSource != null) {
-                @SuppressWarnings("unchecked")
-                Map<String, Object> fields = (Map<String, Object>) callStep.get("fields");
-                fields.put("auth_source", authSource);
-            }
+                "server", "content_type", "trace_id", "error_type", "error_code", "retryable_auth_failure", "response_summary");
+            @SuppressWarnings("unchecked")
+            Map<String, Object> fields = (Map<String, Object>) callStep.get("fields");
+            putIfPresent(fields, "auth_source", authSourceField(call));
+            putIfInformative(fields, "via", call.field("via"));
+            putIfInformative(fields, "content_encoding", call.field("content_encoding"));
+            putIfInformative(fields, "content_length", call.field("content_length"));
             steps.add(callStep);
         }
         if (validation != null) {
-            steps.add(step("响应校验", "FAIL", validation,
-                "check", "path", "expected_type", "expected_val", "actual_type", "actual_val", "reason", "record_path", "total_path",
-                "actual_rows", "declared_total", "body_summary", "envelope"));
+            Map<String, Object> validationStep = step("响应校验", "FAIL", validation,
+                "check", "path", "expected_type", "expected_val", "actual_type", "actual_val", "auth_expired_hint",
+                "reason", "record_path", "total_path", "actual_rows", "declared_total", "body_summary", "envelope");
+            @SuppressWarnings("unchecked")
+            Map<String, Object> valFields = (Map<String, Object>) validationStep.get("fields");
+            if (!valFields.containsKey("auth_expired_hint")) {
+                putIfPresent(valFields, "auth_expired_hint", validation.field("token_expired_hint"));
+            }
+            String envelope = text(validation.field("envelope"));
+            putIfInformative(valFields, "code", envelopeField(envelope, "code"));
+            putIfInformative(valFields, "msg_hint", envelopeField(envelope, "msg_hint"));
+            putIfInformative(valFields, "msg_clues", envelopeField(envelope, "msg_clues"));
+            steps.add(validationStep);
         } else if (call != null && call.name().equals("api_http_call_ok")) {
             if ("snapshot_incomplete".equals(text(testResponse.get("previewStatus")))) {
                 Map<String, Object> fields = new LinkedHashMap<>();
@@ -526,11 +545,14 @@ public final class ApiConnectionDiagnosis {
                         : "响应正文疑似密文或纯字符串，DTS 仅支持明文 JSON 响应。请确认接口未开启响应体加密。");
             }
             if (actualType.equals("MISSING")) {
+                String codeVal = envelopeField(envelope, "code");
+                String codeSuffix = isInformativeCode(codeVal) ? "（code=" + codeVal + "）" : "";
                 return verdictOf("DIAG_MISSING_TOP_LEVEL_SUCCESS", "error",
-                    opm ? "响应顶层没有 success 字段（不是用友标准返回格式）" : "响应中缺少配置的成功标识字段",
+                    (opm ? "响应顶层没有 success 字段（不是用友标准返回格式）" : "响应中缺少配置的成功标识字段") + codeSuffix,
                     gatewayOwner,
                     (opm ? "返回内容多半来自网关或代理。" : "返回内容可能来自网关/代理，或任务中的「成功标识路径」配置不匹配。")
                         + (hint.isEmpty() ? "" : "报错文字归类为 " + hint + "：") + hintAdvice(hint, opm)
+                        + nginxHeaderProxyNote(call, hint, opm)
                         + " 同时查看“业务调用”步骤的 server、content_type 和 trace_id。");
             }
             if (actualType.startsWith("STRING") && text(validation.field("actual_val")).equals("\"true\"")) {
@@ -539,9 +561,35 @@ public final class ApiConnectionDiagnosis {
                         ? "请用友按接口文档（APIReturnEntity.boolean success）返回布尔值 true。"
                         : "接口返回的是字符串 \"true\"，而任务校验配置期望布尔值 true，请统一响应类型或调整任务的「成功标识值」。");
             }
-            return verdictOf("DIAG_SUCCESS_FALSE_BIZ_ERROR", "error",
-                (opm ? "用友明确返回业务失败" : "接口返回业务失败") + "（success=" + text(validation.field("actual_val")) + "）",
-                upstreamOwner, (hint.isEmpty() ? "" : "报错文字归类为 " + hint + "：") + hintAdvice(hint, opm));
+            String codeVal = envelopeField(envelope, "code");
+            String cluesVal = envelopeField(envelope, "msg_clues");
+            boolean hasErrorStack = "true".equals(envelopeField(envelope, "has_error_stack"));
+            StringBuilder title = new StringBuilder(opm ? "用友明确返回业务失败" : "接口返回业务失败")
+                .append("（success=").append(text(validation.field("actual_val")));
+            if (isInformativeCode(codeVal)) {
+                title.append("，code=").append(codeVal);
+            }
+            if (isInformativeHint(hint)) {
+                title.append("，").append(hint);
+            }
+            title.append("）");
+            StringBuilder advice = new StringBuilder();
+            if (!hint.isEmpty()) {
+                advice.append("报错文字归类为 ").append(hint);
+                if (!cluesVal.isEmpty()) {
+                    advice.append("（命中线索 ").append(cluesVal).append("）");
+                }
+                advice.append("：");
+            }
+            advice.append(hintAdvice(hint, opm));
+            if (isInformativeCode(codeVal) && !isInformativeHint(hint)) {
+                advice.append(" 返回业务码 code=").append(codeVal).append("，可按此码与接口提供方对照错误定义。");
+            }
+            if (hasErrorStack) {
+                advice.append(" 响应含 errorStack，说明源端服务端抛出了内部异常，请按本次诊断时间请接口方查后台日志。");
+            }
+            advice.append(nginxHeaderProxyNote(call, hint, opm));
+            return verdictOf("DIAG_SUCCESS_FALSE_BIZ_ERROR", "error", title.toString(), upstreamOwner, advice.toString());
         }
         String reason = text(validation.field("reason"));
         if (name.equals("api_snapshot_incomplete")) {
@@ -577,26 +625,82 @@ public final class ApiConnectionDiagnosis {
 
     private static String hintAdvice(String hint, boolean opm) {
         return switch (hint) {
+            case "MISSING_AUTH_HEADER" -> opm
+                ? "关键鉴权请求头缺失（如 access_token / client_id / signature）。请优先确认前置 Nginx 已配置 underscores_in_headers on;，同时核对连接的默认请求头和令牌放置头名。"
+                : "关键鉴权请求头缺失。请核对连接中的默认请求头与令牌放置头名，并确认前置代理未丢弃带下划线的请求头。";
             case "SIGNATURE_ERROR" -> opm
                 ? "签名校验失败。对照“业务调用”步骤的签名来源和 req_body_sha8，用 OPM 凭据工具按实际请求体重算签名；公钥必须是单行、不含 PEM 头尾。"
                 : "签名校验失败。对照“业务调用”步骤的签名来源和 req_body_sha8 核对签名算法与请求体原文。";
+            case "USER_CONTEXT_ERROR" -> opm
+                ? "缺少或无效的用友用户上下文。client_credentials 模式下请用友确认 OPM 第三方应用已绑定默认 NCC 用户，或核对该接口是否要求特定用户/组织权限。"
+                : "目标接口缺少有效的用户上下文，请核对认证账号及应用绑定用户配置。";
+            case "APP_OR_CLIENT_DISABLED" -> opm
+                ? "第三方应用状态异常（不存在、未启用或已停用）。请用友在 OPM 开放平台核对 client_id 应用状态。"
+                : "应用或客户端状态异常，请向接口提供方确认应用已启用。";
+            case "ENDPOINT_OR_API_NOT_FOUND" -> opm
+                ? "目标接口未注册、未发布或路径不对。请核对任务中的接口路径与用友 OPM 开放平台已发布接口是否一致，并确认接口已启用。"
+                : "目标接口路径不存在或未启用，请核对任务中的接口路径及网关路由配置。";
             case "AUTH_OR_PERMISSION_ERROR" -> opm
                 ? "鉴权或授权失败。请用友核对该 client_id 的接口授权和账套；同时确认前置 Nginx 配置了 underscores_in_headers on。"
                 : "鉴权或授权失败。请核对接口访问授权、认证凭据和请求头透传配置。";
             case "TOKEN_EXPIRED_OR_INVALID" -> "令牌无效。勾选“重新登录”再诊断一次；仍失败时确认网关没有丢弃令牌请求头（underscores_in_headers on）。";
             case "BIZ_CENTER_OR_ORG_ERROR" -> "账套或组织不对。核对登录地址里的 biz_center 与接口提供方一致。";
-            case "REPEAT_CHECK_ERROR" -> "触发了防重校验。稍等片刻再试，或确认 repeat_check 请求头的使用方式。";
+            case "REPEAT_CHECK_ERROR" -> "触发了防重校验。稍等片刻再试，或确认 repeat_check 请求头的使用方式（必要时临时去掉 repeat_check 验证）。";
+            case "EMPTY_OR_NO_DATA" -> "接口以业务失败（success=false）表达无数据。规范约定无数据时应返回 success=true 且记录数组为空 []，请与接口方核对查询条件与空结果口径。";
             case "PARAM_OR_BODY_ERROR" -> opm
-                ? "请求参数或请求体有误。核对接口路径和请求体（首期为严格的 {}）。"
+                ? "请求参数或请求体有误。核对接口路径和请求体（首期为严格的 {}；若该接口要求传业务查询参数，需填好请求体并用 OPM 工具重算任务业务签名）。"
                 : "请求参数或请求体有误。核对任务中的接口路径、查询参数和请求体内容。";
             case "RATE_LIMIT_OR_BUSY" -> "源端接口限流或繁忙，稍后再试。";
             case "TIMEOUT_OR_UPSTREAM" -> "网关或上游超时，请联系接口提供方检查网关和后端服务。";
             case "SYSTEM_INTERNAL_ERROR" -> "目标接口侧内部错误，把 trace_id 和诊断时间交给接口提供方排查。";
             case "DECRYPT_OR_ENCRYPT_ERROR" -> opm
-                ? "加解密错误，多为应用安全等级不是 L0，请用友核对。"
+                ? "加解密或安全等级不匹配，请用友核对该应用安全等级是否为 L0 明文。"
                 : "加解密错误，请确认接口未开启响应/请求加密。";
-            default -> "报错文字不在已知类别里，请结合“响应校验”步骤的返回结构核对，或把 trace_id 和诊断时间交给接口提供方查网关日志；必要时由有权限的运维人员在服务端抓包核对。";
+            default -> "报错文字不在已知类别里，请结合“响应校验”步骤的返回结构核对，或把 trace_id 和诊断时间交给接口提供方查网关日志；必要时由有权限的运维人员在服务端运行排查脚本或抓包核对。";
         };
+    }
+
+    private static String nginxHeaderProxyNote(ParsedEvent call, String hint, boolean opm) {
+        if (!opm || call == null) {
+            return "";
+        }
+        String server = text(call.field("server"));
+        if (!server.toLowerCase(java.util.Locale.ROOT).contains("nginx")) {
+            return "";
+        }
+        if ("MISSING_AUTH_HEADER".equals(hint) || "AUTH_OR_PERMISSION_ERROR".equals(hint)
+            || "TOKEN_EXPIRED_OR_INVALID".equals(hint) || "UNKNOWN".equals(hint) || hint.isEmpty()) {
+            return " 检测到前置代理 server=" + server + "，请确认已配置 underscores_in_headers on;（否则 access_token、client_id、repeat_check、ucg_flag 会被静默丢弃）。";
+        }
+        return "";
+    }
+
+    private static boolean isInformativeCode(String codeVal) {
+        return !codeVal.isEmpty() && !"-".equals(codeVal) && !"<blank>".equals(codeVal);
+    }
+
+    private static boolean isInformativeHint(String hint) {
+        return !hint.isEmpty() && !"UNKNOWN".equals(hint) && !"BLANK".equals(hint);
+    }
+
+    private static String authSourceField(ParsedEvent event) {
+        if (event == null) {
+            return null;
+        }
+        String value = event.field("auth_source");
+        return value != null ? value : event.field("token_source");
+    }
+
+    private static void putIfPresent(Map<String, Object> target, String key, String value) {
+        if (value != null && !value.isBlank()) {
+            target.put(key, value);
+        }
+    }
+
+    private static void putIfInformative(Map<String, Object> target, String key, String value) {
+        if (value != null && !value.isBlank() && !"-".equals(value.trim())) {
+            target.put(key, value.trim());
+        }
     }
 
     private static Map<String, Object> networkVerdict(String errorType, String stage, boolean opm) {
@@ -661,7 +765,7 @@ public final class ApiConnectionDiagnosis {
     }
 
     private static String envelopeField(String envelope, String key) {
-        Matcher matcher = Pattern.compile("(?:^|\\s)" + Pattern.quote(key) + "=(\\S+)").matcher(envelope);
+        Matcher matcher = Pattern.compile("(?:^|\\s)" + Pattern.quote(key) + "=(\\[[^\\]]*]|\\S+)").matcher(envelope);
         return matcher.find() ? matcher.group(1) : "";
     }
 

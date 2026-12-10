@@ -239,6 +239,10 @@ export const DRILLABLE_TYPES: Set<ComponentType> = new Set([
 	"treemap-chart",
 	"sunburst-chart",
 	"map-chart",
+	"matrix-chart",
+	"bullet-chart",
+	"range-bar-chart",
+	"chord-chart",
 	"table",
 	"scroll-board",
 	"number-card",
@@ -304,6 +308,11 @@ export type ComponentType =
 	| "line3D-chart"
 	| "surface-chart"
 	| "map3D-chart"
+	// ECharts 6 & 业务扩展图表
+	| "matrix-chart"
+	| "bullet-chart"
+	| "range-bar-chart"
+	| "chord-chart"
 	// DataV 装饰
 	| "border-box"
 	| "decoration"
@@ -489,6 +498,8 @@ export type ScreenAction =
 	| { type: "COPY_COMPONENTS"; payload: string[] } // Copy to clipboard
 	| { type: "PASTE_COMPONENTS"; payload: { components: ScreenComponent[]; offsetX?: number; offsetY?: number } }
 	| { type: "SELECT_COMPONENTS"; payload: string[] }
+	| { type: "REFRESH_SCREEN_BLOCK"; payload: { block: import("./screenBlocks").ScreenBlock; instanceId: string } }
+	| { type: "INSERT_SCREEN_BLOCK"; payload: { block: import("./screenBlocks").ScreenBlock; x: number; y: number } }
 	| { type: "MOVE_COMPONENT"; payload: { id: string; x: number; y: number } }
 	| { type: "MOVE_COMPONENTS"; payload: Array<{ id: string; x: number; y: number }> }
 	| {

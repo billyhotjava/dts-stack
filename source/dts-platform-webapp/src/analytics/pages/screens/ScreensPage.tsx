@@ -1,10 +1,19 @@
 import type { MenuProps } from "antd";
-import { Dropdown, message, Modal, Select, Spin, Tree } from "antd";
+import { Dropdown, message, Modal, Select } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
-import { getDomainTree } from "@/api/platformApi";
+import {
+	compareScreensByDisplayOrder,
+	filterScreenList,
+	ScreenDomainSelect,
+	ScreenDomainSidebar,
+	UNASSIGNED_DOMAIN_KEY,
+	useScreenDomains,
+} from "./screenDomains";
+import { screenListColumns } from "./screenListColumns";
+import { ScreenDisplayOrderDialog } from "./ScreenDisplayOrderDialog";
 import { actionColumn, CompactTable } from "@/components/table";
 import { useUserRoles } from "@/store/userStore";
 import { analyticsApi, type ScreenAiGenerationResponse, type ScreenListItem, type ScreenTemplateItem } from "../../api/analyticsApi";
@@ -12,7 +21,6 @@ import { resolveRouteForOpen } from "../../helpers/resolveAnalyticsUrl";
 import { writeTextToClipboard } from "../../hooks/clipboard";
 import { ScreenAclPanel, TemplateGallery, type TemplateSelection } from "./components";
 import { ScreenResourceLibraryPanel } from "./components/ScreenResourceLibraryPanel";
-import { ClassificationTag } from "./components/ClassificationTag";
 import { CreateScreenIntakeModal, type CreateScreenIntakePayload } from "./components/CreateScreenIntakeModal";
 import { ImportPreviewModal } from "./components/ImportPreviewModal";
 import { ScreenListPreview, ScreenPreviewName } from "./components/ScreenListPreview";
@@ -26,61 +34,6 @@ import { bindDatabasePlaceholders } from "./screenConfigMerge";
 import { readScreenImportFile } from "./screenImportFile";
 import { findSameSourceScreens, type SameSourceScreen, savePendingImport } from "./importSameSource";
 const SCREEN_LIST_PREF_KEY = "dts.analytics.screens.listPref.v1";
-const UNASSIGNED_DOMAIN_KEY = "__UNASSIGNED__";
-
-type DomainNode = {
-	id?: string;
-	name?: string;
-	code?: string;
-	children?: DomainNode[];
-};
-
-type DomainTreeItem = {
-	key: string;
-	title: string;
-	children?: DomainTreeItem[];
-};
-
-function flattenDomainNodes(nodes: DomainNode[], acc: Array<{ label: string; value: string }> = []) {
-	nodes.forEach((node) => {
-		const id = String(node.id || "").trim();
-		const label = String(node.name || node.code || "").trim();
-		if (id && label) {
-			acc.push({ label, value: id });
-		}
-		if (Array.isArray(node.children) && node.children.length > 0) {
-			flattenDomainNodes(node.children, acc);
-		}
-	});
-	return acc;
-}
-
-function collectDomainIds(nodes: DomainNode[], targetId: string): string[] {
-	for (const node of nodes) {
-		const id = String(node.id || "").trim();
-		if (id === targetId) {
-			return flattenDomainNodes([node]).map((item) => item.value);
-		}
-		const children = Array.isArray(node.children) ? node.children : [];
-		const childIds = collectDomainIds(children, targetId);
-		if (childIds.length > 0) {
-			return childIds;
-		}
-	}
-	return [];
-}
-
-function buildDomainTreeNodes(nodes: DomainNode[]): DomainTreeItem[] {
-	return nodes.map((node, index) => {
-		const id = String(node.id || "").trim() || `fallback-domain-${index}`;
-		return {
-			key: id,
-			title: String(node.name || node.code || "未命名主题域"),
-			children: node.children?.length ? buildDomainTreeNodes(node.children) : undefined,
-		};
-	});
-}
-
 type ScreenRowPermissions = {
 	canRead: boolean;
 	canEdit: boolean;
@@ -171,6 +124,7 @@ export default function ScreensPage() {
 	const [aclScreenId, setAclScreenId] = useState<string | number | null>(null);
 	const [selectedScreenKeys, setSelectedScreenKeys] = useState<Array<string | number>>([]);
 	const [batchGrantOpen, setBatchGrantOpen] = useState(false);
+	const [orderScreen, setOrderScreen] = useState<ScreenListItem | null>(null);
 	const [domainEditorScreen, setDomainEditorScreen] = useState<ScreenListItem | null>(null);
 	const [domainEditorValue, setDomainEditorValue] = useState<string | undefined>(undefined);
 	const [descriptionEditorValue, setDescriptionEditorValue] = useState<string>("");
@@ -196,8 +150,6 @@ export default function ScreensPage() {
 	} | null>(null);
 	const [isImporting, setIsImporting] = useState(false);
 	const [importIntakeOpen, setImportIntakeOpen] = useState(false);
-	const [domainTree, setDomainTree] = useState<DomainNode[]>([]);
-	const [domainTreeLoading, setDomainTreeLoading] = useState(false);
 	const [selectedDomain, setSelectedDomain] = useState<string | undefined>(() => {
 		if (typeof window === "undefined") return undefined;
 		try {
@@ -311,61 +263,16 @@ export default function ScreensPage() {
 		};
 	}, []);
 
-	useEffect(() => {
-		let cancelled = false;
-		setDomainTreeLoading(true);
-		getDomainTree()
-			.then((resp: unknown) => {
-				if (cancelled) return;
-				const data = Array.isArray(resp)
-					? resp
-					: Array.isArray((resp as { data?: unknown })?.data)
-						? (resp as { data: DomainNode[] }).data
-						: [];
-				setDomainTree(data as DomainNode[]);
-			})
-			.catch((err) => {
-				console.error("Failed to load screen domain tree:", err);
-				if (!cancelled) {
-					toast.error("加载主题域失败");
-				}
-			})
-			.finally(() => {
-				if (!cancelled) {
-					setDomainTreeLoading(false);
-				}
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, []);
-
 	const publishedCount = useMemo(
 		() => screens.filter((item) => Number(item.publishedVersionNo || 0) > 0).length,
 		[screens],
 	);
 	const draftCount = Math.max(0, screens.length - publishedCount);
-	const domainOptions = useMemo(() => flattenDomainNodes(domainTree), [domainTree]);
+	const domainControls = useScreenDomains(selectedDomain, setSelectedDomain);
+	const { domainOptions } = domainControls;
 	const domainEditorOptions = useMemo(
 		() => [{ label: "未归类", value: UNASSIGNED_DOMAIN_KEY }, ...domainOptions],
 		[domainOptions],
-	);
-	const domainMap = useMemo(() => new Map(domainOptions.map((item) => [item.value, item.label])), [domainOptions]);
-	const selectedDomainIds = useMemo(() => {
-		if (!selectedDomain || selectedDomain === UNASSIGNED_DOMAIN_KEY) {
-			return [];
-		}
-		return collectDomainIds(domainTree, selectedDomain);
-	}, [domainTree, selectedDomain]);
-	const screenDomainTreeData = useMemo(
-		() => [
-			{
-				key: "ALL",
-				title: "全部大屏",
-				children: [{ key: UNASSIGNED_DOMAIN_KEY, title: "未归类" }, ...buildDomainTreeNodes(domainTree)],
-			},
-		],
-		[domainTree],
 	);
 	const aclScreen = screens.find((item) => String(item.id) === String(aclScreenId));
 	const aclScreenPermissions = aclScreen ? resolveScreenRowPermissions(aclScreen) : null;
@@ -389,29 +296,8 @@ export default function ScreensPage() {
 			),
 		[canBatchShareRow, screens, selectedScreenKeys],
 	);
-	const visibleScreens = useMemo(() => {
-		const keyword = searchKeyword.trim().toLowerCase();
-		return screens.filter((item) => {
-			const itemDomainId = typeof item.domainId === "string" ? item.domainId.trim() : "";
-			if (selectedDomain === UNASSIGNED_DOMAIN_KEY) {
-				if (itemDomainId && (domainMap.size === 0 || domainMap.has(itemDomainId))) {
-					return false;
-				}
-			} else if (selectedDomain) {
-				const allowedIds = selectedDomainIds.length > 0 ? selectedDomainIds : [selectedDomain];
-				if (!itemDomainId || !allowedIds.includes(itemDomainId)) {
-					return false;
-				}
-			}
-			const published = Number(item.publishedVersionNo || 0) > 0;
-			if (publishFilter === "published" && !published) return false;
-			if (publishFilter === "draft" && published) return false;
-			if (!keyword) return true;
-			const name = String(item.name || "").toLowerCase();
-			const desc = String(item.description || "").toLowerCase();
-			return name.includes(keyword) || desc.includes(keyword);
-		});
-	}, [domainMap, publishFilter, screens, searchKeyword, selectedDomain, selectedDomainIds]);
+	const visibleScreens = useMemo(() => filterScreenList(screens, domainControls, searchKeyword, publishFilter),
+		[screens, domainControls, searchKeyword, publishFilter]);
 
 	// 列表分页：默认 10 条/页，过滤条件变化时回到第 1 页，越界自动回正。
 	const [currentPage, setCurrentPage] = useState(1);
@@ -925,18 +811,6 @@ export default function ScreensPage() {
 		[importPreview, performImportCreate],
 	);
 
-	const formatDate = (dateStr?: string) => {
-		if (!dateStr) return "-";
-		const date = new Date(dateStr);
-		return date.toLocaleDateString("zh-CN", {
-			year: "numeric",
-			month: "2-digit",
-			day: "2-digit",
-			hour: "2-digit",
-			minute: "2-digit",
-		});
-	};
-
 	const buildMoreMenu = (screen: ScreenListItem, rowPermissions: ScreenRowPermissions): MenuProps => {
 		const items: NonNullable<MenuProps["items"]> = [];
 		if (rowPermissions.canEdit) {
@@ -963,6 +837,7 @@ export default function ScreensPage() {
 				{ key: "template", label: savingTemplateId === screen.id ? "保存中..." : "保存为模板", disabled: savingTemplateId === screen.id },
 			);
 		}
+		if (screen.canManage === true) items.push({ key: "display-order", label: "设置显示顺序" });
 		if (rowPermissions.canDelete) {
 			items.push({ type: "divider" }, { key: "delete", label: "删除", danger: true });
 		}
@@ -984,6 +859,9 @@ export default function ScreensPage() {
 					case "copy":
 						void handleCopyScreenLink(screen.id);
 						break;
+					case "display-order":
+						setOrderScreen(screen);
+						break;
 					case "description":
 					case "domain":
 						openDomainEditor(screen);
@@ -1002,102 +880,17 @@ export default function ScreensPage() {
 		};
 	};
 
-	const resolveCreatorFullName = (screen: ScreenListItem): string => {
-		const creator = screen.creatorName || (screen.creatorId == null ? "—" : `用户 ${screen.creatorId}`);
-		const rawKey = String(screen.creatorName || "").trim().toLowerCase();
-		const idKey = screen.creatorId == null ? "" : String(screen.creatorId).trim().toLowerCase();
-		return (
-			(rawKey ? creatorDirectoryMap[rawKey] : undefined) ||
-			(idKey ? creatorDirectoryMap[idKey] : undefined) ||
-			(screen.creatorDisplayName && screen.creatorDisplayName.trim() ? screen.creatorDisplayName.trim() : undefined) ||
-			creator
-		);
-	};
-
 	const screenColumns: ColumnsType<ScreenListItem> = [
+		...screenListColumns((screen) => <ScreenPreviewName screen={screen} />, creatorDirectoryMap,
+			(screen) => resolveScreenRowPermissions(screen).canEdit, openDomainEditor),
 		{
-			title: "名称",
-			dataIndex: "name",
-			key: "name",
-			ellipsis: { showTitle: false },
-			sorter: (left, right) => String(left.name || "").localeCompare(String(right.name || ""), "zh-CN"),
-			render: (_value, screen) => <ScreenPreviewName screen={screen} />,
-		},
-		{
-			title: "有效密级",
-			dataIndex: "classification",
-			key: "classification",
-			width: "10%",
+			title: "显示顺序",
+			key: "displayOrder",
+			dataIndex: "displayOrder",
+			width: 96,
 			responsive: ["lg"],
-			sorter: (left, right) => String(left.classification || "").localeCompare(String(right.classification || "")),
-			render: (_value, screen) => (
-				<div
-					title={[
-						"有效密级取所有展示数据的最高密级",
-						screen.manualClassificationFloor ? `人工下限：${screen.manualClassificationFloor}` : "未设置人工下限",
-						screen.classificationSnapshotVersion != null
-							? `快照版本：${screen.classificationSnapshotVersion}`
-							: "密级快照待生成",
-					].join("；")}
-				>
-					<ClassificationTag value={screen.classification ?? null} style={{ fontSize: "inherit" }} />
-				</div>
-			),
-		},
-		{
-			title: "状态",
-			dataIndex: "publishedVersionNo",
-			key: "published",
-			width: "10%",
-			responsive: ["lg"],
-			sorter: (left, right) => Number(left.publishedVersionNo || 0) - Number(right.publishedVersionNo || 0),
-			render: (_value, screen) => (
-				<span className="font-semibold text-text-primary">
-					{screen.publishedVersionNo ? `已发布 v${screen.publishedVersionNo}` : "未发布"}
-				</span>
-			),
-		},
-		{
-			title: "描述",
-			dataIndex: "description",
-			key: "description",
-			ellipsis: { showTitle: false },
-			responsive: ["xl"],
-			sorter: (left, right) => String(left.description || "").localeCompare(String(right.description || ""), "zh-CN"),
-			render: (_value, screen) => {
-				const rowPermissions = resolveScreenRowPermissions(screen);
-				return (
-					<span
-						className={`text-text-secondary ${rowPermissions.canEdit ? "cursor-pointer hover:text-brand" : ""}`}
-						title={screen.description || "无描述"}
-						onClick={rowPermissions.canEdit ? () => openDomainEditor(screen) : undefined}
-					>
-						{screen.description || "无描述"}
-					</span>
-				);
-			},
-		},
-		{
-			title: "创建者",
-			dataIndex: "creatorName",
-			key: "creatorName",
-			width: "12%",
-			sorter: (left, right) =>
-				resolveCreatorFullName(left).localeCompare(resolveCreatorFullName(right), "zh-CN"),
-			render: (_value, screen) => {
-				const creator = resolveCreatorFullName(screen);
-				return <span title={creator}>{creator}</span>;
-			},
-		},
-		{
-			title: "更新时间",
-			dataIndex: "updatedAt",
-			key: "updatedAt",
-			width: "15%",
-			responsive: ["xl"],
-			defaultSortOrder: "descend",
-			sorter: (left, right) => new Date(left.updatedAt || 0).getTime() - new Date(right.updatedAt || 0).getTime(),
-			render: (value?: string) => <span className="text-text-secondary">{formatDate(value)}</span>,
+			sorter: compareScreensByDisplayOrder,
+			render: (order) => order ?? "—",
 		},
 		actionColumn<ScreenListItem>(
 			(screen) => {
@@ -1201,45 +994,12 @@ export default function ScreensPage() {
 					/>
 				) : (
 				<div className="flex min-h-[620px] gap-4 overflow-hidden">
-					<aside className="hidden w-[240px] flex-none rounded-lg border border-border-default bg-surface-card p-3 2xl:block">
-						<div className="mb-3 text-sm font-semibold text-text-primary">数据域</div>
-						<Spin spinning={domainTreeLoading}>
-							<Tree
-								blockNode
-								defaultExpandAll
-								selectedKeys={[selectedDomain || "ALL"]}
-								treeData={screenDomainTreeData}
-								onSelect={(keys) => {
-									const key = String(keys[0] || "ALL");
-									setSelectedDomain(key === "ALL" || key.startsWith("fallback-domain-") ? undefined : key);
-								}}
-							/>
-						</Spin>
-					</aside>
+					<ScreenDomainSidebar {...domainControls} />
 
 					<div className="min-w-0 flex-1 space-y-4 overflow-hidden">
 						<div className="flex items-center justify-between gap-2.5 rounded-lg border border-border-default bg-surface-card px-4 py-3 flex-wrap">
 							<div className="flex items-center gap-2 flex-wrap">
-								<label className="2xl:hidden">
-									<span className="sr-only">数据域</span>
-									<select
-										className="border border-border-default rounded-lg px-2.5 py-2 bg-surface-card text-text-primary text-[13px]"
-										data-testid="analytics-screen-domain-select"
-										value={selectedDomain || "ALL"}
-										onChange={(event) => {
-											const next = event.target.value;
-											setSelectedDomain(next === "ALL" ? undefined : next);
-										}}
-									>
-										<option value="ALL">全部数据域</option>
-										<option value={UNASSIGNED_DOMAIN_KEY}>未归类</option>
-										{domainOptions.map((option) => (
-											<option key={option.value} value={option.value}>
-												{option.label}
-											</option>
-										))}
-									</select>
-								</label>
+								<ScreenDomainSelect {...domainControls} />
 								<input
 									ref={searchInputRef}
 									className="min-w-[220px] max-w-[420px] flex-1 border border-border-default rounded-lg px-2.5 py-2 bg-surface-card text-text-primary text-[13px]"
@@ -1395,6 +1155,20 @@ export default function ScreensPage() {
 			)}
 
 			{/* Sprint-24 F3：新建大屏 intake，强制收集名称 + 密级。 */}
+			{orderScreen && (
+				<ScreenDisplayOrderDialog
+					screen={orderScreen}
+					onClose={() => setOrderScreen(null)}
+					onSaved={(displayOrder) => {
+						setScreens((rows) =>
+							rows.map((row) => (String(row.id) === String(orderScreen.id) ? { ...row, displayOrder } : row)),
+						);
+						setOrderScreen(null);
+						setCurrentPage(1);
+						toast.success(displayOrder == null ? "已清空显示顺序" : "已更新显示顺序");
+					}}
+				/>
+			)}
 			<CreateScreenIntakeModal
 				open={intakeOpen}
 				mode={"create"}

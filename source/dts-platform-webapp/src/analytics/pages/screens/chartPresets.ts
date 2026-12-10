@@ -26,6 +26,10 @@ export const CHART_COMPONENT_TYPES: ReadonlySet<ComponentType> = new Set([
     'tree-chart',
     'themeRiver-chart',
     'pictorialBar-chart',
+    'matrix-chart',
+    'bullet-chart',
+    'range-bar-chart',
+    'chord-chart',
 ]);
 
 const CHART_PRESET_PATCH: Record<ChartPreset, Record<string, unknown>> = {

@@ -1,0 +1,1853 @@
+{
+  "schemaVersion": 1,
+  "id": "s10-om-v2-security",
+  "name": "运维年度工作成果（v2）-信息安全",
+  "description": "白色年度评审版，2026 年 1–12 月示例数据。数据组件默认使用静态 JSON。",
+  "width": 1920,
+  "height": 1080,
+  "backgroundColor": "#EDF2F9",
+  "theme": "glacier",
+  "classification": "INTERNAL",
+  "globalVariables": [],
+  "components": [
+    {
+      "id": "masthead",
+      "type": "shape",
+      "name": "背景",
+      "x": 30,
+      "y": 18,
+      "width": 1860,
+      "height": 80,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(105deg, #3C63C5 0%, #6491ED 100%)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 15
+      }
+    },
+    {
+      "id": "header-rule",
+      "type": "shape",
+      "name": "背景",
+      "x": 57,
+      "y": 39,
+      "width": 4,
+      "height": 38,
+      "zIndex": 3,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#D9E7FF",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 2
+      }
+    },
+    {
+      "id": "header-title",
+      "type": "title",
+      "name": "信息安全 · 年度工作成果",
+      "x": 77,
+      "y": 27,
+      "width": 550,
+      "height": 62,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "信息安全 · 年度工作成果",
+        "fontSize": 30,
+        "fontWeight": "700",
+        "color": "#FFFFFF",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "demo-badge",
+      "type": "shape",
+      "name": "背景",
+      "x": 1656,
+      "y": 40,
+      "width": 68,
+      "height": 35,
+      "zIndex": 3,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#F0F5FF",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 7
+      }
+    },
+    {
+      "id": "demo",
+      "type": "title",
+      "name": "示例数据",
+      "x": 1656,
+      "y": 40,
+      "width": 68,
+      "height": 35,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "示例数据",
+        "fontSize": 14,
+        "fontWeight": "700",
+        "color": "#23457E",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "period",
+      "type": "title",
+      "name": "2026 年度 · 1–12 月",
+      "x": 1730,
+      "y": 40,
+      "width": 145,
+      "height": 35,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "2026 年度 · 1–12 月",
+        "fontSize": 14,
+        "fontWeight": "700",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "headline-1-bg",
+      "type": "shape",
+      "name": "背景",
+      "x": 30,
+      "y": 114,
+      "width": 609,
+      "height": 104,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DEE7F3",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "headline-1",
+      "type": "number-card",
+      "name": "已办结安全工单",
+      "x": 39,
+      "y": 118,
+      "width": 591,
+      "height": 75,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "已办结安全工单",
+        "titleFontSize": 17,
+        "backgroundColor": "transparent",
+        "value": 188,
+        "valueField": "value",
+        "valueSourceMode": "data",
+        "prefix": "",
+        "suffix": " 单",
+        "precision": 0,
+        "valueFontSize": 33,
+        "valueFontSizeRatio": 0,
+        "valueFontSizeMin": 33,
+        "valueFontSizeMax": 33,
+        "titleFontSizeRatio": 0,
+        "titleColor": "#506580",
+        "valueColor": "#4169CB",
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "value"
+        ],
+        "data": [
+          [
+            "已办结安全工单",
+            "188"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "headline-1-note",
+      "type": "title",
+      "name": "安全检查与整改复核",
+      "x": 42,
+      "y": 192,
+      "width": 585,
+      "height": 20,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "安全检查与整改复核",
+        "fontSize": 14,
+        "fontWeight": "500",
+        "color": "#506580",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "headline-2-bg",
+      "type": "shape",
+      "name": "背景",
+      "x": 655,
+      "y": 114,
+      "width": 609,
+      "height": 104,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DEE7F3",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "headline-2",
+      "type": "number-card",
+      "name": "已完成安全检查",
+      "x": 664,
+      "y": 118,
+      "width": 591,
+      "height": 75,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "已完成安全检查",
+        "titleFontSize": 17,
+        "backgroundColor": "transparent",
+        "value": 135,
+        "valueField": "value",
+        "valueSourceMode": "data",
+        "prefix": "",
+        "suffix": " 单",
+        "precision": 0,
+        "valueFontSize": 33,
+        "valueFontSizeRatio": 0,
+        "valueFontSizeMin": 33,
+        "valueFontSizeMax": 33,
+        "titleFontSizeRatio": 0,
+        "titleColor": "#506580",
+        "valueColor": "#287C72",
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "value"
+        ],
+        "data": [
+          [
+            "已完成安全检查",
+            "135"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "headline-2-note",
+      "type": "title",
+      "name": "账号、终端与系统安全检查",
+      "x": 667,
+      "y": 192,
+      "width": 585,
+      "height": 20,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "账号、终端与系统安全检查",
+        "fontSize": 14,
+        "fontWeight": "500",
+        "color": "#506580",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "headline-3-bg",
+      "type": "shape",
+      "name": "背景",
+      "x": 1281,
+      "y": 114,
+      "width": 609,
+      "height": 104,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DEE7F3",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "headline-3",
+      "type": "number-card",
+      "name": "已完成整改复核",
+      "x": 1290,
+      "y": 118,
+      "width": 591,
+      "height": 75,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "已完成整改复核",
+        "titleFontSize": 17,
+        "backgroundColor": "transparent",
+        "value": 53,
+        "valueField": "value",
+        "valueSourceMode": "data",
+        "prefix": "",
+        "suffix": " 单",
+        "precision": 0,
+        "valueFontSize": 33,
+        "valueFontSizeRatio": 0,
+        "valueFontSizeMin": 33,
+        "valueFontSizeMax": 33,
+        "titleFontSizeRatio": 0,
+        "titleColor": "#506580",
+        "valueColor": "#6852AE",
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "value"
+        ],
+        "data": [
+          [
+            "已完成整改复核",
+            "53"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "headline-3-note",
+      "type": "title",
+      "name": "按整改复核办结月份统计",
+      "x": 1293,
+      "y": 192,
+      "width": 585,
+      "height": 20,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "按整改复核办结月份统计",
+        "fontSize": 14,
+        "fontWeight": "500",
+        "color": "#506580",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "sec-month-panel-bg",
+      "type": "shape",
+      "name": "背景",
+      "x": 30,
+      "y": 245,
+      "width": 1006,
+      "height": 319,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DEE7F3",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "sec-month-panel-accent",
+      "type": "shape",
+      "name": "背景",
+      "x": 50,
+      "y": 264,
+      "width": 4,
+      "height": 24,
+      "zIndex": 3,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#287C72",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 2
+      }
+    },
+    {
+      "id": "sec-month-panel-title",
+      "type": "title",
+      "name": "信息安全工单月度办结",
+      "x": 62,
+      "y": 256,
+      "width": 954,
+      "height": 40,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "信息安全工单月度办结",
+        "fontSize": 23,
+        "fontWeight": "700",
+        "color": "#172A46",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "sec-month",
+      "type": "line-chart",
+      "name": "办结工单",
+      "x": 50,
+      "y": 299,
+      "width": 966,
+      "height": 245,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "backgroundColor": "transparent",
+        "seriesColors": [
+          "#4D76CE"
+        ],
+        "legendDisplay": "hide",
+        "chartPaddingLeft": 42,
+        "chartPaddingRight": 18,
+        "chartPaddingTop": 14,
+        "chartPaddingBottom": 30,
+        "axisFontSize": 14,
+        "seriesLabelPosition": "none",
+        "showArea": true,
+        "smooth": false,
+        "xAxisLabelInterval": 0,
+        "xAxisLabelRotate": 0,
+        "staticEditMode": "json",
+        "header": [
+          "月份",
+          "办结工单（单）"
+        ],
+        "data": [
+          [
+            "1月",
+            "14"
+          ],
+          [
+            "2月",
+            "12"
+          ],
+          [
+            "3月",
+            "17"
+          ],
+          [
+            "4月",
+            "15"
+          ],
+          [
+            "5月",
+            "16"
+          ],
+          [
+            "6月",
+            "18"
+          ],
+          [
+            "7月",
+            "16"
+          ],
+          [
+            "8月",
+            "15"
+          ],
+          [
+            "9月",
+            "18"
+          ],
+          [
+            "10月",
+            "15"
+          ],
+          [
+            "11月",
+            "17"
+          ],
+          [
+            "12月",
+            "15"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "sec-examples-panel-bg",
+      "type": "shape",
+      "name": "背景",
+      "x": 1051,
+      "y": 245,
+      "width": 839,
+      "height": 319,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DEE7F3",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "sec-examples-panel-accent",
+      "type": "shape",
+      "name": "背景",
+      "x": 1071,
+      "y": 264,
+      "width": 4,
+      "height": 24,
+      "zIndex": 3,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#287C72",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 2
+      }
+    },
+    {
+      "id": "sec-examples-panel-title",
+      "type": "title",
+      "name": "信息安全办结示例",
+      "x": 1083,
+      "y": 256,
+      "width": 787,
+      "height": 40,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "信息安全办结示例",
+        "fontSize": 23,
+        "fontWeight": "700",
+        "color": "#172A46",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "sec-examples",
+      "type": "table",
+      "name": "信息安全办结示例",
+      "x": 1072,
+      "y": 302,
+      "width": 797,
+      "height": 218,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "backgroundColor": "#FFFFFF",
+        "showHeader": true,
+        "freezeHeader": true,
+        "enableSort": false,
+        "enablePagination": false,
+        "fontSize": 17,
+        "headerFontSize": 16,
+        "rowHeight": 42,
+        "minColumnWidth": 88,
+        "headerBackground": "#E8F0FD",
+        "headerColor": "#314E79",
+        "bodyColor": "#172A46",
+        "bodyBackground": "#FFFFFF",
+        "oddRowBackground": "#FFFFFF",
+        "evenRowBackground": "#F5F8FC",
+        "rowHoverBackground": "#EAF1FC",
+        "borderColor": "#E2E8F0",
+        "columns": [
+          {
+            "source": "0",
+            "alias": "办结月份",
+            "align": "left",
+            "width": 112,
+            "widthUnit": "px"
+          },
+          {
+            "source": "1",
+            "alias": "工作内容",
+            "align": "left",
+            "width": 249,
+            "widthUnit": "px"
+          },
+          {
+            "source": "2",
+            "alias": "完成结果",
+            "align": "left",
+            "width": 434,
+            "widthUnit": "px"
+          }
+        ],
+        "headerRowHeight": 42,
+        "staticEditMode": "json",
+        "header": [
+          "办结月份",
+          "工作内容",
+          "完成结果"
+        ],
+        "data": [
+          [
+            "3 月",
+            "系统账号权限检查",
+            "完成权限复核及记录归档"
+          ],
+          [
+            "6 月",
+            "终端补丁核查",
+            "核对安装情况并完成记录"
+          ],
+          [
+            "9 月",
+            "超期账号整改复核",
+            "复核已确认的账号清理结果"
+          ],
+          [
+            "11 月",
+            "终端安全加固验收",
+            "验收加固结果并归档材料"
+          ]
+        ],
+        "wrapText": true
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "sec-platform-heading",
+      "type": "title",
+      "name": "安全设备与平台成果",
+      "x": 30,
+      "y": 594,
+      "width": 430,
+      "height": 34,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "安全设备与平台成果",
+        "fontSize": 24,
+        "fontWeight": "700",
+        "color": "#172A46",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "sec-platform-note",
+      "type": "title",
+      "name": "日志、报告、复核记录和事件分别统计",
+      "x": 1320,
+      "y": 594,
+      "width": 570,
+      "height": 34,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "日志、报告、复核记录和事件分别统计",
+        "fontSize": 17,
+        "fontWeight": "500",
+        "color": "#506580",
+        "textAlign": "right"
+      }
+    },
+    {
+      "id": "sec-firewall-panel-bg",
+      "type": "shape",
+      "name": "背景",
+      "x": 30,
+      "y": 653,
+      "width": 549,
+      "height": 389,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DEE7F3",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "sec-firewall-panel-accent",
+      "type": "shape",
+      "name": "背景",
+      "x": 50,
+      "y": 672,
+      "width": 4,
+      "height": 24,
+      "zIndex": 3,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#287C72",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 2
+      }
+    },
+    {
+      "id": "sec-firewall-panel-title",
+      "type": "title",
+      "name": "防火墙拦截记录",
+      "x": 62,
+      "y": 664,
+      "width": 497,
+      "height": 40,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "防火墙拦截记录",
+        "fontSize": 23,
+        "fontWeight": "700",
+        "color": "#172A46",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "sec-firewall-total-band",
+      "type": "shape",
+      "name": "背景",
+      "x": 51,
+      "y": 707,
+      "width": 507,
+      "height": 52,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#EDF3FE",
+        "borderColor": "#EDF3FE",
+        "borderWidth": 1,
+        "radius": 8
+      }
+    },
+    {
+      "id": "sec-firewall-total",
+      "type": "number-card",
+      "name": "全年拦截日志",
+      "x": 56,
+      "y": 708,
+      "width": 153,
+      "height": 50,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 1,
+        "backgroundColor": "transparent",
+        "value": 18240,
+        "prefix": "",
+        "suffix": " 条",
+        "precision": 0,
+        "valueField": "value",
+        "valueSourceMode": "data",
+        "titleFontSizeRatio": 0,
+        "valueFontSize": 27,
+        "valueFontSizeRatio": 0,
+        "valueColor": "#5482D4",
+        "staticEditMode": "json",
+        "header": [
+          "指标",
+          "value"
+        ],
+        "data": [
+          [
+            "全年拦截日志",
+            "18240"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "sec-firewall-total-caption",
+      "type": "title",
+      "name": "全年拦截日志",
+      "x": 378,
+      "y": 707,
+      "width": 165,
+      "height": 52,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "全年拦截日志",
+        "fontSize": 17,
+        "fontWeight": "500",
+        "color": "#506580",
+        "textAlign": "right"
+      }
+    },
+    {
+      "id": "sec-firewall-month",
+      "type": "line-chart",
+      "name": "拦截日志",
+      "x": 51,
+      "y": 773,
+      "width": 507,
+      "height": 205,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "backgroundColor": "transparent",
+        "seriesColors": [
+          "#5482D4"
+        ],
+        "legendDisplay": "hide",
+        "chartPaddingLeft": 48,
+        "chartPaddingRight": 14,
+        "chartPaddingTop": 14,
+        "chartPaddingBottom": 30,
+        "axisFontSize": 12,
+        "seriesLabelPosition": "none",
+        "showArea": true,
+        "smooth": false,
+        "xAxisLabelInterval": 0,
+        "xAxisLabelRotate": 0,
+        "staticEditMode": "json",
+        "header": [
+          "月份",
+          "拦截日志（条）"
+        ],
+        "data": [
+          [
+            "1月",
+            "1320"
+          ],
+          [
+            "2月",
+            "1280"
+          ],
+          [
+            "3月",
+            "1520"
+          ],
+          [
+            "4月",
+            "1510"
+          ],
+          [
+            "5月",
+            "1560"
+          ],
+          [
+            "6月",
+            "1610"
+          ],
+          [
+            "7月",
+            "1590"
+          ],
+          [
+            "8月",
+            "1610"
+          ],
+          [
+            "9月",
+            "1650"
+          ],
+          [
+            "10月",
+            "1540"
+          ],
+          [
+            "11月",
+            "1550"
+          ],
+          [
+            "12月",
+            "1500"
+          ]
+        ],
+        "xAxis": {
+          "labelIntervalMode": "all",
+          "labelRotate": 0
+        }
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "sec-firewall-note",
+      "type": "title",
+      "name": "按日志记录月份统计",
+      "x": 51,
+      "y": 989,
+      "width": 490,
+      "height": 30,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "按日志记录月份统计",
+        "fontSize": 17,
+        "fontWeight": "500",
+        "color": "#506580",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "sec-audit-panel-bg",
+      "type": "shape",
+      "name": "背景",
+      "x": 594,
+      "y": 653,
+      "width": 732,
+      "height": 389,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DEE7F3",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "sec-audit-panel-accent",
+      "type": "shape",
+      "name": "背景",
+      "x": 614,
+      "y": 672,
+      "width": 4,
+      "height": 24,
+      "zIndex": 3,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#287C72",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 2
+      }
+    },
+    {
+      "id": "sec-audit-panel-title",
+      "type": "title",
+      "name": "三网审计归档与覆盖",
+      "x": 626,
+      "y": 664,
+      "width": 680,
+      "height": 40,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "三网审计归档与覆盖",
+        "fontSize": 23,
+        "fontWeight": "700",
+        "color": "#172A46",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "sec-audit-total-band",
+      "type": "shape",
+      "name": "背景",
+      "x": 615,
+      "y": 707,
+      "width": 690,
+      "height": 52,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#E9F4F1",
+        "borderColor": "#E9F4F1",
+        "borderWidth": 1,
+        "radius": 8
+      }
+    },
+    {
+      "id": "sec-audit-total",
+      "type": "number-card",
+      "name": "已归档审计报告",
+      "x": 620,
+      "y": 708,
+      "width": 153,
+      "height": 50,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 1,
+        "backgroundColor": "transparent",
+        "value": 24,
+        "prefix": "",
+        "suffix": " 份",
+        "precision": 0,
+        "valueField": "value",
+        "valueSourceMode": "data",
+        "titleFontSizeRatio": 0,
+        "valueFontSize": 27,
+        "valueFontSizeRatio": 0,
+        "valueColor": "#287C72",
+        "staticEditMode": "json",
+        "header": [
+          "指标",
+          "value"
+        ],
+        "data": [
+          [
+            "已归档审计报告",
+            "24"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "sec-audit-total-caption",
+      "type": "title",
+      "name": "已归档审计报告",
+      "x": 1125,
+      "y": 707,
+      "width": 165,
+      "height": 52,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "已归档审计报告",
+        "fontSize": 17,
+        "fontWeight": "500",
+        "color": "#506580",
+        "textAlign": "right"
+      }
+    },
+    {
+      "id": "sec-audit",
+      "type": "table",
+      "name": "三网审计报告、复核记录及对象覆盖",
+      "x": 615,
+      "y": 771,
+      "width": 690,
+      "height": 213,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "backgroundColor": "#FFFFFF",
+        "showHeader": true,
+        "freezeHeader": true,
+        "enableSort": false,
+        "enablePagination": false,
+        "fontSize": 17,
+        "headerFontSize": 16,
+        "rowHeight": 40,
+        "minColumnWidth": 88,
+        "headerBackground": "#E8F0FD",
+        "headerColor": "#314E79",
+        "bodyColor": "#172A46",
+        "bodyBackground": "#FFFFFF",
+        "oddRowBackground": "#FFFFFF",
+        "evenRowBackground": "#F5F8FC",
+        "rowHoverBackground": "#EAF1FC",
+        "borderColor": "#E2E8F0",
+        "columns": [
+          {
+            "source": "0",
+            "alias": "网络",
+            "align": "left",
+            "width": 91,
+            "widthUnit": "px"
+          },
+          {
+            "source": "1",
+            "alias": "归档报告（份）",
+            "align": "center",
+            "width": 150,
+            "widthUnit": "px"
+          },
+          {
+            "source": "2",
+            "alias": "复核记录（条）",
+            "align": "center",
+            "width": 150,
+            "widthUnit": "px"
+          },
+          {
+            "source": "3",
+            "alias": "设备覆盖",
+            "align": "center",
+            "width": 142,
+            "widthUnit": "px"
+          },
+          {
+            "source": "4",
+            "alias": "应用系统覆盖",
+            "align": "center",
+            "width": 147,
+            "widthUnit": "px"
+          }
+        ],
+        "headerRowHeight": 42,
+        "conditionalRules": [
+          {
+            "scope": "row",
+            "columnTitle": "网络",
+            "operator": "==",
+            "value": "合计",
+            "background": "#EAF4F2",
+            "fontWeight": 700,
+            "color": "#263955"
+          }
+        ],
+        "staticEditMode": "json",
+        "header": [
+          "网络",
+          "归档报告（份）",
+          "复核记录（条）",
+          "设备覆盖",
+          "应用系统覆盖"
+        ],
+        "data": [
+          [
+            "B 网",
+            "6",
+            "38",
+            "13／14",
+            "5／6"
+          ],
+          [
+            "N 网",
+            "10",
+            "60",
+            "24／25",
+            "7／8"
+          ],
+          [
+            "A 网",
+            "8",
+            "30",
+            "9／10",
+            "2／3"
+          ],
+          [
+            "合计",
+            "24",
+            "128",
+            "46／49",
+            "14／17"
+          ]
+        ],
+        "wrapText": true
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "sec-audit-note",
+      "type": "title",
+      "name": "覆盖统一表示为已审计对象数／应审计对象数。",
+      "x": 615,
+      "y": 989,
+      "width": 680,
+      "height": 30,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "覆盖统一表示为已审计对象数／应审计对象数。",
+        "fontSize": 17,
+        "fontWeight": "500",
+        "color": "#506580",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "sec-siem-panel-bg",
+      "type": "shape",
+      "name": "背景",
+      "x": 1341,
+      "y": 653,
+      "width": 549,
+      "height": 389,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DEE7F3",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "sec-siem-panel-accent",
+      "type": "shape",
+      "name": "背景",
+      "x": 1361,
+      "y": 672,
+      "width": 4,
+      "height": 24,
+      "zIndex": 3,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#287C72",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 2
+      }
+    },
+    {
+      "id": "sec-siem-panel-title",
+      "type": "title",
+      "name": "安全中心（SIEM）已结案事件",
+      "x": 1373,
+      "y": 664,
+      "width": 497,
+      "height": 40,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "安全中心（SIEM）已结案事件",
+        "fontSize": 23,
+        "fontWeight": "700",
+        "color": "#172A46",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "sec-siem-total-band",
+      "type": "shape",
+      "name": "背景",
+      "x": 1362,
+      "y": 707,
+      "width": 507,
+      "height": 52,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#F2EDFC",
+        "borderColor": "#F2EDFC",
+        "borderWidth": 1,
+        "radius": 8
+      }
+    },
+    {
+      "id": "sec-siem-total",
+      "type": "number-card",
+      "name": "全年确认并结案",
+      "x": 1367,
+      "y": 708,
+      "width": 153,
+      "height": 50,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 1,
+        "backgroundColor": "transparent",
+        "value": 36,
+        "prefix": "",
+        "suffix": " 起",
+        "precision": 0,
+        "valueField": "value",
+        "valueSourceMode": "data",
+        "titleFontSizeRatio": 0,
+        "valueFontSize": 27,
+        "valueFontSizeRatio": 0,
+        "valueColor": "#6852AE",
+        "staticEditMode": "json",
+        "header": [
+          "指标",
+          "value"
+        ],
+        "data": [
+          [
+            "全年确认并结案",
+            "36"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "sec-siem-total-caption",
+      "type": "title",
+      "name": "全年确认并结案",
+      "x": 1689,
+      "y": 707,
+      "width": 165,
+      "height": 52,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "全年确认并结案",
+        "fontSize": 17,
+        "fontWeight": "500",
+        "color": "#506580",
+        "textAlign": "right"
+      }
+    },
+    {
+      "id": "sec-siem-levels",
+      "type": "pie-chart",
+      "name": "已结案事件的等级构成",
+      "x": 1362,
+      "y": 772,
+      "width": 259,
+      "height": 207,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "backgroundColor": "transparent",
+        "seriesColors": [
+          "#6956C1",
+          "#5482D4",
+          "#2A8D80"
+        ],
+        "legendDisplay": "hide",
+        "seriesLabelPosition": "none",
+        "chartScale": 1.15,
+        "chartPaddingLeft": 5,
+        "chartPaddingRight": 5,
+        "chartPaddingTop": 5,
+        "chartPaddingBottom": 5,
+        "staticEditMode": "json",
+        "header": [
+          "事件级别",
+          "已结案（起）"
+        ],
+        "data": [
+          [
+            "低级",
+            "21"
+          ],
+          [
+            "中级",
+            "11"
+          ],
+          [
+            "高级",
+            "4"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "sec-siem-counts",
+      "type": "table",
+      "name": "已结案事件各等级数量",
+      "x": 1633,
+      "y": 789,
+      "width": 221,
+      "height": 162,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "backgroundColor": "#FFFFFF",
+        "showHeader": true,
+        "freezeHeader": true,
+        "enableSort": false,
+        "enablePagination": false,
+        "fontSize": 17,
+        "headerFontSize": 16,
+        "rowHeight": 37,
+        "minColumnWidth": 68,
+        "headerBackground": "#E8F0FD",
+        "headerColor": "#314E79",
+        "bodyColor": "#172A46",
+        "bodyBackground": "#FFFFFF",
+        "oddRowBackground": "#FFFFFF",
+        "evenRowBackground": "#F5F8FC",
+        "rowHoverBackground": "#EAF1FC",
+        "borderColor": "#E2E8F0",
+        "columns": [
+          {
+            "source": "0",
+            "alias": "事件等级",
+            "align": "left",
+            "width": 92,
+            "widthUnit": "px"
+          },
+          {
+            "source": "1",
+            "alias": "结案（起）",
+            "align": "center",
+            "width": 128,
+            "widthUnit": "px"
+          }
+        ],
+        "headerRowHeight": 38,
+        "conditionalRules": [
+          {
+            "columnTitle": "级别",
+            "operator": "==",
+            "value": "低级",
+            "fontWeight": 700,
+            "color": "#6956C1"
+          },
+          {
+            "columnTitle": "级别",
+            "operator": "==",
+            "value": "中级",
+            "fontWeight": 700,
+            "color": "#5482D4"
+          },
+          {
+            "columnTitle": "级别",
+            "operator": "==",
+            "value": "高级",
+            "fontWeight": 700,
+            "color": "#2A8D80"
+          }
+        ],
+        "staticEditMode": "json",
+        "header": [
+          "事件等级",
+          "结案（起）"
+        ],
+        "data": [
+          [
+            "低级",
+            "21"
+          ],
+          [
+            "中级",
+            "11"
+          ],
+          [
+            "高级",
+            "4"
+          ]
+        ],
+        "wrapText": true
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "sec-siem-note",
+      "type": "title",
+      "name": "按结案时间和事件级别归类",
+      "x": 1362,
+      "y": 989,
+      "width": 490,
+      "height": 30,
+      "zIndex": 8,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "按结案时间和事件级别归类",
+        "fontSize": 17,
+        "fontWeight": "500",
+        "color": "#506580",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "v2-nav-overview-bg",
+      "type": "shape",
+      "name": "导航底-全域总览",
+      "x": 646,
+      "y": 38,
+      "width": 156,
+      "height": 40,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255, 255, 255, 0.16)",
+        "borderColor": "rgba(255, 255, 255, 0.45)",
+        "borderWidth": 1,
+        "radius": 20
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维年度工作成果（v2）",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维年度工作成果（v2）"
+        }
+      ]
+    },
+    {
+      "id": "v2-nav-overview-txt",
+      "type": "title",
+      "name": "导航-全域总览",
+      "x": 646,
+      "y": 38,
+      "width": 156,
+      "height": 40,
+      "zIndex": 25,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "全域总览",
+        "fontSize": 15,
+        "fontWeight": "600",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维年度工作成果（v2）",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维年度工作成果（v2）"
+        }
+      ]
+    },
+    {
+      "id": "v2-nav-build-bg",
+      "type": "shape",
+      "name": "导航底-① 系统建设",
+      "x": 814,
+      "y": 38,
+      "width": 156,
+      "height": 40,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255, 255, 255, 0.16)",
+        "borderColor": "rgba(255, 255, 255, 0.45)",
+        "borderWidth": 1,
+        "radius": 20
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维年度工作成果（v2）-系统建设",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维年度工作成果（v2）-系统建设"
+        }
+      ]
+    },
+    {
+      "id": "v2-nav-build-txt",
+      "type": "title",
+      "name": "导航-① 系统建设",
+      "x": 814,
+      "y": 38,
+      "width": 156,
+      "height": 40,
+      "zIndex": 25,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "系统建设",
+        "fontSize": 15,
+        "fontWeight": "600",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维年度工作成果（v2）-系统建设",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维年度工作成果（v2）-系统建设"
+        }
+      ]
+    },
+    {
+      "id": "v2-nav-security-bg",
+      "type": "shape",
+      "name": "导航底-② 信息安全",
+      "x": 982,
+      "y": 38,
+      "width": 156,
+      "height": 40,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#FFFFFF",
+        "borderWidth": 1,
+        "radius": 20
+      }
+    },
+    {
+      "id": "v2-nav-security-txt",
+      "type": "title",
+      "name": "导航-② 信息安全",
+      "x": 982,
+      "y": 38,
+      "width": 156,
+      "height": 40,
+      "zIndex": 25,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "信息安全",
+        "fontSize": 15,
+        "fontWeight": "700",
+        "color": "#2563EB",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "v2-nav-support-bg",
+      "type": "shape",
+      "name": "导航底-③ 运维资产",
+      "x": 1150,
+      "y": 38,
+      "width": 156,
+      "height": 40,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255, 255, 255, 0.16)",
+        "borderColor": "rgba(255, 255, 255, 0.45)",
+        "borderWidth": 1,
+        "radius": 20
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维年度工作成果（v2）-运维与技术支撑",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维年度工作成果（v2）-运维与技术支撑"
+        }
+      ]
+    },
+    {
+      "id": "v2-nav-support-txt",
+      "type": "title",
+      "name": "导航-③ 运维资产",
+      "x": 1150,
+      "y": 38,
+      "width": 156,
+      "height": 40,
+      "zIndex": 25,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "运维与技术支撑",
+        "fontSize": 15,
+        "fontWeight": "600",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维年度工作成果（v2）-运维与技术支撑",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维年度工作成果（v2）-运维与技术支撑"
+        }
+      ]
+    },
+    {
+      "id": "v2-nav-research-bg",
+      "type": "shape",
+      "name": "导航底-④ 专网科研",
+      "x": 1318,
+      "y": 38,
+      "width": 156,
+      "height": 40,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255, 255, 255, 0.16)",
+        "borderColor": "rgba(255, 255, 255, 0.45)",
+        "borderWidth": 1,
+        "radius": 20
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维年度工作成果（v2）-专网科研与局域网安全",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维年度工作成果（v2）-专网科研与局域网安全"
+        }
+      ]
+    },
+    {
+      "id": "v2-nav-research-txt",
+      "type": "title",
+      "name": "导航-④ 专网科研",
+      "x": 1318,
+      "y": 38,
+      "width": 156,
+      "height": 40,
+      "zIndex": 25,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "专网科研",
+        "fontSize": 15,
+        "fontWeight": "600",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维年度工作成果（v2）-专网科研与局域网安全",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维年度工作成果（v2）-专网科研与局域网安全"
+        }
+      ]
+    },
+    {
+      "id": "v2-nav-team-bg",
+      "type": "shape",
+      "name": "导航底-⑤ 队伍保障",
+      "x": 1486,
+      "y": 38,
+      "width": 156,
+      "height": 40,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255, 255, 255, 0.16)",
+        "borderColor": "rgba(255, 255, 255, 0.45)",
+        "borderWidth": 1,
+        "radius": 20
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维年度工作成果（v2）-队伍保障",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维年度工作成果（v2）-队伍保障"
+        }
+      ]
+    },
+    {
+      "id": "v2-nav-team-txt",
+      "type": "title",
+      "name": "导航-⑤ 队伍保障",
+      "x": 1486,
+      "y": 38,
+      "width": 156,
+      "height": 40,
+      "zIndex": 25,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "队伍保障",
+        "fontSize": 15,
+        "fontWeight": "600",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维年度工作成果（v2）-队伍保障",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维年度工作成果（v2）-队伍保障"
+        }
+      ]
+    }
+  ]
+}

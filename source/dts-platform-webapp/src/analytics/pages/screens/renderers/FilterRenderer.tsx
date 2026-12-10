@@ -2,6 +2,7 @@ import type { ReactNode, Dispatch, SetStateAction } from 'react';
 import type { ScreenComponent, ScreenTheme } from '../types';
 import type { ScreenThemeTokens } from '../screenThemes';
 import { normalizeFilterDebounceMs } from './shared/chartUtils';
+import { formatOrgShortName, type OrgShortNameMap } from './shared/orgShortName';
 
 /**
  * Props for filter renderer — all outer-scope values used by the three filter cases.
@@ -28,6 +29,7 @@ export interface FilterRendererProps {
         debounceMs: number,
         immediate?: boolean,
     ) => void;
+    orgShortNameMap?: OrgShortNameMap;
 }
 
 /**
@@ -44,6 +46,7 @@ export function renderFilter(
         filterSelectVariableKey, filterSelectOptions,
         filterDateStartKey, filterDateEndKey,
         scheduleFilterVariableUpdate,
+        orgShortNameMap,
     } = props;
 
     switch (type) {
@@ -105,12 +108,14 @@ export function renderFilter(
             const optionBackground = String(c.optionBackground || (theme === 'glacier' ? '#ffffff' : '#0b2652'));
             const optionTextColor = String(c.optionTextColor || (theme === 'glacier' ? '#1f2937' : '#ffffff'));
             const optionStyle = { background: optionBackground, color: optionTextColor };
+            const selectedOption = options.find((opt) => opt.value === value);
             return (
                 <div style={{ width: '100%', height: '100%', display: 'flex', flexDirection: 'column', gap: 6 }}>
                     <div style={{ fontSize: Number(c.labelFontSize) || 16, fontWeight: 500, color: labelColor }}>{label}</div>
                     {scopeHint ? <div style={{ fontSize: 10, color: t.textSecondary }}>{scopeHint}</div> : null}
                     <select
                         value={value}
+                        title={selectedOption ? selectedOption.label : undefined}
                         onChange={(e) => variableKey && runtime.setVariable(variableKey, e.target.value, `filter-select:${component.id}`)}
                         style={{
                             width: '100%',
@@ -125,7 +130,9 @@ export function renderFilter(
                     >
                         <option value="" style={optionStyle}>{placeholder}</option>
                         {options.map((option) => (
-                            <option key={option.value} value={option.value} style={optionStyle}>{option.label}</option>
+                            <option key={option.value} value={option.value} title={option.label} style={optionStyle}>
+                                {formatOrgShortName(option.label, orgShortNameMap)}
+                            </option>
                         ))}
                     </select>
                 </div>

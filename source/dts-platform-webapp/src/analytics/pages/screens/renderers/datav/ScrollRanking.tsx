@@ -7,6 +7,7 @@ interface ScrollRankingProps {
   backgroundColor?: string;
   duration?: number;
   rowCount?: number;
+  formatName?: (name: string) => string;
   style?: React.CSSProperties;
 }
 
@@ -17,6 +18,7 @@ export const ScrollRanking: React.FC<ScrollRankingProps> = ({
   backgroundColor,
   duration = 10,
   rowCount = 5,
+  formatName,
   style,
 }) => {
   const primary = color?.[0] ?? 'var(--color-primary, #409eff)';
@@ -65,6 +67,7 @@ export const ScrollRanking: React.FC<ScrollRankingProps> = ({
           {rank}
         </span>
         <span
+          title={item.name}
           style={{
             flex: '0 0 80px',
             overflow: 'hidden',
@@ -72,7 +75,7 @@ export const ScrollRanking: React.FC<ScrollRankingProps> = ({
             whiteSpace: 'nowrap',
           }}
         >
-          {item.name}
+          {formatName ? formatName(item.name) : item.name}
         </span>
         <div
           style={{

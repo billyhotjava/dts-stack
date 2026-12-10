@@ -445,7 +445,7 @@ class ScreenPublishedQueryAndGrantScopeTest {
         var dictOutcome = service.execute(viewer, dictReq, httpReq, DatasetQueryService.DatasetConstraints.defaults(), false);
         assertThat(dictOutcome.succeeded()).isTrue();
 
-        // 4. Screen 48 {{DATABASE_ID}} placeholder + EXTRACT(YEAR FROM ...) inside derived subquery scopes inner base table
+        // 4. Screen 48 {{DATABASE_ID}} placeholder + EXTRACT(YEAR FROM ...) inside derived subquery scopes via bridge table
         JsonNode yearReq = objectMapper.readTree("""
             {
               "type": "screen-component",
@@ -461,7 +461,11 @@ class ScreenPublishedQueryAndGrantScopeTest {
         assertThat(capturedPrepared[0].databaseId()).isEqualTo(2L);
         assertThat(capturedPrepared[0].sql())
                 .contains("EXTRACT(YEAR FROM d.cycle_start_date)")
-                .contains("FROM (SELECT * FROM public.biz_ads_research_fund_status WHERE dept_name IN (?, ?, ?, ?)) d");
+                .contains(
+                        "FROM (SELECT * FROM public.biz_ads_research_fund_status _dts_base WHERE EXISTS "
+                                + "(SELECT 1 FROM public.biz_ads_research_fund_department _dts_dept WHERE "
+                                + "_dts_dept.research_fund_id = _dts_base.research_fund_id AND "
+                                + "_dts_dept.dept_name IN (?, ?, ?, ?))) d");
 
         // 5. Unscoped summary table without department column fails closed for DEPTS viewer
         JsonNode unscopedReq = objectMapper.readTree("""
@@ -1068,5 +1072,141 @@ class ScreenPublishedQueryAndGrantScopeTest {
             """);
         assertThat(service.execute(viewer, cachedReq, httpReq, DatasetQueryService.DatasetConstraints.defaults(), false).succeeded()).isTrue();
         assertThat(capturedSkipCache[0]).isFalse();
+    }
+
+    @Test
+    void publishedResearchFundQueryUsesBridgeScopeAndKeepsDeptFilterDropdownUnlocked() throws Exception {
+        AnalyticsScreen screen = new AnalyticsScreen();
+        screen.setId(48L);
+        screen.setArchived(false);
+
+        AnalyticsScreenVersion published = new AnalyticsScreenVersion();
+        published.setScreenId(48L);
+        published.setVersionNo(2);
+        published.setCurrentPublished(true);
+        published.setComponentsJson("""
+            [
+              {
+                "id": "fr-kpi-untagged",
+                "type": "number-card",
+                "dataSource": {
+                  "sourceType": "sql",
+                  "sqlConfig": {
+                    "databaseId": 2,
+                    "query": "SELECT ROUND(COALESCE(SUM(d.total_fund), 0), 2) AS value FROM public.biz_ads_research_fund_status d"
+                  }
+                }
+              },
+              {
+                "id": "fr-filter-filterDept",
+                "type": "filter-select",
+                "config": {
+                  "variableKey": "filterDept"
+                },
+                "dataSource": {
+                  "sourceType": "sql",
+                  "sqlConfig": {
+                    "databaseId": 2,
+                    "query": "SELECT DISTINCT dept.dept_name AS label, dept.dept_name AS value FROM public.biz_ads_research_fund_department dept ORDER BY 1"
+                  }
+                }
+              },
+              {
+                "id": "fr-filter-filterYear",
+                "type": "filter-select",
+                "config": {
+                  "variableKey": "filterYear"
+                },
+                "dataSource": {
+                  "sourceType": "sql",
+                  "sqlConfig": {
+                    "databaseId": 2,
+                    "query": "SELECT y::text AS label, y::text AS value FROM (SELECT DISTINCT GENERATE_SERIES(EXTRACT(YEAR FROM d.cycle_start_date)::int, EXTRACT(YEAR FROM d.cycle_end_date)::int) AS y FROM public.biz_ads_research_fund_status d WHERE d.cycle_start_date IS NOT NULL AND d.cycle_end_date IS NOT NULL [[ AND EXISTS (SELECT 1 FROM public.biz_ads_research_fund_department dept WHERE dept.research_fund_id = d.research_fund_id AND dept.dept_name = {{filterDept}}) ]]) years ORDER BY y DESC",
+                    "parameterBindings": [{"name": "filterDept", "variableKey": "filterDept"}]
+                  }
+                }
+              }
+            ]
+            """);
+
+        AnalyticsScreenRepository screenRepo = mock(AnalyticsScreenRepository.class);
+        AnalyticsScreenVersionRepository versionRepo = mock(AnalyticsScreenVersionRepository.class);
+        PublicLinkService publicLinkService = mock(PublicLinkService.class);
+        ScreenPermissionService permService = mock(ScreenPermissionService.class);
+        ScreenOwnershipService ownershipService = mock(ScreenOwnershipService.class);
+        NativeQueryTemplateService templateService = new NativeQueryTemplateService();
+        QueryExecutionFacade facade = new QueryExecutionFacade(
+                mock(DatasetQueryService.class),
+                mock(MbqlToSqlService.class),
+                templateService,
+                mock(ScreenComplianceService.class));
+        AnalysisQueryGateway gateway = mock(AnalysisQueryGateway.class);
+
+        when(screenRepo.findById(48L)).thenReturn(Optional.of(screen));
+        when(versionRepo.findFirstByScreenIdAndCurrentPublishedTrue(48L)).thenReturn(Optional.of(published));
+        when(permService.snapshot(any(), any(), any(PlatformContext.class))).thenReturn(PermissionSnapshot.readOnly());
+        when(ownershipService.resolveScreenDataScope(any(), any(), any(), any(Boolean.class))).thenReturn(
+                new ScreenDataScope(
+                        true,
+                        false,
+                        "DEPTS",
+                        List.of("1202", "2201"),
+                        Map.of("1202", "总体室", "2201", "动力室"),
+                        "policy-rf",
+                        "department_scoped"));
+
+        QueryExecutionFacade.PreparedQuery[] captured = new QueryExecutionFacade.PreparedQuery[1];
+        when(gateway.executePreparedWithPolicy(any(), any(), any(), any(), any(Integer.class), any(), any(Boolean.class)))
+                .thenAnswer(inv -> {
+                    captured[0] = inv.getArgument(1);
+                    DatasetQueryService.DatasetResult ds = new DatasetQueryService.DatasetResult(
+                            List.of(List.of(100)), List.of(Map.of("name", "value")), List.of(), "Asia/Shanghai");
+                    AnalysisQueryGateway.AnalysisQueryResult qr = new AnalysisQueryGateway.AnalysisQueryResult(
+                            "q-rf", List.of(Map.of("name", "value")), List.of(List.of(100)), 1, false, false, 1L, "chk");
+                    return new AnalysisQueryGateway.GatewayExecution(qr, ds);
+                });
+
+        ScreenPublishedQueryService service = new ScreenPublishedQueryService(
+                screenRepo, versionRepo, publicLinkService, permService, ownershipService, templateService, facade, gateway, objectMapper);
+
+        AnalyticsUser viewer = new AnalyticsUser();
+        viewer.setId(44L);
+        viewer.setPlatformUsername("rf_viewer");
+        viewer.setActive(true);
+        MockHttpServletRequest httpReq = new MockHttpServletRequest("POST", "/api/dataset");
+        httpReq.addHeader("X-DTS-Dept-Code", "2201");
+        httpReq.addHeader("X-DTS-Roles", "ROLE_EMPLOYEE");
+
+        // 1. Untagged top-level query on biz_ads_research_fund_status enforces EXISTS against bridge table
+        JsonNode untaggedReq = objectMapper.readTree("""
+            {"type":"screen-component","queryContext":{"source":"screen-component","componentId":"fr-kpi-untagged","globalVariables":{"filterDept":""},"runtimeMeta":{"screenId":48,"screenMode":"published"}}}
+            """);
+        var untaggedOutcome = service.execute(viewer, untaggedReq, httpReq, DatasetQueryService.DatasetConstraints.defaults(), false);
+        assertThat(untaggedOutcome.succeeded()).isTrue();
+        assertThat(captured[0].sql())
+                .contains(
+                        "WHERE (EXISTS (SELECT 1 FROM public.biz_ads_research_fund_department _dts_dept "
+                                + "WHERE _dts_dept.research_fund_id = d.research_fund_id "
+                                + "AND _dts_dept.dept_name IN (?, ?, ?, ?)))");
+        assertThat(captured[0].bindings()).containsExactly("1202", "2201", "总体室", "动力室");
+
+        // 2. Department dropdown keeps all authorized departments selectable even after selecting 动力室
+        JsonNode deptDropdownReq = objectMapper.readTree("""
+            {"type":"screen-component","queryContext":{"source":"screen-component","componentId":"fr-filter-filterDept","globalVariables":{"filterDept":"动力室"},"runtimeMeta":{"screenId":48,"screenMode":"published"}}}
+            """);
+        var deptDropdownOutcome = service.execute(viewer, deptDropdownReq, httpReq, DatasetQueryService.DatasetConstraints.defaults(), false);
+        assertThat(deptDropdownOutcome.succeeded()).isTrue();
+        assertThat(captured[0].sql()).contains("WHERE (dept.dept_name IN (?, ?, ?, ?)) ORDER BY 1");
+        assertThat(captured[0].bindings()).containsExactly("1202", "2201", "总体室", "动力室");
+
+        // 3. Year dropdown with {{filterDept}} narrows to selected in-scope department via bridge EXISTS IN
+        JsonNode yearReq = objectMapper.readTree("""
+            {"type":"screen-component","parameters":[{"name":"filterDept","value":"动力室"}],"queryContext":{"source":"screen-component","componentId":"fr-filter-filterYear","globalVariables":{"filterDept":"动力室"},"runtimeMeta":{"screenId":48,"screenMode":"published"}}}
+            """);
+        var yearOutcome = service.execute(viewer, yearReq, httpReq, DatasetQueryService.DatasetConstraints.defaults(), false);
+        assertThat(yearOutcome.succeeded()).isTrue();
+        assertThat(captured[0].sql())
+                .contains("dept.research_fund_id = d.research_fund_id AND dept.dept_name IN (?, ?)");
+        assertThat(captured[0].bindings()).containsExactly("2201", "动力室");
     }
 }

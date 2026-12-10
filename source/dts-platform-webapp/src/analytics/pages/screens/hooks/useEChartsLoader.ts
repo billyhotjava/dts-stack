@@ -9,7 +9,7 @@ import { resolvePresetMapUrl, fetchGeoJsonWithCache } from '../renderers/shared/
 const ECHART_COMPONENT_TYPES = new Set([
     'line-chart', 'bar-chart', 'pie-chart', 'gauge-chart', 'gantt-chart',
     'radar-chart', 'funnel-chart', 'scatter-chart', 'map-chart', 'combo-chart',
-    'wordcloud-chart', 'treemap-chart', 'sunburst-chart', 'waterfall-chart',
+    'wordcloud-chart', 'treemap-chart', 'sunburst-chart', 'sankey-chart', 'waterfall-chart',
     'globe-chart', 'bar3d-chart', 'scatter3d-chart',
     // 新增图表（P2/P3）
     'effectScatter-chart', 'lines-chart', 'bar-racing-chart',
@@ -19,6 +19,8 @@ const ECHART_COMPONENT_TYPES = new Set([
     'heatmap-chart', 'graph-chart', 'candlestick-chart', 'boxplot-chart',
     'parallel-chart', 'calendar-chart', 'tree-chart',
     'themeRiver-chart', 'pictorialBar-chart',
+    // ECharts 6 & 业务扩展图表
+    'matrix-chart', 'bullet-chart', 'range-bar-chart', 'chord-chart',
 ]);
 
 const ECHART_3D_TYPES = new Set([
@@ -96,6 +98,13 @@ export function useEChartsLoader(
         const mapScope = String(config.mapScope || 'china').trim();
         const mapName = String(config.mapName || mapScope || 'dts-map').trim();
         if (!mapName) return;
+        const svgMap = typeof config.svgMap === 'string' ? config.svgMap.trim() : '';
+        if (svgMap) {
+            if (registerMapFn(mapName, { svg: svgMap })) {
+                setMapReadyVersion((v) => v + 1);
+            }
+            return;
+        }
         const geoJson = config.geoJson;
         const geoJsonUrlRaw = typeof config.geoJsonUrl === 'string' ? config.geoJsonUrl.trim() : '';
         const presetAllowed = config.usePresetGeoJson !== false;

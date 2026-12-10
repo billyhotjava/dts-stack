@@ -1,3 +1,4 @@
+import { BlockInstanceControl } from "./components/BlockManagement";
 import { useEffect, useState, useCallback, useMemo } from 'react';
 import { DndProvider } from 'react-dnd';
 import { HTML5Backend } from 'react-dnd-html5-backend';
@@ -519,7 +520,7 @@ function ScreenDesignerContent() {
                         className="flex-1 flex flex-col min-w-0 min-h-0 relative max-[900px]:w-full"
                     >
                         <CanvasToolbar />
-                        <DesignerCanvas />
+                        <DesignerCanvas footer={<BlockInstanceControl />} />
                         {(hasMultiPages || pages.length > 0) && (
                             <PageManagerPanel
                                 pages={pages}

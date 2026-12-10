@@ -1,21 +1,32 @@
 import { Dropdown, type MenuProps, message } from "antd";
-import { type FC, useCallback } from "react";
+import { type FC, useCallback, useState } from "react";
+import apiClient from "@/api/apiClient";
 
 interface ExportMenuProps {
   executionId: string;
 }
 
 export const ExportMenu: FC<ExportMenuProps> = ({ executionId }) => {
-  const triggerDownload = useCallback((format: "csv" | "json" | "xlsx") => {
-    const url = `/api/sql/v2/executions/${executionId}/export?format=${format}`;
-    // Use simple anchor click; browser will follow Content-Disposition
-    const a = document.createElement("a");
-    a.href = url;
-    a.rel = "noopener";
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    void message.success(`已请求 ${format.toUpperCase()} 导出`);
+  const [exporting, setExporting] = useState(false);
+  const triggerDownload = useCallback(async (format: "csv" | "json" | "xlsx") => {
+    setExporting(true);
+    try {
+      const blob = await apiClient.get<Blob>({
+        url: `/sql/v2/executions/${executionId}/export`, params: { format }, responseType: "blob",
+      });
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = `execution-${executionId.slice(0, 8)}.${format}`;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1_000);
+    } catch {
+      void message.error("导出失败，请检查结果是否仍有效及是否有导出权限");
+    } finally {
+      setExporting(false);
+    }
   }, [executionId]);
 
   const items: MenuProps["items"] = [
@@ -25,12 +36,13 @@ export const ExportMenu: FC<ExportMenuProps> = ({ executionId }) => {
   ];
 
   return (
-    <Dropdown menu={{ items, onClick: ({ key }) => triggerDownload(key as "csv" | "json" | "xlsx") }}>
+    <Dropdown disabled={exporting} menu={{ items, onClick: ({ key }) => void triggerDownload(key as "csv" | "json" | "xlsx") }}>
       <button
         type="button"
+        disabled={exporting}
         style={{ border: "none", background: "transparent", cursor: "pointer", color: "var(--ant-color-primary)", fontSize: 11 }}
       >
-        导出 ▾
+        {exporting ? "导出中…" : "导出 ▾"}
       </button>
     </Dropdown>
   );

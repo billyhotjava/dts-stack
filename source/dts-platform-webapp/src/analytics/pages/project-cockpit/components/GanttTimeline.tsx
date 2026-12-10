@@ -308,6 +308,29 @@ export function GanttTimelineHeader({
 	const majorColor = textColor ?? (dark ? "rgba(255,255,255,0.9)" : "rgba(15,23,42,0.85)");
 	const minorColor = textColor ?? (dark ? "rgba(255,255,255,0.5)" : "rgba(71,85,105,0.6)");
 	const lineColor = lineColorOverride ?? (dark ? "rgba(148,163,184,0.18)" : "rgba(148,163,184,0.22)");
+	const visibleTicks = (() => {
+		const out: Array<TimeTick & { renderPos: number }> = [];
+		let lastLeadingNegative: TimeTick | null = null;
+		for (const tick of scale.ticks) {
+			if (tick.pos < 0) {
+				lastLeadingNegative = tick;
+			} else {
+				if (lastLeadingNegative && out.length === 0) {
+					// Avoid hiding the leading quarter/month label behind the sticky left grid
+					// while keeping space before the next tick.
+					if (tick.pos >= 56) {
+						out.push({ ...lastLeadingNegative, renderPos: 0 });
+					}
+					lastLeadingNegative = null;
+				}
+				out.push({ ...tick, renderPos: tick.pos });
+			}
+		}
+		if (lastLeadingNegative && out.length === 0) {
+			out.push({ ...lastLeadingNegative, renderPos: 0 });
+		}
+		return out;
+	})();
 	return (
 		<div
 			className="relative flex-shrink-0"
@@ -316,14 +339,14 @@ export function GanttTimelineHeader({
 				height: HEADER_HEIGHT,
 			}}
 		>
-			{scale.ticks.map((tick, i) => (
+			{visibleTicks.map((tick, i) => (
 				<div
 					key={i}
 					className="absolute top-0 bottom-0 flex items-center"
 					style={{
-						left: tick.pos,
-						borderLeft: `1px ${tick.major ? "solid" : "dashed"} ${lineColor}`,
-						paddingLeft: 4,
+						left: tick.renderPos,
+						borderLeft: tick.renderPos > 0 ? `1px ${tick.major ? "solid" : "dashed"} ${lineColor}` : undefined,
+						paddingLeft: tick.renderPos === 0 ? 8 : 4,
 					}}
 				>
 					<span
@@ -360,17 +383,19 @@ export function GanttTrackGrid({
 	const majorLine = lineColorOverride ?? (dark ? "rgba(148,163,184,0.18)" : "rgba(148,163,184,0.22)");
 	return (
 		<>
-			{scale.ticks.map((tick, i) => (
-				<div
-					key={i}
-					className="absolute top-0 bottom-0 pointer-events-none"
-					style={{
-						left: tick.pos,
-						width: 1,
-						background: tick.major ? majorLine : lineColor,
-					}}
-				/>
-			))}
+			{scale.ticks
+				.filter((tick) => tick.pos >= 0)
+				.map((tick, i) => (
+					<div
+						key={i}
+						className="absolute top-0 bottom-0 pointer-events-none"
+						style={{
+							left: tick.pos,
+							width: 1,
+							background: tick.major ? majorLine : lineColor,
+						}}
+					/>
+				))}
 		</>
 	);
 }

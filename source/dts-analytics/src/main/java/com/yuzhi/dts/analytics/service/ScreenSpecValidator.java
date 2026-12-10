@@ -30,6 +30,28 @@ public class ScreenSpecValidator {
             "sunburst-chart",
             "waterfall-chart",
             "gantt-chart",
+            "sankey-chart",
+            "heatmap-chart",
+            "graph-chart",
+            "candlestick-chart",
+            "boxplot-chart",
+            "parallel-chart",
+            "calendar-chart",
+            "tree-chart",
+            "themeRiver-chart",
+            "pictorialBar-chart",
+            // P2/P3 扩展图表
+            "effectScatter-chart",
+            "lines-chart",
+            "bar-racing-chart",
+            "polar-line-chart",
+            "polar-bar-chart",
+            "liquidFill-chart",
+            // ECharts 6 & 业务扩展图表
+            "matrix-chart",
+            "bullet-chart",
+            "range-bar-chart",
+            "chord-chart",
             // DataV 装饰
             "border-box",
             "decoration",
@@ -66,7 +88,12 @@ public class ScreenSpecValidator {
             // 3D 可视化 (echarts-gl)
             "globe-chart",
             "bar3d-chart",
-            "scatter3d-chart");
+            "scatter3d-chart",
+            "bar3D-chart",
+            "scatter3D-chart",
+            "line3D-chart",
+            "surface-chart",
+            "map3D-chart");
 
     private static final Set<String> DATA_SOURCE_TYPES = Set.of("static", "api", "card", "sql", "dataset", "metric", "database");
     private static final Set<String> VARIABLE_TYPES = Set.of("string", "number", "date");

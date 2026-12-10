@@ -1,5 +1,6 @@
 package com.yuzhi.dts.analytics.web.rest;
 
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -90,6 +91,54 @@ class ScreenTemplateResourceIT {
                 .andExpect(jsonPath("$[0].pageCount").value(1))
                 .andExpect(jsonPath("$[0].carouselEnabled").value(false))
                 .andExpect(jsonPath("$[0].canManage").value(true));
+    }
+
+    @Test
+    void personalBlockUsesTemplateVersionsAndCanBeArchived() throws Exception {
+        Cookie owner = authenticate();
+        AnalyticsUser otherUser = new AnalyticsUser();
+        otherUser.setEmail("other-block@example.com");
+        otherUser.setFirstName("Other");
+        otherUser.setLastName("User");
+        otherUser.setPasswordHash("test-hash");
+        otherUser.setSuperuser(false);
+        otherUser.setActive(true);
+        otherUser = userRepository.save(otherUser);
+        Cookie other = new Cookie("metabase.SESSION", sessionService.createSession(otherUser.getId()).toString());
+
+        MvcResult created = mockMvc.perform(post("/api/screen-templates").cookie(owner)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"name":"设备借还","category":"designer-block","visibilityScope":"personal","listed":false,
+                     "width":320,"height":210,
+                     "components":[{"id":"title","type":"title","config":{"text":"初始标题"}}]}
+                    """))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.templateVersion").value(1))
+            .andReturn();
+        String id = objectMapper.readTree(created.getResponse().getContentAsString()).path("id").asText();
+
+        mockMvc.perform(get("/api/screen-templates/{id}", id).cookie(other))
+            .andExpect(status().isForbidden());
+        mockMvc.perform(put("/api/screen-templates/{id}", id).cookie(owner)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("""
+                    {"components":[{"id":"title","type":"title","config":{"text":"新版标题"}}]}
+                    """))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.templateVersion").value(2));
+        mockMvc.perform(get("/api/screen-templates/{id}/versions", id).cookie(owner))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$[0].versionNo").value(2))
+            .andExpect(jsonPath("$[0].snapshot.componentsJson").isString());
+        mockMvc.perform(post("/api/screen-templates/{id}/restore/1", id).cookie(owner))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.templateVersion").value(3))
+            .andExpect(jsonPath("$.components[0].config.text").value("初始标题"));
+        mockMvc.perform(delete("/api/screen-templates/{id}", id).cookie(owner))
+            .andExpect(status().isNoContent());
+        mockMvc.perform(get("/api/screen-templates/{id}", id).cookie(owner))
+            .andExpect(status().isNotFound());
     }
 
     private Cookie authenticate() {

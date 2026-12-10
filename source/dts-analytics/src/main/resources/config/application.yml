@@ -64,6 +64,8 @@ dts:
       local-write-enabled: ${DTS_ANALYTICS_SCREEN_PERMISSION_LOCAL_WRITE_ENABLED:false}
     jdbc:
       drivers-dir: ${ANALYTICS_JDBC_DRIVERS_DIR:}
+      # 数仓查询会话的时区，决定大屏 SQL 中 CURRENT_DATE 的日期；取部署 .env 的 TZ
+      session-time-zone: ${TZ:}
     # @deprecated Sprint-28 起 dts.analytics.platform.* 仅作为旧 env 兼容入口,
     # 新代码使用 dts.analytics.outbound.platform.*(见下方),Sprint-29 移除此段。
     platform:

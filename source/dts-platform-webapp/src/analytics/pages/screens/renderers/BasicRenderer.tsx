@@ -3,6 +3,7 @@ import type { ScreenComponent } from '../types';
 import type { ScreenThemeTokens } from '../screenThemes';
 import { isSafeSrcUrl } from '../sanitize';
 import { resolveTextColor } from './shared/chartUtils';
+import { formatOrgShortName, type OrgShortNameMap } from './shared/orgShortName';
 import { renderMarkdownToHtml } from './shared/markdownUtils';
 import { NumberCardBasic, StatCardBasic, TitleBasic } from './basic/ResponsiveText';
 import { prepareH5SrcDoc } from './h5SrcDoc';
@@ -29,6 +30,7 @@ export interface BasicRendererProps {
     tabDefaultValue: string;
     tabVariableKey: string;
     fontFamily?: string;
+    orgShortNameMap?: OrgShortNameMap;
 }
 
 /**
@@ -47,6 +49,7 @@ export function renderBasic(
         carouselItems, carouselIndex, setCarouselIndex, setCarouselPaused,
         tabOptions, tabRuntimeValue, tabDefaultValue, tabVariableKey,
         fontFamily,
+        orgShortNameMap,
     } = props;
 
     switch (type) {
@@ -376,6 +379,7 @@ export function renderBasic(
                                 <button
                                     key={option.value}
                                     type="button"
+                                    title={option.label}
                                     onClick={() => {
                                         if (!tabVariableKey) return;
                                         runtime.setVariable(tabVariableKey, option.value, `tab-switcher:${component.id}`);
@@ -392,7 +396,7 @@ export function renderBasic(
                                         transition: 'all 0.2s ease',
                                     }}
                                 >
-                                    {option.label}
+                                    {formatOrgShortName(option.label, orgShortNameMap)}
                                 </button>
                             );
                         })}
@@ -408,8 +412,8 @@ export function renderBasic(
             const shapeType = String(c.shapeType || 'rect');
             const fillColor = String(c.fillColor || 'rgba(59,130,246,0.2)');
             const borderColor = String(c.borderColor || '#60a5fa');
-            const borderWidth = Math.max(0, Number(c.borderWidth || 2));
-            const radius = Math.max(0, Number(c.radius || 8));
+            const borderWidth = Math.max(0, Number(c.borderWidth ?? 2));
+            const radius = Math.max(0, Number(c.radius ?? 8));
             if (shapeType === 'line' || shapeType === 'arrow') {
                 return (
                     <svg width="100%" height="100%" viewBox="0 0 100 100" preserveAspectRatio="none">

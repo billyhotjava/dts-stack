@@ -25,6 +25,7 @@ import com.yuzhi.dts.platform.service.query.QueryGateway;
 import com.yuzhi.dts.platform.service.security.AccessChecker;
 import com.yuzhi.dts.platform.service.security.DatasetDataAccessApprovalService;
 import com.yuzhi.dts.platform.service.security.DatasetRowColumnPolicyEvaluator;
+import com.yuzhi.dts.platform.service.sql.dto.ColumnMetaDto;
 import com.yuzhi.dts.platform.service.sql.dto.SqlSubmitRequest;
 import com.yuzhi.dts.platform.service.sql.dto.SqlSummary;
 import com.yuzhi.dts.platform.service.sql.dto.SqlValidateResponse;
@@ -74,6 +75,9 @@ class SqlExecutionServiceTest {
     @Mock
     private DataSourceAccessGuard accessGuard;
 
+    @Mock
+    private SqlSubqueryService subqueryService;
+
     private SqlExecutionService service;
 
     @BeforeEach
@@ -93,7 +97,8 @@ class SqlExecutionServiceTest {
             new ObjectMapper(),
             transactionManager,
             infraDataSourceRepository,
-            accessGuard
+            accessGuard,
+            subqueryService
         );
     }
 
@@ -308,6 +313,48 @@ class SqlExecutionServiceTest {
         if (last != null) {
             throw last;
         }
+    }
+
+    @Test
+    void subqueryUsesSourceAuthorizationAndSavesTypedResultForPaging() {
+        var source = new QueryExecution();
+        source.setId(UUID.randomUUID());
+        source.setDatasource(UUID.randomUUID().toString());
+        source.setDatasetId(UUID.randomUUID());
+        UUID executionId = UUID.randomUUID();
+        String viewName = "sqlide_view_test";
+        String sql = "SELECT payload FROM " + viewName + " LIMIT 5";
+        when(subqueryService.sourceExecutionId(viewName)).thenReturn(source.getId());
+        when(queryExecutionRepository.findById(source.getId())).thenReturn(Optional.of(source));
+        var executionRef = new java.util.concurrent.atomic.AtomicReference<QueryExecution>();
+        when(queryExecutionRepository.save(any(QueryExecution.class))).thenAnswer(invocation -> {
+            QueryExecution execution = invocation.getArgument(0);
+            execution.setId(executionId);
+            executionRef.set(execution);
+            return execution;
+        });
+        when(queryExecutionRepository.findById(executionId)).thenAnswer(ignored -> Optional.of(executionRef.get()));
+        when(validationService.validate(any(), any())).thenReturn(
+            new SqlValidateResponse(true, sql, new SqlSummary(List.of(), null, List.of()), List.of(), List.of(), null, null)
+        );
+        when(subqueryService.executeOnView(viewName, sql, "anonymous")).thenReturn(Map.of(
+            "headers", List.of("payload"), "columnMeta", List.of(new ColumnMetaDto("payload", "jsonb", true)),
+            "rows", List.of(Map.of("payload", "{\"id\":9007199254740993}"))
+        ));
+        when(resultSetRepository.save(any(ResultSet.class))).thenAnswer(invocation -> {
+            ResultSet resultSet = invocation.getArgument(0);
+            resultSet.setId(UUID.randomUUID());
+            return resultSet;
+        });
+
+        service.submit(new SqlSubmitRequest(sql, "ignored", null, null, null, null, null, viewName), null, "dept-a");
+
+        verify(accessGuard).assertReadable(source.getDatasource(), "dept-a");
+        verify(subqueryService, timeout(2000)).executeOnView(viewName, sql, "anonymous");
+        var result = org.mockito.ArgumentCaptor.forClass(ResultSet.class);
+        verify(resultSetRepository, timeout(2000).atLeastOnce()).save(result.capture());
+        assertThat(result.getValue().getPreviewColumns()).contains("\"dataType\":\"jsonb\"", "9007199254740993");
+        assertThat(executionRef.get().getDatasetId()).isEqualTo(source.getDatasetId());
     }
 
     @FunctionalInterface

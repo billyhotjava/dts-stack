@@ -92,20 +92,33 @@ final class ApiDiagnosticLogSupport {
         "(?i)(?:token|令牌).{0,16}(?:失效|过期|无效|已超时|重新获取|不存在|expired|invalid|revoked|unauthorized)"
             + "|(?:invalid|expired|revoked).{0,16}(?:access[_-]?token|token)"
     );
+    private static final Pattern HINT_MISSING_AUTH_HEADER = Pattern.compile(
+        "(?i)(?:access[_-]?token|client[_-]?id|signature|请求头|header).{0,16}(?:为空|不能为空|缺失|未传|未提供|missing|null|empty|blank|required)"
+            + "|(?:缺少|缺失|未传|未提供|未获取到|missing|empty|null).{0,16}(?:access[_-]?token|client[_-]?id|signature|请求头|header)"
+    );
     private static final Pattern HINT_SIGNATURE = Pattern.compile(
         "(?i)签名|验签|signature|invalid[_ -]?sign|sign[_ -]?(?:error|fail|mismatch|invalid)"
     );
     private static final Pattern HINT_CRYPTO = Pattern.compile(
-        "(?i)解密|加密|密文|decrypt|encrypt|cipher|badpadding|illegalblocksize|\\b(?:aes|sm4|rsa)\\b"
+        "(?i)解密|加密|密文|安全等级|安全级别|secret[_-]?level|decrypt|encrypt|cipher|badpadding|illegalblocksize|\\b(?:aes|sm4|rsa)\\b"
     );
     private static final Pattern HINT_REPEAT_CHECK = Pattern.compile(
         "(?i)重复请求|重复提交|repeat[_-]?check|duplicate|幂等|idempoten"
     );
+    private static final Pattern HINT_USER_CONTEXT = Pattern.compile(
+        "(?i)usercode|user[_-]?id|ncc[_-]?user|默认用户|当前用户|未绑定用户|用户不存在|用户为空|用户编码|操作员|login[_ -]?user|no[_ -]?user"
+    );
     private static final Pattern HINT_BIZ_CENTER = Pattern.compile(
         "(?i)biz[_-]?center|账套|数据源不存在|集团|组织|pk_org|pk_group|ucg_flag"
     );
+    private static final Pattern HINT_APP_DISABLED = Pattern.compile(
+        "(?i)应用不存在|应用未启用|应用已停用|应用已禁用|第三方应用.{0,12}(?:无效|停用|禁用|不存在)|app.{0,12}(?:disabled|not exist|invalid)|client.{0,12}(?:disabled|revoked|not exist)"
+    );
+    private static final Pattern HINT_ENDPOINT_NOT_FOUND = Pattern.compile(
+        "(?i)接口不存在|接口未注册|接口未发布|接口已停用|接口未开放|服务未启用|未找到.{0,8}(?:接口|服务|方法|资源)|路由不存在|路径不存在|not[_ -]?found|no[_ -]?handler|unsupported[_ -]?api|\\b404\\b"
+    );
     private static final Pattern HINT_AUTH_PERMISSION = Pattern.compile(
-        "(?i)鉴权|认证|授权|权限|未登录|unauthorized|forbidden|access[_ -]?denied|client_id|client_secret|appkey|invalid_client"
+        "(?i)鉴权|认证|授权|权限|未授权|无权|未登录|白名单|ip.{0,8}(?:限制|拒绝|不在)|unauthorized|forbidden|access[_ -]?denied|whitelist|blacklist|client_id|client_secret|appkey|invalid_client"
     );
     private static final Pattern HINT_RATE_LIMIT = Pattern.compile(
         "(?i)限流|频率|过于频繁|too many|rate[_ -]?limit|throttl|quota"
@@ -113,12 +126,16 @@ final class ApiDiagnosticLogSupport {
     private static final Pattern HINT_TIMEOUT_UPSTREAM = Pattern.compile(
         "(?i)超时|timeout|timed out|网关|gateway|upstream|service unavailable"
     );
+    private static final Pattern HINT_EMPTY_DATA = Pattern.compile(
+        "(?i)无数据|暂无数据|未查询到|查询结果为空|没有找到数据|no[_ -]?data|empty[_ -]?result"
+    );
     private static final Pattern HINT_PARAM_OR_BODY = Pattern.compile(
-        "(?i)参数|必填|不能为空|格式错误|请求体|json|invalid[_ -]?param|missing[_ -]?param|bad[_ -]?request|illegalargument|parse"
+        "(?i)参数|查询条件|不合法|校验失败|非法|必填|不能为空|格式错误|格式不正确|请求体|json|invalid[_ -]?(?:param|value)|missing[_ -]?param|bad[_ -]?request|illegalargument|malformed|parse"
     );
     private static final Pattern HINT_SYSTEM_ERROR = Pattern.compile(
-        "(?i)系统异常|系统错误|内部错误|服务器错误|空指针|nullpointer|internal[_ -]?error|system[_ -]?error|exception"
+        "(?i)系统异常|系统错误|内部错误|服务器错误|服务端异常|服务异常|业务异常|数据库异常|查询失败|执行失败|空指针|nullpointer|internal[_ -]?error|system[_ -]?error|exception|\\bsql\\b|\\bjdbc\\b"
     );
+    private static final int MAX_MESSAGE_CLUES = 4;
 
     private ApiDiagnosticLogSupport() {}
 
@@ -331,37 +348,40 @@ final class ApiDiagnosticLogSupport {
         if (looksLikeCiphertext(raw)) {
             return "SUSPECTED_CIPHERTEXT";
         }
-        if (HINT_TOKEN_EXPIRED.matcher(raw).find()) {
-            return "TOKEN_EXPIRED_OR_INVALID";
+        List<String> clues = classifyMessageClues(raw);
+        return clues.isEmpty() ? "UNKNOWN" : clues.getFirst();
+    }
+
+    /**
+     * Returns all matching closed-set diagnostic categories in priority order (never raw text).
+     */
+    static List<String> classifyMessageClues(String raw) {
+        if (raw == null || !StringUtils.hasText(raw) || looksLikeCiphertext(raw)) {
+            return List.of();
         }
-        if (HINT_SIGNATURE.matcher(raw).find()) {
-            return "SIGNATURE_ERROR";
+        List<String> clues = new ArrayList<>();
+        addIfMatched(clues, HINT_TOKEN_EXPIRED, raw, "TOKEN_EXPIRED_OR_INVALID");
+        addIfMatched(clues, HINT_MISSING_AUTH_HEADER, raw, "MISSING_AUTH_HEADER");
+        addIfMatched(clues, HINT_SIGNATURE, raw, "SIGNATURE_ERROR");
+        addIfMatched(clues, HINT_CRYPTO, raw, "DECRYPT_OR_ENCRYPT_ERROR");
+        addIfMatched(clues, HINT_REPEAT_CHECK, raw, "REPEAT_CHECK_ERROR");
+        addIfMatched(clues, HINT_USER_CONTEXT, raw, "USER_CONTEXT_ERROR");
+        addIfMatched(clues, HINT_BIZ_CENTER, raw, "BIZ_CENTER_OR_ORG_ERROR");
+        addIfMatched(clues, HINT_APP_DISABLED, raw, "APP_OR_CLIENT_DISABLED");
+        addIfMatched(clues, HINT_ENDPOINT_NOT_FOUND, raw, "ENDPOINT_OR_API_NOT_FOUND");
+        addIfMatched(clues, HINT_AUTH_PERMISSION, raw, "AUTH_OR_PERMISSION_ERROR");
+        addIfMatched(clues, HINT_RATE_LIMIT, raw, "RATE_LIMIT_OR_BUSY");
+        addIfMatched(clues, HINT_TIMEOUT_UPSTREAM, raw, "TIMEOUT_OR_UPSTREAM");
+        addIfMatched(clues, HINT_EMPTY_DATA, raw, "EMPTY_OR_NO_DATA");
+        addIfMatched(clues, HINT_PARAM_OR_BODY, raw, "PARAM_OR_BODY_ERROR");
+        addIfMatched(clues, HINT_SYSTEM_ERROR, raw, "SYSTEM_INTERNAL_ERROR");
+        return List.copyOf(clues);
+    }
+
+    private static void addIfMatched(List<String> clues, Pattern pattern, String raw, String label) {
+        if (clues.size() < MAX_MESSAGE_CLUES && pattern.matcher(raw).find()) {
+            clues.add(label);
         }
-        if (HINT_CRYPTO.matcher(raw).find()) {
-            return "DECRYPT_OR_ENCRYPT_ERROR";
-        }
-        if (HINT_REPEAT_CHECK.matcher(raw).find()) {
-            return "REPEAT_CHECK_ERROR";
-        }
-        if (HINT_BIZ_CENTER.matcher(raw).find()) {
-            return "BIZ_CENTER_OR_ORG_ERROR";
-        }
-        if (HINT_AUTH_PERMISSION.matcher(raw).find()) {
-            return "AUTH_OR_PERMISSION_ERROR";
-        }
-        if (HINT_RATE_LIMIT.matcher(raw).find()) {
-            return "RATE_LIMIT_OR_BUSY";
-        }
-        if (HINT_TIMEOUT_UPSTREAM.matcher(raw).find()) {
-            return "TIMEOUT_OR_UPSTREAM";
-        }
-        if (HINT_PARAM_OR_BODY.matcher(raw).find()) {
-            return "PARAM_OR_BODY_ERROR";
-        }
-        if (HINT_SYSTEM_ERROR.matcher(raw).find()) {
-            return "SYSTEM_INTERNAL_ERROR";
-        }
-        return "UNKNOWN";
     }
 
     static String formatMessageMeta(String fieldName, String raw) {
@@ -379,6 +399,18 @@ final class ApiDiagnosticLogSupport {
         String extraCode,
         String extraMsgField,
         String extraMsgHint,
+        boolean extraHasErrorStack
+    ) {
+        return safeEnvelopeSummary(root, extraTopKeys, extraCode, extraMsgField, extraMsgHint, List.of(), extraHasErrorStack);
+    }
+
+    static String safeEnvelopeSummary(
+        JsonNode root,
+        List<String> extraTopKeys,
+        String extraCode,
+        String extraMsgField,
+        String extraMsgHint,
+        List<String> extraMsgClues,
         boolean extraHasErrorStack
     ) {
         if (root == null || root.isMissingNode()) {
@@ -438,11 +470,15 @@ final class ApiDiagnosticLogSupport {
         MessageMeta msgMeta = extractMessageMeta(root);
         String msgField = msgMeta != null ? msgMeta.fieldSummary() : extraMsgField;
         String msgHint = msgMeta != null ? msgMeta.hint() : extraMsgHint;
+        List<String> msgClues = msgMeta != null ? msgMeta.clues() : (extraMsgClues == null ? List.of() : extraMsgClues);
         if (StringUtils.hasText(msgField)) {
             sb.append(" msg_field=").append(msgField);
         }
         if (StringUtils.hasText(msgHint)) {
             sb.append(" msg_hint=").append(msgHint);
+        }
+        if (msgClues != null && msgClues.size() > 1) {
+            sb.append(" msg_clues=").append(msgClues);
         }
 
         boolean hasErrorStack = extraHasErrorStack || hasNonEmptyErrorStack(root);
@@ -506,12 +542,19 @@ final class ApiDiagnosticLogSupport {
     }
 
     private static String extractSafeCode(JsonNode root) {
+        String blankFallback = null;
         for (String field : SAFE_CODE_FIELDS) {
             JsonNode node = root.path(field);
             if (node.isTextual() || node.isIntegralNumber()) {
                 String sanitized = sanitizeCodeValue(node.asText());
                 if (sanitized != null) {
-                    return "code".equals(field) ? sanitized : field + ":" + sanitized;
+                    String formatted = "code".equals(field) ? sanitized : field + ":" + sanitized;
+                    if (!"<blank>".equals(sanitized)) {
+                        return formatted;
+                    }
+                    if (blankFallback == null) {
+                        blankFallback = formatted;
+                    }
                 }
             }
         }
@@ -520,35 +563,81 @@ final class ApiDiagnosticLogSupport {
             JsonNode nestedCode = errorObj.path("code");
             if (nestedCode.isTextual() || nestedCode.isIntegralNumber()) {
                 String sanitized = sanitizeCodeValue(nestedCode.asText());
-                if (sanitized != null) {
+                if (sanitized != null && !"<blank>".equals(sanitized)) {
                     return "error.code:" + sanitized;
                 }
             }
         }
-        return null;
+        JsonNode dataObj = root.path("data");
+        if (dataObj.isObject()) {
+            for (String nestedField : List.of("code", "errorCode")) {
+                JsonNode nestedCode = dataObj.path(nestedField);
+                if (nestedCode.isTextual() || nestedCode.isIntegralNumber()) {
+                    String sanitized = sanitizeCodeValue(nestedCode.asText());
+                    if (sanitized != null && !"<blank>".equals(sanitized)) {
+                        return "data." + nestedField + ":" + sanitized;
+                    }
+                }
+            }
+        }
+        return blankFallback;
     }
 
-    private record MessageMeta(String fieldSummary, String hint) {}
+    private record MessageMeta(String fieldSummary, String hint, List<String> clues) {}
 
     private static MessageMeta extractMessageMeta(JsonNode root) {
+        MessageMeta blankFallback = null;
         for (String field : SAFE_MESSAGE_FIELDS) {
             JsonNode node = root.path(field);
             if (node.isTextual()) {
                 String raw = node.textValue();
-                return new MessageMeta(formatMessageMeta(field, raw), classifyMessageHint(raw));
+                MessageMeta meta = new MessageMeta(formatMessageMeta(field, raw), classifyMessageHint(raw), classifyMessageClues(raw));
+                if (StringUtils.hasText(raw)) {
+                    return meta;
+                }
+                if (blankFallback == null) {
+                    blankFallback = meta;
+                }
             }
         }
         JsonNode errorObj = root.path("error");
         if (errorObj.isObject()) {
-            for (String nestedField : List.of("message", "msg", "detail")) {
+            for (String nestedField : List.of("message", "msg", "detail", "reason")) {
                 JsonNode node = errorObj.path(nestedField);
-                if (node.isTextual()) {
+                if (node.isTextual() && StringUtils.hasText(node.textValue())) {
                     String raw = node.textValue();
-                    return new MessageMeta(formatMessageMeta("error." + nestedField, raw), classifyMessageHint(raw));
+                    return new MessageMeta(
+                        formatMessageMeta("error." + nestedField, raw),
+                        classifyMessageHint(raw),
+                        classifyMessageClues(raw)
+                    );
                 }
             }
         }
-        return null;
+        JsonNode dataObj = root.path("data");
+        if (dataObj.isObject()) {
+            for (String nestedField : List.of("message", "msg", "errorMessage", "errMsg", "detail", "reason")) {
+                JsonNode node = dataObj.path(nestedField);
+                if (node.isTextual() && StringUtils.hasText(node.textValue())) {
+                    String raw = node.textValue();
+                    return new MessageMeta(
+                        formatMessageMeta("data." + nestedField, raw),
+                        classifyMessageHint(raw),
+                        classifyMessageClues(raw)
+                    );
+                }
+            }
+        } else if (dataObj.isTextual() && isExplicitFalseSuccess(root) && StringUtils.hasText(dataObj.textValue()) && !looksLikeCiphertext(dataObj.textValue())) {
+            String raw = dataObj.textValue();
+            return new MessageMeta(formatMessageMeta("data", raw), classifyMessageHint(raw), classifyMessageClues(raw));
+        }
+        return blankFallback;
+    }
+
+    private static boolean isExplicitFalseSuccess(JsonNode root) {
+        JsonNode success = root.path("success");
+        return (success.isBoolean() && !success.booleanValue())
+            || (success.isTextual() && "false".equalsIgnoreCase(success.textValue()));
     }
 
     private static boolean hasNonEmptyErrorStack(JsonNode root) {

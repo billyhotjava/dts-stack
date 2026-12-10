@@ -11,6 +11,7 @@ import { FlylineChart } from './datav/FlylineChart';
 import { PercentPond } from './datav/PercentPond';
 import { ScrollRanking } from './datav/ScrollRanking';
 import { WaterLevel } from './datav/WaterLevel';
+import { formatOrgShortName, type OrgShortNameMap } from './shared/orgShortName';
 
 interface DataVRendererProps {
     type: string;
@@ -19,9 +20,10 @@ interface DataVRendererProps {
     height: number;
     t?: ScreenThemeTokens;
     fontFamily?: string;
+    orgShortNameMap?: OrgShortNameMap;
 }
 
-export function renderDataV({ type, c, width, height, t, fontFamily }: DataVRendererProps): ReactNode | null {
+export function renderDataV({ type, c, width, height, t, fontFamily, orgShortNameMap }: DataVRendererProps): ReactNode | null {
     switch (type) {
         case 'border-box':
             return (
@@ -57,6 +59,7 @@ export function renderDataV({ type, c, width, height, t, fontFamily }: DataVRend
                     backgroundColor={c.backgroundColor as string | undefined}
                     duration={c.duration as number | undefined}
                     rowCount={c.rowNum as number | undefined}
+                    formatName={(name) => formatOrgShortName(name, orgShortNameMap)}
                     style={{ width: '100%', height: '100%', fontFamily }}
                 />
             );
@@ -65,6 +68,8 @@ export function renderDataV({ type, c, width, height, t, fontFamily }: DataVRend
             return (
                 <WaterLevel
                     value={c.value as number}
+                    wavePercent={c.wavePercent as number | undefined}
+                    subtitle={c.subtitle as string | undefined}
                     shape={c.shape as string}
                     color={c.color as string[]}
                     textColor={c.textColor as string | undefined}

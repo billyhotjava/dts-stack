@@ -62,7 +62,7 @@ models:
     description: 是否重大项目
     data_type: boolean
 - name: stg_fin__research_fund
-  description: 科研项目经费 STG：一行一个科研事业型号，类型转换与占位符收敛，金额元。
+  description: 科研项目经费按型号取最近一次完整台账，保留来源行并标识同一笔经费，金额为万元。
   config:
     contract:
       enforced: true
@@ -85,6 +85,13 @@ models:
   - name: source_table
     description: 来源 ODS 表名
     data_type: text
+  - name: research_fund_id
+    description: 同批次清洗后非科室业务字段相同的来源行共享的经费记录键
+    data_type: bigint
+    tests:
+    - not_null:
+        config:
+          severity: warn
   - name: imported_at
     description: 接入时间
     data_type: timestamp
@@ -99,7 +106,7 @@ models:
     description: 经费渠道
     data_type: text
   - name: dept_name
-    description: 科室
+    description: 来源行科室，多个科室以顿号连接
     data_type: text
   - name: client_unit
     description: 甲方单位

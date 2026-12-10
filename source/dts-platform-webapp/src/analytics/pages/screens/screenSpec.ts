@@ -38,6 +38,10 @@ const COMPONENT_TYPES = new Set<ScreenComponent["type"]>([
 	"tree-chart",
 	"themeRiver-chart",
 	"pictorialBar-chart",
+	"matrix-chart",
+	"bullet-chart",
+	"range-bar-chart",
+	"chord-chart",
 	"border-box",
 	"decoration",
 	"scroll-board",
@@ -198,6 +202,9 @@ export function normalizeComponent(input: unknown, index: number, warnings: stri
 	const config = normalizeComponentConfig(id, type, baseConfig);
 	const dataSource = normalizeDataSource(row.dataSource);
 
+	const minDimension =
+		type === "shape" || type === "divider" || type === "decoration" || type === "border-box" ? 2 : 20;
+
 	return {
 		id,
 		groupId: asTrimmedString(row.groupId),
@@ -206,8 +213,8 @@ export function normalizeComponent(input: unknown, index: number, warnings: stri
 		name: asString(row.name) || `${type}-${index + 1}`,
 		x: asNumber(row.x, 0),
 		y: asNumber(row.y, 0),
-		width: asNumber(row.width, 240, 20),
-		height: asNumber(row.height, 120, 20),
+		width: asNumber(row.width, 240, minDimension),
+		height: asNumber(row.height, 120, minDimension),
 		zIndex: asNumber(row.zIndex, index),
 		locked: Boolean(row.locked),
 		visible: row.visible === undefined ? true : Boolean(row.visible),

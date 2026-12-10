@@ -113,7 +113,7 @@ models:
     description: 加工时间
     data_type: timestamp
 - name: biz_dwd_research_fund
-  description: 科研项目经费明细事实：每行代表一个科研事业型号的经费记录。
+  description: 科研项目经费明细事实：每笔原始经费记录一行，可关联多个科室。
   config:
     contract:
       enforced: true
@@ -125,7 +125,7 @@ models:
         domainCode: FINANCE
         technicalOnly: false
         grain:
-          statement: 科研项目经费明细事实：每行代表一个科研事业型号的经费记录。
+          statement: 每笔原始经费记录一行。
           keys:
           - research_fund_id
         fieldRoles:
@@ -151,7 +151,7 @@ models:
           imported_at: ATTRIBUTE
           etl_time: ATTRIBUTE
         consumptionScenarios:
-        - 科研项目经费明细事实：每行代表一个科研事业型号的经费记录。
+        - 同一笔经费可按任一关联科室筛选，汇总按经费记录计一次。
         sourceRefs:
         - kind: DBT_MODEL
           ref: model.finance_analytics.ods_finance_research_fund
@@ -184,7 +184,7 @@ models:
     description: 经费渠道
     data_type: text
   - name: dept_name
-    description: 科室
+    description: 关联科室，多个科室按名称排序以顿号连接；科室筛选与拆分关联见科研经费科室关联模型
     data_type: text
   - name: client_unit
     description: 甲方单位

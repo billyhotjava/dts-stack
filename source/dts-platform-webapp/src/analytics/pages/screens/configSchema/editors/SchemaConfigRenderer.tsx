@@ -16,7 +16,7 @@ import { resolveColumnStyleSourceColumns } from './columnStyleSourceColumns';
 import { GanttDetailFieldsEditor } from './GanttDetailFieldsEditor';
 import { GanttFieldMapEditor } from './GanttFieldMapEditor';
 
-import type { AxisConfig } from './AxisConfigEditor';
+import type { AxisConfigValue } from './AxisConfigEditor';
 import type { LegendConfig } from './LegendConfigEditor';
 import type { ColumnConfig } from './ColumnStyleEditor';
 
@@ -166,10 +166,11 @@ const SchemaConfigRenderer: React.FC<SchemaConfigRendererProps> = ({ schema, con
 
     // Complex editors
     if (field.type === 'axis-config') {
+      const axis = val as AxisConfigValue | undefined;
       return (
         <AxisConfigEditor
           key={field.key}
-          value={val as AxisConfig | undefined}
+          value={!Array.isArray(axis) && typeof config.axisFontSize === 'number' ? { labelFontSize: config.axisFontSize, ...axis } : axis}
           onChange={(v) => onChange(field.key, v)}
           label={field.label}
         />
@@ -188,10 +189,17 @@ const SchemaConfigRenderer: React.FC<SchemaConfigRendererProps> = ({ schema, con
     }
 
     if (field.type === 'legend-config') {
+      const position = config.legendPosition;
+      const legend: LegendConfig = {
+        show: config.legendDisplay === 'show' ? true : config.legendDisplay === 'hide' ? false : undefined,
+        position: position === 'top' || position === 'bottom' || position === 'left' || position === 'right' ? position : undefined,
+        fontSize: typeof config.legendFontSize === 'number' ? config.legendFontSize : undefined,
+        ...(val as LegendConfig | undefined),
+      };
       return (
         <FieldRow key={field.key} label={field.label}>
           <LegendConfigEditor
-            value={val as LegendConfig | undefined}
+            value={legend}
             onChange={(v) => onChange(field.key, v)}
           />
         </FieldRow>
@@ -202,12 +210,16 @@ const SchemaConfigRenderer: React.FC<SchemaConfigRendererProps> = ({ schema, con
       // 动态数据源优先消费 ComponentRenderer 回写的 _sourceColumns。
       // 静态表格没有回写列信息时,从 header/data 推导同一份列元数据,让样式 Tab 也能同步和选择列。
       const sourceColumns = resolveColumnStyleSourceColumns(config);
+      const defaultWrap = String(config.renderMode ?? '').trim().toLowerCase() === 'scroll'
+        ? config.wrapText === true
+        : config.wrapText !== false;
       return (
         <FieldRow key={field.key} label={field.label}>
           <ColumnStyleEditor
             value={val as ColumnConfig[] | undefined}
             onChange={(v) => onChange(field.key, v)}
             sourceColumns={sourceColumns}
+            defaultWrap={defaultWrap}
           />
         </FieldRow>
       );

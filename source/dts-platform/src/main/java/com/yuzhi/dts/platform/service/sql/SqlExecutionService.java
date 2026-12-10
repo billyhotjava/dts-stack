@@ -81,6 +81,7 @@ public class SqlExecutionService {
     private final DatasetRowColumnPolicyEvaluator policyEvaluator;
     private final AccessChecker accessChecker;
     private final DatasetDataAccessApprovalService dataAccessApprovalService;
+    private final SqlSubqueryService subqueryService;
     private final ConcurrentMap<UUID, CompletableFuture<Void>> runningTasks = new ConcurrentHashMap<>();
     private final Set<UUID> cancelRequested = ConcurrentHashMap.newKeySet();
 
@@ -112,7 +113,42 @@ public class SqlExecutionService {
             null,
             null,
             null,
+            null,
             null
+        );
+    }
+
+    public SqlExecutionService(
+        QueryExecutionRepository queryExecutionRepository,
+        ResultSetRepository resultSetRepository,
+        QueryExecutionChunkRepository chunkRepository,
+        AuditService auditService,
+        QueryGateway queryGateway,
+        JdbcSqlExecutor jdbcSqlExecutor,
+        SqlValidationService validationService,
+        ObjectMapper objectMapper,
+        PlatformTransactionManager transactionManager,
+        InfraDataSourceRepository infraDataSourceRepository,
+        DataSourceAccessGuard accessGuard,
+        SqlSubqueryService subqueryService
+    ) {
+        this(
+            queryExecutionRepository,
+            resultSetRepository,
+            chunkRepository,
+            auditService,
+            queryGateway,
+            jdbcSqlExecutor,
+            validationService,
+            objectMapper,
+            transactionManager,
+            infraDataSourceRepository,
+            accessGuard,
+            null,
+            null,
+            null,
+            null,
+            subqueryService
         );
     }
 
@@ -146,6 +182,44 @@ public class SqlExecutionService {
             catalogDatasetRepository,
             policyEvaluator,
             null,
+            null,
+            null
+        );
+    }
+
+    public SqlExecutionService(
+        QueryExecutionRepository queryExecutionRepository,
+        ResultSetRepository resultSetRepository,
+        QueryExecutionChunkRepository chunkRepository,
+        AuditService auditService,
+        QueryGateway queryGateway,
+        JdbcSqlExecutor jdbcSqlExecutor,
+        SqlValidationService validationService,
+        ObjectMapper objectMapper,
+        PlatformTransactionManager transactionManager,
+        InfraDataSourceRepository infraDataSourceRepository,
+        DataSourceAccessGuard accessGuard,
+        @Nullable CatalogDatasetRepository catalogDatasetRepository,
+        @Nullable DatasetRowColumnPolicyEvaluator policyEvaluator,
+        @Nullable AccessChecker accessChecker,
+        @Nullable DatasetDataAccessApprovalService dataAccessApprovalService
+    ) {
+        this(
+            queryExecutionRepository,
+            resultSetRepository,
+            chunkRepository,
+            auditService,
+            queryGateway,
+            jdbcSqlExecutor,
+            validationService,
+            objectMapper,
+            transactionManager,
+            infraDataSourceRepository,
+            accessGuard,
+            catalogDatasetRepository,
+            policyEvaluator,
+            accessChecker,
+            dataAccessApprovalService,
             null
         );
     }
@@ -166,7 +240,8 @@ public class SqlExecutionService {
         @Nullable CatalogDatasetRepository catalogDatasetRepository,
         @Nullable DatasetRowColumnPolicyEvaluator policyEvaluator,
         @Nullable AccessChecker accessChecker,
-        @Nullable DatasetDataAccessApprovalService dataAccessApprovalService
+        @Nullable DatasetDataAccessApprovalService dataAccessApprovalService,
+        SqlSubqueryService subqueryService
     ) {
         this.queryExecutionRepository = queryExecutionRepository;
         this.resultSetRepository = resultSetRepository;
@@ -183,6 +258,7 @@ public class SqlExecutionService {
         this.policyEvaluator = policyEvaluator;
         this.accessChecker = accessChecker;
         this.dataAccessApprovalService = dataAccessApprovalService;
+        this.subqueryService = subqueryService;
     }
 
     @Transactional
@@ -192,14 +268,27 @@ public class SqlExecutionService {
 
     @Transactional
     public SqlSubmitResponse submit(SqlSubmitRequest request, Principal principal, String activeDept) {
-        accessGuard.assertReadable(request.datasource(), activeDept);
+        String viewName = request.subqueryViewName();
+        String viewOwner = null;
+        String datasource = request.datasource();
+        UUID datasetId = null;
+        if (StringUtils.hasText(viewName)) {
+            UUID sourceId = subqueryService.sourceExecutionId(viewName);
+            QueryExecution source = queryExecutionRepository.findById(sourceId).orElseThrow(() ->
+                new ResponseStatusException(HttpStatus.NOT_FOUND, "临时查询结果不存在或已过期"));
+            datasource = source.getDatasource();
+            datasetId = source.getDatasetId();
+            viewOwner = SecurityUtils.getCurrentUserLogin().orElse("anonymous");
+        }
+        accessGuard.assertReadable(datasource, activeDept);
         Authentication callerAuth = SecurityContextHolder.getContext().getAuthentication();
         QueryExecution execution = new QueryExecution();
         // Resolve engine from the actual datasource type; fall back to POSTGRESQL (our only deployed DB).
-        String resolvedDatasource = StringUtils.hasText(request.datasource()) ? request.datasource() : null;
+        String resolvedDatasource = StringUtils.hasText(datasource) ? datasource : null;
         ExecEnums.ExecEngine resolvedEngine = resolveEngine(resolvedDatasource);
         execution.setEngine(resolvedEngine);
         execution.setDatasource(resolvedDatasource);
+        execution.setDatasetId(datasetId);
         execution.setConnection(request.catalog());
         execution.setSqlText(request.sqlText());
         if (policyEvaluator != null && catalogDatasetRepository != null) {
@@ -221,9 +310,10 @@ public class SqlExecutionService {
         recordSubmitAudit(saved, request);
 
         CompletableFuture<Void> future;
+        String resultOwner = viewOwner;
         try {
             future = CompletableFuture
-                .runAsync(() -> executeQueued(saved.getId(), request, principal, activeDept, callerAuth))
+                .runAsync(() -> executeQueued(saved.getId(), request, principal, activeDept, callerAuth, resultOwner))
                 .whenComplete((unused, throwable) -> {
                     runningTasks.remove(saved.getId());
                     cancelRequested.remove(saved.getId());
@@ -402,7 +492,8 @@ public class SqlExecutionService {
         SqlSubmitRequest request,
         Principal principal,
         @Nullable String activeDept,
-        @Nullable Authentication callerAuth
+        @Nullable Authentication callerAuth,
+        @Nullable String viewOwner
     ) {
         SecurityContext previousContext = SecurityContextHolder.getContext();
         try {
@@ -411,7 +502,7 @@ public class SqlExecutionService {
                 workerContext.setAuthentication(callerAuth);
                 SecurityContextHolder.setContext(workerContext);
             }
-            executeQueuedInContext(executionId, request, principal, activeDept);
+            executeQueuedInContext(executionId, request, principal, activeDept, viewOwner);
         } finally {
             if (previousContext != null && previousContext.getAuthentication() != null) {
                 SecurityContextHolder.setContext(previousContext);
@@ -425,7 +516,8 @@ public class SqlExecutionService {
         UUID executionId,
         SqlSubmitRequest request,
         Principal principal,
-        @Nullable String activeDept
+        @Nullable String activeDept,
+        @Nullable String viewOwner
     ) {
         QueryExecution execution = awaitExecutionVisibility(executionId);
         if (execution == null) {
@@ -444,7 +536,7 @@ public class SqlExecutionService {
         try {
             SqlValidateRequest validateRequest = new SqlValidateRequest(
                 request.sqlText(),
-                request.datasource(),
+                execution.getDatasource(),
                 request.catalog(),
                 request.schema(),
                 request.clientRequestId()
@@ -459,7 +551,7 @@ public class SqlExecutionService {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, reason);
             }
 
-            UUID datasourceId = parseDatasourceId(request.datasource());
+            UUID datasourceId = parseDatasourceId(execution.getDatasource());
             String effectiveSql = validation.rewrittenSql();
             String prePolicySql = effectiveSql;
             List<CatalogDataset> governedDatasets = List.of();
@@ -510,7 +602,9 @@ public class SqlExecutionService {
             submitPayload.put("actionCode", SqlIdeAuditActions.SQL_EXECUTE_SUBMIT);
             auditService.auditAction("SQL_IDE_EXECUTE_EXECUTE", AuditStage.SUCCESS, execution.getId().toString(), submitPayload);
 
-            Map<String, Object> payload = queryGateway.execute(effectiveSql, datasourceId, executionId);
+            Map<String, Object> payload = viewOwner == null
+                ? queryGateway.execute(effectiveSql, datasourceId, executionId)
+                : subqueryService.executeOnView(request.subqueryViewName(), effectiveSql, viewOwner);
 
             if (cancelRequested.contains(executionId)) {
                 markCanceled(execution, "查询执行过程中被取消");
@@ -619,7 +713,7 @@ public class SqlExecutionService {
                     rs.setColumns(String.join(",", finalHeaders));
                     rs.setRowCount(finalTotalRows);
                     rs.setChunkCount(effectiveChunkCount);
-                    rs.setPreviewColumns(buildStoredResultJson(finalHeaders, previewRows, finalTotalRows));
+                    rs.setPreviewColumns(buildStoredResultJson(finalHeaders, previewRows, finalTotalRows, payload.get("columnMeta")));
                     rs.setTtlDays(7);
                     rs.setExpiresAt(Instant.now().plus(7, ChronoUnit.DAYS));
                     rs = resultSetRepository.save(rs);
@@ -812,11 +906,12 @@ public class SqlExecutionService {
         return rows;
     }
 
-    private String buildStoredResultJson(List<String> headers, List<Map<String, Object>> rows, long rowCount) {
+    private String buildStoredResultJson(List<String> headers, List<Map<String, Object>> rows, long rowCount, Object columnMeta) {
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("headers", headers);
         payload.put("rows", rows);
         payload.put("rowCount", rowCount);
+        if (columnMeta != null) payload.put("columnMeta", columnMeta);
         try {
             return objectMapper.writeValueAsString(payload);
         } catch (Exception ex) {

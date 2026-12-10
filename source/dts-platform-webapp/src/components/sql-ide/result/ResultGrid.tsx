@@ -14,6 +14,8 @@ import { getExecutionPage, postCopyAudit, type ColumnMeta, type ResultPage } fro
 import { writeTextToClipboard } from "@/utils/clipboard";
 import { rowsToTSV } from "./cellCopy";
 import { applyColumnAction, type GridColumnState } from "./columnState";
+import { JsonResultDrawer, type JsonResultSelection } from "./JsonResultDrawer";
+import { isJsonColumn } from "./jsonCell";
 
 export interface ResultGridProps {
   executionId: string;
@@ -36,6 +38,7 @@ const PAGE_SIZE_OPTIONS = ["10", "20", "50", "100", "200"];
 export const ResultGrid: FC<ResultGridProps> = ({ executionId, gridState, onGridStateChange }) => {
   const [page, setPage] = useState(1);
   const [pageSize, setPageSize] = useState<number>(DEFAULT_PAGE_SIZE);
+  const [jsonSelection, setJsonSelection] = useState<JsonResultSelection | null>(null);
   const { data, isLoading, isError } = useQuery<ResultPage>({
     queryKey: ["sqlide", "execution", "page", executionId, page, pageSize],
     queryFn: () => getExecutionPage(executionId, page, pageSize),
@@ -51,9 +54,11 @@ export const ResultGrid: FC<ResultGridProps> = ({ executionId, gridState, onGrid
   const tableColumns: ColumnDef<Record<string, unknown>>[] = useMemo(
     () =>
       visibleColumns.map((col: ColumnMeta) => ({
-        accessorKey: col.name,
+        id: col.name,
+        accessorFn: (row) => row[col.name],
         header: col.name,
         size: gridState.columnWidths[col.name] ?? DEFAULT_COL_WIDTH,
+        enableSorting: !isJsonColumn(col.dataType),
         cell: (info) => {
           const v = info.getValue();
           if (v === null || v === undefined)
@@ -62,12 +67,25 @@ export const ResultGrid: FC<ResultGridProps> = ({ executionId, gridState, onGrid
                 NULL
               </span>
             );
+          if (isJsonColumn(col.dataType) && typeof v === "string") {
+            const snippet = v.slice(0, 100).replace(/[\r\n\t]/g, " ");
+            return (
+              <button
+                type="button"
+                aria-label={`查看 ${col.name} JSON`}
+                onClick={() => setJsonSelection({ column: col.name, row: (page - 1) * pageSize + info.row.index + 1, text: v })}
+                style={{ maxWidth: "100%", overflow: "hidden", textOverflow: "ellipsis", verticalAlign: "middle", whiteSpace: "nowrap", padding: 0, border: 0, background: "transparent", cursor: "pointer", color: "var(--ant-color-primary)", fontFamily: "monospace" }}
+              >
+                {snippet}{v.length > 100 ? "…" : ""}
+              </button>
+            );
+          }
           if (typeof v === "number")
             return <span style={{ textAlign: "right", display: "block" }}>{v}</span>;
           return String(v);
         },
       })),
-    [visibleColumns, gridState.columnWidths],
+    [visibleColumns, gridState.columnWidths, page, pageSize],
   );
 
   const sortingState: SortingState = useMemo(
@@ -94,6 +112,9 @@ export const ResultGrid: FC<ResultGridProps> = ({ executionId, gridState, onGrid
   useEffect(() => {
     containerRef.current?.scrollTo({ top: 0 });
   }, [page]);
+  useEffect(() => {
+    setJsonSelection(null);
+  }, [executionId, page, pageSize]);
   const rowVirtualizer = useVirtualizer({
     count: data?.rows.length ?? 0,
     getScrollElement: () => containerRef.current,
@@ -117,7 +138,7 @@ export const ResultGrid: FC<ResultGridProps> = ({ executionId, gridState, onGrid
 
   const handleCopySelection = async () => {
     const tsv = rowsToTSV(
-      data.rows,
+      table.getRowModel().rows.map((row) => row.original),
       visibleColumns.map((c) => c.name),
     );
     const copied = await writeTextToClipboard(tsv);
@@ -129,11 +150,21 @@ export const ResultGrid: FC<ResultGridProps> = ({ executionId, gridState, onGrid
     }
   };
 
+  const handleCopyJson = async (text: string) => {
+    if (await writeTextToClipboard(text)) {
+      void message.success("已复制 JSON 原文");
+      void postCopyAudit(executionId, 1);
+    } else {
+      void message.warning("复制失败");
+    }
+  };
+
   return (
     <div
       className="sqlide-result-grid"
       style={{ display: "flex", flexDirection: "column", height: "100%", padding: 8, gap: 0 }}
     >
+      <JsonResultDrawer selection={jsonSelection} onClose={() => setJsonSelection(null)} onCopy={handleCopyJson} />
       <div
         style={{
           display: "flex",
@@ -163,7 +194,7 @@ export const ResultGrid: FC<ResultGridProps> = ({ executionId, gridState, onGrid
             fontSize: 12,
           }}
         >
-          复制全部 (TSV)
+          复制当前页 (TSV)
         </button>
       </div>
       <div
@@ -220,13 +251,13 @@ export const ResultGrid: FC<ResultGridProps> = ({ executionId, gridState, onGrid
                         fontWeight: 600,
                         color: "var(--ant-color-text, rgba(0, 0, 0, 0.88))",
                         textAlign: "left",
-                        cursor: "pointer",
+                        cursor: header.column.getCanSort() ? "pointer" : "default",
                         userSelect: "none",
                         whiteSpace: "nowrap",
                         overflow: "hidden",
                         textOverflow: "ellipsis",
                       }}
-                      onClick={() =>
+                      onClick={header.column.getCanSort() ? () =>
                         onGridStateChange(
                           applyColumnAction(gridState, {
                             type: "setSort",
@@ -234,7 +265,7 @@ export const ResultGrid: FC<ResultGridProps> = ({ executionId, gridState, onGrid
                             direction: isSorted && gridState.sort?.direction === "asc" ? "desc" : "asc",
                           }),
                         )
-                      }
+                      : undefined}
                     >
                       {flexRender(header.column.columnDef.header, header.getContext())}
                       {isSorted && (

@@ -7,12 +7,15 @@ import com.yuzhi.dts.platform.repository.modeling.ModelMaterializationSourceSnap
 import com.yuzhi.dts.platform.repository.modeling.ModelRunPlanRepository;
 import com.yuzhi.dts.platform.repository.modeling.ModelRunPlanRepository.Scope;
 import com.yuzhi.dts.platform.repository.modeling.PlanExecutionDeploymentRepository;
+import com.yuzhi.dts.platform.service.etl.DbtRuntimeTargetException;
 import com.yuzhi.dts.platform.service.etl.DbtScopedProjectService;
 import com.yuzhi.dts.platform.service.modeling.ModelLifecycleContract.DeliveryActorRole;
 import com.yuzhi.dts.platform.service.modeling.ModelRunPlanContract.InputFact;
 import com.yuzhi.dts.platform.service.modeling.ModelRunPlanContract.Request;
 import com.yuzhi.dts.platform.service.modeling.ModelRunPlanContract.View;
 import java.nio.charset.StandardCharsets;
+import java.sql.SQLException;
+import java.util.Collection;
 import java.time.Clock;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -22,6 +25,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.function.Consumer;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.dao.DataAccessException;
 import org.springframework.stereotype.Service;
 
 /** Plans computation independently of model publication, DDL, quality and asset registration. */
@@ -67,6 +71,8 @@ public class ModelRunPlanService {
     private PlanExecutionDeploymentRepository deployments;
     @Autowired
     private ModelExecutionTargetSourceFence targetSources;
+    @Autowired
+    private OdsPhysicalTablePrecheckService odsPrecheck;
 
     @Autowired
     public ModelRunPlanService(ModelRunPlanRepository plans,ModelSpecPlanWriteAccessPort access,ReleaseDutyResolver duties,
@@ -218,7 +224,17 @@ public class ModelRunPlanService {
             }
         }
         reportStage.accept(CreationStage.CHECK_BUDGET);
-        var estimated=estimator.estimate(queries,input,request.budget(),upstreams);
+        ModelRunPlanEstimator.Result estimated;
+        try {
+            estimated = estimator.estimate(queries, input, request.budget(), upstreams);
+        } catch (ModelSpecException failure) {
+            if (!"MODEL_RUN_PLAN_ESTIMATE_UNAVAILABLE".equals(failure.code())
+                || !(failure.getCause() instanceof SQLException sql) || !"42703".equals(sql.getSQLState())) throw failure;
+            var downstreamSqls = scope.entries().stream().flatMap(entry -> entry.artifacts().stream())
+                .filter(artifact -> artifact.path().startsWith("models/") && artifact.path().endsWith(".sql"))
+                .map(DbtScopedProjectService.CandidateArtifact::content).toList();
+            throw missingRunColumns(tenant, inputAliases.odsRefs().values(), downstreamSqls, failure);
+        }
         if(estimated.target().schema().startsWith("__dts_")) throw ModelRunPlanContract.invalid("该数据库命名空间保留给平台运行控制，请选择业务目标");
         reportStage.accept(CreationStage.SAVE_PLAN);
         var now=clock.instant();
@@ -229,6 +245,25 @@ public class ModelRunPlanService {
         View stored=plans.find(tenant,plan,id).orElseThrow(() -> new IllegalStateException("Run plan was not persisted"));
         if (!json.valueToTree(stored.request()).equals(json.valueToTree(request))) throw changed("运行计划并发提交冲突");
         return stored;
+    }
+
+    private ModelSpecException missingRunColumns(String tenant, Collection<InputFact> odsInputs, List<String> downstreamSqls,
+        ModelSpecException estimateFailure) {
+        List<OdsPhysicalTablePrecheckService.MissingInputColumns> missing;
+        try {
+            missing = odsPrecheck.missingRunColumns(tenant, odsInputs, downstreamSqls);
+        } catch (OdsPreparationFailure | DbtRuntimeTargetException | DataAccessException diagnosisFailure) {
+            estimateFailure.addSuppressed(diagnosisFailure);
+            missing = List.of();
+        }
+        var error = missing.isEmpty()
+            ? new ModelSpecException("MODEL_RUN_PLAN_FIELD_NOT_FOUND",
+                "模型查询引用了不存在的字段，请核对来源表结构和模型加工 SQL", ModelSpecException.Kind.UNPROCESSABLE)
+            : new ModelSpecException("MODEL_RUN_INPUT_COLUMNS_MISSING",
+                "来源表缺少 ODS 模板字段，请按模板补齐后重新提交", ModelSpecException.Kind.UNPROCESSABLE,
+                Map.of("missingColumns", missing));
+        error.initCause(estimateFailure);
+        return error;
     }
 
     private static void requireRunOrdering(com.fasterxml.jackson.databind.JsonNode settings) {

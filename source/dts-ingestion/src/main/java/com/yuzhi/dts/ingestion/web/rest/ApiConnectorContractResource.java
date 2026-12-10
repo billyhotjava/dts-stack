@@ -496,7 +496,7 @@ public class ApiConnectorContractResource {
             throw ex;
         } catch (ApiHttpException ex) {
             Map<String, Object> response = handleApiHttpException(ex, startedAt);
-            logConnectionTestFailure(dataSourceId, loggedMethod, loggedPath, response);
+            logConnectionTestFailure(dataSourceId, task.getId(), loggedMethod, loggedPath, response);
             return new ConnectionTestRun(response, sourceConfig, probeResource, connectionName, outboundAttempted, null);
         } catch (IllegalArgumentException ex) {
             LOG.warn(
@@ -510,7 +510,7 @@ public class ApiConnectorContractResource {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage(), ex);
         } catch (IllegalStateException | RestClientException ex) {
             Map<String, Object> response = failureResponse(null, ex.getMessage(), null, startedAt);
-            logConnectionTestFailure(dataSourceId, loggedMethod, loggedPath, response);
+            logConnectionTestFailure(dataSourceId, task.getId(), loggedMethod, loggedPath, response);
             return new ConnectionTestRun(response, sourceConfig, probeResource, connectionName, outboundAttempted, null);
         } finally {
             if (previousDataSourceMdc == null) {
@@ -784,6 +784,26 @@ public class ApiConnectorContractResource {
     }
 
     private void logConnectionTestFailure(UUID dataSourceId, String method, String path, Map<String, Object> response) {
+        logConnectionTestFailure(dataSourceId, null, method, path, response);
+    }
+
+    private void logConnectionTestFailure(UUID dataSourceId, Long taskId, String method, String path, Map<String, Object> response) {
+        if (taskId != null) {
+            LOG.warn(
+                "event=api_connection_test_failed data_source_id={} task_id={} method={} path={} connected={} http_status={} preview_status={} error_code={} elapsed_ms={} message={}",
+                dataSourceId,
+                taskId,
+                method,
+                path,
+                response.get("connected"),
+                response.get("httpStatus"),
+                response.get("previewStatus"),
+                response.get("errorCode"),
+                response.get("elapsedMs"),
+                response.get("message")
+            );
+            return;
+        }
         LOG.warn(
             "event=api_connection_test_failed data_source_id={} method={} path={} connected={} http_status={} preview_status={} error_code={} elapsed_ms={} message={}",
             dataSourceId,

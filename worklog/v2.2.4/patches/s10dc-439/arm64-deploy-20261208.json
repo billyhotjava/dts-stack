@@ -1,0 +1,41 @@
+{
+  "jira": "S10DC-439",
+  "server": "116.204.84.99",
+  "deployment_directory": "/data/dts-stack",
+  "compose_file": "docker-compose.legacy.yml",
+  "source_commit": "34459bc4a0475975fcd7bcebef96813af96e1a69",
+  "architecture": "arm64",
+  "build_timestamp": "20261208121625",
+  "release_archive": "/data/dts-release-backups/s10dc439-34459bc4a.FG4r1Z/s10dc439-arm64-34459bc4a.tar.gz",
+  "release_archive_sha256": "e45a3d64cb7e5baecbb44833b6a3f2470bb674d3e9c887ef85b41e4576a94b80",
+  "image_archive": "dts-platform-webapp_1.0.0-20261208121625.tar",
+  "image_tag": "dts-platform-webapp:1.0.0",
+  "image_id": "sha256:ddd856809a78b93844e4f1ecb9ac74ac77303cbecbd8bbe980bbf938548dfc05",
+  "container_id": "bb569bc4ba24457582fb03185ebc0302c37789a8fed15db108251f5d785fdc84",
+  "started_at": "2026-12-08T04:20:42.960603411Z",
+  "restart_count": 0,
+  "other_container_ids_unchanged": true,
+  "site_config_checksums_unchanged": true,
+  "platform_readiness": {
+    "status": "UP"
+  },
+  "chrome95_smoke": {
+    "host": "bi.test.yuzhicloud.com",
+    "ip": "116.204.84.99",
+    "browser": "95.0.4638.0",
+    "home_http": 200,
+    "page_title": "BI数智平台",
+    "rendered": true,
+    "asset": "/assets/ScreenDesignerPage-CHViAads.js",
+    "asset_http": 200,
+    "fix_present": true
+  },
+  "designer_asset_sha256": "3620f2a8e7429644a4fbf1db44502d08b37969c40d30b0c5fac9f29192ea3a8d",
+  "authenticated_publish_flow_tested_on_server": false,
+  "rollback_image": {
+    "source_commit": "f1b2fbfae08117db285c70d721570901349efa63",
+    "image_id": "sha256:7189ad7541f789e495a0d28eab76fb102efdf2dd616c59c70e59c88a28f5ee4d",
+    "archive": "/data/dts-release-backups/s10dc439-34459bc4a.FG4r1Z/previous-image.tar",
+    "sha256": "d032fc7cd29ddcbd78531132cfc4eb113aef70a9d3bc1706e8843f0c65b71d88"
+  }
+}

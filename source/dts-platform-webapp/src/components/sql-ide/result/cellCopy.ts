@@ -1,7 +1,7 @@
 export function valueToCellString(v: unknown): string {
   if (v === null || v === undefined) return "";
   if (typeof v === "number" || typeof v === "boolean") return String(v);
-  if (typeof v === "string") return v.replace(/\t/g, " ").replace(/\n/g, " ");
+  if (typeof v === "string") return v.replace(/[\t\r\n]/g, " ");
   try {
     return JSON.stringify(v);
   } catch {

@@ -832,3 +832,9 @@
 .screen-table-row:hover > td {
   background-color: var(--screen-table-row-hover, rgba(74, 158, 255, 0.18)) !important;
 }
+.screen-table-column-resize-handle:hover {
+  background: linear-gradient(90deg, transparent 2px, rgba(74, 158, 255, 0.72) 2px, rgba(74, 158, 255, 0.72) 4px, transparent 4px) !important;
+}
+.screen-table-row-resize-handle:hover {
+  background: linear-gradient(180deg, transparent 3px, rgba(74, 158, 255, 0.72) 3px, rgba(74, 158, 255, 0.72) 5px, transparent 5px) !important;
+}

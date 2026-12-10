@@ -1,0 +1,140 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useDrag } from "react-dnd";
+import { analyticsApi, type ScreenTemplateItem } from "../../../api/analyticsApi";
+import { componentLibrary } from "../componentLibrary";
+import { BlockManagement } from "./BlockManagement";
+import { BLOCK_CATEGORY, BLOCK_DRAG_TYPE, buildScreenBlock, componentBounds, decodeScreenBlock, type ScreenBlock } from "../screenBlocks";
+import { useScreen } from "../ScreenContext";
+import type { ScreenComponent } from "../types";
+import { libraryPreviewStyle } from "./LibraryPreview";
+
+const defaults = componentLibrary.flatMap(category => category.items);
+function findBlockPreset(component: ScreenComponent) {
+	const candidates = defaults.filter(item => item.type === component.type);
+	const exact = candidates.find(item => item.name === component.name);
+	if (exact || component.type !== "bar-chart") return exact ?? candidates[0];
+
+	return candidates.find(({ defaultConfig }) =>
+		Boolean(defaultConfig.diverging) === Boolean(component.config.diverging) &&
+		Boolean(defaultConfig.horizontal) === Boolean(component.config.horizontal) &&
+		(defaultConfig.stackMode || "") === (component.config.stackMode || ""),
+	) ?? candidates[0];
+}
+
+function BlockPreview({ block }: { block: ScreenBlock }) {
+	const bounds = componentBounds(block.components);
+	return <div className="screen-block-preview">
+		<svg viewBox={`${bounds.x} ${bounds.y} ${bounds.width} ${bounds.height}`} width="100%" height="100%" aria-hidden="true">
+			{block.components.filter(c => c.visible).map(c => {
+				const preset = findBlockPreset(c);
+				const preview = preset && libraryPreviewStyle(c.type, preset.name);
+				const fill = String(c.config.fillColor || c.config.backgroundColor || "#244569");
+				const label = String(c.config.text ?? c.config.title ?? c.name);
+				return <svg key={c.id} x={c.x} y={c.y} width={c.width} height={c.height}>
+					{c.type === "shape" ? <rect width={c.width} height={c.height} fill={fill} rx={Number(c.config.radius) || 0} /> :
+						c.type === "title" ? <text y="60%" fontSize={Number(c.config.fontSize) || 22} fill={String(c.config.color || "#e6efff")}>{label}</text> :
+						<foreignObject width={c.width} height={c.height}><div style={{ width: c.width, height: c.height, backgroundColor: fill, ...preview }}>{!preview && label}</div></foreignObject>}
+				</svg>;
+			})}
+		</svg>
+	</div>;
+}
+
+function BlockCard({ summary, onManage }: { summary: ScreenTemplateItem; onManage: () => void }) {
+	const { state, dispatch, editorReadonly } = useScreen();
+	const [block, setBlock] = useState<ScreenBlock | null>(null);
+	const [error, setError] = useState("");
+	const [visible, setVisible] = useState(false);
+	const ref = useRef<HTMLDivElement | null>(null);
+	useEffect(() => {
+		const observer = new IntersectionObserver(entries => {
+			if (entries.some(entry => entry.isIntersecting)) {
+				setVisible(true);
+				observer.disconnect();
+			}
+		});
+		if (ref.current) observer.observe(ref.current);
+		return () => observer.disconnect();
+	}, []);
+	useEffect(() => {
+		if (!visible) return;
+		let active = true;
+		async function load() {
+			const detail = summary.components ? summary : await analyticsApi.getScreenTemplate(summary.id);
+			const decoded = decodeScreenBlock(detail);
+			if (active) { setBlock(decoded); setError(""); }
+		}
+		void load().catch(e => { if (active) setError(String(e.message || e)); });
+		return () => { active = false; };
+	}, [summary, visible]);
+	const [, drag] = useDrag(() => ({ type: BLOCK_DRAG_TYPE, item: () => block, canDrag: !!block && !editorReadonly }), [block, editorReadonly]);
+	const attach = useCallback((node: HTMLDivElement | null) => { ref.current = node; drag(node); }, [drag]);
+	return <div ref={attach} className="screen-block-card" data-testid="screen-block-card">
+		{block && <BlockPreview block={block} />}
+		<button type="button" disabled={!block || editorReadonly} title="拖到画布指定位置，或点击插入画布中央"
+			onClick={() => {
+				if (block && !editorReadonly) dispatch({ type: "INSERT_SCREEN_BLOCK", payload: {
+					block, x: state.config.width / 2, y: state.config.height / 2,
+				} });
+			}}>{summary.name}</button>
+		<button type="button" className="screen-block-manage" aria-label={`管理区块 ${summary.name}`} onClick={onManage}>管理</button>
+		{error && <small role="alert">{error}</small>}
+	</div>;
+}
+
+export function BlockLibrary({ query }: { query: string }) {
+	const { state, editorReadonly } = useScreen();
+	const [list, setList] = useState<ScreenTemplateItem[]>([]);
+	const [managed, setManaged] = useState<ScreenTemplateItem | null>(null);
+	const [loading, setLoading] = useState(true);
+	const [saving, setSaving] = useState(false);
+	const [name, setName] = useState("");
+	const [error, setError] = useState("");
+	const [notice, setNotice] = useState("");
+	useEffect(() => {
+		let active = true;
+		analyticsApi.listScreenTemplates({ category: BLOCK_CATEGORY, visibility: "personal", listed: false })
+			.then(rows => { if (active) setList(rows); })
+			.catch(e => { if (active) setError(String(e.message || e)); })
+			.finally(() => { if (active) setLoading(false); });
+		return () => { active = false; };
+	}, []);
+	const save = async () => {
+		if (!name.trim() || editorReadonly || !state.selectedIds.length || saving || loading) return;
+		setSaving(true); setError(""); setNotice("");
+		const block = buildScreenBlock(state.config, state.selectedIds);
+		const { width, height } = componentBounds(block.components);
+		try {
+			const created = await analyticsApi.createScreenTemplate({
+				name: name.trim(), category: BLOCK_CATEGORY, visibilityScope: "personal", listed: false,
+				width, height, theme: state.config.theme, components: block.components, globalVariables: block.variables,
+			});
+			setList(previous => [created, ...previous]);
+			setNotice(`已保存「${created.name}」`); setName("");
+		} catch (e) {
+			setError(e instanceof Error ? e.message : "保存区块失败");
+		} finally { setSaving(false); }
+	};
+	const matches = list.filter(row => row.name?.toLowerCase().includes(query.trim().toLowerCase()));
+	return <div className="screen-block-library">
+		<form onSubmit={e => { e.preventDefault(); void save(); }}>
+			<label>区块名称<input className="property-input" value={name} maxLength={255} disabled={editorReadonly} onChange={e => setName(e.target.value)} /></label>
+			<button type="submit" className="toolbar-btn" disabled={!name.trim() || !state.selectedIds.length || saving || loading || editorReadonly}>
+				{saving ? "正在保存…" : "将选区保存为区块"}
+			</button>
+		</form>
+		{error && <div role="alert">{error}</div>}
+		{notice && <small role="status">{notice}</small>}
+		{loading ? <small>正在加载区块…</small> : !error && !matches.length && <small>{query ? "没有匹配的区块" : "选中画布组件并命名，即可跨大屏复用。"}</small>}
+		{matches.map(row => <BlockCard key={row.id} summary={row} onManage={() => setManaged(row)} />)}
+		{managed && <BlockManagement item={managed} onClose={() => setManaged(null)} onChange={updated => {
+			setList(previous => {
+				const index = previous.findIndex(row => row.id === managed.id);
+				if (!updated) return previous.filter(row => row.id !== managed.id);
+				if (updated.id !== managed.id) return [updated, ...previous];
+				return previous.map((row, i) => i === index ? updated : row);
+			});
+			setManaged(null);
+		}} />}
+	</div>;
+}

@@ -1,0 +1,3203 @@
+{
+  "schemaVersion": 1,
+  "id": "s10-om-overview",
+  "name": "运维与信息化年度工作成果大屏",
+  "description": "按 index-v2.html 视觉标准构建的 3:4:3 全景总览主屏，默认静态 JSON 样例可零库预览，并预置全部 dbt SQL 查询。",
+  "width": 1920,
+  "height": 1080,
+  "backgroundColor": "#EEF3F9",
+  "theme": "glacier",
+  "classification": "INTERNAL",
+  "globalVariables": [],
+  "components": [
+    {
+      "id": "hdr-banner",
+      "type": "shape",
+      "name": "顶部导航蓝条",
+      "x": 24,
+      "y": 16,
+      "width": 1872,
+      "height": 72,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(90deg, #2F6FD6 0%, #4A90F0 60%, #5AA0F7 100%)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 16
+      }
+    },
+    {
+      "id": "hdr-logo-bg",
+      "type": "shape",
+      "name": "OM标识框",
+      "x": 42,
+      "y": 32,
+      "width": 40,
+      "height": 40,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255,255,255,0.22)",
+        "borderColor": "rgba(255,255,255,0.45)",
+        "borderWidth": 1,
+        "radius": 10
+      }
+    },
+    {
+      "id": "hdr-logo-tx",
+      "type": "title",
+      "name": "OM",
+      "x": 42,
+      "y": 36,
+      "width": 40,
+      "height": 32,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "OM",
+        "fontSize": 17,
+        "fontWeight": "800",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "hdr-title",
+      "type": "title",
+      "name": "运维与信息化年度工作成果大屏",
+      "x": 94,
+      "y": 24,
+      "width": 460,
+      "height": 34,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "运维与信息化年度工作成果大屏",
+        "fontSize": 25,
+        "fontWeight": "700",
+        "color": "#FFFFFF",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "hdr-sub",
+      "type": "title",
+      "name": "四大战略方向年度工作成果全景 · 3:4:3 驾驶舱（点",
+      "x": 94,
+      "y": 58,
+      "width": 520,
+      "height": 22,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "四大战略方向年度工作成果全景 · 3:4:3 驾驶舱（点击卡片或下钻按钮进入专题）",
+        "fontSize": 12,
+        "fontWeight": "500",
+        "color": "rgba(255,255,255,0.88)",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "nav-pill-bg-1",
+      "type": "shape",
+      "name": "导航-全域总览",
+      "x": 670,
+      "y": 34,
+      "width": 104,
+      "height": 36,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#FFFFFF",
+        "borderWidth": 1,
+        "radius": 18
+      }
+    },
+    {
+      "id": "nav-pill-tx-1",
+      "type": "title",
+      "name": "全域总览",
+      "x": 670,
+      "y": 38,
+      "width": 104,
+      "height": 28,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "全域总览",
+        "fontSize": 15,
+        "fontWeight": "700",
+        "color": "#1D4ED8",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "nav-pill-bg-2",
+      "type": "shape",
+      "name": "导航-系统建设",
+      "x": 784,
+      "y": 34,
+      "width": 104,
+      "height": 36,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255,255,255,0.16)",
+        "borderColor": "rgba(255,255,255,0.34)",
+        "borderWidth": 1,
+        "radius": 18
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-系统建设"
+        }
+      ]
+    },
+    {
+      "id": "nav-pill-tx-2",
+      "type": "title",
+      "name": "系统建设",
+      "x": 784,
+      "y": 38,
+      "width": 104,
+      "height": 28,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "系统建设",
+        "fontSize": 15,
+        "fontWeight": "500",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-系统建设"
+        }
+      ]
+    },
+    {
+      "id": "nav-pill-bg-3",
+      "type": "shape",
+      "name": "导航-信息安全",
+      "x": 898,
+      "y": 34,
+      "width": 104,
+      "height": 36,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255,255,255,0.16)",
+        "borderColor": "rgba(255,255,255,0.34)",
+        "borderWidth": 1,
+        "radius": 18
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-信息安全"
+        }
+      ]
+    },
+    {
+      "id": "nav-pill-tx-3",
+      "type": "title",
+      "name": "信息安全",
+      "x": 898,
+      "y": 38,
+      "width": 104,
+      "height": 28,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "信息安全",
+        "fontSize": 15,
+        "fontWeight": "500",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-信息安全"
+        }
+      ]
+    },
+    {
+      "id": "nav-pill-bg-4",
+      "type": "shape",
+      "name": "导航-运维支撑",
+      "x": 1012,
+      "y": 34,
+      "width": 104,
+      "height": 36,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255,255,255,0.16)",
+        "borderColor": "rgba(255,255,255,0.34)",
+        "borderWidth": 1,
+        "radius": 18
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-运维支撑"
+        }
+      ]
+    },
+    {
+      "id": "nav-pill-tx-4",
+      "type": "title",
+      "name": "运维支撑",
+      "x": 1012,
+      "y": 38,
+      "width": 104,
+      "height": 28,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "运维支撑",
+        "fontSize": 15,
+        "fontWeight": "500",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-运维支撑"
+        }
+      ]
+    },
+    {
+      "id": "nav-pill-bg-5",
+      "type": "shape",
+      "name": "导航-专网科研",
+      "x": 1126,
+      "y": 34,
+      "width": 104,
+      "height": 36,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255,255,255,0.16)",
+        "borderColor": "rgba(255,255,255,0.34)",
+        "borderWidth": 1,
+        "radius": 18
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-专网科研"
+        }
+      ]
+    },
+    {
+      "id": "nav-pill-tx-5",
+      "type": "title",
+      "name": "专网科研",
+      "x": 1126,
+      "y": 38,
+      "width": 104,
+      "height": 28,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "专网科研",
+        "fontSize": 15,
+        "fontWeight": "500",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-专网科研"
+        }
+      ]
+    },
+    {
+      "id": "nav-pill-bg-6",
+      "type": "shape",
+      "name": "导航-队伍保障",
+      "x": 1240,
+      "y": 34,
+      "width": 104,
+      "height": 36,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255,255,255,0.16)",
+        "borderColor": "rgba(255,255,255,0.34)",
+        "borderWidth": 1,
+        "radius": 18
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-队伍保障"
+        }
+      ]
+    },
+    {
+      "id": "nav-pill-tx-6",
+      "type": "title",
+      "name": "队伍保障",
+      "x": 1240,
+      "y": 38,
+      "width": 104,
+      "height": 28,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "队伍保障",
+        "fontSize": 15,
+        "fontWeight": "500",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-队伍保障"
+        }
+      ]
+    },
+    {
+      "id": "hdr-period",
+      "type": "title",
+      "name": "统计周期：2026 年度（1–12 月）",
+      "x": 1450,
+      "y": 30,
+      "width": 250,
+      "height": 22,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "统计周期：2026 年度（1–12 月）",
+        "fontSize": 13,
+        "fontWeight": "500",
+        "color": "rgba(255,255,255,0.92)",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "hdr-clock",
+      "type": "datetime",
+      "name": "系统时间",
+      "x": 1710,
+      "y": 30,
+      "width": 168,
+      "height": 24,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "format": "YYYY-MM-DD HH:mm",
+        "fontSize": 13,
+        "color": "rgba(255,255,255,0.92)",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "hdr-mode",
+      "type": "title",
+      "name": "支持静态JSON编辑 · 预置dbt SQL",
+      "x": 1548,
+      "y": 54,
+      "width": 330,
+      "height": 20,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "支持静态JSON编辑 · 预置dbt SQL",
+        "fontSize": 11,
+        "fontWeight": "500",
+        "color": "rgba(255,255,255,0.82)",
+        "textAlign": "flex-end"
+      }
+    },
+    {
+      "id": "ov-kpi-1-bg",
+      "type": "shape",
+      "name": "系统建设验收成果底卡",
+      "x": 24,
+      "y": 100,
+      "width": 300,
+      "height": 104,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-系统建设"
+        }
+      ]
+    },
+    {
+      "id": "ov-kpi-1",
+      "type": "number-card",
+      "name": "系统建设验收成果",
+      "x": 32,
+      "y": 106,
+      "width": 218,
+      "height": 92,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "系统建设验收成果",
+        "value": 34,
+        "prefix": "",
+        "suffix": " 项",
+        "precision": 0,
+        "valueField": "value",
+        "valueSourceMode": "data",
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "value"
+        ],
+        "data": [
+          [
+            "系统建设验收成果",
+            "34"
+          ]
+        ],
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#334155",
+        "valueColor": "#4F46E5",
+        "backgroundColor": "transparent"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT count(*) FILTER (WHERE acceptance_status = 'ACCEPTED') AS value FROM public.biz_ads_om_build_milestone",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-系统建设"
+        }
+      ]
+    },
+    {
+      "id": "ov-kpi-1-ring",
+      "type": "shape",
+      "name": "3大系统圆环",
+      "x": 256,
+      "y": 124,
+      "width": 56,
+      "height": 56,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "circle",
+        "fillColor": "#4F46E514",
+        "borderColor": "#4F46E5",
+        "borderWidth": 4,
+        "radius": 28
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-系统建设"
+        }
+      ]
+    },
+    {
+      "id": "ov-kpi-1-ring-tx",
+      "type": "title",
+      "name": "3大系统",
+      "x": 252,
+      "y": 141,
+      "width": 64,
+      "height": 22,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "3大系统",
+        "fontSize": 12,
+        "fontWeight": "700",
+        "color": "#4F46E5",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-系统建设"
+        }
+      ]
+    },
+    {
+      "id": "ov-kpi-2-bg",
+      "type": "shape",
+      "name": "安全检查与整改复核底卡",
+      "x": 338,
+      "y": 100,
+      "width": 300,
+      "height": 104,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-信息安全"
+        }
+      ]
+    },
+    {
+      "id": "ov-kpi-2",
+      "type": "number-card",
+      "name": "安全检查与整改复核",
+      "x": 346,
+      "y": 106,
+      "width": 218,
+      "height": 92,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "安全检查与整改复核",
+        "value": 188,
+        "prefix": "",
+        "suffix": " 单",
+        "precision": 0,
+        "valueField": "value",
+        "valueSourceMode": "data",
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "value"
+        ],
+        "data": [
+          [
+            "安全检查与整改复核",
+            "188"
+          ]
+        ],
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#334155",
+        "valueColor": "#10B981",
+        "backgroundColor": "transparent"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT count(*) FILTER (WHERE workstream_code = 'SECURITY' AND is_closed) AS value FROM public.biz_ads_om_ticket",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-信息安全"
+        }
+      ]
+    },
+    {
+      "id": "ov-kpi-2-ring",
+      "type": "shape",
+      "name": "纵深防护圆环",
+      "x": 570,
+      "y": 124,
+      "width": 56,
+      "height": 56,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "circle",
+        "fillColor": "#10B98114",
+        "borderColor": "#10B981",
+        "borderWidth": 4,
+        "radius": 28
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-信息安全"
+        }
+      ]
+    },
+    {
+      "id": "ov-kpi-2-ring-tx",
+      "type": "title",
+      "name": "纵深防护",
+      "x": 566,
+      "y": 141,
+      "width": 64,
+      "height": 22,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "纵深防护",
+        "fontSize": 12,
+        "fontWeight": "700",
+        "color": "#10B981",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-信息安全"
+        }
+      ]
+    },
+    {
+      "id": "ov-kpi-3-bg",
+      "type": "shape",
+      "name": "核心系统运行保障底卡",
+      "x": 652,
+      "y": 100,
+      "width": 300,
+      "height": 104,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-运维支撑"
+        }
+      ]
+    },
+    {
+      "id": "ov-kpi-3",
+      "type": "number-card",
+      "name": "核心系统运行保障",
+      "x": 660,
+      "y": 106,
+      "width": 218,
+      "height": 92,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "核心系统运行保障",
+        "value": 99.95,
+        "prefix": "",
+        "suffix": "%",
+        "precision": 2,
+        "valueField": "value",
+        "valueSourceMode": "data",
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "value"
+        ],
+        "data": [
+          [
+            "核心系统运行保障",
+            "99.95"
+          ]
+        ],
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#334155",
+        "valueColor": "#0284C7",
+        "backgroundColor": "transparent"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT round(sum(available_minutes) FILTER (WHERE record_type_code = 'SYSTEM_DUTY' AND is_core_sla) * 100.0 / nullif(sum(service_window_minutes) FILTER (WHERE record_type_code = 'SYSTEM_DUTY' AND is_core_sla), 0), 2) AS value FROM public.biz_ads_om_team_governance",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-运维支撑"
+        }
+      ]
+    },
+    {
+      "id": "ov-kpi-3-ring",
+      "type": "shape",
+      "name": "全年稳行圆环",
+      "x": 884,
+      "y": 124,
+      "width": 56,
+      "height": 56,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "circle",
+        "fillColor": "#0284C714",
+        "borderColor": "#0284C7",
+        "borderWidth": 4,
+        "radius": 28
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-运维支撑"
+        }
+      ]
+    },
+    {
+      "id": "ov-kpi-3-ring-tx",
+      "type": "title",
+      "name": "全年稳行",
+      "x": 880,
+      "y": 141,
+      "width": 64,
+      "height": 22,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "全年稳行",
+        "fontSize": 12,
+        "fontWeight": "700",
+        "color": "#0284C7",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-运维支撑"
+        }
+      ]
+    },
+    {
+      "id": "ov-kpi-4-bg",
+      "type": "shape",
+      "name": "运维支撑与终端装机底卡",
+      "x": 966,
+      "y": 100,
+      "width": 300,
+      "height": 104,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-运维支撑"
+        }
+      ]
+    },
+    {
+      "id": "ov-kpi-4",
+      "type": "number-card",
+      "name": "运维支撑与终端装机",
+      "x": 974,
+      "y": 106,
+      "width": 218,
+      "height": 92,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "运维支撑与终端装机",
+        "value": 585,
+        "prefix": "",
+        "suffix": " 单",
+        "precision": 0,
+        "valueField": "value",
+        "valueSourceMode": "data",
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "value"
+        ],
+        "data": [
+          [
+            "运维支撑与终端装机",
+            "585"
+          ]
+        ],
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#334155",
+        "valueColor": "#2563EB",
+        "backgroundColor": "transparent"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT count(*) FILTER (WHERE workstream_code = 'OPS' AND is_closed) AS value FROM public.biz_ads_om_ticket",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-运维支撑"
+        }
+      ]
+    },
+    {
+      "id": "ov-kpi-4-ring",
+      "type": "shape",
+      "name": "268台次圆环",
+      "x": 1198,
+      "y": 124,
+      "width": 56,
+      "height": 56,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "circle",
+        "fillColor": "#2563EB14",
+        "borderColor": "#2563EB",
+        "borderWidth": 4,
+        "radius": 28
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-运维支撑"
+        }
+      ]
+    },
+    {
+      "id": "ov-kpi-4-ring-tx",
+      "type": "title",
+      "name": "268台次",
+      "x": 1194,
+      "y": 141,
+      "width": 64,
+      "height": 22,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "268台次",
+        "fontSize": 12,
+        "fontWeight": "700",
+        "color": "#2563EB",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-运维支撑"
+        }
+      ]
+    },
+    {
+      "id": "ov-kpi-5-bg",
+      "type": "shape",
+      "name": "专网科研攻关成果底卡",
+      "x": 1280,
+      "y": 100,
+      "width": 300,
+      "height": 104,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-专网科研"
+        }
+      ]
+    },
+    {
+      "id": "ov-kpi-5",
+      "type": "number-card",
+      "name": "专网科研攻关成果",
+      "x": 1288,
+      "y": 106,
+      "width": 218,
+      "height": 92,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "专网科研攻关成果",
+        "value": 12,
+        "prefix": "",
+        "suffix": " 项任务",
+        "precision": 0,
+        "valueField": "value",
+        "valueSourceMode": "data",
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "value"
+        ],
+        "data": [
+          [
+            "专网科研攻关成果",
+            "12"
+          ]
+        ],
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#334155",
+        "valueColor": "#D97706",
+        "backgroundColor": "transparent"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT count(*) FILTER (WHERE task_status = 'COMPLETED') AS value FROM public.biz_ads_om_research_task",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-专网科研"
+        }
+      ]
+    },
+    {
+      "id": "ov-kpi-5-ring",
+      "type": "shape",
+      "name": "6项过审圆环",
+      "x": 1512,
+      "y": 124,
+      "width": 56,
+      "height": 56,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "circle",
+        "fillColor": "#D9770614",
+        "borderColor": "#D97706",
+        "borderWidth": 4,
+        "radius": 28
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-专网科研"
+        }
+      ]
+    },
+    {
+      "id": "ov-kpi-5-ring-tx",
+      "type": "title",
+      "name": "6项过审",
+      "x": 1508,
+      "y": 141,
+      "width": 64,
+      "height": 22,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "6项过审",
+        "fontSize": 12,
+        "fontWeight": "700",
+        "color": "#D97706",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-专网科研"
+        }
+      ]
+    },
+    {
+      "id": "ov-kpi-6-bg",
+      "type": "shape",
+      "name": "台账服务与团队护航底卡",
+      "x": 1594,
+      "y": 100,
+      "width": 300,
+      "height": 104,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-队伍保障"
+        }
+      ]
+    },
+    {
+      "id": "ov-kpi-6",
+      "type": "number-card",
+      "name": "台账服务与团队护航",
+      "x": 1602,
+      "y": 106,
+      "width": 218,
+      "height": 92,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "台账服务与团队护航",
+        "value": 320,
+        "prefix": "",
+        "suffix": " 次",
+        "precision": 0,
+        "valueField": "value",
+        "valueSourceMode": "data",
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "value"
+        ],
+        "data": [
+          [
+            "台账服务与团队护航",
+            "320"
+          ]
+        ],
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#334155",
+        "valueColor": "#0D9488",
+        "backgroundColor": "transparent"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT count(*) FILTER (WHERE ledger_domain_code IN ('DEVICE_LOAN', 'KEY_LOAN')) AS value FROM public.biz_ads_om_ops_ledger",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-队伍保障"
+        }
+      ]
+    },
+    {
+      "id": "ov-kpi-6-ring",
+      "type": "shape",
+      "name": "18人团队圆环",
+      "x": 1826,
+      "y": 124,
+      "width": 56,
+      "height": 56,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "circle",
+        "fillColor": "#0D948814",
+        "borderColor": "#0D9488",
+        "borderWidth": 4,
+        "radius": 28
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-队伍保障"
+        }
+      ]
+    },
+    {
+      "id": "ov-kpi-6-ring-tx",
+      "type": "title",
+      "name": "18人团队",
+      "x": 1822,
+      "y": 141,
+      "width": 64,
+      "height": 22,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "18人团队",
+        "fontSize": 12,
+        "fontWeight": "700",
+        "color": "#0D9488",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-队伍保障"
+        }
+      ]
+    },
+    {
+      "id": "ov-lt-bg",
+      "type": "shape",
+      "name": "系统建设 · 实施轴与季度热力卡片",
+      "x": 24,
+      "y": 216,
+      "width": 556,
+      "height": 416,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "ov-lt-bar",
+      "type": "shape",
+      "name": "系统建设 · 实施轴与季度热力色条",
+      "x": 40,
+      "y": 230,
+      "width": 4,
+      "height": 20,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#6366F1",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 2
+      }
+    },
+    {
+      "id": "ov-lt-title",
+      "type": "title",
+      "name": "系统建设 · 实施轴与季度热力",
+      "x": 52,
+      "y": 226,
+      "width": 406,
+      "height": 28,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "系统建设 · 实施轴与季度热力",
+        "fontSize": 18,
+        "fontWeight": "700",
+        "color": "#1E293B",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ov-lt-btn-bg",
+      "type": "shape",
+      "name": "下钻 →按钮背景",
+      "x": 498,
+      "y": 227,
+      "width": 68,
+      "height": 26,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#EFF6FF",
+        "borderColor": "#BFDBFE",
+        "borderWidth": 1,
+        "radius": 8
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-系统建设"
+        }
+      ]
+    },
+    {
+      "id": "ov-lt-btn-tx",
+      "type": "title",
+      "name": "下钻 →",
+      "x": 498,
+      "y": 229,
+      "width": 68,
+      "height": 22,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "下钻 →",
+        "fontSize": 13,
+        "fontWeight": "600",
+        "color": "#2563EB",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-系统建设"
+        }
+      ]
+    },
+    {
+      "id": "ov-st-q1",
+      "type": "title",
+      "name": "Q1",
+      "x": 150,
+      "y": 252,
+      "width": 80,
+      "height": 20,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "Q1",
+        "fontSize": 13,
+        "fontWeight": "600",
+        "color": "#64748B",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "ov-st-q2",
+      "type": "title",
+      "name": "Q2",
+      "x": 258,
+      "y": 252,
+      "width": 80,
+      "height": 20,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "Q2",
+        "fontSize": 13,
+        "fontWeight": "600",
+        "color": "#64748B",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "ov-st-q3",
+      "type": "title",
+      "name": "Q3",
+      "x": 366,
+      "y": 252,
+      "width": 80,
+      "height": 20,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "Q3",
+        "fontSize": 13,
+        "fontWeight": "600",
+        "color": "#64748B",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "ov-st-q4",
+      "type": "title",
+      "name": "Q4",
+      "x": 474,
+      "y": 252,
+      "width": 80,
+      "height": 20,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "Q4",
+        "fontSize": 13,
+        "fontWeight": "600",
+        "color": "#64748B",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "ov-st-erp-lbl",
+      "type": "title",
+      "name": "ERP 三期",
+      "x": 38,
+      "y": 278,
+      "width": 78,
+      "height": 24,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "ERP 三期",
+        "fontSize": 14,
+        "fontWeight": "700",
+        "color": "#1E293B",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ov-st-erp-b1",
+      "type": "shape",
+      "name": "ERP 三期前期",
+      "x": 118,
+      "y": 279,
+      "width": 152,
+      "height": 24,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#818CF8",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 12
+      }
+    },
+    {
+      "id": "ov-st-erp-t1",
+      "type": "title",
+      "name": "主数据&采购",
+      "x": 118,
+      "y": 280,
+      "width": 152,
+      "height": 22,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "主数据&采购",
+        "fontSize": 13,
+        "fontWeight": "600",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "ov-st-erp-b2",
+      "type": "shape",
+      "name": "ERP 三期后期",
+      "x": 282,
+      "y": 279,
+      "width": 276,
+      "height": 24,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#818CF8",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 12
+      }
+    },
+    {
+      "id": "ov-st-erp-t2",
+      "type": "title",
+      "name": "生产流程&业财条码上线",
+      "x": 282,
+      "y": 280,
+      "width": 276,
+      "height": 22,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "生产流程&业财条码上线",
+        "fontSize": 13,
+        "fontWeight": "600",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "ov-st-plm-lbl",
+      "type": "title",
+      "name": "PLM 二期",
+      "x": 38,
+      "y": 322,
+      "width": 78,
+      "height": 24,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "PLM 二期",
+        "fontSize": 14,
+        "fontWeight": "700",
+        "color": "#1E293B",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ov-st-plm-b1",
+      "type": "shape",
+      "name": "PLM 二期前期",
+      "x": 142,
+      "y": 323,
+      "width": 168,
+      "height": 24,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#38BDF8",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 12
+      }
+    },
+    {
+      "id": "ov-st-plm-t1",
+      "type": "title",
+      "name": "图文档&BOM配置",
+      "x": 142,
+      "y": 324,
+      "width": 168,
+      "height": 22,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "图文档&BOM配置",
+        "fontSize": 13,
+        "fontWeight": "600",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "ov-st-plm-b2",
+      "type": "shape",
+      "name": "PLM 二期后期",
+      "x": 322,
+      "y": 323,
+      "width": 236,
+      "height": 24,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#38BDF8",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 12
+      }
+    },
+    {
+      "id": "ov-st-plm-t2",
+      "type": "title",
+      "name": "ECN变更流&ERP接口",
+      "x": 322,
+      "y": 324,
+      "width": 236,
+      "height": 22,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "ECN变更流&ERP接口",
+        "fontSize": 13,
+        "fontWeight": "600",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "ov-st-bi-lbl",
+      "type": "title",
+      "name": "BI 建设",
+      "x": 38,
+      "y": 366,
+      "width": 78,
+      "height": 24,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "BI 建设",
+        "fontSize": 14,
+        "fontWeight": "700",
+        "color": "#1E293B",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ov-st-bi-b1",
+      "type": "shape",
+      "name": "BI 建设前期",
+      "x": 156,
+      "y": 367,
+      "width": 168,
+      "height": 24,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#10B981",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 12
+      }
+    },
+    {
+      "id": "ov-st-bi-t1",
+      "type": "title",
+      "name": "数仓&指标口径库",
+      "x": 156,
+      "y": 368,
+      "width": 168,
+      "height": 22,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "数仓&指标口径库",
+        "fontSize": 13,
+        "fontWeight": "600",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "ov-st-bi-b2",
+      "type": "shape",
+      "name": "BI 建设后期",
+      "x": 336,
+      "y": 367,
+      "width": 222,
+      "height": 24,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#10B981",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 12
+      }
+    },
+    {
+      "id": "ov-st-bi-t2",
+      "type": "title",
+      "name": "三大主题经营报表群",
+      "x": 336,
+      "y": 368,
+      "width": 222,
+      "height": 22,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "三大主题经营报表群",
+        "fontSize": 13,
+        "fontWeight": "600",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "ov-build-heatmap",
+      "type": "heatmap-chart",
+      "name": "三大系统季度验收热力矩阵",
+      "x": 36,
+      "y": 406,
+      "width": 532,
+      "height": 218,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "staticEditMode": "json",
+        "showVisualMap": false,
+        "visualMapMin": 0,
+        "visualMapMax": 5,
+        "visualMapColors": [
+          "#E0ECFF",
+          "#93C5FD",
+          "#60A5FA",
+          "#38BDF8",
+          "#10B981"
+        ],
+        "axisSeriesLabelStrategy": "all",
+        "seriesLabelFontSize": 16,
+        "axisFontSize": 15,
+        "axisLabelColor": "#334155",
+        "chartPaddingTop": 10,
+        "chartPaddingBottom": 16,
+        "chartPaddingLeft": 12,
+        "chartPaddingRight": 18,
+        "header": [
+          "季度",
+          "建设系统",
+          "已验收里程碑数"
+        ],
+        "data": [
+          [
+            "Q1",
+            "BI建设 (10)",
+            "1"
+          ],
+          [
+            "Q2",
+            "BI建设 (10)",
+            "2"
+          ],
+          [
+            "Q3",
+            "BI建设 (10)",
+            "3"
+          ],
+          [
+            "Q4",
+            "BI建设 (10)",
+            "4"
+          ],
+          [
+            "Q1",
+            "PLM二期 (11)",
+            "2"
+          ],
+          [
+            "Q2",
+            "PLM二期 (11)",
+            "3"
+          ],
+          [
+            "Q3",
+            "PLM二期 (11)",
+            "3"
+          ],
+          [
+            "Q4",
+            "PLM二期 (11)",
+            "3"
+          ],
+          [
+            "Q1",
+            "ERP三期 (13)",
+            "2"
+          ],
+          [
+            "Q2",
+            "ERP三期 (13)",
+            "3"
+          ],
+          [
+            "Q3",
+            "ERP三期 (13)",
+            "3"
+          ],
+          [
+            "Q4",
+            "ERP三期 (13)",
+            "5"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT q.quarter_code AS \"季度\", s.sys_label AS \"建设系统\", count(m.milestone_no) AS \"已验收里程碑数\"\nFROM (VALUES ('Q1', 1), ('Q2', 2), ('Q3', 3), ('Q4', 4)) AS q(quarter_code, q_ord)\nCROSS JOIN (VALUES ('BI', 'BI建设 (10)', 1), ('PLM2', 'PLM二期 (11)', 2), ('ERP3', 'ERP三期 (13)', 3)) AS s(sys_code, sys_label, s_ord)\nLEFT JOIN public.biz_ads_om_build_milestone m\n  ON m.accepted_quarter = q.quarter_code AND m.system_code = s.sys_code AND m.acceptance_status = 'ACCEPTED'\nGROUP BY q.quarter_code, q.q_ord, s.sys_label, s.s_ord\nORDER BY s.s_ord, q.q_ord",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    },
+    {
+      "id": "ov-lb-bg",
+      "type": "shape",
+      "name": "专网科研 · 课题旭日环与评审成果卡片",
+      "x": 24,
+      "y": 646,
+      "width": 556,
+      "height": 412,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "ov-lb-bar",
+      "type": "shape",
+      "name": "专网科研 · 课题旭日环与评审成果色条",
+      "x": 40,
+      "y": 660,
+      "width": 4,
+      "height": 20,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#F59E0B",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 2
+      }
+    },
+    {
+      "id": "ov-lb-title",
+      "type": "title",
+      "name": "专网科研 · 课题旭日环与评审成果",
+      "x": 52,
+      "y": 656,
+      "width": 406,
+      "height": 28,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "专网科研 · 课题旭日环与评审成果",
+        "fontSize": 18,
+        "fontWeight": "700",
+        "color": "#1E293B",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ov-lb-btn-bg",
+      "type": "shape",
+      "name": "下钻 →按钮背景",
+      "x": 498,
+      "y": 657,
+      "width": 68,
+      "height": 26,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#EFF6FF",
+        "borderColor": "#BFDBFE",
+        "borderWidth": 1,
+        "radius": 8
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-专网科研"
+        }
+      ]
+    },
+    {
+      "id": "ov-lb-btn-tx",
+      "type": "title",
+      "name": "下钻 →",
+      "x": 498,
+      "y": 659,
+      "width": 68,
+      "height": 22,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "下钻 →",
+        "fontSize": 13,
+        "fontWeight": "600",
+        "color": "#2563EB",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-专网科研"
+        }
+      ]
+    },
+    {
+      "id": "ov-lan-sunburst",
+      "type": "sunburst-chart",
+      "name": "专网科研三层课题旭日环",
+      "x": 34,
+      "y": 696,
+      "width": 290,
+      "height": 348,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "staticEditMode": "json",
+        "sunburstRadius": [
+          "36%",
+          "92%"
+        ],
+        "centerText": "1 重大",
+        "centerSubtext": "12任务",
+        "seriesColors": [
+          "#38BDF8",
+          "#10B981",
+          "#818CF8",
+          "#F59E0B"
+        ],
+        "seriesLabelFontSize": 13,
+        "header": [
+          "子课题",
+          "任务分类",
+          "已完成任务数"
+        ],
+        "data": [
+          [
+            "方案与需求",
+            "架构指标论证",
+            "3"
+          ],
+          [
+            "方案与需求",
+            "安全模型评审",
+            "1"
+          ],
+          [
+            "样机与联调",
+            "样机研制适配",
+            "3"
+          ],
+          [
+            "样机与联调",
+            "互通联调测试",
+            "2"
+          ],
+          [
+            "验证与归档",
+            "运行压力验证",
+            "1"
+          ],
+          [
+            "验证与归档",
+            "评估规范归档",
+            "2"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT subtopic_short_name AS \"子课题\", task_category_name AS \"任务分类\", count(*) AS \"已完成任务数\"\nFROM public.biz_ads_om_research_task\nWHERE task_status = 'COMPLETED'\nGROUP BY subtopic_short_name, subtopic_order, task_category_name, category_order\nORDER BY subtopic_order, category_order",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    },
+    {
+      "id": "ov-lan-s1-h",
+      "type": "title",
+      "name": "方案与需求 (4任务·2成果)",
+      "x": 330,
+      "y": 718,
+      "width": 238,
+      "height": 24,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "方案与需求 (4任务·2成果)",
+        "fontSize": 15,
+        "fontWeight": "700",
+        "color": "#0284C7",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ov-lan-s1-box",
+      "type": "shape",
+      "name": "方案与需求 (4任务·2成果)",
+      "x": 330,
+      "y": 746,
+      "width": 234,
+      "height": 38,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#E0F2FE",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 8
+      }
+    },
+    {
+      "id": "ov-lan-s1-t",
+      "type": "title",
+      "name": "需求确认记录 · 方案评审纪要",
+      "x": 338,
+      "y": 753,
+      "width": 222,
+      "height": 24,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "需求确认记录 · 方案评审纪要",
+        "fontSize": 14,
+        "fontWeight": "500",
+        "color": "#1E293B",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ov-lan-s2-h",
+      "type": "title",
+      "name": "样机与联调 (5任务·2成果)",
+      "x": 330,
+      "y": 806,
+      "width": 238,
+      "height": 24,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "样机与联调 (5任务·2成果)",
+        "fontSize": 15,
+        "fontWeight": "700",
+        "color": "#059669",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ov-lan-s2-box",
+      "type": "shape",
+      "name": "样机与联调 (5任务·2成果)",
+      "x": 330,
+      "y": 834,
+      "width": 234,
+      "height": 38,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#DCFCE7",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 8
+      }
+    },
+    {
+      "id": "ov-lan-s2-t",
+      "type": "title",
+      "name": "样机交付清单 · 阶段联调评审",
+      "x": 338,
+      "y": 841,
+      "width": 222,
+      "height": 24,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "样机交付清单 · 阶段联调评审",
+        "fontSize": 14,
+        "fontWeight": "500",
+        "color": "#1E293B",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ov-lan-s3-h",
+      "type": "title",
+      "name": "验证与归档 (3任务·2成果)",
+      "x": 330,
+      "y": 894,
+      "width": 238,
+      "height": 24,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "验证与归档 (3任务·2成果)",
+        "fontSize": 15,
+        "fontWeight": "700",
+        "color": "#4F46E5",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ov-lan-s3-box",
+      "type": "shape",
+      "name": "验证与归档 (3任务·2成果)",
+      "x": 330,
+      "y": 922,
+      "width": 234,
+      "height": 38,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#EEF2FF",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 8
+      }
+    },
+    {
+      "id": "ov-lan-s3-t",
+      "type": "title",
+      "name": "综合验证记录 · 年度成果汇编",
+      "x": 338,
+      "y": 929,
+      "width": 222,
+      "height": 24,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "综合验证记录 · 年度成果汇编",
+        "fontSize": 14,
+        "fontWeight": "500",
+        "color": "#1E293B",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ov-lan-star",
+      "type": "title",
+      "name": "★ 6 项阶段成果全部通过专家评审",
+      "x": 328,
+      "y": 988,
+      "width": 244,
+      "height": 26,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "★ 6 项阶段成果全部通过专家评审",
+        "fontSize": 14,
+        "fontWeight": "700",
+        "color": "#D97706",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ov-ct-bg",
+      "type": "shape",
+      "name": "全域运维工作版图星云拓扑 & 五维业务赋能雷达卡片",
+      "x": 596,
+      "y": 216,
+      "width": 728,
+      "height": 436,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "ov-ct-bar",
+      "type": "shape",
+      "name": "全域运维工作版图星云拓扑 & 五维业务赋能雷达色条",
+      "x": 612,
+      "y": 230,
+      "width": 4,
+      "height": 20,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#0EA5E9",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 2
+      }
+    },
+    {
+      "id": "ov-ct-title",
+      "type": "title",
+      "name": "全域运维工作版图星云拓扑 & 五维业务赋能雷达",
+      "x": 624,
+      "y": 226,
+      "width": 578,
+      "height": 28,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "全域运维工作版图星云拓扑 & 五维业务赋能雷达",
+        "fontSize": 18,
+        "fontWeight": "700",
+        "color": "#1E293B",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ov-center-topology",
+      "type": "graph-chart",
+      "name": "全域运维工作版图星云拓扑",
+      "x": 606,
+      "y": 262,
+      "width": 356,
+      "height": 380,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "staticEditMode": "json",
+        "layout": "star",
+        "hubSymbolSize": 84,
+        "symbolSize": 70,
+        "seriesColors": [
+          "#0EA5E9",
+          "#818CF8",
+          "#38BDF8",
+          "#10B981",
+          "#059669",
+          "#F59E0B",
+          "#14B8A6"
+        ],
+        "seriesLabelFontSize": 13,
+        "header": [
+          "中心节点",
+          "业务域节点",
+          "年度成果数"
+        ],
+        "data": [
+          [
+            "运维中枢\n四大方向",
+            "ERP三期\n13项验收",
+            "13"
+          ],
+          [
+            "运维中枢\n四大方向",
+            "PLM二期\n11项验收",
+            "11"
+          ],
+          [
+            "运维中枢\n四大方向",
+            "BI平台\n42张报表",
+            "42"
+          ],
+          [
+            "运维中枢\n四大方向",
+            "安全防线\n188单+审计",
+            "188"
+          ],
+          [
+            "运维中枢\n四大方向",
+            "专网科研\n6项成果",
+            "6"
+          ],
+          [
+            "运维中枢\n四大方向",
+            "运维支撑\n585单+装机",
+            "585"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT '运维中枢' || E'\\n' || '四大方向' AS \"中心节点\", target_node AS \"业务域节点\", metric_val AS \"年度成果数\"\nFROM (\n  SELECT 1 AS ord, 'ERP三期' || E'\\n' || count(*) || '项验收' AS target_node, count(*) AS metric_val FROM public.biz_ads_om_build_milestone WHERE system_code = 'ERP3'\n  UNION ALL\n  SELECT 2, 'PLM二期' || E'\\n' || count(*) || '项验收', count(*) FROM public.biz_ads_om_build_milestone WHERE system_code = 'PLM2'\n  UNION ALL\n  SELECT 3, 'BI平台' || E'\\n' || coalesce(sum(online_report_count), 0) || '张报表', coalesce(sum(online_report_count), 0) FROM public.biz_ads_om_build_empower\n  UNION ALL\n  SELECT 4, '安全防线' || E'\\n' || count(*) || '单+审计', count(*) FROM public.biz_ads_om_ticket WHERE workstream_code = 'SECURITY' AND is_closed\n  UNION ALL\n  SELECT 5, '专网科研' || E'\\n' || count(DISTINCT deliverable_code) FILTER (WHERE has_deliverable) || '项成果', count(DISTINCT deliverable_code) FILTER (WHERE has_deliverable) FROM public.biz_ads_om_research_task\n  UNION ALL\n  SELECT 6, '运维支撑' || E'\\n' || count(*) || '单+装机', count(*) FROM public.biz_ads_om_ticket WHERE workstream_code = 'OPS' AND is_closed\n) t ORDER BY ord",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    },
+    {
+      "id": "ov-center-radar",
+      "type": "radar-chart",
+      "name": "五维业务赋能雷达",
+      "x": 966,
+      "y": 262,
+      "width": 348,
+      "height": 380,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "staticEditMode": "json",
+        "seriesColors": [
+          "#38BDF8"
+        ],
+        "radarAxisNameFontSize": 14,
+        "radarAxisNameColor": "#334155",
+        "legend": {
+          "show": false,
+          "color": "#5A6878"
+        },
+        "legendDisplay": "hide",
+        "_fieldMapping": {
+          "dimension": "维度",
+          "measures": [
+            "达成评分"
+          ]
+        },
+        "header": [
+          "维度",
+          "达成评分",
+          "max"
+        ],
+        "data": [
+          [
+            "系统建设交付",
+            "95",
+            "100"
+          ],
+          [
+            "纵深安全防护",
+            "96",
+            "100"
+          ],
+          [
+            "核心系统稳行",
+            "99",
+            "100"
+          ],
+          [
+            "终端与台账服务",
+            "94",
+            "100"
+          ],
+          [
+            "专网科研攻关",
+            "93",
+            "100"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT item_name AS \"维度\", metric_score AS \"达成评分\", max_score AS max\nFROM public.biz_ads_om_team_governance\nWHERE record_type_code = 'DOMAIN_RADAR'\nORDER BY sort_order",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    },
+    {
+      "id": "ov-cb-bg",
+      "type": "shape",
+      "name": "1–12 月四大方向工作产出月度脉冲复合图（工单 773 单 + 节点 46 项）卡片",
+      "x": 596,
+      "y": 666,
+      "width": 728,
+      "height": 392,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "ov-cb-bar",
+      "type": "shape",
+      "name": "1–12 月四大方向工作产出月度脉冲复合图（工单 773 单 + 节点 46 项）色条",
+      "x": 612,
+      "y": 680,
+      "width": 4,
+      "height": 20,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#10B981",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 2
+      }
+    },
+    {
+      "id": "ov-cb-title",
+      "type": "title",
+      "name": "1–12 月四大方向工作产出月度脉冲复合图（工单 773",
+      "x": 624,
+      "y": 676,
+      "width": 578,
+      "height": 28,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "1–12 月四大方向工作产出月度脉冲复合图（工单 773 单 + 节点 46 项）",
+        "fontSize": 18,
+        "fontWeight": "700",
+        "color": "#1E293B",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ov-center-combo",
+      "type": "combo-chart",
+      "name": "1-12月四大方向工作产出脉冲复合图",
+      "x": 610,
+      "y": 716,
+      "width": 700,
+      "height": 330,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "staticEditMode": "json",
+        "stackMode": "normal",
+        "xAxisField": "月份",
+        "series": [
+          {
+            "name": "运维与技术支撑(585)",
+            "field": "运维与技术支撑",
+            "type": "bar",
+            "stack": "total"
+          },
+          {
+            "name": "安全检查与整改(188)",
+            "field": "安全检查与整改",
+            "type": "bar",
+            "stack": "total"
+          },
+          {
+            "name": "建设验收与科研任务(46)",
+            "field": "建设验收与科研任务",
+            "type": "bar",
+            "stack": "total"
+          },
+          {
+            "name": "月度总产出趋势",
+            "field": "月度总产出",
+            "type": "line"
+          }
+        ],
+        "seriesColors": [
+          "#38BDF8",
+          "#10B981",
+          "#818CF8",
+          "#F59E0B"
+        ],
+        "legend": {
+          "show": true,
+          "color": "#475569",
+          "position": "top",
+          "fontSize": 14
+        },
+        "legendFontSize": 14,
+        "axisFontSize": 15,
+        "axisLabelColor": "#334155",
+        "chartPaddingTop": 48,
+        "chartPaddingBottom": 26,
+        "chartPaddingLeft": 16,
+        "chartPaddingRight": 18,
+        "header": [
+          "月份",
+          "运维与技术支撑",
+          "安全检查与整改",
+          "建设验收与科研任务",
+          "月度总产出"
+        ],
+        "data": [
+          [
+            "1月",
+            "42",
+            "14",
+            "3",
+            "59"
+          ],
+          [
+            "2月",
+            "38",
+            "12",
+            "2",
+            "52"
+          ],
+          [
+            "3月",
+            "48",
+            "17",
+            "3",
+            "68"
+          ],
+          [
+            "4月",
+            "46",
+            "15",
+            "4",
+            "65"
+          ],
+          [
+            "5月",
+            "50",
+            "16",
+            "3",
+            "69"
+          ],
+          [
+            "6月",
+            "52",
+            "18",
+            "4",
+            "74"
+          ],
+          [
+            "7月",
+            "49",
+            "16",
+            "4",
+            "69"
+          ],
+          [
+            "8月",
+            "47",
+            "15",
+            "4",
+            "66"
+          ],
+          [
+            "9月",
+            "53",
+            "18",
+            "4",
+            "75"
+          ],
+          [
+            "10月",
+            "51",
+            "15",
+            "5",
+            "71"
+          ],
+          [
+            "11月",
+            "55",
+            "17",
+            "5",
+            "77"
+          ],
+          [
+            "12月",
+            "54",
+            "15",
+            "5",
+            "74"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT\n  month_label AS \"月份\",\n  ops_ticket_cnt AS \"运维与技术支撑\",\n  sec_ticket_cnt AS \"安全检查与整改\",\n  build_and_research_cnt AS \"建设验收与科研任务\",\n  (ops_ticket_cnt + sec_ticket_cnt + build_and_research_cnt) AS \"月度总产出\"\nFROM public.biz_ads_om_monthly_trend\nORDER BY month_no",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    },
+    {
+      "id": "ov-rt-bg",
+      "type": "shape",
+      "name": "信息安全 · 四层防护工作漏斗与覆盖环卡片",
+      "x": 1340,
+      "y": 216,
+      "width": 556,
+      "height": 416,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "ov-rt-bar",
+      "type": "shape",
+      "name": "信息安全 · 四层防护工作漏斗与覆盖环色条",
+      "x": 1356,
+      "y": 230,
+      "width": 4,
+      "height": 20,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#10B981",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 2
+      }
+    },
+    {
+      "id": "ov-rt-title",
+      "type": "title",
+      "name": "信息安全 · 四层防护工作漏斗与覆盖环",
+      "x": 1368,
+      "y": 226,
+      "width": 406,
+      "height": 28,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "信息安全 · 四层防护工作漏斗与覆盖环",
+        "fontSize": 18,
+        "fontWeight": "700",
+        "color": "#1E293B",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ov-rt-btn-bg",
+      "type": "shape",
+      "name": "下钻 →按钮背景",
+      "x": 1814,
+      "y": 227,
+      "width": 68,
+      "height": 26,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#EFF6FF",
+        "borderColor": "#BFDBFE",
+        "borderWidth": 1,
+        "radius": 8
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-信息安全"
+        }
+      ]
+    },
+    {
+      "id": "ov-rt-btn-tx",
+      "type": "title",
+      "name": "下钻 →",
+      "x": 1814,
+      "y": 229,
+      "width": 68,
+      "height": 22,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "下钻 →",
+        "fontSize": 13,
+        "fontWeight": "600",
+        "color": "#2563EB",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-信息安全"
+        }
+      ]
+    },
+    {
+      "id": "ov-sec-funnel",
+      "type": "funnel-chart",
+      "name": "信息安全四层防护工作漏斗",
+      "x": 1350,
+      "y": 268,
+      "width": 290,
+      "height": 348,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "staticEditMode": "json",
+        "seriesColors": [
+          "#38BDF8",
+          "#818CF8",
+          "#10B981",
+          "#2DD4BF"
+        ],
+        "minSize": "34%",
+        "maxSize": "96%",
+        "funnelSort": "none",
+        "seriesLabelPosition": "inside",
+        "seriesLabelFontSize": 15,
+        "legend": {
+          "show": false
+        },
+        "legendDisplay": "hide",
+        "header": [
+          "防护层成果",
+          "漏斗权重"
+        ],
+        "data": [
+          [
+            "防火墙拦截 18,240 条",
+            "240"
+          ],
+          [
+            "检查与整改办结 188 单",
+            "188"
+          ],
+          [
+            "合规审计复核 128 条",
+            "128"
+          ],
+          [
+            "SIEM关闭 36 起",
+            "36"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT label AS \"防护层成果\", weight AS \"漏斗权重\"\nFROM (\n  SELECT 1 AS ord, '防火墙拦截 ' || to_char(coalesce(sum(record_count) FILTER (WHERE log_domain_code = 'FW_BLOCK'), 0), 'FM999,999') || ' 条' AS label, 240 AS weight FROM public.biz_ads_om_security_log\n  UNION ALL\n  SELECT 2, '检查与整改办结 ' || count(*) FILTER (WHERE workstream_code = 'SECURITY' AND is_closed) || ' 单', count(*) FILTER (WHERE workstream_code = 'SECURITY' AND is_closed) FROM public.biz_ads_om_ticket\n  UNION ALL\n  SELECT 3, '合规审计复核 ' || coalesce(sum(record_count) FILTER (WHERE log_domain_code = 'AUDIT_REVIEW'), 0) || ' 条', coalesce(sum(record_count) FILTER (WHERE log_domain_code = 'AUDIT_REVIEW'), 0) FROM public.biz_ads_om_security_log\n  UNION ALL\n  SELECT 4, 'SIEM关闭 ' || coalesce(sum(record_count) FILTER (WHERE log_domain_code = 'SIEM_CLOSED'), 0) || ' 起', coalesce(sum(record_count) FILTER (WHERE log_domain_code = 'SIEM_CLOSED'), 0) FROM public.biz_ads_om_security_log\n) f ORDER BY ord",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    },
+    {
+      "id": "ov-sec-ring",
+      "type": "polar-bar-chart",
+      "name": "安全防护覆盖环",
+      "x": 1642,
+      "y": 268,
+      "width": 242,
+      "height": 312,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "staticEditMode": "json",
+        "polarMode": "rings",
+        "polarRadius": 108,
+        "barWidth": 8,
+        "centerText": "全域护航",
+        "centerSubtext": "闭环归档",
+        "seriesColors": [
+          "#818CF8",
+          "#38BDF8",
+          "#10B981",
+          "#2DD4BF",
+          "#6366F1"
+        ],
+        "legend": {
+          "show": false
+        },
+        "legendDisplay": "hide",
+        "axisFontSize": 14,
+        "axisLabelColor": "#334155",
+        "header": [
+          "防线维度",
+          "闭环达标分"
+        ],
+        "data": [
+          [
+            "账号核查",
+            "99"
+          ],
+          [
+            "补丁加固",
+            "97"
+          ],
+          [
+            "边界拦截",
+            "98"
+          ],
+          [
+            "操作审计",
+            "99"
+          ],
+          [
+            "SIEM闭环",
+            "100"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT item_name AS \"防线维度\", metric_score AS \"闭环达标分\"\nFROM public.biz_ads_om_team_governance\nWHERE record_type_code = 'SECURITY_RADAR'\nORDER BY sort_order",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    },
+    {
+      "id": "ov-sec-ring-cap",
+      "type": "title",
+      "name": "全域护航 · 账号核查 · 补丁加固 · 审计",
+      "x": 1636,
+      "y": 586,
+      "width": 254,
+      "height": 26,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "全域护航 · 账号核查 · 补丁加固 · 审计",
+        "fontSize": 13,
+        "fontWeight": "600",
+        "color": "#475569",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "ov-rb-bg",
+      "type": "shape",
+      "name": "运维支撑 · 水波球与借还蝴蝶图卡片",
+      "x": 1340,
+      "y": 646,
+      "width": 556,
+      "height": 412,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#DCE4EE",
+        "borderWidth": 1,
+        "radius": 14
+      }
+    },
+    {
+      "id": "ov-rb-bar",
+      "type": "shape",
+      "name": "运维支撑 · 水波球与借还蝴蝶图色条",
+      "x": 1356,
+      "y": 660,
+      "width": 4,
+      "height": 20,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#0EA5E9",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 2
+      }
+    },
+    {
+      "id": "ov-rb-title",
+      "type": "title",
+      "name": "运维支撑 · 水波球与借还蝴蝶图",
+      "x": 1368,
+      "y": 656,
+      "width": 406,
+      "height": 28,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "运维支撑 · 水波球与借还蝴蝶图",
+        "fontSize": 18,
+        "fontWeight": "700",
+        "color": "#1E293B",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ov-rb-btn-bg",
+      "type": "shape",
+      "name": "下钻 →按钮背景",
+      "x": 1814,
+      "y": 657,
+      "width": 68,
+      "height": 26,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#EFF6FF",
+        "borderColor": "#BFDBFE",
+        "borderWidth": 1,
+        "radius": 8
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-运维支撑"
+        }
+      ]
+    },
+    {
+      "id": "ov-rb-btn-tx",
+      "type": "title",
+      "name": "下钻 →",
+      "x": 1814,
+      "y": 659,
+      "width": 68,
+      "height": 22,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "下钻 →",
+        "fontSize": 13,
+        "fontWeight": "600",
+        "color": "#2563EB",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维工作成果-运维支撑"
+        }
+      ]
+    },
+    {
+      "id": "ov-ops-water",
+      "type": "water-level",
+      "name": "核心系统可用率水波球",
+      "x": 1366,
+      "y": 746,
+      "width": 162,
+      "height": 162,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "value": 99.95,
+        "wavePercent": 46,
+        "subtitle": "核心可用率",
+        "shape": "round",
+        "color": [
+          "#38BDF8",
+          "#0284C7"
+        ],
+        "textColor": "#0F172A",
+        "backgroundColor": "#F0F9FF",
+        "valueField": "value",
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "value"
+        ],
+        "data": [
+          [
+            "核心系统全年可用率",
+            "99.95"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT round(sum(available_minutes) FILTER (WHERE record_type_code = 'SYSTEM_DUTY' AND is_core_sla) * 100.0 / nullif(sum(service_window_minutes) FILTER (WHERE record_type_code = 'SYSTEM_DUTY' AND is_core_sla), 0), 2) AS value\nFROM public.biz_ads_om_team_governance",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    },
+    {
+      "id": "ov-ops-water-cap",
+      "type": "title",
+      "name": "装机246台 · 变更36单",
+      "x": 1348,
+      "y": 924,
+      "width": 198,
+      "height": 26,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "装机246台 · 变更36单",
+        "fontSize": 15,
+        "fontWeight": "600",
+        "color": "#334155",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "ov-ops-bf-hdr",
+      "type": "title",
+      "name": "← 借出保障服务 | 归还核验入库 →",
+      "x": 1544,
+      "y": 698,
+      "width": 340,
+      "height": 24,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "← 借出保障服务 | 归还核验入库 →",
+        "fontSize": 14,
+        "fontWeight": "600",
+        "color": "#475569",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "ov-ops-butterfly",
+      "type": "bar-chart",
+      "name": "设备与Key借还蝴蝶图",
+      "x": 1540,
+      "y": 722,
+      "width": 344,
+      "height": 286,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "titleFontSize": 0,
+        "staticEditMode": "json",
+        "horizontal": true,
+        "stackMode": "normal",
+        "absValueLabel": true,
+        "xAxisField": "借还类别",
+        "series": [
+          {
+            "name": "借出保障",
+            "field": "借出保障"
+          },
+          {
+            "name": "归还入库",
+            "field": "归还入库"
+          }
+        ],
+        "seriesColors": [
+          "#38BDF8",
+          "#10B981"
+        ],
+        "legend": {
+          "show": true,
+          "color": "#475569",
+          "position": "bottom",
+          "fontSize": 14
+        },
+        "legendFontSize": 14,
+        "axisFontSize": 14,
+        "axisLabelColor": "#334155",
+        "axisSeriesLabelStrategy": "all",
+        "seriesLabelFontSize": 14,
+        "barBorderRadius": 5,
+        "chartPaddingTop": 10,
+        "chartPaddingBottom": 36,
+        "chartPaddingLeft": 12,
+        "chartPaddingRight": 24,
+        "header": [
+          "借还类别",
+          "借出保障",
+          "归还入库"
+        ],
+        "data": [
+          [
+            "登录Key介质",
+            "-48",
+            "44"
+          ],
+          [
+            "台式机与光驱",
+            "-48",
+            "42"
+          ],
+          [
+            "笔记本电脑",
+            "-72",
+            "66"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "SELECT grp AS \"借还类别\", -out_cnt AS \"借出保障\", in_cnt AS \"归还入库\"\nFROM (\n  SELECT 1 AS ord, '登录Key介质' AS grp,\n    count(*) FILTER (WHERE category_code = 'OPS_KEY_BORROW') AS out_cnt,\n    count(*) FILTER (WHERE category_code = 'OPS_KEY_RETURN') AS in_cnt\n  FROM public.biz_ads_om_ops_ledger\n  UNION ALL\n  SELECT 2, '台式机与光驱',\n    count(*) FILTER (WHERE category_code = 'OPS_DEV_BORROW' AND (asset_code LIKE 'DSK-%' OR asset_code LIKE 'ODD-%')),\n    count(*) FILTER (WHERE category_code = 'OPS_DEV_RETURN' AND (asset_code LIKE 'DSK-%' OR asset_code LIKE 'ODD-%'))\n  FROM public.biz_ads_om_ops_ledger\n  UNION ALL\n  SELECT 3, '笔记本电脑',\n    count(*) FILTER (WHERE category_code = 'OPS_DEV_BORROW' AND asset_code LIKE 'LAP-%'),\n    count(*) FILTER (WHERE category_code = 'OPS_DEV_RETURN' AND asset_code LIKE 'LAP-%')\n  FROM public.biz_ads_om_ops_ledger\n) b ORDER BY ord",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 200
+        }
+      }
+    },
+    {
+      "id": "ov-ops-bf-foot",
+      "type": "title",
+      "name": "全年累计办理设备与介质借还 320 次",
+      "x": 1544,
+      "y": 1016,
+      "width": 340,
+      "height": 24,
+      "zIndex": 6,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "全年累计办理设备与介质借还 320 次",
+        "fontSize": 14,
+        "fontWeight": "600",
+        "color": "#0284C7",
+        "textAlign": "center"
+      }
+    }
+  ]
+}

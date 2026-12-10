@@ -20,8 +20,8 @@ const items = [
 	{ id: "a", x: 100, y: 100, width: 100, height: 50 },
 	{ id: "b", x: 250, y: 200, width: 50, height: 50 },
 ].map((r) => ({ ...r, type: "title", zIndex: 1, visible: true, locked: false, config: {} }) as ScreenComponent);
-const pointer = (target: EventTarget | null, type: string, x: number, y: number) => {
-	const e = new MouseEvent(type, { bubbles: true, clientX: x, clientY: y, button: 0 });
+const pointer = (target: EventTarget | null, type: string, x: number, y: number, shiftKey = false) => {
+	const e = new MouseEvent(type, { bubbles: true, clientX: x, clientY: y, button: 0, shiftKey });
 	Object.defineProperties(e, { pointerId: { value: 1 }, isPrimary: { value: true } });
 	if (!target) throw new Error("Expected pointer target");
 	target.dispatchEvent(e);
@@ -79,6 +79,57 @@ it("keeps simultaneous dragging and one undo snapshot", async () => {
 		]);
 		await act(async () => pointer(document, "pointerup", 120, 110));
 		expect(h.snapshotTransform).toHaveBeenCalledTimes(1);
+	} finally {
+		await act(async () => h.root.unmount());
+	}
+});
+it("includes a newly Shift-selected component in the same drag", async () => {
+	const h = await setup();
+	try {
+		mock.screen.state.selectedIds = ["b"];
+		await act(async () => h.root.render(<CanvasComponent component={items[0]} isSelected={false} />));
+		await act(async () => pointer(h.host.firstElementChild, "pointerdown", 100, 100, true));
+		await act(async () => pointer(document, "pointermove", 120, 110, true));
+		await act(async () => pointer(document, "pointerup", 120, 110, true));
+		expect(mock.screen.selectComponents).toHaveBeenLastCalledWith(["b", "a"]);
+		expect(h.dispatch).toHaveBeenCalledWith({
+			type: "MOVE_COMPONENTS",
+			payload: [{ id: "b", x: 290, y: 220 }, { id: "a", x: 140, y: 120 }],
+		});
+		expect(h.snapshotTransform).toHaveBeenCalledTimes(1);
+	} finally {
+		await act(async () => h.root.unmount());
+	}
+});
+
+it("removes an already selected component on Shift-click, but keeps it on Shift-drag", async () => {
+	const h = await setup();
+	try {
+		await act(async () => pointer(h.host.firstElementChild, "pointerdown", 100, 100, true));
+		await act(async () => pointer(document, "pointermove", 101, 101, true));
+		await act(async () => pointer(document, "pointerup", 101, 101, true));
+		expect(mock.screen.selectComponents).toHaveBeenLastCalledWith(["b"]);
+		expect(h.snapshotTransform).not.toHaveBeenCalled();
+		expect(h.dispatch).not.toHaveBeenCalled();
+
+		await act(async () => pointer(h.host.firstElementChild, "pointerdown", 100, 100, true));
+		await act(async () => pointer(document, "pointermove", 120, 110, true));
+		await act(async () => pointer(document, "pointerup", 120, 110, true));
+		expect(mock.screen.selectComponents).toHaveBeenLastCalledWith(["a", "b"]);
+		expect(h.snapshotTransform).toHaveBeenCalledTimes(1);
+	} finally {
+		await act(async () => h.root.unmount());
+	}
+});
+it("keeps a selection containing a locked member stationary", async () => {
+	const h = await setup(true);
+	try {
+		await act(async () => pointer(h.host.firstElementChild, "pointerdown", 100, 100, true));
+		await act(async () => pointer(document, "pointermove", 120, 110, true));
+		await act(async () => pointer(document, "pointerup", 120, 110, true));
+		expect(h.dispatch).not.toHaveBeenCalled();
+		expect(h.snapshotTransform).not.toHaveBeenCalled();
+		expect(mock.screen.selectComponents).toHaveBeenLastCalledWith(["a", "b"]);
 	} finally {
 		await act(async () => h.root.unmount());
 	}

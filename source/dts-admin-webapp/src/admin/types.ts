@@ -230,6 +230,7 @@ export interface PagedResult<T> {
 export interface OrganizationNode {
 	id: number;
 	name: string;
+	shortName?: string | null;
 	parentId?: number | null;
 	isRoot?: boolean;
 	status?: string;
@@ -310,6 +311,7 @@ export interface UserDepartmentRun {
 
 export interface OrganizationCreatePayload {
 	name: string;
+	shortName?: string | null;
 	description?: string;
 	parentId?: number | null;
 	isRoot?: boolean;
@@ -317,6 +319,7 @@ export interface OrganizationCreatePayload {
 
 export interface OrganizationUpdatePayload {
 	name?: string;
+	shortName?: string | null;
 	description?: string;
 	parentId?: number | null;
 	isRoot?: boolean;

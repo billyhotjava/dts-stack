@@ -21,12 +21,15 @@ const tableSchema: ComponentConfigSchema = {
         { key: 'headerBackground', label: '表头背景',   type: 'color',  group: 'header', defaultValue: 'rgba(148, 163, 184, 0.16)' },
         { key: 'headerColor',      label: '表头文字色', type: 'color',  group: 'header', themeTokenKey: 'textPrimary' },
         { key: 'headerFontSize',   label: '表头字号',   type: 'number', group: 'header', min: 10, max: 30, defaultValue: 16 },
+        { key: 'headerRowHeight',  label: '表头行高',   type: 'number', group: 'header', min: 24, max: 200, unit: 'px', placeholder: '自适应' },
         // Body group
         { key: 'bodyColor',          label: '数据文字色',   type: 'color',  group: 'body', themeTokenKey: 'textSecondary' },
         { key: 'bodyBackground',     label: '数据行背景',   type: 'color',  group: 'body', defaultValue: 'transparent' },
         { key: 'oddRowBackground',   label: '奇数行背景',   type: 'color',  group: 'body', defaultValue: 'transparent' },
         { key: 'evenRowBackground',  label: '偶数行背景',   type: 'color',  group: 'body', defaultValue: 'rgba(148, 163, 184, 0.06)' },
         { key: 'fontSize',           label: '数据字号',     type: 'number', group: 'body', min: 10, max: 30, defaultValue: 16 },
+        { key: 'rowHeight',          label: '行高',         type: 'number', group: 'body', min: 24, max: 300, unit: 'px', placeholder: '自适应' },
+        { key: 'wrapText',           label: '自动换行',     type: 'boolean', group: 'body', defaultValue: true },
         // Column group
         { key: 'columns',           label: '列配置',       type: 'column-style', group: 'column' },
         { key: 'conditionalRules',  label: '条件样式规则', type: 'json',         group: 'column' },

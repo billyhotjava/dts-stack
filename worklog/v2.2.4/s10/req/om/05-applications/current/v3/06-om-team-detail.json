@@ -1,0 +1,1272 @@
+{
+  "schemaVersion": 2,
+  "id": "s10-om-v3-team",
+  "name": "运维与信息化年度大屏（v3）-队伍保障",
+  "description": "2026 年示例。展示人员同比、专业组职责、专项保障投入和关键系统主备覆盖。",
+  "classification": "INTERNAL",
+  "width": 1920,
+  "height": 1080,
+  "backgroundColor": "#EEF3F9",
+  "theme": "glacier",
+  "globalVariables": [],
+  "components": [
+    {
+      "id": "v3-tm-header-bg",
+      "type": "shape",
+      "name": "标题栏背景",
+      "x": 20,
+      "y": 12,
+      "width": 1880,
+      "height": 84,
+      "zIndex": 2,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "linear-gradient(90deg, #455FC6 0%, #5576D8 62%, #7395EF 100%)",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 18
+      }
+    },
+    {
+      "id": "v3-tm-header-title",
+      "type": "title",
+      "name": "大屏主标题",
+      "x": 44,
+      "y": 20,
+      "width": 560,
+      "height": 38,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "队伍保障与主备职责专题",
+        "fontSize": 26,
+        "fontWeight": "700",
+        "color": "#FFFFFF",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "v3-tm-header-subtitle",
+      "type": "title",
+      "name": "大屏副标题",
+      "x": 44,
+      "y": 58,
+      "width": 580,
+      "height": 24,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "2026 年末 18 人 · 较 2025 年末减少 3 人",
+        "fontSize": 13,
+        "fontWeight": "400",
+        "color": "rgba(255, 255, 255, 0.88)",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "v3-tm-header-date",
+      "type": "title",
+      "name": "统计年度",
+      "x": 1654,
+      "y": 34,
+      "width": 228,
+      "height": 36,
+      "zIndex": 16,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "2026 年度 1–12 月 · 示例数据",
+        "fontSize": 15,
+        "color": "#FFFFFF",
+        "fontWeight": "600",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "v3-tm-nav-overview-bg",
+      "type": "shape",
+      "name": "导航底-全域总览",
+      "x": 646,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255, 255, 255, 0.16)",
+        "borderColor": "rgba(255, 255, 255, 0.45)",
+        "borderWidth": 1,
+        "radius": 20
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-全域总览",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-全域总览"
+        }
+      ]
+    },
+    {
+      "id": "v3-tm-nav-overview-txt",
+      "type": "title",
+      "name": "导航-全域总览",
+      "x": 646,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 25,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "全域总览",
+        "fontSize": 15,
+        "fontWeight": "600",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-全域总览",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-全域总览"
+        }
+      ]
+    },
+    {
+      "id": "v3-tm-nav-build-bg",
+      "type": "shape",
+      "name": "导航底-① 系统建设",
+      "x": 814,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255, 255, 255, 0.16)",
+        "borderColor": "rgba(255, 255, 255, 0.45)",
+        "borderWidth": 1,
+        "radius": 20
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-系统建设",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-系统建设"
+        }
+      ]
+    },
+    {
+      "id": "v3-tm-nav-build-txt",
+      "type": "title",
+      "name": "导航-① 系统建设",
+      "x": 814,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 25,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "系统建设",
+        "fontSize": 15,
+        "fontWeight": "600",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-系统建设",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-系统建设"
+        }
+      ]
+    },
+    {
+      "id": "v3-tm-nav-security-bg",
+      "type": "shape",
+      "name": "导航底-② 信息安全",
+      "x": 982,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255, 255, 255, 0.16)",
+        "borderColor": "rgba(255, 255, 255, 0.45)",
+        "borderWidth": 1,
+        "radius": 20
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-信息安全与审计",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-信息安全与审计"
+        }
+      ]
+    },
+    {
+      "id": "v3-tm-nav-security-txt",
+      "type": "title",
+      "name": "导航-② 信息安全",
+      "x": 982,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 25,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "信息安全",
+        "fontSize": 15,
+        "fontWeight": "600",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-信息安全与审计",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-信息安全与审计"
+        }
+      ]
+    },
+    {
+      "id": "v3-tm-nav-support-bg",
+      "type": "shape",
+      "name": "导航底-③ 运维资产",
+      "x": 1150,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255, 255, 255, 0.16)",
+        "borderColor": "rgba(255, 255, 255, 0.45)",
+        "borderWidth": 1,
+        "radius": 20
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-运维支撑与资产",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-运维支撑与资产"
+        }
+      ]
+    },
+    {
+      "id": "v3-tm-nav-support-txt",
+      "type": "title",
+      "name": "导航-③ 运维资产",
+      "x": 1150,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 25,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "运维与技术支撑",
+        "fontSize": 15,
+        "fontWeight": "600",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-运维支撑与资产",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-运维支撑与资产"
+        }
+      ]
+    },
+    {
+      "id": "v3-tm-nav-research-bg",
+      "type": "shape",
+      "name": "导航底-④ 专网科研",
+      "x": 1318,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "rgba(255, 255, 255, 0.16)",
+        "borderColor": "rgba(255, 255, 255, 0.45)",
+        "borderWidth": 1,
+        "radius": 20
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-专网科研",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-专网科研"
+        }
+      ]
+    },
+    {
+      "id": "v3-tm-nav-research-txt",
+      "type": "title",
+      "name": "导航-④ 专网科研",
+      "x": 1318,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 25,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "专网科研",
+        "fontSize": 15,
+        "fontWeight": "600",
+        "color": "#FFFFFF",
+        "textAlign": "center"
+      },
+      "actions": [
+        {
+          "type": "jump-url",
+          "label": "跳转至运维与信息化年度大屏（v3）-专网科研",
+          "jumpOpenMode": "self",
+          "jumpUrlTemplate": "screen-ref:运维与信息化年度大屏（v3）-专网科研"
+        }
+      ]
+    },
+    {
+      "id": "v3-tm-nav-team-bg",
+      "type": "shape",
+      "name": "导航底-⑤ 队伍保障",
+      "x": 1486,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 20,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#FFFFFF",
+        "borderWidth": 1,
+        "radius": 20
+      }
+    },
+    {
+      "id": "v3-tm-nav-team-txt",
+      "type": "title",
+      "name": "导航-⑤ 队伍保障",
+      "x": 1486,
+      "y": 32,
+      "width": 156,
+      "height": 40,
+      "zIndex": 25,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "队伍保障",
+        "fontSize": 15,
+        "fontWeight": "700",
+        "color": "#2563EB",
+        "textAlign": "center"
+      }
+    },
+    {
+      "id": "v3-tm-kpi-1",
+      "type": "number-card",
+      "name": "团队实有人数",
+      "x": 20,
+      "y": 108,
+      "width": 300,
+      "height": 98,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "团队实有人数",
+        "value": 18,
+        "prefix": "",
+        "suffix": " 人",
+        "precision": 0,
+        "valueField": "数值",
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "数值"
+        ],
+        "data": [
+          [
+            "团队实有人数",
+            "18"
+          ]
+        ],
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#475569",
+        "valueColor": "#4169CB",
+        "backgroundColor": "#FFFFFF",
+        "borderRadius": 14,
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1,
+        "valueSourceMode": "data"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "v3-tm-kpi-2",
+      "type": "number-card",
+      "name": "较上年末人数变化",
+      "x": 336,
+      "y": 108,
+      "width": 300,
+      "height": 98,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "较上年末人数变化",
+        "value": -3,
+        "prefix": "",
+        "suffix": " 人",
+        "precision": 0,
+        "valueField": "数值",
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "数值"
+        ],
+        "data": [
+          [
+            "较上年末人数变化",
+            "-3"
+          ]
+        ],
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#475569",
+        "valueColor": "#217B71",
+        "backgroundColor": "#FFFFFF",
+        "borderRadius": 14,
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1,
+        "valueSourceMode": "data"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "v3-tm-kpi-3",
+      "type": "number-card",
+      "name": "应用系统建设组",
+      "x": 652,
+      "y": 108,
+      "width": 300,
+      "height": 98,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "应用系统建设组",
+        "value": 6,
+        "prefix": "",
+        "suffix": " 人",
+        "precision": 0,
+        "valueField": "数值",
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "数值"
+        ],
+        "data": [
+          [
+            "应用系统建设组",
+            "6"
+          ]
+        ],
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#475569",
+        "valueColor": "#4169CB",
+        "backgroundColor": "#FFFFFF",
+        "borderRadius": 14,
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1,
+        "valueSourceMode": "data"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "v3-tm-kpi-4",
+      "type": "number-card",
+      "name": "信息安全保障组",
+      "x": 968,
+      "y": 108,
+      "width": 300,
+      "height": 98,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "信息安全保障组",
+        "value": 4,
+        "prefix": "",
+        "suffix": " 人",
+        "precision": 0,
+        "valueField": "数值",
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "数值"
+        ],
+        "data": [
+          [
+            "信息安全保障组",
+            "4"
+          ]
+        ],
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#475569",
+        "valueColor": "#7656BD",
+        "backgroundColor": "#FFFFFF",
+        "borderRadius": 14,
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1,
+        "valueSourceMode": "data"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "v3-tm-kpi-5",
+      "type": "number-card",
+      "name": "运维技术支撑组",
+      "x": 1284,
+      "y": 108,
+      "width": 300,
+      "height": 98,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "运维技术支撑组",
+        "value": 8,
+        "prefix": "",
+        "suffix": " 人",
+        "precision": 0,
+        "valueField": "数值",
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "数值"
+        ],
+        "data": [
+          [
+            "运维技术支撑组",
+            "8"
+          ]
+        ],
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#475569",
+        "valueColor": "#217B71",
+        "backgroundColor": "#FFFFFF",
+        "borderRadius": 14,
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1,
+        "valueSourceMode": "data"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "v3-tm-kpi-6",
+      "type": "number-card",
+      "name": "关键系统主备覆盖",
+      "x": 1600,
+      "y": 108,
+      "width": 300,
+      "height": 98,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "关键系统主备覆盖",
+        "value": 80,
+        "prefix": "",
+        "suffix": "% (4/5)",
+        "precision": 0,
+        "valueField": "数值",
+        "staticEditMode": "json",
+        "header": [
+          "指标名称",
+          "数值"
+        ],
+        "data": [
+          [
+            "关键系统主备覆盖",
+            "80"
+          ]
+        ],
+        "titleFontSize": 17,
+        "valueFontSize": 34,
+        "titleColor": "#475569",
+        "valueColor": "#217B71",
+        "backgroundColor": "#FFFFFF",
+        "borderRadius": 14,
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1,
+        "valueSourceMode": "data"
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "v3-tm-hc-p-bg",
+      "type": "shape",
+      "name": "三大专业组人数同比对比（2026 vs 2025）-面板底",
+      "x": 20,
+      "y": 220,
+      "width": 580,
+      "height": 388,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1,
+        "radius": 16
+      }
+    },
+    {
+      "id": "v3-tm-hc-p-bar",
+      "type": "shape",
+      "name": "三大专业组人数同比对比（2026 vs 2025）-强调条",
+      "x": 36,
+      "y": 236,
+      "width": 5,
+      "height": 22,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#4169CB",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 3
+      }
+    },
+    {
+      "id": "v3-tm-hc-p-title",
+      "type": "title",
+      "name": "各组年末人数 · 2025 年 21 人，2026 年 18 人",
+      "x": 48,
+      "y": 232,
+      "width": 536,
+      "height": 30,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "各组年末人数 · 2025 年 21 人，2026 年 18 人",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#152642",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "v3-tm-headcount",
+      "type": "bar-chart",
+      "name": "按专业组对照年末人数",
+      "x": 32,
+      "y": 266,
+      "width": 556,
+      "height": 330,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "staticEditMode": "json",
+        "header": [
+          "专业组",
+          "2025 年末（人）",
+          "2026 年末（人）"
+        ],
+        "data": [
+          [
+            "信息安全保障组",
+            "5",
+            "4"
+          ],
+          [
+            "应用系统建设组",
+            "8",
+            "6"
+          ],
+          [
+            "运维技术支撑组",
+            "8",
+            "8"
+          ]
+        ],
+        "horizontal": true,
+        "axisFontSize": 13,
+        "legendFontSize": 13,
+        "seriesLabelFontSize": 14,
+        "axisSeriesLabelStrategy": "all",
+        "legendDisplay": "show",
+        "legendPosition": "top",
+        "chartPaddingLeft": 14,
+        "chartPaddingRight": 32,
+        "chartPaddingTop": 48,
+        "chartPaddingBottom": 22,
+        "seriesColors": [
+          "#9EB6EB",
+          "#4169CB"
+        ],
+        "xAxis": {
+          "show": true,
+          "min": 0,
+          "max": 10
+        }
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "v3-tm-bul-p-bg",
+      "type": "shape",
+      "name": "三网专责与主备保障达成水位-面板底",
+      "x": 616,
+      "y": 220,
+      "width": 620,
+      "height": 388,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1,
+        "radius": 16
+      }
+    },
+    {
+      "id": "v3-tm-bul-p-bar",
+      "type": "shape",
+      "name": "三网专责与主备保障达成水位-强调条",
+      "x": 632,
+      "y": 236,
+      "width": 5,
+      "height": 22,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#217B71",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 3
+      }
+    },
+    {
+      "id": "v3-tm-bul-p-title",
+      "type": "title",
+      "name": "主备岗位配置 · 4 个系统已配齐",
+      "x": 644,
+      "y": 232,
+      "width": 576,
+      "height": 30,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "主备岗位配置 · 4 个系统已配齐",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#152642",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "v3-tm-coverage-bullet",
+      "type": "bar-chart",
+      "name": "各关键系统主备岗位配置",
+      "x": 628,
+      "y": 270,
+      "width": 596,
+      "height": 294,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "header": [
+          "关键系统",
+          "已配置",
+          "待配置"
+        ],
+        "data": [
+          [
+            "备份容灾平台",
+            "1",
+            "1"
+          ],
+          [
+            "统一身份认证",
+            "2",
+            "0"
+          ],
+          [
+            "BI 平台",
+            "2",
+            "0"
+          ],
+          [
+            "PLM 二期",
+            "2",
+            "0"
+          ],
+          [
+            "ERP 三期",
+            "2",
+            "0"
+          ]
+        ],
+        "staticEditMode": "json",
+        "horizontal": true,
+        "stackMode": "normal",
+        "axisFontSize": 15,
+        "seriesLabelFontSize": 15,
+        "axisSeriesLabelStrategy": "first",
+        "seriesColors": [
+          "#217B71",
+          "#AD96CF"
+        ],
+        "legendDisplay": "show",
+        "legendPosition": "top",
+        "legendFontSize": 14,
+        "xAxis": {
+          "show": false,
+          "min": 0,
+          "max": 2
+        },
+        "chartPaddingTop": 46,
+        "chartPaddingBottom": 22,
+        "chartPaddingLeft": 6,
+        "chartPaddingRight": 36
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "v3-tm-eff-p-bg",
+      "type": "shape",
+      "name": "全年六大重点专项保障投入人天-面板底",
+      "x": 1252,
+      "y": 220,
+      "width": 648,
+      "height": 388,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1,
+        "radius": 16
+      }
+    },
+    {
+      "id": "v3-tm-eff-p-bar",
+      "type": "shape",
+      "name": "全年六大重点专项保障投入人天-强调条",
+      "x": 1268,
+      "y": 236,
+      "width": 5,
+      "height": 22,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#7656BD",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 3
+      }
+    },
+    {
+      "id": "v3-tm-eff-p-title",
+      "type": "title",
+      "name": "全年六大重点专项保障投入人天-标题",
+      "x": 1280,
+      "y": 232,
+      "width": 604,
+      "height": 30,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "全年六大重点专项保障投入人天",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#152642",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "v3-tm-effort-bar",
+      "type": "bar-chart",
+      "name": "重点专项保障投入人天",
+      "x": 1264,
+      "y": 266,
+      "width": 624,
+      "height": 330,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "horizontal": true,
+        "showBackground": true,
+        "axisFontSize": 13,
+        "seriesLabelFontSize": 13,
+        "seriesColors": [
+          "#4169CB"
+        ],
+        "staticEditMode": "json",
+        "header": [
+          "重点专项",
+          "投入人天"
+        ],
+        "data": [
+          [
+            "三网机房与设备巡检保养",
+            "196"
+          ],
+          [
+            "ERP/PLM/BI 上线护航",
+            "186"
+          ],
+          [
+            "终端OS批量装机与外设维护",
+            "168"
+          ],
+          [
+            "定期安全审计与整改复核",
+            "148"
+          ],
+          [
+            "专网课题阶段评审与验收",
+            "128"
+          ],
+          [
+            "备份容灾演练与Key管理",
+            "96"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "v3-tm-mat-p-bg",
+      "type": "shape",
+      "name": "关键系统、三网基础设施主备职责与覆盖矩阵-面板底",
+      "x": 20,
+      "y": 624,
+      "width": 1880,
+      "height": 436,
+      "zIndex": 4,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#FFFFFF",
+        "borderColor": "#E2E8F0",
+        "borderWidth": 1,
+        "radius": 16
+      }
+    },
+    {
+      "id": "v3-tm-mat-p-bar",
+      "type": "shape",
+      "name": "关键系统、三网基础设施主备职责与覆盖矩阵-强调条",
+      "x": 36,
+      "y": 640,
+      "width": 5,
+      "height": 22,
+      "zIndex": 10,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#4169CB",
+        "borderColor": "transparent",
+        "borderWidth": 0,
+        "radius": 3
+      }
+    },
+    {
+      "id": "v3-tm-mat-p-title",
+      "type": "title",
+      "name": "关键系统、三网基础设施主备职责与覆盖矩阵-标题",
+      "x": 48,
+      "y": 636,
+      "width": 1836,
+      "height": 30,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "5 大关键系统主备职责（覆盖 4 / 5）与终端外设专项保障",
+        "fontSize": 19,
+        "fontWeight": "700",
+        "color": "#152642",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "v3-tm-duty-table",
+      "type": "table",
+      "name": "关键系统与三网主备职责矩阵",
+      "x": 32,
+      "y": 672,
+      "width": 1856,
+      "height": 376,
+      "zIndex": 12,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "",
+        "fontSize": 14,
+        "headerFontSize": 15,
+        "headerRowHeight": 42,
+        "rowHeight": 50,
+        "wrapText": true,
+        "enableSort": false,
+        "enablePagination": false,
+        "freezeHeader": true,
+        "headerBackground": "#EFF6FF",
+        "headerColor": "#1E293B",
+        "bodyColor": "#334155",
+        "bodyBackground": "#FFFFFF",
+        "oddRowBackground": "#FFFFFF",
+        "evenRowBackground": "#F8FAFC",
+        "borderColor": "#E2E8F0",
+        "rowHoverBackground": "#E0F2FE",
+        "staticEditMode": "json",
+        "columns": [
+          {
+            "key": "保障对象",
+            "label": "保障对象",
+            "width": 220,
+            "align": "left"
+          },
+          {
+            "key": "所属网络",
+            "label": "所属网络",
+            "width": 130,
+            "align": "center"
+          },
+          {
+            "key": "责任专业组",
+            "label": "责任专业组",
+            "width": 170,
+            "align": "center"
+          },
+          {
+            "key": "主岗核心职责",
+            "label": "主岗核心职责",
+            "width": 480,
+            "align": "left"
+          },
+          {
+            "key": "备岗协同保障",
+            "label": "备岗协同保障",
+            "width": 440,
+            "align": "left"
+          },
+          {
+            "key": "主备覆盖",
+            "label": "主备覆盖",
+            "width": 140,
+            "align": "center"
+          },
+          {
+            "key": "年度保障结果",
+            "label": "年度保障结果",
+            "width": 260,
+            "align": "left"
+          }
+        ],
+        "conditionalRules": [
+          {
+            "columnKey": "主备覆盖",
+            "operator": "=",
+            "value": "A/B双岗",
+            "color": "#217B71",
+            "background": "#E6F4F1",
+            "fontWeight": 700
+          },
+          {
+            "columnKey": "主备覆盖",
+            "operator": "=",
+            "value": "缺备岗",
+            "color": "#7656BD",
+            "background": "#EFEAF9",
+            "fontWeight": 700
+          },
+          {
+            "columnKey": "主备覆盖",
+            "operator": "=",
+            "value": "终端保障",
+            "color": "#334155",
+            "background": "#EEF2F7",
+            "fontWeight": 600
+          }
+        ],
+        "header": [
+          "保障对象",
+          "所属网络",
+          "责任专业组",
+          "主岗核心职责",
+          "备岗协同保障",
+          "主备覆盖",
+          "年度保障结果"
+        ],
+        "data": [
+          [
+            "ERP 三期经营核心系统",
+            "N网",
+            "应用系统建设组",
+            "主数据治理、采购生产业财流程配置与版本发布",
+            "运维组数据库性能巡检与月结峰值护航",
+            "A/B双岗",
+            "13项验收 · 可用率 99.96%"
+          ],
+          [
+            "PLM 二期研发管理平台",
+            "N网 / B网",
+            "应用系统建设组",
+            "三维图档受控、EBOM/MBOM转换与ECN审批流维护",
+            "跨系统接口联调与图档存储扩容备份",
+            "A/B双岗",
+            "11项验收 · 可用率 99.94%"
+          ],
+          [
+            "BI 数据治理与决策平台",
+            "N网",
+            "应用系统建设组",
+            "数仓模型加工、指标口径维护与主题报表发布",
+            "ETL 定时任务监控与关键报表应急恢复",
+            "A/B双岗",
+            "10项验收 · 42张报表投用"
+          ],
+          [
+            "IAM 统一认证与权限平台",
+            "B/N/A三网",
+            "信息安全保障组",
+            "三网账号权限配置审批、登录 Key 与定期审计复核",
+            "认证异常应急接手与超期权限清理复核",
+            "A/B双岗",
+            "审批65单 · 24份审计归档"
+          ],
+          [
+            "备份容灾与核心机房底座",
+            "B/N/A三网",
+            "运维技术支撑组",
+            "机房动环/服务器/交换机巡检、118个备份任务与演练",
+            "待核定专职备岗（当前由运维组长兼任复核）",
+            "缺备岗",
+            "演练达标100% · 待补备岗"
+          ],
+          [
+            "终端OS、外设与设备出租",
+            "B/N/A三网",
+            "运维技术支撑组",
+            "PC装机维护、打印机复印机保养、设备入网与外借出租管理",
+            "装机高峰与涉密Key盘点双人交叉复核",
+            "终端保障",
+            "装机 246 台 · 设备借出 120 台次 · 归还 108 台次"
+          ]
+        ]
+      },
+      "dataSource": {
+        "type": "static",
+        "sourceType": "static"
+      }
+    },
+    {
+      "id": "v3-tm-coverage-note",
+      "type": "title",
+      "name": "每个关键系统目标为主岗、备岗共 2 岗。",
+      "x": 644,
+      "y": 570,
+      "width": 568,
+      "height": 25,
+      "zIndex": 15,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "每个关键系统目标为主岗、备岗共 2 岗；仅备份容灾平台缺 1 专职备岗。",
+        "fontSize": 13,
+        "fontWeight": "500",
+        "color": "#4D637F",
+        "textAlign": "flex-start"
+      }
+    }
+  ]
+}

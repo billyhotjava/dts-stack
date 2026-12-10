@@ -119,7 +119,14 @@ public class ScreenPublishedQueryService {
         Map.entry("biz_dws_patent_monthly", "department_name"),
         Map.entry("biz_dwd_budget", "dept_name"),
         Map.entry("biz_dwd_budget_v2", "research_lab"),
-        Map.entry("biz_ads_research_fund_status", "dept_name")
+        Map.entry("biz_ads_research_fund_department", "dept_name")
+    );
+
+    private static final Map<String, BridgeDeptScope> KNOWN_TABLE_BRIDGE_DEPT_SCOPE = Map.of(
+        "biz_ads_research_fund_status",
+        new BridgeDeptScope("research_fund_id", "public.biz_ads_research_fund_department", "research_fund_id", "dept_name"),
+        "biz_dwd_research_fund",
+        new BridgeDeptScope("research_fund_id", "public.biz_ads_research_fund_department", "research_fund_id", "dept_name")
     );
 
     private static final Pattern TEMPLATE_TAG =
@@ -282,7 +289,8 @@ public class ScreenPublishedQueryService {
             requestBody.get("parameters"),
             queryContext.get("globalVariables"),
             scope,
-            constraints
+            constraints,
+            isDepartmentFilterDropdown(componentNode)
         );
         if (preparedComponent.rejection() != null) {
             return preparedComponent.rejection();
@@ -339,6 +347,26 @@ public class ScreenPublishedQueryService {
         JsonNode globalVariables,
         ScreenDataScope scope,
         DatasetQueryService.DatasetConstraints constraints
+    ) {
+        return prepareScopedComponentQuery(
+            dataSource,
+            publishedVersion,
+            requestParameters,
+            globalVariables,
+            scope,
+            constraints,
+            false
+        );
+    }
+
+    PreparedComponentSql prepareScopedComponentQuery(
+        JsonNode dataSource,
+        AnalyticsScreenVersion publishedVersion,
+        JsonNode requestParameters,
+        JsonNode globalVariables,
+        ScreenDataScope scope,
+        DatasetQueryService.DatasetConstraints constraints,
+        boolean departmentFilterDropdown
     ) {
         String sourceType = firstText(
             dataSource.path("sourceType").asText(null),
@@ -464,7 +492,7 @@ public class ScreenPublishedQueryService {
             null,
             basePrepared.constraints()
         );
-        String requestedGlobalDept = extractRequestedGlobalDept(globalVariables);
+        String requestedGlobalDept = departmentFilterDropdown ? null : extractRequestedGlobalDept(globalVariables);
         return enforceDeptsOnRenderedSql(withBindings, dataSource, scope, requestedGlobalDept);
     }
 
@@ -507,7 +535,7 @@ public class ScreenPublishedQueryService {
                 ScopedInjection injection = injectTopLevelWherePredicate(
                     sql,
                     base.bindings(),
-                    deptColumn.expression() + " IN (" + placeholders + ")",
+                    deptColumn.buildPredicate(placeholders),
                     effectiveValues
                 );
                 scopedSql = injection.sql();
@@ -833,6 +861,16 @@ public class ScreenPublishedQueryService {
             if (origAlias != null && SQL_CLAUSE_KEYWORDS.contains(origAlias.toLowerCase(Locale.ROOT))) {
                 origAlias = null;
             }
+            BridgeDeptScope bridgeScope = KNOWN_TABLE_BRIDGE_DEPT_SCOPE.get(table);
+            if (bridgeScope != null) {
+                return new DetectedDeptColumn(
+                    null,
+                    STRICT_CODE_COLUMNS.contains(bridgeScope.bridgeDeptColumn()),
+                    true,
+                    bridgeScope,
+                    origAlias
+                );
+            }
             String knownCol = KNOWN_TABLE_DEPT_COLUMN.get(table);
             if (knownCol != null) {
                 String expr = (origAlias != null && !origAlias.isBlank()) ? origAlias + "." + knownCol : knownCol;
@@ -872,7 +910,16 @@ public class ScreenPublishedQueryService {
     ) {
         String scanText = maskQuotesAndScalarParens(sql);
         Matcher m = FROM_OR_JOIN_TABLE_ALIAS.matcher(scanText);
-        record TableMatch(int start, int end, String keyword, String fullTable, String bareTable, String alias, String deptCol) {}
+        record TableMatch(
+            int start,
+            int end,
+            String keyword,
+            String fullTable,
+            String bareTable,
+            String alias,
+            String deptCol,
+            BridgeDeptScope bridgeScope
+        ) {}
         List<TableMatch> matches = new ArrayList<>();
         while (m.find()) {
             if (isPrecededByDistinct(scanText, m.start())) {
@@ -882,8 +929,9 @@ public class ScreenPublishedQueryService {
             if (cteNames.contains(bareLower) || isDictionaryTableName(bareLower)) {
                 continue;
             }
+            BridgeDeptScope bridgeScope = KNOWN_TABLE_BRIDGE_DEPT_SCOPE.get(bareLower);
             String deptCol = KNOWN_TABLE_DEPT_COLUMN.get(bareLower);
-            if (deptCol == null) {
+            if (bridgeScope == null && deptCol == null) {
                 // Unknown physical table without declared department column: fail closed
                 return null;
             }
@@ -896,7 +944,7 @@ public class ScreenPublishedQueryService {
                 matchEnd = m.end(2);
                 rawAlias = null;
             }
-            matches.add(new TableMatch(m.start(), matchEnd, keyword, fullTable, bareOrig, rawAlias, deptCol));
+            matches.add(new TableMatch(m.start(), matchEnd, keyword, fullTable, bareOrig, rawAlias, deptCol, bridgeScope));
         }
         if (matches.isEmpty()) {
             return null;
@@ -904,7 +952,7 @@ public class ScreenPublishedQueryService {
 
         List<Object> safeExisting = base.bindings() == null ? List.of() : base.bindings();
         List<Object> mergedBindings = new ArrayList<>();
-        StringBuilder rewritten = new StringBuilder(sql.length() + matches.size() * 64);
+        StringBuilder rewritten = new StringBuilder(sql.length() + matches.size() * 96);
         int cursor = 0;
         int bindingCursor = 0;
 
@@ -915,7 +963,8 @@ public class ScreenPublishedQueryService {
             mergedBindings.addAll(safeExisting.subList(bindingCursor, nextBindingCursor));
             bindingCursor = nextBindingCursor;
 
-            boolean strictCodeOnly = STRICT_CODE_COLUMNS.contains(tm.deptCol().toLowerCase(Locale.ROOT));
+            String effectiveDeptCol = tm.bridgeScope() != null ? tm.bridgeScope().bridgeDeptColumn() : tm.deptCol();
+            boolean strictCodeOnly = STRICT_CODE_COLUMNS.contains(effectiveDeptCol.toLowerCase(Locale.ROOT));
             List<String> effectiveValues = scope.narrowToRequestedDept(requestedDept, strictCodeOnly);
             if (effectiveValues.isEmpty()) {
                 return PreparedComponentSql.rejected(
@@ -929,16 +978,36 @@ public class ScreenPublishedQueryService {
             String placeholders = String.join(", ", java.util.Collections.nCopies(effectiveValues.size(), "?"));
             String effectiveAlias = (tm.alias() != null && !tm.alias().isBlank()) ? tm.alias() : tm.bareTable();
 
-            rewritten.append(segment)
-                .append(tm.keyword())
-                .append(" (SELECT * FROM ")
-                .append(tm.fullTable())
-                .append(" WHERE ")
-                .append(tm.deptCol())
-                .append(" IN (")
-                .append(placeholders)
-                .append(")) ")
-                .append(effectiveAlias);
+            if (tm.bridgeScope() != null) {
+                BridgeDeptScope bridge = tm.bridgeScope();
+                rewritten.append(segment)
+                    .append(tm.keyword())
+                    .append(" (SELECT * FROM ")
+                    .append(tm.fullTable())
+                    .append(" _dts_base WHERE EXISTS (SELECT 1 FROM ")
+                    .append(bridge.bridgeTable())
+                    .append(" _dts_dept WHERE _dts_dept.")
+                    .append(bridge.bridgeKeyColumn())
+                    .append(" = _dts_base.")
+                    .append(bridge.keyColumn())
+                    .append(" AND _dts_dept.")
+                    .append(bridge.bridgeDeptColumn())
+                    .append(" IN (")
+                    .append(placeholders)
+                    .append("))) ")
+                    .append(effectiveAlias);
+            } else {
+                rewritten.append(segment)
+                    .append(tm.keyword())
+                    .append(" (SELECT * FROM ")
+                    .append(tm.fullTable())
+                    .append(" WHERE ")
+                    .append(tm.deptCol())
+                    .append(" IN (")
+                    .append(placeholders)
+                    .append(")) ")
+                    .append(effectiveAlias);
+            }
             mergedBindings.addAll(effectiveValues);
             cursor = tm.end();
         }
@@ -1342,7 +1411,51 @@ public class ScreenPublishedQueryService {
         return null;
     }
 
-    private record DetectedDeptColumn(String expression, boolean strictCodeOnly, boolean injectInWhere) {}
+    private static boolean isDepartmentFilterDropdown(JsonNode componentNode) {
+        if (componentNode == null || !componentNode.isObject()) {
+            return false;
+        }
+        String type = firstText(componentNode.path("type").asText(null));
+        if (!"filter-select".equalsIgnoreCase(type)) {
+            return false;
+        }
+        String variableKey = firstText(componentNode.path("config").path("variableKey").asText(null));
+        if (variableKey == null) {
+            return false;
+        }
+        return DEPT_PARAM_NAMES.contains(variableKey.toLowerCase(Locale.ROOT).replace("-", "_"));
+    }
+
+    private record BridgeDeptScope(
+        String keyColumn,
+        String bridgeTable,
+        String bridgeKeyColumn,
+        String bridgeDeptColumn
+    ) {}
+
+    private record DetectedDeptColumn(
+        String expression,
+        boolean strictCodeOnly,
+        boolean injectInWhere,
+        BridgeDeptScope bridge,
+        String tableAlias
+    ) {
+        DetectedDeptColumn(String expression, boolean strictCodeOnly, boolean injectInWhere) {
+            this(expression, strictCodeOnly, injectInWhere, null, null);
+        }
+
+        String buildPredicate(String placeholders) {
+            if (bridge != null) {
+                String keyExpr = (tableAlias != null && !tableAlias.isBlank())
+                    ? tableAlias + "." + bridge.keyColumn()
+                    : bridge.keyColumn();
+                return "EXISTS (SELECT 1 FROM " + bridge.bridgeTable()
+                    + " _dts_dept WHERE _dts_dept." + bridge.bridgeKeyColumn() + " = " + keyExpr
+                    + " AND _dts_dept." + bridge.bridgeDeptColumn() + " IN (" + placeholders + "))";
+            }
+            return expression + " IN (" + placeholders + ")";
+        }
+    }
     private record ScopedInjection(String sql, List<Object> bindings) {}
 
     record PreparedComponentSql(QueryExecutionFacade.PreparedQuery preparedQuery, PublishedQueryOutcome rejection) {

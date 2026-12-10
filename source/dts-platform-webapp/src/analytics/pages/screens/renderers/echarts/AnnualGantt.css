@@ -1,0 +1,291 @@
+.annual-gantt {
+	--annual-gantt-group: #4169cb;
+	display: flex;
+	flex-direction: column;
+	position: relative;
+	width: 100%;
+	height: 100%;
+	min-width: 0;
+	min-height: 0;
+	color: var(--annual-gantt-text);
+}
+
+.annual-gantt__scroll {
+	flex: 1 1 auto;
+	min-height: 0;
+	overflow: auto;
+	overscroll-behavior: contain;
+}
+
+.annual-gantt__grid {
+	width: var(--annual-gantt-grid-width);
+	min-width: var(--annual-gantt-min-width);
+}
+
+.annual-gantt__row {
+	display: grid;
+	grid-template-columns: var(--annual-gantt-frozen-width) minmax(0, 1fr);
+	align-items: center;
+}
+
+.annual-gantt__frozen {
+	position: var(--annual-gantt-frozen-position, sticky);
+	left: 0;
+	z-index: 1;
+	min-width: 0;
+	align-self: stretch;
+	background: var(--annual-gantt-surface);
+	box-shadow: 1px 0 var(--annual-gantt-grid-line, var(--annual-gantt-line));
+}
+
+.annual-gantt__columns {
+	display: grid;
+	grid-template-columns: var(--annual-gantt-frozen-columns);
+	align-items: center;
+	font-size: var(--annual-gantt-task-font-size, inherit);
+	line-height: var(--annual-gantt-task-line-height, inherit);
+}
+
+.annual-gantt__months,
+.annual-gantt__track {
+	display: grid;
+	grid-template-columns: repeat(var(--annual-gantt-month-count), minmax(0, 1fr));
+}
+
+.annual-gantt__months {
+	font-size: var(--annual-gantt-month-font-size, inherit);
+	line-height: var(--annual-gantt-month-line-height, inherit);
+}
+
+.annual-gantt__months > span {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+}
+
+.annual-gantt__header {
+	position: var(--annual-gantt-header-position, sticky);
+	top: 0;
+	z-index: 2;
+	height: var(--annual-gantt-header-height);
+	background: var(--annual-gantt-header);
+	border-bottom: 1px solid var(--annual-gantt-grid-line, var(--annual-gantt-line));
+	color: var(--annual-gantt-secondary);
+	font-weight: 600;
+	text-align: center;
+	white-space: nowrap;
+}
+
+.annual-gantt__header .annual-gantt__frozen,
+.annual-gantt__group .annual-gantt__frozen {
+	background: var(--annual-gantt-header);
+}
+
+.annual-gantt__header .annual-gantt__label {
+	text-align: left;
+}
+
+.annual-gantt__group {
+	border-bottom: 1px solid var(--annual-gantt-grid-line, var(--annual-gantt-line));
+	background: var(--annual-gantt-header);
+}
+
+.annual-gantt__group-label {
+	display: flex;
+	align-items: center;
+	gap: 6px;
+	width: 100%;
+	min-height: 22px;
+	padding: 2px 6px 2px 8px;
+	border: 0;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	font-size: var(--annual-gantt-task-font-size, inherit);
+	font-weight: 650;
+	line-height: 1.15;
+	text-align: left;
+}
+
+.annual-gantt__group button {
+	cursor: pointer;
+}
+
+.annual-gantt__group-name {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.annual-gantt__group-caret {
+	color: var(--annual-gantt-group);
+}
+
+.annual-gantt__group-count {
+	color: var(--annual-gantt-secondary);
+	font-size: 0.88em;
+	font-weight: 500;
+	white-space: nowrap;
+}
+
+.annual-gantt__group-status {
+	padding-right: 6px;
+	text-align: right;
+}
+
+.annual-gantt__task {
+	height: var(--annual-gantt-row-height);
+	border-bottom: 1px solid var(--annual-gantt-grid-line, var(--annual-gantt-line));
+}
+
+.annual-gantt__task:hover,
+.annual-gantt__task:focus,
+.annual-gantt__task:hover .annual-gantt__frozen,
+.annual-gantt__task:focus .annual-gantt__frozen {
+	background: var(--annual-gantt-header);
+}
+
+.annual-gantt__scroll:focus-visible,
+.annual-gantt__task:focus-visible,
+.annual-gantt__group button:focus-visible,
+.annual-gantt__controls button:focus-visible {
+	outline: 2px solid var(--annual-gantt-group);
+	outline-offset: -2px;
+}
+
+.annual-gantt__label {
+	min-width: 0;
+	padding: 0 8px;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.annual-gantt__task .annual-gantt__label[role="rowheader"] {
+	padding-left: 20px;
+}
+
+.annual-gantt__track {
+	grid-template-rows: 100%;
+	align-items: center;
+	align-self: stretch;
+	background-image: linear-gradient(to right, var(--annual-gantt-grid-line, var(--annual-gantt-line)) 1px, transparent 1px);
+	background-size: calc(100% / var(--annual-gantt-month-count)) 100%;
+}
+
+.annual-gantt__implementation,
+.annual-gantt__acceptance,
+.annual-gantt__pending {
+	grid-row: 1;
+	height: var(--annual-gantt-bar-height);
+	border-radius: var(--annual-gantt-bar-radius, 3px);
+}
+
+.annual-gantt__implementation {
+	background: var(--annual-gantt-implementation-color, var(--annual-gantt-group));
+	opacity: var(--annual-gantt-implementation-opacity);
+}
+
+.annual-gantt__acceptance {
+	margin-inline: 2px;
+	background: var(--annual-gantt-acceptance-color, var(--annual-gantt-group));
+}
+
+.annual-gantt__pending {
+	height: var(--annual-gantt-pending-height);
+	padding-inline: 2px;
+	overflow: hidden;
+	border: 1px dashed var(--annual-gantt-ongoing-color, var(--annual-gantt-group));
+	background: transparent;
+	color: var(--annual-gantt-text);
+	font-size: var(--annual-gantt-ongoing-font-size, 10px);
+	line-height: calc(var(--annual-gantt-pending-height) - 2px);
+	text-align: center;
+	white-space: nowrap;
+}
+
+.annual-gantt__legend {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	justify-content: space-between;
+	gap: 4px 10px;
+	padding: 4px 8px 2px;
+	color: var(--annual-gantt-secondary);
+	font-size: var(--annual-gantt-legend-font-size, 0.9em);
+}
+
+.annual-gantt__legend-labels,
+.annual-gantt__controls {
+	display: flex;
+	flex-wrap: wrap;
+	align-items: center;
+	gap: 5px 15px;
+}
+
+.annual-gantt__legend-labels span {
+	display: inline-flex;
+	align-items: center;
+	gap: 5px;
+}
+
+.annual-gantt__controls {
+	gap: 8px;
+	margin-left: auto;
+}
+
+.annual-gantt__controls button {
+	padding: 0 6px;
+	border: 1px solid var(--annual-gantt-line);
+	border-radius: 4px;
+	background: var(--annual-gantt-surface);
+	color: var(--annual-gantt-text);
+	font: inherit;
+	cursor: pointer;
+}
+
+.annual-gantt__controls button:disabled {
+	opacity: 0.5;
+	cursor: default;
+}
+
+.annual-gantt__legend i {
+	display: inline-block;
+	width: 14px;
+	height: 8px;
+	margin: 0;
+}
+
+.annual-gantt__errors,
+.annual-gantt__empty {
+	padding: 5px 8px;
+}
+
+.annual-gantt__errors {
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.annual-gantt__tooltip {
+	position: absolute;
+	right: 8px;
+	bottom: 26px;
+	z-index: 3;
+	display: grid;
+	gap: 3px;
+	max-width: min(340px, calc(100% - 16px));
+	padding: 8px 12px;
+	border: 1px solid var(--annual-gantt-tooltip-border);
+	border-radius: 6px;
+	background: var(--annual-gantt-tooltip);
+	box-shadow: 0 4px 12px rgba(15, 32, 65, 0.17);
+	font-size: var(--annual-gantt-tooltip-font-size, inherit);
+	pointer-events: none;
+	overflow-wrap: anywhere;
+}
+
+.annual-gantt__tooltip span {
+	color: var(--annual-gantt-secondary);
+}

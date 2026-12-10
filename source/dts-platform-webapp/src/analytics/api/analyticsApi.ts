@@ -700,6 +700,7 @@ export type ScreenListItem = {
 	classificationSnapshotVersion?: number | null;
 	classificationDerivedAt?: string | null;
 	classificationEvidence?: Record<string, unknown> | null;
+	displayOrder?: number | null;
 	domainId?: string | null;
 	ownerDeptCode?: string | null;
 };
@@ -2019,6 +2020,7 @@ export type PlatformOrgNode = {
 	disabled?: boolean;
 	id: number | string;
 	name: string;
+	shortName?: string | null;
 	deptCode?: string;
 	parentId?: number | string;
 	children?: PlatformOrgNode[];
@@ -2059,8 +2061,9 @@ export const analyticsApi = {
 		// Platform returns { data: [...] } or raw array
 		return Array.isArray(body) ? body : Array.isArray(body?.data) ? body.data : [];
 	},
-	listPlatformOrgs: async (): Promise<PlatformOrgNode[]> => {
-		const response = await apiFetch("/api/directory/orgs", { method: "GET" }, true);
+	listPlatformOrgs: async (options?: { availableOnly?: boolean }): Promise<PlatformOrgNode[]> => {
+		const query = options?.availableOnly === false ? "?availableOnly=false" : "";
+		const response = await apiFetch(`/api/directory/orgs${query}`, { method: "GET" }, true);
 		if (!response.ok) return [];
 		const body = await response.json();
 		return Array.isArray(body) ? body : Array.isArray(body?.data) ? body.data : [];
@@ -2668,6 +2671,8 @@ export const analyticsApi = {
 		fetchJson<Array<{ screenId: number; screenName: string; revision?: string | null; importedAt: string }>>(
 			`/bi/api/screens/import-sources/${encodeURIComponent(sourceKey)}`,
 		),
+	updateScreenDisplayOrder: (id: string | number, displayOrder: number | null) =>
+		requestJson<void>(`/bi/api/screens/${encodeURIComponent(String(id))}/display-order`, "PATCH", { displayOrder }),
 	updateScreenDomain: (id: string | number, domainId?: string | null, description?: string | null) =>
 		requestJson<ScreenDetail>(`/bi/api/screens/${encodeURIComponent(String(id))}`, "PUT", {
 			domainId: domainId || null,

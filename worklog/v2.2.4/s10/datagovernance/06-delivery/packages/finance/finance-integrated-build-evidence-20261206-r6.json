@@ -1,0 +1,62 @@
+{
+  "file": "finance-dbt-model-20261206-r6-integrated.zip",
+  "sha256": "e50c7c472ea74b86a641338496d6e29ce973fc6f826d9fe77cf86d5eac018e31",
+  "sourceCommit": "5492b5053cad7547fcc0a5b2c33f87ccce6c7027",
+  "models": 30,
+  "canonicalModels": 25,
+  "odsModels": 5,
+  "technicalModels": 5,
+  "tests": 87,
+  "buildResults": {
+    "success": 31,
+    "pass": 87
+  },
+  "fullReloadBusinessDataUnchanged": true,
+  "comparisonExcludes": [
+    "ODS append history",
+    "*_id",
+    "_dts_*",
+    "id",
+    "import_time",
+    "imported_at",
+    "source_imported_at",
+    "etl_time",
+    "patent_key"
+  ],
+  "packageChecksum": "14bea854c2f0d5ddf6b6a0caeb4ba799de40d70f7876bd97abf618355c38ed55",
+  "buildDate": "2026-12-06",
+  "architecture": "linux/arm64",
+  "dbtImage": "dts-dbt:1.10.0",
+  "dbtImageId": "sha256:ec2df1e02d5bc5f593249fa7db37d503d550c836fa9f32879093f969919fb6ee",
+  "platformGuardJarSha256": "d6155b20c09b154222613c165e2b3f4d08357dcc7c7678bfe636a26657d6d48e",
+  "sqlPolicy": "PASS_ACTUAL_1107",
+  "sqlPolicyModels": 30,
+  "buildResultsByRound": [
+    {
+      "success": 31,
+      "pass": 87
+    },
+    {
+      "success": 31,
+      "pass": 87
+    }
+  ],
+  "comparedDownstreamModels": 25,
+  "downstreamResultSha256": "6d07432fe446b171fbc0e1904ee1b1ba67639d61a0f40d3a765562c991346d43",
+  "platformOfflineCheck": "finance-platform-offline-check-20261206-r6.json",
+  "platformOfflineCheckErrors": 0,
+  "platformOfflineCheckWarnings": 0,
+  "researchFundFixture": {
+    "csv": "02-ingestion/finance/ods_finance_research_fund-multi-dept.csv",
+    "sha256": "b29c47aaf4bb8f1cfc7eff7c2318f838e6d05f8c46fef1fc925c7547b446ed12",
+    "odsRows": 17
+  },
+  "localResearchFundVerification": {
+    "factRows": 14,
+    "departmentRelations": 17,
+    "totalFundWanYuan": 48200,
+    "screenSqlExecutions": 364,
+    "publishedScopeSqlExecutions": 66
+  },
+  "deployment": "NOT_EXECUTED"
+}
