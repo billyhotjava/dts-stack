@@ -30,12 +30,6 @@ DTS_KC_SYSTEM_SECRET_PLACEHOLDER="__DTS_SYSTEM_CLIENT_SECRET__"
 # Non-temporary on purpose: the admin console signs in with the password grant, which
 # Keycloak rejects while an UPDATE_PASSWORD required action is pending.
 DTS_KC_TRIAD_DEFAULT_PASSWORD="sa"
-# Protocol security baseline (PG-061 / PG-062); overridable via .env when BMB17 control matrix is finalized.
-DTS_KC_PASSWORD_POLICY="${DTS_KC_PASSWORD_POLICY:-length(10) and upperCase(1) and lowerCase(1) and digits(1) and specialChars(1) and passwordHistory(5) and notUsername}"
-DTS_KC_BRUTE_FORCE_PROTECTED="${DTS_KC_BRUTE_FORCE_PROTECTED:-true}"
-DTS_KC_FAILURE_FACTOR="${DTS_KC_FAILURE_FACTOR:-5}"
-DTS_KC_WAIT_INCREMENT_SECONDS="${DTS_KC_WAIT_INCREMENT_SECONDS:-900}"
-DTS_KC_MAX_FAILURE_WAIT_SECONDS="${DTS_KC_MAX_FAILURE_WAIT_SECONDS:-1800}"
 
 dts_kc_log() { echo "[init.sh] $*"; }
 dts_kc_err() { echo "[init.sh] ERROR: $*" >&2; }
@@ -141,19 +135,6 @@ dts_kc_set_client_secret() {
     | dts_kc_kcadm "${cid}" update "clients/${uuid}" -r "${realm}" --merge -f - >/dev/null
 }
 
-# Idempotently enforce realm passwordPolicy and brute-force lockout protection (PG-061 / PG-062).
-dts_kc_apply_security_policy() {
-  local cid="$1" realm="$2"
-  local policy="${DTS_KC_PASSWORD_POLICY}"
-  local bf="${DTS_KC_BRUTE_FORCE_PROTECTED}"
-  local factor="${DTS_KC_FAILURE_FACTOR}"
-  local wait_inc="${DTS_KC_WAIT_INCREMENT_SECONDS}"
-  local max_wait="${DTS_KC_MAX_FAILURE_WAIT_SECONDS}"
-  printf '{"passwordPolicy":%s,"bruteForceProtected":%s,"permanentLockout":false,"failureFactor":%s,"waitIncrementSeconds":%s,"maxFailureWaitSeconds":%s}\n' \
-    "$(dts_kc_json_string "${policy}")" "${bf}" "${factor}" "${wait_inc}" "${max_wait}" \
-    | dts_kc_kcadm "${cid}" update "realms/${realm}" -f - >/dev/null
-}
-
 # Usage: dts_keycloak_provision_realm CID REALM_FILE REALM KC_ADMIN KC_ADMIN_PWD CLIENT_ID CLIENT_SECRET [SSO_HOST]
 dts_keycloak_provision_realm() {
   local cid="$1" realm_file="$2" realm="$3" kc_admin="$4" kc_admin_pwd="$5"
@@ -231,11 +212,6 @@ dts_keycloak_provision_realm() {
   dts_kc_log "Triad accounts ensured in realm ${realm} (added=${added:-?}, kept existing=${skipped:-?})."
   if [[ "${added:-0}" != "0" ]]; then
     dts_kc_log "New triad accounts use the product initial password (non-temporary); change it after first login."
-  fi
-  if dts_kc_apply_security_policy "${cid}" "${realm}"; then
-    dts_kc_log "Realm ${realm} security policy enforced (bruteForceProtected=${DTS_KC_BRUTE_FORCE_PROTECTED}, failureFactor=${DTS_KC_FAILURE_FACTOR})."
-  else
-    dts_kc_warn "failed to enforce security policy on realm ${realm}; check Keycloak logs."
   fi
   if [[ "${created}" == "true" ]]; then
     dts_kc_log "Realm ${realm} provisioned."
