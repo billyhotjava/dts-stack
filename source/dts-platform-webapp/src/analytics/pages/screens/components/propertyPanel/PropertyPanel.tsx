@@ -40,6 +40,8 @@ import {
     writeCollapsedSections,
 } from './propertyPanelPersistence';
 
+import { ScreenThemeTools } from './ScreenThemeTools';
+
 export type PropertyPanelTab = 'style' | 'data' | 'interaction' | 'advanced';
 
 const CUSTOM_THEME_FIELDS: Array<{ key: keyof ScreenCustomTheme; label: string; fallback: string }> = [
@@ -53,7 +55,7 @@ const CUSTOM_THEME_FIELDS: Array<{ key: keyof ScreenCustomTheme; label: string; 
 
 // ── PropertyPanel ────────────────────────────────────────────────────
 
-export function PropertyPanel({ activeTab = 'style' }: { activeTab?: PropertyPanelTab }) {
+export function PropertyPanel({ activeTab = 'style', showThemeTools = false }: { activeTab?: PropertyPanelTab; showThemeTools?: boolean }) {
     const {
         state,
         updateComponent,
@@ -101,7 +103,7 @@ export function PropertyPanel({ activeTab = 'style' }: { activeTab?: PropertyPan
             updateConfig({
                 customTheme: nextCustomTheme,
                 ...(key === 'backgroundColor' ? { backgroundColor: value } : {}),
-                ...(config.theme === 'brand-custom'
+                ...(config.theme === 'brand-custom' && !showThemeTools
                     ? { components: applyThemeToComponents(config.components, config.theme, 'force', nextCustomTheme) }
                     : {}),
             } as Partial<typeof config>);
@@ -149,19 +151,19 @@ export function PropertyPanel({ activeTab = 'style' }: { activeTab?: PropertyPan
                             <label className="property-label w-20 text-xs text-text-secondary">主题方案</label>
                             <select
                                 className="property-input flex-1 px-2.5 py-1.5 border border-border-default rounded bg-surface-card text-text-primary text-xs focus:outline-none focus:border-brand"
+                                aria-label="主题方案"
                                 value={config.theme || 'legacy-dark'}
+                                disabled={editorReadonly}
                                 onChange={(e) => {
                                     const theme = e.target.value as typeof config.theme;
                                     const tokens = getThemeTokens(theme, theme === 'brand-custom' ? config.customTheme : undefined);
                                     updateConfig({
                                         theme,
                                         backgroundColor: tokens.canvasBackground,
-                                        components: applyThemeToComponents(
-                                            config.components,
-                                            theme,
-                                            'force',
-                                            theme === 'brand-custom' ? config.customTheme : undefined,
-                                        ),
+                                        ...(!showThemeTools && {
+                                            components: applyThemeToComponents(config.components, theme, 'force',
+                                                theme === 'brand-custom' ? config.customTheme : undefined),
+                                        }),
                                     });
                                 }}
                             >
@@ -170,6 +172,7 @@ export function PropertyPanel({ activeTab = 'style' }: { activeTab?: PropertyPan
                                 ))}
                             </select>
                         </div>
+                        {showThemeTools && <ScreenThemeTools />}
                         <div className="property-row flex items-center mb-3">
                             <label className="property-label w-20 text-xs text-text-secondary">全局字体</label>
                             <div className="flex-1 min-w-0">

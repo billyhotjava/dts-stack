@@ -33,6 +33,7 @@ import {
 } from './components';
 import { PageManagerPanel } from './components/PageManagerPanel';
 import { ScreenIssuePanel } from './components/ScreenIssuePanel';
+import { ScreenInteractionTools } from './components/ScreenInteractionTools';
 import type { ScreenPage } from './types';
 import './ScreenDesigner.css';
 import { hasScreenClipboard } from './screenClipboard';
@@ -85,7 +86,7 @@ function ScreenDesignerContent() {
         window.localStorage.setItem('dts.analytics.screenDesigner.rightPanelTab', rightPanelTab);
     }, [rightPanelTab]);
     useEffect(() => {
-        if (selectedIds.length === 0 && rightPanelTab !== 'style' && rightPanelTab !== 'layer') {
+        if (selectedIds.length === 0 && (rightPanelTab === 'data' || rightPanelTab === 'advanced')) {
             setRightPanelTab('style');
         }
     }, [rightPanelTab, selectedIds.length]);
@@ -161,6 +162,7 @@ function ScreenDesignerContent() {
     // --- Multi-page management ---
     const [currentPageIndex, setCurrentPageIndex] = useState(0);
     const [showShortcuts, setShowShortcuts] = useState(false);
+    const [showCanvasPreferences, setShowCanvasPreferences] = useState(false);
     const pages: ScreenPage[] = useMemo(() => {
         return resolveScreenPages(config);
     }, [config]);
@@ -483,25 +485,20 @@ function ScreenDesignerContent() {
                 <ScreenHeader
                     currentPageIndex={currentPageIndex}
                     onResetPageIndex={() => setCurrentPageIndex(0)}
-                    focusMode={focusMode}
-                    onToggleFocusMode={() => setFocusMode((prev) => !prev)}
-                    showLibraryPanel={visibleLibraryPanel}
-                    onToggleLibraryPanel={handleToggleLibraryPanel}
-                    showInspectorPanel={visibleInspectorPanel}
-                    onToggleInspectorPanel={handleToggleInspectorPanel}
                     authoringIssueCount={authoringIssues.length}
                     onOpenIssuePanel={() => setShowIssuePanel(true)}
-                    onLocateLinkage={handleLocateIssue}
+                    onShortcutHelp={() => setShowShortcuts(true)}
+                    onOpenCanvasPreferences={() => setShowCanvasPreferences(true)}
                 />
 
                 <div
                     data-testid="analytics-screen-workspace"
-                    className="flex flex-1 min-h-0 overflow-hidden max-[900px]:relative"
+                    className="designer-workspace relative flex flex-1 min-h-0 overflow-hidden"
                 >
                     {!focusMode && visibleLibraryPanel ? (
                         <div
                             data-testid="analytics-screen-library-panel"
-                            className="designer-side-rail designer-side-rail--library flex min-h-0 overflow-hidden shrink-0 border-r border-[var(--color-border)] relative max-[900px]:absolute max-[900px]:top-0 max-[900px]:bottom-0 max-[900px]:left-0 max-[900px]:z-[1100] max-[900px]:max-w-[calc(100vw_-_32px)] max-[900px]:shadow-2xl"
+                            className="designer-side-rail designer-side-rail--library flex min-h-0 overflow-hidden shrink-0 border-r border-[var(--color-border)] relative"
                             style={{ width: sidePanelWidths.libraryWidth, flex: `0 0 ${sidePanelWidths.libraryWidth}px` }}
                         >
                             <ComponentLibraryPanel />
@@ -518,10 +515,25 @@ function ScreenDesignerContent() {
 
                     <div
                         data-testid="analytics-screen-canvas-workspace"
-                        className="flex-1 flex flex-col min-w-0 min-h-0 relative max-[900px]:w-full"
+                        className="designer-canvas-workspace flex-1 flex flex-col min-w-0 min-h-0 relative"
                     >
                         <CanvasToolbar />
-                        <DesignerCanvas footer={<BlockInstanceControl />} />
+                        <DesignerCanvas footer={<BlockInstanceControl />}
+                            preferencesOpen={showCanvasPreferences} onPreferencesOpenChange={setShowCanvasPreferences} viewOptions={
+                            <div className="flex flex-wrap gap-2">
+                                <button type="button" className="property-btn-small" onClick={() => setFocusMode(mode => !mode)}>
+                                    {focusMode ? '退出聚焦' : '聚焦画布'}
+                                </button>
+                                {!focusMode && <>
+                                    <button type="button" className="property-btn-small" onClick={handleToggleLibraryPanel}>
+                                        {visibleLibraryPanel ? '隐藏组件库' : '显示组件库'}
+                                    </button>
+                                    <button type="button" className="property-btn-small" onClick={handleToggleInspectorPanel}>
+                                        {visibleInspectorPanel ? '隐藏属性栏' : '显示属性栏'}
+                                    </button>
+                                </>}
+                            </div>
+                        } />
                         {(hasMultiPages || pages.length > 0) && (
                             <PageManagerPanel
                                 pages={pages}
@@ -539,7 +551,7 @@ function ScreenDesignerContent() {
                     {!focusMode && visibleInspectorPanel ? (
                         <div
                             data-testid="analytics-screen-inspector-panel"
-                            className="designer-side-rail designer-side-rail--inspector flex min-h-0 overflow-hidden shrink-0 border-l border-[var(--color-border)] relative max-[900px]:absolute max-[900px]:top-0 max-[900px]:bottom-0 max-[900px]:right-0 max-[900px]:z-[1100] max-[900px]:max-w-[calc(100vw_-_32px)] max-[900px]:shadow-2xl"
+                            className="designer-side-rail designer-side-rail--inspector flex min-h-0 overflow-hidden shrink-0 border-l border-[var(--color-border)] relative"
                             style={{ width: sidePanelWidths.inspectorWidth, flex: `0 0 ${sidePanelWidths.inspectorWidth}px` }}
                         >
                             <div
@@ -570,8 +582,14 @@ function ScreenDesignerContent() {
                                         </button>
                                     ))}
                                 </div>
-                                <div className="designer-right-panel-content">
-                                    {rightPanelTab === 'layer' ? <LayerPanel /> : <PropertyPanel activeTab={rightPanelTab} />}
+                                <div className="designer-right-panel-content flex min-h-0 flex-col">
+                                    {rightPanelTab === 'interaction' && (
+                                        <ScreenInteractionTools currentPageIndex={currentPageIndex} onLocate={handleLocateIssue} />
+                                    )}
+                                    {rightPanelTab === 'layer' ? <LayerPanel /> :
+                                        (rightPanelTab !== 'interaction' || selectedIds.length > 0) && (
+                                            <div className="min-h-0 flex-1"><PropertyPanel activeTab={rightPanelTab} showThemeTools /></div>
+                                        )}
                                 </div>
                             </div>
                         </div>
@@ -609,9 +627,10 @@ function ScreenDesignerContent() {
                                 ['左栏显隐', 'Ctrl+Alt+1'],
                                 ['右栏显隐', 'Ctrl+Alt+2'],
                                 ['属性面板', 'Ctrl+1'],
-                                ['图层面板', 'Ctrl+2'],
+                                ['图层面板', 'Ctrl+4'],
                                 ['微调位置', '方向键'],
                                 ['大步微调', 'Shift+方向键'],
+                                ['预览草稿', 'Ctrl+Shift+P'],
                                 ['快捷键面板', 'Ctrl+/'],
                             ].map(([label, key]) => (
                                 <div key={label} style={{ display: 'contents' }}>

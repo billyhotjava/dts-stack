@@ -371,3 +371,154 @@ test("Chrome 95 keeps stale mappings honest and the narrow editor operable", asy
 	expect(requestFailures).toEqual([]);
 	expect(consoleErrors).toEqual([]);
 });
+
+test("Chrome 95 keeps draft actions, downloads and import records discoverable", async ({ browser, page }, testInfo) => {
+	expect(browser.version()).toContain("95.0.4638.0");
+	await installIdentity(page);
+	await installEditorRoutes(page, () => {});
+	const screenPath = `/bi/api/screens/${SCREEN_ID}`;
+	const first = {
+		...screen.components[0], type: "title", height: 80, width: 300,
+		config: { text: "第一个标题", fontSize: 28, color: "#ffffff" }, dataSource: undefined,
+	};
+	const second = { ...first, id: "second-chart", name: "第二个标题", x: 620, y: 180, width: 150 };
+	let draft = { ...screen, components: [first, second] } as Record<string, unknown>;
+	const requestMethods: string[] = [];
+	const pageErrors: string[] = [];
+	page.on("pageerror", (error) => pageErrors.push(error.message));
+	await page.route(`**${screenPath}**`, (route) => {
+		const request = route.request();
+		const url = new URL(request.url());
+		if (url.pathname === screenPath) {
+			if (request.method() === "PUT") {
+				draft = { ...draft, ...request.postDataJSON(), name: "已保存的编辑器测试草稿" };
+				requestMethods.push("PUT");
+			}
+			return fulfillJson(route, draft);
+		}
+		if (url.pathname === `${screenPath}/versions`) {
+			requestMethods.push("versions");
+			return fulfillJson(route, []);
+		}
+		if (url.pathname === `${screenPath}/imports`) {
+			requestMethods.push("imports");
+			return fulfillJson(route, { items: [], total: 0 });
+		}
+		return route.fallback();
+	});
+
+	await page.goto(`/#/bi/screens/${SCREEN_ID}/edit`);
+	const editor = page.getByTestId("analytics-screen-designer");
+	await expect(editor.getByText(screen.name, { exact: true })).toBeVisible();
+	const toolbar = editor.getByRole("toolbar", { name: "画布工具条" });
+	const more = editor.getByRole("button", { name: "更多", exact: true });
+	const preview = editor.getByRole("button", { name: "预览草稿", exact: true });
+	const save = editor.getByRole("button", { name: "保存草稿", exact: true });
+	const publish = editor.getByRole("button", { name: "发布", exact: true });
+	for (const action of [preview, save, publish, more]) await expect(action).toBeVisible();
+	await expect(toolbar.getByLabel("对齐与分布")).toHaveCount(0);
+
+	await more.click();
+	await editor.getByRole("button", { name: "导入新版到当前草稿…" }).click();
+	const merge = page.getByRole("dialog").filter({ has: page.getByRole("button", { name: "选择新版文件" }) });
+	await expect(merge).toBeVisible();
+	await merge.getByRole("button", { name: "Close" }).click();
+	await expect(merge).toBeHidden();
+	await more.click();
+	const download = editor.getByRole("button", { name: "下载图片或 PDF…" });
+	await download.click();
+	const downloadDialog = page.getByRole("dialog", { name: "下载图片或 PDF" });
+	await expect(downloadDialog.getByRole("button", { name: "下载 PNG" })).toBeVisible();
+	await expect(downloadDialog.getByRole("button", { name: "下载 PDF" })).toBeVisible();
+	await downloadDialog.getByLabel("下载设备").selectOption("tablet");
+	await expect(downloadDialog.getByLabel("下载设备")).toHaveValue("tablet");
+	await downloadDialog.getByRole("button", { name: "Close" }).click();
+	await expect(downloadDialog).toBeHidden();
+
+	await more.click();
+	await editor.getByRole("button", { name: "导入记录", exact: true }).click();
+	const history = editor.getByRole("dialog", { name: "版本历史与导入记录" });
+	await expect(history.getByText(/这张大屏没有导入记录/)).toBeVisible();
+	expect(requestMethods).toEqual(["imports"]);
+	await history.getByRole("button", { name: "发布版本", exact: true }).click();
+	await expect(history.getByText("暂无版本记录")).toBeVisible();
+	expect(requestMethods).toEqual(["imports", "versions"]);
+	await history.getByRole("button", { name: "✕", exact: true }).click();
+
+	const firstComponent = page.getByTestId("analytics-screen-component-sales-chart");
+	const secondComponent = page.getByTestId("analytics-screen-component-second-chart");
+	await firstComponent.click();
+	await secondComponent.click({ modifiers: ["Shift"] });
+	await expect(toolbar.getByLabel("对齐与分布")).toBeVisible();
+	await expect(toolbar.getByRole("button", { name: "解组", exact: true })).toHaveCount(0);
+	await toolbar.getByRole("button", { name: "编组", exact: true }).click();
+	await expect(toolbar.getByRole("button", { name: "解组", exact: true })).toBeVisible();
+	await toolbar.getByRole("button", { name: "解组", exact: true }).click();
+	await toolbar.getByLabel("对齐与分布").selectOption("top");
+	await expect(secondComponent).toHaveCSS("top", "60px");
+
+	const previewRoute = `**${screenPath}?mode=draft**`;
+	await page.context().route(previewRoute, (route) => fulfillJson(route, draft));
+	page.once("dialog", (dialog) => dialog.accept());
+	const [popup] = await Promise.all([page.waitForEvent("popup"), preview.click()]);
+	await expect(popup).toHaveURL(/\/preview\?mode=draft$/);
+	await popup.close();
+	expect(requestMethods).toContain("PUT");
+	await page.screenshot({ path: testInfo.outputPath("editor-toolbar-1366.png") });
+
+	await page.setViewportSize({ width: 390, height: 844 });
+	const back = await editor.getByRole("button", { name: "← 返回", exact: true }).boundingBox();
+	const previewPosition = await preview.boundingBox();
+	expect(back!.y + back!.height).toBeLessThanOrEqual(previewPosition!.y);
+	await expect(editor.getByText("已保存的编辑器测试草稿", { exact: true })).toBeVisible();
+	for (const action of [preview, save, publish, more]) {
+		const rect = await action.boundingBox();
+		expect(rect).not.toBeNull();
+		expect(rect!.x).toBeGreaterThanOrEqual(0);
+		expect(rect!.x + rect!.width).toBeLessThanOrEqual(390);
+	}
+	await more.click();
+	await editor.getByRole("button", { name: "画布偏好", exact: true }).filter({ visible: true }).first().click();
+	const preferences = page.getByRole("dialog", { name: "画布偏好" });
+	await expect(preferences.getByRole("checkbox", { name: "显示网格" })).toBeVisible();
+	await preferences.getByRole("button", { name: "隐藏属性栏" }).click();
+	await preferences.getByRole("button", { name: "聚焦画布" }).click();
+	await preferences.getByRole("checkbox", { name: "显示网格" }).uncheck();
+	await preferences.getByRole("button", { name: /^应\s*用$/ }).click();
+	await expect(editor.locator(".canvas-grid")).toHaveCount(0);
+	await expect(preferences).toBeHidden();
+	await expect(editor.getByTestId("analytics-screen-inspector-panel")).toHaveCount(0);
+	await expect(editor.getByTestId("analytics-screen-library-panel")).toHaveCount(0);
+	await expect(toolbar.getByRole("button", { name: "适配窗口" })).toBeInViewport();
+	await page.screenshot({ path: testInfo.outputPath("editor-toolbar-390.png") });
+	await more.click();
+	await editor.getByRole("button", { name: "画布偏好", exact: true }).filter({ visible: true }).first().click();
+	await preferences.getByRole("button", { name: "恢复默认" }).click();
+	await expect(preferences.getByRole("checkbox", { name: "显示网格" })).toBeChecked();
+	await preferences.getByRole("button", { name: /^应\s*用$/ }).click();
+	await expect(editor.locator(".canvas-grid")).toHaveCount(1);
+	expect(pageErrors).toEqual([]);
+});
+
+test("Chrome 95 keeps the shared canvas toolbar usable in the block editor", async ({ browser, page }) => {
+	expect(browser.version()).toContain("95.0.4638.0");
+	await installIdentity(page);
+	await installEditorRoutes(page, () => {});
+	const block = { ...screen, id: "test-block", name: "验收区块", category: "designer-block", visibilityScope: "personal" };
+	await page.route("**/bi/api/screen-templates?*", (route) =>
+		fulfillJson(route, new URL(route.request().url()).searchParams.get("visibility") === "personal" ? [block] : []));
+	await page.route("**/bi/api/screen-templates/test-block", (route) => fulfillJson(route, block));
+
+	await page.goto(`/#/bi/screens/${SCREEN_ID}/edit`);
+	await page.getByRole("button", { name: "区块库", exact: true }).click();
+	await page.getByRole("button", { name: "管理区块 验收区块" }).click();
+	await page.getByRole("button", { name: "编辑区块", exact: true }).click();
+	const blockDialog = page.getByRole("dialog", { name: "编辑区块 · 验收区块" });
+	const toolbar = blockDialog.getByRole("toolbar", { name: "画布工具条" });
+	await expect(toolbar.getByRole("button", { name: "撤销", exact: true })).toBeVisible();
+	await toolbar.getByLabel("画布缩放").selectOption("50");
+	await expect(toolbar.getByLabel("画布缩放")).toHaveValue("50");
+	await toolbar.getByRole("button", { name: "适配窗口" }).click();
+	await expect(toolbar.getByLabel("画布缩放")).toHaveValue("100");
+	await expect(blockDialog.getByTestId("analytics-screen-component-sales-chart")).toBeVisible();
+});

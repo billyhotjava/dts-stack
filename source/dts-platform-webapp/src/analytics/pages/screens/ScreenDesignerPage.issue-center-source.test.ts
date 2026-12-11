@@ -19,7 +19,8 @@ test("screen designer returns to canvas settings when component-only tabs have n
 	const source = await readFile(pagePath, "utf8");
 
 	assert.match(source, /selectedIds\.length === 0/);
-	assert.match(source, /rightPanelTab !== 'style' && rightPanelTab !== 'layer'/);
+	assert.match(source, /rightPanelTab === 'data' \|\| rightPanelTab === 'advanced'/);
+	assert.match(source, /<ScreenInteractionTools/);
 	assert.match(source, /setRightPanelTab\('style'\)/);
 });
 
@@ -35,9 +36,10 @@ test("narrow designer overlays full-height side panels instead of squeezing the 
 
 	assert.match(pageSource, /data-testid="analytics-screen-workspace"/);
 	assert.match(pageSource, /data-testid="analytics-screen-canvas-workspace"/);
-	assert.match(pageSource, /max-\[900px\]:absolute/);
-	assert.match(pageSource, /max-\[900px\]:left-0/);
-	assert.match(pageSource, /max-\[900px\]:right-0/);
+	assert.match(pageSource, /className="designer-workspace/);
+	assert.match(cssSource, /\.designer-workspace > \.designer-side-rail \{\s*position: absolute/);
+	assert.match(cssSource, /\.designer-workspace > \.designer-side-rail--library \{\s*left: 0/);
+	assert.match(cssSource, /\.designer-workspace > \.designer-side-rail--inspector \{\s*right: 0/);
 	assert.match(pageSource, /isNarrowViewport/);
 	assert.match(pageSource, /visibleLibraryPanel/);
 	assert.match(pageSource, /handleToggleLibraryPanel/);

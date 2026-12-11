@@ -838,7 +838,7 @@ export default function ScreensPage() {
 				{ type: "divider" },
 				{ key: "description", label: "修改描述" },
 				{ key: "domain", label: "修改所属域" },
-				{ key: "export", label: exportingId === screen.id ? "导出中..." : "导出大屏", disabled: exportingId === screen.id },
+				{ key: "export", label: exportingId === screen.id ? "导出中..." : "导出大屏包（ZIP）", disabled: exportingId === screen.id },
 				{ key: "template", label: savingTemplateId === screen.id ? "保存中..." : "保存为模板", disabled: savingTemplateId === screen.id },
 			);
 		}
@@ -981,7 +981,7 @@ export default function ScreensPage() {
 							disabled={isImporting}
 							title="从大屏包（zip）、旧版 JSON 文件或单页 HTML 文件导入大屏（将创建为新草稿）"
 						>
-							{isImporting ? "导入中..." : "导入大屏"}
+							{isImporting ? "导入中..." : "从文件新建"}
 						</button>
 						{/* <button className="inline-flex items-center justify-center h-8 px-4 text-sm font-normal leading-normal border border-brand rounded-md bg-brand text-white cursor-pointer transition-all duration-200 whitespace-nowrap hover:opacity-85 disabled:opacity-50 disabled:cursor-not-allowed" onClick={handleOpenAiGenerator}>
 							自动生成
@@ -1203,11 +1203,11 @@ export default function ScreensPage() {
 				<CreateScreenIntakeModal
 					open={importIntakeOpen}
 					mode={"import"}
-					title="导入大屏"
+					title="从文件新建大屏"
 				defaultName={importPreview?.templateMeta?.name || importPreview?.parsedSpec.name || "导入大屏"}
 				defaultDomainId={selectedDomain && selectedDomain !== UNASSIGNED_DOMAIN_KEY ? selectedDomain : undefined}
 				domainOptions={domainOptions}
-				okText="确认导入"
+				okText="继续"
 				onCancel={() => setImportIntakeOpen(false)}
 				onSubmit={handleImportIntakeSubmit}
 			/>
@@ -1529,7 +1529,7 @@ export default function ScreensPage() {
 						const handedOver =
 							!!importPreview.packageText &&
 							savePendingImport({ screenId: String(screenId), fileName: importPreview.fileName, text: importPreview.packageText });
-						if (!handedOver) toast.warning("请在编辑器里重新选择文件：更多 → 导入新版");
+						if (!handedOver) toast.warning("请在编辑器里重新选择文件：更多 → 导入新版到当前草稿");
 						setImportPreview(null);
 						navigate(`/bi/screens/${screenId}/edit${handedOver ? "?import=pending" : ""}`);
 					}}

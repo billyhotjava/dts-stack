@@ -4,6 +4,7 @@ import test from "node:test";
 
 const screenHeaderPath = new URL("./ScreenHeader.tsx", import.meta.url);
 const screenHeaderNoticesPath = new URL("./ScreenHeaderNotices.tsx", import.meta.url);
+const themeToolsPath = new URL("../propertyPanel/ScreenThemeTools.tsx", import.meta.url);
 const screenHeaderMenusPath = new URL("./ScreenHeaderMenus.tsx", import.meta.url);
 const screenExportActionsPath = new URL("./useScreenExportActions.ts", import.meta.url);
 
@@ -29,14 +30,10 @@ test("ScreenHeader does not expose editor security governance placeholders", asy
 	assert.equal(source.includes("ScreenCompliancePanel"), false);
 });
 
-// 回归：ScreenHeader.tsx 含 @ts-nocheck，TypeScript 不会查 ReferenceError。
-// 用过的 helpers 必须显式 import，否则运行时 ReferenceError 把整个编辑器打挂。
-test("ScreenHeader explicitly imports every helper symbol it references", async () => {
-	const source = await readFile(screenHeaderPath, "utf8");
-
-	// THEME_OPTIONS 在主题包导入校验中使用，必须列在 from './helpers' 的 import 里
-	assert.match(source, /THEME_OPTIONS/);
-	assert.match(source, /import\s*\{[^}]*\bTHEME_OPTIONS\b[^}]*\}\s*from\s*['"]\.\/helpers['"];?/);
+test("theme pack import uses the existing theme catalog in the property panel", async () => {
+	const source = await readFile(themeToolsPath, "utf8");
+	assert.match(source, /import \{ THEME_OPTIONS \} from ['"]\.\.\/screenHeader\/helpers['"]/);
+	assert.match(source, /THEME_OPTIONS\.find/);
 });
 
 // Sprint-24 F3：未设密级的大屏（含历史老大屏）应给出非阻塞提示，引导补登。
@@ -100,21 +97,21 @@ test("ScreenHeader delegates export preparation, render, fallback, and report fl
 	assert.match(exportActionsSource, /popup\.opener = null;/);
 });
 
-test("ScreenHeader moves primary actions into the existing operation menu on narrow screens", async () => {
-	const [screenHeaderSource, menusSource] = await Promise.all([
+test("ScreenHeader keeps primary actions visible and moves file and history actions to one menu", async () => {
+	const [header, menus] = await Promise.all([
 		readFile(screenHeaderPath, "utf8"),
 		readFile(screenHeaderMenusPath, "utf8"),
 	]);
 
-	assert.match(
-		screenHeaderSource,
-		/className="screen-header-primary-actions [^"]*max-\[1200px\]:!hidden[^"]*"/,
-	);
-	assert.match(menusSource, /className="header-mobile-primary-menu hidden"/);
-	assert.match(menusSource, /label="操作"/);
-	assert.match(menusSource, /executeMenuAction\(onPreview\)/);
-	assert.match(menusSource, /executeMenuAction\(onPublish\)/);
-	assert.match(menusSource, /executeMenuAction\(onSave\)/);
-	assert.match(menusSource, /isPublishing \? '发布中\.\.\.' : '发布'/);
-	assert.match(menusSource, /isSaving \? '保存中\.\.\.' : '保存'/);
+	assert.match(header, /预览草稿/);
+	assert.match(header, /\/preview\?mode=draft/);
+	assert.match(header, /const screenId = await handleSave\(\)/);
+	assert.match(header, /保存草稿/);
+	assert.match(header, /isPublishing \? '发布中…' : '发布'/);
+	assert.doesNotMatch(menus, /执行版本动作|label="操作"/);
+	assert.match(menus, /label="更多"/);
+	assert.match(menus, /导入新版到当前草稿/);
+	assert.match(menus, /下载图片或 PDF/);
+	assert.match(menus, /onOpenHistory\('imports'\)/);
+	assert.match(header, /view === 'imports' \|\| isLoadingVersions\) return/);
 });

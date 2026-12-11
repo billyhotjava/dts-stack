@@ -17,6 +17,7 @@ import {
 	type VariableChange,
 } from '../screenConfigDiff';
 import type { ScreenConfig } from '../types';
+import type { ScreenHistoryView } from './screenHeader/ScreenHeaderMenus';
 
 /* ---------- types ---------- */
 
@@ -26,12 +27,14 @@ interface VersionHistoryPanelProps {
 	currentConfig?: ScreenConfig | null;
 	loading?: boolean;
 	onClose: () => void;
-	onRollback: (versionId: string) => void | Promise<void>;
+	onRollback?: (versionId: string) => void | Promise<void>;
 	onCompare: (fromVersionId: string, toVersionId: string) => void | Promise<void>;
 	/** Server-side diff result (from backend compareScreenVersions) */
 	serverDiff?: ScreenVersionDiff | null;
 	/** Sprint108 F1-T05: content of the "导入记录" tab; no tab bar without it. */
 	importRecords?: ReactNode;
+	view: ScreenHistoryView;
+	onViewChange: (view: ScreenHistoryView) => void;
 }
 
 type DiffTab = 'components' | 'canvas' | 'variables';
@@ -249,8 +252,9 @@ export function VersionHistoryPanel({
 	onRollback,
 	onCompare,
 	importRecords,
+	view,
+	onViewChange,
 }: VersionHistoryPanelProps) {
-	const [view, setView] = useState<'versions' | 'imports'>('versions');
 	const [selectedVersionId, setSelectedVersionId] = useState<string>('');
 	const [compareFromId, setCompareFromId] = useState<string>('');
 	const [compareToId, setCompareToId] = useState<string>('');
@@ -302,7 +306,7 @@ export function VersionHistoryPanel({
 
 	const handleConfirmRollback = useCallback(() => {
 		if (selectedVersionId) {
-			void onRollback(selectedVersionId);
+			void onRollback?.(selectedVersionId);
 		}
 		setConfirmingRollback(false);
 	}, [selectedVersionId, onRollback]);
@@ -310,12 +314,12 @@ export function VersionHistoryPanel({
 	if (!open) return null;
 
 	return (
-		<div className="fixed top-0 right-0 w-[480px] h-screen bg-surface-float border-l border-border-default z-[10000] flex flex-col shadow-[-4px_0_20px_rgba(0,0,0,0.3)]">
+		<div role="dialog" aria-label="版本历史与导入记录" className="fixed top-0 right-0 w-[480px] max-w-full h-screen bg-surface-float border-l border-border-default z-[10000] flex flex-col shadow-[-4px_0_20px_rgba(0,0,0,0.3)]">
 			{/* Header */}
 			<div className="flex items-center justify-between px-4 py-3 border-b border-white/10">
 				<div className="flex items-center gap-2.5">
 					<span className="text-sm font-bold">版本历史</span>
-					<span className="text-[11px] opacity-60">{versions.length} 个版本</span>
+					{view === 'versions' && <span className="text-[11px] opacity-60">{versions.length} 个版本</span>}
 				</div>
 				<div className="flex gap-1.5">
 					<button
@@ -325,6 +329,7 @@ export function VersionHistoryPanel({
 							background: diffMode ? 'var(--color-primary, #3b82f6)' : undefined,
 							color: diffMode ? '#fff' : undefined,
 						}}
+						disabled={view !== 'versions' || versions.length < 2 || loading}
 						onClick={() => {
 							setDiffMode(!diffMode);
 							setCompareFromId('');
@@ -349,7 +354,7 @@ export function VersionHistoryPanel({
 						<button
 							key={key}
 							type="button"
-							onClick={() => setView(key)}
+							onClick={() => onViewChange(key)}
 							className="bg-transparent border-none px-3 py-1.5 text-xs cursor-pointer"
 							style={{
 								borderBottom: view === key ? '2px solid var(--color-primary, #3b82f6)' : '2px solid transparent',
@@ -481,7 +486,7 @@ export function VersionHistoryPanel({
 						</span>
 					</div>
 
-					{confirmingRollback ? (
+					{confirmingRollback && onRollback ? (
 						<div className="px-3 py-2.5 border border-error/30 rounded-lg bg-error/5">
 							<div className="text-xs mb-2">
 								确认回滚到 v{selectedVersion.versionNo}？草稿和发布版本将恢复到此版本配置。
@@ -510,9 +515,9 @@ export function VersionHistoryPanel({
 							<button
 								type="button"
 								className="flex-1 min-h-8 rounded-md border border-white/10 bg-white/5 text-text-primary text-xs py-1.5 hover:border-brand/30 hover:bg-brand/10 disabled:opacity-45 disabled:cursor-not-allowed"
-								disabled={selectedVersion.currentPublished || loading}
+								disabled={!onRollback || selectedVersion.currentPublished || loading}
 								onClick={handleRollbackClick}
-								title={selectedVersion.currentPublished ? '当前已是发布版本' : '回滚到此版本'}
+								title={!onRollback ? '当前无法回滚版本' : selectedVersion.currentPublished ? '当前已是发布版本' : '回滚到此版本'}
 							>
 								回滚到此版本
 							</button>

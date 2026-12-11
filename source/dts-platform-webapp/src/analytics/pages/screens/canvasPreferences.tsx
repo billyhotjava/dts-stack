@@ -1,4 +1,4 @@
-import { useState, type ReactNode } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { Button, Checkbox, InputNumber, Modal, Select } from "antd";
 import { useUserInfo } from "@/store/userStore";
 
@@ -27,19 +27,31 @@ export function useCanvasPreferences() {
 	};
 }
 
-export function CanvasPreferencesControl({ preferences, setPreferences, children }: {
-	preferences: Preferences; setPreferences: (next: Preferences) => void; children?: ReactNode;
+export function CanvasPreferencesControl({ preferences, setPreferences, showGrid, toggleGrid, open: externalOpen, onOpenChange, children }: {
+	preferences: Preferences; setPreferences: (next: Preferences) => void;
+	showGrid: boolean; toggleGrid: () => void; children?: ReactNode;
+	open?: boolean; onOpenChange?: (open: boolean) => void;
 }) {
-	const [open, setOpen] = useState(false);
+	const [localOpen, setLocalOpen] = useState(false);
+	const open = externalOpen ?? localOpen;
+	const setOpen = onOpenChange ?? setLocalOpen;
 	const [draft, setDraft] = useState(preferences);
+	const [draftGrid, setDraftGrid] = useState(showGrid);
+	useEffect(() => {
+		if (open) {
+			setDraft(preferences);
+			setDraftGrid(showGrid);
+		}
+	}, [open, preferences, showGrid]);
 	return <>
-		<button className="component-library-scope-btn" type="button" onClick={() => { setDraft(preferences); setOpen(true); }}>画布偏好</button>
+		<button className="component-library-scope-btn" type="button" onClick={() => setOpen(true)}>画布偏好</button>
 		<Modal open={open} title="画布偏好" onCancel={() => setOpen(false)} footer={[
-			<Button key="reset" onClick={() => setDraft(DEFAULT_CANVAS_PREFERENCES)}>恢复默认</Button>,
-			<Button key="ok" type="primary" onClick={() => { setPreferences(draft); setOpen(false); }}>应用</Button>,
+			<Button key="reset" onClick={() => { setDraft(DEFAULT_CANVAS_PREFERENCES); setDraftGrid(true); }}>恢复默认</Button>,
+			<Button key="ok" type="primary" onClick={() => { setPreferences(draft); if (draftGrid !== showGrid) toggleGrid(); setOpen(false); }}>应用</Button>,
 		]}>
 			<div className="screen-asset-form" onKeyDown={e => e.stopPropagation()}>
 				<Checkbox checked={draft.rulers} onChange={e => setDraft({ ...draft, rulers: e.target.checked })}>显示标尺</Checkbox>
+				<Checkbox checked={draftGrid} onChange={e => setDraftGrid(e.target.checked)}>显示网格</Checkbox>
 				{children}
 				<label>框选命中方式 <Select aria-label="框选命中方式" value={draft.marquee} onChange={marquee => setDraft({ ...draft, marquee })}
 					options={[{ value: "intersect", label: "相交选中" }, { value: "contain", label: "完整包含" }]} /></label>

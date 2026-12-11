@@ -2,8 +2,6 @@
 import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useScreen } from '../../ScreenContext';
-import { detectInteractionCycles } from '../../interactionGraph';
-import type { LinkageLocation } from '../../screenLinkages';
 import {
     analyticsApi,
     HttpError,
@@ -25,12 +23,12 @@ import {
     readScreenDraftRecovery,
     saveScreenDraftRecovery,
 } from '../../screenDraftRecovery';
-import { resolveScreenTheme, applyThemeToComponents, getThemeTokens, type ThemeComponentApplyMode } from '../../screenThemes';
-import type { ScreenTheme } from '../../types';
+import { resolveScreenTheme } from '../../screenThemes';
 import { resolveRouteForOpen, resolveRouteHref } from '../../../../helpers/resolveAnalyticsUrl';
 import {
     ScreenHeaderMenus,
-    type HeaderActiveMenu,
+    ScreenDownloadDialog,
+    type ScreenHistoryView,
     type PreviewDeviceMode,
     type ScreenHeaderPermissions,
 } from './ScreenHeaderMenus';
@@ -41,45 +39,34 @@ import { ImportNewRevisionAction, type ImportNewRevisionHandle } from './ImportN
 import { ImportRecordsTab } from '../ImportRecordsTab';
 import { useScreenExportActions } from './useScreenExportActions';
 import {
-    VERSION_ACTION_STORAGE_KEY,
-    THEME_OPTIONS,
     buildPublishNoticeStorageKey,
     buildComponentConflictMeta,
     type PublishInfo,
 } from './helpers';
 
+const PRIMARY_BUTTON = 'header-btn h-9 min-w-[54px] shrink-0 whitespace-nowrap rounded-md border border-[var(--color-border)] px-2 text-[13px] font-medium hover:border-[var(--color-primary)] disabled:cursor-not-allowed disabled:opacity-50 sm:px-3';
+
 interface ScreenHeaderProps {
     currentPageIndex?: number;
     onResetPageIndex?: () => void;
-    focusMode?: boolean;
-    onToggleFocusMode?: () => void;
-    showLibraryPanel?: boolean;
-    onToggleLibraryPanel?: () => void;
-    showInspectorPanel?: boolean;
-    onToggleInspectorPanel?: () => void;
     authoringIssueCount?: number;
     onOpenIssuePanel?: () => void;
-    onLocateLinkage?: (location: LinkageLocation) => void;
+    onShortcutHelp: () => void;
+    onOpenCanvasPreferences: () => void;
 }
 
 export function ScreenHeader({
     currentPageIndex = 0,
     onResetPageIndex,
-    focusMode,
-    onToggleFocusMode,
-    showLibraryPanel,
-    onToggleLibraryPanel,
-    showInspectorPanel,
-    onToggleInspectorPanel,
     authoringIssueCount = 0,
     onOpenIssuePanel,
-    onLocateLinkage,
-}: ScreenHeaderProps = {}) {
+    onShortcutHelp,
+    onOpenCanvasPreferences,
+}: ScreenHeaderProps) {
     const navigate = useNavigate();
     const { id } = useParams<{ id: string }>();
     const {
         state,
-        dispatch,
         updateConfig,
         loadConfig,
         markBaseline,
@@ -87,7 +74,6 @@ export function ScreenHeader({
         isSaving,
         setIsSaving,
         setEditorReadonly,
-        setPasteDialog,
     } = useScreen();
     const { config } = state;
     const persistedConfig = useMemo(
@@ -114,124 +100,11 @@ export function ScreenHeader({
     const [isLoadingVersions, setIsLoadingVersions] = useState(false);
     const [saveFailure, setSaveFailure] = useState<{ message: string; failedAt: number } | null>(null);
     const [lastRecoverySavedAt, setLastRecoverySavedAt] = useState<number | null>(null);
-    const [showVariableManager, setShowVariableManager] = useState(false);
     const [showConflictPanel, setShowConflictPanel] = useState(false);
     const [showVersionComparePanel, setShowVersionComparePanel] = useState(false);
-    const [showVersionComparePicker, setShowVersionComparePicker] = useState(false);
-    const [showVersionRollbackPanel, setShowVersionRollbackPanel] = useState(false);
-    const [showVersionHistoryPanel, setShowVersionHistoryPanel] = useState(false);
-    const [previewDeviceMode, setPreviewDeviceMode] = useState<PreviewDeviceMode>('auto');
-    const [versionAction, setVersionAction] = useState<'history' | 'compare'>(() => {
-        if (typeof window === 'undefined') return 'history';
-        const raw = window.localStorage.getItem(VERSION_ACTION_STORAGE_KEY);
-        return raw === 'compare' ? 'compare' : 'history';
-    });
-    // --- Merged toolbar state (from CanvasToolbar "更多工具") ---
-    const [themeApplyMode, setThemeApplyMode] = useState<ThemeComponentApplyMode>('force');
-    const [showLinkageGraph, setShowLinkageGraph] = useState(false);
-    const themeInputRef = useRef<HTMLInputElement | null>(null);
-    const { selectedIds, showGrid } = state;
-
-    const handleToolbarThemeChange = useCallback((e: React.ChangeEvent<HTMLSelectElement>) => {
-        const theme = e.target.value as ScreenTheme;
-        const customTheme = theme === 'brand-custom' ? config.customTheme : undefined;
-        const tokens = getThemeTokens(theme, customTheme);
-        const updatedComponents = applyThemeToComponents(config.components || [], theme, 'force', customTheme);
-        updateConfig({ theme, backgroundColor: tokens.canvasBackground, components: updatedComponents });
-    }, [config.components, config.customTheme, updateConfig]);
-
-    const applyThemeToAllComponents = useCallback((mode: ThemeComponentApplyMode) => {
-        const nextComponents = applyThemeToComponents(config.components, config.theme, mode, config.customTheme);
-        updateConfig({ components: nextComponents });
-    }, [config.components, config.customTheme, config.theme, updateConfig]);
-
-    const handleZoomReset = useCallback(() => dispatch({ type: 'SET_ZOOM', payload: 100 }), [dispatch]);
-
-    const handleZoomFit = useCallback(() => {
-        const el = document.querySelector('.canvas-container') as HTMLElement | null;
-        const aw = el ? Math.max(320, el.clientWidth - 24) : Math.max(480, (window.visualViewport?.width ?? window.innerWidth) - 420);
-        const ah = el ? Math.max(240, el.clientHeight - 24) : Math.max(260, (window.visualViewport?.height ?? window.innerHeight) - 160);
-        const cw = Number(config.width) || 1920;
-        const ch = Number(config.height) || 1080;
-        const fitPercent = Math.min(300, Math.max(25, Math.floor(Math.min(aw / cw, ah / ch) * 100)));
-        dispatch({ type: 'SET_ZOOM', payload: fitPercent });
-    }, [dispatch, config.width, config.height]);
-
-    const handleExportThemePack = useCallback(() => {
-        const payload = {
-            schema: 'dts.screen-theme-pack',
-            version: 1,
-            name: config.name,
-            theme: config.theme || 'legacy-dark',
-            customTheme: config.customTheme || null,
-            backgroundColor: config.backgroundColor,
-            backgroundImage: config.backgroundImage || null,
-            applyToComponents: true,
-            componentStyleMode: themeApplyMode,
-            exportedAt: new Date().toISOString(),
-        };
-        const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
-        const url = URL.createObjectURL(blob);
-        const a = document.createElement('a');
-        a.href = url;
-        a.download = `theme-pack-${new Date().toISOString().slice(0, 10)}.json`;
-        document.body.appendChild(a);
-        a.click();
-        a.remove();
-        URL.revokeObjectURL(url);
-    }, [config.name, config.theme, config.customTheme, config.backgroundColor, config.backgroundImage, themeApplyMode]);
-
-    const handleImportThemePackClick = useCallback(() => themeInputRef.current?.click(), []);
-
-    const handleThemePackFileChange = useCallback(async (event: React.ChangeEvent<HTMLInputElement>) => {
-        const file = event.target.files?.[0];
-        event.target.value = '';
-        if (!file) return;
-        try {
-            const content = await file.text();
-            const raw = JSON.parse(content);
-            if (!raw || typeof raw !== 'object') { toast.error('主题包格式不正确'); return; }
-            if (raw.schema && raw.schema !== 'dts.screen-theme-pack') { toast.error('主题包 schema 不匹配'); return; }
-            const normalizeTheme = (t: unknown) => {
-                if (THEME_OPTIONS.some((option) => option.value === t)) return t as ScreenTheme;
-                return undefined;
-            };
-            const nextTheme = normalizeTheme(raw.theme) || config.theme;
-            const nextCustomTheme = raw.customTheme && typeof raw.customTheme === 'object' && !Array.isArray(raw.customTheme)
-                ? raw.customTheme as Record<string, string>
-                : config.customTheme;
-            const fallbackBg = getThemeTokens(nextTheme, nextCustomTheme).canvasBackground;
-            const nextBg = typeof raw.backgroundColor === 'string' && raw.backgroundColor.trim().length > 0 ? raw.backgroundColor.trim() : fallbackBg;
-            updateConfig({
-                theme: nextTheme,
-                customTheme: nextCustomTheme,
-                backgroundColor: nextBg,
-                backgroundImage: typeof raw.backgroundImage === 'string' && raw.backgroundImage.trim().length > 0 ? raw.backgroundImage.trim() : undefined,
-            });
-            const importMode = raw.componentStyleMode === 'safe' ? 'safe' : 'force';
-            if (raw.applyToComponents !== false) {
-                const confirmed = window.confirm(`主题包已导入，是否批量应用组件样式？\n策略：${importMode === 'force' ? '强制覆盖' : '仅补缺省'}`);
-                if (confirmed) {
-                    const nextComps = applyThemeToComponents(config.components, nextTheme, importMode as ThemeComponentApplyMode, nextCustomTheme);
-                    updateConfig({ components: nextComps });
-                }
-            }
-        } catch { toast.error('主题包解析失败'); }
-    }, [config.theme, config.customTheme, config.components, updateConfig]);
-
-    const handleShortcutHelp = useCallback(() => {
-        toast.error([
-            '快捷键说明', '',
-            'Ctrl/Cmd + Z：撤销', 'Ctrl/Cmd + Y / Shift+Z：重做',
-            'Ctrl/Cmd + C / V：复制 / 粘贴', 'Ctrl/Cmd + D：复制一份',
-            'Ctrl/Cmd + A：全选', 'Ctrl/Cmd + \\：聚焦模式',
-            'Ctrl/Cmd + Alt + 1/2：左栏/右栏', 'Ctrl/Cmd + 1/2：属性/图层',
-            'Delete / Backspace：删除',
-            '方向键：移动 1px', 'Shift+方向键：移动 10px',
-            'Ctrl/Cmd + =/- ：缩放', 'Ctrl/Cmd + 0：100%',
-        ].join('\n'));
-    }, []);
-    // --- End merged toolbar state ---
+    const [historyView, setHistoryView] = useState<ScreenHistoryView | null>(null);
+    const [downloadOpen, setDownloadOpen] = useState(false);
+    const [downloadDevice, setDownloadDevice] = useState<PreviewDeviceMode>('auto');
 
     const [conflictLoading, setConflictLoading] = useState(false);
     const [lastConflict, setLastConflict] = useState<ScreenUpdateConflict | null>(null);
@@ -242,7 +115,7 @@ export function ScreenHeader({
     const [publishModalOpen, setPublishModalOpen] = useState(false);
     const [publishInfo, setPublishInfo] = useState<PublishInfo | null>(null);
     const menuContainerRef = useRef<HTMLDivElement | null>(null);
-    const [activeMenu, setActiveMenu] = useState<HeaderActiveMenu>(null);
+    const [menuOpen, setMenuOpen] = useState(false);
     const [permissions, setPermissions] = useState<ScreenHeaderPermissions>({
         canRead: true,
         canEdit: true,
@@ -252,7 +125,6 @@ export function ScreenHeader({
         isOwner: true,
     });
 
-    const cycleWarnings = useMemo(() => detectInteractionCycles(config), [config]);
     const lockedByOther = !!(editLock?.active && !editLock?.mine);
     const lockOwnerText = String(editLock?.ownerName || editLock?.ownerId || '其他用户');
 
@@ -372,17 +244,8 @@ export function ScreenHeader({
         window.localStorage.setItem(key, JSON.stringify(publishInfo));
     }, [id, publishInfo]);
 
-    // designAction / governanceAction localStorage persistence removed — menus use direct buttons now
-
     useEffect(() => {
-        if (typeof window === 'undefined') return;
-        window.localStorage.setItem(VERSION_ACTION_STORAGE_KEY, versionAction);
-    }, [versionAction]);
-
-    // toolsSection localStorage persistence removed — no longer needed
-
-    useEffect(() => {
-        if (!activeMenu) {
+        if (!menuOpen) {
             return;
         }
         const handlePointerDown = (event: MouseEvent) => {
@@ -391,12 +254,12 @@ export function ScreenHeader({
                 return;
             }
             if (!node.contains(event.target as Node)) {
-                setActiveMenu(null);
+                setMenuOpen(false);
             }
         };
         const handleEscape = (event: KeyboardEvent) => {
             if (event.key === 'Escape') {
-                setActiveMenu(null);
+                setMenuOpen(false);
             }
         };
         window.addEventListener('mousedown', handlePointerDown);
@@ -405,7 +268,7 @@ export function ScreenHeader({
             window.removeEventListener('mousedown', handlePointerDown);
             window.removeEventListener('keydown', handleEscape);
         };
-    }, [activeMenu]);
+    }, [menuOpen]);
 
     useEffect(() => {
         if (!id) {
@@ -711,8 +574,9 @@ export function ScreenHeader({
 
     const handleSave = useCallback(async () => {
         try {
-            await saveScreen();
+            const screenId = await saveScreen();
             setSaveFailure(null);
+            return screenId;
         } catch (error) {
             console.error('Failed to save screen:', error);
             const message = error instanceof HttpError && error.code === 'SCREEN_UPDATE_CONFLICT'
@@ -838,39 +702,31 @@ export function ScreenHeader({
         };
     }, [id, permissions.canRead, publishInfo]);
 
-    const handleVersionHistory = useCallback(async () => {
-        if (!id || isLoadingVersions) return;
+    const handleVersionHistory = async (view: ScreenHistoryView) => {
+        setHistoryView(view);
+        if (view === 'imports' || isLoadingVersions) return;
 
+        setVersionCandidates([]);
         setIsLoadingVersions(true);
         try {
-            const versions = await analyticsApi.listScreenVersions(id);
-            if (!versions.length) {
-                toast.error('当前没有已发布版本');
-                return;
-            }
-            setVersionCandidates(versions);
-            setShowVersionHistoryPanel(true);
+            setVersionCandidates(await analyticsApi.listScreenVersions(id));
         } catch (error) {
-            console.error('Failed to load version history:', error);
-            const message = handleLockHttpError(error, '加载版本历史失败');
-            toast.error(message);
+            toast.error(handleLockHttpError(error, '加载版本历史失败'));
+            setHistoryView(current => current === 'versions' ? null : current);
         } finally {
             setIsLoadingVersions(false);
         }
-    }, [handleLockHttpError, id, isLoadingVersions]);
+    };
 
     const handleConfirmVersionRollback = useCallback(async (versionId: string) => {
-        if (!id) return;
-        if (!window.confirm(`确认回滚到版本 ID=${versionId} 吗？`)) {
-            return;
-        }
+        if (!id || !permissions.canPublish || lockedByOther) return;
         setIsLoadingVersions(true);
         try {
             const result = await analyticsApi.rollbackScreenVersion(id, versionId);
             if (result?.screen) {
                 applyScreenDetail(result.screen);
             }
-            setShowVersionRollbackPanel(false);
+            setHistoryView(null);
             toast.success('回滚成功，已切换草稿与发布版本');
         } catch (error) {
             console.error('Failed to rollback version:', error);
@@ -879,26 +735,7 @@ export function ScreenHeader({
         } finally {
             setIsLoadingVersions(false);
         }
-    }, [applyScreenDetail, handleLockHttpError, id]);
-
-    const handleVersionCompare = useCallback(async () => {
-        if (!id || isLoadingVersions) return;
-        setIsLoadingVersions(true);
-        try {
-            const versions = await analyticsApi.listScreenVersions(id);
-            if (!versions || versions.length < 2) {
-                message.warning('至少需要两个版本才能对比');
-                return;
-            }
-            setVersionCandidates(versions);
-            setShowVersionComparePicker(true);
-        } catch (error) {
-            console.error('Failed to compare versions:', error);
-            toast.error('版本对比失败');
-        } finally {
-            setIsLoadingVersions(false);
-        }
-    }, [id, isLoadingVersions]);
+    }, [applyScreenDetail, handleLockHttpError, id, lockedByOther, permissions.canPublish]);
 
     const handleConfirmVersionCompare = useCallback(async (fromVersionId: string, toVersionId: string) => {
         if (!id) return;
@@ -906,7 +743,7 @@ export function ScreenHeader({
         try {
             const diff = await analyticsApi.compareScreenVersions(id, fromVersionId, toVersionId);
             setVersionDiff(diff);
-            setShowVersionComparePicker(false);
+            setHistoryView(null);
             setShowVersionComparePanel(true);
         } catch (error) {
             console.error('Failed to compare versions:', error);
@@ -916,15 +753,25 @@ export function ScreenHeader({
         }
     }, [id]);
 
-    const handlePreview = () => {
-        if (id) {
-            const suffix = previewDeviceMode === 'auto'
-                ? ''
-                : `?device=${encodeURIComponent(previewDeviceMode)}`;
-            window.open(resolveRouteForOpen(`/bi/screens/${id}/preview${suffix}`), '_blank', 'noopener,noreferrer');
-        } else {
-            toast.error('请先保存大屏后再预览');
+    const handlePreview = async () => {
+        const previewUrl = (screenId: string | number) =>
+            resolveRouteForOpen(`/bi/screens/${encodeURIComponent(String(screenId))}/preview?mode=draft`);
+        if (id && !hasUnsavedChanges) {
+            window.open(previewUrl(id), '_blank', 'noopener,noreferrer');
+            return;
         }
+        if (!permissions.canEdit || lockedByOther || isSaving ||
+            !window.confirm('草稿有未保存的改动。保存草稿后打开预览？')) return;
+
+        const popup = window.open('about:blank', '_blank');
+        if (!popup) {
+            toast.error('请允许弹窗后再预览');
+            return;
+        }
+        popup.opener = null;
+        const screenId = await handleSave();
+        if (screenId) popup.location.replace(previewUrl(screenId));
+        else popup.close();
     };
 
     useEffect(() => {
@@ -954,7 +801,7 @@ export function ScreenHeader({
         id,
         persistedConfig,
         currentPageId: persistedConfig.pages?.[currentPageIndex]?.id,
-        previewDeviceMode,
+        previewDeviceMode: downloadDevice,
         screenName: config.name,
     });
 
@@ -965,44 +812,10 @@ export function ScreenHeader({
         navigate('/bi/screens');
     };
 
-    const executeMenuAction = useCallback((action: () => void | Promise<void>) => {
-        setActiveMenu(null);
-        window.setTimeout(() => {
-            void Promise.resolve(action()).catch((error) => {
-                console.error('Failed to execute header menu action:', error);
-            });
-        }, 0);
-    }, []);
-
-    const executeVersionAction = useCallback(() => {
-        if (versionAction === 'history') {
-            if (!permissions.canPublish || isLoadingVersions) {
-                return;
-            }
-            void executeMenuAction(handleVersionHistory);
-            return;
-        }
-        if (!permissions.canRead || isLoadingVersions) {
-            return;
-        }
-        void executeMenuAction(handleVersionCompare);
-    }, [
-        executeMenuAction,
-        handleVersionCompare,
-        handleVersionHistory,
-        isLoadingVersions,
-        permissions.canPublish,
-        permissions.canRead,
-        versionAction,
-    ]);
-
-    // canExecuteDesignAction / executeDesignAction / canExecuteGovernanceAction / executeGovernanceAction
-    // removed — menus now use direct onClick buttons instead of select+execute pattern
-
     return (
         <>
-            <div className="flex items-center justify-between gap-2.5 px-3 py-2 min-h-[52px] bg-[var(--color-surface-secondary)] border-b border-[var(--color-border)] shrink-0 relative z-[1200]">
-                <div className="flex items-center gap-2.5 min-w-0 flex-auto">
+            <div className="designer-command-bar flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1.5 px-3 py-2 min-h-[52px] bg-[var(--color-surface-secondary)] border-b border-[var(--color-border)] shrink-0 relative z-[1200]">
+                <div className="designer-command-title flex min-w-0 flex-1 items-center gap-2.5">
                     <button type="button" className="header-btn back-btn flex items-center gap-1.5 px-4 py-2 border-0 bg-transparent text-[var(--color-text-secondary)] text-[13px] font-medium cursor-pointer whitespace-nowrap shrink-0 rounded-md transition-all duration-200 hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-hover)]" onClick={handleBack} title="返回列表">
                         ← 返回
                     </button>
@@ -1040,89 +853,36 @@ export function ScreenHeader({
                     </div>
                 </div>
 
-                <div className="flex items-center gap-2 min-w-0 shrink">
+                <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1 sm:gap-2">
+                    <button type="button" className={PRIMARY_BUTTON} onClick={() => void handlePreview()}
+                        disabled={!permissions.canRead || isSaving || (hasUnsavedChanges && lockedByOther)}
+                        title={hasUnsavedChanges && lockedByOther ? `当前由 ${lockOwnerText} 持有编辑锁，无法保存改动` : '预览已保存的草稿'}>
+                        预览草稿
+                    </button>
+                    <button type="button" className={PRIMARY_BUTTON}
+                        style={{ background: 'var(--color-primary)', borderColor: 'var(--color-primary)', color: 'white' }}
+                        data-testid="analytics-screen-primary-action-button"
+                        onClick={() => void handleSave()} disabled={isSaving || !permissions.canEdit || lockedByOther}
+                        title={lockedByOther ? `当前由 ${lockOwnerText} 持有编辑锁` : '保存草稿'}>
+                        {isSaving ? '保存中…' : '保存草稿'}
+                    </button>
+                    {id && (
+                        <button type="button" className={PRIMARY_BUTTON} onClick={() => void handlePublish()}
+                            disabled={isPublishing || !permissions.canPublish || lockedByOther}
+                            title={lockedByOther ? `当前由 ${lockOwnerText} 持有编辑锁` : '发布当前草稿'}>
+                            {isPublishing ? '发布中…' : '发布'}
+                        </button>
+                    )}
                     <ScreenHeaderMenus
-                        menuContainerRef={menuContainerRef}
-                        activeMenu={activeMenu}
-                        setActiveMenu={setActiveMenu}
-                        id={id}
-                        focusMode={focusMode}
-                        showLibraryPanel={showLibraryPanel}
-                        showInspectorPanel={showInspectorPanel}
-                        onToggleFocusMode={onToggleFocusMode}
-                        onToggleLibraryPanel={onToggleLibraryPanel}
-                        onToggleInspectorPanel={onToggleInspectorPanel}
-                        previewDeviceMode={previewDeviceMode}
-                        setPreviewDeviceMode={setPreviewDeviceMode}
-                        versionAction={versionAction}
-                        setVersionAction={setVersionAction}
-                        themeApplyMode={themeApplyMode}
-                        setThemeApplyMode={setThemeApplyMode}
-                        theme={config.theme || 'legacy-dark'}
-                        showGrid={showGrid}
-                        cycleWarningCount={cycleWarnings.length}
-                        authoringIssueCount={authoringIssueCount}
-                        permissions={permissions}
-                        lockedByOther={lockedByOther}
-                        lockOwnerText={lockOwnerText}
-                        isPublishing={isPublishing}
-                        isSaving={isSaving}
-                        isLoadingVersions={isLoadingVersions}
-                        themeInputRef={themeInputRef}
-                        executeMenuAction={executeMenuAction}
-                        executeVersionAction={executeVersionAction}
-                        onPreview={handlePreview}
-                        onPublish={handlePublish}
-                        onSave={handleSave}
-                        onImportNewRevision={() => importNewRevisionRef.current?.open()}
-                        onOpenPasteJson={() => setPasteDialog({ snippet: null })}
-                        onThemeChange={handleToolbarThemeChange}
-                        onApplyThemeToAllComponents={applyThemeToAllComponents}
-                        onExportThemePack={handleExportThemePack}
-                        onImportThemePackClick={handleImportThemePackClick}
-                        onThemePackFileChange={handleThemePackFileChange}
-                        onZoomReset={handleZoomReset}
-                        onZoomFit={handleZoomFit}
-                        onToggleGrid={() => dispatch({ type: 'TOGGLE_GRID' })}
-                        onShortcutHelp={handleShortcutHelp}
-                        onToggleLinkageGraph={() => setShowLinkageGraph((prev) => !prev)}
-                        onOpenVariableManager={() => setShowVariableManager(true)}
-                        onOpenIssuePanel={onOpenIssuePanel}
-                        onExportPng={handleExportPng}
-                        onExportPdf={handleExportPdf}
+                        menuContainerRef={menuContainerRef} open={menuOpen}
+                        onToggle={() => setMenuOpen(open => !open)} onClose={() => setMenuOpen(false)}
+                        canImport={!!id && permissions.canEdit && !lockedByOther}
+                        canReadScreen={!!id && permissions.canRead} canDownload={!!id && permissions.canRead}
+                        authoringIssueCount={authoringIssueCount} onOpenIssuePanel={onOpenIssuePanel}
+                        onImport={() => importNewRevisionRef.current?.open()}
+                        onDownload={() => setDownloadOpen(true)} onOpenHistory={handleVersionHistory}
+                        onShortcutHelp={onShortcutHelp} onOpenCanvasPreferences={onOpenCanvasPreferences}
                     />
-                    <div className="screen-header-primary-actions flex items-center gap-2 min-w-0 overflow-visible whitespace-nowrap max-[1200px]:!hidden">
-                        <button
-                            type="button"
-                            className="header-btn flex items-center gap-1.5 px-4 py-2 border border-[var(--color-border)] rounded-md bg-[var(--color-surface)] text-[var(--color-text-primary)] text-[13px] font-medium cursor-pointer transition-all duration-200 whitespace-nowrap shrink-0 hover:border-[var(--color-primary)] hover:bg-[var(--color-primary-light)] disabled:opacity-50 disabled:cursor-not-allowed"
-                            onClick={handlePreview}
-                            disabled={!id}
-                            title={`预览大屏（${previewDeviceMode === 'auto' ? '自动' : previewDeviceMode}）`}
-                        >
-                            预览
-                        </button>
-                        {id ? (
-                            <button
-                                type="button"
-                                className="header-btn flex items-center gap-1.5 px-4 py-2 border border-[var(--color-border)] rounded-md bg-[var(--color-surface)] text-[var(--color-text-primary)] text-[13px] font-medium cursor-pointer transition-all duration-200 whitespace-nowrap shrink-0 hover:border-[var(--color-primary)] hover:bg-[var(--color-primary-light)] disabled:opacity-50 disabled:cursor-not-allowed"
-                                onClick={() => void handlePublish()}
-                                disabled={isPublishing || !permissions.canPublish || lockedByOther}
-                                title={lockedByOther ? `当前由 ${lockOwnerText} 持有编辑锁` : '发布当前草稿'}
-                            >
-                                {isPublishing ? '发布中...' : '发布'}
-                            </button>
-                        ) : null}
-                        <button
-                            type="button"
-                            data-testid="analytics-screen-primary-action-button"
-                            className="header-btn save-btn flex items-center gap-1.5 px-4 py-2 border border-[var(--color-primary)] rounded-md bg-[var(--color-primary)] text-white text-[13px] font-medium cursor-pointer transition-all duration-200 whitespace-nowrap shrink-0 hover:bg-[var(--color-primary-dark)] disabled:opacity-50 disabled:cursor-not-allowed"
-                            onClick={() => void handleSave()}
-                            disabled={isSaving || !permissions.canEdit || lockedByOther}
-                            title={lockedByOther ? `当前由 ${lockOwnerText} 持有编辑锁` : '保存草稿'}
-                        >
-                            {isSaving ? '保存中...' : '保存'}
-                        </button>
-                    </div>
                 </div>
             </div>
             <ScreenHeaderNotices
@@ -1138,6 +898,12 @@ export function ScreenHeader({
                 onRetrySave={handleSave}
             />
 
+            <ScreenDownloadDialog open={downloadOpen} device={downloadDevice} onDeviceChange={setDownloadDevice}
+                onClose={() => setDownloadOpen(false)} onDownload={format => {
+                    setDownloadOpen(false);
+                    // Close the dialog before capturing the editor canvas.
+                    window.setTimeout(() => void (format === 'png' ? handleExportPng() : handleExportPdf()), 0);
+                }} />
             <ImportNewRevisionAction
                 ref={importNewRevisionRef}
                 screenId={id}
@@ -1147,12 +913,6 @@ export function ScreenHeader({
                 onLoadScreen={applyScreenDetail}
             />
             <ScreenHeaderPanels
-                config={config}
-                selectedIds={selectedIds}
-                cycleWarnings={cycleWarnings}
-                showVariableManager={showVariableManager}
-                onCloseVariableManager={() => setShowVariableManager(false)}
-                onChangeVariables={(next) => updateConfig({ globalVariables: next })}
                 publishModalOpen={publishModalOpen}
                 onClosePublishModal={() => setPublishModalOpen(false)}
                 publishInfo={publishInfo}
@@ -1170,28 +930,22 @@ export function ScreenHeader({
                 showVersionComparePanel={showVersionComparePanel}
                 versionDiff={versionDiff}
                 onCloseVersionComparePanel={() => setShowVersionComparePanel(false)}
-                showVersionComparePicker={showVersionComparePicker}
                 versionCandidates={versionCandidates}
                 isLoadingVersions={isLoadingVersions}
-                onCloseVersionComparePicker={() => setShowVersionComparePicker(false)}
                 onConfirmVersionCompare={handleConfirmVersionCompare}
-                showVersionRollbackPanel={showVersionRollbackPanel}
-                onCloseVersionRollbackPanel={() => setShowVersionRollbackPanel(false)}
-                onConfirmVersionRollback={handleConfirmVersionRollback}
-                showVersionHistoryPanel={showVersionHistoryPanel}
-                onCloseVersionHistoryPanel={() => setShowVersionHistoryPanel(false)}
+                onConfirmVersionRollback={permissions.canPublish && !lockedByOther ? handleConfirmVersionRollback : undefined}
+                historyView={historyView}
+                onHistoryViewChange={handleVersionHistory}
+                onCloseVersionHistoryPanel={() => setHistoryView(null)}
                 importRecords={id ? (
                     <ImportRecordsTab
                         screenId={id}
                         hasUnsavedChanges={hasUnsavedChanges}
+                        canRevert={permissions.canEdit && !lockedByOther}
                         onSave={handleSave}
                         onLoadScreen={applyScreenDetail}
                     />
                 ) : undefined}
-                showLinkageGraph={showLinkageGraph}
-                linkageConfig={persistedConfig}
-                onLocateLinkage={onLocateLinkage}
-                onCloseLinkageGraph={() => setShowLinkageGraph(false)}
             />
         </>
     );

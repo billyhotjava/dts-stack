@@ -9,6 +9,7 @@ import { describeImportClassification } from "../hooks/useImportNewRevision";
 interface ImportRecordsTabProps {
 	screenId: string;
 	hasUnsavedChanges: boolean;
+	canRevert?: boolean;
 	/** The header's save; it reports its own errors. */
 	onSave: () => Promise<unknown>;
 	/** Reload the editor from the reverted screen: resets the baseline and the undo history. */
@@ -85,6 +86,7 @@ function formatTime(value?: string): string {
 export function ImportRecordsTab({
 	screenId,
 	hasUnsavedChanges,
+	canRevert = true,
 	onSave,
 	onLoadScreen,
 	api = analyticsApi,
@@ -233,7 +235,7 @@ export function ImportRecordsTab({
 						width: 70,
 						fixed: "right",
 						render: (_: unknown, record) =>
-							record.revertible ? (
+							canRevert && record.revertible ? (
 								<Button size="small" danger data-revert-id={record.id} onClick={() => requestRevert(record)}>
 									撤回
 								</Button>

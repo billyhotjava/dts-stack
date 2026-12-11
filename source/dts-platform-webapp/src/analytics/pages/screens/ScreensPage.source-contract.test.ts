@@ -123,8 +123,9 @@ test("ScreensPage exports and imports portable screen zip packages", async () =>
 		/parseScreenImportFile\(file/,
 	);
 	assert.match(source, /handleExportScreenPackage/);
+	assert.match(source, /从文件新建/);
 	assert.match(source, /\.zip`/);
-	assert.match(source, /导出大屏/);
+	assert.match(source, /导出大屏包（ZIP）/);
 	assert.match(source, /大屏包/);
 	assert.match(source, /restoredResourceCount/);
 	assert.equal(source.includes("handleExportJson"), false);
@@ -170,7 +171,7 @@ test("ScreensPage limits the fixed action area and moves secondary actions into 
 	assert.match(source, /\{\s*maxActions:\s*2\s*\}/);
 	assert.match(source, /<Dropdown[\s\S]*trigger=\{\["click"\]\}[\s\S]*placement="bottomRight"/);
 	assert.match(source, /修改所属域/);
-	assert.match(source, /导出大屏/);
+	assert.match(source, /导出大屏包（ZIP）/);
 	assert.match(source, /保存为模板/);
 	assert.match(source, /删除/);
 	assert.doesNotMatch(source, /width:\s*280|activeCardMenuId|cardMenuAnchor|createPortal/);

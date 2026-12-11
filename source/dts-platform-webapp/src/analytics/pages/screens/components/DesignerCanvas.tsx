@@ -26,9 +26,15 @@ type ContextMenuState = {
     componentId?: string;
 } | null;
 
-export function DesignerCanvas({ blockEditing = false, footer }: { blockEditing?: boolean; footer?: ReactNode } = {}) {
+export function DesignerCanvas({ blockEditing = false, footer, viewOptions, preferencesOpen, onPreferencesOpenChange }: {
+    blockEditing?: boolean;
+    footer?: ReactNode;
+    viewOptions?: ReactNode;
+    preferencesOpen?: boolean;
+    onPreferencesOpenChange?: (open: boolean) => void;
+} = {}) {
     const { preferences, setPreferences } = useCanvasPreferences();
-    const { state, addComponent, selectComponents, snapGuides, dispatch, deleteComponents, copyComponents, pasteComponents, duplicateSelected, undo, redo, clipboard, editorReadonly, setPasteDialog, updateConfig } = useScreen();
+    const { state, addComponent, selectComponents, snapGuides, dispatch, deleteComponents, copyComponents, pasteComponents, duplicateSelected, undo, redo, clipboard, editorReadonly, setPasteDialog, updateConfig, formatSource, pickFormatSource, applyFormatToSelected } = useScreen();
     const { config, selectedIds, zoom, showGrid } = state;
     const containerRef = useRef<HTMLDivElement>(null);
     const scrollRef = useRef<HTMLDivElement>(null);
@@ -540,14 +546,20 @@ export function DesignerCanvas({ blockEditing = false, footer }: { blockEditing?
                 scale={scale} viewport={viewport} pan={(left, top) => scrollRef.current?.scrollTo(left, top)}>
                 {!blockEditing && footer}
                 {!blockEditing && <CanvasLayoutControl layout={canvasLayout} addGuide={guides.add} removeGuide={guides.remove} />}
-                <CanvasPreferencesControl preferences={preferences} setPreferences={setPreferences} />
+                <CanvasPreferencesControl preferences={preferences} setPreferences={setPreferences}
+                    open={preferencesOpen} onOpenChange={onPreferencesOpenChange}
+                    showGrid={showGrid} toggleGrid={() => dispatch({ type: 'TOGGLE_GRID' })}>
+                    {viewOptions}
+                </CanvasPreferencesControl>
             </CanvasOverview>
 
             {/* Right-click context menu */}
             {ctxMenu && (
                 <div
                     className="canvas-context-menu"
-                    style={{ left: ctxMenu.x, top: ctxMenu.y }}
+                    style={{ left: Math.max(8, Math.min(ctxMenu.x, window.innerWidth - 180)),
+                        top: Math.max(8, Math.min(ctxMenu.y, window.innerHeight - 330)),
+                        maxHeight: 'calc(100vh - 16px)', overflowY: 'auto' }}
                     onClick={(e) => e.stopPropagation()}
                 >
                     {ctxMenu.componentId && selectedIds.length > 0 ? (
@@ -560,6 +572,14 @@ export function DesignerCanvas({ blockEditing = false, footer }: { blockEditing?
                             </button>
                             <button type="button" className="ctx-menu-item" onClick={() => { deleteComponents(selectedIds); closeMenu(); }} disabled={editorReadonly}>
                                 删除
+                            </button>
+                            <button type="button" className="ctx-menu-item" disabled={selectedIds.length !== 1}
+                                onClick={() => { pickFormatSource(); closeMenu(); }}>
+                                复制样式
+                            </button>
+                            <button type="button" className="ctx-menu-item" disabled={!formatSource || editorReadonly}
+                                onClick={() => { applyFormatToSelected(); closeMenu(); }}>
+                                应用样式
                             </button>
                             <div className="ctx-menu-divider" />
                             <button type="button" className="ctx-menu-item" disabled={editorReadonly} onClick={() => {
