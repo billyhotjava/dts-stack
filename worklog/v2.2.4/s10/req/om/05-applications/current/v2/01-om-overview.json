@@ -609,6 +609,9 @@
       "visible": true,
       "config": {
         "renderMode": "annual-month",
+        "annualGantt": {
+          "showGroupStatus": false
+        },
         "staticEditMode": "json",
         "header": [
           "项目",

@@ -10,8 +10,7 @@ normalized AS (
     s.*,
     qca.canonical_code AS issue_category,
     qsa.canonical_code AS status,
-    ba.canonical_code  AS zero_plan_synced,
-    dm.dept_code       AS resp_dept_code
+    ba.canonical_code  AS zero_plan_synced
   FROM stg s
   LEFT JOIN {{ ref('dim_quality_category_alias') }} qca
     ON qca.alias_raw = s.issue_category_raw
@@ -19,9 +18,6 @@ normalized AS (
     ON qsa.alias_raw = s.status_raw
   LEFT JOIN {{ ref('dim_boolean_alias') }} ba
     ON ba.alias_raw = upper(s.zero_plan_synced_raw)
-  LEFT JOIN {{ ref('pjm_dept_code_mapping') }} dm
-    ON dm.biz_dept_name = s.dept
-   AND dm.is_active = true
 ),
 derived AS (
   SELECT
@@ -124,8 +120,7 @@ SELECT
     ELSE GREATEST(0, d.state_as_of_date - d.issue_date)
   END AS aging_days,
 
-  cast(now() AT TIME ZONE 'Asia/Shanghai' AS timestamp) AS etl_time,
-  d.resp_dept_code
+  cast(now() AT TIME ZONE 'Asia/Shanghai' AS timestamp) AS etl_time
 FROM derived d
 LEFT JOIN {{ ref('dim_quality_status_v2') }} qs
   ON qs.code = d.status

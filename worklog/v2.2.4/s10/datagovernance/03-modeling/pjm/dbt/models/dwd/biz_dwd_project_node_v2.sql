@@ -11,13 +11,7 @@ normalized AS (
     s.completion_status_raw AS completion_status,
     nta.canonical_code AS node_type,
     rla.canonical_code AS risk_level,
-    ba.canonical_code AS delay_applied,
-    dm.dept_code AS resp_dept_code,
-    CASE
-      WHEN s.dept IS NULL THEN 'EMPTY'
-      WHEN dm.dept_code IS NOT NULL THEN 'MAPPED'
-      ELSE 'UNMAPPED'
-    END AS dept_mapping_status
+    ba.canonical_code AS delay_applied
   FROM stg s
   LEFT JOIN {{ ref('dim_node_type_alias') }} nta
     ON nta.alias_raw = s.node_type_raw
@@ -25,9 +19,6 @@ normalized AS (
     ON rla.alias_raw = s.risk_level_raw
   LEFT JOIN {{ ref('dim_boolean_alias') }} ba
     ON ba.alias_raw = upper(s.delay_applied_raw)
-  LEFT JOIN {{ ref('pjm_dept_code_mapping') }} dm
-    ON dm.biz_dept_name = s.dept
-   AND dm.is_active = true
 ),
 derived AS (
   SELECT
@@ -137,10 +128,7 @@ SELECT
   d.delay_days,
   d.is_due,
 
-  cast(now() AT TIME ZONE 'Asia/Shanghai' AS timestamp) AS etl_time,
-  d.project_no AS project_code,
-  d.resp_dept_code,
-  d.dept_mapping_status
+  cast(now() AT TIME ZONE 'Asia/Shanghai' AS timestamp) AS etl_time
 FROM derived d
 LEFT JOIN {{ ref('dim_completion_status_v2') }} cs
   ON cs.code = d.completion_status

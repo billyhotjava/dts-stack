@@ -49,9 +49,8 @@ SELECT
   SUM(CASE WHEN d.cat_outsource   THEN 1 ELSE 0 END)                                AS total_cat_outsource,
   SUM(CASE WHEN d.cat_software    THEN 1 ELSE 0 END)                                AS total_cat_software,
   SUM(CASE WHEN d.cat_environment THEN 1 ELSE 0 END)                                AS total_cat_environment,
-  SUM(CASE WHEN d.cat_other       THEN 1 ELSE 0 END)                                AS total_cat_other,
-  d.resp_dept_code
+  SUM(CASE WHEN d.cat_other       THEN 1 ELSE 0 END)                                AS total_cat_other
 
 FROM {{ ref('biz_dwd_quality_issue_v2') }} d
 WHERE d.issue_month IS NOT NULL
-GROUP BY d.issue_year, d.issue_month, d.project_no, d.dept, d.resp_dept_code
+GROUP BY d.issue_year, d.issue_month, d.project_no, d.dept

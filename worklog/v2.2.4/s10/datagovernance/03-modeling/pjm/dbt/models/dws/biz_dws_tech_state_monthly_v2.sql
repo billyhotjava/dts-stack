@@ -58,9 +58,8 @@ SELECT
   -- #65-67 整改落实状态（DWD 布尔）
   SUM(CASE WHEN (d.is_cat_i OR d.is_cat_ii) AND d.is_reform_pending THEN 1 ELSE 0 END) AS reform_pending_i_ii,
   SUM(CASE WHEN (d.is_cat_i OR d.is_cat_ii) AND d.is_reform_done    THEN 1 ELSE 0 END) AS reform_done_i_ii,
-  SUM(CASE WHEN d.is_cat_iii AND d.is_reform_na                     THEN 1 ELSE 0 END) AS reform_na_iii,
-  d.resp_dept_code
+  SUM(CASE WHEN d.is_cat_iii AND d.is_reform_na                     THEN 1 ELSE 0 END) AS reform_na_iii
 
 FROM {{ ref('biz_dwd_tech_state_v2') }} d
 WHERE d.submit_month IS NOT NULL
-GROUP BY d.submit_year, d.submit_month, d.project_no, d.dept, d.resp_dept_code
+GROUP BY d.submit_year, d.submit_month, d.project_no, d.dept

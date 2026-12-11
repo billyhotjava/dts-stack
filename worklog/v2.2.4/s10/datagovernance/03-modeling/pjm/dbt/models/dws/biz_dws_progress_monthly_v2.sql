@@ -2,8 +2,8 @@
 -- outside_completed_cnt、completed_total_cnt 仅适用于单月；跨周期须从 DWD 按起止日期重判，不能直接 SUM。
 
 -- 进度域月度汇总：对齐原始指标大表 #1-33
--- 粒度: project_no × resp_dept_code × plan_month
--- 保存月度基础计数与分子/分母，支持跨部门合并与全所汇总按分子/分母精确重算且不重复计数共同项目
+-- 粒度: project_no × plan_month
+-- 保存月度基础计数；跨期指标按各自的日期口径重算
 
 WITH base AS (
   SELECT * FROM {{ ref('biz_dwd_project_node_v2') }}
@@ -17,7 +17,6 @@ period_stats AS (
     plan_quarter,
     plan_month,
     project_no,
-    resp_dept_code,
 
     -- #1 项目本周期节点总数
     COUNT(*)                                                                         AS total_cnt,
@@ -75,22 +74,21 @@ period_stats AS (
     SUM(CASE WHEN is_important_node THEN 1 ELSE 0 END)                               AS important_total_cnt
 
   FROM base
-  GROUP BY plan_year, plan_quarter, plan_month, project_no, resp_dept_code
+  GROUP BY plan_year, plan_quarter, plan_month, project_no
 ),
 
 -- #4 周期以外完成节点（actual_month 在本月但 plan_month 不在本月）
 outside_completed AS (
   SELECT
-    actual_year    AS plan_year,
-    actual_month   AS plan_month,
+    actual_year  AS plan_year,
+    actual_month AS plan_month,
     project_no,
-    resp_dept_code,
-    COUNT(*)       AS outside_completed_cnt
+    COUNT(*)     AS outside_completed_cnt
   FROM base
   WHERE is_completed = true
     AND actual_month IS NOT NULL
     AND (plan_year != actual_year OR plan_month != actual_month)
-  GROUP BY actual_year, actual_month, project_no, resp_dept_code
+  GROUP BY actual_year, actual_month, project_no
 )
 
 SELECT
@@ -143,15 +141,7 @@ SELECT
   COALESCE(p.on_time_cnt_v2, 0) AS on_time_cnt_v2,
   COALESCE(p.pending_normal_cnt_v2, 0) AS pending_normal_cnt_v2,
   COALESCE(p.overdue_completed_effective_cnt, 0) AS overdue_completed_effective_cnt,
-  COALESCE(p.overdue_incomplete_effective_cnt, 0) AS overdue_incomplete_effective_cnt,
-
-  -- 跨部门合并/全所汇总口径：保留规范部门编码、项目编号及比率分子/分母
-  COALESCE(p.resp_dept_code, oc.resp_dept_code) AS resp_dept_code,
-  COALESCE(p.project_no, oc.project_no) AS project_code,
-  (COALESCE(p.on_time_cnt, 0) + COALESCE(p.overdue_completed_cnt, 0) + COALESCE(oc.outside_completed_cnt, 0))::bigint AS completed_task_count,
-  (COALESCE(p.due_cnt, 0) + COALESCE(oc.outside_completed_cnt, 0))::bigint AS total_task_count,
-  (COALESCE(p.milestone_on_time_cnt, 0) + COALESCE(p.milestone_overdue_completed_cnt, 0))::bigint AS milestone_completed_count,
-  COALESCE(p.milestone_total_cnt, 0)::bigint AS milestone_total_count
+  COALESCE(p.overdue_incomplete_effective_cnt, 0) AS overdue_incomplete_effective_cnt
 
 -- 保留仅有周期外完成记录的项目月份；该月份的计划类计数为 0。
 FROM period_stats p
@@ -159,4 +149,3 @@ FULL OUTER JOIN outside_completed oc
   ON oc.plan_year = p.plan_year
  AND oc.plan_month = p.plan_month
  AND oc.project_no = p.project_no
- AND oc.resp_dept_code IS NOT DISTINCT FROM p.resp_dept_code
