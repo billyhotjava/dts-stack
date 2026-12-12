@@ -4,9 +4,9 @@ import type { ScreenComponent } from "../types";
 
 export interface CanvasViewport { width: number; height: number; left: number; top: number }
 
-export function CanvasOverview({ components, selectedIds, width, height, scale, viewport, pan, children }: {
+export function CanvasOverview({ components, selectedIds, width, height, scale, viewport, pan, pageTabs, children }: {
 	components: ScreenComponent[]; selectedIds: string[]; width: number; height: number; scale: number;
-	children?: ReactNode; viewport: CanvasViewport; pan: (x: number, y: number) => void;
+	pageTabs?: ReactNode; children?: ReactNode; viewport: CanvasViewport; pan: (x: number, y: number) => void;
 }) {
 	const [open, setOpen] = useState(false);
 	const selected = new Set(selectedIds);
@@ -18,11 +18,18 @@ export function CanvasOverview({ components, selectedIds, width, height, scale, 
 		pan((e.clientX - rect.left) / rect.width * width * scale - viewport.width / 2,
 			(e.clientY - rect.top) / rect.height * height * scale - viewport.height / 2);
 	}
+	const status = selectedIds.length
+		? `已选 ${selectedIds.length} 项　X ${bounds.x}　Y ${bounds.y}　宽 ${bounds.width}　高 ${bounds.height}`
+		: `画布 ${width} × ${height}`;
 	return <div className="designer-position-bar">
-		<span data-testid="canvas-selection-bounds">{selectedIds.length
-			? `已选 ${selectedIds.length} 项　X ${bounds.x}　Y ${bounds.y}　宽 ${bounds.width}　高 ${bounds.height}`
-			: `画布 ${width} × ${height}`}</span>
-		<div className="screen-asset-actions">{children}<button type="button" className="component-library-scope-btn" aria-expanded={open} onClick={() => setOpen(!open)}>缩略导航</button></div>
+		<div className="designer-position-bar__controls">
+			{pageTabs}
+			<span data-testid="canvas-selection-bounds" className="designer-position-bar__status" title={status}>{status}</span>
+			<div className="designer-position-bar__actions">
+				{children}
+				<button type="button" className="component-library-scope-btn" aria-expanded={open} onClick={() => setOpen(!open)}>缩略导航</button>
+			</div>
+		</div>
 		{open && <svg className="designer-overview" viewBox={`0 0 ${width} ${height}`}
 			style={{ width: Math.min(160, 110 * width / height), height: Math.min(110, 160 * height / width) }}
 			tabIndex={0} role="group" aria-label="缩略导航，点击定位或用方向键平移画布"

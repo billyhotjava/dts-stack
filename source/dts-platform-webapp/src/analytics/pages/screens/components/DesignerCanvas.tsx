@@ -19,6 +19,7 @@ import { PasteComponentJsonModal } from './PasteComponentJsonModal';
 import { readScreenCanvasLayout, withScreenCanvasLayout } from '../screenCanvasLayout';
 import { CanvasGuides, useCanvasGuides } from './CanvasGuides';
 import { CanvasLayoutControl } from './CanvasLayoutControl';
+import { CanvasZoomControls } from './CanvasToolbar';
 
 type ContextMenuState = {
     x: number;
@@ -26,9 +27,11 @@ type ContextMenuState = {
     componentId?: string;
 } | null;
 
-export function DesignerCanvas({ blockEditing = false, footer, viewOptions, preferencesOpen, onPreferencesOpenChange }: {
+export function DesignerCanvas({ blockEditing = false, defaultFillHeight = false, footer, pageTabs, viewOptions, preferencesOpen, onPreferencesOpenChange }: {
     blockEditing?: boolean;
+    defaultFillHeight?: boolean;
     footer?: ReactNode;
+    pageTabs?: ReactNode;
     viewOptions?: ReactNode;
     preferencesOpen?: boolean;
     onPreferencesOpenChange?: (open: boolean) => void;
@@ -36,6 +39,8 @@ export function DesignerCanvas({ blockEditing = false, footer, viewOptions, pref
     const { preferences, setPreferences } = useCanvasPreferences();
     const { state, addComponent, selectComponents, snapGuides, dispatch, deleteComponents, copyComponents, pasteComponents, duplicateSelected, undo, redo, clipboard, editorReadonly, setPasteDialog, updateConfig, formatSource, pickFormatSource, applyFormatToSelected } = useScreen();
     const { config, selectedIds, zoom, showGrid } = state;
+    const [fillHeightOverride, setFillHeightOverride] = useState<boolean>();
+    const fillHeight = !blockEditing && (fillHeightOverride ?? defaultFillHeight);
     const containerRef = useRef<HTMLDivElement>(null);
     const scrollRef = useRef<HTMLDivElement>(null);
     const [viewport, setViewport] = useState<CanvasViewport>({ width: 0, height: 0, left: 0, top: 0 });
@@ -141,6 +146,10 @@ export function DesignerCanvas({ blockEditing = false, footer, viewOptions, pref
         return () => node.removeEventListener('wheel', handleWheel);
     }, [dispatch, state.zoom]);
 
+    const scale = fillHeight && viewport.height > 0
+        ? (Math.max(1, viewport.height - 4) / Math.max(1, config.height)) * (zoom / 100)
+        : Math.round(Math.max(0.1, (zoom / 100) * fitScale) * 1000) / 1000;
+
     // Phase 4.1: use ref to hold components, so useDrop doesn't re-register on every state change
     const componentsRef = useRef(config.components);
     componentsRef.current = config.components;
@@ -155,10 +164,6 @@ export function DesignerCanvas({ blockEditing = false, footer, viewOptions, pref
             const canvasRect = canvasRef.current?.getBoundingClientRect();
 
             if (offset && canvasRect) {
-                // Calculate position relative to canvas, accounting for zoom
-                // 量化到 3 位小数,确保 scale 在 fitScale 与 zoom 不变时严格相等,
-    // 否则 React 每次重渲都会产生新的浮点 width/height,触发不必要的 layout
-    const scale = Math.round(Math.max(0.1, (zoom / 100) * fitScale) * 1000) / 1000;
                 const x = Math.round((offset.x - canvasRect.left) / scale);
                 const y = Math.round((offset.y - canvasRect.top) / scale);
                 if ('components' in item) {
@@ -224,11 +229,7 @@ export function DesignerCanvas({ blockEditing = false, footer, viewOptions, pref
         collect: (monitor) => ({
             isOver: monitor.isOver(),
         }),
-    }), [zoom, fitScale, addComponent, dispatch, editorReadonly, config.theme]);
-
-    // scale 提前声明 — 供框选/坐标换算使用
-    // 用同样的量化方式保证与 line ~354 处的 scale 严格相等
-    const _designerScale = Math.round(Math.max(0.1, (zoom / 100) * fitScale) * 1000) / 1000;
+    }), [scale, addComponent, dispatch, editorReadonly, config.theme]);
 
     // Shift 从空白处拖动时累加框选，普通点击空白处清空选区。
     const [marquee, setMarquee] = useState<{ x1: number; y1: number; x2: number; y2: number } | null>(null);
@@ -248,22 +249,22 @@ export function DesignerCanvas({ blockEditing = false, footer, viewOptions, pref
         const rect = canvasRef.current?.getBoundingClientRect();
         if (!rect) return;
         // 画布有 transform: scale(scale),把屏幕像素转换成 design 像素
-        const designX = (e.clientX - rect.left) / _designerScale;
-        const designY = (e.clientY - rect.top) / _designerScale;
+        const designX = (e.clientX - rect.left) / scale;
+        const designY = (e.clientY - rect.top) / scale;
 
         e.preventDefault();
         e.stopPropagation();
         marqueeStartRef.current = { x: designX, y: designY, baseSelectedIds: [...selectedIds] };
         setMarquee({ x1: designX, y1: designY, x2: designX, y2: designY });
-    }, [editorReadonly, _designerScale, selectedIds, selectComponents]);
+    }, [editorReadonly, scale, selectedIds, selectComponents]);
 
     useEffect(() => {
         if (!marquee || !marqueeStartRef.current) return;
         const onMove = (ev: PointerEvent) => {
             const rect = canvasRef.current?.getBoundingClientRect();
             if (!rect) return;
-            const designX = (ev.clientX - rect.left) / _designerScale;
-            const designY = (ev.clientY - rect.top) / _designerScale;
+            const designX = (ev.clientX - rect.left) / scale;
+            const designY = (ev.clientY - rect.top) / scale;
             const start = marqueeStartRef.current!;
             setMarquee({ x1: start.x, y1: start.y, x2: designX, y2: designY });
         };
@@ -271,8 +272,8 @@ export function DesignerCanvas({ blockEditing = false, footer, viewOptions, pref
             const start = marqueeStartRef.current;
             const rect = canvasRef.current?.getBoundingClientRect();
             if (!start || !rect) return;
-            const endX = (ev.clientX - rect.left) / _designerScale;
-            const endY = (ev.clientY - rect.top) / _designerScale;
+            const endX = (ev.clientX - rect.left) / scale;
+            const endY = (ev.clientY - rect.top) / scale;
             const left = Math.min(start.x, endX);
             const right = Math.max(start.x, endX);
             const top = Math.min(start.y, endY);
@@ -310,7 +311,7 @@ export function DesignerCanvas({ blockEditing = false, footer, viewOptions, pref
             window.removeEventListener('pointerup', onUp);
             window.removeEventListener('pointercancel', onUp);
         };
-    }, [marquee, _designerScale, config.components, selectComponents, preferences.marquee, preferences.additive]);
+    }, [marquee, scale, config.components, selectComponents, preferences.marquee, preferences.additive]);
 
     // Right-click context menu
     const [ctxMenu, setCtxMenu] = useState<ContextMenuState>(null);
@@ -354,10 +355,6 @@ export function DesignerCanvas({ blockEditing = false, footer, viewOptions, pref
             .filter((comp) => comp.visible && isComponentEffectivelyVisible(comp, componentMap))
             .sort((a, b) => a.zIndex - b.zIndex);
     }, [config.components]);
-
-    // 量化到 3 位小数,确保 scale 在 fitScale 与 zoom 不变时严格相等,
-    // 否则 React 每次重渲都会产生新的浮点 width/height,触发不必要的 layout
-    const scale = Math.round(Math.max(0.1, (zoom / 100) * fitScale) * 1000) / 1000;
 
     const attachCanvas = useCallback((node: HTMLDivElement | null) => {
         drop(node);
@@ -422,11 +419,8 @@ export function DesignerCanvas({ blockEditing = false, footer, viewOptions, pref
                         ))}
                     </div>
                 </div>
-            {/*
-              使用 overflow:scroll 而非 auto,让滚动条永久占位,避免出现/消失反复触发 ResizeObserver
-              缩放反馈循环 (用户体验上"按 + 抖动"的根因之一)
-            */}
-            <div ref={scrollRef} data-testid="canvas-scroll-area" onScroll={measureViewport} className="designer-scroll-area">
+            <div ref={scrollRef} data-testid="canvas-scroll-area" onScroll={measureViewport}
+                className={fillHeight ? 'designer-scroll-area designer-scroll-area--fill-height' : 'designer-scroll-area'}>
             <div
                 className="relative shadow-[0_4px_20px_rgba(0,0,0,0.5)] origin-center"
                 style={{
@@ -543,7 +537,8 @@ export function DesignerCanvas({ blockEditing = false, footer, viewOptions, pref
 
             </div>{/* end canvas-scroll-area */}
             <CanvasOverview components={visibleSortedComponents} selectedIds={selectedIds} width={config.width} height={config.height}
-                scale={scale} viewport={viewport} pan={(left, top) => scrollRef.current?.scrollTo(left, top)}>
+                scale={scale} viewport={viewport} pan={(left, top) => scrollRef.current?.scrollTo(left, top)} pageTabs={pageTabs}>
+                {!blockEditing && <CanvasZoomControls fillHeight={fillHeight} onFillHeightChange={setFillHeightOverride} />}
                 {!blockEditing && footer}
                 {!blockEditing && <CanvasLayoutControl layout={canvasLayout} addGuide={guides.add} removeGuide={guides.remove} />}
                 <CanvasPreferencesControl preferences={preferences} setPreferences={setPreferences}

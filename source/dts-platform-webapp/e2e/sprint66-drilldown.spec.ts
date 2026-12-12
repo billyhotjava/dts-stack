@@ -313,16 +313,10 @@ async function clickEChartsSeriesPoint(page: Page, canvas: Locator, dataIndex: n
 }
 
 async function readRuntimeCanvasScale(page: Page) {
-	const transform = await page
-		.locator('[data-component-id="root-metric"]')
-		.locator("..")
-		.evaluate((element) => window.getComputedStyle(element).transform);
-	const values = transform
-		.match(/^matrix\(([^)]+)\)$/)?.[1]
-		.split(",")
-		.map((value) => Number(value.trim()));
-	if (!values || values.length < 4) throw new Error(`无法解析运行态画布缩放矩阵: ${transform}`);
-	return { scaleX: Math.abs(values[0]), scaleY: Math.abs(values[3]) };
+	return page.getByTestId("screen-scale-adapter-stage").evaluate((element) => ({
+		scaleX: Number(element.dataset.scaleX),
+		scaleY: Number(element.dataset.scaleY),
+	}));
 }
 
 async function readTextContrast(container: Locator, textSelector: string) {
@@ -381,7 +375,7 @@ async function installRuntimeFixture(page: Page, drillRequests: string[], option
 		route.fulfill({ status: 200, contentType: "application/javascript", body: "window.__RUNTIME_CONFIG__ = {};" }),
 	);
 	await page.route("**/infra/screen-fonts", (route) => fulfillJson(route, []));
-	await page.route("**/api/**", async (route) => {
+	await page.route((url) => url.pathname.startsWith("/api/") || url.pathname.startsWith("/bi/api/"), async (route) => {
 		const url = new URL(route.request().url());
 		if (url.pathname === "/api/session/status") {
 			return fulfillPlatformJson(route, { authenticated: true, remainingSeconds: 3600 });
@@ -411,11 +405,14 @@ test("Chrome 95 runs generic drill, reset, and internal view navigation without 
 	page.on("requestfailed", (request) => failedRequests.push(`${request.method()} ${request.url()}`));
 	await installRuntimeFixture(page, drillRequests);
 
-	await page.goto(`/#/bi/screens/${SCREEN_ID}/preview`);
+	await page.goto(`/#/bi/screens/${SCREEN_ID}/preview?scaleMode=fit`);
 	await expect(page.getByTestId("analytics-screen-preview")).toBeVisible({ timeout: 20_000 });
 	const metric = page.getByRole("button", { name: /根层指标/ });
 	await expect(metric).toBeVisible();
-	await expect(page.locator("canvas")).toHaveCount(3);
+	const canvases = page.locator(
+		'[data-component-id="bar-chart"] canvas, [data-component-id="pie-chart"] canvas, [data-component-id="line-chart"] canvas',
+	);
+	await expect(canvases).toHaveCount(3);
 	const canvasScale = await readRuntimeCanvasScale(page);
 	expect.soft(Math.abs(canvasScale.scaleX - canvasScale.scaleY)).toBeLessThanOrEqual(0.001);
 	const pager = page.getByTestId("screen-preview-pager");
@@ -449,7 +446,6 @@ test("Chrome 95 runs generic drill, reset, and internal view navigation without 
 	await expect(page.getByText("明细: 101")).toHaveCount(0);
 	await expect(page.getByText("MAP-A", { exact: true })).toBeVisible();
 
-	const canvases = page.locator("canvas");
 	await assertSingleDrill(() => canvases.nth(0).click({ position: { x: 170, y: 140 } }), "BAR-A");
 	await assertSingleDrill(() => clickChartDataItemNear(page, canvases.nth(1), { x: 170, y: 120 }, 100), "PIE-A");
 	await assertSingleDrill(() => clickEChartsSeriesPoint(page, canvases.nth(2), 0), "LINE-A");

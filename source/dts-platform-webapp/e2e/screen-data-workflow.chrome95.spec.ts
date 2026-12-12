@@ -372,6 +372,164 @@ test("Chrome 95 keeps stale mappings honest and the narrow editor operable", asy
 	expect(consoleErrors).toEqual([]);
 });
 
+test("Chrome 95 fills the preview and reveals controls only on demand", async ({ page }, testInfo) => {
+	await installIdentity(page);
+	await installEditorRoutes(page, () => {});
+	await page.route((url) => url.pathname === `/bi/api/screens/${SCREEN_ID}`, (route) =>
+		fulfillJson(route, {
+			...screen,
+			width: 1920,
+			height: 1080,
+			scaleMode: "fit",
+			globalVariables: [{ key: "region", label: "区域", type: "string", defaultValue: "east" }],
+			components: [
+				{ ...screen.components[0], x: 80, y: 170, width: 1760, height: 840 },
+				{
+					id: "region-filter",
+					name: "区域",
+					type: "filter-select",
+					x: 80,
+					y: 40,
+					width: 300,
+					height: 75,
+					zIndex: 2,
+					locked: false,
+					visible: true,
+					config: {
+						label: "区域", variableKey: "region",
+						options: [{ label: "华东", value: "east" }, { label: "华南", value: "south" }],
+					},
+				},
+			],
+		}),
+	);
+	await page.setViewportSize({ width: 1912, height: 987 });
+	const previewUrl = `/#/bi/screens/${SCREEN_ID}/preview?mode=draft`;
+	await page.goto(previewUrl);
+	const preview = page.getByTestId("analytics-screen-preview");
+	const stage = preview.getByTestId("screen-scale-adapter-stage");
+	const gear = preview.getByRole("button", { name: "预览控制面板" });
+	const expectFullViewport = async (width: number, height: number) => {
+		await expect(stage).toHaveAttribute("data-scale-mode", "stretch");
+		await expect.poll(async () => {
+			const { x, y, width: actualWidth, height: actualHeight } = (await stage.boundingBox())!;
+			return Math.max(Math.abs(x), Math.abs(y), Math.abs(actualWidth - width), Math.abs(actualHeight - height));
+		}).toBeLessThanOrEqual(1);
+	};
+	await expectFullViewport(1912, 987);
+	await expect(gear).toHaveCSS("opacity", "0");
+	await expect(gear).toHaveCSS("pointer-events", "none");
+	await expect(preview.locator('[data-component-id="sales-chart"] canvas').first()).toBeVisible();
+	await page.screenshot({ path: testInfo.outputPath("preview-full-viewport.png") });
+
+	await page.setViewportSize({ width: 1440, height: 900 });
+	await expectFullViewport(1440, 900);
+	const filter = preview.locator('[data-component-id="region-filter"] select');
+	await expect(filter).toHaveValue("east");
+	await filter.click();
+	await filter.press("End");
+	await filter.press("Enter");
+	await expect(filter).toHaveValue("south");
+
+	await page.mouse.move(1438, 898);
+	await expect(gear).toHaveCSS("opacity", "1");
+	await gear.click();
+	await expect(gear).toHaveAttribute("aria-expanded", "true");
+	await preview.getByTestId("scale-mode-fit").click();
+	await expect(stage).toHaveAttribute("data-scale-mode", "fit");
+	await preview.getByTestId("terminal-preset-auto").click();
+	await expectFullViewport(1440, 900);
+	await page.mouse.move(700, 450);
+	await expect(gear).toHaveAttribute("aria-expanded", "false");
+	await expect(gear).toHaveCSS("opacity", "0");
+
+	await filter.focus();
+	await page.keyboard.press("Tab");
+	await expect(gear).toBeFocused();
+	await expect(gear).toHaveCSS("opacity", "1");
+	await gear.press("Enter");
+	await expect(gear).toHaveAttribute("aria-expanded", "true");
+	await page.keyboard.press("Escape");
+	await expect(gear).toHaveAttribute("aria-expanded", "false");
+
+	await page.goto(`${previewUrl}&embed=1&scaleMode=fit`);
+	await expect(stage).toHaveAttribute("data-scale-mode", "fit");
+	await expect(gear).toHaveCount(0);
+});
+
+test("Chrome 95 fills the canvas viewport height and can fit the complete screen", async ({ page }, testInfo) => {
+	await installIdentity(page);
+	await installEditorRoutes(page, () => {});
+	await page.route((url) => url.pathname === `/bi/api/screens/${SCREEN_ID}`, (route) =>
+		fulfillJson(route, {
+			...screen,
+			width: 1920,
+			height: 1080,
+			components: [
+				{ ...screen.components[0], width: 1400, height: 920 },
+				{
+					id: "right-edge",
+					name: "画布右侧",
+					type: "title",
+					x: 1700,
+					y: 920,
+					width: 180,
+					height: 80,
+					zIndex: 2,
+					locked: false,
+					visible: true,
+					config: { text: "画布右侧", fontSize: 28, color: "#ffffff" },
+				},
+			],
+		}),
+	);
+	await page.setViewportSize({ width: 1893, height: 957 });
+	await page.goto(`/#/bi/screens/${SCREEN_ID}/edit`);
+	const editor = page.getByTestId("analytics-screen-designer");
+	const viewport = editor.getByTestId("canvas-scroll-area");
+	const canvas = editor.getByTestId("analytics-screen-canvas");
+	const zoom = editor.getByLabel("画布缩放");
+	const readLayout = () => viewport.evaluate((element) => {
+		const design = element.querySelector('[data-testid="analytics-screen-canvas"]')!.getBoundingClientRect();
+		const viewportTop = element.getBoundingClientRect().top;
+		return {
+			topGap: design.top - viewportTop,
+			bottomGap: viewportTop + element.clientHeight - design.bottom,
+			ratio: design.width / design.height,
+			horizontalOverflow: element.scrollWidth - element.clientWidth,
+		};
+	});
+	await expect(canvas).toBeVisible();
+	await expect(editor.getByTestId("canvas-selection-bounds")).toHaveText("画布 1920 × 1080");
+	await expect(zoom).toHaveValue("fill-height");
+	await expect.poll(async () => {
+		const { topGap, bottomGap } = await readLayout();
+		return Math.max(Math.abs(topGap), Math.abs(bottomGap));
+	}).toBeLessThanOrEqual(3);
+	const filled = await readLayout();
+	expect(filled.ratio).toBeCloseTo(1920 / 1080, 3);
+	expect(filled.horizontalOverflow).toBeGreaterThan(0);
+	await expect(editor.getByTestId("analytics-screen-component-sales-chart").locator("canvas").first()).toBeVisible();
+	await page.screenshot({ path: testInfo.outputPath("canvas-fill-height.png") });
+
+	await viewport.evaluate((element) => { element.scrollLeft = element.scrollWidth; });
+	await editor.getByTestId("analytics-screen-component-right-edge").click();
+	await expect(editor.getByTestId("canvas-selection-bounds")).toContainText("X 1700");
+
+	await page.setViewportSize({ width: 390, height: 844 });
+	await expect(zoom).toHaveValue("100");
+	await expect.poll(async () => (await readLayout()).horizontalOverflow).toBe(0);
+	await page.setViewportSize({ width: 1893, height: 957 });
+	await expect(zoom).toHaveValue("fill-height");
+
+	await editor.getByRole("button", { name: "适配窗口" }).click();
+	await expect(zoom).toHaveValue("100");
+	await expect.poll(async () => (await readLayout()).horizontalOverflow).toBe(0);
+	await page.screenshot({ path: testInfo.outputPath("canvas-fit-window.png") });
+	await zoom.selectOption("fill-height");
+	await expect.poll(async () => (await readLayout()).horizontalOverflow).toBeGreaterThan(0);
+});
+
 test("Chrome 95 keeps draft actions, downloads and import records discoverable", async ({ browser, page }, testInfo) => {
 	expect(browser.version()).toContain("95.0.4638.0");
 	await installIdentity(page);
@@ -415,8 +573,21 @@ test("Chrome 95 keeps draft actions, downloads and import records discoverable",
 	const preview = editor.getByRole("button", { name: "预览草稿", exact: true });
 	const save = editor.getByRole("button", { name: "保存草稿", exact: true });
 	const publish = editor.getByRole("button", { name: "发布", exact: true });
+	const pages = editor.getByRole("region", { name: "页面管理" });
+	const zoom = editor.getByLabel("画布缩放");
+	const fit = editor.getByRole("button", { name: "适配窗口" });
 	for (const action of [preview, save, publish, more]) await expect(action).toBeVisible();
 	await expect(toolbar.getByLabel("对齐与分布")).toHaveCount(0);
+	const undoBox = (await toolbar.getByRole("button", { name: "撤销", exact: true }).boundingBox())!;
+	const previewBox = (await preview.boundingBox())!;
+	expect(Math.abs(undoBox.y + undoBox.height / 2 - previewBox.y - previewBox.height / 2)).toBeLessThan(2);
+	const addPageBox = (await pages.getByRole("button", { name: "添加页面" }).boundingBox())!;
+	const zoomBox = (await zoom.boundingBox())!;
+	expect(Math.abs(addPageBox.y + addPageBox.height / 2 - zoomBox.y - zoomBox.height / 2)).toBeLessThan(2);
+	const navigator = editor.getByRole("button", { name: "缩略导航", exact: true });
+	await navigator.click();
+	await expect(editor.getByRole("group", { name: /缩略导航，点击定位/ })).toBeInViewport();
+	await navigator.click();
 
 	await more.click();
 	await editor.getByRole("button", { name: "导入新版到当前草稿…" }).click();
@@ -445,6 +616,7 @@ test("Chrome 95 keeps draft actions, downloads and import records discoverable",
 	expect(requestMethods).toEqual(["imports", "versions"]);
 	await history.getByRole("button", { name: "✕", exact: true }).click();
 
+	await fit.click();
 	const firstComponent = page.getByTestId("analytics-screen-component-sales-chart");
 	const secondComponent = page.getByTestId("analytics-screen-component-second-chart");
 	await firstComponent.click();
@@ -489,14 +661,34 @@ test("Chrome 95 keeps draft actions, downloads and import records discoverable",
 	await expect(preferences).toBeHidden();
 	await expect(editor.getByTestId("analytics-screen-inspector-panel")).toHaveCount(0);
 	await expect(editor.getByTestId("analytics-screen-library-panel")).toHaveCount(0);
-	await expect(toolbar.getByRole("button", { name: "适配窗口" })).toBeInViewport();
+	await expect(fit).toBeInViewport();
+	await zoom.selectOption("125");
+	await fit.click();
+	await expect(zoom).toHaveValue("100");
 	await page.screenshot({ path: testInfo.outputPath("editor-toolbar-390.png") });
+	await navigator.click();
+	await expect(editor.getByRole("group", { name: /缩略导航，点击定位/ })).toBeInViewport();
+	await navigator.click();
 	await more.click();
 	await editor.getByRole("button", { name: "画布偏好", exact: true }).filter({ visible: true }).first().click();
 	await preferences.getByRole("button", { name: "恢复默认" }).click();
 	await expect(preferences.getByRole("checkbox", { name: "显示网格" })).toBeChecked();
 	await preferences.getByRole("button", { name: /^应\s*用$/ }).click();
 	await expect(editor.locator(".canvas-grid")).toHaveCount(1);
+	await page.setViewportSize({ width: 1366, height: 768 });
+	const firstPage = pages.getByRole("button", { name: "页面 1", exact: true });
+	await firstPage.click({ button: "right" });
+	const duplicate = page.getByRole("menuitem", { name: "复制页面" });
+	await expect(duplicate).toBeInViewport();
+	await duplicate.click();
+	const copiedPage = pages.getByRole("button", { name: /页面 1.*副本/ });
+	await expect(copiedPage).toHaveAttribute("aria-current", "page");
+	await copiedPage.dblclick();
+	await pages.getByRole("textbox", { name: "页面名称" }).fill("第二页");
+	await pages.getByRole("textbox", { name: "页面名称" }).press("Enter");
+	await expect(pages.getByRole("button", { name: "第二页" })).toBeVisible();
+	await firstPage.click();
+	await expect(firstPage).toHaveAttribute("aria-current", "page");
 	expect(pageErrors).toEqual([]);
 });
 

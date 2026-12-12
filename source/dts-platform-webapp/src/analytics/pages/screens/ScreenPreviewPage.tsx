@@ -214,20 +214,19 @@ function ScreenPreview({ id }: { id?: string }) {
 	const [viewportWidth, setViewportWidth] = useState(() => window.innerWidth);
 	const forcedDeviceMode = parseForcedDeviceModeFromSearch(location.search);
 	const [visibleCount, setVisibleCount] = useState(PREVIEW_BATCH_SIZE);
-	// ScaleAdapter mode: user switcher > ?scaleMode=fit|fill|stretch > screen.scaleMode > 'fit'
 	const scaleModeParam = useMemo(
 		() => parseScaleMode(runtimeParams.get('scaleMode')),
 		[runtimeParams],
 	);
 	const [overrideScaleMode, setOverrideScaleMode] = useState<ScaleMode | null>(null);
-	const effectiveScaleMode = useMemo(
-		() => overrideScaleMode ?? resolveEffectiveScaleMode(scaleModeParam, screen?.scaleMode),
-		[overrideScaleMode, scaleModeParam, screen?.scaleMode],
-	);
+	const defaultScaleMode = isEmbedded || explicitModeParam === 'published' ? screen?.scaleMode : 'stretch';
+	const effectiveScaleMode = overrideScaleMode ?? resolveEffectiveScaleMode(scaleModeParam, defaultScaleMode);
 	const initialVisibilityById = useMemo(() => buildInitialVisibilityMap(screen), [screen]);
 	const [fabOpen, setFabOpen] = useState(false);
+	const [fabNearCorner, setFabNearCorner] = useState(false);
 	const scrollContainerRef = useRef<HTMLDivElement | null>(null);
 	const fabRef = useRef<HTMLDivElement | null>(null);
+	const fabTriggerRef = useRef<HTMLButtonElement | null>(null);
 
 	useEffect(() => {
 		if (!id) {
@@ -433,7 +432,9 @@ function ScreenPreview({ id }: { id?: string }) {
 	const handleSelectTerminalPreset = useCallback((preset: RuntimeTerminalPreset) => {
 		setTerminalPreset(preset);
 		setManualScale(null);
-		if (preset === 'tv') {
+		if (preset === 'auto') {
+			setOverrideScaleMode(null);
+		} else if (preset === 'tv') {
 			setOverrideScaleMode('fill');
 		} else if (preset === 'ultrawide') {
 			setOverrideScaleMode('stretch');
@@ -523,8 +524,7 @@ function ScreenPreview({ id }: { id?: string }) {
 		return () => document.removeEventListener('mousedown', handleClick);
 	}, [fabOpen]);
 
-	// Automatic and manual preview zoom both preserve the authored aspect ratio.
-	// Non-uniform stretch remains available only through the explicit scaleMode query parameter.
+	// The fixed canvas uses ScaleAdapter for automatic sizing. Manual zoom remains proportional.
 	const runtimeCanvasScaleStyle = useMemo(
 		() => resolveRuntimeCanvasScaleStyle(scale, components),
 		[scale, components],
@@ -686,6 +686,12 @@ function ScreenPreview({ id }: { id?: string }) {
 			data-testid="analytics-screen-preview"
 			className="fixed inset-0 overflow-hidden p-0 box-border"
 			style={{ ...themeVars(isDark), background: themeBg(isDark), color: themeColor(isDark) }}
+			onPointerMove={(event) => {
+				if (isEmbedded || event.pointerType === 'touch') return;
+				const nearCorner = event.clientX >= window.innerWidth - 96 && event.clientY >= window.innerHeight - 96;
+				if (fabNearCorner !== nearCorner) setFabNearCorner(nearCorner);
+			}}
+			onPointerLeave={() => setFabNearCorner(false)}
 		>
 			<div ref={scrollContainerRef} className="w-full h-full overflow-auto" style={isResponsive ? { overflowY: 'scroll' } : undefined}>
 				{manualScale === null && !isResponsive ? (
@@ -756,22 +762,42 @@ function ScreenPreview({ id }: { id?: string }) {
 
 			{/* Floating controls FAB */}
 			{!isEmbedded && (
-				<div ref={fabRef} className="fixed bottom-6 right-6 z-[11000]">
+				<div
+					ref={fabRef}
+					className="screen-preview-controls fixed bottom-6 right-6 z-[11000]"
+					data-revealed={fabNearCorner || fabOpen}
+					onPointerLeave={(event) => {
+						if (event.pointerType !== 'touch' && !event.currentTarget.querySelector(':focus-visible')) {
+							setFabOpen(false);
+						}
+					}}
+					onKeyDown={(event) => {
+						if (event.key === 'Escape' && fabOpen) {
+							setFabOpen(false);
+							fabTriggerRef.current?.focus();
+						}
+					}}
+				>
 				<button
+					ref={fabTriggerRef}
 					type="button"
-					className="flex items-center justify-center w-12 h-12 border-none rounded-full text-white text-[22px] cursor-pointer transition-[background,transform] duration-200"
+					className="flex items-center justify-center w-12 h-12 border-none rounded-full text-white text-[22px] cursor-pointer transition-[background,transform,opacity] duration-200"
 					style={{
 						...fabTriggerStyle(isDark),
 						boxShadow: '0 8px 24px rgba(15, 23, 42, 0.25)',
 					}}
 					onClick={() => setFabOpen((prev) => !prev)}
+					aria-label="预览控制面板"
+					aria-expanded={fabOpen}
+					aria-controls={fabOpen ? 'screen-preview-control-panel' : undefined}
 					title="预览控制面板"
 				>
 					&#9881;
 				</button>
 				{fabOpen && (
 					<div
-						className="absolute bottom-[calc(100%+12px)] right-0 w-[300px] overflow-y-auto p-4 rounded-2xl backdrop-blur-[16px] grid gap-3"
+						id="screen-preview-control-panel"
+						className="absolute bottom-full right-0 w-[300px] overflow-y-auto p-4 rounded-2xl backdrop-blur-[16px] grid gap-3"
 						style={{
 							maxHeight: 'min(80vh, 520px)',
 							border: '1px solid',

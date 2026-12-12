@@ -12,7 +12,7 @@ describe('ScreenPreviewPage hook order', () => {
         expect(hookIndex).toBeLessThan(earlyReturnIndex);
     });
 
-    it('keeps automatic preview scaling proportional and reserves stretch for explicit scale mode', () => {
+    it('keeps manual preview zoom proportional', () => {
         const source = readFileSync(new URL('./ScreenPreviewPage.tsx', import.meta.url), 'utf8');
 
         expect(source).not.toContain('autoScaleX');

@@ -25,7 +25,7 @@ const SCALE_MODE_OPTIONS: Array<{ value: ScaleMode; label: string; title: string
 ];
 
 const TERMINAL_PRESET_OPTIONS: Array<{ value: RuntimeTerminalPreset; label: string; title: string }> = [
-    { value: 'auto', label: '自动终端', title: '按当前窗口分辨率自动匹配终端布局与等比适配' },
+    { value: 'auto', label: '自动终端', title: '按当前窗口尺寸匹配终端布局与适配方式' },
     { value: 'pc', label: 'PC 桌面', title: 'PC 显示器常规比例等比适配' },
     { value: 'tv', label: '电视/大屏', title: '大屏/电视 16:9 铺满展示' },
     { value: 'ultrawide', label: '超宽屏', title: '超宽拼接屏拉伸全屏展示' },

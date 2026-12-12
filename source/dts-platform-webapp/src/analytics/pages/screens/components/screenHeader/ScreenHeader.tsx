@@ -2,6 +2,7 @@
 import { useState, useCallback, useMemo, useEffect, useRef } from 'react';
 import { useNavigate, useParams } from 'react-router';
 import { useScreen } from '../../ScreenContext';
+import { CanvasToolbar } from '../CanvasToolbar';
 import {
     analyticsApi,
     HttpError,
@@ -814,7 +815,7 @@ export function ScreenHeader({
 
     return (
         <>
-            <div className="designer-command-bar flex flex-wrap items-center justify-between gap-x-2.5 gap-y-1.5 px-3 py-2 min-h-[52px] bg-[var(--color-surface-secondary)] border-b border-[var(--color-border)] shrink-0 relative z-[1200]">
+            <div className="designer-command-bar flex flex-wrap items-center gap-x-2 gap-y-1 px-3 py-1.5 min-h-[52px] bg-[var(--color-surface-secondary)] border-b border-[var(--color-border)] shrink-0 relative z-[1200]">
                 <div className="designer-command-title flex min-w-0 flex-1 items-center gap-2.5">
                     <button type="button" className="header-btn back-btn flex items-center gap-1.5 px-4 py-2 border-0 bg-transparent text-[var(--color-text-secondary)] text-[13px] font-medium cursor-pointer whitespace-nowrap shrink-0 rounded-md transition-all duration-200 hover:text-[var(--color-text-primary)] hover:bg-[var(--color-surface-hover)]" onClick={handleBack} title="返回列表">
                         ← 返回
@@ -824,7 +825,7 @@ export function ScreenHeader({
                             {isEditingName ? (
                                 <input
                                     type="text"
-                                    className="text-base font-semibold text-[var(--color-text-primary)] bg-[var(--color-surface)] border border-[var(--color-primary)] rounded px-2 py-1 outline-none min-w-[200px]"
+                                    className="text-base font-semibold text-[var(--color-text-primary)] bg-[var(--color-surface)] border border-[var(--color-primary)] rounded px-2 py-1 outline-none w-52 min-w-0"
                                     value={nameValue}
                                     onChange={(e) => setNameValue(e.target.value)}
                                     onBlur={handleNameBlur}
@@ -853,7 +854,10 @@ export function ScreenHeader({
                     </div>
                 </div>
 
-                <div className="ml-auto flex max-w-full flex-wrap items-center justify-end gap-1 sm:gap-2">
+                <div className="designer-command-tools">
+                    <CanvasToolbar showZoom={false} />
+                </div>
+                <div className="designer-command-actions ml-auto flex shrink-0 items-center justify-end gap-1 sm:gap-2">
                     <button type="button" className={PRIMARY_BUTTON} onClick={() => void handlePreview()}
                         disabled={!permissions.canRead || isSaving || (hasUnsavedChanges && lockedByOther)}
                         title={hasUnsavedChanges && lockedByOther ? `当前由 ${lockOwnerText} 持有编辑锁，无法保存改动` : '预览已保存的草稿'}>

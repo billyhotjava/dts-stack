@@ -25,7 +25,6 @@ import {
 } from './screenDesignerLayoutState';
 import {
     ComponentLibraryPanel,
-    CanvasToolbar,
     DesignerCanvas,
     PropertyPanel,
     LayerPanel,
@@ -166,8 +165,6 @@ function ScreenDesignerContent() {
     const pages: ScreenPage[] = useMemo(() => {
         return resolveScreenPages(config);
     }, [config]);
-
-    const hasMultiPages = (config.pages?.length ?? 0) > 1;
 
     const handleAddPage = useCallback(() => {
         const committed = commitScreenPageDraft(config, currentPageIndex);
@@ -517,8 +514,19 @@ function ScreenDesignerContent() {
                         data-testid="analytics-screen-canvas-workspace"
                         className="designer-canvas-workspace flex-1 flex flex-col min-w-0 min-h-0 relative"
                     >
-                        <CanvasToolbar />
-                        <DesignerCanvas footer={<BlockInstanceControl />}
+                        <DesignerCanvas
+                            defaultFillHeight={!isNarrowViewport}
+                            pageTabs={<PageManagerPanel
+                                pages={pages}
+                                currentPageIndex={currentPageIndex}
+                                onSwitchPage={handleSwitchPage}
+                                onAddPage={handleAddPage}
+                                onDeletePage={handleDeletePage}
+                                onDuplicatePage={handleDuplicatePage}
+                                onRenamePage={handleRenamePage}
+                                onMovePage={handleMovePage}
+                            />}
+                            footer={<BlockInstanceControl />}
                             preferencesOpen={showCanvasPreferences} onPreferencesOpenChange={setShowCanvasPreferences} viewOptions={
                             <div className="flex flex-wrap gap-2">
                                 <button type="button" className="property-btn-small" onClick={() => setFocusMode(mode => !mode)}>
@@ -534,18 +542,6 @@ function ScreenDesignerContent() {
                                 </>}
                             </div>
                         } />
-                        {(hasMultiPages || pages.length > 0) && (
-                            <PageManagerPanel
-                                pages={pages}
-                                currentPageIndex={currentPageIndex}
-                                onSwitchPage={handleSwitchPage}
-                                onAddPage={handleAddPage}
-                                onDeletePage={handleDeletePage}
-                                onDuplicatePage={handleDuplicatePage}
-                                onRenamePage={handleRenamePage}
-                                onMovePage={handleMovePage}
-                            />
-                        )}
                     </div>
 
                     {!focusMode && visibleInspectorPanel ? (

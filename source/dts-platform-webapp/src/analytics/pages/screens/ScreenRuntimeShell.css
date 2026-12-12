@@ -635,6 +635,27 @@
 }
 
 /* ── Preview FAB (floating action button) ── */
+.screen-preview-controls {
+  pointer-events: none;
+}
+
+.screen-preview-controls > * {
+  pointer-events: auto;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .screen-preview-controls > button {
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .screen-preview-controls[data-revealed="true"] > button,
+  .screen-preview-controls > button:focus-visible {
+    opacity: 1;
+    pointer-events: auto;
+  }
+}
+
 .preview-fab {
   position: fixed;
   bottom: 24px;
