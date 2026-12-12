@@ -1,6 +1,7 @@
 import { MaterialLibrary } from "./MaterialLibrary";
 import { BlockLibrary } from "./BlockLibrary";
 import { libraryPreviewStyle } from "./LibraryPreview";
+import { Dropdown } from 'antd';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useDrag } from 'react-dnd';
 import {
@@ -16,9 +17,11 @@ import {
     Image,
     Layers,
     ListFilter,
+    LayoutGrid,
     Map as MapIcon,
     Maximize2,
     Minimize2,
+    MoreHorizontal,
     Plug,
     Star,
     Table2,
@@ -34,6 +37,37 @@ import { loadScreenPluginManifests, SCREEN_PLUGIN_MANIFESTS_UPDATED_EVENT } from
 
 const LIBRARY_ICON_SIZE = 14;
 const ITEM_ICON_SIZE = 18;
+
+const PRIMARY_SCOPES = [
+    { value: 'all', label: '组件' },
+    { value: 'blocks', label: '区块库' },
+    { value: 'materials', label: '素材库' },
+] as const;
+type LibraryScope = typeof PRIMARY_SCOPES[number]['value'] | 'favorites' | 'recent' | 'plugin';
+
+const MAP_COMPONENT_TYPES = new Set<ComponentItem['type']>(['map-chart', 'lines-chart']);
+const BUILTIN_CATEGORIES = componentLibrary.flatMap((category) => category.name !== '图表' ? [category] : [
+    { ...category, items: category.items.filter((item) => !MAP_COMPONENT_TYPES.has(item.type)) },
+    { name: '地图', icon: '', items: category.items.filter((item) => MAP_COMPONENT_TYPES.has(item.type)) },
+]);
+
+const CHART_FAMILIES: Array<{ name: string; types: ComponentItem['type'][] }> = [
+    { name: '折线与面积', types: ['line-chart', 'polar-line-chart'] },
+    { name: '柱状与条形', types: ['bar-chart', 'polar-bar-chart', 'bar-racing-chart', 'pictorialBar-chart', 'range-bar-chart', 'combo-chart'] },
+    { name: '饼图与环图', types: ['pie-chart'] },
+    { name: '仪表与进度', types: ['gauge-chart', 'liquidFill-chart', 'bullet-chart'] },
+];
+
+function groupChartItems(items: ComponentItem[]): ComponentCategory[] {
+    const groups: ComponentCategory[] = CHART_FAMILIES.map(({ name }) => ({ name, icon: '', items: [] }));
+    const otherCharts: ComponentCategory = { name: '其他图表', icon: '', items: [] };
+    for (const item of items) {
+        const familyIndex = CHART_FAMILIES.findIndex(({ types }) => types.includes(item.type));
+        const group = groups[familyIndex] ?? otherCharts;
+        group.items.push(item);
+    }
+    return [...groups, otherCharts].filter((group) => group.items.length > 0);
+}
 
 interface DraggableComponentItemProps {
     item: ComponentItem;
@@ -86,25 +120,27 @@ function DraggableComponentItem({ item, favorite, disabled, onToggleFavorite, on
             ref={attachDragSource}
             data-testid={`analytics-screen-library-item-${String(item.type)}`}
             aria-disabled={disabled}
-            className={`relative flex flex-col items-center pt-2.5 px-1 pb-1.5 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-lg overflow-hidden transition-all duration-150 ${disabled ? 'cursor-not-allowed' : 'cursor-grab hover:border-[var(--color-primary)] hover:shadow-[0_2px_8px_rgba(80,158,227,0.12)] hover:-translate-y-px active:cursor-grabbing active:translate-y-0'}`}
+            className={`component-library-card relative flex min-w-0 flex-col items-center gap-1 px-1.5 pt-1.5 pb-2 bg-[var(--color-surface)] border border-[var(--color-border)] rounded-md transition-colors ${disabled ? 'cursor-not-allowed' : 'cursor-grab hover:border-[var(--color-primary)] active:cursor-grabbing'}`}
             style={{ opacity: disabled ? 0.45 : (isDragging ? 0.5 : 1) }}
         >
             <button
                 type="button"
-                className="absolute top-0.5 right-0.5 border-none bg-transparent text-amber-400 cursor-pointer leading-none p-0.5 z-[1]"
+                className="component-library-card__favorite absolute top-0.5 right-0.5 border-none bg-transparent text-amber-400 cursor-pointer leading-none p-0.5 z-[1]"
                 onClick={(e) => {
                     e.stopPropagation();
                     e.preventDefault();
                     onToggleFavorite(item);
                 }}
                 title={favorite ? '取消常用' : '加入常用'}
+                aria-label={favorite ? '取消常用' : '加入常用'}
+                aria-pressed={favorite}
             >
                 <Star size={12} strokeWidth={1.8} fill={favorite ? 'currentColor' : 'none'} />
             </button>
-            {preview ? <div className="component-library-sample" aria-hidden="true" style={preview} /> : <div className="w-9 h-9 flex items-center justify-center text-[var(--color-primary)] mb-0.5 bg-[var(--color-primary-light,rgba(80,158,227,0.08))] rounded-lg">
+            {preview ? <div className="component-library-sample" aria-hidden="true" style={preview} /> : <div className="component-library-sample flex items-center justify-center text-[var(--color-primary)] bg-[var(--color-surface-secondary)]" aria-hidden="true">
                 {renderLibraryIcon(item, ITEM_ICON_SIZE)}
             </div>}
-            <span className="text-[10px] text-[var(--color-text-secondary)] text-center leading-tight max-w-full overflow-hidden text-ellipsis whitespace-nowrap">{item.name}</span>
+            <span title={item.name} className="component-library-card__label max-w-full text-center text-[11px] leading-tight text-[var(--color-text-primary)]">{item.name}</span>
         </div>
     );
 }
@@ -130,12 +166,14 @@ function toComponentKey(item: ComponentItem): string {
 export function ComponentLibraryPanel({ blockEditing = false }: { blockEditing?: boolean } = {}) {
     const { editorReadonly } = useScreen();
     const searchInputRef = useRef<HTMLInputElement | null>(null);
+    const contentRef = useRef<HTMLDivElement | null>(null);
     const [plugins, setPlugins] = useState<ScreenPluginManifest[]>([]);
     const [pluginError, setPluginError] = useState<string | null>(null);
     const [query, setQuery] = useState('');
     const [favorites, setFavorites] = useState<string[]>([]);
     const [recent, setRecent] = useState<string[]>([]);
-    const [activeScope, setActiveScope] = useState<'all' | 'builtin' | 'plugin' | 'favorites' | 'recent' | 'blocks' | 'materials'>('all');
+    const [activeScope, setActiveScope] = useState<LibraryScope>('all');
+    const [activeCategory, setActiveCategory] = useState<string | null>('图表');
     const [collapsedCategories, setCollapsedCategories] = useState<string[]>([]);
 
     useEffect(() => {
@@ -248,7 +286,7 @@ export function ComponentLibraryPanel({ blockEditing = false }: { blockEditing?:
         const pluginCategories = plugins
             .map(mapPluginManifestToCategory)
             .filter((item): item is ComponentCategory => item !== null);
-        return [...componentLibrary, ...pluginCategories];
+        return [...BUILTIN_CATEGORIES, ...pluginCategories];
     }, [plugins]);
 
     const componentIndex = useMemo(() => {
@@ -260,27 +298,6 @@ export function ComponentLibraryPanel({ blockEditing = false }: { blockEditing?:
         }
         return map;
     }, [mergedCategories]);
-
-    const queryText = query.trim().toLowerCase();
-    const filteredCategories = useMemo(() => {
-        const byQuery = !queryText ? mergedCategories : mergedCategories
-            .map((category) => ({
-                ...category,
-                items: category.items.filter((item) => {
-                    const name = item.name.toLowerCase();
-                    const type = String(item.type).toLowerCase();
-                    return name.includes(queryText) || type.includes(queryText);
-                }),
-            }))
-            .filter((category) => category.items.length > 0);
-        if (activeScope === 'all' || activeScope === 'favorites' || activeScope === 'recent') {
-            return byQuery;
-        }
-        return byQuery.filter((category) => {
-            const isPlugin = category.name.includes('@');
-            return activeScope === 'plugin' ? isPlugin : !isPlugin;
-        });
-    }, [activeScope, mergedCategories, queryText]);
 
     const favoriteSet = useMemo(() => new Set(favorites), [favorites]);
     const favoriteCategory = useMemo<ComponentCategory | null>(() => {
@@ -319,66 +336,112 @@ export function ComponentLibraryPanel({ blockEditing = false }: { blockEditing?:
         persistRecent(next);
     };
 
-    const filterCategoryByQuery = (category: ComponentCategory | null): ComponentCategory | null => {
-        if (!category) return null;
-        if (!queryText) return category;
-        const items = category.items.filter((item) => {
-            const name = item.name.toLowerCase();
-            const type = String(item.type).toLowerCase();
-            return name.includes(queryText) || type.includes(queryText);
-        });
-        if (items.length === 0) return null;
-        return { ...category, items };
-    };
-    const filteredFavoriteCategory = filterCategoryByQuery(favoriteCategory);
-    const filteredRecentCategory = filterCategoryByQuery(recentCategory);
-    const visibleCategories = (() => {
-        if (activeScope === 'favorites') {
-            return filteredFavoriteCategory ? [filteredFavoriteCategory] : [];
+    const queryText = query.trim().toLowerCase();
+    const isComponentScope = activeScope !== 'blocks' && activeScope !== 'materials';
+    const showCategoryNavigation = activeScope === 'all' && !queryText;
+    const showAllCategories = showCategoryNavigation && activeCategory === null;
+    const showPluginError = pluginError && (activeScope === 'plugin'
+        || (activeScope === 'all' && (showAllCategories || Boolean(queryText))));
+    const primaryScope = isComponentScope ? 'all' : activeScope;
+    const searchLabel = activeScope === 'blocks' ? '搜索区块' : activeScope === 'materials' ? '搜索素材' : '搜索组件';
+
+    const availableCategories = (() => {
+        switch (activeScope) {
+            case 'favorites':
+                return favoriteCategory ? [favoriteCategory] : [];
+            case 'recent':
+                return recentCategory ? [recentCategory] : [];
+            case 'plugin':
+                return mergedCategories.slice(BUILTIN_CATEGORIES.length);
+            case 'all': {
+                if (queryText) return mergedCategories;
+                if (activeCategory === null) {
+                    return [favoriteCategory, recentCategory, ...mergedCategories]
+                        .filter((category): category is ComponentCategory => category !== null);
+                }
+                const selected = BUILTIN_CATEGORIES.find((category) => category.name === activeCategory);
+                if (!selected) return [];
+                return selected.name === '图表' ? groupChartItems(selected.items) : [selected];
+            }
+            default:
+                return [];
         }
-        if (activeScope === 'recent') {
-            return filteredRecentCategory ? [filteredRecentCategory] : [];
-        }
-        return filteredCategories;
     })();
 
+    const visibleCategories = queryText ? availableCategories.flatMap((category) => {
+        if (category.name.toLowerCase().includes(queryText)) return [category];
+        const items = category.items.filter((item) =>
+            item.name.toLowerCase().includes(queryText) || String(item.type).toLowerCase().includes(queryText),
+        );
+        return items.length > 0 ? [{ ...category, items }] : [];
+    }) : availableCategories;
+
+    const scrollToStart = () => contentRef.current?.scrollTo(0, 0);
+    const selectScope = (scope: LibraryScope) => {
+        setActiveScope(scope);
+        scrollToStart();
+    };
+    const selectCategory = (category: string | null) => {
+        setActiveCategory(category);
+        scrollToStart();
+    };
+
     const toggleCategory = (name: string) => {
-        setCollapsedCategories((prev) => {
-            if (prev.includes(name)) {
-                return prev.filter((item) => item !== name);
-            }
-            return [...prev, name];
-        });
-    };
-    const visibleCategoryNames = visibleCategories.map((item) => item.name);
-    const collapseVisibleCategories = () => {
-        setCollapsedCategories((prev) => Array.from(new Set([...prev, ...visibleCategoryNames])));
-    };
-    const expandVisibleCategories = () => {
-        setCollapsedCategories((prev) => prev.filter((item) => !visibleCategoryNames.includes(item)));
+        setCollapsedCategories((prev) => prev.includes(name)
+            ? prev.filter((item) => item !== name)
+            : [...prev, name]);
     };
 
-    const CATEGORY_TAGS = ['图表', '边框', '装饰', '数据展示', '文本', '筛选器', '媒体', '3D'] as const;
-    const [activeTag, setActiveTag] = useState<string>('');
-
-    const tagFilteredCategories = useMemo(() => {
-        if (!activeTag) return visibleCategories;
-        return visibleCategories.filter(c => c.name.includes(activeTag));
-    }, [visibleCategories, activeTag]);
+    const showCategoryOverview = (collapsed: boolean) => {
+        const categoryNames = [favoriteCategory, recentCategory, ...mergedCategories]
+            .filter((category): category is ComponentCategory => category !== null)
+            .map((category) => category.name);
+        setCollapsedCategories(collapsed ? categoryNames : []);
+        setQuery('');
+        setActiveScope('all');
+        selectCategory(null);
+    };
+    const emptyMessage = queryText ? '未找到匹配组件'
+        : activeScope === 'favorites' ? '暂无常用组件'
+        : activeScope === 'recent' ? '暂无最近使用的组件'
+        : '暂无插件组件';
 
     return (
-        <div className="w-[280px] bg-[var(--color-surface-secondary)] border-r border-[var(--color-border)] flex flex-col overflow-hidden">
-            <div className="px-3 py-2.5 border-b border-[var(--color-border)] shrink-0">
-                <div className="flex items-center justify-between">
-                    <h3 className="m-0 text-sm font-semibold text-[var(--color-text-primary)]">组件库</h3>
-                    <div className="flex gap-1 text-[10px]">
-                        <button type="button" className="component-library-scope-btn inline-flex items-center justify-center" onClick={expandVisibleCategories} title="展开分类">
-                            <Maximize2 size={LIBRARY_ICON_SIZE} strokeWidth={1.8} />
+        <div className="flex min-w-0 w-full flex-col overflow-hidden bg-[var(--color-surface-secondary)]">
+            <div className="shrink-0 border-b border-[var(--color-border)] px-2.5 pb-2.5">
+                <div role="group" aria-label="组件库入口" className="flex min-w-0 items-center gap-1">
+                    {PRIMARY_SCOPES.map(({ value, label }) => value === 'blocks' && blockEditing ? null : (
+                        <button
+                            key={value}
+                            type="button"
+                            className="component-library-section-btn"
+                            aria-pressed={primaryScope === value}
+                            onClick={() => selectScope(value)}
+                        >
+                            {label}
                         </button>
-                        <button type="button" className="component-library-scope-btn inline-flex items-center justify-center" onClick={collapseVisibleCategories} title="收起分类">
-                            <Minimize2 size={LIBRARY_ICON_SIZE} strokeWidth={1.8} />
+                    ))}
+                    <Dropdown
+                        trigger={['click']}
+                        placement="bottomRight"
+                        menu={{ items: [
+                            { key: 'favorites', label: '常用组件', icon: <Star size={LIBRARY_ICON_SIZE} />, onClick: () => selectScope('favorites') },
+                            { key: 'recent', label: '最近使用', icon: <Clock3 size={LIBRARY_ICON_SIZE} />, onClick: () => selectScope('recent') },
+                            { key: 'plugin', label: '插件组件', icon: <Plug size={LIBRARY_ICON_SIZE} />, onClick: () => selectScope('plugin') },
+                            { type: 'divider' },
+                            { key: 'expand', label: '展开全部分类', icon: <Maximize2 size={LIBRARY_ICON_SIZE} />, onClick: () => showCategoryOverview(false) },
+                            { key: 'collapse', label: '收起全部分类', icon: <Minimize2 size={LIBRARY_ICON_SIZE} />, onClick: () => showCategoryOverview(true) },
+                        ] }}
+                    >
+                        <button
+                            type="button"
+                            className="component-library-section-btn component-library-section-btn--more"
+                            aria-label="更多组件选项"
+                            title="更多组件选项"
+                        >
+                            <MoreHorizontal size={LIBRARY_ICON_SIZE} />
                         </button>
-                    </div>
+                    </Dropdown>
                 </div>
                 {editorReadonly && (
                     <div
@@ -396,124 +459,97 @@ export function ComponentLibraryPanel({ blockEditing = false }: { blockEditing?:
                 <input
                     ref={searchInputRef}
                     type="text"
-                    className="property-input mt-1.5 w-full"
+                    className="property-input mt-2 w-full"
                     value={query}
-                    onChange={(e) => setQuery(e.target.value)}
-                    placeholder="搜索组件（按 / 聚焦）"
+                    onChange={(event) => {
+                        setQuery(event.target.value);
+                        scrollToStart();
+                    }}
+                    aria-label={searchLabel}
+                    placeholder={searchLabel}
+                    title="按 / 聚焦搜索"
                 />
-                <div className="flex flex-wrap gap-1.5 mt-1.5">
-                    <button type="button" className={`component-library-scope-btn ${activeScope === 'all' ? 'active' : ''}`} onClick={() => setActiveScope('all')}>全部</button>
-                    {!blockEditing && <button type="button" className={`component-library-scope-btn ${activeScope === 'blocks' ? 'active' : ''}`} onClick={() => setActiveScope('blocks')}>区块库</button>}
-                    <button type="button" className={`component-library-scope-btn ${activeScope === 'materials' ? 'active' : ''}`} onClick={() => setActiveScope('materials')}>素材库</button>
-                    <button type="button" className={`component-library-scope-btn inline-flex items-center gap-1 ${activeScope === 'favorites' ? 'active' : ''}`} onClick={() => setActiveScope('favorites')} title="常用组件">
-                        <Star size={LIBRARY_ICON_SIZE} strokeWidth={1.8} />
-                        {favorites.length}
-                    </button>
-                    <button type="button" className={`component-library-scope-btn inline-flex items-center gap-1 ${activeScope === 'recent' ? 'active' : ''}`} onClick={() => setActiveScope('recent')} title="最近使用">
-                        <Clock3 size={LIBRARY_ICON_SIZE} strokeWidth={1.8} />
-                        {recent.length}
-                    </button>
-                    <button type="button" className={`component-library-scope-btn inline-flex items-center justify-center ${activeScope === 'plugin' ? 'active' : ''}`} onClick={() => setActiveScope('plugin')} title="插件组件">
-                        <Plug size={LIBRARY_ICON_SIZE} strokeWidth={1.8} />
-                    </button>
-                </div>
-                {activeScope !== 'blocks' && activeScope !== 'materials' && <div className="component-library-tags flex flex-wrap gap-1 mt-1">
-                    {CATEGORY_TAGS.map(tag => (
-                        <button
-                            key={tag}
-                            type="button"
-                            className={`component-library-tag ${activeTag === tag ? 'active' : ''}`}
-                            onClick={() => setActiveTag(activeTag === tag ? '' : tag)}
-                        >
-                            {tag}
-                        </button>
-                    ))}
-                </div>}
             </div>
-            <div className="flex-1 overflow-y-auto p-3">
-                {activeScope === 'blocks' ? <BlockLibrary query={query} /> : activeScope === 'materials' ? <MaterialLibrary query={query} /> : <>
-                {pluginError && (
-                    <div className="text-amber-400 text-xs mb-2">{pluginError}</div>
-                )}
-                {activeScope === 'all' && filteredFavoriteCategory && (
-                    <div className="mb-4">
-                        <div className="text-xs font-semibold text-[var(--color-text-secondary)] mb-2 uppercase tracking-wide">
-                            <span className="inline-flex items-center gap-1.5">
-                                <Star size={LIBRARY_ICON_SIZE} strokeWidth={1.8} />
-                                {filteredFavoriteCategory.name}
-                            </span>
-                        </div>
-                        <div className="grid grid-cols-3 gap-1.5">
-                            {filteredFavoriteCategory.items.map((item: ComponentItem, idx: number) => (
-                                <DraggableComponentItem
-                                    key={`favorite-${item.name}-${idx}`}
-                                    item={item}
-                                    favorite={favoriteSet.has(toComponentKey(item))}
-                                    disabled={editorReadonly}
-                                    onToggleFavorite={handleToggleFavorite}
-                                    onUse={handleUse}
-                                />
-                            ))}
-                        </div>
-                    </div>
-                )}
-                {activeScope === 'all' && filteredRecentCategory && (
-                    <div className="mb-4">
-                        <div className="text-xs font-semibold text-[var(--color-text-secondary)] mb-2 uppercase tracking-wide">
-                            <span className="inline-flex items-center gap-1.5">
-                                <Clock3 size={LIBRARY_ICON_SIZE} strokeWidth={1.8} />
-                                {filteredRecentCategory.name}
-                            </span>
-                        </div>
-                        <div className="grid grid-cols-3 gap-1.5">
-                            {filteredRecentCategory.items.map((item: ComponentItem, idx: number) => (
-                                <DraggableComponentItem
-                                    key={`recent-${item.name}-${idx}`}
-                                    item={item}
-                                    favorite={favoriteSet.has(toComponentKey(item))}
-                                    disabled={editorReadonly}
-                                    onToggleFavorite={handleToggleFavorite}
-                                    onUse={handleUse}
-                                />
-                            ))}
-                        </div>
-                    </div>
-                )}
-                {tagFilteredCategories.map((category: ComponentCategory) => (
-                    <div key={category.name} className="mb-4">
+            <div className="flex min-h-0 flex-1">
+                {showCategoryNavigation && (
+                    <nav aria-label="组件分类" className="component-library-category-rail">
                         <button
                             type="button"
-                            className="w-full text-xs font-semibold text-[var(--color-text-secondary)] mb-2 uppercase tracking-wide cursor-pointer bg-transparent border-0 p-0 flex items-center gap-1.5 text-left"
-                            onClick={() => toggleCategory(category.name)}
+                            className="component-library-category-btn"
+                            aria-pressed={activeCategory === null}
+                            onClick={() => selectCategory(null)}
                         >
-                            {collapsedCategories.includes(category.name)
-                                ? <ChevronDown size={LIBRARY_ICON_SIZE} strokeWidth={1.8} style={{ transform: 'rotate(-90deg)' }} />
-                                : <ChevronDown size={LIBRARY_ICON_SIZE} strokeWidth={1.8} />}
-                            {renderLibraryIcon(category)}
-                            <span className="truncate">{category.name}</span>
+                            <LayoutGrid size={LIBRARY_ICON_SIZE} aria-hidden="true" />
+                            全部组件
                         </button>
-                        {!collapsedCategories.includes(category.name) ? (
-                            <div className="grid grid-cols-3 gap-1.5">
-                                {category.items.map((item: ComponentItem, idx: number) => (
-                                    <DraggableComponentItem
-                                        key={`${category.name}-${item.name}-${idx}`}
-                                        item={item}
-                                        favorite={favoriteSet.has(toComponentKey(item))}
-                                        disabled={editorReadonly}
-                                        onToggleFavorite={handleToggleFavorite}
-                                        onUse={handleUse}
-                                    />
-                                ))}
-                            </div>
-                        ) : null}
-                    </div>
-                ))}
-                {visibleCategories.length === 0 ? (
-                    <div className="text-xs text-[var(--color-text-secondary)] py-1.5">
-                        未找到匹配组件
-                    </div>
-                ) : null}
-                </>}
+                        {BUILTIN_CATEGORIES.map((category) => (
+                            <button
+                                key={category.name}
+                                type="button"
+                                className="component-library-category-btn"
+                                aria-label={category.name}
+                                aria-pressed={activeCategory === category.name}
+                                onClick={() => selectCategory(category.name)}
+                            >
+                                <span aria-hidden="true">{renderLibraryIcon(category)}</span>
+                                {category.name === '3D 可视化' ? '3D' : category.name}
+                            </button>
+                        ))}
+                    </nav>
+                )}
+                <div ref={contentRef} className="min-w-0 flex-1 overflow-y-auto px-2 py-2.5">
+                    {activeScope === 'blocks' ? <BlockLibrary query={query} /> : activeScope === 'materials' ? <MaterialLibrary query={query} /> : (
+                        <>
+                            {showPluginError && (
+                                <div className="mb-2 text-xs text-amber-400">{pluginError}</div>
+                            )}
+                            {visibleCategories.map((category) => {
+                                const expanded = !showAllCategories || !collapsedCategories.includes(category.name);
+                                return (
+                                    <section key={category.name} className="component-library-group">
+                                        {showAllCategories ? (
+                                            <button
+                                                type="button"
+                                                className="component-library-group-title flex w-full items-center gap-1.5 text-left"
+                                                aria-expanded={expanded}
+                                                onClick={() => toggleCategory(category.name)}
+                                            >
+                                                {renderLibraryIcon(category)}
+                                                <span className="truncate">{category.name}</span>
+                                                <ChevronDown
+                                                    className={`ml-auto shrink-0 ${expanded ? '' : '-rotate-90'}`}
+                                                    size={LIBRARY_ICON_SIZE}
+                                                />
+                                            </button>
+                                        ) : (!showCategoryNavigation || category.name !== activeCategory) && (
+                                            <h4 className="component-library-group-title">{category.name}</h4>
+                                        )}
+                                        {expanded && (
+                                            <div className="component-library-preview-grid">
+                                                {category.items.map((item) => {
+                                                    const key = toComponentKey(item);
+                                                    return (
+                                                        <DraggableComponentItem
+                                                            key={key}
+                                                            item={item}
+                                                            favorite={favoriteSet.has(key)}
+                                                            disabled={editorReadonly}
+                                                            onToggleFavorite={handleToggleFavorite}
+                                                            onUse={handleUse}
+                                                        />
+                                                    );
+                                                })}
+                                            </div>
+                                        )}
+                                    </section>
+                                );
+                            })}
+                            {visibleCategories.length === 0 && !showPluginError && (
+                                <div className="py-1.5 text-xs text-[var(--color-text-secondary)]">{emptyMessage}</div>
+                            )}
+                        </>
+                    )}
+                </div>
             </div>
         </div>
     );

@@ -372,6 +372,151 @@ test("Chrome 95 keeps stale mappings honest and the narrow editor operable", asy
 	expect(consoleErrors).toEqual([]);
 });
 
+test("Chrome 95 opens library categories and search results directly", async ({ page }, testInfo) => {
+	await installIdentity(page);
+	await installEditorRoutes(page, () => {});
+	await page.addInitScript(() => {
+		localStorage.setItem("dts.analytics.screen.component-collapsed-categories.v1", JSON.stringify(["图表", "地图", "文本"]));
+		localStorage.setItem("dts.analytics.screenDesigner.libraryPanelWidth", "260");
+	});
+	await page.goto(`/#/bi/screens/${SCREEN_ID}/edit`);
+	await page.addStyleTag({
+		content: '[data-testid="analytics-screen-library-panel"] .overflow-y-auto::-webkit-scrollbar { width: 17px; }',
+	});
+	const library = page.getByTestId("analytics-screen-library-panel");
+	const categories = library.getByRole("navigation", { name: "组件分类" });
+	const search = library.getByRole("textbox", { name: "搜索组件" });
+	const more = library.getByRole("button", { name: "更多组件选项" });
+	const chart = library.getByText("折线图", { exact: true });
+	const map = library.getByText("区域地图", { exact: true });
+	const titleCard = library.getByTestId("analytics-screen-library-item-title");
+	await expect(categories.getByRole("button", { name: "图表", exact: true })).toHaveAttribute("aria-pressed", "true");
+	await expect(library.getByRole("heading", { name: "折线与面积", exact: true })).toBeVisible();
+	await expect(chart).toBeVisible();
+	await expect(map).toHaveCount(0);
+	await expect(page.getByTestId("analytics-screen-component-sales-chart").locator("canvas").first()).toBeVisible();
+	await library.screenshot({ path: testInfo.outputPath("component-library-charts.png") });
+
+	await categories.getByRole("button", { name: "全部组件" }).click();
+	const chartGroup = library.locator(".component-library-group").getByRole("button", { name: "图表", exact: true });
+	await chartGroup.click();
+	const allChartsGrid = chartGroup.locator("..").locator(".component-library-preview-grid");
+	const scrollbarWidth = await allChartsGrid.evaluate((grid) => {
+		const scrollArea = grid.closest<HTMLElement>(".overflow-y-auto");
+		return scrollArea ? scrollArea.offsetWidth - scrollArea.clientWidth : 0;
+	});
+	expect(scrollbarWidth).toBeGreaterThanOrEqual(15);
+	await expect(allChartsGrid).toHaveCSS("grid-template-columns", /^[\d.]+px [\d.]+px$/);
+	await library.screenshot({ path: testInfo.outputPath("component-library-all.png") });
+
+	await categories.getByRole("button", { name: "地图", exact: true }).click();
+	await expect(map).toBeVisible();
+	await expect(chart).toHaveCount(0);
+	await library.screenshot({ path: testInfo.outputPath("component-library-maps.png") });
+	await categories.getByRole("button", { name: "文本", exact: true }).click();
+	await expect(titleCard).toBeVisible();
+	await search.fill("折线图");
+	await expect(chart).toBeVisible();
+	await expect(titleCard).toHaveCount(0);
+	await search.clear();
+	await expect(titleCard).toBeVisible();
+
+	await titleCard.hover();
+	await titleCard.getByRole("button", { name: "加入常用" }).click();
+	await more.click();
+	await page.getByRole("menuitem", { name: "常用组件" }).click();
+	await expect(library.getByRole("heading", { name: "常用组件", exact: true })).toBeVisible();
+	await expect(titleCard).toBeVisible();
+	const canvas = page.getByTestId("analytics-screen-canvas");
+	await expect(canvas.getByTestId("analytics-screen-component-sales-chart")).toBeVisible();
+	await titleCard.dragTo(canvas, { targetPosition: { x: 200, y: 150 } });
+	await expect(canvas.getByText("大屏标题", { exact: true })).toBeVisible();
+	await more.click();
+	await page.getByRole("menuitem", { name: "最近使用" }).click();
+	await expect(titleCard).toBeVisible();
+
+	await library.getByRole("button", { name: "组件", exact: true }).click();
+	await categories.getByRole("button", { name: "全部组件" }).click();
+	const mapGroup = library.locator(".component-library-group").getByRole("button", { name: "地图", exact: true });
+	await expect(mapGroup).toHaveAttribute("aria-expanded", "false");
+	await mapGroup.click();
+	await expect(map).toBeVisible();
+
+	await library.getByRole("button", { name: "素材库", exact: true }).click();
+	await library.getByRole("button", { name: "我的素材", exact: true }).click();
+	await expect(library.getByRole("combobox", { name: "素材类型", exact: true })).toBeVisible();
+	await library.getByRole("button", { name: "区块库", exact: true }).click();
+	await expect(library.getByRole("textbox", { name: "区块名称" })).toBeVisible();
+});
+
+test("Chrome 95 uses builtin materials and reuses a saved block on another screen", async ({ page }, testInfo) => {
+	await installIdentity(page);
+	await installEditorRoutes(page, () => {});
+	const targetId = "block-target-e2e";
+	await page.route(url => url.pathname === `/bi/api/screens/${targetId}`, route =>
+		fulfillJson(route, { ...screen, id: targetId, name: "区块复用目标大屏", components: [] }));
+	await page.route(`**/bi/api/screens/${targetId}/edit-lock**`, route =>
+		fulfillJson(route, { active: true, mine: true, ownerId: "e2e", ownerName: "验收用户" }));
+	let savedBlock: { id: string; templateVersion: number; name: string; components: unknown[] } | undefined;
+	await page.route("**/bi/api/screen-templates**", async route => {
+		const request = route.request();
+		if (request.method() === "POST") {
+			savedBlock = { ...request.postDataJSON(), id: "saved-block-e2e", templateVersion: 1 };
+			return fulfillJson(route, savedBlock);
+		}
+		const params = new URL(request.url()).searchParams;
+		return fulfillJson(route, params.get("category") === "designer-block" && params.get("visibility") === "personal" && savedBlock ? [savedBlock] : []);
+	});
+
+	await page.goto(`/#/bi/screens/${SCREEN_ID}/edit`);
+	const library = page.getByTestId("analytics-screen-library-panel");
+	const canvas = page.getByTestId("analytics-screen-canvas");
+	const blocks = library.getByRole("button", { name: "区块库", exact: true });
+	await blocks.click();
+	await expect(library.getByText("暂无区块", { exact: true })).toBeVisible();
+	await expect(library.getByText("先在画布选中组件，按住 Shift 可多选。")).toBeVisible();
+	await expect(library.getByRole("textbox", { name: "区块名称" })).toHaveCount(0);
+	await library.screenshot({ path: testInfo.outputPath("block-library-empty.png") });
+
+	await library.getByRole("button", { name: "素材库", exact: true }).click();
+	const categories = library.getByRole("navigation", { name: "素材分类" });
+	await expect(categories.getByRole("button", { name: "箭头", exact: true })).toHaveAttribute("aria-pressed", "true");
+	const arrow = library.getByRole("button", { name: "添加 向右箭头" });
+	await expect.poll(() => arrow.locator("img").evaluate(image => (image as HTMLImageElement).naturalWidth)).toBeGreaterThan(0);
+	await library.screenshot({ path: testInfo.outputPath("builtin-material-arrows.png") });
+	await arrow.click();
+	await expect(canvas.locator('img[src$="/arrow-right.png"]')).toBeVisible();
+
+	const search = library.getByRole("textbox", { name: "搜索素材" });
+	await search.fill("服务器");
+	const server = library.getByRole("button", { name: "添加 服务器" });
+	await expect(server).toBeVisible();
+	await server.dragTo(canvas, { targetPosition: { x: 165, y: 210 } });
+	await expect(canvas.locator('img[src$="/device-server.png"]')).toBeVisible();
+	await search.clear();
+	await categories.getByRole("button", { name: "背景", exact: true }).click();
+	await library.getByRole("button", { name: "设为背景 深蓝网格" }).click();
+	await expect(canvas).toHaveCSS("background-image", /dts-screen-materials\/background-grid\.png/);
+
+	await canvas.locator('img[src$="/arrow-right.png"]').click();
+	await canvas.locator('img[src$="/device-server.png"]').click({ modifiers: ["Shift"] });
+	await blocks.click();
+	await expect(library.getByText("已选 2 个组件")).toBeVisible();
+	await library.getByRole("textbox", { name: "区块名称" }).fill("设备流向组合");
+	await library.getByRole("button", { name: "将选区保存为区块" }).click();
+	await expect(library.getByRole("status")).toHaveText("已保存「设备流向组合」");
+	expect(savedBlock?.components).toHaveLength(2);
+
+	await page.goto(`/#/bi/screens/${targetId}/edit`);
+	await page.reload();
+	await expect(page.getByText("区块复用目标大屏", { exact: true })).toBeVisible();
+	await expect(canvas.locator('img[src$="/arrow-right.png"]')).toHaveCount(0);
+	await blocks.click();
+	await library.getByRole("button", { name: "设备流向组合", exact: true }).click();
+	await expect(canvas.locator('img[src$="/arrow-right.png"]')).toBeVisible();
+	await expect(canvas.locator('img[src$="/device-server.png"]')).toBeVisible();
+});
+
 test("Chrome 95 fills the preview and reveals controls only on demand", async ({ page }, testInfo) => {
 	await installIdentity(page);
 	await installEditorRoutes(page, () => {});

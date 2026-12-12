@@ -7,6 +7,7 @@ import { MATERIAL_CATEGORY } from "../screenBlocks";
 import { isSafeSrcUrl, safeCssBackgroundUrl } from "../sanitize";
 import { resolveScreenImageUploadUrl, getScreenImageUploadErrorMessage, SCREEN_IMAGE_UPLOAD_LIMIT_BYTES } from "../utils/screenImageUpload";
 import { assertScreenMediaBudget, embeddedMediaType, encodeScreenMedia, isRelativeScreenAssetUrl, SCREEN_MEDIA_FILE_LIMIT } from "../utils/screenMediaAssets";
+import { BuiltinMaterials } from "./BuiltinMaterials";
 
 const kinds = ["图片", "背景", "图标", "视频", "GeoJSON"] as const;
 type Kind = typeof kinds[number];
@@ -24,6 +25,20 @@ function isMaterialSource(kind: Kind, url: string): boolean {
 }
 
 export function MaterialLibrary({ query }: { query: string }) {
+	const [personal, setPersonal] = useState(false);
+	return <section aria-label="素材库">
+		<div className="screen-material-tabs" role="group" aria-label="素材来源">
+			<button type="button" className="component-library-scope-btn" aria-pressed={!personal}
+				onClick={() => setPersonal(false)}>内置素材</button>
+			<button type="button" className="component-library-scope-btn" aria-pressed={personal}
+				onClick={() => setPersonal(true)}>我的素材</button>
+		</div>
+		<div hidden={personal}><BuiltinMaterials query={query} /></div>
+		<div hidden={!personal}><PersonalMaterials query={query} /></div>
+	</section>;
+}
+
+function PersonalMaterials({ query }: { query: string }) {
 	const { state, editorReadonly, addComponent, updateComponent, updateConfig } = useScreen();
 	const [rows, setRows] = useState<ScreenTemplateItem[]>([]);
 	const [filter, setFilter] = useState<Kind | "">("");

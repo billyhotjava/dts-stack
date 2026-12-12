@@ -21,6 +21,7 @@ export default defineConfig({
 		ignoreHTTPSErrors: true,
 		launchOptions: {
 			executablePath,
+			ignoreDefaultArgs: ["--hide-scrollbars"],
 			args: ["--no-sandbox", "--disable-dev-shm-usage"],
 		},
 		viewport: { width: 1366, height: 768 },

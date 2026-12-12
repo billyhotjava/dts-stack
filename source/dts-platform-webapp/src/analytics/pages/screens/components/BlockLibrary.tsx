@@ -131,23 +131,31 @@ export function BlockLibrary({ query }: { query: string }) {
 		} finally { setSaving(false); }
 	};
 	const matches = list.filter(row => (!filter || row.visibilityScope === filter) && row.name?.toLowerCase().includes(query.trim().toLowerCase()));
+	const selectedCount = state.selectedIds.length;
 	return <div className="screen-block-library">
-		<form onSubmit={e => { e.preventDefault(); void save(); }}>
-			<label>区块名称<input className="property-input" value={name} maxLength={255} disabled={editorReadonly} onChange={e => setName(e.target.value)} /></label>
-			<label>保存范围<select className="property-input" value={scope} disabled={editorReadonly}
+		{!editorReadonly && selectedCount > 0 && <form onSubmit={e => { e.preventDefault(); void save(); }}>
+			<strong>已选 {selectedCount} 个组件</strong>
+			<label>区块名称<input className="property-input" value={name} maxLength={255} onChange={e => setName(e.target.value)} /></label>
+			<label>保存范围<select className="property-input" value={scope}
 				onChange={e => setScope(e.target.value === "team" ? "team" : "personal")}>
 				<option value="personal">个人区块</option><option value="team">部门草稿</option>
 			</select></label>
-			<button type="submit" className="toolbar-btn" disabled={!name.trim() || !state.selectedIds.length || saving || loading || editorReadonly}>
+			<button type="submit" className="toolbar-btn" disabled={!name.trim() || saving || loading}>
 				{saving ? "正在保存…" : "将选区保存为区块"}
 			</button>
-		</form>
+		</form>}
 		{error && <div role="alert">{error}</div>}
 		{notice && <small role="status">{notice}</small>}
-		<select aria-label="筛选区块范围" className="property-input" value={filter} onChange={event => setFilter(event.target.value)}>
+		{list.length > 0 && <select aria-label="筛选区块范围" className="property-input" value={filter} onChange={event => setFilter(event.target.value)}>
 			<option value="">全部区块</option><option value="personal">个人区块</option><option value="team">部门区块</option>
-		</select>
-		{loading ? <small>正在加载区块…</small> : !error && !matches.length && <small>{query ? "没有匹配的区块" : "选中画布组件并命名，即可跨大屏复用。"}</small>}
+		</select>}
+		{loading && <small>正在加载区块…</small>}
+		{!loading && !error && list.length === 0 && <div className="screen-block-empty">
+			<strong>暂无区块</strong>
+			<p>保存一组组件及其布局，即可在其他大屏复用。</p>
+			{!editorReadonly && selectedCount === 0 && <p>先在画布选中组件，按住 Shift 可多选。</p>}
+		</div>}
+		{list.length > 0 && matches.length === 0 && <small>没有匹配的区块</small>}
 		{matches.map(row => <BlockCard key={row.id} summary={row} onManage={() => setManaged(row)} />)}
 		{managed && <BlockManagement item={managed} onClose={() => setManaged(null)} onChange={updated => {
 			setList(previous => {
