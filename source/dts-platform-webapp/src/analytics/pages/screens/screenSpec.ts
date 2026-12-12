@@ -66,6 +66,7 @@ const COMPONENT_TYPES = new Set<ScreenComponent["type"]>([
 	"divider",
 	"datetime",
 	"image",
+	"icon",
 	"video",
 	"iframe",
 	"table",

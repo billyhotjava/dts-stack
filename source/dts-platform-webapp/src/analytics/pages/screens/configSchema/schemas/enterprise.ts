@@ -12,16 +12,16 @@ const statCardSchema: ComponentConfigSchema = {
     fields: [
         // Content
         { key: 'title',          label: '标题',       type: 'text',    group: 'content', defaultValue: '指标' },
-        { key: 'value',          label: '数值',       type: 'text',    group: 'content', defaultValue: '0' },
+        { key: 'value',          label: '数值',       type: 'text',    group: 'data', defaultValue: '0' },
         { key: 'prefix',         label: '前缀',       type: 'text',    group: 'content' },
         { key: 'suffix',         label: '后缀',       type: 'text',    group: 'content' },
         { key: 'icon',           label: '图标',       type: 'text',    group: 'content' },
-        { key: 'trend',          label: '趋势',       type: 'select',  group: 'content', options: [
+        { key: 'trend',          label: '趋势',       type: 'select',  group: 'data', options: [
             { label: '无',   value: 'none' },
             { label: '上升', value: 'up' },
             { label: '下降', value: 'down' },
         ], defaultValue: 'none' },
-        { key: 'trendValue',     label: '趋势值',     type: 'text',    group: 'content' },
+        { key: 'trendValue',     label: '趋势值',     type: 'text',    group: 'data' },
         // Typography
         { key: 'titleColor',     label: '标题颜色',   type: 'color',   group: 'typography', themeTokenKey: 'textSecondary' },
         { key: 'valueColor',     label: '数值颜色',   type: 'color',   group: 'typography', themeTokenKey: 'textPrimary' },

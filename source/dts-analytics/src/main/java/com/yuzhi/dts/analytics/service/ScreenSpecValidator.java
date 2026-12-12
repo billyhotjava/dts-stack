@@ -74,6 +74,7 @@ public class ScreenSpecValidator {
             "container",
             "datetime",
             "image",
+            "icon",
             "video",
             "iframe",
             "table",

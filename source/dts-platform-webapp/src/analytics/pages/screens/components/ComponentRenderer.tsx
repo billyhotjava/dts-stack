@@ -53,6 +53,8 @@ import { MetricNoteBadge, type MetricNote } from '../renderers/shared/MetricNote
 import { renderDataV } from '../renderers/DataVRenderer';
 import { renderTable } from '../renderers/TableRenderer';
 import { resolveScreenFontFamily } from '../screenTypography';
+import { Tooltip } from 'antd';
+import { resolveComponentHover } from '../componentHover';
 import {
     useEChartsLoader, isWebGLSupported,
     ECHART_COMPONENT_TYPES, ECHART_3D_TYPES,
@@ -1412,6 +1414,7 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
             case 'section-panel':
             case 'divider':
             case 'image':
+            case 'icon':
             case 'video':
             case 'iframe':
                 return renderBasic(type, {
@@ -1754,9 +1757,9 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
         </div>
     ) : content;
 
-    return (
-        !visibleByVariableRule ? null : (
-        <div style={{ width: '100%', height: '100%', overflow: 'hidden', position: 'relative' }}>
+    const hover = mode === 'preview' ? resolveComponentHover(config as Record<string, unknown>, runtime?.values ?? {}) : {};
+    const body = !visibleByVariableRule ? null : (
+        <div style={{ width: '100%', height: '100%', overflow: 'hidden', position: 'relative', cursor: hover.cursor }}>
             {wrappedContent}
             {/* Drill-down breadcrumb overlay */}
             {drillRuntimeEnabled && drillState.breadcrumbs.length > 1 && (
@@ -1863,6 +1866,8 @@ export const ComponentRenderer = memo(function ComponentRenderer({ component, mo
                 </div>
                 )}
             </div>
-        )
     );
+    return body && hover.tooltip
+        ? <Tooltip title={hover.tooltip.text} placement={hover.tooltip.placement}>{body}</Tooltip>
+        : body;
 });

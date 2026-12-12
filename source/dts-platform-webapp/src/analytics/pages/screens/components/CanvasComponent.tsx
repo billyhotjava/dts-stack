@@ -8,6 +8,7 @@ import { resizeSelection } from './selectionResize';
 import { resolveInteractionScale, resolveScaledPointerDelta } from '../canvasInteraction';
 import { useScreenDataFeedbackDispatch, type ComponentDataFeedback } from '../ScreenDataFeedbackContext';
 import type { CanvasGuide } from '../screenCanvasLayout';
+import { isAspectRatioLocked, keepAspectRatio } from '../utils/aspectRatio';
 
 interface CanvasComponentProps {
     component: ScreenComponent;
@@ -339,6 +340,15 @@ export function CanvasComponent({ component, isSelected, theme, customTheme, fon
                 newY = startCompPos.current.y + heightDelta;
             }
 
+            if (dir && isAspectRatioLocked(component.config)) {
+                ({ x: newX, y: newY, width: newWidth, height: newHeight } = keepAspectRatio(
+                    { ...startCompPos.current, ...startSize.current },
+                    { x: newX, y: newY, width: newWidth, height: newHeight },
+                    dir,
+                    50,
+                ));
+            }
+
             if (component.parentContainerId) {
                 const parent = config.components.find((item) => item.id === component.parentContainerId);
                 if (parent) {
@@ -383,7 +393,7 @@ export function CanvasComponent({ component, isSelected, theme, customTheme, fon
         document.addEventListener('pointermove', handlePointerMove, { passive: false });
         document.addEventListener('pointerup', handlePointerEnd);
         document.addEventListener('pointercancel', handlePointerEnd);
-    }, [clearSnapGuides, component.groupId, component.id, component.locked, component.width, component.height, component.x, component.y, config.components, config.width, config.height, dispatch, editorReadonly, endPointerCapture, selectedIds, selectComponents, snapshotTransform]);
+    }, [clearSnapGuides, component.config, component.groupId, component.id, component.locked, component.width, component.height, component.x, component.y, config.components, config.width, config.height, dispatch, editorReadonly, endPointerCapture, selectedIds, selectComponents, snapshotTransform]);
 
     // Stable ref for config to avoid recreating callback on every config change
     const configRef = useRef(component.config);

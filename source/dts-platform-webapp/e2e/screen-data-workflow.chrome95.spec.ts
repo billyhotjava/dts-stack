@@ -479,6 +479,11 @@ test("Chrome 95 uses builtin materials and reuses a saved block on another scree
 	await library.screenshot({ path: testInfo.outputPath("block-library-empty.png") });
 
 	await library.getByRole("button", { name: "素材库", exact: true }).click();
+	const iconCategories = library.getByRole("navigation", { name: "图标分类" });
+	await expect(iconCategories.getByRole("button", { name: "箭头", exact: true })).toHaveAttribute("aria-pressed", "true");
+	await library.getByRole("button", { name: "添加 向右箭头" }).click();
+	await expect(canvas.getByRole("img", { name: "向右箭头" })).toBeVisible();
+	await library.getByRole("button", { name: "内置素材", exact: true }).click();
 	const categories = library.getByRole("navigation", { name: "素材分类" });
 	await expect(categories.getByRole("button", { name: "箭头", exact: true })).toHaveAttribute("aria-pressed", "true");
 	const arrow = library.getByRole("button", { name: "添加 向右箭头" });
@@ -858,4 +863,74 @@ test("Chrome 95 keeps the shared canvas toolbar usable in the block editor", asy
 	await toolbar.getByRole("button", { name: "适配窗口" }).click();
 	await expect(toolbar.getByLabel("画布缩放")).toHaveValue("100");
 	await expect(blockDialog.getByTestId("analytics-screen-component-sales-chart")).toBeVisible();
+});
+
+test("Chrome 95 edits vector icons, hover hints, aspect lock, global variables and component data apart", async ({ page }, testInfo) => {
+	const pageErrors: string[] = [];
+	page.on("pageerror", (error) => pageErrors.push(error.message));
+	await installIdentity(page);
+	await installEditorRoutes(page, () => {});
+	await page.goto(`/#/bi/screens/${SCREEN_ID}/edit`);
+	const library = page.getByTestId("analytics-screen-library-panel");
+	const canvas = page.getByTestId("analytics-screen-canvas");
+	const inspector = page.getByTestId("analytics-screen-inspector-panel");
+	const tab = (name: string) => inspector.locator(".designer-right-panel-tab", { hasText: name });
+
+	// 1. 素材库：矢量图标按分类浏览、搜索后添加
+	await library.getByRole("button", { name: "素材库", exact: true }).click();
+	await expect(library.getByRole("navigation", { name: "图标分类" }).getByRole("button", { name: "设备", exact: true })).toBeVisible();
+	await library.getByRole("textbox", { name: "搜索素材" }).fill("服务器");
+	await library.getByRole("button", { name: "添加 服务器" }).click();
+	await expect(canvas.getByRole("img", { name: "服务器" })).toBeVisible();
+	await library.screenshot({ path: testInfo.outputPath("icon-library.png") });
+
+	// 3. 单组件配置：更换图标、锁定宽高比、鼠标与提示框
+	await tab("样式").click();
+	await inspector.getByRole("button", { name: "更换图标" }).click();
+	const picker = page.getByRole("dialog", { name: "选择图标" });
+	await picker.getByRole("textbox", { name: "搜索图标" }).fill("数据库");
+	await picker.getByRole("button", { name: "数据库", exact: true }).click();
+	await expect(canvas.getByRole("img", { name: "数据库" })).toBeVisible();
+	await inspector.getByRole("checkbox", { name: /锁定宽高比/ }).check();
+	const width = inspector.locator(".property-row", { hasText: "宽度" }).locator("input");
+	const height = inspector.locator(".property-row", { hasText: "高度" }).locator("input");
+	await width.fill("128");
+	await expect(height).toHaveValue("128");
+	await inspector.getByLabel("鼠标样式").selectOption("pointer");
+	await inspector.getByRole("checkbox", { name: "悬停时显示提示框" }).check();
+	await inspector.getByLabel("提示内容").fill("{{region}} 数据库状态");
+	await expect(inspector.getByTestId("analytics-screen-hover-config")).toBeVisible();
+	await inspector.screenshot({ path: testInfo.outputPath("icon-style-panel.png") });
+	await tab("数据").click();
+	await expect(inspector.getByTestId("analytics-screen-component-data")).toHaveCount(0);
+
+	// 4. 数据与显示分离：仪表盘的“当前值”只在数据页签
+	await library.getByRole("button", { name: "组件", exact: true }).click();
+	await library.getByRole("textbox", { name: "搜索组件" }).fill("仪表盘");
+	await library.getByTestId("analytics-screen-library-item-gauge-chart").first().dragTo(canvas, { targetPosition: { x: 120, y: 120 } });
+	await tab("样式").click();
+	await expect(inspector.getByText("仪表盘样式", { exact: true })).toBeVisible();
+	await expect(inspector.getByText("当前值", { exact: true })).toHaveCount(0);
+	await tab("数据").click();
+	const componentData = inspector.getByTestId("analytics-screen-component-data");
+	await expect(componentData.getByText("当前值", { exact: true })).toBeVisible();
+	await inspector.screenshot({ path: testInfo.outputPath("gauge-data-tab.png") });
+
+	// 2. 全局变量：画布设置中直接维护，并显示引用情况
+	const canvasBox = await canvas.boundingBox();
+	if (!canvasBox) throw new Error("canvas is not rendered");
+	await canvas.click({ position: { x: canvasBox.width - 6, y: canvasBox.height - 6 } });
+	await expect(inspector.getByRole("heading", { name: "画布设置" })).toBeVisible();
+	await tab("样式").click();
+	const variables = inspector.getByTestId("analytics-screen-global-variables");
+	await expect(variables.getByText("组件使用了未登记的变量：region", { exact: false })).toBeVisible();
+	await variables.getByRole("button", { name: "一键登记" }).click();
+	const row = variables.getByTestId("analytics-screen-global-variable-row");
+	await expect(row.getByLabel("变量Key")).toHaveValue("region");
+	await expect(row.getByText("被 1 个组件引用")).toBeVisible();
+	await variables.getByRole("button", { name: "+ 添加" }).click();
+	await expect(row).toHaveCount(2);
+	await expect(row.nth(1).getByText("未被引用")).toBeVisible();
+	await variables.screenshot({ path: testInfo.outputPath("canvas-global-variables.png") });
+	expect(pageErrors).toEqual([]);
 });

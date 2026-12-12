@@ -6,6 +6,7 @@ import { resolveTextColor } from './shared/chartUtils';
 import { formatOrgShortName, type OrgShortNameMap } from './shared/orgShortName';
 import { renderMarkdownToHtml } from './shared/markdownUtils';
 import { NumberCardBasic, StatCardBasic, TitleBasic } from './basic/ResponsiveText';
+import { ScreenIcon } from './basic/ScreenIcon';
 import { prepareH5SrcDoc } from './h5SrcDoc';
 import { resolveScreenFontFamily } from '../screenTypography';
 import { isSafeScreenVideoSource } from '../utils/screenMediaAssets';
@@ -37,7 +38,7 @@ export interface BasicRendererProps {
 /**
  * Render basic display components: number-card, title, markdown-text, richtext,
  * datetime, countdown, marquee, carousel, progress-bar, tab-switcher,
- * shape, container, image, video, iframe.
+ * shape, container, image, icon, video, iframe.
  * Extracted from ComponentRenderer.tsx
  */
 export function renderBasic(
@@ -622,6 +623,9 @@ export function renderBasic(
                     图片
                 </div>
             );
+
+        case 'icon':
+            return <ScreenIcon c={c} fallbackColor={t.textPrimary} />;
 
         case 'video':
             return isSafeScreenVideoSource(c.src) ? (

@@ -7,6 +7,7 @@ import { MATERIAL_CATEGORY } from "../screenBlocks";
 import { isSafeSrcUrl, safeCssBackgroundUrl } from "../sanitize";
 import { resolveScreenImageUploadUrl, getScreenImageUploadErrorMessage, SCREEN_IMAGE_UPLOAD_LIMIT_BYTES } from "../utils/screenImageUpload";
 import { assertScreenMediaBudget, embeddedMediaType, encodeScreenMedia, isRelativeScreenAssetUrl, SCREEN_MEDIA_FILE_LIMIT } from "../utils/screenMediaAssets";
+import { BuiltinIcons } from "./BuiltinIcons";
 import { BuiltinMaterials } from "./BuiltinMaterials";
 
 const kinds = ["图片", "背景", "图标", "视频", "GeoJSON"] as const;
@@ -24,17 +25,19 @@ function isMaterialSource(kind: Kind, url: string): boolean {
 	return /^https?:\/\//i.test(url) || isRelativeScreenAssetUrl(url);
 }
 
+const MATERIAL_SOURCES = ["图标", "内置素材", "我的素材"] as const;
+type MaterialSource = typeof MATERIAL_SOURCES[number];
+
 export function MaterialLibrary({ query }: { query: string }) {
-	const [personal, setPersonal] = useState(false);
+	const [source, setSource] = useState<MaterialSource>("图标");
 	return <section aria-label="素材库">
 		<div className="screen-material-tabs" role="group" aria-label="素材来源">
-			<button type="button" className="component-library-scope-btn" aria-pressed={!personal}
-				onClick={() => setPersonal(false)}>内置素材</button>
-			<button type="button" className="component-library-scope-btn" aria-pressed={personal}
-				onClick={() => setPersonal(true)}>我的素材</button>
+			{MATERIAL_SOURCES.map(item => <button key={item} type="button" className="component-library-scope-btn"
+				aria-pressed={source === item} onClick={() => setSource(item)}>{item}</button>)}
 		</div>
-		<div hidden={personal}><BuiltinMaterials query={query} /></div>
-		<div hidden={!personal}><PersonalMaterials query={query} /></div>
+		<div hidden={source !== "图标"}><BuiltinIcons query={query} /></div>
+		<div hidden={source !== "内置素材"}><BuiltinMaterials query={query} /></div>
+		<div hidden={source !== "我的素材"}><PersonalMaterials query={query} /></div>
 	</section>;
 }
 

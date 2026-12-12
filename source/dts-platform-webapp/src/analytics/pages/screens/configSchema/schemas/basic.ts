@@ -62,7 +62,7 @@ const numberCardSchema: ComponentConfigSchema = {
         { key: 'metricNote.thresholds.warning', label: '关注阈值', type: 'number', group: 'metric-note' },
         { key: 'metricNote.thresholds.critical', label: '预警阈值', type: 'number', group: 'metric-note' },
         { key: 'title',           label: '标题',       type: 'text',   group: 'content' },
-        { key: 'value',           label: '数值',       type: 'number', group: 'content' },
+        { key: 'value',           label: '数值',       type: 'number', group: 'data' },
         { key: 'prefix',          label: '前缀',       type: 'text',   group: 'content' },
         { key: 'suffix',          label: '后缀',       type: 'text',   group: 'content' },
         { key: 'titleFontSize',   label: '标题字号（固定）',   type: 'number', group: 'typography', min: 10, max: 60, defaultValue: 16 },
@@ -166,7 +166,7 @@ const carouselSchema: ComponentConfigSchema = {
     groups: [STANDARD_GROUPS.content, STANDARD_GROUPS.typography, STANDARD_GROUPS.appearance, STANDARD_GROUPS.behavior],
     fields: [
         { key: 'title',           label: '卡片标题',   type: 'text',    group: 'content', defaultValue: '轮播卡片' },
-        { key: 'items',           label: '轮播内容',   type: 'json',    group: 'content' },
+        { key: 'items',           label: '轮播内容',   type: 'json',    group: 'data' },
         { key: 'showDots',        label: '显示指示点', type: 'boolean', group: 'behavior', defaultValue: true },
         { key: 'showControls',    label: '显示控制按钮', type: 'boolean', group: 'behavior', defaultValue: true },
         { key: 'pauseOnHover',    label: '悬停暂停',   type: 'boolean', group: 'behavior', defaultValue: true },
@@ -198,7 +198,7 @@ const progressBarSchema: ComponentConfigSchema = {
     type: 'progress-bar',
     groups: [STANDARD_GROUPS.content, STANDARD_GROUPS.appearance],
     fields: [
-        { key: 'value',       label: '进度值(%)', type: 'slider',  group: 'content', min: 0, max: 100, defaultValue: 50 },
+        { key: 'value',       label: '进度值(%)', type: 'slider',  group: 'data', min: 0, max: 100, defaultValue: 50 },
         { key: 'showLabel',   label: '显示标签',   type: 'boolean', group: 'content', defaultValue: false },
         { key: 'trackHeight', label: '轨道高度',   type: 'number',  group: 'appearance', min: 4, max: 40, defaultValue: 12 },
     ],
@@ -265,6 +265,17 @@ const imageSchema: ComponentConfigSchema = {
     ],
 };
 
+const iconSchema: ComponentConfigSchema = {
+    type: 'icon',
+    groups: [STANDARD_GROUPS.content, STANDARD_GROUPS.appearance],
+    fields: [
+        { key: 'iconName',    label: '图标',     type: 'icon-select', group: 'content', defaultValue: 'map-pin' },
+        { key: 'color',       label: '颜色',     type: 'color',       group: 'appearance', defaultValue: '#ffffff' },
+        { key: 'strokeWidth', label: '线条粗细', type: 'slider',      group: 'appearance', min: 0.5, max: 4, step: 0.25, defaultValue: 1.5 },
+        { key: 'rotate',      label: '旋转角度', type: 'slider',      group: 'appearance', min: 0, max: 360, step: 1, defaultValue: 0, unit: '°' },
+    ],
+};
+
 const videoSchema: ComponentConfigSchema = {
     type: 'video',
     groups: [STANDARD_GROUPS.content, STANDARD_GROUPS.behavior],
@@ -307,6 +318,7 @@ export const BASIC_SCHEMAS: ComponentConfigSchema[] = [
     shapeSchema,
     containerSchema,
     imageSchema,
+    iconSchema,
     videoSchema,
     iframeSchema,
 ];

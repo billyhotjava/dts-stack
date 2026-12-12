@@ -335,6 +335,7 @@ export type ComponentType =
 	| "container"
 	| "datetime"
 	| "image"
+	| "icon"
 	| "video"
 	| "iframe"
 	| "table"

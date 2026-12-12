@@ -11,6 +11,7 @@ import {
 } from '../../utils/screenImageUpload';
 
 import type { ConfigField } from '../types';
+import { IconPickerField } from './IconPickerField';
 
 // 颜色合法性：接受 hex (#rgb / #rrggbb / #rrggbbaa)、rgb()/rgba()、
 // hsl()/hsla()、CSS 变量（var(--xxx)）以及 CSS 命名色（通过 transparent/currentColor 等不做穷举校验）。
@@ -491,8 +492,10 @@ const FieldEditor: React.FC<FieldEditorProps> = ({ field, value, onChange, theme
     case 'html-file':
       return <HtmlFileField value={value} onChange={onChange} />;
 
-    case 'gradient':
     case 'icon-select':
+      return <IconPickerField value={value} onChange={onChange} />;
+
+    case 'gradient':
       return (
         <Input
           size="small"

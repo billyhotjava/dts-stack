@@ -3085,3 +3085,36 @@ button.component-library-group-title {
   .screen-block-draft { grid-template-columns: 180px minmax(230px, 1fr); grid-template-rows: minmax(340px, 1fr) auto; }
   .screen-block-draft-properties { grid-column: 1 / -1; max-height: 45vh; }
 }
+.screen-icon-card { cursor: grab; padding-top: 8px; }
+.screen-icon-card svg { color: var(--color-text-primary); }
+.screen-icon-library-hint { display: block; margin-top: 8px; color: var(--color-text-secondary); font-size: 11px; line-height: 1.5; }
+.screen-icon-picker { display: grid; gap: 8px; width: 300px; }
+.screen-icon-picker__categories { display: flex; flex-wrap: wrap; gap: 4px; }
+.screen-icon-picker__categories button,
+.screen-icon-picker__grid button {
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  cursor: pointer;
+}
+.screen-icon-picker__categories button { padding: 2px 6px; font-size: 12px; }
+.screen-icon-picker__grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 4px; max-height: 240px; overflow-y: auto; }
+.screen-icon-picker__grid button { display: flex; align-items: center; justify-content: center; height: 36px; }
+.screen-icon-picker__categories [aria-pressed="true"],
+.screen-icon-picker__grid [aria-pressed="true"],
+.screen-icon-picker__grid button:hover { border-color: var(--color-primary); color: var(--color-primary); }
+.screen-icon-picker__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  max-width: 100%;
+  padding: 3px 8px;
+  border: 1px solid var(--color-border);
+  border-radius: 4px;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font-size: 12px;
+  cursor: pointer;
+}
+.screen-icon-picker__trigger span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }

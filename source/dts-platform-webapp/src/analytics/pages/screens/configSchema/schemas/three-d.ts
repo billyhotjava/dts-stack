@@ -26,8 +26,8 @@ const globeChartSchema: ComponentConfigSchema = {
         { key: 'heightTexture',   label: '高度贴图',   type: 'text',    group: 'appearance' },
         { key: 'pointSize',       label: '散点大小',   type: 'number',  group: 'chart', min: 2, max: 40, defaultValue: 12 },
         // Data
-        { key: 'scatterData',    label: '散点数据',   type: 'json',    group: 'advanced' },
-        { key: 'flowData',       label: '飞线数据',   type: 'json',    group: 'advanced' },
+        { key: 'scatterData',    label: '散点数据',   type: 'json',    group: 'data' },
+        { key: 'flowData',       label: '飞线数据',   type: 'json',    group: 'data' },
     ],
 };
 
@@ -39,9 +39,9 @@ const bar3dChartSchema: ComponentConfigSchema = {
         { key: 'titleColor',    label: '标题颜色',   type: 'color',   group: 'chart', themeTokenKey: 'textPrimary' },
         { key: 'titleFontSize', label: '标题字号',   type: 'number',  group: 'chart', min: 10, max: 48, defaultValue: 16 },
         // 3D-specific
-        { key: 'xAxisData',    label: 'X 轴数据',   type: 'json',    group: 'chart' },
-        { key: 'yAxisData',    label: 'Y 轴数据',   type: 'json',    group: 'chart' },
-        { key: 'data',         label: '数据',       type: 'json',    group: 'chart' },
+        { key: 'xAxisData',    label: 'X 轴数据',   type: 'json',    group: 'data' },
+        { key: 'yAxisData',    label: 'Y 轴数据',   type: 'json',    group: 'data' },
+        { key: 'data',         label: '数据',       type: 'json',    group: 'data' },
         { key: 'colorRange',   label: '色彩范围',   type: 'json',    group: 'appearance', defaultValue: ['#313695', '#a50026'] },
         { key: 'viewAlpha',    label: '视角 Alpha', type: 'number',  group: 'behavior', min: 0, max: 90, defaultValue: 40 },
         { key: 'viewBeta',     label: '视角 Beta',  type: 'number',  group: 'behavior', min: 0, max: 360, defaultValue: 30 },
@@ -61,7 +61,7 @@ const scatter3dChartSchema: ComponentConfigSchema = {
         { key: 'titleColor',    label: '标题颜色',   type: 'color',   group: 'chart', themeTokenKey: 'textPrimary' },
         { key: 'titleFontSize', label: '标题字号',   type: 'number',  group: 'chart', min: 10, max: 48, defaultValue: 16 },
         // 3D-specific
-        { key: 'data',         label: '数据',       type: 'json',    group: 'chart' },
+        { key: 'data',         label: '数据',       type: 'json',    group: 'data' },
         { key: 'xAxisName',    label: 'X 轴名称',   type: 'text',    group: 'chart', defaultValue: 'X' },
         { key: 'yAxisName',    label: 'Y 轴名称',   type: 'text',    group: 'chart', defaultValue: 'Y' },
         { key: 'zAxisName',    label: 'Z 轴名称',   type: 'text',    group: 'chart', defaultValue: 'Z' },

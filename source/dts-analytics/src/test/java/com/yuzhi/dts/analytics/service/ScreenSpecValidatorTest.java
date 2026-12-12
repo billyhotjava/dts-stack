@@ -112,6 +112,32 @@ class ScreenSpecValidatorTest {
     }
 
     @Test
+    void validateForWrite_iconComponent_accepted() throws Exception {
+        ScreenSpecValidator validator = new ScreenSpecValidator();
+        var payload = objectMapper.readTree("""
+                {
+                  "schemaVersion": 2,
+                  "width": 1920,
+                  "height": 1080,
+                  "components": [
+                    {
+                      "id": "c-icon",
+                      "type": "icon",
+                      "x": 40,
+                      "y": 40,
+                      "width": 64,
+                      "height": 64,
+                      "config": {"iconName": "server", "color": "#ffffff", "strokeWidth": 1.5}
+                    }
+                  ]
+                }
+                """);
+
+        ScreenSpecValidator.ValidationResult result = validator.validateForWrite(payload);
+        assertThat(result.errors()).isEmpty();
+    }
+
+    @Test
     void validateForWrite_interactionInvalidTransform_rejected() throws Exception {
         ScreenSpecValidator validator = new ScreenSpecValidator();
         var payload = objectMapper.readTree("""

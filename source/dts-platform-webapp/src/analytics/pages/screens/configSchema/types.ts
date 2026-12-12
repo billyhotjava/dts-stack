@@ -117,4 +117,6 @@ export const STANDARD_GROUPS: Record<string, ConfigGroup> = {
   column:     { key: 'column',    label: '列配置', defaultOpen: false },
   pagination: { key: 'pagination', label: '分页',  defaultOpen: false },
   advanced:   { key: 'advanced',  label: '高级',   defaultOpen: false },
+  /** 组件自带的示例/静态数据：在“数据”页签编辑，不出现在“样式”页签。 */
+  data:       { key: 'data',      label: '组件数据', defaultOpen: true },
 };

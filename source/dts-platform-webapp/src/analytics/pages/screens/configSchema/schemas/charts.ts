@@ -112,7 +112,7 @@ const gaugeChartSchema: ComponentConfigSchema = {
         ], defaultValue: 'default' },
         { key: 'min',         label: '最小值',   type: 'number', group: 'chart', defaultValue: 0 },
         { key: 'max',         label: '最大值',   type: 'number', group: 'chart', defaultValue: 100 },
-        { key: 'value',       label: '当前值',   type: 'number', group: 'chart' },
+        { key: 'value',       label: '当前值',   type: 'number', group: 'data' },
         { key: 'unit',        label: '数值单位', type: 'text',   group: 'chart', defaultValue: '%' },
     ],
 };
@@ -206,11 +206,11 @@ const mapChartSchema: ComponentConfigSchema = {
             showIf: (config) => config.mapMode === 'svg',
         },
         { key: 'mapName',              label: '地图名称',       type: 'text',    group: 'chart' },
-        { key: 'regions',              label: '区域数据',       type: 'json',    group: 'chart' },
+        { key: 'regions',              label: '区域数据',       type: 'json',    group: 'data' },
         { key: 'enableRegionDrill',    label: '启用区域下钻',   type: 'boolean', group: 'behavior', defaultValue: true },
         { key: 'regionVariableKey',    label: '区域变量Key',    type: 'text',    group: 'behavior' },
         { key: 'regionCodeVariableKey', label: '区域编码变量Key', type: 'text',  group: 'behavior' },
-        { key: 'scatterData',          label: '散点数据',       type: 'json',    group: 'advanced',
+        { key: 'scatterData',          label: '散点数据',       type: 'json',    group: 'data',
             showIf: (config) => config.mapMode === 'bubble' || config.mapMode === 'scatter',
         },
         { key: 'bubbleSizeRange',      label: '气泡大小范围',   type: 'json',    group: 'advanced',
@@ -219,13 +219,13 @@ const mapChartSchema: ComponentConfigSchema = {
         { key: 'bubbleColor',          label: '气泡颜色',       type: 'color',   group: 'advanced',
             showIf: (config) => config.mapMode === 'bubble' || config.mapMode === 'scatter',
         },
-        { key: 'heatmapData',          label: '热力数据',       type: 'json',    group: 'advanced',
+        { key: 'heatmapData',          label: '热力数据',       type: 'json',    group: 'data',
             showIf: (config) => config.mapMode === 'heatmap',
         },
         { key: 'heatmapRadius',        label: '热力半径',       type: 'number',  group: 'advanced', min: 5, max: 60, defaultValue: 20,
             showIf: (config) => config.mapMode === 'heatmap',
         },
-        { key: 'flowData',             label: '流向数据',       type: 'json',    group: 'advanced',
+        { key: 'flowData',             label: '流向数据',       type: 'json',    group: 'data',
             showIf: (config) => config.mapMode === 'flow',
         },
         { key: 'flowLineStyle',        label: '流向线样式',     type: 'json',    group: 'advanced',
@@ -415,7 +415,7 @@ const ganttChartSchema: ComponentConfigSchema = {
             { label: '里程碑', value: 'milestone' },
             { label: '今日',   value: 'today' },
         ], showIf: isProjectGantt },
-        { key: 'tasks',         label: '任务数据',   type: 'json',   group: 'advanced' },
+        { key: 'tasks',         label: '任务数据',   type: 'json',   group: 'data' },
     ],
 };
 
@@ -580,7 +580,7 @@ const effectScatterChartSchema: ComponentConfigSchema = {
     fields: [
         ...ECHARTS_COMMON_FIELDS,
         ...AXIS_CONFIG_FIELDS,
-        { key: 'data', label: '数据 (JSON)', type: 'json', group: 'chart' },
+        { key: 'data', label: '数据 (JSON)', type: 'json', group: 'data' },
         { key: 'symbolSize', label: '点大小', type: 'number', group: 'chart', min: 4, max: 40, defaultValue: 12 },
         { key: 'rippleScale', label: '涟漪倍率', type: 'number', group: 'chart', min: 1, max: 6, step: 0.5, defaultValue: 2.5 },
     ],
@@ -592,7 +592,7 @@ const linesChartSchema: ComponentConfigSchema = {
     fields: [
         ...ECHARTS_COMMON_FIELDS,
         ...AXIS_CONFIG_FIELDS,
-        { key: 'data', label: '轨迹数据 (JSON)', type: 'json', group: 'chart' },
+        { key: 'data', label: '轨迹数据 (JSON)', type: 'json', group: 'data' },
         { key: 'effectShow', label: '显示流光', type: 'boolean', group: 'chart', defaultValue: true },
         { key: 'trailLength', label: '流光长度', type: 'number', group: 'chart', min: 0, max: 1, step: 0.1, defaultValue: 0.6 },
         { key: 'lineWidth', label: '线宽', type: 'number', group: 'chart', min: 1, max: 6, step: 0.5, defaultValue: 2 },
@@ -606,8 +606,8 @@ const barRacingChartSchema: ComponentConfigSchema = {
     fields: [
         ...ECHARTS_COMMON_FIELDS,
         ...AXIS_CONFIG_FIELDS,
-        { key: 'series', label: '序列数据 (JSON)', type: 'json', group: 'chart' },
-        { key: 'categories', label: '时间点列表', type: 'json', group: 'chart' },
+        { key: 'series', label: '序列数据 (JSON)', type: 'json', group: 'data' },
+        { key: 'categories', label: '时间点列表', type: 'json', group: 'data' },
         { key: 'topN', label: '展示数量', type: 'number', group: 'chart', min: 3, max: 20, defaultValue: 10 },
     ],
 };
@@ -617,8 +617,8 @@ const polarLineChartSchema: ComponentConfigSchema = {
     groups: [STANDARD_GROUPS.chart, STANDARD_GROUPS.appearance, STANDARD_GROUPS.layout, STANDARD_GROUPS.behavior, STANDARD_GROUPS.advanced],
     fields: [
         ...ECHARTS_COMMON_FIELDS,
-        { key: 'series', label: '系列数据 (JSON)', type: 'json', group: 'chart' },
-        { key: 'categories', label: '角度类别', type: 'json', group: 'chart' },
+        { key: 'series', label: '系列数据 (JSON)', type: 'json', group: 'data' },
+        { key: 'categories', label: '角度类别', type: 'json', group: 'data' },
         { key: 'polarRadius', label: '极坐标半径', type: 'number', group: 'layout', min: 60, max: 400, defaultValue: 160 },
     ],
 };
@@ -628,8 +628,8 @@ const polarBarChartSchema: ComponentConfigSchema = {
     groups: [STANDARD_GROUPS.chart, STANDARD_GROUPS.appearance, STANDARD_GROUPS.layout, STANDARD_GROUPS.behavior, STANDARD_GROUPS.advanced],
     fields: [
         ...ECHARTS_COMMON_FIELDS,
-        { key: 'series', label: '系列数据 (JSON)', type: 'json', group: 'chart' },
-        { key: 'categories', label: '角度类别', type: 'json', group: 'chart' },
+        { key: 'series', label: '系列数据 (JSON)', type: 'json', group: 'data' },
+        { key: 'categories', label: '角度类别', type: 'json', group: 'data' },
         { key: 'polarRadius', label: '极坐标半径', type: 'number', group: 'layout', min: 60, max: 400, defaultValue: 160 },
     ],
 };
@@ -639,8 +639,8 @@ const liquidFillChartSchema: ComponentConfigSchema = {
     groups: [STANDARD_GROUPS.chart, STANDARD_GROUPS.appearance, STANDARD_GROUPS.layout, STANDARD_GROUPS.behavior, STANDARD_GROUPS.advanced],
     fields: [
         ...ECHARTS_COMMON_FIELDS,
-        { key: 'value', label: '当前比例', type: 'number', group: 'chart', min: 0, max: 1, step: 0.01, defaultValue: 0.65 },
-        { key: 'values', label: '多层值 (JSON)', type: 'json', group: 'chart' },
+        { key: 'value', label: '当前比例', type: 'number', group: 'data', min: 0, max: 1, step: 0.01, defaultValue: 0.65 },
+        { key: 'values', label: '多层值 (JSON)', type: 'json', group: 'data' },
         { key: 'shape', label: '形状', type: 'select', group: 'appearance', options: [
             { label: '圆形', value: 'circle' },
             { label: '矩形', value: 'rect' },
@@ -661,7 +661,7 @@ const bar3DChartSchema: ComponentConfigSchema = {
     groups: [STANDARD_GROUPS.chart, STANDARD_GROUPS.appearance, STANDARD_GROUPS.layout, STANDARD_GROUPS.behavior, STANDARD_GROUPS.advanced],
     fields: [
         ...ECHARTS_COMMON_FIELDS,
-        { key: 'rows', label: '数据 (JSON)', type: 'json', group: 'chart' },
+        { key: 'rows', label: '数据 (JSON)', type: 'json', group: 'data' },
         { key: 'visualMapMax', label: '映射最大值', type: 'number', group: 'chart', defaultValue: 100 },
     ],
 };
@@ -671,7 +671,7 @@ const scatter3DChartSchema: ComponentConfigSchema = {
     groups: [STANDARD_GROUPS.chart, STANDARD_GROUPS.appearance, STANDARD_GROUPS.layout, STANDARD_GROUPS.behavior, STANDARD_GROUPS.advanced],
     fields: [
         ...ECHARTS_COMMON_FIELDS,
-        { key: 'rows', label: '数据 (JSON)', type: 'json', group: 'chart' },
+        { key: 'rows', label: '数据 (JSON)', type: 'json', group: 'data' },
         { key: 'symbolSize', label: '点大小', type: 'number', group: 'chart', min: 4, max: 30, defaultValue: 10 },
         { key: 'visualMapMax', label: '映射最大值', type: 'number', group: 'chart', defaultValue: 100 },
     ],
@@ -682,7 +682,7 @@ const line3DChartSchema: ComponentConfigSchema = {
     groups: [STANDARD_GROUPS.chart, STANDARD_GROUPS.appearance, STANDARD_GROUPS.layout, STANDARD_GROUPS.behavior, STANDARD_GROUPS.advanced],
     fields: [
         ...ECHARTS_COMMON_FIELDS,
-        { key: 'data', label: '数据 (JSON)', type: 'json', group: 'chart' },
+        { key: 'data', label: '数据 (JSON)', type: 'json', group: 'data' },
     ],
 };
 
@@ -691,7 +691,7 @@ const surfaceChartSchema: ComponentConfigSchema = {
     groups: [STANDARD_GROUPS.chart, STANDARD_GROUPS.appearance, STANDARD_GROUPS.layout, STANDARD_GROUPS.behavior, STANDARD_GROUPS.advanced],
     fields: [
         ...ECHARTS_COMMON_FIELDS,
-        { key: 'data', label: '数据 (JSON)', type: 'json', group: 'chart' },
+        { key: 'data', label: '数据 (JSON)', type: 'json', group: 'data' },
         { key: 'visualMapMin', label: '映射最小', type: 'number', group: 'chart', defaultValue: -1 },
         { key: 'visualMapMax', label: '映射最大', type: 'number', group: 'chart', defaultValue: 1 },
     ],
@@ -705,7 +705,7 @@ const map3DChartSchema: ComponentConfigSchema = {
         { key: 'mapName',   label: '地图名',   type: 'text',   group: 'chart', defaultValue: 'china' },
         { key: 'mapScope',  label: '地图范围', type: 'text',   group: 'chart', defaultValue: 'china' },
         { key: 'geoJsonUrl', label: 'GeoJSON URL', type: 'text', group: 'chart' },
-        { key: 'data', label: '数据 (JSON)', type: 'json', group: 'chart' },
+        { key: 'data', label: '数据 (JSON)', type: 'json', group: 'data' },
         { key: 'visualMapMax', label: '映射最大值', type: 'number', group: 'chart', defaultValue: 100 },
     ],
 };

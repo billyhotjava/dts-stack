@@ -1,9 +1,13 @@
 import type { ScreenComponent } from '../../types';
+import { isAspectRatioLocked } from '../../utils/aspectRatio';
 import { SectionToggle } from './SectionToggle';
 
 interface PositionSizeSectionOptions {
     selectedComponent: ScreenComponent;
     handleChange: (key: string, value: unknown) => void;
+    /** Writes width and height together, so a ratio-locked edit is one history step. */
+    handleSizeChange: (size: { width: number; height: number }) => void;
+    handleConfigChange: (key: string, value: unknown) => void;
     isSectionCollapsed: (sectionKey: string) => boolean;
     toggleSection: (sectionKey: string) => void;
 }
@@ -20,10 +24,24 @@ function parseIntegerInput(value: string, fallback: number, min?: number): numbe
 export function renderPositionSizeConfig({
     selectedComponent,
     handleChange,
+    handleSizeChange,
+    handleConfigChange,
     isSectionCollapsed,
     toggleSection,
 }: PositionSizeSectionOptions) {
     const isCollapsed = isSectionCollapsed('position-size');
+    const locked = isAspectRatioLocked(selectedComponent.config);
+    const ratio = selectedComponent.height > 0 ? selectedComponent.width / selectedComponent.height : 1;
+    const resize = (key: 'width' | 'height', raw: string) => {
+        const value = parseIntegerInput(raw, selectedComponent[key], 1);
+        if (!locked) {
+            handleChange(key, value);
+            return;
+        }
+        handleSizeChange(key === 'width'
+            ? { width: value, height: Math.max(1, Math.round(value / ratio)) }
+            : { width: Math.max(1, Math.round(value * ratio)), height: value });
+    };
 
     return (
         <div className="property-section py-3 border-b border-border-default">
@@ -62,7 +80,7 @@ export function renderPositionSizeConfig({
                             min={1}
                             step={1}
                             value={Math.round(selectedComponent.width)}
-                            onChange={(e) => handleChange('width', parseIntegerInput(e.target.value, selectedComponent.width, 1))}
+                            onChange={(e) => resize('width', e.target.value)}
                         />
                     </div>
 
@@ -74,9 +92,21 @@ export function renderPositionSizeConfig({
                             min={1}
                             step={1}
                             value={Math.round(selectedComponent.height)}
-                            onChange={(e) => handleChange('height', parseIntegerInput(e.target.value, selectedComponent.height, 1))}
+                            onChange={(e) => resize('height', e.target.value)}
                         />
                     </div>
+
+                    <label
+                        className="property-row flex items-center mb-1 gap-2 text-xs text-text-secondary"
+                        title="锁定后，修改宽度或高度、在画布上拖拽缩放都会保持当前比例"
+                    >
+                        <input
+                            type="checkbox"
+                            checked={locked}
+                            onChange={(e) => handleConfigChange('lockAspectRatio', e.target.checked || undefined)}
+                        />
+                        锁定宽高比
+                    </label>
                 </>
             ) : null}
         </div>

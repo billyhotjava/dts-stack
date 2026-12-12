@@ -19,6 +19,7 @@ test("PropertyPanel delegates position and size config to the extracted module",
 	assert.match(positionSource, /parseIntegerInput/);
 	assert.match(positionSource, /Math\.round/);
 	assert.match(positionSource, /step=\{1\}/);
-	assert.match(positionSource, /handleChange\('width'/);
-	assert.match(positionSource, /handleChange\('height'/);
+	assert.match(positionSource, /resize\('width'/);
+	assert.match(positionSource, /resize\('height'/);
+	assert.match(positionSource, /lockAspectRatio/);
 });

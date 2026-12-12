@@ -9,6 +9,7 @@ import { useScreenPluginRuntime } from '../../plugins/useScreenPluginRuntime';
 import { analyticsApi } from '../../../../api/analyticsApi';
 import { applyThemeToComponents, getThemeTokens } from '../../screenThemes';
 import { FontFamilyField } from '../../configSchema/editors/FieldEditor';
+import { schemaHasGroup } from '../../configSchema/schemas';
 
 // Extracted modules (F4-Step3 split)
 import {
@@ -24,6 +25,7 @@ import { renderAnimationConfig } from './AnimationConfigSection';
 import { renderOtherConfig } from './OtherConfigSection';
 import { renderComponentAppearanceConfig } from './ComponentAppearanceSection';
 import { renderPositionSizeConfig } from './PositionSizeSection';
+import { renderHoverConfig } from './HoverConfigSection';
 import { renderComponentConfigSection } from './ComponentConfigSection';
 import { renderFieldMappingConfig } from './FieldMappingSection';
 import { renderDataTransformConfig } from './DataTransformConfigSection';
@@ -41,6 +43,7 @@ import {
 } from './propertyPanelPersistence';
 
 import { ScreenThemeTools } from './ScreenThemeTools';
+import { GlobalVariableSection } from './GlobalVariableSection';
 
 export type PropertyPanelTab = 'style' | 'data' | 'interaction' | 'advanced';
 
@@ -145,6 +148,7 @@ export function PropertyPanel({ activeTab = 'style', showThemeTools = false }: {
                             />
                         </div>
                     </div>
+                    <GlobalVariableSection />
                     <div className="property-section py-3 border-b border-border-default">
                         <div className="property-section-title text-xs font-semibold text-text-secondary uppercase tracking-wide mb-2">主题</div>
                         <div className="property-row flex items-center mb-3">
@@ -515,6 +519,15 @@ export function PropertyPanel({ activeTab = 'style', showThemeTools = false }: {
                 {isStyleTab && shouldRenderSection('position-size', '位置', '尺寸', 'x', 'y', '宽', '高') && renderPositionSizeConfig({
                     selectedComponent,
                     handleChange,
+                    handleSizeChange: (size) => updateComponent(selectedComponent.id, size),
+                    handleConfigChange,
+                    isSectionCollapsed,
+                    toggleSection,
+                })}
+
+                {isStyleTab && shouldRenderSection('hover', '鼠标', '提示框', 'cursor', 'tooltip') && renderHoverConfig({
+                    selectedComponent,
+                    handleConfigChange,
                     isSectionCollapsed,
                     toggleSection,
                 })}
@@ -542,8 +555,8 @@ export function PropertyPanel({ activeTab = 'style', showThemeTools = false }: {
                     updateComponent,
                     isSectionCollapsed,
                     toggleSection,
-                    /* A7: 样式 Tab 隐藏 advanced 分组,这些字段下沉到"高级" Tab */
-                    hideGroups: ['advanced'],
+                    /* A7: 样式 Tab 隐藏 advanced 分组,这些字段下沉到"高级" Tab;组件数据只在"数据" Tab 编辑 */
+                    hideGroups: ['advanced', 'data'],
                 })}
 
                 {isDataTab && shouldRenderSection('data-workflow', '数据配置流程', '样例', '字段映射') && (
@@ -566,6 +579,24 @@ export function PropertyPanel({ activeTab = 'style', showThemeTools = false }: {
                         {!isSectionCollapsed('data-source')
                             ? renderDataSourceConfig(selectedComponent, updateComponent, config.globalVariables ?? [], { previewStyle: config })
                             : null}
+                    </div>
+                )}
+
+                {/* 组件自带数据:与样式分离,只在数据 Tab 编辑 */}
+                {isDataTab && schemaHasGroup(selectedComponent.type, 'data') && shouldRenderSection('component-data', '组件数据', '静态', '示例') && (
+                    <div data-testid="analytics-screen-component-data">
+                        <p className="px-4 pt-3 text-[11px] leading-5 text-text-secondary">
+                            组件自带的示例数据。绑定数据源后，查询结果会覆盖这里的同名数据。
+                        </p>
+                        {renderComponentConfigSection({
+                            selectedComponent,
+                            theme: config.theme,
+                            customTheme: config.customTheme,
+                            updateComponent,
+                            isSectionCollapsed,
+                            toggleSection,
+                            onlyGroups: ['data'],
+                        })}
                     </div>
                 )}
 

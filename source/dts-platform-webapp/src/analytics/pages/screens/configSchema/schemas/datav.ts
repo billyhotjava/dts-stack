@@ -49,8 +49,8 @@ const scrollBoardSchema: ComponentConfigSchema = {
     groups: [STANDARD_GROUPS.content, STANDARD_GROUPS.header, STANDARD_GROUPS.body, STANDARD_GROUPS.behavior],
     fields: [
         // Content / data
-        { key: 'header',    label: '表头数据',   type: 'json',    group: 'content' },
-        { key: 'data',      label: '表体数据',   type: 'json',    group: 'content' },
+        { key: 'header',    label: '表头数据',   type: 'json',    group: 'data' },
+        { key: 'data',      label: '表体数据',   type: 'json',    group: 'data' },
         // Header
         { key: 'headerBGC', label: '表头背景色', type: 'color',   group: 'header', themeTokenKey: 'scrollBoard.headerBg' },
         // Body
@@ -66,7 +66,7 @@ const scrollRankingSchema: ComponentConfigSchema = {
     type: 'scroll-ranking',
     groups: [STANDARD_GROUPS.content, STANDARD_GROUPS.typography, STANDARD_GROUPS.appearance, STANDARD_GROUPS.behavior],
     fields: [
-        { key: 'data',            label: '排名数据',     type: 'json',        group: 'content' },
+        { key: 'data',            label: '排名数据',     type: 'json',        group: 'data' },
         { key: 'color',           label: '进度条颜色',   type: 'color-array', group: 'typography' },
         { key: 'textColor',       label: '文字颜色',     type: 'color',       group: 'typography' },
         { key: 'backgroundColor', label: '背景色',       type: 'color',       group: 'appearance' },
@@ -81,7 +81,7 @@ const waterLevelSchema: ComponentConfigSchema = {
     type: 'water-level',
     groups: [STANDARD_GROUPS.content, STANDARD_GROUPS.typography, STANDARD_GROUPS.appearance],
     fields: [
-        { key: 'value',           label: '水位值',   type: 'number',      group: 'content', min: 0, max: 100 },
+        { key: 'value',           label: '水位值',   type: 'number',      group: 'data', min: 0, max: 100 },
         { key: 'color',           label: '水波颜色', type: 'color-array', group: 'appearance' },
         // 关联主题 token：暗色主题下 fallback 'rgba(0,0,0,0.1)' 近乎不可见。
         { key: 'backgroundColor', label: '背景色',   type: 'color',       group: 'appearance', themeTokenKey: 'cardBackground' },
@@ -98,7 +98,7 @@ const digitalFlopSchema: ComponentConfigSchema = {
     type: 'digital-flop',
     groups: [STANDARD_GROUPS.content, STANDARD_GROUPS.typography, STANDARD_GROUPS.appearance],
     fields: [
-        { key: 'number',          label: '数值',   type: 'json',   group: 'content' },
+        { key: 'number',          label: '数值',   type: 'json',   group: 'data' },
         { key: 'content',         label: '模板',   type: 'text',   group: 'content', placeholder: '{nt}个' },
         { key: 'style.fontSize',  label: '字号',   type: 'number', group: 'typography', min: 10, max: 80, defaultValue: 30 },
         { key: 'style.fill',      label: '颜色',   type: 'color',  group: 'typography', themeTokenKey: 'textPrimary' },
@@ -110,7 +110,7 @@ const percentPondSchema: ComponentConfigSchema = {
     type: 'percent-pond',
     groups: [STANDARD_GROUPS.content, STANDARD_GROUPS.typography, STANDARD_GROUPS.appearance],
     fields: [
-        { key: 'value',           label: '百分比值',  type: 'slider',      group: 'content', min: 0, max: 100 },
+        { key: 'value',           label: '百分比值',  type: 'slider',      group: 'data', min: 0, max: 100 },
         { key: 'textColor',       label: '文字颜色',  type: 'color',       group: 'typography' },
         { key: 'colors',          label: '填充颜色',  type: 'color-array', group: 'appearance', themeTokenKey: 'progressBar.fillGradient' },
         { key: 'backgroundColor', label: '背景色',    type: 'color',       group: 'appearance' },
@@ -123,8 +123,8 @@ const flylineChartSchema: ComponentConfigSchema = {
     type: 'flyline-chart',
     groups: [STANDARD_GROUPS.content, STANDARD_GROUPS.appearance],
     fields: [
-        { key: 'points',          label: '坐标点',   type: 'json',        group: 'content' },
-        { key: 'lines',           label: '飞线数据', type: 'json',        group: 'content' },
+        { key: 'points',          label: '坐标点',   type: 'json',        group: 'data' },
+        { key: 'lines',           label: '飞线数据', type: 'json',        group: 'data' },
         { key: 'color',           label: '颜色',     type: 'color-array', group: 'appearance' },
         { key: 'backgroundColor', label: '背景色',   type: 'color',       group: 'appearance' },
     ],

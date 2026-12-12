@@ -128,7 +128,9 @@ const SchemaConfigRenderer: React.FC<SchemaConfigRendererProps> = ({ schema, con
   const groupOrder: ConfigGroup[] = useMemo(() => {
     let baseGroups: ConfigGroup[];
     if (schema.groups && schema.groups.length > 0) {
-      baseGroups = schema.groups;
+      baseGroups = schema.groups.some((g) => g.key === 'data') || !schema.fields.some((f) => f.group === 'data')
+        ? schema.groups
+        : [...schema.groups, STANDARD_GROUPS.data];
     } else {
       // Derive from STANDARD_GROUPS in insertion order
       const groupKeys = new Set<string>();

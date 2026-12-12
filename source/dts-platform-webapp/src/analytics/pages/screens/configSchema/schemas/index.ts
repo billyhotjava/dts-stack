@@ -30,3 +30,8 @@ export const ALL_SCHEMAS: ComponentConfigSchema[] = [
 
 export const COMPONENT_CONFIG_SCHEMAS: Partial<Record<ComponentType, ComponentConfigSchema>> =
     Object.fromEntries(ALL_SCHEMAS.map((schema) => [schema.type, schema])) as Partial<Record<ComponentType, ComponentConfigSchema>>;
+
+/** Whether the component's schema has editable fields in the given group (e.g. 'data'). */
+export function schemaHasGroup(type: ComponentType, group: string): boolean {
+    return COMPONENT_CONFIG_SCHEMAS[type]?.fields.some((field) => field.group === group) ?? false;
+}
