@@ -6,7 +6,7 @@
   "classification": "INTERNAL",
   "width": 1920,
   "height": 1080,
-  "backgroundColor": "#04121E",
+  "backgroundColor": "#081628",
   "theme": "dark-command",
   "globalVariables": [],
   "components": [
@@ -23,8 +23,8 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "linear-gradient(90deg,#061520,#0C3045 52%,#061520)",
-        "borderColor": "#164A61",
+        "fillColor": "linear-gradient(90deg, rgba(8, 22, 43, 0.94) 0%, rgba(18, 49, 92, 0.97) 50%, rgba(8, 22, 43, 0.94) 100%)",
+        "borderColor": "rgba(56, 189, 248, 0.36)",
         "borderWidth": 1,
         "radius": 13
       }
@@ -44,7 +44,7 @@
         "text": "运维与技术支撑 · 年度成果",
         "fontSize": 34,
         "fontWeight": "800",
-        "color": "#F1FAFF",
+        "color": "#eef6ff",
         "textAlign": "center"
       }
     },
@@ -63,7 +63,7 @@
         "text": "年度巡检保养 · 终端装机作业 · 三网保障与借还台账",
         "fontSize": 14,
         "fontWeight": "400",
-        "color": "#A7CEDD",
+        "color": "#dbeafe",
         "textAlign": "center"
       }
     },
@@ -81,7 +81,7 @@
       "config": {
         "text": "2026 年度 1–12 月 · 示例数据",
         "fontSize": 16,
-        "color": "#5BDFFF",
+        "color": "#bae6fd",
         "fontWeight": "600",
         "textAlign": "center"
       }
@@ -99,8 +99,8 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#0A2436",
-        "borderColor": "#245167",
+        "fillColor": "rgba(255, 255, 255, 0.08)",
+        "borderColor": "rgba(255, 255, 255, 0.18)",
         "borderWidth": 1,
         "radius": 8
       },
@@ -128,7 +128,7 @@
         "text": "全域总览",
         "fontSize": 14,
         "fontWeight": "600",
-        "color": "#F1FAFF",
+        "color": "#ffffff",
         "textAlign": "center"
       },
       "actions": [
@@ -153,8 +153,8 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#0A2436",
-        "borderColor": "#245167",
+        "fillColor": "rgba(255, 255, 255, 0.08)",
+        "borderColor": "rgba(255, 255, 255, 0.18)",
         "borderWidth": 1,
         "radius": 8
       },
@@ -182,7 +182,7 @@
         "text": "系统建设",
         "fontSize": 14,
         "fontWeight": "600",
-        "color": "#F1FAFF",
+        "color": "#ffffff",
         "textAlign": "center"
       },
       "actions": [
@@ -207,8 +207,8 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#0A2436",
-        "borderColor": "#245167",
+        "fillColor": "rgba(255, 255, 255, 0.08)",
+        "borderColor": "rgba(255, 255, 255, 0.18)",
         "borderWidth": 1,
         "radius": 8
       },
@@ -236,7 +236,7 @@
         "text": "信息安全",
         "fontSize": 14,
         "fontWeight": "600",
-        "color": "#F1FAFF",
+        "color": "#ffffff",
         "textAlign": "center"
       },
       "actions": [
@@ -261,8 +261,8 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "linear-gradient(120deg,#16445D,#0B687D)",
-        "borderColor": "#5BDFFF",
+        "fillColor": "#0284c7",
+        "borderColor": "#38bdf8",
         "borderWidth": 1,
         "radius": 8
       }
@@ -282,7 +282,7 @@
         "text": "运维与技术支撑",
         "fontSize": 14,
         "fontWeight": "700",
-        "color": "#F1FAFF",
+        "color": "#ffffff",
         "textAlign": "center"
       }
     },
@@ -299,8 +299,8 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#0A2436",
-        "borderColor": "#245167",
+        "fillColor": "rgba(255, 255, 255, 0.08)",
+        "borderColor": "rgba(255, 255, 255, 0.18)",
         "borderWidth": 1,
         "radius": 8
       },
@@ -328,7 +328,7 @@
         "text": "专网科研",
         "fontSize": 14,
         "fontWeight": "600",
-        "color": "#F1FAFF",
+        "color": "#ffffff",
         "textAlign": "center"
       },
       "actions": [
@@ -353,8 +353,8 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#0A2436",
-        "borderColor": "#245167",
+        "fillColor": "rgba(255, 255, 255, 0.08)",
+        "borderColor": "rgba(255, 255, 255, 0.18)",
         "borderWidth": 1,
         "radius": 8
       },
@@ -382,7 +382,7 @@
         "text": "队伍保障",
         "fontSize": 14,
         "fontWeight": "600",
-        "color": "#F1FAFF",
+        "color": "#ffffff",
         "textAlign": "center"
       },
       "actions": [
@@ -425,11 +425,11 @@
         ],
         "titleFontSize": 17,
         "valueFontSize": 34,
-        "titleColor": "#A7CEDD",
-        "valueColor": "#F1FAFF",
-        "backgroundColor": "#092839",
+        "titleColor": "#dbeafe",
+        "valueColor": "#38bdf8",
+        "backgroundColor": "rgba(11, 25, 46, 0.88)",
         "borderRadius": 13,
-        "borderColor": "#2B7A93",
+        "borderColor": "rgba(56, 189, 248, 0.23)",
         "borderWidth": 1,
         "valueSourceMode": "data"
       },
@@ -469,11 +469,11 @@
         ],
         "titleFontSize": 17,
         "valueFontSize": 34,
-        "titleColor": "#A7CEDD",
-        "valueColor": "#F1FAFF",
-        "backgroundColor": "#092839",
+        "titleColor": "#dbeafe",
+        "valueColor": "#38bdf8",
+        "backgroundColor": "rgba(11, 25, 46, 0.88)",
         "borderRadius": 13,
-        "borderColor": "#2B7A93",
+        "borderColor": "rgba(56, 189, 248, 0.23)",
         "borderWidth": 1,
         "valueSourceMode": "data"
       },
@@ -513,11 +513,11 @@
         ],
         "titleFontSize": 17,
         "valueFontSize": 34,
-        "titleColor": "#A7CEDD",
-        "valueColor": "#F1FAFF",
-        "backgroundColor": "#092839",
+        "titleColor": "#dbeafe",
+        "valueColor": "#38bdf8",
+        "backgroundColor": "rgba(11, 25, 46, 0.88)",
         "borderRadius": 13,
-        "borderColor": "#2B7A93",
+        "borderColor": "rgba(56, 189, 248, 0.23)",
         "borderWidth": 1,
         "valueSourceMode": "data"
       },
@@ -557,11 +557,11 @@
         ],
         "titleFontSize": 17,
         "valueFontSize": 34,
-        "titleColor": "#A7CEDD",
-        "valueColor": "#F1FAFF",
-        "backgroundColor": "#092839",
+        "titleColor": "#dbeafe",
+        "valueColor": "#10b981",
+        "backgroundColor": "rgba(11, 25, 46, 0.88)",
         "borderRadius": 13,
-        "borderColor": "#2B7A93",
+        "borderColor": "rgba(56, 189, 248, 0.23)",
         "borderWidth": 1,
         "valueSourceMode": "data"
       },
@@ -601,11 +601,11 @@
         ],
         "titleFontSize": 17,
         "valueFontSize": 34,
-        "titleColor": "#A7CEDD",
-        "valueColor": "#F1FAFF",
-        "backgroundColor": "#092839",
+        "titleColor": "#dbeafe",
+        "valueColor": "#818cf8",
+        "backgroundColor": "rgba(11, 25, 46, 0.88)",
         "borderRadius": 13,
-        "borderColor": "#2B7A93",
+        "borderColor": "rgba(56, 189, 248, 0.23)",
         "borderWidth": 1,
         "valueSourceMode": "data"
       },
@@ -645,11 +645,11 @@
         ],
         "titleFontSize": 17,
         "valueFontSize": 34,
-        "titleColor": "#A7CEDD",
-        "valueColor": "#F1FAFF",
-        "backgroundColor": "#092839",
+        "titleColor": "#dbeafe",
+        "valueColor": "#38bdf8",
+        "backgroundColor": "rgba(11, 25, 46, 0.88)",
         "borderRadius": 13,
-        "borderColor": "#2B7A93",
+        "borderColor": "rgba(56, 189, 248, 0.23)",
         "borderWidth": 1,
         "valueSourceMode": "data"
       },
@@ -671,8 +671,8 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "radial-gradient(ellipse at 16% 0%, #12374B 0%, #0A2437 44%, #071828 100%)",
-        "borderColor": "#2A7086",
+        "fillColor": "rgba(11, 25, 46, 0.88)",
+        "borderColor": "rgba(56, 189, 248, 0.23)",
         "borderWidth": 1,
         "radius": 15
       }
@@ -690,7 +690,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#48C9FE",
+        "fillColor": "#38bdf8",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 3
@@ -711,7 +711,7 @@
         "text": "按维护对象统计年度巡检保养",
         "fontSize": 19,
         "fontWeight": "700",
-        "color": "#F1FAFF",
+        "color": "#eef6ff",
         "textAlign": "flex-start"
       }
     },
@@ -756,14 +756,18 @@
         "seriesLabelFontSize": 16,
         "axisSeriesLabelStrategy": "all",
         "seriesColors": [
-          "#48C9FE"
+          "#38bdf8"
         ],
         "legendDisplay": "hide",
         "showBackground": true,
         "chartPaddingLeft": 18,
         "chartPaddingRight": 45,
         "chartPaddingTop": 12,
-        "chartPaddingBottom": 20
+        "chartPaddingBottom": 20,
+        "axisLabelColor": "#90a8c7",
+        "legend": {
+          "color": "#dbeafe"
+        }
       },
       "dataSource": {
         "type": "static",
@@ -783,8 +787,8 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "radial-gradient(ellipse at 16% 0%, #12374B 0%, #0A2437 44%, #071828 100%)",
-        "borderColor": "#2A7086",
+        "fillColor": "rgba(11, 25, 46, 0.88)",
+        "borderColor": "rgba(56, 189, 248, 0.23)",
         "borderWidth": 1,
         "radius": 15
       }
@@ -802,7 +806,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#63E3BE",
+        "fillColor": "#38bdf8",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 3
@@ -823,7 +827,7 @@
         "text": "终端装机作业 · 全年 268 台次",
         "fontSize": 19,
         "fontWeight": "700",
-        "color": "#F1FAFF",
+        "color": "#eef6ff",
         "textAlign": "flex-start"
       }
     },
@@ -856,8 +860,8 @@
           ]
         ],
         "seriesColors": [
-          "#48C9FE",
-          "#63E3BE"
+          "#38bdf8",
+          "#10b981"
         ],
         "legendDisplay": "hide",
         "seriesLabelPosition": "none",
@@ -882,8 +886,8 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "radial-gradient(ellipse at 16% 0%, #12374B 0%, #0A2437 44%, #071828 100%)",
-        "borderColor": "#2A7086",
+        "fillColor": "rgba(11, 25, 46, 0.88)",
+        "borderColor": "rgba(56, 189, 248, 0.23)",
         "borderWidth": 1,
         "radius": 15
       }
@@ -901,7 +905,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#48C9FE",
+        "fillColor": "#38bdf8",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 3
@@ -922,7 +926,7 @@
         "text": "纳管核心资产底座与可用率",
         "fontSize": 19,
         "fontWeight": "700",
-        "color": "#F1FAFF",
+        "color": "#eef6ff",
         "textAlign": "flex-start"
       }
     },
@@ -939,8 +943,8 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "radial-gradient(ellipse at 16% 0%, #12374B 0%, #0A2437 44%, #071828 100%)",
-        "borderColor": "#2A7086",
+        "fillColor": "rgba(11, 25, 46, 0.88)",
+        "borderColor": "rgba(56, 189, 248, 0.23)",
         "borderWidth": 1,
         "radius": 15
       }
@@ -958,7 +962,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#48C9FE",
+        "fillColor": "#38bdf8",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 3
@@ -979,7 +983,7 @@
         "text": "三网作业分布（含各工作项总量）",
         "fontSize": 19,
         "fontWeight": "700",
-        "color": "#F1FAFF",
+        "color": "#eef6ff",
         "textAlign": "flex-start"
       }
     },
@@ -1002,9 +1006,9 @@
         "legendFontSize": 13,
         "seriesLabelFontSize": 12,
         "seriesColors": [
-          "#A99CFF",
-          "#63E3BE",
-          "#48C9FE"
+          "rgba(129, 140, 248, 0.6)",
+          "rgba(16, 185, 129, 0.6)",
+          "rgba(56, 189, 248, 0.6)"
         ],
         "staticEditMode": "json",
         "header": [
@@ -1060,6 +1064,10 @@
           "labelWidth": 134,
           "labelOverflow": "truncate",
           "labelIntervalMode": "all"
+        },
+        "axisLabelColor": "#90a8c7",
+        "legend": {
+          "color": "#dbeafe"
         }
       },
       "dataSource": {
@@ -1080,8 +1088,8 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "radial-gradient(ellipse at 16% 0%, #12374B 0%, #0A2437 44%, #071828 100%)",
-        "borderColor": "#2A7086",
+        "fillColor": "rgba(11, 25, 46, 0.88)",
+        "borderColor": "rgba(56, 189, 248, 0.23)",
         "borderWidth": 1,
         "radius": 15
       }
@@ -1099,7 +1107,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#A99CFF",
+        "fillColor": "#38bdf8",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 3
@@ -1120,7 +1128,7 @@
         "text": "设备出租与借还（年末在借 12 台次）",
         "fontSize": 19,
         "fontWeight": "700",
-        "color": "#F1FAFF",
+        "color": "#eef6ff",
         "textAlign": "flex-start"
       }
     },
@@ -1144,8 +1152,8 @@
         "legendFontSize": 13,
         "seriesLabelFontSize": 13,
         "seriesColors": [
-          "#48C9FE",
-          "#63E3BE"
+          "#38bdf8",
+          "#10b981"
         ],
         "staticEditMode": "json",
         "header": [
@@ -1169,7 +1177,11 @@
             "18",
             "16"
           ]
-        ]
+        ],
+        "axisLabelColor": "#90a8c7",
+        "legend": {
+          "color": "#dbeafe"
+        }
       },
       "dataSource": {
         "type": "static",
@@ -1189,8 +1201,8 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "radial-gradient(ellipse at 16% 0%, #12374B 0%, #0A2437 44%, #071828 100%)",
-        "borderColor": "#2A7086",
+        "fillColor": "rgba(11, 25, 46, 0.88)",
+        "borderColor": "rgba(56, 189, 248, 0.23)",
         "borderWidth": 1,
         "radius": 15
       }
@@ -1208,7 +1220,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#63E3BE",
+        "fillColor": "#38bdf8",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 3
@@ -1229,7 +1241,7 @@
         "text": "终端登录 Key 月度借还 · 借出 48 件次，归还 44 件次",
         "fontSize": 19,
         "fontWeight": "700",
-        "color": "#F1FAFF",
+        "color": "#eef6ff",
         "textAlign": "flex-start"
       }
     },
@@ -1334,9 +1346,13 @@
         "chartPaddingRight": 20,
         "chartPaddingBottom": 28,
         "seriesColors": [
-          "#48C9FE",
-          "#63E3BE"
-        ]
+          "#38bdf8",
+          "#10b981"
+        ],
+        "axisLabelColor": "#90a8c7",
+        "legend": {
+          "color": "#dbeafe"
+        }
       },
       "dataSource": {
         "type": "static",
@@ -1358,7 +1374,7 @@
         "text": "按维护对象汇总全年已完成量 · 合计 183 单",
         "fontSize": 13,
         "fontWeight": "400",
-        "color": "#A7CEDD",
+        "color": "#dbeafe",
         "textAlign": "flex-start"
       }
     },
@@ -1377,7 +1393,7 @@
         "text": "装机作业按台次计，交付终端按设备去重。",
         "fontSize": 13,
         "fontWeight": "400",
-        "color": "#A7CEDD",
+        "color": "#dbeafe",
         "textAlign": "flex-start"
       }
     },
@@ -1412,11 +1428,11 @@
         ],
         "titleFontSize": 14,
         "valueFontSize": 25,
-        "titleColor": "#A7CEDD",
-        "valueColor": "#48C9FE",
-        "backgroundColor": "#103448",
+        "titleColor": "#dbeafe",
+        "valueColor": "#38bdf8",
+        "backgroundColor": "rgba(56, 189, 248, 0.14)",
         "borderRadius": 14,
-        "borderColor": "#255366",
+        "borderColor": "rgba(56, 189, 248, 0.23)",
         "borderWidth": 1,
         "valueSourceMode": "data"
       },
@@ -1456,11 +1472,11 @@
         ],
         "titleFontSize": 14,
         "valueFontSize": 25,
-        "titleColor": "#A7CEDD",
-        "valueColor": "#63E3BE",
-        "backgroundColor": "#103C3D",
+        "titleColor": "#dbeafe",
+        "valueColor": "#10b981",
+        "backgroundColor": "rgba(16, 185, 129, 0.15)",
         "borderRadius": 14,
-        "borderColor": "#255366",
+        "borderColor": "rgba(56, 189, 248, 0.23)",
         "borderWidth": 1,
         "valueSourceMode": "data"
       },
@@ -1524,7 +1540,7 @@
         "seriesLabelFontSize": 13,
         "axisSeriesLabelStrategy": "all",
         "seriesColors": [
-          "#48C9FE"
+          "#38bdf8"
         ],
         "xAxis": {
           "min": 0,
@@ -1538,7 +1554,11 @@
         "chartPaddingTop": 8,
         "chartPaddingBottom": 14,
         "chartPaddingLeft": 10,
-        "chartPaddingRight": 36
+        "chartPaddingRight": 36,
+        "axisLabelColor": "#90a8c7",
+        "legend": {
+          "color": "#dbeafe"
+        }
       }
     },
     {
@@ -1581,11 +1601,11 @@
         "valueFontSizeMin": 18,
         "valueFontSizeMax": 18,
         "titleFontSizeRatio": 0,
-        "titleColor": "#A7CEDD",
-        "valueColor": "#48C9FE",
-        "backgroundColor": "#103448",
+        "titleColor": "#dbeafe",
+        "valueColor": "#38bdf8",
+        "backgroundColor": "rgba(56, 189, 248, 0.14)",
         "borderRadius": 10,
-        "borderColor": "#255366",
+        "borderColor": "rgba(56, 189, 248, 0.23)",
         "borderWidth": 1
       }
     },
@@ -1629,11 +1649,11 @@
         "valueFontSizeMin": 18,
         "valueFontSizeMax": 18,
         "titleFontSizeRatio": 0,
-        "titleColor": "#A7CEDD",
-        "valueColor": "#A99CFF",
-        "backgroundColor": "#272D4B",
+        "titleColor": "#dbeafe",
+        "valueColor": "#818cf8",
+        "backgroundColor": "rgba(129, 140, 248, 0.16)",
         "borderRadius": 10,
-        "borderColor": "#255366",
+        "borderColor": "rgba(56, 189, 248, 0.23)",
         "borderWidth": 1
       }
     },
@@ -1677,11 +1697,11 @@
         "valueFontSizeMin": 18,
         "valueFontSizeMax": 18,
         "titleFontSizeRatio": 0,
-        "titleColor": "#A7CEDD",
-        "valueColor": "#63E3BE",
-        "backgroundColor": "#103C3D",
+        "titleColor": "#dbeafe",
+        "valueColor": "#10b981",
+        "backgroundColor": "rgba(16, 185, 129, 0.15)",
         "borderRadius": 10,
-        "borderColor": "#255366",
+        "borderColor": "rgba(56, 189, 248, 0.23)",
         "borderWidth": 1
       }
     },
@@ -1725,11 +1745,11 @@
         "valueFontSizeMin": 18,
         "valueFontSizeMax": 18,
         "titleFontSizeRatio": 0,
-        "titleColor": "#A7CEDD",
-        "valueColor": "#48C9FE",
-        "backgroundColor": "#103448",
+        "titleColor": "#dbeafe",
+        "valueColor": "#38bdf8",
+        "backgroundColor": "rgba(56, 189, 248, 0.14)",
         "borderRadius": 10,
-        "borderColor": "#255366",
+        "borderColor": "rgba(56, 189, 248, 0.23)",
         "borderWidth": 1
       }
     },
@@ -1748,7 +1768,7 @@
         "text": "核心设备 49 台与安全产品 14 套同审计口径；另纳管终端 246+ 台。",
         "fontSize": 12,
         "fontWeight": "500",
-        "color": "#A7CEDD",
+        "color": "#dbeafe",
         "textAlign": "flex-start"
       }
     },
@@ -1767,7 +1787,7 @@
         "text": "全年借出 120 台次、归还 108 台次；年末在借 12 台次均在借期内，无超期。",
         "fontSize": 13,
         "fontWeight": "500",
-        "color": "#A7CEDD",
+        "color": "#dbeafe",
         "textAlign": "flex-start"
       }
     }

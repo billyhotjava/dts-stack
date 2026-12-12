@@ -6,7 +6,7 @@
   "classification": "INTERNAL",
   "width": 1920,
   "height": 1080,
-  "backgroundColor": "#04121E",
+  "backgroundColor": "#081628",
   "theme": "dark-command",
   "globalVariables": [],
   "components": [
@@ -23,8 +23,8 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "linear-gradient(90deg,#061520,#0C3045 52%,#061520)",
-        "borderColor": "#164A61",
+        "fillColor": "linear-gradient(90deg, rgba(8, 22, 43, 0.94) 0%, rgba(18, 49, 92, 0.97) 50%, rgba(8, 22, 43, 0.94) 100%)",
+        "borderColor": "rgba(56, 189, 248, 0.36)",
         "borderWidth": 1,
         "radius": 13
       }
@@ -44,7 +44,7 @@
         "text": "信息安全与定期审计专题",
         "fontSize": 34,
         "fontWeight": "800",
-        "color": "#F1FAFF",
+        "color": "#eef6ff",
         "textAlign": "center"
       }
     },
@@ -63,7 +63,7 @@
         "text": "B／N／A 三网 · 定期审计 · 权限审批与执行 · 事件处置",
         "fontSize": 14,
         "fontWeight": "400",
-        "color": "#A7CEDD",
+        "color": "#dbeafe",
         "textAlign": "center"
       }
     },
@@ -81,7 +81,7 @@
       "config": {
         "text": "2026 年度 1–12 月 · 示例数据",
         "fontSize": 16,
-        "color": "#5BDFFF",
+        "color": "#bae6fd",
         "fontWeight": "600",
         "textAlign": "center"
       }
@@ -99,8 +99,8 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#0A2436",
-        "borderColor": "#245167",
+        "fillColor": "rgba(255, 255, 255, 0.08)",
+        "borderColor": "rgba(255, 255, 255, 0.18)",
         "borderWidth": 1,
         "radius": 8
       },
@@ -128,7 +128,7 @@
         "text": "全域总览",
         "fontSize": 14,
         "fontWeight": "600",
-        "color": "#F1FAFF",
+        "color": "#ffffff",
         "textAlign": "center"
       },
       "actions": [
@@ -153,8 +153,8 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#0A2436",
-        "borderColor": "#245167",
+        "fillColor": "rgba(255, 255, 255, 0.08)",
+        "borderColor": "rgba(255, 255, 255, 0.18)",
         "borderWidth": 1,
         "radius": 8
       },
@@ -182,7 +182,7 @@
         "text": "系统建设",
         "fontSize": 14,
         "fontWeight": "600",
-        "color": "#F1FAFF",
+        "color": "#ffffff",
         "textAlign": "center"
       },
       "actions": [
@@ -207,8 +207,8 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "linear-gradient(120deg,#16445D,#0B687D)",
-        "borderColor": "#5BDFFF",
+        "fillColor": "#0284c7",
+        "borderColor": "#38bdf8",
         "borderWidth": 1,
         "radius": 8
       }
@@ -228,7 +228,7 @@
         "text": "信息安全",
         "fontSize": 14,
         "fontWeight": "700",
-        "color": "#F1FAFF",
+        "color": "#ffffff",
         "textAlign": "center"
       }
     },
@@ -245,8 +245,8 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#0A2436",
-        "borderColor": "#245167",
+        "fillColor": "rgba(255, 255, 255, 0.08)",
+        "borderColor": "rgba(255, 255, 255, 0.18)",
         "borderWidth": 1,
         "radius": 8
       },
@@ -274,7 +274,7 @@
         "text": "运维与技术支撑",
         "fontSize": 14,
         "fontWeight": "600",
-        "color": "#F1FAFF",
+        "color": "#ffffff",
         "textAlign": "center"
       },
       "actions": [
@@ -299,8 +299,8 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#0A2436",
-        "borderColor": "#245167",
+        "fillColor": "rgba(255, 255, 255, 0.08)",
+        "borderColor": "rgba(255, 255, 255, 0.18)",
         "borderWidth": 1,
         "radius": 8
       },
@@ -328,7 +328,7 @@
         "text": "专网科研",
         "fontSize": 14,
         "fontWeight": "600",
-        "color": "#F1FAFF",
+        "color": "#ffffff",
         "textAlign": "center"
       },
       "actions": [
@@ -353,8 +353,8 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#0A2436",
-        "borderColor": "#245167",
+        "fillColor": "rgba(255, 255, 255, 0.08)",
+        "borderColor": "rgba(255, 255, 255, 0.18)",
         "borderWidth": 1,
         "radius": 8
       },
@@ -382,7 +382,7 @@
         "text": "队伍保障",
         "fontSize": 14,
         "fontWeight": "600",
-        "color": "#F1FAFF",
+        "color": "#ffffff",
         "textAlign": "center"
       },
       "actions": [
@@ -425,11 +425,11 @@
         ],
         "titleFontSize": 17,
         "valueFontSize": 34,
-        "titleColor": "#A7CEDD",
-        "valueColor": "#F1FAFF",
-        "backgroundColor": "#092839",
+        "titleColor": "#dbeafe",
+        "valueColor": "#10b981",
+        "backgroundColor": "rgba(11, 25, 46, 0.88)",
         "borderRadius": 13,
-        "borderColor": "#2B7A93",
+        "borderColor": "rgba(56, 189, 248, 0.23)",
         "borderWidth": 1,
         "valueSourceMode": "data"
       },
@@ -469,11 +469,11 @@
         ],
         "titleFontSize": 17,
         "valueFontSize": 34,
-        "titleColor": "#A7CEDD",
-        "valueColor": "#F1FAFF",
-        "backgroundColor": "#092839",
+        "titleColor": "#dbeafe",
+        "valueColor": "#10b981",
+        "backgroundColor": "rgba(11, 25, 46, 0.88)",
         "borderRadius": 13,
-        "borderColor": "#2B7A93",
+        "borderColor": "rgba(56, 189, 248, 0.23)",
         "borderWidth": 1,
         "valueSourceMode": "data"
       },
@@ -513,11 +513,11 @@
         ],
         "titleFontSize": 17,
         "valueFontSize": 34,
-        "titleColor": "#A7CEDD",
-        "valueColor": "#F1FAFF",
-        "backgroundColor": "#092839",
+        "titleColor": "#dbeafe",
+        "valueColor": "#10b981",
+        "backgroundColor": "rgba(11, 25, 46, 0.88)",
         "borderRadius": 13,
-        "borderColor": "#2B7A93",
+        "borderColor": "rgba(56, 189, 248, 0.23)",
         "borderWidth": 1,
         "valueSourceMode": "data"
       },
@@ -557,11 +557,11 @@
         ],
         "titleFontSize": 17,
         "valueFontSize": 34,
-        "titleColor": "#A7CEDD",
-        "valueColor": "#F1FAFF",
-        "backgroundColor": "#092839",
+        "titleColor": "#dbeafe",
+        "valueColor": "#10b981",
+        "backgroundColor": "rgba(11, 25, 46, 0.88)",
         "borderRadius": 13,
-        "borderColor": "#2B7A93",
+        "borderColor": "rgba(56, 189, 248, 0.23)",
         "borderWidth": 1,
         "valueSourceMode": "data"
       },
@@ -601,11 +601,11 @@
         ],
         "titleFontSize": 17,
         "valueFontSize": 34,
-        "titleColor": "#A7CEDD",
-        "valueColor": "#F1FAFF",
-        "backgroundColor": "#092839",
+        "titleColor": "#dbeafe",
+        "valueColor": "#818cf8",
+        "backgroundColor": "rgba(11, 25, 46, 0.88)",
         "borderRadius": 13,
-        "borderColor": "#2B7A93",
+        "borderColor": "rgba(56, 189, 248, 0.23)",
         "borderWidth": 1,
         "valueSourceMode": "data"
       },
@@ -645,11 +645,11 @@
         ],
         "titleFontSize": 17,
         "valueFontSize": 34,
-        "titleColor": "#A7CEDD",
-        "valueColor": "#F1FAFF",
-        "backgroundColor": "#092839",
+        "titleColor": "#dbeafe",
+        "valueColor": "#38bdf8",
+        "backgroundColor": "rgba(11, 25, 46, 0.88)",
         "borderRadius": 13,
-        "borderColor": "#2B7A93",
+        "borderColor": "rgba(56, 189, 248, 0.23)",
         "borderWidth": 1,
         "valueSourceMode": "data"
       },
@@ -671,8 +671,8 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "radial-gradient(ellipse at 16% 0%, #12374B 0%, #0A2437 44%, #071828 100%)",
-        "borderColor": "#2A7086",
+        "fillColor": "rgba(11, 25, 46, 0.88)",
+        "borderColor": "rgba(56, 189, 248, 0.23)",
         "borderWidth": 1,
         "radius": 15
       }
@@ -690,7 +690,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#A99CFF",
+        "fillColor": "#10b981",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 3
@@ -711,7 +711,7 @@
         "text": "三网定期审计报告与对象覆盖",
         "fontSize": 19,
         "fontWeight": "700",
-        "color": "#F1FAFF",
+        "color": "#eef6ff",
         "textAlign": "flex-start"
       }
     },
@@ -766,9 +766,9 @@
         "seriesLabelFontSize": 11,
         "axisSeriesLabelStrategy": "all",
         "seriesColors": [
-          "#48C9FE",
-          "#63E3BE",
-          "#A99CFF"
+          "#38bdf8",
+          "#10b981",
+          "#818cf8"
         ],
         "legendDisplay": "show",
         "legendPosition": "top",
@@ -780,6 +780,10 @@
         "xAxis": {
           "min": 0,
           "max": 100
+        },
+        "axisLabelColor": "#90a8c7",
+        "legend": {
+          "color": "#dbeafe"
         }
       },
       "dataSource": {
@@ -800,8 +804,8 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "radial-gradient(ellipse at 16% 0%, #12374B 0%, #0A2437 44%, #071828 100%)",
-        "borderColor": "#2A7086",
+        "fillColor": "rgba(11, 25, 46, 0.88)",
+        "borderColor": "rgba(56, 189, 248, 0.23)",
         "borderWidth": 1,
         "radius": 15
       }
@@ -819,7 +823,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#63E3BE",
+        "fillColor": "#10b981",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 3
@@ -840,7 +844,7 @@
         "text": "三网权限审批与执行",
         "fontSize": 19,
         "fontWeight": "700",
-        "color": "#F1FAFF",
+        "color": "#eef6ff",
         "textAlign": "flex-start"
       }
     },
@@ -890,8 +894,12 @@
         },
         "barWidth": 16,
         "seriesColors": [
-          "#48C9FE"
-        ]
+          "#38bdf8"
+        ],
+        "axisLabelColor": "#90a8c7",
+        "legend": {
+          "color": "#dbeafe"
+        }
       },
       "dataSource": {
         "type": "static",
@@ -911,8 +919,8 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "radial-gradient(ellipse at 16% 0%, #12374B 0%, #0A2437 44%, #071828 100%)",
-        "borderColor": "#2A7086",
+        "fillColor": "rgba(11, 25, 46, 0.88)",
+        "borderColor": "rgba(56, 189, 248, 0.23)",
         "borderWidth": 1,
         "radius": 15
       }
@@ -930,7 +938,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#A99CFF",
+        "fillColor": "#10b981",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 3
@@ -951,7 +959,7 @@
         "text": "SIEM 已结案事件等级构成",
         "fontSize": 19,
         "fontWeight": "700",
-        "color": "#F1FAFF",
+        "color": "#eef6ff",
         "textAlign": "flex-start"
       }
     },
@@ -972,9 +980,9 @@
         "seriesLabelFontSize": 14,
         "legendFontSize": 13,
         "seriesColors": [
-          "#48C9FE",
-          "#63E3BE",
-          "#A99CFF"
+          "#38bdf8",
+          "#10b981",
+          "#818cf8"
         ],
         "staticEditMode": "json",
         "header": [
@@ -1017,8 +1025,8 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "radial-gradient(ellipse at 16% 0%, #12374B 0%, #0A2437 44%, #071828 100%)",
-        "borderColor": "#2A7086",
+        "fillColor": "rgba(11, 25, 46, 0.88)",
+        "borderColor": "rgba(56, 189, 248, 0.23)",
         "borderWidth": 1,
         "radius": 15
       }
@@ -1036,7 +1044,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#48C9FE",
+        "fillColor": "#10b981",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 3
@@ -1057,7 +1065,7 @@
         "text": "安全工单与防火墙拦截月度趋势",
         "fontSize": 19,
         "fontWeight": "700",
-        "color": "#F1FAFF",
+        "color": "#eef6ff",
         "textAlign": "flex-start"
       }
     },
@@ -1078,9 +1086,9 @@
         "legendFontSize": 13,
         "seriesLabelFontSize": 11,
         "seriesColors": [
-          "#48C9FE",
-          "#63E3BE",
-          "#A99CFF"
+          "#38bdf8",
+          "#10b981",
+          "#818cf8"
         ],
         "staticEditMode": "json",
         "xAxisField": "月份",
@@ -1205,7 +1213,11 @@
         "axisSeriesLabelStrategy": "all",
         "chartPaddingTop": 52,
         "chartPaddingLeft": 46,
-        "chartPaddingRight": 52
+        "chartPaddingRight": 52,
+        "axisLabelColor": "#90a8c7",
+        "legend": {
+          "color": "#dbeafe"
+        }
       },
       "dataSource": {
         "type": "static",
@@ -1225,8 +1237,8 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "radial-gradient(ellipse at 16% 0%, #12374B 0%, #0A2437 44%, #071828 100%)",
-        "borderColor": "#2A7086",
+        "fillColor": "rgba(11, 25, 46, 0.88)",
+        "borderColor": "rgba(56, 189, 248, 0.23)",
         "borderWidth": 1,
         "radius": 15
       }
@@ -1244,7 +1256,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#63E3BE",
+        "fillColor": "#10b981",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 3
@@ -1265,7 +1277,7 @@
         "text": "三网安全检查与整改复核分布（单）",
         "fontSize": 19,
         "fontWeight": "700",
-        "color": "#F1FAFF",
+        "color": "#eef6ff",
         "textAlign": "flex-start"
       }
     },
@@ -1286,8 +1298,8 @@
         "axisFontSize": 13,
         "seriesLabelFontSize": 13,
         "seriesColors": [
-          "#48C9FE",
-          "#63E3BE"
+          "#38bdf8",
+          "#10b981"
         ],
         "staticEditMode": "json",
         "header": [
@@ -1320,7 +1332,11 @@
         "chartPaddingTop": 46,
         "chartPaddingLeft": 16,
         "chartPaddingRight": 36,
-        "chartPaddingBottom": 24
+        "chartPaddingBottom": 24,
+        "axisLabelColor": "#90a8c7",
+        "legend": {
+          "color": "#dbeafe"
+        }
       },
       "dataSource": {
         "type": "static",
@@ -1340,8 +1356,8 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "radial-gradient(ellipse at 16% 0%, #12374B 0%, #0A2437 44%, #071828 100%)",
-        "borderColor": "#2A7086",
+        "fillColor": "rgba(11, 25, 46, 0.88)",
+        "borderColor": "rgba(56, 189, 248, 0.23)",
         "borderWidth": 1,
         "radius": 15
       }
@@ -1359,7 +1375,7 @@
       "visible": true,
       "config": {
         "shapeType": "rect",
-        "fillColor": "#63E3BE",
+        "fillColor": "#10b981",
         "borderColor": "transparent",
         "borderWidth": 0,
         "radius": 3
@@ -1380,7 +1396,7 @@
         "text": "安全审计与处置台账示例",
         "fontSize": 19,
         "fontWeight": "700",
-        "color": "#F1FAFF",
+        "color": "#eef6ff",
         "textAlign": "flex-start"
       }
     },
@@ -1404,13 +1420,13 @@
         "enableSort": true,
         "enablePagination": false,
         "freezeHeader": true,
-        "headerBackground": "#14394E",
-        "headerColor": "#F1FAFF",
-        "bodyColor": "#CAE4EF",
-        "bodyBackground": "#0B2434",
-        "oddRowBackground": "#0B2434",
-        "evenRowBackground": "#102D3E",
-        "borderColor": "#E2E8F0",
+        "headerBackground": "#0f213b",
+        "headerColor": "#eef6ff",
+        "bodyColor": "#eef6ff",
+        "bodyBackground": "rgba(11, 25, 46, 0.88)",
+        "oddRowBackground": "rgba(11, 25, 46, 0.88)",
+        "evenRowBackground": "rgba(17, 37, 66, 0.74)",
+        "borderColor": "rgba(56, 189, 248, 0.23)",
         "staticEditMode": "json",
         "columns": [
           {
@@ -1471,7 +1487,7 @@
           ]
         ],
         "rowHeight": 76,
-        "rowHoverBackground": "#18475B"
+        "rowHoverBackground": "rgba(56, 189, 248, 0.24)"
       },
       "dataSource": {
         "type": "static",
@@ -1493,7 +1509,7 @@
         "text": "审批按办结单计，执行按落地操作计（差值 4 单为跨年待执行或撤回，不重复计次）。",
         "fontSize": 13,
         "fontWeight": "400",
-        "color": "#A7CEDD",
+        "color": "#dbeafe",
         "textAlign": "flex-start"
       }
     },
@@ -1543,8 +1559,12 @@
         },
         "barWidth": 16,
         "seriesColors": [
-          "#63E3BE"
-        ]
+          "#10b981"
+        ],
+        "axisLabelColor": "#90a8c7",
+        "legend": {
+          "color": "#dbeafe"
+        }
       },
       "dataSource": {
         "type": "static",
@@ -1566,7 +1586,7 @@
         "text": "审批办结 · 65 单",
         "fontSize": 16,
         "fontWeight": "700",
-        "color": "#48C9FE",
+        "color": "#38bdf8",
         "textAlign": "flex-start"
       }
     },
@@ -1585,7 +1605,7 @@
         "text": "权限执行 · 61 次",
         "fontSize": 16,
         "fontWeight": "700",
-        "color": "#63E3BE",
+        "color": "#10b981",
         "textAlign": "flex-start"
       }
     },
@@ -1604,7 +1624,7 @@
         "text": "纳入定期审计：核心设备 46/49 台 · 安全产品 14/14 套 · 应用 14/17 套（不含办公终端）",
         "fontSize": 13,
         "fontWeight": "400",
-        "color": "#A7CEDD",
+        "color": "#dbeafe",
         "textAlign": "flex-start"
       }
     },
@@ -1628,13 +1648,13 @@
         "enableSort": false,
         "enablePagination": false,
         "freezeHeader": true,
-        "headerBackground": "#14394E",
-        "headerColor": "#F1FAFF",
-        "bodyColor": "#CAE4EF",
-        "bodyBackground": "#0B2434",
-        "oddRowBackground": "#0B2434",
-        "evenRowBackground": "#102D3E",
-        "borderColor": "#E2E8F0",
+        "headerBackground": "#0f213b",
+        "headerColor": "#eef6ff",
+        "bodyColor": "#eef6ff",
+        "bodyBackground": "rgba(11, 25, 46, 0.88)",
+        "oddRowBackground": "rgba(11, 25, 46, 0.88)",
+        "evenRowBackground": "rgba(17, 37, 66, 0.74)",
+        "borderColor": "rgba(56, 189, 248, 0.23)",
         "staticEditMode": "json",
         "columns": [
           {
@@ -1685,7 +1705,7 @@
         ],
         "rowHeight": 44,
         "conditionalRules": [],
-        "rowHoverBackground": "#18475B"
+        "rowHoverBackground": "rgba(56, 189, 248, 0.24)"
       },
       "dataSource": {
         "type": "static",
@@ -1707,7 +1727,7 @@
         "text": "对象覆盖率（%）",
         "fontSize": 15,
         "fontWeight": "700",
-        "color": "#F1FAFF",
+        "color": "#eef6ff",
         "textAlign": "flex-start"
       }
     },
@@ -1726,7 +1746,7 @@
         "text": "报告与复核记录",
         "fontSize": 15,
         "fontWeight": "700",
-        "color": "#F1FAFF",
+        "color": "#eef6ff",
         "textAlign": "flex-start"
       }
     }
