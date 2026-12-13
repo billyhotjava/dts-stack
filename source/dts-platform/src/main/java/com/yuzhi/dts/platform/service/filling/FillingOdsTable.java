@@ -75,17 +75,32 @@ public final class FillingOdsTable {
         }, schema, table);
     }
 
-    List<Column> existingColumns() {
+    private record Mapping(List<Column> fields, boolean withMetadata) {}
+
+    private Mapping existingTarget() {
         List<Column> columns = columns();
         if (columns.isEmpty()) throw invalid("目标表不存在或不可写，请重新选择");
+        // A form-created table can also be selected as an append target.
+        boolean withMetadata = columns.stream().filter(c -> c.writable() && switch (c.name()) {
+            case "_fill_id", "_task_id", "_submission_id" -> "uuid".equals(c.sqlType());
+            case "_period_key", "_submitter" -> "varchar".equals(c.sqlType()) || "text".equals(c.sqlType());
+            case "_submitted_at" -> "timestamp".equals(c.sqlType()) || "timestamptz".equals(c.sqlType());
+            default -> false;
+        }).count() == SYSTEM.size();
+        if (withMetadata) columns = columns.stream().filter(c -> !SYSTEM.contains(c.name())).toList();
         for (Column column : columns) {
             if (column.required() && !column.writable()) throw invalid("目标表必填列暂不支持填报：" + column.name());
         }
-        return columns;
+        return new Mapping(columns, withMetadata);
     }
 
-    private List<Column> mapping(List<FieldSpec> fields) {
-        var available = existingColumns().stream().collect(Collectors.toMap(Column::name, Function.identity()));
+    List<Column> existingColumns() {
+        return existingTarget().fields();
+    }
+
+    private Mapping mapping(List<FieldSpec> fields) {
+        var target = existingTarget();
+        var available = target.fields().stream().collect(Collectors.toMap(Column::name, Function.identity()));
         List<Column> mapped = new ArrayList<>();
         for (FieldSpec field : fields) {
             String name = field.targetColumn() == null ? field.name() : field.targetColumn();
@@ -99,7 +114,7 @@ public final class FillingOdsTable {
         for (Column column : available.values()) {
             if (column.required()) throw invalid("缺少必填目标列：" + column.name());
         }
-        return mapped;
+        return new Mapping(mapped, target.withMetadata());
     }
 
     void publish(boolean existing, List<FieldSpec> fields) {
@@ -141,24 +156,24 @@ public final class FillingOdsTable {
     }
 
     void insert(boolean existing, FillTask task, FillSubmission sub, List<FieldSpec> fields, List<Map<String, Object>> rows) {
-        List<Column> mapped = existing ? mapping(fields) : List.of();
+        Mapping mapped = existing ? mapping(fields) : new Mapping(List.of(), true);
         if (!existing) jdbc.update("DELETE FROM " + qualified + " WHERE \"_submission_id\" = ?", sub.getId());
         var names = new ArrayList<String>();
-        if (!existing) names.addAll(SYSTEM);
-        if (existing) mapped.forEach(c -> names.add(c.name()));
+        if (mapped.withMetadata()) names.addAll(SYSTEM);
+        if (existing) mapped.fields().forEach(c -> names.add(c.name()));
         else fields.forEach(f -> names.add(f.name()));
         String prefix = "INSERT INTO " + qualified + " (" + names.stream().map(FillingOdsTable::quote).collect(Collectors.joining(", ")) + ") VALUES (";
         Timestamp submitted = Timestamp.from(sub.getSubmittedAt() == null ? Instant.now() : sub.getSubmittedAt());
         for (var row : rows) {
             var values = new ArrayList<Object>();
             var slots = new ArrayList<String>();
-            if (!existing) {
+            if (mapped.withMetadata()) {
                 Collections.addAll(values, UUID.randomUUID(), sub.getTaskId(), sub.getId(), task.getPeriodKey(), sub.getSubmitterLogin(), submitted);
                 slots.addAll(Collections.nCopies(SYSTEM.size(), "?"));
             }
             for (int i = 0; i < fields.size(); i++) {
                 FieldSpec field = fields.get(i);
-                Column column = existing ? mapped.get(i) : null;
+                Column column = existing ? mapped.fields().get(i) : null;
                 Object raw = row.get(field.name());
                 String text = raw == null ? "" : raw.toString().trim();
                 if (text.isEmpty() && existing && column.hasDefault()) {

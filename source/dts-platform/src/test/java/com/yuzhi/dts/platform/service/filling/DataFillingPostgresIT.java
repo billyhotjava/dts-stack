@@ -157,6 +157,28 @@ class DataFillingPostgresIT {
     }
 
     @Test
+    void appendingToAFillingTablePopulatesSystemColumnsWithoutExposingThemToUsers() {
+        authenticate("admin", "D00", AuthoritiesConstants.ADMIN);
+        var original = service.createForm(Map.of("code", "ORIGINAL_FILL", "name", "原填报",
+            "targetTable", "shared_fill", "fields", fields("amount")), "admin", "D00");
+        service.publishForm(original.getId(), "admin");
+        assertThat(targets.columns(null, "ods", "shared_fill")).extracting(FillingOdsTable.Column::name)
+            .containsExactly("amount");
+        var form = service.createForm(Map.of("code", "APPEND_FILL", "name", "追加填报",
+            "targetTable", "shared_fill", "targetMode", "EXISTING", "fields", fields("amount")), "admin", "D00");
+        service.publishForm(form.getId(), "admin");
+        UUID task = service.createTask(Map.of("formId", form.getId(), "title", "追加", "assigneeDept", "D01"), "admin").getId();
+        org.mockito.Mockito.when(workflows.automatic(Workflow.DATA_FILLING)).thenReturn(true);
+        authenticate("alice", "D01", AuthoritiesConstants.EMPLOYEE);
+        UUID submission = submit(task, "alice", List.of(Map.of("amount", "12"), Map.of("amount", "34")));
+        assertThat(jdbcTemplate.queryForObject("""
+            select count(distinct _fill_id) from ods.shared_fill
+             where _task_id = ? and _submission_id = ? and _submitter = 'alice'
+               and _submitted_at is not null and amount in (12,34)
+            """, Long.class, task, submission)).isEqualTo(2);
+    }
+
+    @Test
     void existingOdsAppendsMappedRowsWithoutChangingStructureAndRejectsSchemaDrift() {
         authenticate("admin", "D00", AuthoritiesConstants.ADMIN);
         jdbcTemplate.execute("create schema if not exists ods");
