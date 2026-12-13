@@ -17,7 +17,6 @@ import {
 	Progress,
 	Select,
 	Space,
-	Switch,
 	Table,
 	Tabs,
 	Tag,
@@ -28,7 +27,6 @@ import type { ColumnsType } from "antd/es/table";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
 	closeFillTask,
-	createFillForm,
 	createFillTask,
 	deleteFillForm,
 	downloadFillTaskTemplate,
@@ -37,7 +35,6 @@ import {
 	exportFillRecordsCsv,
 	type FillDepartmentSummary,
 	type FillFieldSpec,
-	type FillFieldType,
 	type FillForm,
 	type FillSubmission,
 	type FillSummary,
@@ -55,31 +52,15 @@ import {
 	reviewFillSubmission,
 	saveFillDraft,
 	submitFillRows,
-	updateFillForm,
 } from "@/api/fillingApi";
 import { PageHeader } from "@/components/page-header";
 import { formatShanghaiTimestamp as formatTimestamp } from "@/utils/format";
 
+import { FillFormEditor } from "./FillFormEditor";
+
 const { Text } = Typography;
 
-type EditableFieldDraft = {
-	key: string;
-	name: string;
-	label: string;
-	type: FillFieldType;
-	required: boolean;
-	optionsText: string;
-};
-
 type EditableFillRow = Record<string, unknown> & { _rowKey: string };
-
-const FIELD_TYPE_OPTIONS: Array<{ value: FillFieldType; label: string }> = [
-	{ value: "STRING", label: "文本 (STRING)" },
-	{ value: "NUMBER", label: "数值 (NUMBER)" },
-	{ value: "DATE", label: "日期 (DATE)" },
-	{ value: "BOOLEAN", label: "布尔 (BOOLEAN)" },
-	{ value: "ENUM", label: "枚举 (ENUM)" },
-];
 
 const STATUS_TAG_META: Record<string, { color: string; label: string }> = {
 	DRAFT: { color: "default", label: "草稿" },
@@ -154,9 +135,6 @@ export default function DataFillingPage() {
 	const [formKeyword, setFormKeyword] = useState("");
 	const [formModalOpen, setFormModalOpen] = useState(false);
 	const [editingForm, setEditingForm] = useState<FillForm | null>(null);
-	const [formSaving, setFormSaving] = useState(false);
-	const [designForm] = Form.useForm();
-	const [fieldDrafts, setFieldDrafts] = useState<EditableFieldDraft[]>([]);
 
 	// ── Tab 2: Task Dispatch & Review ──
 	const [tasks, setTasks] = useState<FillTaskView[]>([]);
@@ -300,97 +278,18 @@ export default function DataFillingPage() {
 	// ── Tab 1 Handlers ──
 	const openCreateFormModal = () => {
 		setEditingForm(null);
-		designForm.resetFields();
-		designForm.setFieldsValue({ targetSchema: "ods" });
-		setFieldDrafts([
-			{ key: nextUid("fld"), name: "biz_name", label: "业务名称", type: "STRING", required: true, optionsText: "" },
-			{ key: nextUid("fld"), name: "amount", label: "金额", type: "NUMBER", required: false, optionsText: "" },
-		]);
 		setFormModalOpen(true);
 	};
 
 	const openEditFormModal = (formItem: FillForm) => {
 		setEditingForm(formItem);
-		designForm.setFieldsValue({
-			code: formItem.code,
-			name: formItem.name,
-			description: formItem.description || "",
-			targetSchema: formItem.targetSchema || "ods",
-			targetTable: formItem.targetTable,
-		});
-		const parsedFields = parseFillFormFields(formItem.fieldsJson);
-		setFieldDrafts(
-			parsedFields.length
-				? parsedFields.map((f) => ({
-						key: nextUid("fld"),
-						name: f.name,
-						label: f.label,
-						type: f.type || "STRING",
-						required: Boolean(f.required),
-						optionsText: Array.isArray(f.options) ? f.options.join(",") : "",
-					}))
-				: [{ key: nextUid("fld"), name: "", label: "", type: "STRING", required: false, optionsText: "" }],
-		);
 		setFormModalOpen(true);
-	};
-
-	const handleSaveForm = async () => {
-		try {
-			const values = await designForm.validateFields();
-			const fields: FillFieldSpec[] = fieldDrafts
-				.filter((f) => f.name.trim())
-				.map((f) => ({
-					name: f.name.trim(),
-					label: f.label.trim() || f.name.trim(),
-					type: f.type,
-					required: f.required,
-					options:
-						f.type === "ENUM"
-							? f.optionsText
-									.split(/[,，]/)
-									.map((s) => s.trim())
-									.filter(Boolean)
-							: [],
-				}));
-			if (!fields.length) {
-				message.error("请至少配置一个字段");
-				return;
-			}
-			setFormSaving(true);
-			if (editingForm) {
-				await updateFillForm(editingForm.id, {
-					name: String(values.name).trim(),
-					description: String(values.description || "").trim() || undefined,
-					targetSchema: String(values.targetSchema || "ods").trim(),
-					targetTable: String(values.targetTable).trim(),
-					fields,
-				});
-				message.success("填报表单已更新");
-			} else {
-				await createFillForm({
-					code: String(values.code).trim(),
-					name: String(values.name).trim(),
-					description: String(values.description || "").trim() || undefined,
-					targetSchema: String(values.targetSchema || "ods").trim(),
-					targetTable: String(values.targetTable).trim(),
-					fields,
-				});
-				message.success("填报表单已创建");
-			}
-			setFormModalOpen(false);
-			await loadForms();
-		} catch (err: any) {
-			if (err?.errorFields) return;
-			message.error(extractErrMsg(err, "保存填报表单失败"));
-		} finally {
-			setFormSaving(false);
-		}
 	};
 
 	const handlePublishForm = async (record: FillForm) => {
 		try {
 			await publishFillForm(record.id);
-			message.success(`表单“${record.name}”已发布并同步目标表结构`);
+			message.success(record.targetMode === "EXISTING" ? "已有表字段映射校验通过，表单已发布" : "表单已发布并同步目标表结构");
 			await loadForms();
 		} catch (err) {
 			message.error(extractErrMsg(err, "发布表单失败"));
@@ -678,7 +577,14 @@ export default function DataFillingPage() {
 			title: "目标 ODS 表",
 			key: "target",
 			width: 190,
-			render: (_, row) => `${row.targetSchema || "ods"}.${row.targetTable}`,
+			render: (_, row) => (
+				<div>
+					<div>{row.targetSchema || "ods"}.{row.targetTable}</div>
+					<Text type="secondary" className="text-xs">
+						{row.targetMode === "EXISTING" ? "写入已有表" : "新建表"} · {row.targetSourceId ? "外部数据源" : "平台库"}
+					</Text>
+				</div>
+			),
 		},
 		{
 			title: "字段数",
@@ -707,7 +613,7 @@ export default function DataFillingPage() {
 						type="link"
 						onClick={() => void handlePublishForm(record)}
 					>
-						{record.status === "PUBLISHED" ? "同步表结构" : "发布"}
+						{record.status === "PUBLISHED" ? (record.targetMode === "EXISTING" ? "校验映射" : "同步表结构") : "发布"}
 					</Button>
 					<Button
 						size="small"
@@ -1411,175 +1317,13 @@ export default function DataFillingPage() {
 				]}
 			/>
 
-			{/* Create / Edit Form Modal */}
-			<Modal
-				title={editingForm ? "编辑填报表单" : "新建填报表单"}
-				open={formModalOpen}
-				onCancel={() => setFormModalOpen(false)}
-				onOk={() => void handleSaveForm()}
-				confirmLoading={formSaving}
-				width={860}
-				destroyOnClose
-			>
-				<Form form={designForm} layout="vertical">
-					<div className="grid gap-x-4 md:grid-cols-2">
-						<Form.Item
-							name="code"
-							label="表单编码"
-							rules={[{ required: !editingForm, message: "请输入表单编码" }]}
-						>
-							<Input disabled={Boolean(editingForm)} placeholder="例如：MONTHLY_BUDGET" />
-						</Form.Item>
-						<Form.Item name="name" label="表单名称" rules={[{ required: true, message: "请输入表单名称" }]}>
-							<Input placeholder="例如：月度预算填报表" />
-						</Form.Item>
-					</div>
-					<div className="grid gap-x-4 md:grid-cols-3">
-						<Form.Item name="targetSchema" label="目标 Schema" initialValue="ods">
-							<Input placeholder="ods" />
-						</Form.Item>
-						<Form.Item
-							name="targetTable"
-							label="目标表名"
-							className="md:col-span-2"
-							rules={[{ required: true, message: "请输入目标表名（字母/下划线组合）" }]}
-						>
-							<Input placeholder="例如：fill_monthly_budget" />
-						</Form.Item>
-					</div>
-					<Form.Item name="description" label="表单说明">
-						<Input placeholder="用途或填报规范说明（可选）" />
-					</Form.Item>
-				</Form>
-
-				<div className="space-y-2">
-					<div className="flex items-center justify-between">
-						<Text strong>填报字段设计</Text>
-						<Button
-							size="small"
-							icon={<PlusOutlined />}
-							onClick={() =>
-								setFieldDrafts((prev) => [
-									...prev,
-									{ key: nextUid("fld"), name: "", label: "", type: "STRING", required: false, optionsText: "" },
-								])
-							}
-						>
-							添加字段
-						</Button>
-					</div>
-					<Table<EditableFieldDraft>
-						rowKey="key"
-						size="small"
-						pagination={false}
-						dataSource={fieldDrafts}
-						columns={[
-							{
-								title: "字段标识",
-								dataIndex: "name",
-								width: 150,
-								render: (val, _, idx) => (
-									<Input
-										size="small"
-										placeholder="col_name"
-										value={val}
-										onChange={(e) =>
-											setFieldDrafts((prev) =>
-												prev.map((item, i) => (i === idx ? { ...item, name: e.target.value } : item)),
-											)
-										}
-									/>
-								),
-							},
-							{
-								title: "中文名称",
-								dataIndex: "label",
-								width: 150,
-								render: (val, _, idx) => (
-									<Input
-										size="small"
-										placeholder="显示名称"
-										value={val}
-										onChange={(e) =>
-											setFieldDrafts((prev) =>
-												prev.map((item, i) => (i === idx ? { ...item, label: e.target.value } : item)),
-											)
-										}
-									/>
-								),
-							},
-							{
-								title: "字段类型",
-								dataIndex: "type",
-								width: 150,
-								render: (val: FillFieldType, _, idx) => (
-									<Select
-										size="small"
-										value={val}
-										options={FIELD_TYPE_OPTIONS}
-										className="w-full"
-										onChange={(nextType) =>
-											setFieldDrafts((prev) =>
-												prev.map((item, i) => (i === idx ? { ...item, type: nextType } : item)),
-											)
-										}
-									/>
-								),
-							},
-							{
-								title: "必填",
-								dataIndex: "required",
-								width: 68,
-								render: (val: boolean, _, idx) => (
-									<Switch
-										size="small"
-										checked={val}
-										onChange={(checked) =>
-											setFieldDrafts((prev) =>
-												prev.map((item, i) => (i === idx ? { ...item, required: checked } : item)),
-											)
-										}
-									/>
-								),
-							},
-							{
-								title: "枚举选项（逗号分隔）",
-								dataIndex: "optionsText",
-								render: (val: string, row, idx) =>
-									row.type === "ENUM" ? (
-										<Input
-											size="small"
-											placeholder="选项A,选项B"
-											value={val}
-											onChange={(e) =>
-												setFieldDrafts((prev) =>
-													prev.map((item, i) => (i === idx ? { ...item, optionsText: e.target.value } : item)),
-												)
-											}
-										/>
-									) : (
-										<Text type="secondary">-</Text>
-									),
-							},
-							{
-								title: "删",
-								key: "del",
-								width: 48,
-								render: (_, __, idx) => (
-									<Button
-										size="small"
-										type="text"
-										danger
-										disabled={fieldDrafts.length <= 1}
-										icon={<DeleteOutlined />}
-										onClick={() => setFieldDrafts((prev) => prev.filter((_, i) => i !== idx))}
-									/>
-								),
-							},
-						]}
-					/>
-				</div>
-			</Modal>
+			{formModalOpen && (
+				<FillFormEditor
+					editing={editingForm}
+					onClose={() => setFormModalOpen(false)}
+					onSaved={() => void loadForms()}
+				/>
+			)}
 
 			{/* Dispatch Task Modal */}
 			<Modal

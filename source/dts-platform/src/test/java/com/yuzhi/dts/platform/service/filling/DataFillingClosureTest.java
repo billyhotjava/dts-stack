@@ -60,7 +60,7 @@ class DataFillingClosureTest {
             formRepo,
             taskRepo,
             submissionRepo,
-            jdbcTemplate,
+            new FillingOdsTargets(jdbcTemplate),
             new ObjectMapper(),
             mock(AuditService.class)
         );

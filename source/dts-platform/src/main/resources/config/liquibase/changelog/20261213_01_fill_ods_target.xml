@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog https://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-4.24.xsd">
+
+    <changeSet id="20261213-01-fill-ods-target" author="v2.2.5">
+        <addColumn tableName="fill_form">
+            <column name="target_mode" type="varchar(16)" defaultValue="CREATE"><constraints nullable="false"/></column>
+            <column name="target_source_id" type="uuid"/>
+        </addColumn>
+        <addColumn tableName="fill_task">
+            <column name="target_mode_snapshot" type="varchar(16)" defaultValue="CREATE"><constraints nullable="false"/></column>
+            <column name="target_source_id_snapshot" type="uuid"/>
+        </addColumn>
+        <rollback>
+            <dropColumn tableName="fill_task" columnName="target_source_id_snapshot"/>
+            <dropColumn tableName="fill_task" columnName="target_mode_snapshot"/>
+            <dropColumn tableName="fill_form" columnName="target_source_id"/>
+            <dropColumn tableName="fill_form" columnName="target_mode"/>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>

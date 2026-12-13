@@ -27,6 +27,12 @@ public class FillForm implements Serializable {
     @Column(name = "description", length = 512)
     private String description;
 
+    @Column(name = "target_mode", length = 16, nullable = false)
+    private String targetMode = "CREATE";
+
+    @Column(name = "target_source_id")
+    private UUID targetSourceId;
+
     @Column(name = "target_schema", length = 64, nullable = false)
     private String targetSchema = "ods";
 
@@ -78,6 +84,10 @@ public class FillForm implements Serializable {
     public void setName(String name) { this.name = name; }
     public String getDescription() { return description; }
     public void setDescription(String description) { this.description = description; }
+    public String getTargetMode() { return targetMode; }
+    public void setTargetMode(String value) { this.targetMode = value; }
+    public UUID getTargetSourceId() { return targetSourceId; }
+    public void setTargetSourceId(UUID value) { this.targetSourceId = value; }
     public String getTargetSchema() { return targetSchema; }
     public void setTargetSchema(String targetSchema) { this.targetSchema = targetSchema; }
     public String getTargetTable() { return targetTable; }

@@ -39,7 +39,7 @@ class DataFillingValidationTest {
             formRepo,
             taskRepo,
             submissionRepo,
-            mock(JdbcTemplate.class),
+            new FillingOdsTargets(mock(JdbcTemplate.class)),
             new ObjectMapper(),
             mock(AuditService.class)
         );

@@ -25,7 +25,6 @@ import java.nio.charset.Charset;
 import java.nio.charset.CharsetDecoder;
 import java.nio.charset.CodingErrorAction;
 import java.nio.charset.StandardCharsets;
-import java.sql.Timestamp;
 import java.time.Instant;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
@@ -55,7 +54,6 @@ import org.apache.poi.ss.usermodel.Workbook;
 import org.apache.poi.ss.usermodel.WorkbookFactory;
 import org.apache.poi.xssf.usermodel.XSSFWorkbook;
 import org.springframework.http.HttpStatus;
-import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -92,7 +90,8 @@ public class DataFillingService {
         String type,
         boolean required,
         List<String> options,
-        String defaultValue
+        String defaultValue,
+        String targetColumn
     ) {}
 
     private record RecordRow(FillTask task, Map<String, Object> values) {}
@@ -102,7 +101,7 @@ public class DataFillingService {
     private final FillFormRepository formRepo;
     private final FillTaskRepository taskRepo;
     private final FillSubmissionRepository submissionRepo;
-    private final JdbcTemplate jdbcTemplate;
+    private final FillingOdsTargets targets;
     private final ObjectMapper objectMapper;
     private final AuditService auditService;
 
@@ -110,14 +109,14 @@ public class DataFillingService {
         FillFormRepository formRepo,
         FillTaskRepository taskRepo,
         FillSubmissionRepository submissionRepo,
-        JdbcTemplate jdbcTemplate,
+        FillingOdsTargets targets,
         ObjectMapper objectMapper,
         AuditService auditService
     ) {
         this.formRepo = formRepo;
         this.taskRepo = taskRepo;
         this.submissionRepo = submissionRepo;
-        this.jdbcTemplate = jdbcTemplate;
+        this.targets = targets;
         this.objectMapper = objectMapper;
         this.auditService = auditService;
     }
@@ -168,6 +167,7 @@ public class DataFillingService {
         form.setDescription(trimToNull(text(body.get("description"))));
         form.setTargetSchema(targetSchema);
         form.setTargetTable(targetTable);
+        configureTarget(form, body);
         form.setFieldsJson(toJson(fields));
         form.setVersion(1);
         form.setStatus("DRAFT");
@@ -178,8 +178,31 @@ public class DataFillingService {
         return saved;
     }
 
+    private void configureTarget(FillForm form, Map<String, Object> body) {
+        if (body.containsKey("targetMode")) {
+            String mode = requiredText(body, "targetMode");
+            if (!"CREATE".equals(mode) && !"EXISTING".equals(mode)) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请选择新建或写入已有 ODS 表");
+            }
+            form.setTargetMode(mode);
+        }
+        if (body.containsKey("targetSourceId")) {
+            String raw = trimToNull(text(body.get("targetSourceId")));
+            try {
+                form.setTargetSourceId(raw == null ? null : UUID.fromString(raw));
+            } catch (IllegalArgumentException ex) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请选择有效的目标数据源", ex);
+            }
+        }
+        FillingOdsTable.requireSchema(form.getTargetSchema());
+        targets.checkAccess(form.getTargetSourceId());
+    }
+
     public FillForm updateForm(UUID id, Map<String, Object> body) {
         FillForm form = getForm(id);
+        targets.checkAccess(form.getTargetSourceId());
+        UUID previousSource = form.getTargetSourceId();
+        String previousMode = form.getTargetMode();
         String previousSchema = form.getTargetSchema();
         String previousTable = form.getTargetTable();
         String previousFields = form.getFieldsJson();
@@ -199,7 +222,10 @@ public class DataFillingService {
             List<FieldSpec> fields = parseAndValidateFields(body.get("fields"));
             form.setFieldsJson(toJson(fields));
         }
-        if (!Objects.equals(previousSchema, form.getTargetSchema()) ||
+        configureTarget(form, body);
+        if (!Objects.equals(previousSource, form.getTargetSourceId()) ||
+            !Objects.equals(previousMode, form.getTargetMode()) ||
+            !Objects.equals(previousSchema, form.getTargetSchema()) ||
             !Objects.equals(previousTable, form.getTargetTable()) ||
             !Objects.equals(previousFields, form.getFieldsJson())) {
             form.setStatus("DRAFT");
@@ -216,7 +242,9 @@ public class DataFillingService {
         if (fields.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "发布前请至少配置一个填报字段");
         }
-        ensureTargetTable(form.getTargetSchema(), form.getTargetTable(), fields);
+        boolean existing = "EXISTING".equals(form.getTargetMode());
+        targets.write(form.getTargetSourceId(), form.getTargetSchema(), form.getTargetTable(), existing,
+            target -> target.publish(existing, fields));
         form.setStatus("PUBLISHED");
         form.setUpdatedAt(Instant.now());
         FillForm saved = formRepo.save(form);
@@ -285,6 +313,9 @@ public class DataFillingService {
         task.setFormId(formId);
         task.setFormVersion(form.getVersion() != null && form.getVersion() > 0 ? form.getVersion() : 1);
         task.setFieldsSnapshotJson(form.getFieldsJson());
+        targets.checkAccess(form.getTargetSourceId());
+        task.setTargetSourceIdSnapshot(form.getTargetSourceId());
+        task.setTargetModeSnapshot(form.getTargetMode());
         task.setTargetSchemaSnapshot(form.getTargetSchema());
         task.setTargetTableSnapshot(form.getTargetTable());
         task.setTitle(title);
@@ -476,7 +507,9 @@ public class DataFillingService {
             if (fields.isEmpty() || rows.isEmpty()) {
                 throw new ResponseStatusException(HttpStatus.CONFLICT, "填报字段或提交数据为空，无法审核入库");
             }
-            landApprovedRowsToTargetTable(targetSchema, targetTable, task, sub, fields, rows);
+            boolean existing = "EXISTING".equals(task.getTargetModeSnapshot());
+            targets.write(task.getTargetSourceIdSnapshot(), targetSchema, targetTable, existing,
+                target -> target.insert(existing, task, sub, fields, rows));
             sub.setStatus("APPROVED");
         } else {
             sub.setStatus("REJECTED");
@@ -1194,74 +1227,6 @@ public class DataFillingService {
         return new RecordExport(List.copyOf(fields.values()), rows);
     }
 
-    private void ensureTargetTable(String rawSchema, String rawTable, List<FieldSpec> fields) {
-        String schema = validateIdent(rawSchema, "targetSchema");
-        String table = validateIdent(rawTable, "targetTable");
-        String qualified = "\"" + schema + "\".\"" + table + "\"";
-        jdbcTemplate.execute("CREATE SCHEMA IF NOT EXISTS \"" + schema + "\"");
-        StringBuilder ddl = new StringBuilder();
-        ddl.append("CREATE TABLE IF NOT EXISTS ").append(qualified).append(" (");
-        ddl.append("\"_fill_id\" uuid primary key, ");
-        ddl.append("\"_task_id\" uuid, ");
-        ddl.append("\"_submission_id\" uuid, ");
-        ddl.append("\"_period_key\" varchar(64), ");
-        ddl.append("\"_submitter\" varchar(64), ");
-        ddl.append("\"_submitted_at\" timestamp");
-        for (FieldSpec f : fields) {
-            ddl.append(", \"").append(validateIdent(f.name(), "field.name")).append("\" ").append(pgColumnType(f.type()));
-        }
-        ddl.append(")");
-        jdbcTemplate.execute(ddl.toString());
-
-        for (FieldSpec f : fields) {
-            jdbcTemplate.execute(
-                "ALTER TABLE " + qualified + " ADD COLUMN IF NOT EXISTS \"" + validateIdent(f.name(), "field.name") + "\" " + pgColumnType(f.type())
-            );
-        }
-    }
-
-    private void landApprovedRowsToTargetTable(
-        String targetSchema,
-        String targetTable,
-        FillTask task,
-        FillSubmission sub,
-        List<FieldSpec> fields,
-        List<Map<String, Object>> rows
-    ) {
-        ensureTargetTable(targetSchema, targetTable, fields);
-        String schema = validateIdent(targetSchema, "targetSchema");
-        String table = validateIdent(targetTable, "targetTable");
-        String qualified = "\"" + schema + "\".\"" + table + "\"";
-
-        jdbcTemplate.update("DELETE FROM " + qualified + " WHERE \"_submission_id\" = ?", sub.getId());
-        if (rows.isEmpty()) return;
-
-        List<String> colNames = new ArrayList<>(List.of("_fill_id", "_task_id", "_submission_id", "_period_key", "_submitter", "_submitted_at"));
-        for (FieldSpec f : fields) {
-            colNames.add(validateIdent(f.name(), "field.name"));
-        }
-        String colSql = String.join(", ", colNames.stream().map(c -> "\"" + c + "\"").toList());
-        String placeholders = String.join(", ", java.util.Collections.nCopies(colNames.size(), "?"));
-        String insertSql = "INSERT INTO " + qualified + " (" + colSql + ") VALUES (" + placeholders + ")";
-
-        Timestamp submittedTs = Timestamp.from(sub.getSubmittedAt() != null ? sub.getSubmittedAt() : Instant.now());
-        String period = task != null ? task.getPeriodKey() : null;
-
-        for (Map<String, Object> row : rows) {
-            List<Object> params = new ArrayList<>();
-            params.add(UUID.randomUUID());
-            params.add(sub.getTaskId());
-            params.add(sub.getId());
-            params.add(period);
-            params.add(sub.getSubmitterLogin());
-            params.add(submittedTs);
-            for (FieldSpec f : fields) {
-                params.add(coerceValue(row.get(f.name()), f.type()));
-            }
-            jdbcTemplate.update(insertSql, params.toArray());
-        }
-    }
-
     private List<FieldSpec> resolveTaskFields(FillTask task, FillForm form) {
         String snapshotJson = task != null ? trimToNull(task.getFieldsSnapshotJson()) : null;
         if (snapshotJson != null) {
@@ -1581,6 +1546,7 @@ public class DataFillingService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "fields 不能为空");
         }
         List<FieldSpec> out = new ArrayList<>();
+        Set<String> names = new HashSet<>();
         for (Object item : list) {
             if (!(item instanceof Map<?, ?> m)) continue;
             String name = validateIdent(text(m.get("name")), "field.name");
@@ -1591,7 +1557,10 @@ public class DataFillingService {
                 ? opts.stream().filter(o -> o != null && !String.valueOf(o).isBlank()).map(o -> String.valueOf(o).trim()).toList()
                 : List.of();
             String defVal = trimToNull(text(m.get("defaultValue")));
-            out.add(new FieldSpec(name, label, type, required, options, defVal));
+            if (!names.add(name)) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "填报字段标识重复：" + name);
+            String target = trimToNull(text(m.get("targetColumn")));
+            out.add(new FieldSpec(name, label, type, required, options, defVal,
+                target == null ? null : validateIdent(target, "targetColumn")));
         }
         if (out.isEmpty()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请至少配置一个有效字段");
@@ -1625,31 +1594,6 @@ public class DataFillingService {
         }
     }
 
-    private static String pgColumnType(String type) {
-        return switch (type == null ? "STRING" : type.toUpperCase(Locale.ROOT)) {
-            case "NUMBER" -> "double precision";
-            case "BOOLEAN" -> "boolean";
-            default -> "text";
-        };
-    }
-
-    private static Object coerceValue(Object raw, String type) {
-        if (raw == null) return null;
-        String s = String.valueOf(raw).trim();
-        if (s.isEmpty()) return null;
-        if ("NUMBER".equalsIgnoreCase(type)) {
-            try {
-                return Double.parseDouble(s);
-            } catch (NumberFormatException ex) {
-                return null;
-            }
-        }
-        if ("BOOLEAN".equalsIgnoreCase(type)) {
-            return Boolean.parseBoolean(s) || "1".equals(s) || "是".equals(s);
-        }
-        return s;
-    }
-
     private static String normalizeFieldType(String raw) {
         if (!StringUtils.hasText(raw)) return "STRING";
         String u = raw.trim().toUpperCase(Locale.ROOT);
@@ -1660,7 +1604,7 @@ public class DataFillingService {
     }
 
     private static String validateIdent(String raw, String field) {
-        if (!StringUtils.hasText(raw) || !SAFE_IDENT.matcher(raw.trim()).matches()) {
+        if (!StringUtils.hasText(raw) || raw.trim().length() > 63 || !SAFE_IDENT.matcher(raw.trim()).matches()) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, field + " 仅允许字母/下划线开头的字母数字下划线组合：" + raw);
         }
         return raw.trim().toLowerCase(Locale.ROOT);

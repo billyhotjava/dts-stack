@@ -27,6 +27,12 @@ public class FillTask implements Serializable {
     @Column(name = "fields_snapshot_json", columnDefinition = "text")
     private String fieldsSnapshotJson;
 
+    @Column(name = "target_mode_snapshot", length = 16, nullable = false)
+    private String targetModeSnapshot = "CREATE";
+
+    @Column(name = "target_source_id_snapshot")
+    private UUID targetSourceIdSnapshot;
+
     @Column(name = "target_schema_snapshot", length = 128)
     private String targetSchemaSnapshot;
 
@@ -82,6 +88,10 @@ public class FillTask implements Serializable {
     public void setFormVersion(Integer formVersion) { this.formVersion = formVersion; }
     public String getFieldsSnapshotJson() { return fieldsSnapshotJson; }
     public void setFieldsSnapshotJson(String fieldsSnapshotJson) { this.fieldsSnapshotJson = fieldsSnapshotJson; }
+    public String getTargetModeSnapshot() { return targetModeSnapshot; }
+    public void setTargetModeSnapshot(String value) { this.targetModeSnapshot = value; }
+    public UUID getTargetSourceIdSnapshot() { return targetSourceIdSnapshot; }
+    public void setTargetSourceIdSnapshot(UUID value) { this.targetSourceIdSnapshot = value; }
     public String getTargetSchemaSnapshot() { return targetSchemaSnapshot; }
     public void setTargetSchemaSnapshot(String targetSchemaSnapshot) { this.targetSchemaSnapshot = targetSchemaSnapshot; }
     public String getTargetTableSnapshot() { return targetTableSnapshot; }

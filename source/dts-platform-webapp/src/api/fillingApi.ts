@@ -2,7 +2,31 @@ import apiClient from "@/api/apiClient";
 
 export type FillFieldType = "STRING" | "NUMBER" | "DATE" | "BOOLEAN" | "ENUM";
 
+export type FillTargetMode = "CREATE" | "EXISTING";
+export type FillTargetColumn = {
+	name: string;
+	label?: string | null;
+	type: FillFieldType | null;
+	sqlType: string;
+	required: boolean;
+	writable: boolean;
+	hasDefault: boolean;
+};
+
+export const listFillSources = () =>
+	apiClient.get<Array<{ id: string; name: string }>>({ url: "/filling/targets/sources" });
+
+export const listFillSchemas = (sourceId?: string) =>
+	apiClient.get<string[]>({ url: "/filling/targets/schemas", params: { sourceId } });
+
+export const listFillTables = (sourceId: string | undefined, schema: string) =>
+	apiClient.get<string[]>({ url: "/filling/targets/tables", params: { sourceId, schema } });
+
+export const listFillColumns = (sourceId: string | undefined, schema: string, table: string) =>
+	apiClient.get<FillTargetColumn[]>({ url: "/filling/targets/columns", params: { sourceId, schema, table } });
+
 export type FillFieldSpec = {
+	targetColumn?: string;
 	name: string;
 	label: string;
 	type: FillFieldType;
@@ -12,6 +36,8 @@ export type FillFieldSpec = {
 };
 
 export type FillForm = {
+	targetMode?: FillTargetMode;
+	targetSourceId?: string | null;
 	id: string;
 	code: string;
 	name: string;
@@ -27,6 +53,8 @@ export type FillForm = {
 };
 
 export type FillFormUpsertPayload = {
+	targetMode: FillTargetMode;
+	targetSourceId: string | null;
 	code?: string;
 	name: string;
 	description?: string;

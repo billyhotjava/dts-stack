@@ -5,6 +5,8 @@ import com.yuzhi.dts.platform.domain.filling.FillSubmission;
 import com.yuzhi.dts.platform.domain.filling.FillTask;
 import com.yuzhi.dts.platform.security.SecurityUtils;
 import com.yuzhi.dts.platform.service.filling.DataFillingService;
+import com.yuzhi.dts.platform.service.filling.FillingOdsTable;
+import com.yuzhi.dts.platform.service.filling.FillingOdsTargets;
 import java.util.List;
 import java.util.Map;
 import java.util.UUID;
@@ -40,6 +42,35 @@ public class DataFillingResource {
 
     public DataFillingResource(DataFillingService fillingService) {
         this.fillingService = fillingService;
+    }
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private FillingOdsTargets targets;
+
+    @GetMapping("/targets/sources")
+    @PreAuthorize(MAINTAIN)
+    public ApiResponse<List<FillingOdsTargets.Source>> targetSources() {
+        return ApiResponses.ok(targets.sources());
+    }
+
+    @GetMapping("/targets/schemas")
+    @PreAuthorize(MAINTAIN)
+    public ApiResponse<List<String>> targetSchemas(@RequestParam(required = false) UUID sourceId) {
+        return ApiResponses.ok(targets.schemas(sourceId));
+    }
+
+    @GetMapping("/targets/tables")
+    @PreAuthorize(MAINTAIN)
+    public ApiResponse<List<String>> targetTables(@RequestParam(required = false) UUID sourceId, @RequestParam String schema) {
+        return ApiResponses.ok(targets.tables(sourceId, schema));
+    }
+
+    @GetMapping("/targets/columns")
+    @PreAuthorize(MAINTAIN)
+    public ApiResponse<List<FillingOdsTable.Column>> targetColumns(
+        @RequestParam(required = false) UUID sourceId, @RequestParam String schema, @RequestParam String table
+    ) {
+        return ApiResponses.ok(targets.columns(sourceId, schema, table));
     }
 
     @GetMapping("/forms")
