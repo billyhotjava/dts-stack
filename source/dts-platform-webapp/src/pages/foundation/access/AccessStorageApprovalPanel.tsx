@@ -106,7 +106,10 @@ export function AccessStorageApprovalPanel({ taskId, disabled = false, revisionK
 			});
 			setSummary(next);
 			onSummaryChange?.(next);
-			toast.success("入湖存储审批申请已提交");
+			const approved = submitModal.targetTables.every((key) =>
+				next.tables.some((row) => row.targetTableKey === key && row.approved),
+			);
+			toast.success(approved ? "入湖存储审批已通过" : "入湖存储审批申请已提交");
 			setSubmitModal(null);
 			setSubmitReason("");
 		} catch (err) {
@@ -283,7 +286,8 @@ export function AccessStorageApprovalPanel({ taskId, disabled = false, revisionK
 							</Tag>
 						) : (
 							<Tag color={summary.strictMode ? "warning" : "default"}>
-								{summary.strictMode ? "严格门禁" : "宽松模式"} · 已获批 {summary.approvedCount}/{summary.totalTables}
+								{summary.autoApproval ? "执行时自动审批" : summary.strictMode ? "严格门禁" : "宽松模式"} · 已获批{" "}
+								{summary.approvedCount}/{summary.totalTables}
 							</Tag>
 						)
 					) : null}

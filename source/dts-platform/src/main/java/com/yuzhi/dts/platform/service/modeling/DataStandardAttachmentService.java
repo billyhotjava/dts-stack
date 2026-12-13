@@ -1,5 +1,7 @@
 package com.yuzhi.dts.platform.service.modeling;
 
+import com.yuzhi.dts.platform.service.workflow.AdminWorkflowConfigClient;
+import com.yuzhi.dts.platform.service.workflow.AdminWorkflowConfigClient.Workflow;
 import com.yuzhi.dts.platform.config.DataStandardProperties;
 import com.yuzhi.dts.platform.config.GovernanceProperties;
 import com.yuzhi.dts.platform.domain.modeling.DataStandard;
@@ -43,6 +45,9 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 @Transactional
 public class DataStandardAttachmentService {
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private AdminWorkflowConfigClient workflows;
 
     private final DataStandardRepository standardRepository;
     private final DataStandardAttachmentRepository attachmentRepository;
@@ -123,6 +128,7 @@ public class DataStandardAttachmentService {
         String strategy = String.valueOf(properties.getAttachment().getStorageStrategy());
         String actor = SecurityUtils.getCurrentUserLogin().orElse("system");
         boolean relaxed = governanceProperties != null && governanceProperties.isRelaxed();
+        boolean automatic = !relaxed && workflows != null && workflows.automatic(Workflow.STANDARD_ATTACHMENT);
 
         DataStandardAttachment attachment = new DataStandardAttachment();
         attachment.setStandard(standard);
@@ -137,13 +143,14 @@ public class DataStandardAttachmentService {
         attachment.setChangeReason(StringUtils.hasText(changeReason) ? changeReason.trim() : null);
         attachment.setSubmittedBy(actor);
         attachment.setSubmittedAt(Instant.now());
-        if (relaxed) {
+        if (relaxed || automatic) {
             if (replaced != null) {
                 replaced.setApprovalStatus("ARCHIVED");
                 attachmentRepository.save(replaced);
             }
             attachment.setApprovalStatus("ACTIVE");
-            attachment.setApprovedBy(actor);
+            if (automatic) attachment.setApprovalComment(AdminWorkflowConfigClient.AUTO_REASON);
+            attachment.setApprovedBy(automatic ? AdminWorkflowConfigClient.SYSTEM : actor);
             attachment.setApprovedAt(Instant.now());
         } else {
             attachment.setApprovalStatus(replaceAttachmentId != null ? "PENDING_REPLACE" : "PENDING_CREATE");
@@ -205,11 +212,15 @@ public class DataStandardAttachmentService {
         }
         String actor = SecurityUtils.getCurrentUserLogin().orElse("system");
         boolean relaxed = governanceProperties != null && governanceProperties.isRelaxed();
-        if (relaxed) {
+        boolean automatic = !relaxed && workflows != null && workflows.automatic(Workflow.STANDARD_ATTACHMENT);
+        if (relaxed || automatic) {
             attachment.setApprovalStatus("ARCHIVED");
-            attachment.setApprovedBy(actor);
+            attachment.setApprovedBy(automatic ? AdminWorkflowConfigClient.SYSTEM : actor);
             attachment.setApprovedAt(Instant.now());
-            attachment.setApprovalComment(StringUtils.hasText(changeReason) ? changeReason.trim() : "宽松模式直接归档删除");
+            attachment.setSubmittedBy(actor);
+            attachment.setSubmittedAt(Instant.now());
+            attachment.setChangeReason(changeReason);
+            attachment.setApprovalComment(automatic ? AdminWorkflowConfigClient.AUTO_REASON : "宽松模式直接归档删除");
             attachmentRepository.save(attachment);
             return DataStandardMapper.toDto(attachment);
         }
@@ -233,6 +244,7 @@ public class DataStandardAttachmentService {
         }
         String actor = SecurityUtils.getCurrentUserLogin().orElse("system");
         boolean relaxed = governanceProperties != null && governanceProperties.isRelaxed();
+        if (!relaxed && workflows != null) workflows.requireReviewer(Workflow.STANDARD_ATTACHMENT);
         if (
             !relaxed &&
             StringUtils.hasText(attachment.getSubmittedBy()) &&
@@ -290,6 +302,7 @@ public class DataStandardAttachmentService {
         }
         String actor = SecurityUtils.getCurrentUserLogin().orElse("system");
         boolean relaxed = governanceProperties != null && governanceProperties.isRelaxed();
+        if (!relaxed && workflows != null) workflows.requireReviewer(Workflow.STANDARD_ATTACHMENT);
         if (
             !relaxed &&
             StringUtils.hasText(attachment.getSubmittedBy()) &&

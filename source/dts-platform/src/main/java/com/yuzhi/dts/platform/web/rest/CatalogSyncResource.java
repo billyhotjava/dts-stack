@@ -339,7 +339,7 @@ public class CatalogSyncResource {
         ) {
             var existingStaged = jdbcSyncService.consumeStagedBatch(run.getId());
             if (existingStaged != null) {
-                payload.put("pendingApproval", true);
+                payload.put("pendingApproval", !"APPROVED".equals(existingStaged.getStatus()));
                 payload.put("stagingBatchId", existingStaged.getId() != null ? existingStaged.getId().toString() : null);
                 payload.put("stagingBatchNo", existingStaged.getBatchNo());
             }

@@ -1,5 +1,9 @@
 package com.yuzhi.dts.platform.service.catalog;
 
+import com.yuzhi.dts.platform.security.policy.AssetAction;
+import com.yuzhi.dts.platform.service.security.AccessChecker;
+import com.yuzhi.dts.platform.service.workflow.AdminWorkflowConfigClient;
+import com.yuzhi.dts.platform.service.workflow.AdminWorkflowConfigClient.Workflow;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
@@ -35,6 +39,12 @@ import org.springframework.web.server.ResponseStatusException;
 @Service
 @Transactional
 public class MetadataStagingApprovalService {
+
+    @Autowired
+    private AdminWorkflowConfigClient workflows;
+
+    @Autowired
+    private AccessChecker accessChecker;
 
     public static final String STATUS_PENDING = "PENDING";
     public static final String STATUS_APPROVED = "APPROVED";
@@ -118,6 +128,41 @@ public class MetadataStagingApprovalService {
         return governanceProperties == null || !governanceProperties.isRelaxed();
     }
 
+    public CatalogMetadataStaging stageManual(
+        String sourceType, String sourceId, UUID datasetId, String assetName, String actionType,
+        Object diffSummary, Object payload, String submittedBy
+    ) {
+        Map<?, ?> fields;
+        if (payload == null) {
+            fields = Map.of();
+        } else if (payload instanceof Map<?, ?> map) {
+            fields = map;
+        } else if (payload instanceof String json) {
+            try {
+                fields = objectMapper.readValue(json, new TypeReference<Map<String, Object>>() {});
+            } catch (JsonProcessingException ex) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "元数据变更内容格式无效", ex);
+            }
+        } else {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "元数据变更内容格式无效");
+        }
+        if (isCapturedSourceType(sourceType) || fields == null || fields.containsKey("snapshot")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "采集快照只能由采集任务提交");
+        }
+        Set<UUID> ids = new LinkedHashSet<>(extractUuidList(fields.get("datasetIds")));
+        ids.addAll(extractPendingUpdatesByDatasetId(fields.get("pendingUpdates")).keySet());
+        if (datasetId != null) ids.add(datasetId);
+        if (ids.isEmpty()) throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请选择要变更的数据集");
+        for (UUID id : ids) {
+            CatalogDataset dataset = datasetRepo.findById(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "数据集不存在"));
+            if (!accessChecker.canPerform(dataset, AssetAction.UPDATE)) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "无权修改所选数据集");
+            }
+        }
+        return stage(sourceType, sourceId, datasetId, assetName, actionType, diffSummary, fields, submittedBy);
+    }
+
     public CatalogMetadataStaging stage(
         String sourceType,
         String sourceId,
@@ -153,11 +198,14 @@ public class MetadataStagingApprovalService {
             AuditStage.SUCCESS,
             saved.getId().toString(),
             Map.of(
-                "summary", "提交元数据变更待审批次：" + saved.getBatchNo(),
+                "summary", "提交元数据变更批次：" + saved.getBatchNo(),
                 "actionType", normalizedAction,
                 "assetName", saved.getAssetName() != null ? saved.getAssetName() : ""
             )
         );
+        if (workflows != null && workflows.automatic(Workflow.METADATA_CHANGE)) {
+            return publish(saved, AdminWorkflowConfigClient.AUTO_REASON, AdminWorkflowConfigClient.SYSTEM);
+        }
         return saved;
     }
 
@@ -208,6 +256,11 @@ public class MetadataStagingApprovalService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "生产合规模式下不允许提交人自审");
         }
 
+        if (workflows != null) workflows.requireReviewer(Workflow.METADATA_CHANGE);
+        return publish(batch, comment, actor);
+    }
+
+    private CatalogMetadataStaging publish(CatalogMetadataStaging batch, String comment, String actor) {
         applyApprovedBatch(batch);
 
         batch.setStatus(STATUS_APPROVED);
@@ -240,10 +293,10 @@ public class MetadataStagingApprovalService {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "生产合规模式下不允许提交人自审");
         }
 
+        if (workflows != null) workflows.requireReviewer(Workflow.METADATA_CHANGE);
         if (!isCapturedSourceType(batch.getSourceType())) {
             applyRejectedBatch(batch);
         }
-
         batch.setStatus(STATUS_REJECTED);
         batch.setApprovedBy(actor);
         batch.setApprovedAt(Instant.now());

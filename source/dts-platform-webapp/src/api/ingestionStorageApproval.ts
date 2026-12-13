@@ -36,6 +36,7 @@ export interface TaskStorageApprovalSummaryDTO {
 	taskName?: string | null;
 	ownerDept?: string | null;
 	strictMode: boolean;
+	autoApproval?: boolean;
 	allApproved: boolean;
 	totalTables: number;
 	approvedCount: number;

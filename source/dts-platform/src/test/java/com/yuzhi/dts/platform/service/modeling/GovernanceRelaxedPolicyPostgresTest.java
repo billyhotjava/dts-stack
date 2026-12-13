@@ -25,6 +25,7 @@ class GovernanceRelaxedPolicyPostgresTest {
                 .containsEntry("quality_gate", "BLOCKING").containsEntry("revision", 1);
 
             GovernanceProperties properties = new GovernanceProperties();
+            properties.setRelaxed(true);
             JdbcModelGovernancePolicyAdapter adapter = new JdbcModelGovernancePolicyAdapter(database.jdbc);
             ReflectionTestUtils.setField(adapter, "governanceProperties", properties);
             var relaxed = adapter.resolve();

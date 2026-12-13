@@ -55,7 +55,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 @Testcontainers
-@SpringBootTest
+@SpringBootTest(properties = "dts.mdm.approval.provider=BUILTIN")
 class MdmBusinessRecordPostgresIT {
 
     private static final UUID PROJECT_DOMAIN = UUID.fromString("991d1c39-8356-4b31-bc06-9f368beab231");

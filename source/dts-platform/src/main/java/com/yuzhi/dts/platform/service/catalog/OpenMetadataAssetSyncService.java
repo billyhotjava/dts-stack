@@ -218,8 +218,12 @@ public class OpenMetadataAssetSyncService implements CatalogMetadataSnapshotPubl
                         eligible,
                         SecurityUtils.getCurrentUserLogin().orElse("system")
                     );
-                    pendingBatchNo = batch.getBatchNo();
-                    message = "已提交待审批批次 " + pendingBatchNo;
+                    if (MetadataStagingApprovalService.STATUS_APPROVED.equals(batch.getStatus())) {
+                        message = "已自动审批并发布批次 " + batch.getBatchNo();
+                    } else {
+                        pendingBatchNo = batch.getBatchNo();
+                        message = "已提交待审批批次 " + pendingBatchNo;
+                    }
                 }
             } else if (failed > 0) {
                 message = "没有可提交审批的有效资产";

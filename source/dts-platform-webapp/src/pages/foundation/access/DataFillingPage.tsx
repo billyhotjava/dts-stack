@@ -565,9 +565,9 @@ export default function DataFillingPage() {
 		}
 		setGridBusy(true);
 		try {
-			await submitFillRows(activeMyTask.id, stripRowKeys(gridRows));
+			const result = await submitFillRows(activeMyTask.id, stripRowKeys(gridRows));
 			setGridErrors([]);
-			message.success("填报数据已提交审核");
+			message.success(result.submission.status === "APPROVED" ? "填报数据已自动通过审核并落库" : "填报数据已提交审核");
 			await loadMyTasks();
 		} catch (err) {
 			message.error(extractErrMsg(err, "提交审核失败"));

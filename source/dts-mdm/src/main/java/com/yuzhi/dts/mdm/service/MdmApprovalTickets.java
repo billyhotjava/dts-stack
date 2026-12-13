@@ -21,6 +21,8 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 public class MdmApprovalTickets {
 
+    static final String SYSTEM = "system";
+    static final String AUTO_REASON = "未配置审核节点，系统自动通过";
     static final int LIST_LIMIT = 200;
 
     private final MdmApprovalTicketRepository tickets;
@@ -37,8 +39,14 @@ public class MdmApprovalTickets {
     }
 
     @Transactional(propagation = Propagation.MANDATORY)
-    public void open(Subject subject, long submittedRevision, String submitterId) {
-        tickets.insert(subject, submittedRevision, provider, submitterId);
+    public boolean open(Subject subject, long submittedRevision, String submitterId) {
+        // Automatic decisions use the built-in channel and the same ticket history.
+        boolean automatic = provider == Provider.AUTO;
+        tickets.insert(subject, submittedRevision, automatic ? Provider.BUILTIN : provider, submitterId);
+        if (automatic) {
+            close(requireChannel(subject, Provider.BUILTIN), Decision.APPROVE, SYSTEM, AUTO_REASON, null);
+        }
+        return automatic;
     }
 
     /** Locks the ticket and rejects a decision that arrives through a channel other than the ticket's provider. */

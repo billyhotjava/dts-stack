@@ -1,5 +1,7 @@
 package com.yuzhi.dts.platform.service.catalog;
 
+import com.yuzhi.dts.platform.service.workflow.AdminWorkflowConfigClient;
+import com.yuzhi.dts.platform.service.workflow.AdminWorkflowConfigClient.Workflow;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.mock;
@@ -34,6 +36,12 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Import({MetadataStagingApprovalService.class, MetadataStagingApprovalPostgresIT.Fixture.class})
 class MetadataStagingApprovalPostgresIT {
+
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    private AdminWorkflowConfigClient workflows;
+
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    private com.yuzhi.dts.platform.service.security.AccessChecker accessChecker;
 
     @Container
     private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6")
@@ -73,6 +81,15 @@ class MetadataStagingApprovalPostgresIT {
         );
         assertThat(approvals.approve(valid.getId(), null, "reviewer").getStatus()).isEqualTo("APPROVED");
         assertThat(jdbc.queryForList("select name from publication_probe", String.class)).containsExactly("published");
+
+        org.mockito.Mockito.when(workflows.automatic(Workflow.METADATA_CHANGE)).thenReturn(true);
+        var automatic = approvals.stageSnapshot("TEST_SNAPSHOT", "auto-source", "fixture", Map.of(), Map.of("name", "auto"), "collector");
+        assertThat(automatic.getStatus()).isEqualTo("APPROVED");
+        assertThat(automatic.getApprovedBy()).isEqualTo("system");
+        assertThatThrownBy(() -> approvals.stageSnapshot("TEST_SNAPSHOT", "failed-auto", "fixture", Map.of(), snapshot, "collector"))
+            .hasMessageContaining("publication fault");
+        assertThat(jdbc.queryForList("select name from publication_probe", String.class)).containsExactlyInAnyOrder("published", "auto");
+        assertThat(jdbc.queryForObject("select count(*) from catalog_metadata_staging", Integer.class)).isEqualTo(3);
     }
 
     @TestConfiguration

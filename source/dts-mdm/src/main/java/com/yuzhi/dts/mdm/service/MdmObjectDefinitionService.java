@@ -129,7 +129,9 @@ public class MdmObjectDefinitionService {
         ObjectDefinitionValidator.validate(stored.version().definition());
         requireCurrentBase(stored, repository.published(scope.objectCode()));
         Version submitted = repository.submit(scope.objectCode(), stored.version(), note);
-        tickets.open(subject(scope, submitted.version()), submitted.revision(), actorId);
+        if (tickets.open(subject(scope, submitted.version()), submitted.revision(), actorId)) {
+            return repository.review(scope.objectCode(), submitted, APPROVED, MdmApprovalTickets.SYSTEM, MdmApprovalTickets.AUTO_REASON);
+        }
         return submitted;
     }
 

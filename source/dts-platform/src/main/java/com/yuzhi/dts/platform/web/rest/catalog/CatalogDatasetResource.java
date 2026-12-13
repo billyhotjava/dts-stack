@@ -665,7 +665,7 @@ public class CatalogDatasetResource {
                     stagePayload,
                     actor
                 );
-                after.put("pendingApproval", Boolean.TRUE);
+                after.put("pendingApproval", "PENDING".equals(batch.getStatus()));
                 if (batch != null && batch.getId() != null) {
                     after.put("approvalId", batch.getId().toString());
                 }
@@ -781,7 +781,7 @@ public class CatalogDatasetResource {
                 Map.of("datasetIds", datasetIds),
                 actor
             );
-            response.put("pendingApproval", Boolean.TRUE);
+            response.put("pendingApproval", "PENDING".equals(batch.getStatus()));
             if (batch != null && batch.getId() != null) {
                 response.put("approvalId", batch.getId().toString());
             }
@@ -911,7 +911,7 @@ public class CatalogDatasetResource {
             Map<String, Object> result = new LinkedHashMap<>();
             result.put("id", id.toString());
             result.put("enabled", Boolean.TRUE.equals(dataset.getEnabled()));
-            result.put("pendingApproval", Boolean.TRUE);
+            result.put("pendingApproval", "PENDING".equals(batch.getStatus()));
             result.put("approvalId", batch.getId().toString());
             result.put("batchNo", batch.getBatchNo());
             result.put("status", batch.getStatus());
@@ -952,7 +952,7 @@ public class CatalogDatasetResource {
             Map<String, Object> result = new LinkedHashMap<>();
             result.put("id", id.toString());
             result.put("enabled", Boolean.TRUE.equals(dataset.getEnabled()));
-            result.put("pendingApproval", Boolean.TRUE);
+            result.put("pendingApproval", "PENDING".equals(batch.getStatus()));
             result.put("approvalId", batch.getId().toString());
             result.put("batchNo", batch.getBatchNo());
             result.put("status", batch.getStatus());

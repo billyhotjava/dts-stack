@@ -1,5 +1,7 @@
 package com.yuzhi.dts.platform.service.filling;
 
+import com.yuzhi.dts.platform.service.workflow.AdminWorkflowConfigClient;
+import com.yuzhi.dts.platform.service.workflow.AdminWorkflowConfigClient.Workflow;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -46,6 +48,9 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 @Transactional(propagation = Propagation.NOT_SUPPORTED)
 @Testcontainers
 class DataFillingPostgresIT {
+
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    private AdminWorkflowConfigClient workflows;
 
     @Container
     private static final PostgreSQLContainer<?> POSTGRES = new PostgreSQLContainer<>("postgres:17.6");
@@ -123,6 +128,19 @@ class DataFillingPostgresIT {
         assertThat(submissionRepository.findById(rejectedBatchId).orElseThrow().getStatus()).isEqualTo("SUBMITTED");
         assertThat(jdbcTemplate.queryForObject("select count(*) from ods.filling_it_v1 where _submission_id = ?", Long.class, rejectedBatchId))
             .isZero();
+
+        org.mockito.Mockito.when(workflows.automatic(Workflow.DATA_FILLING)).thenReturn(true);
+        authenticate("carol", "D01", AuthoritiesConstants.EMPLOYEE);
+        UUID automatic = submit(taskId, "carol", List.of(Map.of("amount", 6)));
+        assertThat(submissionRepository.findById(automatic).orElseThrow().getStatus()).isEqualTo("APPROVED");
+        assertThat(jdbcTemplate.queryForObject("select amount from ods.filling_it_v1 where _submission_id = ?", Double.class, automatic))
+            .isEqualTo(6.0);
+        long count = submissionRepository.count();
+        authenticate("dave", "D01", AuthoritiesConstants.EMPLOYEE);
+        assertThatThrownBy(() -> submit(taskId, "dave", List.of(Map.of("amount", 7), Map.of("amount", -1))))
+            .isInstanceOf(DataIntegrityViolationException.class);
+        assertThat(submissionRepository.count()).isEqualTo(count);
+        assertThat(jdbcTemplate.queryForObject("select count(*) from ods.filling_it_v1", Long.class)).isEqualTo(2);
     }
 
     private UUID submit(UUID taskId, String login, List<Map<String, Object>> rows) {

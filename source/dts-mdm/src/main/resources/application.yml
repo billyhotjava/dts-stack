@@ -55,5 +55,5 @@ dts:
       dts-mdm-cli: ${DTS_MDM_TOKEN_CLI:}
       dts-approval-gateway: ${DTS_MDM_TOKEN_APPROVAL:}
     approval:
-      # BUILTIN: reviews happen in the platform. EXTERNAL: OA / integrated platform pulls tickets and posts decisions.
-      provider: ${DTS_MDM_APPROVAL_PROVIDER:BUILTIN}
+      # AUTO closes built-in tickets on submission. Explicit BUILTIN and EXTERNAL keep manual review.
+      provider: ${DTS_MDM_APPROVAL_PROVIDER:AUTO}

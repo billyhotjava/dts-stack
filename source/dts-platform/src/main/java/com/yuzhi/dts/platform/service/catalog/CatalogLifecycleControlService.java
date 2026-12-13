@@ -1,5 +1,7 @@
 package com.yuzhi.dts.platform.service.catalog;
 
+import com.yuzhi.dts.platform.service.workflow.AdminWorkflowConfigClient;
+import com.yuzhi.dts.platform.service.workflow.AdminWorkflowConfigClient.Workflow;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.common.security.SecurityLevelCatalog;
@@ -33,6 +35,9 @@ import org.springframework.jdbc.core.JdbcTemplate;
 @Service
 @Transactional
 public class CatalogLifecycleControlService {
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private AdminWorkflowConfigClient workflows;
 
     @org.springframework.beans.factory.annotation.Autowired
     private GovernanceProperties governanceProperties = new GovernanceProperties();
@@ -102,6 +107,8 @@ public class CatalogLifecycleControlService {
         Instant now = Instant.now();
         Instant expiresAt = now.plus(Duration.ofHours(actionExpiryHours(actionType, seal.getEffectiveLevel())));
         String policy = approvalPolicy(actionType, seal.getEffectiveLevel(), dataset);
+        boolean automatic = !policy.startsWith("DUAL_CONTROL_") && workflows != null && workflows.automatic(Workflow.ASSET_LIFECYCLE);
+        if (automatic) policy = "AUTO";
         Map<String, Object> evidence = new LinkedHashMap<>();
         evidence.put("approvalPolicy", policy);
         evidence.put("sourceType", dataset.getType());
@@ -145,6 +152,9 @@ public class CatalogLifecycleControlService {
             evidence,
             requester
         );
+        if (automatic) {
+            return completeApproval(id, AdminWorkflowConfigClient.SYSTEM, AdminWorkflowConfigClient.AUTO_REASON, true).action();
+        }
         if (governanceProperties.isRelaxed() && !List.of("CREATE", "STORE").contains(actionType)) {
             return approve(id, requester, command.reason()).action();
         }
@@ -278,6 +288,11 @@ public class CatalogLifecycleControlService {
     }
 
     public ApprovalResult approve(UUID actionId, String actor, String notes) {
+        if (workflows != null) workflows.requireReviewer(Workflow.ASSET_LIFECYCLE);
+        return completeApproval(actionId, actor, notes, false);
+    }
+
+    private ApprovalResult completeApproval(UUID actionId, String actor, String notes, boolean automatic) {
         String approver = required(actor, "actor", 128);
         ActionRow row = lockAction(actionId);
         CatalogDataset dataset = requiredDataset(row.datasetId());
@@ -293,7 +308,7 @@ public class CatalogLifecycleControlService {
             expire(row, approver);
             throw new IllegalStateException("Lifecycle action approval has expired");
         }
-        if (!governanceProperties.isRelaxed() && approver.equalsIgnoreCase(row.requester())) {
+        if (!automatic && !governanceProperties.isRelaxed() && approver.equalsIgnoreCase(row.requester())) {
             throw new IllegalStateException("Requester cannot approve the same lifecycle action");
         }
         boolean secondRequired = requiresSecondApproval(row);
@@ -357,7 +372,8 @@ public class CatalogLifecycleControlService {
             secondRequired ? approver : null,
             secondRequired ? Timestamp.from(now) : null,
             trim(notes),
-            json(governanceProperties.isRelaxed() ? Map.of("effectiveApprovalPolicy", "SELF_CONFIRMATION", "confirmationActor", approver) : Map.of()),
+            json(automatic ? Map.of("effectiveApprovalPolicy", "AUTO") :
+                governanceProperties.isRelaxed() ? Map.of("effectiveApprovalPolicy", "SELF_CONFIRMATION", "confirmationActor", approver) : Map.of()),
             auditActor(approver),
             Timestamp.from(now),
             row.id(),
@@ -377,14 +393,15 @@ public class CatalogLifecycleControlService {
             currentSeal(requiredDataset(approved.datasetId())),
             null,
             Map.of("approver", approver, "dualControl", secondRequired,
-                "effectiveApprovalPolicy", governanceProperties.isRelaxed() ? "SELF_CONFIRMATION" : approvalPolicy(approved.actionType(), approved.effectiveLevel(), dataset)),
+                "effectiveApprovalPolicy", automatic ? "AUTO" : approvalPolicy(approved.actionType(), approved.effectiveLevel(), dataset)),
             approver
         );
         String token = executeApproved(approved, approver);
-        return new ApprovalResult(get(row.id()), token);
+        return new ApprovalResult(get(row.id(), automatic ? token : null), token);
     }
 
     public ActionView reject(UUID actionId, String actor, String notes) {
+        if (workflows != null) workflows.requireReviewer(Workflow.ASSET_LIFECYCLE);
         String approver = required(actor, "actor", 128);
         ActionRow row = lockAction(actionId);
         requireAction(requiredDataset(row.datasetId()), assetAction(row.actionType()));
@@ -523,6 +540,11 @@ public class CatalogLifecycleControlService {
 
     @Transactional(readOnly = true)
     public ActionView get(UUID actionId) {
+        return get(actionId, null);
+    }
+
+    // Only the submission response may carry a newly issued token. Reads never return the plaintext.
+    private ActionView get(UUID actionId, String issuedToken) {
         return jdbcTemplate
             .query(
                 """
@@ -535,7 +557,7 @@ public class CatalogLifecycleControlService {
                   from catalog_lifecycle_control_action
                  where id=?
                 """,
-                (rs, rowNum) -> view(rs),
+                (rs, rowNum) -> view(rs, issuedToken),
                 actionId
             )
             .stream()
@@ -561,7 +583,7 @@ public class CatalogLifecycleControlService {
              limit ?
             """;
         String normalizedStatus = trim(status);
-        return jdbcTemplate.query(sql, (rs, rowNum) -> view(rs), datasetId, datasetId, normalizedStatus, normalizedStatus, safeLimit);
+        return jdbcTemplate.query(sql, (rs, rowNum) -> view(rs, null), datasetId, datasetId, normalizedStatus, normalizedStatus, safeLimit);
     }
 
     @Scheduled(cron = "${dts.catalog.lifecycle.trash-expiry-cron:0 0 * * * *}")
@@ -1215,7 +1237,7 @@ public class CatalogLifecycleControlService {
         );
     }
 
-    private ActionView view(ResultSet rs) throws SQLException {
+    private ActionView view(ResultSet rs, String issuedToken) throws SQLException {
         return new ActionView(
             rs.getObject("id", UUID.class),
             rs.getObject("dataset_id", UUID.class),
@@ -1241,7 +1263,8 @@ public class CatalogLifecycleControlService {
             parseMap(rs.getString("evidence_json")),
             rs.getString("error_message"),
             rs.getLong("record_version"),
-            timestamp(rs, "created_date")
+            timestamp(rs, "created_date"),
+            issuedToken
         );
     }
 
@@ -1402,6 +1425,8 @@ public class CatalogLifecycleControlService {
         Map<String, Object> evidence,
         String errorMessage,
         long recordVersion,
-        Instant createdAt
+        Instant createdAt,
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL)
+        String executionToken
     ) {}
 }

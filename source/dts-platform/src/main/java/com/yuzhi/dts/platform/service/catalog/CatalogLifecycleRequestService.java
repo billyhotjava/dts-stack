@@ -1,5 +1,7 @@
 package com.yuzhi.dts.platform.service.catalog;
 
+import com.yuzhi.dts.platform.service.workflow.AdminWorkflowConfigClient;
+import com.yuzhi.dts.platform.service.workflow.AdminWorkflowConfigClient.Workflow;
 import com.yuzhi.dts.common.audit.AuditStage;
 import com.yuzhi.dts.platform.config.GovernanceProperties;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDataset;
@@ -43,6 +45,9 @@ import org.springframework.transaction.annotation.Transactional;
 @Service
 @Transactional
 public class CatalogLifecycleRequestService {
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private AdminWorkflowConfigClient workflows;
 
     @org.springframework.beans.factory.annotation.Autowired
     private GovernanceProperties governanceProperties = new GovernanceProperties();
@@ -187,6 +192,9 @@ public class CatalogLifecycleRequestService {
         payload.put("ownerDept", dataset.getOwnerDept());
         auditService.auditAction("CATALOG_LIFECYCLE_REQUEST_SUBMIT", AuditStage.SUCCESS, request.getId().toString(), payload);
 
+        if (!governanceProperties.isRelaxed() && workflows != null && workflows.automatic(Workflow.ASSET_LIFECYCLE)) {
+            return finishDecision(request, dataset, true, AdminWorkflowConfigClient.AUTO_REASON, AdminWorkflowConfigClient.SYSTEM, "AUTO");
+        }
         if (governanceProperties.isRelaxed()) {
             LifecycleRequestDecisionRequest confirmation = new LifecycleRequestDecisionRequest();
             confirmation.setApproved(true);
@@ -226,6 +234,15 @@ public class CatalogLifecycleRequestService {
         if (approved || governanceProperties.isRelaxed()) {
             ensureActionAllowed(dataset, actionForRequestType(request.getRequestType()));
         }
+        if (!governanceProperties.isRelaxed() && workflows != null) workflows.requireReviewer(Workflow.ASSET_LIFECYCLE);
+        return finishDecision(request, dataset, approved, notes, effectiveActor,
+            governanceProperties.isRelaxed() ? "SELF_CONFIRMATION" : "DEPARTMENT_APPROVAL");
+    }
+
+    private LifecycleRequestDto finishDecision(
+        CatalogLifecycleRequest request, CatalogDataset dataset, boolean approved, String notes, String effectiveActor, String policy
+    ) {
+        UUID id = request.getId();
         if (approved) {
             applyApprovedChange(request, dataset, effectiveActor);
             request.setStatus(STATUS_APPROVED);
@@ -241,7 +258,7 @@ public class CatalogLifecycleRequestService {
 
         Map<String, Object> payload = new LinkedHashMap<>();
         payload.put("summary", governanceProperties.isRelaxed() ? "确认生命周期操作" : "审批生命周期申请");
-        payload.put("effectiveApprovalPolicy", governanceProperties.isRelaxed() ? "SELF_CONFIRMATION" : "DEPARTMENT_APPROVAL");
+        payload.put("effectiveApprovalPolicy", policy);
         payload.put("requestId", id.toString());
         payload.put("datasetId", dataset.getId().toString());
         payload.put("datasetName", dataset.getName());

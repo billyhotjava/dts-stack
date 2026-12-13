@@ -1,5 +1,7 @@
 package com.yuzhi.dts.platform.service.ingestion;
 
+import com.yuzhi.dts.platform.service.workflow.AdminWorkflowConfigClient;
+import com.yuzhi.dts.platform.service.workflow.AdminWorkflowConfigClient.Workflow;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
@@ -80,6 +82,23 @@ class IngestionStorageApprovalServiceIT {
     @AfterEach
     void tearDown() {
         SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void noNodeApprovesOnExplicitSubmissionOrFirstExecutionAndReusesTheDecision() {
+        var workflows = org.mockito.Mockito.mock(AdminWorkflowConfigClient.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "workflows", workflows);
+        org.mockito.Mockito.when(workflows.automatic(Workflow.INGESTION_STORAGE)).thenReturn(true);
+        Map<String, Object> task = Map.of("name", "订单", "ownerDept", "D01",
+            "tableMapping", List.of(Map.of("source", "erp.orders", "target", "ods.orders")));
+        assertThat(service.summaryForTask(501L, task, "alice").autoApproval()).isTrue();
+        var first = service.requireApprovedForExecution(501L, task, "alice");
+        assertThat(first).singleElement().satisfies(item -> assertThat(item.approver()).isEqualTo("system"));
+        assertThat(service.requireApprovedForExecution(501L, task, "alice")).isEqualTo(first);
+        var submitted = service.submitForTask(502L, task, null, "alice");
+        assertThat(submitted.allApproved()).isTrue();
+        assertThat(submitted.pendingCount()).isZero();
+        assertThat(jdbcTemplate.queryForObject("select count(*) from ingestion_storage_approval_request", Integer.class)).isEqualTo(2);
     }
 
     @Test

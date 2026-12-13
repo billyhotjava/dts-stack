@@ -162,8 +162,18 @@ public class AdminWorkflowConfigService {
             throw new IllegalArgumentException("name is required");
         }
         List<WorkflowStepDto> normalizedSteps = normalizeSteps(payload.steps());
-        if (normalizedSteps.isEmpty()) {
+        String type = normalizeType(payload.workflowType());
+        boolean singleReview = List.of("INGESTION_STORAGE", "METADATA_CHANGE", "STANDARD_ATTACHMENT", "DATA_FILLING", "ASSET_LIFECYCLE").contains(type);
+        if (payload.steps() == null || normalizedSteps.size() != payload.steps().size()) {
+            throw new IllegalArgumentException("审批节点缺少审核角色");
+        }
+        if (normalizedSteps.isEmpty() && !singleReview && !"DATASET_DATA_ACCESS".equals(type)) {
             throw new IllegalArgumentException("至少需要配置一个审批节点");
+        }
+        if (singleReview && (normalizedSteps.size() > 1 || !"ANY".equals(normalizeScope(payload.ownerScope())) ||
+            StringUtils.hasText(payload.classificationMin()) || StringUtils.hasText(payload.classificationMax()) ||
+            normalizedSteps.stream().anyMatch(step -> Boolean.TRUE.equals(step.deptBinding())))) {
+            throw new IllegalArgumentException("该流程仅支持通用的单个审批节点");
         }
     }
 

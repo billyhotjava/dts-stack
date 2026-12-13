@@ -1,5 +1,7 @@
 package com.yuzhi.dts.platform.service.ingestion;
 
+import com.yuzhi.dts.platform.service.workflow.AdminWorkflowConfigClient;
+import com.yuzhi.dts.platform.service.workflow.AdminWorkflowConfigClient.Workflow;
 import com.yuzhi.dts.common.audit.AuditStage;
 import com.yuzhi.dts.platform.config.GovernanceProperties;
 import com.yuzhi.dts.platform.security.AuthoritiesConstants;
@@ -39,11 +41,14 @@ import org.springframework.web.server.ResponseStatusException;
  * <p>Enforces that production ingestion tasks cannot create or write target tables in strict mode
  * until every target table in the task has an active APPROVED storage approval request whose
  * taskId, targetTableKey and writeMode checksum match the current task definition, approved by an
- * authorized approver distinct from the requester.
+ * authorized reviewer or automatically when no review node is configured.
  */
 @Service
 @Transactional
 public class IngestionStorageApprovalService {
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private AdminWorkflowConfigClient workflows;
 
     public static final String STATUS_PENDING = "PENDING";
     public static final String STATUS_APPROVED = "APPROVED";
@@ -194,8 +199,12 @@ public class IngestionStorageApprovalService {
         }
 
         boolean allApproved = !targets.isEmpty() && approvedCount == targets.size();
+        boolean autoApproval = strict && !allApproved && !targets.isEmpty() && targets.stream().allMatch(spec -> {
+            ApprovalRow row = latestByKey.get(spec.targetTableKey());
+            return row == null || STATUS_APPROVED.equals(row.status());
+        }) && workflows != null && workflows.automatic(Workflow.INGESTION_STORAGE);
         String blockingReason = null;
-        if (strict) {
+        if (strict && !autoApproval) {
             if (targets.isEmpty()) {
                 blockingReason = "接入任务尚未配置明确目标表，严格模式下禁止建表或写入";
             } else if (!allApproved) {
@@ -208,6 +217,7 @@ public class IngestionStorageApprovalService {
             taskName,
             ownerDept,
             strict,
+            autoApproval,
             allApproved,
             targets.size(),
             approvedCount,
@@ -252,6 +262,7 @@ public class IngestionStorageApprovalService {
             byKey.put(spec.targetTableKey(), spec);
         }
 
+        lockTask(taskId);
         List<TargetTableSpec> selected = new ArrayList<>();
         List<String> requestedKeys = command == null || command.targetTables() == null ? List.of() : command.targetTables();
         if (!requestedKeys.isEmpty()) {
@@ -291,6 +302,16 @@ public class IngestionStorageApprovalService {
             }
         }
 
+        boolean automatic = workflows != null && workflows.automatic(Workflow.INGESTION_STORAGE);
+        submitTargets(taskId, safePayload, selected, requester, fallbackDept, command, automatic);
+        return summaryForTask(taskId, safePayload, requester);
+    }
+
+    private List<ApprovedTableRecord> submitTargets(
+        Long taskId, Map<String, Object> safePayload, List<TargetTableSpec> selected, String requester,
+        String fallbackDept, SubmitStorageApprovalCommand command, boolean automatic
+    ) {
+        List<ApprovedTableRecord> records = new ArrayList<>();
         String taskName = firstText(safePayload.get("name"), safePayload.get("taskName"));
         String ownerDept = firstText(resolveOwnerDept(safePayload), fallbackDept);
         String reason = trimToNull(command == null ? null : command.reason(), 1024);
@@ -355,8 +376,13 @@ public class IngestionStorageApprovalService {
                     requester
                 )
             );
+            if (automatic) {
+                finishDecision(id, taskId, spec.targetTableKey(), requester, true, AdminWorkflowConfigClient.AUTO_REASON,
+                    AdminWorkflowConfigClient.SYSTEM);
+                records.add(new ApprovedTableRecord(id, spec.targetTableKey(), AdminWorkflowConfigClient.SYSTEM));
+            }
         }
-        return summaryForTask(taskId, safePayload, requester);
+        return records;
     }
 
     @Transactional(readOnly = true)
@@ -419,6 +445,15 @@ public class IngestionStorageApprovalService {
             );
         }
 
+        if (workflows != null) workflows.requireReviewer(Workflow.INGESTION_STORAGE);
+        finishDecision(requestId, row.taskId(), row.targetTableKey(), row.requester(), approved, notes, approver);
+        ApprovalRow refreshed = loadRowById(requestId);
+        return toView(refreshed == null ? row : refreshed);
+    }
+
+    private void finishDecision(
+        UUID requestId, Long taskId, String targetTableKey, String requester, boolean approved, String notes, String approver
+    ) {
         Instant now = Instant.now();
         String nextStatus = approved ? STATUS_APPROVED : STATUS_REJECTED;
         String cleanNotes = trimToNull(notes, 1024);
@@ -451,8 +486,8 @@ public class IngestionStorageApprovalService {
                 STATUS_REVOKED,
                 auditActor(approver),
                 Timestamp.from(now),
-                row.taskId(),
-                row.targetTableKey(),
+                taskId,
+                targetTableKey,
                 STATUS_APPROVED,
                 requestId
             );
@@ -466,19 +501,17 @@ public class IngestionStorageApprovalService {
                 "summary",
                 approved ? "批准生产入湖存储申请" : "驳回生产入湖存储申请",
                 "taskId",
-                row.taskId(),
+                taskId,
                 "targetTableKey",
-                row.targetTableKey(),
+                targetTableKey,
                 "requester",
-                row.requester(),
+                requester,
                 "approver",
                 approver,
                 "status",
                 nextStatus
             )
         );
-        ApprovalRow refreshed = loadRowById(requestId);
-        return toView(refreshed == null ? row : refreshed);
     }
 
     /**
@@ -486,7 +519,6 @@ public class IngestionStorageApprovalService {
      *
      * @return approved request records matching every target table of this task (used to stamp execution linkage)
      */
-    @Transactional(readOnly = true)
     public List<ApprovedTableRecord> requireApprovedForExecution(
         Long taskId,
         Map<String, Object> taskPayload,
@@ -538,6 +570,25 @@ public class IngestionStorageApprovalService {
         }
 
         if (isStrictMode() && !blockedDetails.isEmpty()) {
+            if (workflows != null && workflows.automatic(Workflow.INGESTION_STORAGE)) {
+                // Serialize first execution per task and re-read after waiting. Never reverse a pending or rejected decision.
+                lockTask(taskId);
+                var current = latestRowMap(loadRowsForTask(taskId));
+                List<TargetTableSpec> missing = new ArrayList<>();
+                matchedApproved.clear();
+                for (TargetTableSpec spec : targets) {
+                    ApprovalRow row = current.get(spec.targetTableKey());
+                    if (row == null || (STATUS_APPROVED.equals(row.status()) && !Objects.equals(row.taskConfigChecksum(), spec.checksum()))) {
+                        missing.add(spec);
+                    } else if (STATUS_APPROVED.equals(row.status())) {
+                        matchedApproved.add(new ApprovedTableRecord(row.id(), spec.targetTableKey(), row.approver()));
+                    }
+                }
+                if (missing.size() + matchedApproved.size() == targets.size()) {
+                    matchedApproved.addAll(submitTargets(taskId, safePayload, missing, requiredActor(actor), null, null, true));
+                    return matchedApproved;
+                }
+            }
             String detail = String.join("、", blockedDetails);
             audit(
                 "INGESTION_STORAGE_APPROVAL_BLOCKED",
@@ -990,6 +1041,10 @@ public class IngestionStorageApprovalService {
         return firstText(payload.get("ownerDept"), payload.get("deptCode"), payload.get("department"));
     }
 
+    private void lockTask(Long taskId) {
+        jdbcTemplate.query("select pg_advisory_xact_lock(hashtextextended(?, 0))", rs -> { }, "ingestion-approval:" + taskId);
+    }
+
     private List<ApprovalRow> loadRowsForTask(Long taskId) {
         return jdbcTemplate.query(
             """
@@ -1272,6 +1327,7 @@ public class IngestionStorageApprovalService {
         String taskName,
         String ownerDept,
         boolean strictMode,
+        boolean autoApproval,
         boolean allApproved,
         int totalTables,
         int approvedCount,

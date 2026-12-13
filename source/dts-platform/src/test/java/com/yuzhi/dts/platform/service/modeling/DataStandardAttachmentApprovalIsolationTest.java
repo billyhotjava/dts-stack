@@ -1,5 +1,7 @@
 package com.yuzhi.dts.platform.service.modeling;
 
+import com.yuzhi.dts.platform.service.workflow.AdminWorkflowConfigClient;
+import com.yuzhi.dts.platform.service.workflow.AdminWorkflowConfigClient.Workflow;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -71,6 +73,24 @@ class DataStandardAttachmentApprovalIsolationTest {
     @AfterEach
     void tearDown() {
         SecurityContextHolder.clearContext();
+    }
+
+    @Test
+    void noNodeMakesUploadEffectiveAndArchivesDeletionAsSystem() {
+        var workflows = mock(AdminWorkflowConfigClient.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(service, "workflows", workflows);
+        when(workflows.automatic(Workflow.STANDARD_ATTACHMENT)).thenReturn(true);
+        authenticate("alice", AuthoritiesConstants.DEPT_DATA_OWNER);
+        var pdf = new MockMultipartFile("file", "policy.pdf", "application/pdf", "%PDF-1.7 v1".getBytes(StandardCharsets.UTF_8));
+        var uploaded = service.upload(standard.getId(), pdf, "v1", "D01");
+        assertThat(uploaded.getApprovalStatus()).isEqualTo("ACTIVE");
+        assertThat(uploaded.getApprovedBy()).isEqualTo("system");
+        var captor = org.mockito.ArgumentCaptor.forClass(DataStandardAttachment.class);
+        verify(attachmentRepo).save(captor.capture());
+        when(attachmentRepo.findByIdAndStandard(uploaded.getId(), standard)).thenReturn(Optional.of(captor.getValue()));
+        var deleted = service.requestDelete(standard.getId(), uploaded.getId(), "废止", "D01");
+        assertThat(deleted.getApprovalStatus()).isEqualTo("ARCHIVED");
+        assertThat(deleted.getApprovedBy()).isEqualTo("system");
     }
 
     @Test

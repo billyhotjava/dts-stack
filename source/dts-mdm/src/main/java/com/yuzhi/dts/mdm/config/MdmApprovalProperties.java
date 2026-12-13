@@ -9,13 +9,13 @@ public class MdmApprovalProperties {
 
     public static final String GATEWAY_SERVICE = "dts-approval-gateway";
 
-    private Provider provider = Provider.BUILTIN;
+    private Provider provider = Provider.AUTO;
 
     public Provider getProvider() {
         return provider;
     }
 
     public void setProvider(Provider provider) {
-        this.provider = provider == null ? Provider.BUILTIN : provider;
+        this.provider = provider == null ? Provider.AUTO : provider;
     }
 }

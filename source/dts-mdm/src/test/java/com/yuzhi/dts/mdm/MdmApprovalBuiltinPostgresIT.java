@@ -37,7 +37,7 @@ import org.testcontainers.junit.jupiter.Testcontainers;
 
 /** Built-in approval: every submission opens a ticket that the platform review closes. */
 @Testcontainers
-@SpringBootTest
+@SpringBootTest(properties = "dts.mdm.approval.provider=BUILTIN")
 class MdmApprovalBuiltinPostgresIT {
 
     static final Scope ACCOUNT = new Scope(UUID.fromString("0d6b5f5e-1f43-4b2c-9a39-6f5cfd0b2f11"), "APPROVAL_ACCOUNT");

@@ -153,7 +153,7 @@ function DatasetAccessApprovalForm({ open, onOpenChange, dataset, defaultActions
 		if (workflowPreview.source === "ADMIN_CONFIG") {
 			return `审批模板：${workflowPreview.templateName || "管理端配置"}`;
 		}
-		return "审批模板：默认安全策略";
+		return workflowPreview.source === "AUTO" ? "无需指定审核人" : "";
 	}, [workflowPreview]);
 
 	const resolveRoleLabel = (role?: string) => {
@@ -268,7 +268,7 @@ function DatasetAccessApprovalForm({ open, onOpenChange, dataset, defaultActions
 			const validFrom = now.toISOString();
 			const validTo = new Date(now.getTime() + days * 24 * 60 * 60 * 1000).toISOString();
 			const preferredName = targetUser.fullName?.trim() || targetUser.displayName?.trim() || targetUser.username;
-			await createDatasetAccessRequest({
+			const saved = (await createDatasetAccessRequest({
 				datasetId: dataset.id,
 				targetUserId: targetUser.id,
 				targetUsername: targetUser.username,
@@ -279,19 +279,17 @@ function DatasetAccessApprovalForm({ open, onOpenChange, dataset, defaultActions
 				validFrom,
 				validTo,
 				reason: trimmedReason,
-			});
-			toast.success("已提交审批申请");
-			onOpenChange(false);
-			resetForm();
-			if (onSubmitted) {
-				await onSubmitted();
-			}
+			})) as { status?: string };
+			toast.success(saved?.status === "APPROVED" ? "申请已自动通过，授权按所选有效期生效" : "已提交审批申请");
 		} catch (error) {
-			console.error(error);
-			toast.error("提交申请失败");
+			toast.error(error instanceof Error ? error.message : "提交申请失败");
+			return;
 		} finally {
 			setSubmitting(false);
 		}
+		onOpenChange(false);
+		resetForm();
+		await onSubmitted?.();
 	}, [
 		dataset,
 		canProxyApply,
@@ -341,7 +339,11 @@ function DatasetAccessApprovalForm({ open, onOpenChange, dataset, defaultActions
 							</div>
 						</div>
 					) : (
-						<div className="text-xs text-muted-foreground">审批路径未配置，将采用默认审批链路。</div>
+						<div className="text-xs text-muted-foreground">
+							{workflowPreview?.source === "AUTO"
+								? "未配置审核节点，提交后自动通过。"
+								: "无法读取审批路径，请稍后重试。"}
+						</div>
 					)}
 
 					{canProxyApply ? (

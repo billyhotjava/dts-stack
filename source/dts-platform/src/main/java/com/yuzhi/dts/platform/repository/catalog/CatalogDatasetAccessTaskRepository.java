@@ -2,7 +2,6 @@ package com.yuzhi.dts.platform.repository.catalog;
 
 import com.yuzhi.dts.platform.domain.catalog.CatalogDatasetAccessTask;
 import java.util.List;
-import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
@@ -28,6 +27,10 @@ public interface CatalogDatasetAccessTaskRepository extends JpaRepository<Catalo
         select t from CatalogDatasetAccessTask t
         where t.status = 'PENDING'
           and t.approverRole = :role
+          and not exists (
+              select earlier.id from CatalogDatasetAccessTask earlier
+              where earlier.requestId = t.requestId and earlier.status = 'PENDING' and earlier.stepOrder < t.stepOrder
+          )
         order by t.createdDate desc
         """
     )
@@ -40,6 +43,10 @@ public interface CatalogDatasetAccessTaskRepository extends JpaRepository<Catalo
         select t from CatalogDatasetAccessTask t
         where t.status = 'PENDING'
           and t.approverRole = :role
+          and not exists (
+              select earlier.id from CatalogDatasetAccessTask earlier
+              where earlier.requestId = t.requestId and earlier.status = 'PENDING' and earlier.stepOrder < t.stepOrder
+          )
           and (t.deptCode is null or lower(t.deptCode) = :deptCodeLower)
         order by t.createdDate desc
         """
@@ -48,16 +55,6 @@ public interface CatalogDatasetAccessTaskRepository extends JpaRepository<Catalo
         @Param("role") String role,
         @Param("deptCodeLower") String deptCodeLower
     );
-
-    @Query(
-        """
-        select t from CatalogDatasetAccessTask t
-        where t.requestId = :requestId
-          and t.status = 'PENDING'
-        order by t.stepOrder asc
-        """
-    )
-    Optional<CatalogDatasetAccessTask> findFirstPendingTask(@Param("requestId") UUID requestId);
 
     @Query(
         """

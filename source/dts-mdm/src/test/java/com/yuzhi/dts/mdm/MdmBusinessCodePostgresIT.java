@@ -34,7 +34,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 @Testcontainers
-@SpringBootTest(properties = "dts.mdm.service-tokens.dts-platform=it-platform-token")
+@SpringBootTest(properties = {"dts.mdm.service-tokens.dts-platform=it-platform-token", "dts.mdm.approval.provider=BUILTIN"})
 @AutoConfigureMockMvc
 class MdmBusinessCodePostgresIT {
 

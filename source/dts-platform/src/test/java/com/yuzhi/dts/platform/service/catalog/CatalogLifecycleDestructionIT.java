@@ -93,6 +93,9 @@ class CatalogLifecycleDestructionIT {
         registry.add("spring.datasource.password", POSTGRES::getPassword);
     }
 
+    @org.springframework.test.context.bean.override.mockito.MockitoBean
+    private com.yuzhi.dts.platform.service.workflow.AdminWorkflowConfigClient workflows;
+
     @Autowired
     private CatalogLifecycleControlService service;
 

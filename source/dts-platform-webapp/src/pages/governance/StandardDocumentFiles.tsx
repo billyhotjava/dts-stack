@@ -453,7 +453,8 @@ export function StandardDocumentFiles({
 		>
 			<div className="space-y-4">
 				<Text type="secondary" className="block">
-					标准编码：<Text code>{group.code}</Text>，请上传已经确认的标准文件，并填写对应版本。严格审批模式下，附件新增、替换和删除需由其他维护人审批后生效。
+					标准编码：<Text code>{group.code}</Text>
+					，请上传已经确认的标准文件，并填写对应版本。未配置审核节点时，附件新增、替换和删除提交后自动生效。
 				</Text>
 				{canManage ? (
 					<div className="space-y-3 rounded-lg border border-border bg-bg-container p-4">

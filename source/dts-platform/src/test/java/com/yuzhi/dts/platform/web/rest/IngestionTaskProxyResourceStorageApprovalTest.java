@@ -252,6 +252,7 @@ class IngestionTaskProxyResourceStorageApprovalTest {
             "D01",
             true,
             false,
+            false,
             1,
             0,
             1,

@@ -13,8 +13,17 @@ import { toast } from "sonner";
 
 type WorkflowTypeOption = { value: string; label: string; note: string };
 
+const SINGLE_REVIEW_TYPES = [
+	{ value: "INGESTION_STORAGE", label: "入湖存储审批", note: "接入任务逐表审批。" },
+	{ value: "METADATA_CHANGE", label: "元数据变更审批", note: "采集、资产创建和发布等变更。" },
+	{ value: "STANDARD_ATTACHMENT", label: "标准附件审批", note: "附件新增、替换和删除。" },
+	{ value: "DATA_FILLING", label: "数据填报审核", note: "审核通过后写入目标表。" },
+	{ value: "ASSET_LIFECYCLE", label: "资产生命周期审批", note: "归档、恢复和保留期等操作。" },
+];
+
 const WORKFLOW_TYPES: WorkflowTypeOption[] = [
 	{ value: "DATASET_DATA_ACCESS", label: "数据资产访问审批", note: "适用于查询、预览与导出类数据访问申请。" },
+	...SINGLE_REVIEW_TYPES,
 	{ value: "REPORT_ACCESS", label: "报表访问审批", note: "用于报表与 BI 页面访问授权。" },
 	{ value: "SCREEN_ACCESS", label: "大屏访问审批", note: "用于驾驶舱、大屏链接与现场展示授权。" },
 	{ value: "API_ACCESS", label: "API 调用审批", note: "用于 API、服务集成与自动任务调用授权。" },
@@ -71,6 +80,9 @@ export default function WorkflowConfigView() {
 	const [modalLoading, setModalLoading] = useState(false);
 	const [editing, setEditing] = useState<WorkflowTemplateConfig | null>(null);
 	const [form] = Form.useForm<UpsertWorkflowTemplatePayload>();
+	const selectedType = Form.useWatch("workflowType", form) || workflowType;
+	const singleReview = SINGLE_REVIEW_TYPES.some((type) => type.value === selectedType);
+	const supportsAuto = singleReview || selectedType === "DATASET_DATA_ACCESS";
 
 	const { data = [], isFetching, refetch } = useQuery({
 		queryKey: ["admin", "workflow-templates", workflowType, enabledOnly],
@@ -131,7 +143,7 @@ export default function WorkflowConfigView() {
 				render: (_, record) => {
 					const steps = Array.isArray(record.steps) ? record.steps : [];
 					if (!steps.length) {
-						return <span className="text-muted-foreground">未配置</span>;
+						return <span className="text-muted-foreground">无审核节点</span>;
 					}
 					return (
 						<div className="flex flex-col gap-1.5">
@@ -212,7 +224,10 @@ export default function WorkflowConfigView() {
 			enabled: true,
 			priority: 0,
 			ownerScope: "ANY",
-			steps: [{ stepOrder: 1, approverRole: "ROLE_INST_LEADER", deptBinding: false }],
+			steps:
+				SINGLE_REVIEW_TYPES.some((type) => type.value === workflowType) || workflowType === "DATASET_DATA_ACCESS"
+					? []
+					: [{ stepOrder: 1, approverRole: "ROLE_INST_LEADER", deptBinding: false }],
 		});
 		setModalOpen(true);
 	};
@@ -224,16 +239,20 @@ export default function WorkflowConfigView() {
 			name: String(values.name || "").trim(),
 			enabled: Boolean(values.enabled),
 			priority: typeof values.priority === "number" ? values.priority : 0,
-			ownerScope: values.ownerScope || "ANY",
-			classificationMin: values.classificationMin || undefined,
-			classificationMax: values.classificationMax || undefined,
-			steps: normalizeSteps(values.steps || []),
+			ownerScope: singleReview ? "ANY" : values.ownerScope || "ANY",
+			classificationMin: singleReview ? undefined : values.classificationMin || undefined,
+			classificationMax: singleReview ? undefined : values.classificationMax || undefined,
+			steps: normalizeSteps(values.steps || []).map((step) => (singleReview ? { ...step, deptBinding: false } : step)),
 		};
 		if (!payload.workflowType || !payload.name) {
 			toast.error("请填写工作流类型与名称");
 			return;
 		}
-		if (!payload.steps?.length) {
+		if (singleReview && (payload.steps?.length ?? 0) > 1) {
+			toast.error("该工作流仅支持一个审核节点，请移除多余节点");
+			return;
+		}
+		if (!supportsAuto && !payload.steps?.length) {
 			toast.error("至少需要配置一个审批节点");
 			return;
 		}
@@ -343,13 +362,13 @@ export default function WorkflowConfigView() {
 						<Form.Item name="priority" label={"优先级"}>
 							<InputNumber min={0} style={{ width: "100%" }} />
 						</Form.Item>
-						<Form.Item name="ownerScope" label={"资产范围"}>
+						<Form.Item hidden={singleReview} name="ownerScope" label={"资产范围"}>
 							<Select options={OWNER_SCOPES} />
 						</Form.Item>
-						<Form.Item name="classificationMin" label={"密级下限（可选）"}>
+						<Form.Item hidden={singleReview} name="classificationMin" label={"密级下限（可选）"}>
 							<Select allowClear options={CLASSIFICATION_LEVELS} placeholder={"不限"} />
 						</Form.Item>
-						<Form.Item name="classificationMax" label={"密级上限（可选）"}>
+						<Form.Item hidden={singleReview} name="classificationMax" label={"密级上限（可选）"}>
 							<Select allowClear options={CLASSIFICATION_LEVELS} placeholder={"不限"} />
 						</Form.Item>
 					</div>
@@ -364,6 +383,7 @@ export default function WorkflowConfigView() {
 									<Button
 										size="small"
 										type="default"
+										disabled={singleReview && fields.length >= 1}
 										onClick={() =>
 											add({ stepOrder: fields.length + 1, approverRole: "ROLE_DEPT_LEADER", deptBinding: true })
 										}
@@ -371,7 +391,9 @@ export default function WorkflowConfigView() {
 										{"新增节点"}
 									</Button>
 								</div>
-								{fields.length === 0 ? <Text variant="body3">{"暂无节点。"}</Text> : null}
+								{fields.length === 0 ? (
+									<Text variant="body3">{supportsAuto ? "未配置审核节点，提交后由系统自动通过。" : "暂无节点。"}</Text>
+								) : null}
 								{fields.map((field, index) => (
 									<div key={field.key} className="rounded-2xl border border-border/70 p-4">
 										<div className="flex items-center justify-between gap-3">
@@ -391,7 +413,12 @@ export default function WorkflowConfigView() {
 											>
 												<Select options={APPROVER_ROLES} placeholder={"选择审批角色"} showSearch optionFilterProp="label" />
 											</Form.Item>
-											<Form.Item {...field} name={[field.name, "deptBinding"]} valuePropName="checked">
+											<Form.Item
+												{...field}
+												hidden={singleReview}
+												name={[field.name, "deptBinding"]}
+												valuePropName="checked"
+											>
 												<Checkbox>{"绑定资产部门（部门领导节点建议勾选）"}</Checkbox>
 											</Form.Item>
 										</Space>
@@ -402,7 +429,9 @@ export default function WorkflowConfigView() {
 					</Form.List>
 
 					<div className="mt-4 rounded-2xl bg-muted/40 p-4 text-sm leading-6 text-muted-foreground">
-						{"当前实现是“基于角色”的审批链配置。若后续需要把节点直接绑定到具体人，需要扩展模板字段并同步调整审批任务分配逻辑。"}
+						{singleReview
+							? "可设置一个审核角色。原有业务权限、密级及双人复核要求仍然生效。"
+							: "按角色和节点顺序审批，无需指定具体人员。"}
 					</div>
 				</Form>
 			</Modal>

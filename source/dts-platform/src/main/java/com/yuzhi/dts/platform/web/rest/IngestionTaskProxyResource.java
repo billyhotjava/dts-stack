@@ -1601,7 +1601,8 @@ public class IngestionTaskProxyResource {
             }
         }
         if (taskId != null && taskId > 0) {
-            accessDecisionService.requireTaskAccess(taskId, true);
+            var task = accessDecisionService.requireTaskAccess(taskId, true);
+            requireStorageApproval(taskId, task);
         }
         String targetSchema = payload == null ? null : asText(payload.get("targetSchema"));
         String targetTable = payload == null ? null : asText(payload.get("targetTable"));

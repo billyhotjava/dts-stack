@@ -31,7 +31,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 @Testcontainers
-@SpringBootTest
+@SpringBootTest(properties = "dts.mdm.approval.provider=BUILTIN")
 class MdmObjectDefinitionPostgresIT {
 
     private static final Scope FINANCE_ACCOUNT = new Scope(UUID.fromString("502df440-f35f-4e3f-ad87-a099c831f9aa"), "FINANCE_ACCOUNT");

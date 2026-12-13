@@ -14,6 +14,7 @@ public final class MdmApproval {
     }
 
     public enum Provider {
+        AUTO,
         BUILTIN,
         EXTERNAL,
     }

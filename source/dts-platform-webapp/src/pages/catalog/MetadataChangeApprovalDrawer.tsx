@@ -349,7 +349,7 @@ export function MetadataChangeApprovalDrawer({
 					<Alert
 						type="info"
 						showIcon
-						message="生产合规模式下，元数据发布、下线与关键变更须经非提交人复核通过后生效。"
+						message="未配置审核节点时，元数据变更提交后自动通过。已配置节点时，由具备审核角色的其他人员复核。"
 					/>
 					{loadError ? <Alert type="error" showIcon message={loadError} /> : null}
 					<CompactTable<MetadataApprovalBatch>

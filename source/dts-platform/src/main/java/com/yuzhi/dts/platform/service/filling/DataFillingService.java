@@ -1,5 +1,7 @@
 package com.yuzhi.dts.platform.service.filling;
 
+import com.yuzhi.dts.platform.service.workflow.AdminWorkflowConfigClient;
+import com.yuzhi.dts.platform.service.workflow.AdminWorkflowConfigClient.Workflow;
 import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.common.audit.AuditStage;
@@ -64,11 +66,13 @@ import org.springframework.web.server.ResponseStatusException;
 /**
  * Lightweight Data Filling service (v2.2.5 S3/T01-T05):
  * Form design -> Task dispatch -> Online filling & validation -> Review & ODS landing -> Summary & Excel import/export.
- * Pure local state management — zero cross-module push coupling.
  */
 @Service
 @Transactional
 public class DataFillingService {
+
+    @org.springframework.beans.factory.annotation.Autowired
+    private AdminWorkflowConfigClient workflows;
 
     private static final Pattern SAFE_IDENT = Pattern.compile("^[A-Za-z_][A-Za-z0-9_]*$");
     private static final int MAX_ROWS_PER_SUBMISSION = 2000;
@@ -372,6 +376,9 @@ public class DataFillingService {
         }
         sub.setUpdatedAt(Instant.now());
         FillSubmission saved = submissionRepo.save(sub);
+        if (submit && workflows != null && workflows.automatic(Workflow.DATA_FILLING)) {
+            saved = finishReview(saved, task, true, AdminWorkflowConfigClient.AUTO_REASON, AdminWorkflowConfigClient.SYSTEM);
+        }
 
         Map<String, Object> result = new LinkedHashMap<>();
         result.put("submission", saved);
@@ -451,6 +458,11 @@ public class DataFillingService {
         )) {
             throw new AccessDeniedException("仅本部门填报负责人或所级管理人员可以审核该记录");
         }
+        if (workflows != null) workflows.requireReviewer(Workflow.DATA_FILLING);
+        return finishReview(sub, task, approved, comment, reviewer);
+    }
+
+    private FillSubmission finishReview(FillSubmission sub, FillTask task, boolean approved, String comment, String reviewer) {
         if (!"SUBMITTED".equalsIgnoreCase(sub.getStatus())) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "仅已提交状态的记录可审核，当前状态：" + sub.getStatus());
         }

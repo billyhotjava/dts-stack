@@ -463,7 +463,6 @@ export default function Page() {
 					setActiveTab("requests");
 					setRequestsQuery((prev) => ({ ...prev, page: 1, status: undefined }));
 					await loadRequests();
-					toast.success("已提交审批申请，可在「我的申请」中跟踪进展");
 				}}
 			/>
 			<Card>

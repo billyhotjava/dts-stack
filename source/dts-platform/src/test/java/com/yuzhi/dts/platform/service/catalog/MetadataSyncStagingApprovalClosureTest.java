@@ -274,6 +274,24 @@ class MetadataSyncStagingApprovalClosureTest {
     }
 
     @Test
+    void manualBatchChecksEveryTargetBeforeSubmitting() {
+        var access = mock(AccessChecker.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(approvalService, "accessChecker", access);
+        var resource = new MetadataStagingApprovalResource(approvalService);
+        var allowed = new CatalogDataset();
+        var denied = new CatalogDataset();
+        UUID first = UUID.randomUUID();
+        UUID second = UUID.randomUUID();
+        when(datasetRepo.findById(first)).thenReturn(Optional.of(allowed));
+        when(datasetRepo.findById(second)).thenReturn(Optional.of(denied));
+        when(access.canPerform(allowed, com.yuzhi.dts.platform.security.policy.AssetAction.UPDATE)).thenReturn(true);
+        assertThatThrownBy(() -> resource.stage(Map.of("actionType", "SYNC", "payload",
+            Map.of("datasetIds", List.of(first), "pendingUpdates", List.of(Map.of("datasetId", second))))))
+            .isInstanceOfSatisfying(ResponseStatusException.class, ex -> assertThat(ex.getStatusCode()).isEqualTo(HttpStatus.FORBIDDEN));
+        verify(stagingRepo, never()).save(any());
+    }
+
+    @Test
     void clientCannotSubmitServerCapturedSnapshot() {
         var resource = new MetadataStagingApprovalResource(approvalService);
         assertThatThrownBy(() -> resource.stage(Map.of(

@@ -32,7 +32,7 @@ export function StatusTag({ status }: { status: DefinitionStatus }) {
 }
 
 const actions = {
-	submit: { label: "提交审核", question: "提交后，此版本将等待审核。" },
+	submit: { label: "提交审核", question: "未配置审核节点时，提交后自动通过。" },
 	approve: { label: "审核通过", question: "确认当前字段和业务主键符合发布要求。" },
 	reject: { label: "驳回", question: "请说明本次审核未通过的原因。" },
 	publish: { label: "发布", question: "发布后，此版本将成为当前正式定义。" },

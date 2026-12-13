@@ -1,5 +1,7 @@
 package com.yuzhi.dts.platform.service.catalog;
 
+import com.yuzhi.dts.platform.service.workflow.AdminWorkflowConfigClient;
+import com.yuzhi.dts.platform.service.workflow.AdminWorkflowConfigClient.Workflow;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
@@ -85,6 +87,26 @@ class CatalogLifecycleRelaxedPostgresTest {
     }
 
     @AfterEach void close() { if (database != null) database.close(); }
+
+    @Test void noNodeIssuesOneTimeTokenAndExecutesOrdinaryArchiveInStrictMode() {
+        governance.setRelaxed(false);
+        seal.setEffectiveLevel("INTERNAL");
+        dataset.setClassification("INTERNAL");
+        var workflows = mock(AdminWorkflowConfigClient.class);
+        when(workflows.automatic(Workflow.ASSET_LIFECYCLE)).thenReturn(true);
+        ReflectionTestUtils.setField(service, "workflows", workflows);
+        var store = service.submit(command("STORE"), "alice");
+        assertThat(store.status()).isEqualTo("APPROVED");
+        assertThat(store.executionToken()).isNotBlank();
+        assertThat(service.get(store.id()).executionToken()).isNull();
+        var consume = new CatalogLifecycleControlService.ConsumeTokenCommand(store.executionToken(), dataset.getId(), "STORE", CHECKSUM);
+        service.consume(consume, "alice");
+        assertThatThrownBy(() -> service.consume(consume, "alice")).isInstanceOf(IllegalStateException.class);
+        var archive = service.submit(command("ARCHIVE"), "alice");
+        assertThat(archive.status()).isEqualTo("EXECUTED");
+        assertThat(archive.firstApprovedBy()).isEqualTo("system");
+        assertThat(archive.evidence()).containsEntry("approvalPolicy", "AUTO");
+    }
 
     @Test void relaxedHighClassificationArchiveExecutesOnSubmissionAndKeepsAudit() {
         var result = service.submit(command("ARCHIVE"), "alice");

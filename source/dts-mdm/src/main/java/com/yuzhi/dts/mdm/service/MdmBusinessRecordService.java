@@ -205,6 +205,10 @@ public class MdmBusinessRecordService {
         requireAuthor(current, actor);
         String note = BusinessRecordValues.comment(comment, false);
         if (isImmediateReplay(current, revision, IN_REVIEW) && Objects.equals(note, stored.submitComment())) return current;
+        if (current.status() == APPROVED && current.revision() == revision + 2 &&
+            MdmApprovalTickets.SYSTEM.equals(current.reviewerId()) && Objects.equals(note, stored.submitComment())) {
+            return current;
+        }
 
         requireRevision(current, revision);
         requireState(current, DRAFT);
@@ -214,7 +218,9 @@ public class MdmBusinessRecordService {
         requireUnchangedIdentity(identity, model, input);
         if (current.operation() != RETIRE) requireUniqueValues(model, objectCode, recordId, input);
         Version submitted = records.submit(current, values, model.version(), note);
-        tickets.open(Subject.record(domainId, objectCode, recordId, submitted.version()), submitted.revision(), actor.id());
+        if (tickets.open(Subject.record(domainId, objectCode, recordId, submitted.version()), submitted.revision(), actor.id())) {
+            return records.review(submitted, APPROVED, MdmApprovalTickets.SYSTEM, MdmApprovalTickets.AUTO_REASON);
+        }
         return submitted;
     }
 

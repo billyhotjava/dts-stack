@@ -1,6 +1,7 @@
 package com.yuzhi.dts.platform.service.security;
 
 import com.yuzhi.dts.platform.config.GovernanceProperties;
+import com.yuzhi.dts.platform.service.admin.gateway.directory.AdminDirectoryGateway;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDataset;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDatasetAccessRequest;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDatasetAccessTask;
@@ -65,6 +66,8 @@ public class DatasetDataAccessApprovalService {
     private final CatalogDatasetAccessRequestRepository requestRepository;
     private final CatalogDatasetAccessTaskRepository taskRepository;
     private final AdminWorkflowConfigClient adminWorkflowConfigClient;
+    @org.springframework.beans.factory.annotation.Autowired
+    private AdminDirectoryGateway directory;
     private final CatalogLifecycleUsageRecorder lifecycleUsageRecorder;
     private final GovernanceProperties properties;
 
@@ -239,10 +242,6 @@ public class DatasetDataAccessApprovalService {
             throw new IllegalArgumentException("授权有效期不合法");
         }
         String activeDept = resolveActiveDept(activeDeptHeader);
-        assertCanCreateProxyRequest(activeDept, targetDept);
-        if (isEmployeeForbiddenLayer(dataset.getWarehouseLayer())) {
-            throw new IllegalStateException("当前数据分层不允许普通员工申请访问数据内容");
-        }
         if (!accessChecker.canRead(dataset)) {
             throw new IllegalStateException("无权限申请访问该数据集");
         }
@@ -259,6 +258,26 @@ public class DatasetDataAccessApprovalService {
         if (!StringUtils.hasText(normalizedTargetUsername)) {
             throw new IllegalArgumentException("请选择申请对象（用户名）");
         }
+
+        boolean self = requesterUsername.equalsIgnoreCase(normalizedTargetUsername);
+        if (isEmployeeForbiddenLayer(dataset.getWarehouseLayer()) && !(self && isDataMaintainer())) {
+            throw new IllegalStateException("该分层仅允许数据维护人员为本人申请访问");
+        }
+        if (self) {
+            targetUserId = requesterId;
+            targetDept = SecurityUtils.getCurrentUserDept().orElse(null);
+            targetName = SecurityUtils.getCurrentUserDisplayName().orElse(requesterUsername);
+            normalizedTargetUsername = requesterUsername;
+        } else {
+            var user = directory.resolveUserByPrincipalKey(normalizedTargetUsername)
+                .filter(found -> targetUsername.trim().equalsIgnoreCase(found.username()))
+                .orElseThrow(() -> new IllegalArgumentException("请从用户目录选择有效的申请对象"));
+            targetUserId = user.id();
+            targetDept = user.deptCode();
+            targetName = user.displayName();
+            normalizedTargetUsername = user.username();
+        }
+        assertCanCreateProxyRequest(activeDept, targetDept);
 
         CatalogDatasetAccessRequest req = new CatalogDatasetAccessRequest();
         req.setDatasetId(dataset.getId());
@@ -283,7 +302,11 @@ public class DatasetDataAccessApprovalService {
         req = requestRepository.save(req);
 
         List<CatalogDatasetAccessTask> tasks = buildApprovalTasks(req, dataset);
-        taskRepository.saveAll(tasks);
+        if (tasks.isEmpty()) {
+            finalizeApprovedRequest(req, AdminWorkflowConfigClient.AUTO_REASON, AdminWorkflowConfigClient.SYSTEM);
+        } else {
+            taskRepository.saveAll(tasks);
+        }
         return req;
     }
 
@@ -394,6 +417,10 @@ public class DatasetDataAccessApprovalService {
         if (!TASK_PENDING.equalsIgnoreCase(task.getStatus())) {
             return task;
         }
+        List<CatalogDatasetAccessTask> pending = taskRepository.findPendingTasks(task.getRequestId());
+        if (pending.isEmpty() || !taskId.equals(pending.getFirst().getId())) {
+            throw new IllegalStateException("请按审批节点顺序处理");
+        }
         String actor = SecurityUtils.getCurrentUserLogin().orElse(null);
         task.setStatus(approved ? TASK_APPROVED : TASK_REJECTED);
         task.setDecidedAt(Instant.now());
@@ -403,9 +430,8 @@ public class DatasetDataAccessApprovalService {
 
         CatalogDatasetAccessRequest req = requestRepository.findById(task.getRequestId()).orElseThrow();
         if (approved) {
-            Optional<CatalogDatasetAccessTask> next = taskRepository.findFirstPendingTask(req.getId());
-            if (next.isEmpty()) {
-                finalizeApprovedRequest(req, notes);
+            if (pending.size() == 1) {
+                finalizeApprovedRequest(req, notes, actor);
             }
         } else if (!REQUEST_REJECTED.equalsIgnoreCase(req.getStatus()) && !REQUEST_APPROVED.equalsIgnoreCase(req.getStatus())) {
             req.setStatus(REQUEST_REJECTED);
@@ -530,13 +556,13 @@ public class DatasetDataAccessApprovalService {
         taskRepository.saveAll(pending);
     }
 
-    private void finalizeApprovedRequest(CatalogDatasetAccessRequest req, String notes) {
+    private void finalizeApprovedRequest(CatalogDatasetAccessRequest req, String notes, String actor) {
         if (REQUEST_APPROVED.equalsIgnoreCase(req.getStatus())) {
             return;
         }
         req.setStatus(REQUEST_APPROVED);
         req.setDecidedAt(Instant.now());
-        req.setDecidedBy(SecurityUtils.getCurrentUserLogin().orElse(null));
+        req.setDecidedBy(actor);
         req.setDecisionNotes(trimToNull(notes));
         requestRepository.save(req);
 
@@ -588,42 +614,6 @@ public class DatasetDataAccessApprovalService {
     }
 
     private List<CatalogDatasetAccessTask> buildApprovalTasks(CatalogDatasetAccessRequest req, CatalogDataset dataset) {
-        List<CatalogDatasetAccessTask> configured = buildApprovalTasksFromAdminConfig(req, dataset);
-        if (!configured.isEmpty()) {
-            return configured;
-        }
-        String ownerDept = trimToNull(dataset.getOwnerDept());
-        boolean instituteOwned = !StringUtils.hasText(ownerDept) || organizationVisibilityService.isRoot(ownerDept);
-        boolean highSensitivity = isHighSensitivity(dataset.getClassification());
-
-        List<String> chain = new ArrayList<>();
-        if (instituteOwned) {
-            chain.add(AuthoritiesConstants.INST_LEADER);
-        } else {
-            chain.add(AuthoritiesConstants.DEPT_LEADER);
-            if (highSensitivity) {
-                chain.add(AuthoritiesConstants.INST_LEADER);
-            }
-        }
-
-        List<CatalogDatasetAccessTask> tasks = new ArrayList<>();
-        int i = 1;
-        for (String role : chain) {
-            CatalogDatasetAccessTask task = new CatalogDatasetAccessTask();
-            task.setRequestId(req.getId());
-            task.setStepOrder(i++);
-            task.setApproverRole(role);
-            task.setDeptCode(AuthoritiesConstants.DEPT_LEADER.equals(role) ? ownerDept : null);
-            task.setStatus(TASK_PENDING);
-            tasks.add(task);
-        }
-        return tasks;
-    }
-
-    private List<CatalogDatasetAccessTask> buildApprovalTasksFromAdminConfig(CatalogDatasetAccessRequest req, CatalogDataset dataset) {
-        if (adminWorkflowConfigClient == null || dataset == null || req == null) {
-            return List.of();
-        }
         String ownerDept = trimToNull(dataset.getOwnerDept());
         AdminWorkflowConfigClient.WorkflowTemplateDto picked = pickAdminTemplate(dataset);
         if (picked == null || picked.steps() == null || picked.steps().isEmpty()) {
@@ -651,7 +641,7 @@ public class DatasetDataAccessApprovalService {
     @Transactional(readOnly = true)
     public WorkflowPreview previewWorkflow(CatalogDataset dataset) {
         if (dataset == null) {
-            return new WorkflowPreview("DEFAULT", null, null, null, null, null, List.of());
+            throw new IllegalArgumentException("缺少数据集");
         }
         AdminWorkflowConfigClient.WorkflowTemplateDto picked = pickAdminTemplate(dataset);
         List<WorkflowStepPreview> steps = buildPreviewStepsFromTemplate(picked, dataset);
@@ -666,13 +656,10 @@ public class DatasetDataAccessApprovalService {
                 steps
             );
         }
-        return new WorkflowPreview("DEFAULT", null, null, null, null, null, buildDefaultPreviewSteps(dataset));
+        return new WorkflowPreview("AUTO", null, null, null, null, null, List.of());
     }
 
     private AdminWorkflowConfigClient.WorkflowTemplateDto pickAdminTemplate(CatalogDataset dataset) {
-        if (adminWorkflowConfigClient == null || dataset == null) {
-            return null;
-        }
         List<AdminWorkflowConfigClient.WorkflowTemplateDto> templates =
             adminWorkflowConfigClient.listEnabledTemplates("DATASET_DATA_ACCESS");
         if (templates.isEmpty()) {
@@ -710,27 +697,6 @@ public class DatasetDataAccessApprovalService {
             index++;
         }
         steps.sort(Comparator.comparingInt(s -> s.stepOrder() != null ? s.stepOrder() : 0));
-        return steps;
-    }
-
-    private List<WorkflowStepPreview> buildDefaultPreviewSteps(CatalogDataset dataset) {
-        if (dataset == null) {
-            return List.of();
-        }
-        String ownerDept = trimToNull(dataset.getOwnerDept());
-        boolean instituteOwned = !StringUtils.hasText(ownerDept) || organizationVisibilityService.isRoot(ownerDept);
-        boolean highSensitivity = isHighSensitivity(dataset.getClassification());
-
-        List<WorkflowStepPreview> steps = new ArrayList<>();
-        int i = 1;
-        if (instituteOwned) {
-            steps.add(new WorkflowStepPreview(i++, AuthoritiesConstants.INST_LEADER, false, null));
-        } else {
-            steps.add(new WorkflowStepPreview(i++, AuthoritiesConstants.DEPT_LEADER, true, ownerDept));
-            if (highSensitivity) {
-                steps.add(new WorkflowStepPreview(i++, AuthoritiesConstants.INST_LEADER, false, null));
-            }
-        }
         return steps;
     }
 
@@ -840,14 +806,6 @@ public class DatasetDataAccessApprovalService {
         }
         String normalized = layer.trim().toUpperCase(Locale.ROOT);
         return EMPLOYEE_FORBIDDEN_LAYERS.contains(normalized);
-    }
-
-    private boolean isHighSensitivity(String classification) {
-        DataLevel level = DataLevel.normalize(classification);
-        if (level == null) {
-            return false;
-        }
-        return level.rank() >= DataLevel.DATA_SECRET.rank();
     }
 
     private String resolveActiveDept(String activeDeptHeader) {

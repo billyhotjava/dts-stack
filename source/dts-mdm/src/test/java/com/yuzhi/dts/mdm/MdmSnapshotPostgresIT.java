@@ -44,7 +44,7 @@ import org.testcontainers.junit.jupiter.Container;
 import org.testcontainers.junit.jupiter.Testcontainers;
 
 @Testcontainers
-@SpringBootTest(properties = "dts.mdm.service-tokens.dts-platform=fixture-platform-service-token")
+@SpringBootTest(properties = {"dts.mdm.service-tokens.dts-platform=fixture-platform-service-token", "dts.mdm.approval.provider=BUILTIN"})
 @AutoConfigureMockMvc
 class MdmSnapshotPostgresIT {
 

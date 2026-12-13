@@ -370,7 +370,9 @@ export default function AccessPlanDetailPage() {
 		revisions,
 		revisionsError,
 	);
-	const storageApprovalBlocked = Boolean(storageApprovalSummary?.strictMode && !storageApprovalSummary.allApproved);
+	const storageApprovalBlocked = Boolean(
+		storageApprovalSummary?.strictMode && !storageApprovalSummary.autoApproval && !storageApprovalSummary.allApproved,
+	);
 	const storageApprovalHint =
 		storageApprovalSummary?.blockingReason || "生产入湖存储审批未通过，请先完成逐表存储审批后再执行。";
 	const effectiveExecuteReason = !canExecuteActiveRevision
