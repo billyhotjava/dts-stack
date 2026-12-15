@@ -7,7 +7,7 @@
 | 对象 | 可复核事实 | 仍需验证 |
 |---|---|---|
 | 仓库 | 以上 5 个提交均已进入 `main`，本 Sprint 的代码草稿全部可按提交号复核，没有未提交改动 | 正式受测版本在 M1 前重新冻结并记录 SHA |
-| 环境 | 本地开发栈 Compose 项目名为 `dts-cepri-dev`，入口 `dts.dev.yuzhicloud.com` / `dtsadmin.dev.yuzhicloud.com` 返回 200。该栈自带独立 PG（数据目录 `dts_cepri/.local/runtime/services/dts-pg/data`）。**`dts-proxy`、`dts-keycloak`、`dts-kafka`、`dts-openmetadata`、`dts-airflow-*` 等基础设施沿用固定容器名，与 v2.2.5 开发栈互斥**：cepri 栈启动后，`dts-v225-dev` 项目已无任何容器。v2.2.5 的 PG 数据目录仍在，本会话无权限核对其内容 | 见 [G0 环境互斥](#环境互斥)。F2/S1/T01 仍需复核业务账号、密级、受管空目标 |
+| 环境 | 本地开发栈 Compose 项目名为 `dts-cepri-dev`，入口 `dts.dev.yuzhicloud.com` / `dtsadmin.dev.yuzhicloud.com` 返回 200。该栈自带独立 PG（数据目录 `dts_cepri/.local/runtime/services/dts-pg/data`）。**`dts-proxy`、`dts-keycloak`、`dts-kafka`、`dts-openmetadata`、`dts-airflow-*` 等基础设施沿用固定容器名，与 v2.2.5 开发栈互斥**。2026-12-15 用户确认已在本机删除 v2.2.5 开发栈容器，本机现只运行 cepri 栈；v2.2.5 的 PG 数据目录与 2 个 `dts-v225-dev_*` 数据卷保留 | 使用方式见[环境互斥](#环境互斥)。F2/S1/T01 仍需复核业务账号、密级、受管空目标 |
 | 入口 | [业务端](https://dts.dev.yuzhicloud.com)、[管理端](https://dtsadmin.dev.yuzhicloud.com)，[菜单种子](../../../../source/dts-admin/src/main/resources/config/data/portal-menu-seed.json) | 菜单配置不证明业务角色已有访问权 |
 | 接入 | 上传解析与原值回查已识别 RES，详见 [Sprint 账本](../README.md#现状勘察账本context-ledger) L03～L08 | 任务保存、执行预检、写入、修订均未实现。RES 写入被前端准入显式拦截（账本 L10） |
 | 标准 | 平台内置标准包 `wind-res-01-standards` 已进入 `manifest.json`，另有平台侧 `wind/res-01-dictionary.tsv`（账本 L13～L15） | 与接入侧字典的同步测试会在找不到文件时跳过，见 [F1/S1/T04](../features/F1-风电变量标准与算例管理/stories/S1-核对并发布%20RES-01%20变量模板/T04-收敛字典单一来源与防漂移测试.md) |
@@ -39,9 +39,12 @@
 
 ## 环境互斥
 
-cepri 开发栈与 v2.2.5 开发栈共用固定容器名和宿主机 80/443 端口，不能同时运行。本 Sprint 的 G0 记为 GAP，需由环境负责人二选一：
+cepri 开发栈与 v2.2.5 开发栈共用固定容器名和宿主机 80/443 端口，不能同时运行。
 
-1. 参数化基础设施容器名与端口，使两套栈并存；
-2. 明确两套栈分时使用，并在切换前记录各自的数据目录与项目名。
+**已定（2026-12-15）**　用户已在本机删除 v2.2.5 开发栈容器，本机按**分时使用**处理，当前只运行 `dts-cepri-dev`。约束：
 
-在决定之前，不得在 cepri 栈中执行会影响 v2.2.5 数据目录的操作，也不得删除 `dts-v225-dev_*` 数据卷。
+1. v2.2.5 的数据目录 `/opt/prod/s10/v2.2.5/.local/runtime/services/dts-pg/data` 与 `dts-v225-dev_*` 数据卷保留，cepri 栈不得读写或删除；
+2. 如需在本机重新启用 v2.2.5 开发栈，先停止 cepri 栈，再从 v2.2.5 开发目录启动，切换前后记录项目名与数据目录；
+3. 若今后需要两套栈并存，另建任务参数化基础设施容器名与端口，不在本 Sprint 范围内。
+
+该事项不再阻塞 G0。

@@ -30,7 +30,10 @@ public final class ResFileParser {
                           double min, double max, double mean) {}
     public record Profile(String templateVersion, String dictionaryVersion, int firstDataLine, int rowCount,
                           BigDecimal startTime, BigDecimal endTime, BigDecimal firstStep, int stepMismatchCount,
-                          Integer firstMismatchLine, List<Channel> channels, List<Variable> notProvided) {}
+                          Integer firstMismatchLine, List<Channel> channels, List<Variable> notProvided) {
+        @com.fasterxml.jackson.annotation.JsonProperty("landingMode")
+        public String landingMode() { return "RES_APPEND"; }
+    }
     record Result(Profile profile, List<List<String>> preview) {
         List<FileUploadService.FileColumn> columns() {
             return profile.channels().stream().map(Channel::variable)
@@ -86,7 +89,19 @@ public final class ResFileParser {
         }
     }
 
+    static List<String> fields() {
+        return DICTIONARY.values().stream().map(Variable::field).filter(f -> !f.isEmpty()).toList();
+    }
+
+    interface RowSink<E extends Exception> {
+        void accept(int line, String[] values) throws E;
+    }
+
     static Result parse(byte[] bytes, String filename, int limit) {
+        return parse(bytes, filename, limit, null);
+    }
+
+    static <E extends Exception> Result parse(byte[] bytes, String filename, int limit, RowSink<E> sink) throws E {
         FileParsingLimits.size(bytes.length, "res");
         try (var operation = FileParsingLimits.operation(); var reader = reader(bytes)) {
             Header parsedHeader = readHeader(reader, filename);
@@ -138,6 +153,7 @@ public final class ResFileParser {
                     }
                 }
                 previous = current;
+                if (sink != null) sink.accept(actualLine, values);
                 if (rows <= limit) preview.add(List.of(values));
             }
             if (rows == 0) throw error(filename, firstLine, "缺少数据行");

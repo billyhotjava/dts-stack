@@ -35,6 +35,7 @@ import com.yuzhi.dts.ingestion.service.etl.IncrementalSyncService;
 import com.yuzhi.dts.ingestion.service.etl.IngestionRetryService;
 import com.yuzhi.dts.ingestion.service.etl.IngestionSourceResolver;
 import com.yuzhi.dts.ingestion.service.etl.ManagedOdsTableWriter;
+import com.yuzhi.dts.ingestion.service.etl.ResLandingService;
 import com.yuzhi.dts.ingestion.service.etl.TargetTableProvisioner;
 import com.yuzhi.dts.ingestion.service.etl.api.ApiIngestionExecutor;
 import com.yuzhi.dts.ingestion.service.etl.connector.SourceConnectorRegistry;
@@ -148,6 +149,44 @@ class DirectStructuredFileExecutionTest {
         if (TransactionSynchronizationManager.isSynchronizationActive()) {
             TransactionSynchronizationManager.clearSynchronization();
         }
+    }
+
+    @Test
+    void resUsesOnlyTheDedicatedWriterAndConfirmsPhysicalLinesAfterSuccess() {
+        var landing = mock(ResLandingService.class);
+        ReflectionTestUtils.setField(service, "resLandingService", landing);
+        var task = new IngestionTask();
+        task.setId(504L);
+        task.setName("RES test");
+        task.setStatus("active");
+        task.setSourceType("txtfilereader");
+        task.setSyncMode("full_refresh");
+        task.setAirflowEnabled(false);
+        task.setSourceConfig(objectMapper.createObjectNode().put("_fileId", "file-res").put("_fileType", "res"));
+        when(taskRepository.findById(504L)).thenReturn(Optional.of(task));
+        when(taskRepository.findByIdForUpdate(504L)).thenReturn(Optional.of(task));
+        when(executionRepository.save(any())).thenAnswer(inv -> {
+            IngestionExecution execution = inv.getArgument(0);
+            execution.setId(904L);
+            when(executionRepository.findById(904L)).thenReturn(Optional.of(execution));
+            when(executionRepository.findByIdForUpdate(904L)).thenReturn(Optional.of(execution));
+            return execution;
+        });
+        when(executionRepository.saveAndFlush(any())).thenAnswer(inv -> inv.getArgument(0));
+        when(landing.execute(any(), eq(904L))).thenReturn(6001);
+        TransactionSynchronizationManager.initSynchronization();
+        service.execute(504L);
+        var callbacks = List.copyOf(TransactionSynchronizationManager.getSynchronizations());
+        TransactionSynchronizationManager.clearSynchronization();
+        var execution = executionRepository.findById(904L).orElseThrow();
+        assertThat(execution.getFileSourceSnapshot().path("positionVerified").asBoolean()).isFalse();
+        callbacks.forEach(TransactionSynchronization::afterCommit);
+        verify(landing).execute(any(), eq(904L));
+        verifyNoInteractions(addaxJobService, airflowAdapter, odsTableWriter);
+        assertThat(execution.getStatus()).isEqualTo("success");
+        assertThat(execution.getRowsWritten()).isEqualTo(6001L);
+        assertThat(execution.getFileSourceSnapshot().path("rowNumberKind").asText()).isEqualTo("RES_PHYSICAL_LINE");
+        assertThat(execution.getFileSourceSnapshot().path("positionVerified").asBoolean()).isTrue();
     }
 
     @Test

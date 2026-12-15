@@ -28,7 +28,7 @@ import { FileScopeFields } from "./FileScopeFields";
 import { FileSourceRowLookup } from "./FileSourceRowLookup";
 import { OdsTemplateBindingPicker } from "./ModelTargetBindingPicker";
 import { LOG_PARSE_TEMPLATE_OPTIONS, type LogParseTemplate, parseUploadedFileWithLog } from "./multiSourceIngestionApi";
-import { ResFilePreview } from "./ResFilePreview";
+import { ResUploadQueue } from "./ResUploadQueue";
 import { applyTargetSchemaTemplate, type TargetSchemaColumn } from "./shared/fileTargetSchemaMapping";
 import { alignFileColumnsToOdsTemplate, odsTemplateSchemaColumns } from "./shared/odsTemplateColumns";
 
@@ -58,6 +58,7 @@ const fileMappingTargets = (columns: TargetSchemaColumn[], autoId?: boolean) =>
 	});
 
 type Props = {
+	resMode?: boolean;
 	taskId?: number;
 	form: FormInstance<AccessPlanFormValues>;
 	phase?: "source" | "resource";
@@ -143,6 +144,7 @@ const CLASSIFICATION_OPTIONS = (Object.keys(CLASSIFICATION_LABELS_ZH) as Classif
 }));
 
 export function FileAccessStep({
+	resMode = false,
 	taskId,
 	form: _form,
 	phase = "source",
@@ -157,6 +159,7 @@ export function FileAccessStep({
 	defaultDestination,
 	initialTemplateId,
 }: Props) {
+	const fileLevel = Form.useWatch("fileClassification", _form);
 	const targetDataSourceId = Form.useWatch("targetDataSourceId", _form);
 	const structureMode = Form.useWatch("fileStructureMode", _form) || "manual";
 	const fileReferenceTable = Form.useWatch("fileReferenceTable", _form);
@@ -683,10 +686,15 @@ export function FileAccessStep({
 	return (
 		<div className="space-y-5">
 			<Typography.Title level={4} className="!mb-0">
-				上传离线文件
+				{resMode ? "设计仿真数据核对" : "上传离线文件"}
 			</Typography.Title>
 			<div className="grid gap-4 md:grid-cols-2">
-				<Form.Item name="name" label="任务名称" rules={[{ required: true, message: "请输入任务名称" }]}>
+				<Form.Item
+					hidden={resMode}
+					name="name"
+					label="任务名称"
+					rules={[{ required: true, message: "请输入任务名称" }]}
+				>
 					<Input placeholder="例如：客户清单导入" />
 				</Form.Item>
 				<Form.Item
@@ -716,127 +724,139 @@ export function FileAccessStep({
 					/>
 				</Form.Item>
 			</div>
-			<Form.Item name="description" label="用途说明">
-				<Input.TextArea rows={2} />
-			</Form.Item>
-			<Space direction="vertical" size={10} className="w-full">
-				{userClassificationRank === undefined ? (
-					<Alert type="error" showIcon message="当前用户密级未下发，已禁止文件上传" />
-				) : null}
-				<SecureUpload
-					secretModule
-					userClassificationRank={userClassificationRank}
-					accept=".res,.xlsx,.xls,.csv,.json,.jsonl,.ndjson,.log,.txt"
-					showUploadList={false}
-					disabled={uploading || userClassificationRank === undefined}
-					beforeUpload={(file) => {
-						const validationError = validateOfflineFile(file as File, true);
-						if (!validationError) return true;
-						message.error(validationError);
-						return AntdUpload.LIST_IGNORE;
-					}}
-					customRequest={({ file, onSuccess, onError }) => {
-						void onUpload(file as File)
-							.then(() => onSuccess?.({}))
-							.catch((error: unknown) => {
-								const uploadError = error instanceof Error ? error : new Error("文件上传失败");
-								onError?.(uploadError);
-							});
-					}}
-				>
-					<Button type="primary" loading={uploading} disabled={userClassificationRank === undefined}>
-						选择并上传文件
-					</Button>
-				</SecureUpload>
-				<Typography.Text type="secondary">
-					支持 RES / CSV / JSON / JSONL / NDJSON / LOG / TXT（最大 50MB）、XLS / XLSX（最大 20MB）
-				</Typography.Text>
-				<Typography.Text type="secondary">
-					Excel 公式只读取文件中已保存的计算结果，不重新计算。请先在 Excel
-					中计算并保存；结果缺失或出错时需修正后重新上传。
-				</Typography.Text>
-			</Space>
-			{fileUploadResult ? (
-				<Alert
-					type="success"
-					showIcon
-					message={
-						<Space>
-							<span>{fileUploadResult.originalName}</span>
-							<Tag color="blue">{fileUploadResult.classification}</Tag>
-						</Space>
-					}
-					description={describeParsedFile(fileUploadResult)}
+			{resMode ? (
+				<ResUploadQueue
+					targets={targetDataSources}
+					key={`${fileLevel}-${userClassificationRank}`}
+					level={fileLevel}
+					userRank={userClassificationRank}
+					validateFile={(file) => validateOfflineFile(file, true)}
 				/>
-			) : null}
-			{fileUploadResult?.resProfile ? <ResFilePreview key={fileUploadResult.fileId} file={fileUploadResult} /> : null}
-			{fileUploadResult && isLogTextFile(fileUploadResult) ? (
-				<div className="space-y-3 rounded-lg border border-slate-200/80 bg-slate-50/70 p-3">
-					<Typography.Text strong>日志解析模板</Typography.Text>
-					<div className="flex flex-wrap items-center gap-3">
-						<Select
-							aria-label="日志解析模板"
-							value={logTemplate}
-							onChange={(value: LogParseTemplate) => setLogTemplate(value)}
-							options={LOG_PARSE_TEMPLATE_OPTIONS}
-							style={{ minWidth: 240 }}
-							disabled={uploading || reparsingLog}
-						/>
-						{logTemplate === "CUSTOM_REGEX" ? (
-							<Input
-								aria-label="自定义正则表达式"
-								placeholder="例如：^(?<ts>\\S+)\\s+(?<level>\\w+)\\s+(?<msg>.*)$"
-								value={logRegex}
-								onChange={(event) => setLogRegex(event.target.value)}
-								style={{ flex: 1, minWidth: 280 }}
-								disabled={uploading || reparsingLog}
-							/>
+			) : (
+				<>
+					<Form.Item name="description" label="用途说明">
+						<Input.TextArea rows={2} />
+					</Form.Item>
+					<Space direction="vertical" size={10} className="w-full">
+						{userClassificationRank === undefined ? (
+							<Alert type="error" showIcon message="当前用户密级未下发，已禁止文件上传" />
 						) : null}
-						<Button loading={reparsingLog} disabled={uploading} onClick={() => void handleReparseLog()}>
-							应用模板并重新解析
-						</Button>
-					</div>
-				</div>
-			) : null}
-			{fileUploadResult &&
-			(activeParseErrorSummary || (Array.isArray(activeMalformedLines) && activeMalformedLines.length > 0)) ? (
-				<Alert
-					type="warning"
-					showIcon
-					message="部分行解析存在异常"
-					description={
-						<div className="space-y-1">
-							{activeParseErrorSummary ? <div>{activeParseErrorSummary}</div> : null}
-							{Array.isArray(activeMalformedLines) && activeMalformedLines.length > 0 ? (
-								<div>
-									异常行号（前 {Math.min(activeMalformedLines.length, 20)} 条）：
-									{activeMalformedLines.slice(0, 20).join("、")}
-									{activeMalformedLines.length > 20 ? ` 等共 ${activeMalformedLines.length} 行` : ""}
-								</div>
-							) : null}
+						<SecureUpload
+							secretModule
+							userClassificationRank={userClassificationRank}
+							accept=".xlsx,.xls,.csv,.json,.jsonl,.ndjson,.log,.txt"
+							showUploadList={false}
+							disabled={uploading || userClassificationRank === undefined}
+							beforeUpload={(file) => {
+								const validationError = validateOfflineFile(file as File);
+								if (!validationError) return true;
+								message.error(validationError);
+								return AntdUpload.LIST_IGNORE;
+							}}
+							customRequest={({ file, onSuccess, onError }) => {
+								void onUpload(file as File)
+									.then(() => onSuccess?.({}))
+									.catch((error: unknown) => {
+										const uploadError = error instanceof Error ? error : new Error("文件上传失败");
+										onError?.(uploadError);
+									});
+							}}
+						>
+							<Button type="primary" loading={uploading} disabled={userClassificationRank === undefined}>
+								选择并上传文件
+							</Button>
+						</SecureUpload>
+						<Typography.Text type="secondary">
+							支持 CSV / JSON / JSONL / NDJSON / LOG / TXT（最大 50MB）、XLS / XLSX（最大 20MB）
+						</Typography.Text>
+						<Typography.Text type="secondary">
+							Excel 公式只读取文件中已保存的计算结果，不重新计算。请先在 Excel
+							中计算并保存；结果缺失或出错时需修正后重新上传。
+						</Typography.Text>
+					</Space>
+					{fileUploadResult ? (
+						<Alert
+							type="success"
+							showIcon
+							message={
+								<Space>
+									<span>{fileUploadResult.originalName}</span>
+									<Tag color="blue">{fileUploadResult.classification}</Tag>
+								</Space>
+							}
+							description={describeParsedFile(fileUploadResult)}
+						/>
+					) : null}
+
+					{fileUploadResult && isLogTextFile(fileUploadResult) ? (
+						<div className="space-y-3 rounded-lg border border-slate-200/80 bg-slate-50/70 p-3">
+							<Typography.Text strong>日志解析模板</Typography.Text>
+							<div className="flex flex-wrap items-center gap-3">
+								<Select
+									aria-label="日志解析模板"
+									value={logTemplate}
+									onChange={(value: LogParseTemplate) => setLogTemplate(value)}
+									options={LOG_PARSE_TEMPLATE_OPTIONS}
+									style={{ minWidth: 240 }}
+									disabled={uploading || reparsingLog}
+								/>
+								{logTemplate === "CUSTOM_REGEX" ? (
+									<Input
+										aria-label="自定义正则表达式"
+										placeholder="例如：^(?<ts>\\S+)\\s+(?<level>\\w+)\\s+(?<msg>.*)$"
+										value={logRegex}
+										onChange={(event) => setLogRegex(event.target.value)}
+										style={{ flex: 1, minWidth: 280 }}
+										disabled={uploading || reparsingLog}
+									/>
+								) : null}
+								<Button loading={reparsingLog} disabled={uploading} onClick={() => void handleReparseLog()}>
+									应用模板并重新解析
+								</Button>
+							</div>
 						</div>
-					}
-				/>
-			) : null}
-			{fileUploadResult && Array.isArray(fileUploadResult.sheets) && fileUploadResult.sheets.length > 1 ? (
-				<Form.Item label="工作表" extra={!canSwitchSheet ? "如需切换工作表，请重新选择并上传文件。" : undefined}>
-					<Select
-						aria-label="选择工作表"
-						value={fileUploadResult.sheetIndex}
-						disabled={uploading || !canSwitchSheet || !onSheetChange}
-						options={fileUploadResult.sheets.map((sheet) => ({
-							label: formatSheetOption(sheet),
-							value: sheet.index,
-						}))}
-						onChange={(sheetIndex: number) => {
-							if (onSheetChange) void onSheetChange(sheetIndex).catch(() => undefined);
-						}}
-					/>
-				</Form.Item>
-			) : null}
-			{fileUploadResult ? (
-				<FileSourceRowLookup key={fileUploadResult.fileId} file={fileUploadResult} disabled={uploading} />
-			) : null}
+					) : null}
+					{fileUploadResult &&
+					(activeParseErrorSummary || (Array.isArray(activeMalformedLines) && activeMalformedLines.length > 0)) ? (
+						<Alert
+							type="warning"
+							showIcon
+							message="部分行解析存在异常"
+							description={
+								<div className="space-y-1">
+									{activeParseErrorSummary ? <div>{activeParseErrorSummary}</div> : null}
+									{Array.isArray(activeMalformedLines) && activeMalformedLines.length > 0 ? (
+										<div>
+											异常行号（前 {Math.min(activeMalformedLines.length, 20)} 条）：
+											{activeMalformedLines.slice(0, 20).join("、")}
+											{activeMalformedLines.length > 20 ? ` 等共 ${activeMalformedLines.length} 行` : ""}
+										</div>
+									) : null}
+								</div>
+							}
+						/>
+					) : null}
+					{fileUploadResult && Array.isArray(fileUploadResult.sheets) && fileUploadResult.sheets.length > 1 ? (
+						<Form.Item label="工作表" extra={!canSwitchSheet ? "如需切换工作表，请重新选择并上传文件。" : undefined}>
+							<Select
+								aria-label="选择工作表"
+								value={fileUploadResult.sheetIndex}
+								disabled={uploading || !canSwitchSheet || !onSheetChange}
+								options={fileUploadResult.sheets.map((sheet) => ({
+									label: formatSheetOption(sheet),
+									value: sheet.index,
+								}))}
+								onChange={(sheetIndex: number) => {
+									if (onSheetChange) void onSheetChange(sheetIndex).catch(() => undefined);
+								}}
+							/>
+						</Form.Item>
+					) : null}
+					{fileUploadResult ? (
+						<FileSourceRowLookup key={fileUploadResult.fileId} file={fileUploadResult} disabled={uploading} />
+					) : null}
+				</>
+			)}
 		</div>
 	);
 }

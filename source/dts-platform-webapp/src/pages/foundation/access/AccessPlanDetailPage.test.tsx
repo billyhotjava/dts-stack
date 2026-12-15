@@ -522,3 +522,27 @@ it("renders RealtimeSyncControlPanel only for database and kafka tasks and hides
 	await renderDetail();
 	expect(host.textContent).not.toContain("实时同步控制");
 });
+
+it("shows the immutable RES revision and verified execution when the task is reopened", async () => {
+	fixture.getTask.mockResolvedValue({
+		id: 66,
+		name: "RES · case_A",
+		status: "active",
+		sourceType: "txtfilereader",
+		sourceConfig: {
+			_fileType: "res",
+			_originalName: "case_A.res",
+			_fileLanding: { targetTable: "public.ods_wind_res_series", loadMode: "append" },
+			_resCase: {
+				caseKey: "case_A",
+				revisionId: "revision-1",
+				coverage: { startTimeS: "50.0", endTimeS: "650.0", expectedRows: 6001 },
+			},
+		},
+	});
+	fixture.latest.mockResolvedValue({ ...preparing, status: "SUCCESS", rowsWritten: 6001 });
+	await renderDetail();
+	expect(host.textContent).toContain("revision-1");
+	expect(host.textContent).toContain("#233 · 已核验入库");
+	expect(host.querySelector<HTMLButtonElement>('[data-testid="platform-access-execute"]')?.disabled).toBe(true);
+});

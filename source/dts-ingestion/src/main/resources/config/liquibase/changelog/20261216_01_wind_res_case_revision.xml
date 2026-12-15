@@ -1,0 +1,64 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="20261216-01-wind-res-case-revision" author="cepri" dbms="postgresql">
+        <sql><![CDATA[
+            CREATE TABLE wind_res_case (
+                case_id uuid PRIMARY KEY,
+                scope_key varchar(255) NOT NULL,
+                case_key varchar(200) NOT NULL,
+                source_file_name varchar(255) NOT NULL,
+                name_segments jsonb NOT NULL,
+                condition_attrs jsonb NOT NULL DEFAULT '{}',
+                condition_confirmed boolean NOT NULL DEFAULT false,
+                source_software varchar(100),
+                current_revision_id uuid,
+                lock_version integer NOT NULL DEFAULT 0,
+                created_by varchar(255) NOT NULL,
+                created_at timestamptz NOT NULL DEFAULT now(),
+                updated_at timestamptz NOT NULL DEFAULT now(),
+                UNIQUE (scope_key, case_key),
+                UNIQUE (case_id, scope_key)
+            );
+            CREATE TABLE wind_res_case_revision (
+                revision_id uuid PRIMARY KEY,
+                case_id uuid NOT NULL,
+                scope_key varchar(255) NOT NULL,
+                file_id varchar(64) NOT NULL,
+                file_sha256 char(64) NOT NULL,
+                source_file_name varchar(255) NOT NULL,
+                classification varchar(32) NOT NULL,
+                task_id bigint NOT NULL UNIQUE,
+                execution_id bigint,
+                batch_id uuid,
+                template_version varchar(32) NOT NULL,
+                dictionary_version varchar(32) NOT NULL,
+                target_datasource_id uuid NOT NULL,
+                target_table varchar(255) NOT NULL,
+                coverage jsonb NOT NULL,
+                review jsonb NOT NULL,
+                status varchar(16) NOT NULL CHECK (status IN
+                    ('ACCEPTED','CANCELLED','RUNNING','VERIFYING','VERIFIED','EFFECTIVE','SUPERSEDED','FAILED')),
+                row_count integer,
+                start_time_s numeric,
+                end_time_s numeric,
+                failure_code varchar(64),
+                failure_message varchar(500),
+                lock_version integer NOT NULL DEFAULT 0,
+                created_by varchar(255) NOT NULL,
+                created_at timestamptz NOT NULL DEFAULT now(),
+                updated_at timestamptz NOT NULL DEFAULT now(),
+                FOREIGN KEY (case_id, scope_key) REFERENCES wind_res_case(case_id, scope_key)
+            );
+            CREATE UNIQUE INDEX uk_wind_res_revision_scope_hash ON wind_res_case_revision (scope_key, file_sha256)
+                WHERE status NOT IN ('FAILED','CANCELLED');
+            CREATE UNIQUE INDEX uk_wind_res_case_first_revision ON wind_res_case_revision (case_id)
+                WHERE status NOT IN ('FAILED','CANCELLED','SUPERSEDED');
+            CREATE INDEX ix_wind_res_revision_case ON wind_res_case_revision (case_id, created_at DESC);
+        ]]></sql>
+        <!-- Audit and evidence must survive an application rollback. -->
+    </changeSet>
+</databaseChangeLog>

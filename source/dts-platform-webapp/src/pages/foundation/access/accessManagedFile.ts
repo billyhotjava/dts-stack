@@ -78,7 +78,7 @@ export const mergeManagedFileAdmission = (
 export const resolveManagedFileAdmissionState = (file: ManagedFileUploadResult | null) => {
 	const state = resolveFileAdmissionState(file ? toAdmissionFile(file) : null);
 	if (state.ready && file?.fileType === "res") {
-		return { ...state, ready: false, reason: "RES 文件仅支持解析核对，暂不支持写入目标表" };
+		return { ...state, ready: false, reason: "请从“设计仿真 RES”入口核对并确认入库" };
 	}
 	return state;
 };
@@ -262,7 +262,9 @@ export const fileWriteModeLabel = (task: IngestionTaskDTO, modelBound: boolean):
 export const buildManagedFileSourceConfig = (
 	file: ManagedFileUploadResult,
 	autoId: boolean,
-	fileLanding: FileLandingSpec,
+	fileLanding:
+		| FileLandingSpec
+		| { mode: "RES_APPEND"; loadMode: "append"; writeMode: "APPEND"; targetDataSourceId: string; targetTable: string },
 ) => ({
 	_fileId: file.fileId,
 	_fileHash: file.fileHash,

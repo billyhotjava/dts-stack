@@ -1,4 +1,4 @@
-import { Alert, Button, Form, Modal, Space, Spin, Steps, Tag, Typography } from "antd";
+import { Alert, Button, Form, Modal, Radio, Space, Spin, Steps, Tag, Typography } from "antd";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { PageHeader } from "@/components/page-header";
@@ -53,6 +53,9 @@ export default function AccessPlanWizardPage() {
 	const initialTemplateId = useMemo(() => searchParams.get("templateId")?.trim() || undefined, [searchParams]);
 	const executeAfterSave = kind === "file" && editId !== undefined && searchParams.get("next") === "execute";
 	const [currentStep, setCurrentStep] = useState<AccessPlanStep>(0);
+	const [resMode, setResMode] = useState(
+		kind === "file" && editId === undefined && searchParams.get("format") === "res",
+	);
 	const [submitError, setSubmitError] = useState("");
 	const [pendingConfirm, setPendingConfirm] = useState<Extract<TargetInspectVerdict, { decision: "confirm" }> | null>(
 		null,
@@ -73,6 +76,7 @@ export default function AccessPlanWizardPage() {
 	// biome-ignore lint/correctness/useExhaustiveDependencies: changing the route edit target or access kind must restart the wizard at its first step.
 	useEffect(() => {
 		setCurrentStep(0);
+		setResMode(false);
 		setPendingConfirm(null);
 	}, [editId, kind]);
 
@@ -101,7 +105,11 @@ export default function AccessPlanWizardPage() {
 			) {
 				await form.validateFields(["fileScopeCode", "filePeriodCode", "fileScopeConfirmed"]);
 			}
-			if (kind === "database" && values.tableSelectionMode === "manual" && !form.getFieldValue("selectedTables")?.length) {
+			if (
+				kind === "database" &&
+				values.tableSelectionMode === "manual" &&
+				!form.getFieldValue("selectedTables")?.length
+			) {
 				throw new Error("请选择需要接入的源表");
 			}
 			if (kind === "api") {
@@ -226,6 +234,8 @@ export default function AccessPlanWizardPage() {
 			/>
 		) : (
 			<FileAccessStep
+				resMode={resMode}
+				targetDataSources={wizard.targetDataSources}
 				form={form}
 				phase="source"
 				fileUploadResult={wizard.fileUploadResult}
@@ -342,7 +352,26 @@ export default function AccessPlanWizardPage() {
 					<Alert className="mb-4" type="error" showIcon message="接入计划未完成生效" description={submitError} />
 				) : null}
 				<div className={styles.stepsPanel}>
-					<Steps current={currentStep} items={STEP_ITEMS} responsive />
+					{kind === "file" && !editId && currentStep === 0 ? (
+						<Radio.Group
+							aria-label="离线文件类型"
+							style={{ marginBottom: resMode ? 0 : 18 }}
+							optionType="button"
+							buttonStyle="solid"
+							value={resMode ? "res" : "regular"}
+							disabled={wizard.uploadingFile || Boolean(wizard.editError)}
+							onChange={(event) => {
+								wizard.setFileUploadResult(null);
+								setResMode(event.target.value === "res");
+								setSubmitError("");
+							}}
+							options={[
+								{ label: "常规文件", value: "regular" },
+								{ label: "设计仿真 RES", value: "res" },
+							]}
+						/>
+					) : null}
+					{!resMode ? <Steps current={currentStep} items={STEP_ITEMS} responsive /> : null}
 				</div>
 				<Form form={form} layout="vertical" initialValues={initialValues} disabled={Boolean(wizard.editError)}>
 					<div className={styles.formPanel}>
@@ -371,26 +400,28 @@ export default function AccessPlanWizardPage() {
 							</Space>
 						) : null}
 					</div>
-					<div className={styles.footer}>
-						<Typography.Text type="secondary">步骤 {currentStep + 1} / 3</Typography.Text>
-						<Space>
-							<Button
-								disabled={currentStep === 0}
-								onClick={() => setCurrentStep((previous) => Math.max(0, previous - 1) as AccessPlanStep)}
-							>
-								上一步
-							</Button>
-							{currentStep < 2 ? (
-								<Button type="primary" onClick={() => void next()}>
-									下一步
+					{!resMode ? (
+						<div className={styles.footer}>
+							<Typography.Text type="secondary">步骤 {currentStep + 1} / 3</Typography.Text>
+							<Space>
+								<Button
+									disabled={currentStep === 0}
+									onClick={() => setCurrentStep((previous) => Math.max(0, previous - 1) as AccessPlanStep)}
+								>
+									上一步
 								</Button>
-							) : (
-								<Button type="primary" loading={wizard.saving} onClick={() => void submit()}>
-									保存
-								</Button>
-							)}
-						</Space>
-					</div>
+								{currentStep < 2 ? (
+									<Button type="primary" onClick={() => void next()}>
+										下一步
+									</Button>
+								) : (
+									<Button type="primary" loading={wizard.saving} onClick={() => void submit()}>
+										保存
+									</Button>
+								)}
+							</Space>
+						</div>
+					) : null}
 				</Form>
 			</div>
 			<Modal

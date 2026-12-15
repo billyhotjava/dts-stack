@@ -394,6 +394,7 @@ export type ResChannel = {
 	mean: number;
 };
 export interface ResProfile {
+	landingMode?: "RES_APPEND";
 	templateVersion: string;
 	dictionaryVersion: string;
 	firstDataLine: number;

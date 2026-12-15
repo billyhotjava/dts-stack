@@ -129,6 +129,7 @@ public class FileExecutionSourceService {
         }
         return switch (normalized) {
             case "csv" -> "csv";
+            case "res" -> "res";
             case "json", "jsonl", "ndjson", "jsonfilereader", "jsonreader" -> "json";
             case "log", "txt", "text", "logfilereader", "logreader" -> "log";
             case "excel", "xlsx", "xls", "excelreader" -> "excel";

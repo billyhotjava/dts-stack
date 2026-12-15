@@ -16,6 +16,7 @@ import { PageHeader } from "@/components/page-header";
 import { CompactTable } from "@/components/table";
 import { useParams, useRouter } from "@/routes/hooks";
 import { formatShanghaiTimestamp as formatTimestamp } from "@/utils/format";
+import { ResTaskSummary } from "./ResTaskSummary";
 import { AccessQualityPanel } from "./AccessGovernancePanels";
 import { AccessStorageApprovalPanel } from "./AccessStorageApprovalPanel";
 import styles from "./AccessPlanDetailPage.module.css";
@@ -364,6 +365,7 @@ export default function AccessPlanDetailPage() {
 		void loadChanges(nextPage, nextPageSize);
 	};
 
+	const resTask = task?.sourceConfig?._fileType === "res";
 	const taskDeleted = String(task?.status || "").toLowerCase() === "deleted";
 	const { activeRevisionNumber, hasDraftRevision, canExecuteActiveRevision, executeReason } = resolveAccessRevisionView(
 		task,
@@ -433,7 +435,9 @@ export default function AccessPlanDetailPage() {
 				}
 				setOperation("execute");
 				try {
-					await runAccessPlanOperation("execute", operationTaskId, ingestionTaskAPI);
+					if (resTask) {
+						await ingestionTaskAPI.executeTaskAsync(operationTaskId, `res-${operationTaskId}-${task.sourceConfig._fileId}`);
+					} else await runAccessPlanOperation("execute", operationTaskId, ingestionTaskAPI);
 					if (routeTaskIdRef.current !== operationTaskId || !ownsSingleFlight(operationLockRef, operationOwner)) return;
 					toast.success("任务已提交，后台正在触发执行");
 					setActiveTab("history");
@@ -554,6 +558,7 @@ export default function AccessPlanDetailPage() {
 
 	const overview = (
 		<div className={styles.tabStack}>
+			{resTask && <ResTaskSummary key={taskId} task={task} latest={latestExecution} onAdmitted={loadDetail} />}
 			<OdsTemplateAlignmentBanner
 				taskId={taskId}
 				task={task}
@@ -565,7 +570,7 @@ export default function AccessPlanDetailPage() {
 					setTemplateAlignment(result);
 					void loadDetail();
 				}}
-				onEdit={kind === "file" && !isModelBoundAccess(task) ? () => router.push(editPath) : undefined}
+				onEdit={kind === "file" && !resTask && !isModelBoundAccess(task) ? () => router.push(editPath) : undefined}
 			/>
 			<AccessDataFactsPanel
 				taskId={taskId}
@@ -711,7 +716,8 @@ export default function AccessPlanDetailPage() {
 					<Space wrap>
 						<Button onClick={() => router.push(returnPath)}>{returnLabel}</Button>
 						<Button
-							disabled={taskDeleted || operation !== null}
+							disabled={resTask || taskDeleted || operation !== null}
+							title={resTask ? "已确认的 RES 修订不能修改" : undefined}
 							onClick={() => router.push(editPath)}
 						>
 							编辑
@@ -722,7 +728,9 @@ export default function AccessPlanDetailPage() {
 									disabled={taskDeleted || operation !== null}
 									onClick={() =>
 										router.push(
-											`/foundation/data-sources/access/new?kind=file&editId=${task.id || taskId}&next=execute`,
+											resTask
+												? "/foundation/data-sources/access/new?kind=file&format=res"
+												: `/foundation/data-sources/access/new?kind=file&editId=${task.id || taskId}&next=execute`,
 										)
 									}
 									data-testid="platform-access-new-file-period"
@@ -735,7 +743,7 @@ export default function AccessPlanDetailPage() {
 							<Button
 								type="primary"
 								loading={operation === "execute"}
-								disabled={taskDeleted || !canExecuteActiveRevision || storageApprovalBlocked || operation !== null}
+								disabled={taskDeleted || !canExecuteActiveRevision || storageApprovalBlocked || operation !== null || (resTask && latestExecution?.status?.toLowerCase() === "success")}
 								onClick={() => void handleExecute()}
 								data-testid="platform-access-execute"
 							>

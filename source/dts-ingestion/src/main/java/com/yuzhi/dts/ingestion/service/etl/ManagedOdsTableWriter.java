@@ -315,7 +315,7 @@ public class ManagedOdsTableWriter {
         return validated;
     }
 
-    private Connection openTargetConnection(UUID targetDataSourceId) throws Exception {
+    Connection openTargetConnection(UUID targetDataSourceId) throws Exception {
         if (targetDataSourceId != null) {
             JdbcMetadataService.JdbcConnectionInfo info = sourceResolver.resolveJdbcInfo(targetDataSourceId);
             return jdbcMetadataService.openConnection(info);

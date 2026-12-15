@@ -29,6 +29,8 @@
 
 **预期**　同含 108 仍保留两份。未确认的分段只作原文，不自动定义风速或工况。
 
+验收时区分文件名原文与手工工况。检查 F02、F03 的工况草稿独立，未核准的分段不回填业务属性。
+
 ### C03
 
 [F2/S1 按项目和密级手动选取文件](../features/F2-手动上传与解析核对/stories/S1-按项目和密级手动选取文件/README.md) · A09、A10 · 待验
@@ -36,6 +38,8 @@
 检查新开页面、取消文件选择、无密级、越级和用户主动选择多份后的请求顺序。
 
 **预期**　空态零上传。超限或越权有明确反馈。申报范围一致的文件逐份封存。关闭预览后目标表零新增。
+
+组件验证选择、移除、主动开始、串行执行、单项失败、停止后续、切换密级，核对未提交时没有任务保存或执行请求。
 
 ### C04
 
@@ -45,6 +49,8 @@
 
 **预期**　随单位换序可通过。结构、数值、重复及倒序错误定位准确。间断或覆盖不足待确认，不能直接发布。
 
+补充核对变序后的变量选择、部件与专业草稿、按原列展示、全零及未提供的区分。
+
 ### C05
 
 [F3/S1 确认单文件并写入受管目标](../features/F3-确认入库与批次恢复/stories/S1-确认单文件并写入受管目标/README.md) · A01、A08 · 待验
@@ -52,6 +58,21 @@
 用户预览 F01 后先取消核对无写入，再手动确认。故障注入仅限隔离的合成数据。
 
 **预期**　成功修订 6001 行，Time 为十进制秒，188 个通道均为数值。强制中断回滚该修订全部行。
+
+#### 2026-12-15 开发验证（基于 `4083d46af` 的工作区）
+
+| 任务 | 已验证 | 验证范围 |
+|---|---|---|
+| F3/S1/T02 | 新增 Liquibase 变更与目标 DDL 各执行两遍，验证 197 列、两条唯一约束、列类型漂移、默认表和验收表隔离 | 独立 PostgreSQL 16 临时 schema，测试后清理 |
+| F3/S1/T03 | 加密合成文件检查时间范围和列顺序，重名冲突、改名重复、未执行撤销、失败重提均受控 | `ResLandingServiceTest`，不代表已验证业务角色 |
+| F3/S1/T04 | 合成 6,001 行，Time 与 Wind1VelX 换序，检查每行数值、物理行号和执行标识。第二批约束失败后回滚为零行。人为阻断提交后的回写，原修订保留 RUNNING 并拒绝重写 | `ResLandingServiceTest`、`DirectStructuredFileExecutionTest`，外部目标连接由测试提供 |
+| F3/S1/T05 | 验证旧接入服务仅可预览、覆盖范围阻断、手动勾选、审批受阻沿用任务编号和幂等键、刷新结果与重开详情 | `ResUploadQueue.test.tsx`、`AccessPlanDetailPage.test.tsx` 使用模拟 API。[合成数据组件截图](res-landing.png) 在本地 Chrome 检查 1366、768、390 像素宽，不作为 Chrome 95 实机验收 |
+
+**复测**　在本地隔离测试 PostgreSQL 准备允许创建临时 schema 的用户，将 `RES_TEST_JDBC_URL` 指向 `jdbc:postgresql://127.0.0.1:端口/测试库?user=测试用户`。运行 `mvn -f source/pom.xml -pl dts-ingestion -Dtest=ResLandingServiceTest,DirectStructuredFileExecutionTest test`。未配置该变量时会跳过三条数据库集成用例，应检查 Surefire 报告中的 skipped。
+
+**开发环境**　通过 `./dev-up.sh --reload dts-ingestion --reload dts-platform` 加载本地代码，接入库已迁移。已核实 CEPRI 本地唯一目标为 `biadmin` 开发库，使用该库所有者在空库预建 `public.ods_wind_res_series`，建表后为 0 行。未改变权限、审批设置或其他栈。未导入任何业务样例。
+
+**待验**　业务账号正反权限、真实上传和审批、F01 用户手动取消后再确认、目标 6,001 行和执行记录联合核对。当前保留提交结果不明的修订供人工对账，自动恢复未验收。未进行正式构建、交付或部署。
 
 ### C06
 
@@ -93,6 +114,8 @@
 
 **预期**　子窗 11 个时刻。全窗功率最小 3233、最大 3392、均值 3313.132811 kW。纵向风速均值 14.421733 m/s。
 
+用已核准的工况、部件、专业三维交叉筛选，核对结果能回到同一修订和标准版本。
+
 ### C11
 
 [F5/S2 比较曲线并导出所选数据](../features/F5-算例分析与受控导出/stories/S2-比较曲线并导出所选数据/README.md) · A03、A09 · 待验
@@ -108,6 +131,20 @@
 在另一授权空目标由用户手选全部 25 份，并自行确认和重提。逐项核对工作簿、质量、导出、历史与性能。另以隔离数据回归旧格式。
 
 **预期**　25 个不同摘要、150025 行、每份 189 列。4725 组逐列统计相符。重提总行数不变。CSV、Excel、JSON、日志按原能力上传、预览、执行和回查，菜单及授权无回归。
+
+## 本地组件记录
+
+2026-12-15，基于 `4083d46af` 的工作区。F2/S1/T03、F2/S2/T03 的前端验证如下，C01～C12 的真实业务结果仍待用户手动操作后核对。
+
+| 检查 | 实际结果 |
+|---|---|
+| 业务前端 `corepack pnpm build` | TypeScript 和 Vite 通过，构建有大分块与浏览器数据更新提示。未生成正式交付包 |
+| Vitest | 6 个测试文件 47 项通过。覆盖 RES 队列、普通文件接入、工作表、原值和向导。两项多次渲染测试拆开后分别设 15 秒超时 |
+| 文件入口源码契约 | `node --test src/pages/foundation/access/FileAccessStep.source-contract.test.ts`，5 项通过 |
+| Chrome 158 组件走查 | [合成数据截图](res-component.png)。加载实际 FileAccessStep，模拟两份 RES 解析响应。选择时零上传，点击解析后逐份预览，填写工况、部件和专业，切换文件再切回仍能读到各自草稿。未向业务端发起上传或写入 |
+| 待验证 | Chrome 95 真实浏览器、业务账号及密级代理、真实样例全流程、确认入库和批次恢复 |
+
+在 `source/dts-platform-webapp` 目录复跑组件测试，使用 `node_modules/.bin/vitest run --maxWorkers=2 src/pages/foundation/access/{ResUploadQueue.test.tsx,FileAccessStep.sheet.test.tsx,FileSourceRowLookup.test.tsx,AccessPlanSteps.test.tsx,AccessPlanWizardPage.test.tsx,accessManagedFileSheet.test.ts}`。
 
 ## 结果登记
 

@@ -3077,7 +3077,7 @@ public class IngestionTaskProxyResource {
             return false;
         }
         String resolved = resolveNormalizedUploadedFileType(task, source, sourceConfig);
-        return "json".equals(resolved) || "log".equals(resolved);
+        return "json".equals(resolved) || "log".equals(resolved) || "res".equals(resolved);
     }
 
     private String resolveNormalizedUploadedFileType(

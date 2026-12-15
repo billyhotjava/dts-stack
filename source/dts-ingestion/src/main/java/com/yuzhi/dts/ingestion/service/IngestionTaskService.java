@@ -26,6 +26,7 @@ import com.yuzhi.dts.ingestion.service.etl.ExcelParseService;
 import com.yuzhi.dts.ingestion.service.etl.CsvParseService;
 import com.yuzhi.dts.ingestion.service.etl.FileLoadMode;
 import com.yuzhi.dts.ingestion.service.etl.FileUploadService;
+import com.yuzhi.dts.ingestion.service.etl.ResLandingService;
 import com.yuzhi.dts.ingestion.service.etl.IncrementalReplayPolicy;
 import com.yuzhi.dts.ingestion.service.etl.IncrementalSyncService;
 import com.yuzhi.dts.ingestion.service.etl.ExecutionFailureClassifier;
@@ -115,6 +116,9 @@ public class IngestionTaskService {
 
     @Autowired
     private com.yuzhi.dts.ingestion.service.etl.AtomicModelRefreshService atomicModelRefresh;
+
+    @Autowired
+    private ResLandingService resLandingService;
 
     private final IngestionTaskRepository taskRepository;
     private final IngestionTaskRevisionRepository revisionRepository;
@@ -332,6 +336,12 @@ public class IngestionTaskService {
             taskRepository.flush();
             secretMigrationService.markNewTaskClean(savedTask.getId());
         }
+        if (ResLandingService.isRes(savedTask)) {
+            if (!skipJob || !isFileSourceType(savedTask.getSourceType()) || !"draft".equals(savedTask.getStatus())) {
+                throw new IllegalStateException("RES_DRAFT_REQUIRED: RES 文件须先登记并通过准入");
+            }
+            resLandingService.register(savedTask);
+        }
         recordTaskRevision(savedTask, dto.getQualityPolicyRef(), false, false);
 
         log.info("Created ingestion task with ID: {} by user: {}", savedTask.getId(), savedTask.getCreatedBy());
@@ -515,6 +525,9 @@ public class IngestionTaskService {
                 boolean planChanged = planConfigChanged(basePlan, candidate)
                     || qualityEnabledOverride != null
                     || StringUtils.hasText(dto.getQualityPolicyRef());
+                if (planChanged && (ResLandingService.isRes(basePlan) || ResLandingService.isRes(candidate))) {
+                    throw new IllegalStateException("RES_PLAN_IMMUTABLE: 已确认的 RES 文件和入库目标不能修改");
+                }
                 if (managedFileLandingGuard != null && (planChanged || !activeOrPaused)) {
                     managedFileLandingGuard.validate(candidate, existingTask.getId());
                 }
@@ -695,6 +708,7 @@ public class IngestionTaskService {
                 throw new IllegalStateException("任务正在执行，无法删除；请等待执行结束后重试");
             }
 
+            if (ResLandingService.isRes(task)) resLandingService.cancel(id);
             task.setStatus("deleted");
             task.setAirflowEnabled(false);
             taskRepository.save(task);
@@ -1007,6 +1021,7 @@ public class IngestionTaskService {
             task = accessContractService.materializeExecutionTask(canonicalTask, checkedRevision.getId());
             requireMatchingBulkLoad(task, bulkLoad);
         }
+        if (ResLandingService.isRes(task)) resLandingService.requireAccepted(taskId);
         if (apiOnly && !isApiSourceTask(task)) {
             throw new IllegalArgumentException("Internal API ingestion endpoint only supports API source tasks: " + taskId);
         }
@@ -1275,6 +1290,11 @@ public class IngestionTaskService {
             if (runningExecution == null) {
                 return;
             }
+            if (ResLandingService.isRes(runtimeTask)) {
+                int count = resLandingService.execute(runtimeTask, executionId);
+                completeDirectFile(runtimeTask, taskId, executionId, "res", count, count, 0);
+                return;
+            }
             if (odsTableWriter == null) {
                 throw new IllegalStateException("ODS 写入服务未就绪");
             }
@@ -1434,34 +1454,7 @@ public class IngestionTaskService {
                 com.yuzhi.dts.ingestion.service.etl.ManagedOdsTableWriter.ConflictMode.NONE
             );
 
-            long rowsRead = parsed.rows().size();
-            long rowsFailed = parsed.errorCount();
-            IngestionExecution completed = txTemplate.execute(status ->
-                finalizeDirectFileExecutionSuccess(taskId, executionId, rowsRead, written, rowsFailed)
-            );
-            if (completed != null) {
-                if (rollbackRecoveryService != null) {
-                    rollbackRecoveryService.recordSuccessfulRevalidation(runtimeTask, completed);
-                }
-                Map<String, Object> meta = new LinkedHashMap<>();
-                meta.put("taskId", taskId);
-                meta.put("executionId", executionId);
-                meta.put("batchId", completed.getBatchId());
-                meta.put("operator", resolveOperator(runtimeTask));
-                meta.put("fileType", parsed.fileType());
-                meta.put("rowsWritten", written);
-                appendManagedFileLandingAuditMeta(runtimeTask, meta);
-                auditService.auditAction("INGESTION_TASK_EXECUTE", AuditStage.SUCCESS, runtimeTask.getName(), meta);
-                log.info(
-                    "Completed direct {} file execution {} for task {}: rowsRead={}, rowsWritten={}, rowsFailed={}",
-                    parsed.fileType(),
-                    completed.getExecutionId(),
-                    taskId,
-                    rowsRead,
-                    written,
-                    rowsFailed
-                );
-            }
+            completeDirectFile(runtimeTask, taskId, executionId, parsed.fileType(), parsed.rows().size(), written, parsed.errorCount());
         } catch (Exception ex) {
             String failureMessage = extractFailureMessage(ex);
             log.error("Direct structured file execution failed task={} execution={}: {}", taskId, executionId, failureMessage, ex);
@@ -1470,6 +1463,36 @@ public class IngestionTaskService {
                     markExecutionFailed(current, runtimeTask, failureMessage);
                 }
             }));
+        }
+    }
+
+    private void completeDirectFile(IngestionTask runtimeTask, Long taskId, Long executionId, String fileType,
+                                    long rowsRead, long written, long rowsFailed) {
+        IngestionExecution completed = txTemplate.execute(status ->
+            finalizeDirectFileExecutionSuccess(taskId, executionId, rowsRead, written, rowsFailed)
+        );
+        if (completed != null) {
+            if (rollbackRecoveryService != null) {
+                rollbackRecoveryService.recordSuccessfulRevalidation(runtimeTask, completed);
+            }
+            Map<String, Object> meta = new LinkedHashMap<>();
+            meta.put("taskId", taskId);
+            meta.put("executionId", executionId);
+            meta.put("batchId", completed.getBatchId());
+            meta.put("operator", resolveOperator(runtimeTask));
+            meta.put("fileType", fileType);
+            meta.put("rowsWritten", written);
+            appendManagedFileLandingAuditMeta(runtimeTask, meta);
+            auditService.auditAction("INGESTION_TASK_EXECUTE", AuditStage.SUCCESS, runtimeTask.getName(), meta);
+            log.info(
+                "Completed direct {} file execution {} for task {}: rowsRead={}, rowsWritten={}, rowsFailed={}",
+                fileType,
+                completed.getExecutionId(),
+                taskId,
+                rowsRead,
+                written,
+                rowsFailed
+            );
         }
     }
 
@@ -1511,6 +1534,12 @@ public class IngestionTaskService {
             return execution;
         }
         IngestionTask canonicalTask = taskRepository.findById(taskId).orElse(null);
+        if (execution.getFileSourceSnapshot() instanceof com.fasterxml.jackson.databind.node.ObjectNode source
+            && "res".equals(source.path("fileType").asText())) {
+            source.put("version", 1).put("contractVersion", 1).put("positionVerified", true)
+                .put("rowNumberKind", "RES_PHYSICAL_LINE").put("parserVersion", "RES-01");
+            source.remove("reason");
+        }
         execution.setStatus("success");
         execution.setEndTime(Instant.now());
         execution.setRowsRead(rowsRead);
@@ -1543,7 +1572,7 @@ public class IngestionTaskService {
             return false;
         }
         String resolved = normalizeUploadedFileType(resolveUploadedFileType(task));
-        return "json".equals(resolved) || "log".equals(resolved);
+        return "json".equals(resolved) || "log".equals(resolved) || "res".equals(resolved);
     }
 
     private String resolveDirectFileTargetTable(IngestionTask task) {
@@ -2950,6 +2979,9 @@ public class IngestionTaskService {
                 ? ((com.fasterxml.jackson.databind.node.ObjectNode) sourceConfig).deepCopy()
                 : OBJECT_MAPPER.createObjectNode();
         canonicalConfig.remove(List.of("hostPath", "filePath", "path", "containerPath"));
+        if (verified.hostPath().toLowerCase(java.util.Locale.ROOT).endsWith(".res.enc") && !ResLandingService.isRes(task)) {
+            throw new IllegalStateException("RES_PLAN_REQUIRED: 请通过设计仿真 RES 确认入库");
+        }
         canonicalConfig.put("_fileId", verified.fileId());
         canonicalConfig.put("_filePath", verified.hostPath());
         canonicalConfig.put("_containerPath", verified.containerPath());
