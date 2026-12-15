@@ -6,15 +6,15 @@
 
 | 编号 | 产出 | 牵头 | 输入或前置 | 人日 | 状态 |
 |---|---|---|---|---:|---|
-| [F1/S1/T01](features/F1-风电变量标准与算例管理/stories/S1-核对并发布 RES-01 变量模板/T01-核定字典和专业待办.md) | 核定字典和专业待办 | 专业人员 | 工作簿变量清单和源列映射 | 1 | DRAFT |
-| [F1/S1/T02](features/F1-风电变量标准与算例管理/stories/S1-核对并发布 RES-01 变量模板/T02-维护模板映射与版本.md) | 维护模板映射与版本 | 治理开发 | T01 | 2 | DRAFT（草稿） |
-| [F1/S1/T03](features/F1-风电变量标准与算例管理/stories/S1-核对并发布 RES-01 变量模板/T03-验证版本引用和更新.md) | 验证版本引用和更新 | 测试 | T02 | 1 | DRAFT |
-| [F1/S1/T04](features/F1-风电变量标准与算例管理/stories/S1-核对并发布 RES-01 变量模板/T04-收敛字典单一来源与防漂移测试.md) | 收敛字典单一来源与防漂移测试 | 治理开发 | T02、ADR-01 | 0.5 | DRAFT |
-| [F1/S1/T05](features/F1-风电变量标准与算例管理/stories/S1-核对并发布 RES-01 变量模板/T05-回退非目标指标模板.md) | 回退非目标指标模板 | 治理开发 | ADR-05 | 0.5 | DRAFT |
+| [F1/S1/T01](features/F1-风电变量标准与算例管理/stories/S1-核对并发布%20RES-01%20变量模板/T01-核定字典和专业待办.md) | 核定字典和专业待办 | 专业人员 | 工作簿变量清单和源列映射 | 1 | DRAFT |
+| [F1/S1/T02](features/F1-风电变量标准与算例管理/stories/S1-核对并发布%20RES-01%20变量模板/T02-维护模板映射与版本.md) | 维护模板映射与版本 | 治理开发 | T01 | 2 | DRAFT（草稿） |
+| [F1/S1/T03](features/F1-风电变量标准与算例管理/stories/S1-核对并发布%20RES-01%20变量模板/T03-验证版本引用和更新.md) | 验证版本引用和更新 | 测试 | T02 | 1 | DRAFT |
+| [F1/S1/T04](features/F1-风电变量标准与算例管理/stories/S1-核对并发布%20RES-01%20变量模板/T04-收敛字典单一来源与防漂移测试.md) | 收敛字典单一来源与防漂移测试 | 治理开发 | T02、ADR-01 | 0.5 | DRAFT |
+| [F1/S1/T05](features/F1-风电变量标准与算例管理/stories/S1-核对并发布%20RES-01%20变量模板/T05-回退非目标指标模板.md) | 回退非目标指标模板 | 治理开发 | ADR-05 | 0.5 | DRAFT |
 | [F1/S2/T01](features/F1-风电变量标准与算例管理/stories/S2-区分工况与算例身份/T01-定义算例与修订契约.md) | 定义算例与修订契约 | 架构设计 | 项目授权模型、F02 和 F03 文件名 | 1 | DRAFT |
 | [F1/S2/T02](features/F1-风电变量标准与算例管理/stories/S2-区分工况与算例身份/T02-提供项目内算例查询与建议.md) | 提供项目内算例查询与建议 | 平台后端 | T01 | 1.5 | DRAFT |
 | [F1/S2/T03](features/F1-风电变量标准与算例管理/stories/S2-区分工况与算例身份/T03-在向导中确认归属.md) | 在向导中确认归属 | 平台前端 | T02 契约 | 1 | DRAFT |
-| [F2/S1/T01](features/F2-手动上传与解析核对/stories/S1-按项目和密级手动选取文件/T01-核对业务账号与隔离范围.md) | 核对业务账号与隔离范围 | 环境与测试 | 独立 CEPRI 环境 | 0.5 | DRAFT（草稿） |
+| [F2/S1/T01](features/F2-手动上传与解析核对/stories/S1-按项目和密级手动选取文件/T01-核对业务账号与隔离范围.md) | 核对业务账号与隔离范围 | 环境与测试 | 独立 CEPRI 环境、业务测试账号与目标配置 | 0.5 | DRAFT（草稿） |
 | [F2/S1/T02](features/F2-手动上传与解析核对/stories/S1-按项目和密级手动选取文件/T02-设计手动导入用例与测试数据.md) | 设计手动导入用例与测试数据 | 测试设计 | 第一阶段 A01～A10 | 1 | DRAFT |
 | [F2/S1/T03](features/F2-手动上传与解析核对/stories/S1-按项目和密级手动选取文件/T03-实现文件选择与串行解析队列.md) | 实现文件选择与串行解析队列 | 平台前端 | F1/S2/T01、上传接口 | 2 | IN_PROGRESS |
 | [F2/S1/T04](features/F2-手动上传与解析核对/stories/S1-按项目和密级手动选取文件/T04-打通鉴权加密与响应转发.md) | 打通鉴权加密与响应转发 | 平台后端 | 上传契约、T01 权限矩阵 | 1.5 | DRAFT（草稿） |
@@ -57,10 +57,10 @@
 | [F6/S1/T02](features/F6-交互式开发工作台与海光计算节点管理/stories/S1-在管理端维护海光计算节点与硬件档案/T02-实现节点档案管理与探活接口.md) | 实现节点档案管理与探活接口 | 平台/管理后端 | T01 | 2.5 | DRAFT |
 | [F6/S1/T03](features/F6-交互式开发工作台与海光计算节点管理/stories/S1-在管理端维护海光计算节点与硬件档案/T03-实现管理端节点与硬件监控界面.md) | 实现管理端节点与硬件监控界面 | 管理前端 | T01、T02 | 2.5 | DRAFT |
 | [F6/S1/T04](features/F6-交互式开发工作台与海光计算节点管理/stories/S1-在管理端维护海光计算节点与硬件档案/T04-验证节点登记探活与权限边界.md) | 验证节点登记探活与权限边界 | 测试 | T02、T03 | 1 | DRAFT |
-| [F6/S2/T01](features/F6-交互式开发工作台与海光计算节点管理/stories/S2-部署 JupyterHub 海光多节点底座与双视图接入/T01-封装海光CPU与BW100离线镜像.md) | 封装海光CPU与BW100离线镜像 | 运维与平台开发 | BW100 DTK 基础镜像、`imgversion.conf` | 2 | DRAFT |
-| [F6/S2/T02](features/F6-交互式开发工作台与海光计算节点管理/stories/S2-部署 JupyterHub 海光多节点底座与双视图接入/T02-搭建多节点调度与共享存储挂载.md) | 搭建多节点调度与共享存储挂载 | 运维与后端 | T01、S1/T01、全闪存储客户端 | 2.5 | DRAFT |
-| [F6/S2/T03](features/F6-交互式开发工作台与海光计算节点管理/stories/S2-部署 JupyterHub 海光多节点底座与双视图接入/T03-打通Traefik同源免登与WebSocket代理.md) | 打通Traefik同源免登与WebSocket代理 | 平台后端 | T02、`traefik-dynamic.yml`、`ForwardAuthResource` | 1.5 | DRAFT |
-| [F6/S2/T04](features/F6-交互式开发工作台与海光计算节点管理/stories/S2-部署 JupyterHub 海光多节点底座与双视图接入/T04-验证多卡透传与双视图连通性.md) | 验证多卡透传与双视图连通性 | 测试 | T01～T03 | 1.5 | DRAFT |
+| [F6/S2/T01](features/F6-交互式开发工作台与海光计算节点管理/stories/S2-部署%20JupyterHub%20海光多节点底座与双视图接入/T01-封装海光CPU与BW100离线镜像.md) | 封装海光CPU与BW100离线镜像 | 运维与平台开发 | 硬件架构、BW100 DTK 离线基础镜像、`imgversion.conf` | 2 | DRAFT |
+| [F6/S2/T02](features/F6-交互式开发工作台与海光计算节点管理/stories/S2-部署%20JupyterHub%20海光多节点底座与双视图接入/T02-搭建多节点调度与共享存储挂载.md) | 搭建多节点调度与共享存储挂载 | 运维与后端 | T01、F6/S1/T01、轻量 CPU 节点及全闪存储客户端 | 2.5 | DRAFT |
+| [F6/S2/T03](features/F6-交互式开发工作台与海光计算节点管理/stories/S2-部署%20JupyterHub%20海光多节点底座与双视图接入/T03-打通Traefik同源免登与WebSocket代理.md) | 打通Traefik同源免登与WebSocket代理 | 平台后端 | T02、`traefik-dynamic.yml`、`ForwardAuthResource` | 1.5 | DRAFT |
+| [F6/S2/T04](features/F6-交互式开发工作台与海光计算节点管理/stories/S2-部署%20JupyterHub%20海光多节点底座与双视图接入/T04-验证多卡透传与双视图连通性.md) | 验证多卡透传与双视图连通性 | 测试 | T01～T03、CPU/BW100 实机、正反角色账号 | 1.5 | DRAFT |
 | [F6/S3/T01](features/F6-交互式开发工作台与海光计算节点管理/stories/S3-在脚本开发页集成工作台与承载节点切换/T01-实现平台侧会话编排与节点切换接口.md) | 实现平台侧会话编排与节点切换接口 | 平台后端 | S1/T02、S2/T02、S2/T03 | 2 | DRAFT |
 | [F6/S3/T02](features/F6-交互式开发工作台与海光计算节点管理/stories/S3-在脚本开发页集成工作台与承载节点切换/T02-在脚本开发页新增交互式工作台页签.md) | 在脚本开发页新增交互式工作台页签 | 平台前端 | T01、`ScriptStudioPage.tsx` | 2.5 | DRAFT |
 | [F6/S3/T03](features/F6-交互式开发工作台与海光计算节点管理/stories/S3-在脚本开发页集成工作台与承载节点切换/T03-打通Notebook归档与后台运行衔接.md) | 打通Notebook归档与后台运行衔接 | 平台开发 | T01、`ScriptStudioService`、`AirflowScriptExecutionRunner` | 1.5 | DRAFT |
