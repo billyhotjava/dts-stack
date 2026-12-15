@@ -1,6 +1,6 @@
 # F1 风电变量标准与算例管理
 
-[CEPRI Sprint 1](../../README.md) · P1-01 · 数据治理 · `IN_PROGRESS`
+[CEPRI Sprint 1](../../README.md) · P1-01 · 数据治理 · `DRAFT` · 里程碑 M1
 
 设计工程师选定项目和模板后，能辨认每列的代码、单位和解释状态，确认算例归属，保留同编号不同工况。
 
@@ -8,10 +8,10 @@
 
 | Story | 牵头 | Task | 人日 | 关键输入 | 状态 |
 |---|---|---:|---:|---|---|
-| [S1 核对并发布 RES-01 变量模板](stories/S1-核对并发布 RES-01 变量模板/README.md) | 数据治理 | 3 | 4 | 工作簿、78 项定义 | IN_PROGRESS |
+| [S1 核对并发布 RES-01 变量模板](stories/S1-核对并发布 RES-01 变量模板/README.md) | 数据治理 | 5 | 5 | 工作簿、78 项定义 | DRAFT |
 | [S2 区分工况与算例身份](stories/S2-区分工况与算例身份/README.md) | 平台开发 | 3 | 3.5 | F1/S1 的变量口径 | DRAFT |
 
-共 2 个 Story、6 个 Task、7.5 人日。Task 中 1 项 IN_PROGRESS，5 项 DRAFT。点击场景查看任务、依赖及完成条件。
+共 2 个 Story、8 个 Task、8.5 人日，全部 DRAFT，其中 1 项已有代码草稿。点击场景查看任务、依赖及完成条件。
 
 ## 联合验收
 

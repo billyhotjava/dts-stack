@@ -4,7 +4,7 @@
 
 **本轮只做规划。** 业务用户亲自选文件、发起上传、确认导入和补交失败项。平台只处理用户选定的文件。禁止启动时扫描目录、默认导入样例、后台代用户确认或通过脚本直写业务库。
 
-[44 项任务总表](tasks.md) · [验收册](it/README.md) · [当前基线](it/baseline.md) · [迭代索引](../sprint-queue.md) · [一期方案](../phase1/第一阶段实施方案.md)
+[47 项任务总表](tasks.md) · [验收册](it/README.md) · [当前基线](it/baseline.md) · [领域画像](assets/domain-profile.md) · [非功能预算](assets/nfr-budget.md) · [迭代索引](../sprint-queue.md) · [一期方案](../phase1/第一阶段实施方案.md)
 
 ## 手动操作路径
 
@@ -15,83 +15,190 @@
 | 选算例或新建，核对版本、映射和警告，勾选后确认入库 | 对选中项再次预检、判重、逐文件执行 | 每份有独立结果。未选项不执行，重复内容不增行 |
 | 从接入详情和执行历史查进度 | 展示成功、重复、待核验和失败原因，支持只补失败项 | 关页后已受理任务仍可查，超时先对账 |
 | 从质量报告、资产目录或时序点核对来源 | 根据授权定位文件、修订、时间、物理行和原列 | 可核实原值，清洗副本与原件分别显示 |
-| 在即席查询或分析看板选择算例和区间，导出所选变量 | 按有效修订提供明细、统计、分单位曲线和受控导出 | 对比 F02 与 F03，可从结果追到同一版本的源记录 |
+| 在分析页选择算例和区间，导出所选变量 | 按有效修订提供明细、统计、分单位曲线和受控导出 | 对比 F02 与 F03，可从结果追到同一版本的源记录 |
 
 ## 范围与容量
 
-对应[技术规范书](../req/winpower.docx) §3.1（1）及[功能复用评估](../海上风电智能化数据与模型训练平台-功能复用与差距分析.md)的 D1 离线设计数据部分。覆盖一期 P1-01～P1-05。WeMoLab 直连、训练样本划分、模型训练和交付、试验平台与 SCADA 不计入本次验收。沿用现有导航和角色，前后端、数据和测试工作归到各业务场景。
+对应[技术规范书](../req/winpower.docx) §3.1（1）及[功能复用评估](../海上风电智能化数据与模型训练平台-功能复用与差距分析.md)的 D1 离线设计数据部分，覆盖一期 P1-01～P1-05。沿用现有导航和角色。
 
-**状态**　DRAFT，编制于 2026-12-15。时间盒尚未启动，目标未验收。已有改动按实际进度带入，IN_PROGRESS 仅表示有部分产出，不表示本轮继续开发。
+**状态**　DRAFT，编制于 2026-12-15，2026-12-15 按评审意见修订。时间盒尚未启动。**全部 47 个 Task 均为 DRAFT**：其中 8 项已有代码草稿（`tasks.md` 中标为“草稿”），但契约尚未钉住，不视为进行中。任务通过 [Definition of Ready](#definition-of-ready) 后才改为 READY。
 
-**排期假设**　建议一个 4 周时间盒，起止日期、人员和可用人日待确认。以下为按工程产出估算的剩余工作量，按半人日取整，未用历史吞吐校准。约需 67.5 人日，含 3 人日缺陷修复预留，未计等待业务操作、外部审批或正式发布的时间。按 20 个工作日折算平均约需 3.4 人全时投入，仍须核对专业分工和串行依赖。容量不足时优先保住单文件导入、回查及安全回归，批量和对比分析列为调整候选，未交付项保留原编号。全部范围保留在这一个 Sprint 中。
+**排期假设**　建议一个 4 周时间盒，起止日期、人员和可用人日待确认。剩余工作量约 **70.5 人日**（含 3 人日缺陷修复预留），比初版 67.5 人日增加 3 人日，来源见下表“修订说明”。按 20 个工作日折算平均约需 3.5 人全时投入。M1 约 30 人日、M2 约 40.5 人日，后半程负荷更高，需在排期时确认人员是否能在第 3 周增援。容量不足时优先保住单文件入库、回查及安全回归，批量和对比分析列为调整候选，未交付项保留原编号。
 
-| Feature | 一期工作项 | Story | Task | 人日 | 牵头 | 状态 |
-|---|---|---:|---:|---:|---|---|
-| [F1 风电变量标准与算例管理](features/F1-风电变量标准与算例管理/README.md) | P1-01 | 2 | 6 | 7.5 | 数据治理 | IN_PROGRESS |
-| [F2 手动上传与解析核对](features/F2-手动上传与解析核对/README.md) | P1-02、P1-03 | 2 | 8 | 11 | 接入开发 | IN_PROGRESS |
-| [F3 确认入库与批次恢复](features/F3-确认入库与批次恢复/README.md) | P1-02、P1-03 | 3 | 13 | 22 | 平台开发 | DRAFT |
-| [F4 质量报告与来源追溯](features/F4-质量报告与来源追溯/README.md) | P1-02、P1-04 | 2 | 6 | 8.5 | 数据治理 | IN_PROGRESS |
-| [F5 算例分析与受控导出](features/F5-算例分析与受控导出/README.md) | P1-04、P1-05 | 3 | 11 | 18.5 | 数据分析 | DRAFT |
+| Feature | 一期工作项 | Story | Task | 人日 | 牵头 | 里程碑 | 状态 |
+|---|---|---:|---:|---:|---|---|---|
+| [F1 风电变量标准与算例管理](features/F1-风电变量标准与算例管理/README.md) | P1-01 | 2 | 8 | 8.5 | 数据治理 | M1 | DRAFT |
+| [F2 手动上传与解析核对](features/F2-手动上传与解析核对/README.md) | P1-02、P1-03 | 2 | 9 | 11.5 | 接入开发 | M1 | DRAFT |
+| [F3 确认入库与批次恢复](features/F3-确认入库与批次恢复/README.md) | P1-02、P1-03 | 3 | 13 | 22.5 | 平台开发 | S1→M1，S2/S3→M2 | DRAFT |
+| [F4 质量报告与来源追溯](features/F4-质量报告与来源追溯/README.md) | P1-02、P1-04 | 2 | 6 | 8.5 | 数据治理 | M2 | DRAFT |
+| [F5 算例分析与受控导出](features/F5-算例分析与受控导出/README.md) | P1-04、P1-05 | 3 | 11 | 19.5 | 数据分析 | M2 | DRAFT |
 
-总计 **5 个 Feature、12 个 Story、44 个 Task**。Feature 有 3 项 IN_PROGRESS、2 项 DRAFT。Story 有 4 项 IN_PROGRESS、8 项 DRAFT。Task 有 8 项 IN_PROGRESS、36 项 DRAFT。没有标记为 DONE 的交付项。人日只按子任务计一次，责任人暂按角色列出。
+总计 **5 个 Feature、12 个 Story、47 个 Task**，全部 DRAFT，没有 DONE。人日只按子任务计一次，责任人暂按角色列出。
 
-| Story | 牵头 | Task | 人日 | 关键输入 | 状态 |
-|---|---|---:|---:|---|---|
-| [F1/S1 核对并发布 RES-01 变量模板](features/F1-风电变量标准与算例管理/stories/S1-核对并发布 RES-01 变量模板/README.md) | 数据治理 | 3 | 4 | 工作簿、78 项定义 | IN_PROGRESS |
-| [F1/S2 区分工况与算例身份](features/F1-风电变量标准与算例管理/stories/S2-区分工况与算例身份/README.md) | 平台开发 | 3 | 3.5 | F1/S1 的变量口径 | DRAFT |
-| [F2/S1 按项目和密级手动选取文件](features/F2-手动上传与解析核对/stories/S1-按项目和密级手动选取文件/README.md) | 平台前端 | 4 | 5 | F1/S1 的模板契约、独立环境 | IN_PROGRESS |
-| [F2/S2 识别格式并核对全文件质量](features/F2-手动上传与解析核对/stories/S2-识别格式并核对全文件质量/README.md) | 接入后端 | 4 | 6 | F1/S1、F2/S1 上传契约 | IN_PROGRESS |
-| [F3/S1 确认单文件并写入受管目标](features/F3-确认入库与批次恢复/stories/S1-确认单文件并写入受管目标/README.md) | 接入开发 | 5 | 9.5 | F1/S2、F2/S2，目标库授权 | DRAFT |
-| [F3/S2 避免重复并安全切换修订](features/F3-确认入库与批次恢复/stories/S2-避免重复并安全切换修订/README.md) | 平台后端 | 4 | 6 | F3/S1 的登记及写入契约 | DRAFT |
-| [F3/S3 跟踪多文件批次并只恢复失败项](features/F3-确认入库与批次恢复/stories/S3-跟踪多文件批次并只恢复失败项/README.md) | 接入开发 | 4 | 6.5 | F3/S1、F3/S2 | DRAFT |
-| [F4/S1 查看质量报告和有效资产](features/F4-质量报告与来源追溯/stories/S1-查看质量报告和有效资产/README.md) | 数据治理 | 3 | 4.5 | F2/S2 规则、F3/S2 修订契约 | DRAFT |
-| [F4/S2 从时序点回查原始行列](features/F4-质量报告与来源追溯/stories/S2-从时序点回查原始行列/README.md) | 接入开发 | 3 | 4 | F3/S1 写入、F4/S1 来源关系 | IN_PROGRESS |
-| [F5/S1 筛选有效算例并核对明细与统计](features/F5-算例分析与受控导出/stories/S1-筛选有效算例并核对明细与统计/README.md) | 数据开发 | 3 | 4.5 | F4/S1 有效视图 | DRAFT |
-| [F5/S2 比较曲线并导出所选数据](features/F5-算例分析与受控导出/stories/S2-比较曲线并导出所选数据/README.md) | BI 开发 | 3 | 4.5 | F5/S1、F4/S2 | DRAFT |
-| [F5/S3 联合验收从手动导入到导出](features/F5-算例分析与受控导出/stories/S3-联合验收从手动导入到导出/README.md) | 测试牵头 | 5 | 9.5 | F1～F5 的可测增量、业务账号 | DRAFT |
+**修订说明（相对初版 44 项 / 67.5 人日）**
+
+| 变化 | 人日 | 原因 |
+|---|---:|---|
+| 新增 F1/S1/T04 收敛字典单一来源与防漂移测试 | +0.5 | 字典有三份，同步测试会静默跳过（[ADR-01](#架构决策记录adr)） |
+| 新增 F1/S1/T05 回退非目标指标模板 | +0.5 | 指标模板列为非目标（[ADR-05](#架构决策记录adr)） |
+| 新增 F2/S2/T05 修正均值补偿并按预算校准上限 | +0.5 | 均值求和算法前后不一致、正负抵消时失效；单元格上限与生产体量未对齐 |
+| F3/S1/T02 由 2 调为 2.5 | +0.5 | 受管目标表需按目标参数化，以便 C12 使用独立空目标（[ADR-06](#架构决策记录adr)） |
+| F5/S1/T01 由 2 调为 3 | +1 | 需新建授权时序查询，绕开 `dts-analytics` 2,000 行截断（[ADR-04](#架构决策记录adr)） |
+
+| Story | 牵头 | Task | 人日 | 关键输入 | 里程碑 | 状态 |
+|---|---|---:|---:|---|---|---|
+| [F1/S1 核对并发布 RES-01 变量模板](features/F1-风电变量标准与算例管理/stories/S1-核对并发布%20RES-01%20变量模板/README.md) | 数据治理 | 5 | 5 | 工作簿、78 项定义 | M1 | DRAFT |
+| [F1/S2 区分工况与算例身份](features/F1-风电变量标准与算例管理/stories/S2-区分工况与算例身份/README.md) | 平台开发 | 3 | 3.5 | F1/S1 的变量口径 | M1 | DRAFT |
+| [F2/S1 按项目和密级手动选取文件](features/F2-手动上传与解析核对/stories/S1-按项目和密级手动选取文件/README.md) | 平台前端 | 4 | 5 | F1/S1 的模板契约、独立环境 | M1 | DRAFT |
+| [F2/S2 识别格式并核对全文件质量](features/F2-手动上传与解析核对/stories/S2-识别格式并核对全文件质量/README.md) | 接入后端 | 5 | 6.5 | F1/S1、F2/S1 上传契约 | M1 | DRAFT |
+| [F3/S1 确认单文件并写入受管目标](features/F3-确认入库与批次恢复/stories/S1-确认单文件并写入受管目标/README.md) | 接入开发 | 5 | 10 | F1/S2、F2/S2，目标库授权 | M1 | DRAFT |
+| [F3/S2 避免重复并安全切换修订](features/F3-确认入库与批次恢复/stories/S2-避免重复并安全切换修订/README.md) | 平台后端 | 4 | 6 | F3/S1 的登记及写入契约 | M2 | DRAFT |
+| [F3/S3 跟踪多文件批次并只恢复失败项](features/F3-确认入库与批次恢复/stories/S3-跟踪多文件批次并只恢复失败项/README.md) | 接入开发 | 4 | 6.5 | F3/S1、F3/S2 | M2 | DRAFT |
+| [F4/S1 查看质量报告和有效资产](features/F4-质量报告与来源追溯/stories/S1-查看质量报告和有效资产/README.md) | 数据治理 | 3 | 4.5 | F2/S2 规则、F3/S2 修订契约 | M2 | DRAFT |
+| [F4/S2 从时序点回查原始行列](features/F4-质量报告与来源追溯/stories/S2-从时序点回查原始行列/README.md) | 接入开发 | 3 | 4 | F3/S1 写入、F4/S1 来源关系 | M2 | DRAFT |
+| [F5/S1 筛选有效算例并核对明细与统计](features/F5-算例分析与受控导出/stories/S1-筛选有效算例并核对明细与统计/README.md) | 数据开发 | 3 | 5.5 | F4/S1 有效视图 | M2 | DRAFT |
+| [F5/S2 比较曲线并导出所选数据](features/F5-算例分析与受控导出/stories/S2-比较曲线并导出所选数据/README.md) | BI 开发 | 3 | 4.5 | F5/S1、F4/S2 | M2 | DRAFT |
+| [F5/S3 联合验收从手动导入到导出](features/F5-算例分析与受控导出/stories/S3-联合验收从手动导入到导出/README.md) | 测试牵头 | 5 | 9.5 | F1～F5 的可测增量、业务账号 | M2 | DRAFT |
+
+## 非目标
+
+以下内容不计入本 Sprint 验收，出现在代码中的相应改动按所列方式处理：
+
+| 非目标 | 现状 | 处理 |
+|---|---|---|
+| 设计仿真指标模板 `TPL_WIND_DESIGN_SIMULATION` | 已随 `440d3854c` 进入 `master.xml:365`。其中 `LOWER_BETTER`/`HIGHER_BETTER` 等业务方向未经专业确认，并以 `case_name`（文件名）为维度，与 [ADR-02](#架构决策记录adr) 的算例身份冲突 | [F1/S1/T05](features/F1-风电变量标准与算例管理/stories/S1-核对并发布%20RES-01%20变量模板/T05-回退非目标指标模板.md) 在 M1 冻结前回退。指标设计待算例身份和有效视图完成后另行立项 |
+| WeMoLab 与仿真平台直连、模型文件生成 | 未开始 | 后续 Sprint（D1 其余部分、D3） |
+| 训练样本划分、特征提取、GPU 训练与部署 | 未开始 | 后续 Sprint（D2、T2、R2） |
+| 试验平台与 SCADA 接入 | 未开始 | 后续 Sprint（T1、R1） |
+| 菜单与角色调整 | 沿用现有导航；`991c06f37` 的菜单改名属于品牌定制，不在本 Sprint 验收范围 | 新增或移动菜单需另经用户确认 |
+| 正式构建、打包与部署 | 未安排 | 按仓库约定另行授权（G3） |
 
 ## 执行顺序与里程碑门禁
 
-为降低 67.5 人日强串行链条的后置联调风险，将 4 周时间盒拆分为 **M1（前 2 周）** 与 **M2（后 2 周）** 两个可演示门禁：
+4 周时间盒分为两个可演示门禁。M1 只验证到“单文件确认入库”，回查、有效视图和修订切换整体放到 M2，确保 M1 内依赖闭合。
 
-- **M1 门禁（第 2 周末 · 单文件闭环）**：覆盖 `F1/S1~S2 + F2 + F3/S1 + F4/S2`，必须由业务用户在隔离目标上手动完成 F01 的预览、取消、确认入库与原值回查（验证 C01、C03、C04、C05、C09）。未过 M1 不进入大批量验收。
-- **M2 门禁（第 4 周末 · 批次对比与全量回归）**：覆盖 `F3/S2~S3 + F4/S1 + F5`，完成双算例（F02/F03）对比、25 份批次恢复与全量验收（验证 C02、C06、C07、C08、C10、C11、C12）。
+- **M1 门禁（第 2 周末 · 单文件入库）**：覆盖 `F1 + F2 + F3/S1`。业务用户在隔离目标上手动完成 F01 的预览、取消、再确认入库，执行历史显示执行编号，目标表新增 6,001 行且带修订号与物理行号。验证 C01、C03、C04、C05。未过 M1 不进入批量验收。
+- **M2 门禁（第 4 周末 · 修订、追溯、对比与全量回归）**：覆盖 `F3/S2～S3 + F4 + F5`。完成修订切换、有效视图、原值回查、双算例对比、25 份批次恢复与全量验收。验证 C02、C06～C12。
 
-1. **第 1 周，先明确输入。** 数据治理确认 F1 映射与身份（锁定平台内置标准包 `wind-res-01-standards` 与 `res-01.tsv` 的单一事实源同步关系），测试核对 F2/S1 的业务账号和隔离目标。并行评审 F3/S1 的事务/多目标表契约与 F5 突破 2,000 行截断的时序查询方案。未取得业务账号前可走合成数据组件测试。
-2. **第 2 周，冲刺 M1 单份闭环。** F2/S2 → F3/S1 → F3/S2 核验 → F4/S1 有效视图 → F4/S2 原值。开发先用隔离合成文件贯通，具备条件后由用户手动选 F01 验收。此时先核实 6001 行和首末原值，再扩大范围。
-3. **第 3 周，处理批次和消费。** F3/S3 处理部分失败与对账恢复。F4 完善报告，F5/S1、S2 按同一版本并行完成突破截断限制的时序查询与对比分析。用户手动选 F02、F03 核对同编号并存。
-4. **第 4 周，冲刺 M2 联合验收。** F5/S3 汇总旧格式回归、权限、故障、性能、缺陷复测和验收材料。由用户在另一授权空目标（独立受管表或隔离数据域）手动选 25 份，避免前三份重复影响首批计数。无需清空现存业务数据。
+依赖核对：M1 内各任务的前置（F1/S1、F1/S2、F2/S1/T04、F2/S2/T01）均在 M1 内；M2 中 F4/S2/T02 依赖的 F4/S1/T02、F4/S2/T03 依赖的 F3/S2/T02 均在 M2 内，且按下列周次排在其前。
 
-这是安排建议。真实数据未由用户提交时，相关用例留待验收，禁止为填满报告代为导入。
+1. **第 1 周，钉住契约。** 数据治理完成 F1/S1/T01、T04 并确认 F1/S2/T01 的身份契约；架构完成 F3/S1/T01 写入与状态契约；测试完成 F2/S1/T01 账号与隔离目标核对。同时完成 F1/S1/T05 指标模板回退，评审 [ADR-04](#架构决策记录adr) 的时序查询方案。未取得业务账号前走合成数据组件测试。
+2. **第 2 周，冲刺 M1。** F2/S2（含 T05）→ F3/S1/T02 → T03 → T04 → T05。开发先用隔离合成文件贯通，再由用户手动选 F01 验收，核实 6,001 行和首末原值。
+3. **第 3 周，修订与追溯。** F3/S2（判重、修订切换）→ F4/S1/T02 有效视图 → F4/S2 原值回查；F3/S3 批次与恢复并行；F5/S1/T01 时序查询接口按 ADR-04 开发。用户手动选 F02、F03 核对同编号并存。
+4. **第 4 周，冲刺 M2。** F5/S1～S2 分析与导出，F5/S3 汇总旧格式回归、权限、故障、性能、缺陷复测和验收材料。用户在另一授权空目标（[ADR-06](#架构决策记录adr)）手动选 25 份。无需清空现存业务数据。
+
+真实数据未由用户提交时，相关用例留待验收，禁止为填满报告代为导入。
+
+## 架构决策记录（ADR）
+
+“拟定”表示本次评审提出、待 G1 评审会确认；确认后实施期不再重议。
+
+| 编号 | 决策点 | 选择 | 理由 | 影响 | 状态 |
+|---|---|---|---|---|---|
+| ADR-01 | 变量字典的权威来源 | 平台标准包 `wind-res-01-standards/02-data-elements.csv` 为唯一权威。接入侧 `res-01.tsv` 与平台侧 `res-01-dictionary.tsv` 视为派生文件，必须包含显式 `status` 列，由同一构建中的契约测试逐项比对 code、unit、field、status，测试找不到文件时失败而不是跳过 | 标准包走既有发布、版本和审计流程；三份文件现在各自维护，`status` 口径不同（账本 L14） | F1/S1/T02、T04；`ResFileParser` 字典加载改读显式 `status` | 拟定 |
+| ADR-02 | 算例与修订身份 | 算例在授权范围内唯一，键为 `(scope_key, case_key)`。`case_key` 默认取文件名去掉 `.res`，用户可在确认前修改。每次入库生成新的 `revision_id`（UUID）；同一 `scope_key` 内 `file_sha256` 唯一。文件名六段原文保存，推断的业务含义不自动生效（见[领域画像](assets/domain-profile.md#文件名分段)） | F02、F03 编号相同但风速不同，必须是两个算例；工作簿序号不能作主键 | F1/S2、F3/S1/T02、F3/S2 | 拟定 |
+| ADR-03 | 写入事务边界 | 一份文件一个修订、一个数据库事务，只追加。RES 写入路径禁止 `truncateFirst`、`deleteBeforeInsertEquals` 和隐式扩列，目标表必须预建且结构与模板一致，否则拒绝 | 现有 `ManagedOdsTableWriter.writeRows` 支持清表、先删后写和 `ALTER TABLE`（账本 L09），这些行为会破坏旧修订 | F3/S1/T04 需新增严格模式或 RES 专用入口 | 拟定 |
+| ADR-04 | 时序查询与 2,000 行截断 | 不经过 `dts-analytics` 的 MBQL 查询。新建授权时序查询接口，统计（点数、最值、均值、零值数）在服务端按全部有效点计算；明细分页返回；曲线显示用服务端保极值分桶降采样，响应中同时给出原始点数与显示点数 | `MbqlToSqlService.java:96` 默认上限 2,000 行，单算例 6,001 点会被静默截断；放开全局上限会影响其他报表 | F5/S1/T01、F5/S2/T01；F5 页面落点由 F5/S2/T01 在 G1 评审定 | 拟定 |
+| ADR-05 | 指标模板 `TPL_WIND_DESIGN_SIMULATION` | 列为本 Sprint 非目标。不修改已执行的 changeSet，新增一个回退 changeSet 删除该内置模板，并从此不再随版本下发 | 业务方向未经确认；以文件名为维度与 ADR-02 冲突；已执行的 changeSet 不能直接删改 | F1/S1/T05 | 已定（2026-12-15 用户确认） |
+| ADR-06 | 验收目标隔离 | 受管目标表名作为任务参数，默认 `ods_wind_res_series`。C12 使用同一隔离数据源中的另一张同结构表（如 `ods_wind_res_series_accept`），不清表、不新建数据库 | 前三份样例已在默认表中，C12 要从空目标开始计数 | F3/S1/T02、F5/S3/T05 | 拟定 |
+| ADR-07 | M1/M2 划分 | M1 只到单文件入库；F4 全部和 F3/S2～S3 归入 M2 | 原划分中 M1 的 F4/S2 依赖 M2 的 F4/S1/T02、F3/S2/T02，无法闭合 | 执行顺序与里程碑 | 已定（2026-12-15 用户确认） |
+
+## 端到端契约链（Vertical Slice）
+
+**写入链（M1）**
+
+| 层 | 落点 | 签名要点 | 现状 |
+|---|---|---|---|
+| UI 入口 | 数据集成 → 离线文件接入：`FileAccessStep`（`validateOfflineFile(file, allowRes)`）→ `ResFilePreview`（均见 L22）→ 确认入库按钮 | 用户选文件、看预览、选算例、勾选后点“确认入库” | 选择与预览为草稿；确认按钮被 `accessManagedFile.ts:80` 拦截（L10） |
+| 上传 API | `POST /api/ingestion/files/upload-and-parse`（平台 L01 → 接入 L02） | multipart：`file`、`classification`、`previewLimit?`；响应保留 `fileId/fileHash/fileType/columns/rowCount/preview`，RES 增加 `resProfile`（L03、L21） | 已实现，待联调 |
+| 解析 Service | `FileUploadService` RES 分支（L04）→ `ResFileParser.parse`（L05） | 输出 `Profile{templateVersion, dictionaryVersion, firstDataLine, rowCount, startTime, endTime, firstStep, stepMismatchCount, firstMismatchLine, channels[], notProvided[]}` | 已实现；版本号写死（L05），由 F1/S1/T02 改为读取发布版本 |
+| 算例 API | `GET /api/ingestion/wind/cases?targetTable=&fileName=` 与 `POST /api/ingestion/wind/cases` | 见 [F1/S2/T01](features/F1-风电变量标准与算例管理/stories/S2-区分工况与算例身份/T01-定义算例与修订契约.md) | 待建 |
+| 确认 API | 复用 `POST /api/ingestion/tasks`（L16）保存任务，`POST /api/ingestion/tasks/{id}/execute/async`（L17）执行 | `sourceConfig` 增加 `_fileType=res`、`_resCase{caseId, revisionId, templateVersion, dictionaryVersion, batchId}`；服务端重查授权、摘要与目标 | 待建，见 [F3/S1/T01](features/F3-确认入库与批次恢复/stories/S1-确认单文件并写入受管目标/T01-评审写入与状态契约.md) |
+| 执行 Service | 平台 `isDirectStructuredFileTask`（L18）→ `IngestionTaskService` 读取 `_fileId`/`_fileLanding`（L11）→ `FileExecutionSourceService.capture`（L12）→ `ManagedOdsTableWriter.writeRows`（L09） | 增加 `rowNumberKind=RES_PHYSICAL_LINE`；严格追加模式（ADR-03） | 待建 |
+| 数据 | 目标数据源：`ods_wind_res_series`（或 ADR-06 的验收表）；接入库：`wind_res_case`、`wind_res_case_revision` | 见 [F3/S1/T02](features/F3-确认入库与批次恢复/stories/S1-确认单文件并写入受管目标/T02-预建受管表与修订登记.md)：`uk(revision_id, time_s)`、`uk(revision_id, source_line)`、`uk(scope_key, file_sha256)` | 待建 |
+| 迁移 | 接入库 Liquibase：`dts-ingestion/.../changelog/20261216_01_wind_res_case_revision.xml`（现有最新为 `20261206_01`，L20）；目标表由预建脚本创建，不走隐式扩列 | 建两张登记表及唯一约束；目标表 DDL 与模板版本绑定 | 待建 |
+
+**读取链（M2）**
+
+| 层 | 落点 | 签名要点 | 现状 |
+|---|---|---|---|
+| 原值回查 | `POST /api/ingestion/files/source-rows/lookup`（L19）→ `FileSourceRowService` RES 分支（L06）→ `ResFileParser.readSourceRow`（L07） | 请求 `fileId + fileChecksum + rowNumber`；响应 `rowNumberKind=RES_PHYSICAL_LINE` 与原始字符串 | 已实现；修订映射与授权联调待 F4/S2 |
+| 时序查询 | 新建授权时序查询接口（ADR-04） | 见 [F5/S1/T01](features/F5-算例分析与受控导出/stories/S1-筛选有效算例并核对明细与统计/T01-建立授权查询和聚合契约.md) | 待建 |
+| 有效视图 | 目标数据源中按当前生效修订过滤的视图 | 由 F4/S1/T02 定义 | 待建 |
+
+## 现状勘察账本（Context Ledger）
+
+一次勘察的事实，路径相对仓库 `source/`，基于 `d4023f083`。下游任务引用编号 `L01`～`L24`，不重复扫描；新发现只追加。
+
+| # | 事实 | 证据（文件:行） |
+|---|---|---|
+| L01 | 平台上传代理 `POST /api/ingestion/files/upload-and-parse`，旧上传接口已返回 410 | `dts-platform/.../web/rest/IngestionTaskProxyResource.java:1422`、`:1409` |
+| L02 | 接入服务上传入口 | `dts-ingestion/.../web/rest/FileUploadResource.java:86` |
+| L03 | 上传响应 DTO 含 `resProfile`（`@JsonInclude NON_NULL`） | `dts-ingestion/.../service/etl/FileUploadService.java:100`、`:227` |
+| L04 | 上传解析按 `fileType=res` 分流到 `ResFileParser.parse` | `FileUploadService.java:1012` |
+| L05 | `ResFileParser.parse` 入口；模板与字典版本写死为 `"RES-01"`、`"RES-01-v1"`；字典加载要求 189 个物理列、201 项 | `ResFileParser.java:89`、`:149`、`:61` |
+| L06 | 原值回查对 `.res.enc` 走 RES 分支，返回 `RES_PHYSICAL_LINE` | `dts-ingestion/.../service/etl/FileSourceRowService.java:58`、`:62` |
+| L07 | `readSourceRow` 只解析表头再顺序读到目标行，拒绝表头行号 | `ResFileParser.java:157` |
+| L08 | 解析上限：`MAX_ROWS=100,000`、`MAX_CELLS=2,000,000`、`MAX_TEXT_CHARS=32,000,000` | `FileParsingLimits.java:25`、`:27`、`:29` |
+| L09 | 受管写入 `writeRows(targetDataSourceId, rawTargetTable, columns, rows, truncateFirst, deleteBeforeInsertEquals, conflictColumns, conflictMode)` 在单连接事务内执行，支持 `TRUNCATE`、按条件 `DELETE` 和 `ALTER TABLE` 扩列 | `ManagedOdsTableWriter.java:124`、`:155`、`:285`、`:347` |
+| L10 | 前端准入对 `fileType === "res"` 一律返回不可写入 | `dts-platform-webapp/src/pages/foundation/access/accessManagedFile.ts:80` |
+| L11 | 执行时要求 `_fileId`，读取 `_fileLanding` | `dts-ingestion/.../service/IngestionTaskService.java:1285`、`:1308`、`:1541` |
+| L12 | 来源快照只认 CSV（`CSV_RECORD`）和 Excel（`WORKSHEET_ROW`），其他为 `UNVERIFIED` | `dts-ingestion/.../service/etl/FileExecutionSourceService.java:38`、`:46`、`:61` |
+| L13 | 标准包 `wind-res-01-standards` 已登记 | `dts-platform/src/main/resources/standard-packages/manifest.json:107` |
+| L14 | 接入侧 `status` 由说明是否等于“待释义”推断；平台侧 `res-01-dictionary.tsv` 有显式 `status` 列 | `ResFileParser.java:52`；`dts-platform/src/main/resources/wind/res-01-dictionary.tsv:1` |
+| L15 | 字典同步测试仅在 `../dts-ingestion/.../res-01.tsv` 存在时执行，否则静默通过 | `dts-platform/src/test/.../StandardPackageBuiltinServiceTest.java:147`、`:184` |
+| L16 | 任务保存与批量保存 | `IngestionTaskProxyResource.java:140`、`:287` |
+| L17 | 任务执行、异步执行、重试、执行历史、取消 | `IngestionTaskProxyResource.java:821`、`:867`、`:917`、`:978`、`:1055` |
+| L18 | 平台判断“结构化文件直写任务” | `IngestionTaskProxyResource.java:3070` |
+| L19 | 原值回查代理路由 | `dts-platform/.../web/rest/FileSourceRowProxyResource.java:25`；前端 `src/api/fileSourceRows.ts:34` |
+| L20 | 接入库 Liquibase 最新 changelog 为 `20261206_01_ingestion_http_audit_outbox.xml`；`IngestionTask` 只有 `ownerDept`、`stagingTableName`，没有项目字段 | `dts-ingestion/src/main/resources/config/liquibase/changelog/`；`IngestionTask.java:122`、`:130` |
+| L21 | 前端 `ResProfile`/`ResVariableStatus` 类型 | `dts-platform-webapp/src/api/ingestion.ts:376`、`:396`、`:411` |
+| L22 | 前端文件校验 `validateOfflineFile(file, allowRes)`；文件类型识别 `.res → "res"`；预览组件 | `FileAccessStep.tsx:99`；`shared/ingestionFormHelpers.ts:454`；`ResFilePreview.tsx:12` |
+| L23 | `dts-analytics` MBQL 默认 `limit = 2000` | `dts-analytics/.../service/MbqlToSqlService.java:96` |
+| L24 | 非目标指标模板的 Liquibase include | `dts-platform/src/main/resources/config/liquibase/master.xml:365` |
+
+**开放问题**（勘察未决，由对应任务确认）
+
+| 问题 | 影响 | 负责任务 |
+|---|---|---|
+| DTS 接入任务没有“项目”字段（L20）。方案中的“项目”拟映射为授权范围 `scope_key = 目标数据源 ID + 目标表名`，`ownerDept` 只作展示 | 判重范围、算例可见范围 | F1/S2/T01 |
+| 文件名六段含义。样例显示第 4 段与实测平均风速一致，推断见[领域画像](assets/domain-profile.md#文件名分段) | 工况筛选能否正式启用 | F1/S1/T01（专业确认） |
+| 生产文件最大时长与采样率。现有上限约 10,582 行 | 是否调整 L08 上限 | F2/S2/T05、[非功能预算](assets/nfr-budget.md) |
+| 123 项待释义变量、坐标系、全零通道是否启用 | 专业指标与阈值 | F1/S1/T01 |
+| 测试账号、隔离目标与 C12 验收表 | 联调与验收 | F2/S1/T01 |
+| cepri 与 v2.2.5 开发栈容器名互斥 | 本地验证能否与 v2.2.5 并行 | 环境负责人，见[基线](it/baseline.md#环境互斥) |
+
+## Definition of Ready
+
+任务从 DRAFT 改为 READY 前须同时满足：
+
+- [ ] 目标是可测试的结果；
+- [ ] 涉及的路由、DTO、表、事件写明字段名和类型（可引用本账本与契约链）；
+- [ ] UI 触发 → API → Service → 数据路径无“待定”层；
+- [ ] 用户可见的任务写明页面、控件和点击步骤；
+- [ ] 前置任务的契约已存在；
+- [ ] 每条完成条件对应一个测试或一个走查步骤。
+
+本次修订后，F1/S2/T01、F3/S1/T01、F3/S1/T02、F5/S1/T01 已写出拟定契约，待 G1 评审确认后可改为 READY。其余任务在各自前置契约确认后逐项补齐。
 
 ## 共同约定
 
-- **入口与操作**　沿用现有菜单和原向导。将文件队列放在来源步骤，预览、算例与版本放在确认区域，详情页展示批次结果。空态明确无数据，处理中可见进度，失败有位置和原因，无权不展示旧值，成功显示执行号。覆盖 Chrome 95 和当前浏览器。
-- **上传边界**　复用 `POST /api/ingestion/files/upload-and-parse`，每次一个 `file`、显式 `classification` 和可选 `previewLimit`。保留 `fileId/fileHash/fileType/columns/rowCount/preview`，仅 RES 扩展 `resProfile`。加密暂存和字段密级封存仅供预览与后续引用。取消后废弃待提交引用，暂存文件按既有保留策略处置。
-- **确认边界**　接入任务引用已封存文件和 `_fileLanding`，携带项目、算例、修订、批次、模板、模型和字典版本。服务端重查授权、摘要与目标，不信任浏览器传入的路径、列名或行数。未满足执行条件时保留预览限制。
-- **状态与事务**　预览 → 待确认 → 已受理 → 执行中 → 待核验 → 生效。阻断项修正后由用户重选，覆盖范围不符需复核。每份一个事务，按修订与时间、修订与源行分别唯一。摘要判重限定项目、授权域和目标。对账通过才切换当前版本，旧版可追溯。详见[一期设计 §3](../phase1/第一阶段实施方案.md)。
-- **字典与目标约定**　平台内置标准包 `wind-res-01-standards`（201 项数据元、17 种物理计量单位、16 项术语与 3 组码表）与接入侧 `res-01.tsv` 保持同一字典版本口径，通过自动化契约测试防漂移；受管写入目标表支持按项目/数据域/目标表参数化，确保 C12 可切换独立空目标而无需清表。
-- **读取与时序上限边界**　普通查询仅访问获授权的当前有效修订。现有 `dts-analytics` 默认存在 2,000 行（卡片 10,000 行）查询截断，F5 必须通过专用授权时序查询/保极值降采样或显式放开上限来支持单算例 6,001 点与双算例 12,002 点全窗对比，严禁静默截断。原值回查用 `fileId + fileChecksum + rowNumber`，行号类型为 `RES_PHYSICAL_LINE`，走轻量表头+目标行读取（不触发全文件重解析），服务端复核访问权限和摘要。导出重新授权并审计。原始记录、解密内容、账号口令均不放入 Sprint 文档。
-- **工程完成条件**　设计项形成可评审契约。开发项包含相应单测或组件验证、异常路径和评审。迁移项验证约束、兼容及恢复。测试项记录结果和缺陷，发现问题后回到原任务修复并复验。Story 需场景通过，Feature 需联合验收，Sprint 需核对整体目标。分别记录代码、正式交付包、部署和真实业务操作。
-
-## 依据与未决事项（Context Ledger）
-
-| 事实或待决事项 | 来源与责任 | 对执行的影响 |
-|---|---|---|
-| 当前提交 `main@991c06f37` 及未提交改动 | [工作区基线](it/baseline.md)，研发 | 字典、解析、加密回查和预览有草稿，不能视为已可入库 |
-| 原方案基于 `d39ef7599`，本轮明确用户手动导入 | [一期方案](../phase1/第一阶段实施方案.md)与本轮用户要求，产品 | 工作簿 F01 等仅是验收编号，F1 等是 Feature。样例目录不作为运行时数据源 |
-| 201 项标准、189 个模板列、25 份预期 | [验收工作簿](../phase1/RES变量字典与验收基线.xlsx)，数据治理 | F1 发布前锁定映射。文件名六段、坐标系、123 项释义和全零通道启用情况由专业人员确认，未知时保留原文 |
-| 测试账号、项目、目标和覆盖区间 | F2/S1/T01、F2/S2/T02，环境和业务负责人 | 联调前核实授权。正式文件需可靠结束标志或人工确认预期范围，不能从样例推定所有文件均为 10 Hz |
-| 生产体量、并发、性能目标和交付环境待定 | F5/S3/T02、T04，测试与交付 | 先记录实测条件，正式发布按仓库及用户授权另行处理 |
+- **入口与操作**　沿用现有菜单和原向导。文件队列放在来源步骤，预览、算例与版本放在确认区域，详情页展示批次结果。空态明确无数据，处理中可见进度，失败有位置和原因，无权不展示旧值，成功显示执行号。覆盖 Chrome 95 和当前浏览器。
+- **上传边界**　每次一个 `file`、显式 `classification` 和可选 `previewLimit`。加密暂存和字段密级封存仅供预览与后续引用。取消后废弃待提交引用，暂存文件按既有保留策略处置。
+- **确认边界**　接入任务只引用已封存文件和 `_fileLanding`，服务端重查授权、摘要与目标，不信任浏览器传入的路径、列名或行数。
+- **状态与事务**　预览 → 待确认 → 已受理 → 执行中 → 待核验 → 生效，另有重复、失败两个终态。状态转移表见 F3/S1/T01。事务边界见 ADR-03。
+- **字典**　见 ADR-01。
+- **读取**　普通查询仅访问获授权的当前有效修订，统计与导出不得受显示降采样影响（ADR-04）。原值回查服务端复核访问权限和摘要。导出重新授权并审计。原始记录、解密内容、账号口令均不放入 Sprint 文档。
+- **工程完成条件**　设计项形成可评审契约。开发项包含相应单测或组件验证、异常路径和评审。迁移项在干净库上执行并验证约束、兼容及恢复。测试项记录结果和缺陷，发现问题后回到原任务修复并复验。分别记录代码、正式交付包、部署和真实业务操作。
 
 ## 需求追溯
 
 | 一期工作项与规则 | 实施任务 | 用例 | 端到端结果 |
 |---|---|---|---|
-| P1-01 §1.1、§3.2 Q02 | [F1/S1 / T01～T03](features/F1-风电变量标准与算例管理/stories/S1-核对并发布 RES-01 变量模板/README.md) | [C01](it/README.md#c01) | 未执行 |
+| P1-01 §1.1、§3.2 Q02 | [F1/S1 / T01～T05](features/F1-风电变量标准与算例管理/stories/S1-核对并发布%20RES-01%20变量模板/README.md) | [C01](it/README.md#c01) | 未执行 |
 | P1-01 §1.2、§3.3 | [F1/S2 / T01～T03](features/F1-风电变量标准与算例管理/stories/S2-区分工况与算例身份/README.md) | [C02](it/README.md#c02) | 未执行 |
 | P1-02、P1-03 §2、§3.1 第 1 项 | [F2/S1 / T01～T04](features/F2-手动上传与解析核对/stories/S1-按项目和密级手动选取文件/README.md) | [C03](it/README.md#c03) | 未执行 |
-| P1-02、P1-03 §3.1～3.2 Q01～Q06 | [F2/S2 / T01～T04](features/F2-手动上传与解析核对/stories/S2-识别格式并核对全文件质量/README.md) | [C04](it/README.md#c04) | 未执行 |
+| P1-02、P1-03 §3.1～3.2 Q01～Q06 | [F2/S2 / T01～T05](features/F2-手动上传与解析核对/stories/S2-识别格式并核对全文件质量/README.md) | [C04](it/README.md#c04) | 未执行 |
 | P1-02、P1-03 §3.1 第 3～4 项、§3.3 | [F3/S1 / T01～T05](features/F3-确认入库与批次恢复/stories/S1-确认单文件并写入受管目标/README.md) | [C05](it/README.md#c05) | 未执行 |
 | P1-02、P1-03 §1.2、§3.3 一致性规则 | [F3/S2 / T01～T04](features/F3-确认入库与批次恢复/stories/S2-避免重复并安全切换修订/README.md) | [C06](it/README.md#c06) | 未执行 |
 | P1-02、P1-03 §3.1 第 5 项、§3.3 | [F3/S3 / T01～T04](features/F3-确认入库与批次恢复/stories/S3-跟踪多文件批次并只恢复失败项/README.md) | [C07](it/README.md#c07) | 未执行 |
@@ -103,12 +210,15 @@
 
 ## Gate Registry
 
-| 阶段 | 范围 | 状态 | 证据与缺口 |
-|---|---|---|---|
-| G0 需求与运行基线 | F1、F2/S1 | GAP | [基线](it/baseline.md)已有样例和入口。F2/S1/T01 缺业务角色与测试目标实证 |
-| G1 设计与计划 | 全部 | GAP | 已拆分，F1/S2/T01、F3/S1/T01 仍需核定身份和事务契约，容量待确认 |
-| G2 实现与集成 | F1～F5 | GAP | 仅部分源码和离线测试，F4/S2/T03 与 F5/S3/T01 待执行 |
-| G3 正式交付与恢复 | F5/S3 | PENDING | T02、T04 待完成。未安排正式构建或部署 |
-| G4 业务验收 | 全部 | PENDING | F5/S3/T05 汇总用户手动操作与 C01～C12 证据 |
+| Gate | 项目 | 状态 | 证据 | 未过则关联 Task |
+|---|---|---|---|---|
+| G0 | 交付基线 | GAP | [`it/baseline.md`](it/baseline.md)：入口可访问；cepri 与 v2.2.5 开发栈互斥；业务账号与隔离目标未核实 | F2/S1/T01；环境负责人 |
+| G0 | 领域与数据画像 | PASS | [`assets/domain-profile.md`](assets/domain-profile.md)：25 份样例全量画像、术语与文件名分段推断（推断待专业确认，不影响 PASS） | - |
+| G0 | 领域不变量自检 | PASS | 见 [ADR](#架构决策记录adr)：沿用现有菜单与角色、用户手动导入、显式密级、不清表不扩列 | - |
+| G1 | 契约链贯通 | GAP | 见[端到端契约链](#端到端契约链vertical-slice)：各层已有落点，算例、确认、写入、时序查询契约为拟定稿 | F1/S2/T01、F3/S1/T01、F3/S1/T02、F5/S1/T01 |
+| G1 | 非功能预算 | GAP | [`assets/nfr-budget.md`](assets/nfr-budget.md)：解析上限与查询截断已量化，生产体量与性能目标待来源方和测试实测 | F2/S2/T05、F5/S3/T02 |
+| G3 | 发布安全 | PENDING | 本 Sprint 未安排正式构建与发布；`release-plan.md` 待 F5/S3/T04 产出候选版本后编写，不预置空模板 | F5/S3/T04 |
+| G4 | 可运维性 | PENDING | `runbook.md` 依赖写入与恢复流程定稿（F3/S3），届时编写 | F3/S3/T04、F5/S3/T04 |
+| G4 | DoD 验收 | PENDING | [`it/README.md`](it/README.md)：C01～C12 均未执行 | F5/S3/T05 |
 
 **迭代复盘**　时间盒结束时按任务编号记录实际交付、未完成原因、剩余估算与责任人，列明差异及缺陷复测结果。业务验收缺证据时保留待验状态。
