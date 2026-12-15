@@ -1,0 +1,17 @@
+term_code,term_name,aliases,definition,domain,owner_dept,owner,tags,version,status,version_notes
+WIND_TERM_SIM_CASE,全工况仿真算例,设计算例;DLC算例,面向海上风电整机设计阶段的一次完整时域气弹耦合仿真输出单元，按项目、算例与修订号唯一标识,海上风电设计,,,风电仿真;算例,v1,ACTIVE,RES-01 首版
+WIND_TERM_WIND_COND,风况参数,入流风速;三维风速,描述风机轮毂高度处纵向(X)、横向(Y)、垂向(Z)三分量风速及湍流特征的环境输入量,风况,,,风况;气动,v1,ACTIVE,RES-01 首版
+WIND_TERM_ROOT_LOAD,叶根载荷,叶根力与弯矩,作用在 1/2/3 号叶片根部截面的三向剪力(Fx/Fy/Fz)与三向弯矩(Mx/My/Mz),叶根,,,叶片;结构载荷,v1,ACTIVE,RES-01 首版
+WIND_TERM_PITCH,变桨角,桨距角,叶片绕变桨轴的旋转角度，用于调节气动载荷和额定风速以上恒功率控制,变桨,,,控制;叶片,v1,ACTIVE,RES-01 首版
+WIND_TERM_TIP_DEFORM,叶尖变形与加速度,叶尖位移;叶尖转角,叶片尖端在气动与惯性载荷下的三向线位移(Dx/Dy/Dz)、三向转角(Rx/Ry/Rz)及变形加速度,叶尖,,,叶片;结构响应,v1,ACTIVE,RES-01 首版
+WIND_TERM_TOWER_BASE,塔底载荷与弯矩,塔筒底部内力,海上风电塔筒根部承受的三向力(Fx/Fy/Fz)与三向弯矩(Mx/My/Mz),塔底,,,塔筒;结构载荷,v1,ACTIVE,RES-01 首版
+WIND_TERM_TOWER_TOP,塔顶变形,机舱位移,塔筒顶部在风浪联合激励下的三向位移响应(Dx/Dy/Dz),塔顶,,,塔筒;结构响应,v1,ACTIVE,RES-01 首版
+WIND_TERM_LSS_FIXED,固定轮毂载荷,低速轴非旋转系载荷,固定（非旋转）坐标系下低速轴轮毂截面的三向力与三向弯矩,固定轮毂,,,传动链;轮毂,v1,ACTIVE,RES-01 首版
+WIND_TERM_LSS_ROT,旋转轮毂载荷,低速轴旋转系载荷,随风轮同步旋转坐标系下低速轴轮毂截面的三向力与三向弯矩,旋转轮毂,,,传动链;轮毂,v1,ACTIVE,RES-01 首版
+WIND_TERM_YAW_BR,偏航轴承载荷,偏航力与弯矩,作用在偏航轴承界面上的三向力(Fx/Fy/Fz)与三向弯矩(Mx/My/Mz),偏航,,,偏航系统;传动链,v1,ACTIVE,RES-01 首版
+WIND_TERM_ROTOR,风轮运行特性,风轮转速;叶尖速比;方位角,表征风轮旋转动力学与气动效率的核心参数，包括方位角、风轮转速与叶尖速比(TSR),风轮,,,气动;传动链,v1,ACTIVE,RES-01 首版
+WIND_TERM_GENERATOR,发电机机电特性,发电机转速;扭矩;发电功率,表征发电机侧机电能量转换的核心状态量，包括转速、角加速度、电磁扭矩与电功率输出,发电机,,,机电耦合;功率,v1,ACTIVE,RES-01 首版
+WIND_TERM_HYDRO,水动力载荷,波浪流载荷,海洋波浪与海流作用在支撑结构或浮式基础上的三向水动力(Fx/Fy/Fz)与三向力矩(Mx/My/Mz),水动力,,,海上风电;水动力,v1,ACTIVE,RES-01 首版（待补样）
+WIND_TERM_PLATFORM,平台六自由度运动,浮式平台运动响应,浮式海上风电平台在海况激励下的纵荡、横荡、垂荡、横摇、纵摇与艏摇六个自由度运动,平台运动,,,海上风电;浮式平台,v1,ACTIVE,RES-01 首版（待补样）
+WIND_TERM_CONST_ZERO,恒零通道提示,全零通道,单个算例全部时刻取值均为 0 的监测通道，保留原始值并做质量提示，不作为错误丢弃,风电质量,,,数据质量;异常提示,v1,ACTIVE,RES-01 首版
+WIND_TERM_RES_TEMPLATE,RES-01 仿真数据模板,RES表格模板,制表符分隔的 189 列海上风电全工况时域仿真结果文件标准结构（10Hz 采样基线）,海上风电设计,,,数据接入;模板,v1,ACTIVE,RES-01 首版

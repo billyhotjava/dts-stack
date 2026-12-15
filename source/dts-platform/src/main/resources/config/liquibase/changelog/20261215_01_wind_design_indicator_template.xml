@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+        http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+
+    <!-- 海上风电全工况设计仿真核心指标集（基于 RES-01 78 项核心变量） -->
+    <changeSet id="20261215-01-seed-tpl-wind-design-simulation" author="system">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="gov_indicator_template"/>
+            <sqlCheck expectedResult="0">SELECT COUNT(*) FROM gov_indicator_template WHERE code = 'TPL_WIND_DESIGN_SIMULATION'</sqlCheck>
+        </preConditions>
+        <sql><![CDATA[
+INSERT INTO gov_indicator_template (code, name, description, domain, indicator_blueprints, required_source_fields, builtin, enabled, display_order, created_by, last_modified_by)
+VALUES (
+    'TPL_WIND_DESIGN_SIMULATION',
+    '海上风电全工况设计仿真指标集',
+    '面向全工况设计仿真（RES-01），覆盖入流风况、发电功率、风轮转速、叶尖速比、叶根弯矩、叶尖变形与塔底载荷等核心设计指标',
+    'OFFSHORE_WIND',
+    '[
+      {"code":"wind_avg_vel_x","name":"纵向平均风速","aggregationType":"AVG","measurePlaceholder":"wind1velx","dimensionPlaceholders":["case_name"],"datePlaceholder":"time_s","windowFunction":"NONE","unit":"m/s","precisionScale":6,"direction":"NEUTRAL","isDerived":false,"dependencyCodes":[]},
+      {"code":"wind_avg_gen_pwr","name":"平均发电功率","aggregationType":"AVG","measurePlaceholder":"genpwr","dimensionPlaceholders":["case_name"],"datePlaceholder":"time_s","windowFunction":"NONE","unit":"kW","precisionScale":6,"direction":"HIGHER_BETTER","isDerived":false,"dependencyCodes":[]},
+      {"code":"wind_max_gen_pwr","name":"峰值发电功率","aggregationType":"MAX","measurePlaceholder":"genpwr","dimensionPlaceholders":["case_name"],"datePlaceholder":"time_s","windowFunction":"NONE","unit":"kW","precisionScale":4,"direction":"NEUTRAL","isDerived":false,"dependencyCodes":[]},
+      {"code":"wind_avg_rotor_speed","name":"平均风轮转速","aggregationType":"AVG","measurePlaceholder":"rtspeed","dimensionPlaceholders":["case_name"],"datePlaceholder":"time_s","windowFunction":"NONE","unit":"rpm","precisionScale":4,"direction":"NEUTRAL","isDerived":false,"dependencyCodes":[]},
+      {"code":"wind_avg_gen_speed","name":"平均发电机转速","aggregationType":"AVG","measurePlaceholder":"genspeed","dimensionPlaceholders":["case_name"],"datePlaceholder":"time_s","windowFunction":"NONE","unit":"rpm","precisionScale":4,"direction":"NEUTRAL","isDerived":false,"dependencyCodes":[]},
+      {"code":"wind_avg_tsr","name":"平均叶尖速比","aggregationType":"AVG","measurePlaceholder":"rttsr","dimensionPlaceholders":["case_name"],"datePlaceholder":"time_s","windowFunction":"NONE","unit":"-","precisionScale":4,"direction":"NEUTRAL","isDerived":false,"dependencyCodes":[]},
+      {"code":"wind_avg_gen_tq","name":"平均发电机扭矩","aggregationType":"AVG","measurePlaceholder":"gentq","dimensionPlaceholders":["case_name"],"datePlaceholder":"time_s","windowFunction":"NONE","unit":"kN-m","precisionScale":4,"direction":"NEUTRAL","isDerived":false,"dependencyCodes":[]},
+      {"code":"wind_max_root_my_b1","name":"叶根1弯矩My峰值","aggregationType":"MAX","measurePlaceholder":"rootmyb1","dimensionPlaceholders":["case_name"],"datePlaceholder":"time_s","windowFunction":"NONE","unit":"kN-m","precisionScale":4,"direction":"LOWER_BETTER","isDerived":false,"dependencyCodes":[]},
+      {"code":"wind_max_tip_dx_b1","name":"叶尖1变形Dx峰值","aggregationType":"MAX","measurePlaceholder":"tipdxb1","dimensionPlaceholders":["case_name"],"datePlaceholder":"time_s","windowFunction":"NONE","unit":"m","precisionScale":4,"direction":"LOWER_BETTER","isDerived":false,"dependencyCodes":[]},
+      {"code":"wind_max_twr_bs_myt","name":"塔底弯矩My峰值","aggregationType":"MAX","measurePlaceholder":"twrbsmyt","dimensionPlaceholders":["case_name"],"datePlaceholder":"time_s","windowFunction":"NONE","unit":"kN-m","precisionScale":4,"direction":"LOWER_BETTER","isDerived":false,"dependencyCodes":[]}
+    ]'::jsonb,
+    '[
+      {"name":"time_s","type":"numeric","description":"相对仿真时间 (s)","required":true},
+      {"name":"case_name","type":"varchar","description":"仿真算例/来源文件名","required":true},
+      {"name":"wind1velx","type":"double","description":"风速分量（纵向——x) (m/s)","required":true},
+      {"name":"genpwr","type":"double","description":"发电功率 (kW)","required":true},
+      {"name":"rtspeed","type":"double","description":"风轮转速 (rpm)","required":false},
+      {"name":"genspeed","type":"double","description":"发电机转速 (rpm)","required":false},
+      {"name":"rttsr","type":"double","description":"叶尖速比 (-)","required":false},
+      {"name":"gentq","type":"double","description":"发电机扭矩 (kN-m)","required":false},
+      {"name":"rootmyb1","type":"double","description":"叶根1载荷My (kN-m)","required":false},
+      {"name":"tipdxb1","type":"double","description":"叶尖变形Dx (m)","required":false},
+      {"name":"twrbsmyt","type":"double","description":"塔底弯矩My (kN-m)","required":false}
+    ]'::jsonb,
+    true,
+    true,
+    10,
+    'system',
+    'system'
+);
+        ]]></sql>
+    </changeSet>
+
+</databaseChangeLog>

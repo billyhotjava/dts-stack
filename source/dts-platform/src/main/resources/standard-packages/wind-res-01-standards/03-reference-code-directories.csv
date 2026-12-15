@@ -1,0 +1,4 @@
+code_type_id,code_type_code,code_type_name,std_level,biz_catalog,data_type,status,owner_dept,version
+,WIND_COMPONENT_GROUP,海上风电仿真变量专业分组,ENTERPRISE,海上风电设计,VARCHAR,1,,RES-01
+,WIND_CHANNEL_STATUS,海上风电变量释义与供数状态,ENTERPRISE,海上风电设计,VARCHAR,1,,RES-01
+,WIND_TEMPLATE_VERSION,海上风电仿真文件模板版本,ENTERPRISE,海上风电设计,VARCHAR,1,,RES-01

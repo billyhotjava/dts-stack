@@ -52,11 +52,11 @@ class StandardPackageBuiltinServiceTest {
     }
 
     @Test
-    @DisplayName("listBuiltin：清单含 4 个国标包且条目计数与资源一致")
+    @DisplayName("listBuiltin：清单含 4 个国标包与海上风电 RES-01 标准包且条目计数与资源一致")
     void listBuiltin_returnsManifestWithCounts() {
         List<Map<String, Object>> packages = service.listBuiltin();
 
-        assertThat(packages).hasSize(4);
+        assertThat(packages).hasSize(5);
         Map<String, Object> gender = packages.stream().filter(p -> "gbt-2261-gender".equals(p.get("code"))).findFirst().orElseThrow();
         assertThat(gender.get("standardNo")).isEqualTo("GB/T 2261.1-2003");
         assertThat(gender.get("packageVersion")).isEqualTo("1.0.0");
@@ -73,7 +73,17 @@ class StandardPackageBuiltinServiceTest {
 
         Map<String, Object> common = packages.stream().filter(p -> "common-data-elements".equals(p.get("code"))).findFirst().orElseThrow();
         assertThat(common).containsEntry("dependencyReady", false).containsKey("installedVersion");
-        assertThat(packages.get(packages.size() - 1).get("code")).isEqualTo("common-data-elements");
+        assertThat(packages.stream().map(p -> String.valueOf(p.get("code"))).toList()).contains("common-data-elements", "wind-res-01-standards");
+
+        Map<String, Object> wind = packages.stream().filter(p -> "wind-res-01-standards".equals(p.get("code"))).findFirst().orElseThrow();
+        assertThat(wind).containsEntry("standardNo", "WIND-RES-01").containsEntry("dependencyReady", true);
+        @SuppressWarnings("unchecked")
+        Map<String, Integer> windCounts = (Map<String, Integer>) wind.get("entryCounts");
+        assertThat(windCounts.get("01-business-terms.csv")).isEqualTo(16);
+        assertThat(windCounts.get("02-data-elements.csv")).isEqualTo(201);
+        assertThat(windCounts.get("03-reference-code-directories.csv")).isEqualTo(3);
+        assertThat(windCounts.get("04-reference-code-items.csv")).isEqualTo(20);
+        assertThat(windCounts.get("06-measurement-units.csv")).isEqualTo(17);
     }
 
     @Test
