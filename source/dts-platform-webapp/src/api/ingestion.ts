@@ -373,7 +373,15 @@ export interface IngestionChangeLogDTO {
 	createdDate?: string;
 }
 
-export type ResVariable = { code: string; unit: string; field: string; description: string; group: string };
+export type ResVariableStatus = "DEFINED" | "PENDING" | "RESERVED";
+export type ResVariable = {
+	code: string;
+	unit: string;
+	field: string;
+	description: string;
+	group: string;
+	status?: ResVariableStatus | string;
+};
 export type ResChannel = {
 	variable: ResVariable;
 	sourceColumn: number;

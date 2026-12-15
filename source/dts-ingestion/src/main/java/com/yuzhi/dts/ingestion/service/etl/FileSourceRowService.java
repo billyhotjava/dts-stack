@@ -57,12 +57,10 @@ public class FileSourceRowService {
             String name = Path.of(upload.hostPath()).getFileName().toString().toLowerCase(Locale.ROOT);
             if (name.endsWith(".res.enc")) {
                 if (request.sheetIndex() != null || request.sheetName() != null) throw new IllegalArgumentException("RES 文件没有工作表");
-                var profile = ResFileParser.parse(plain, upload.fileId(), 0).profile();
-                if (request.rowNumber() < profile.firstDataLine()) throw new IllegalArgumentException("请输入 RES 数据行号");
-                var headers = profile.channels().stream().map(channel -> channel.variable().code()).toList();
-                var row = ResFileParser.physicalLine(plain, request.rowNumber());
+                var sourceRow = ResFileParser.readSourceRow(plain, upload.fileId(), request.rowNumber());
                 return new SourceRow(upload.fileId(), upload.fileHash(), "res", null, null, request.rowNumber(),
-                    "RES_PHYSICAL_LINE", csvCells(headers, headers.size()), csvCells(row, row.size()));
+                    "RES_PHYSICAL_LINE", csvCells(sourceRow.headers(), sourceRow.headers().size()),
+                    csvCells(sourceRow.values(), sourceRow.values().size()));
             }
             if (name.endsWith(".csv.enc")) return readCsv(upload, plain, request);
             if (name.endsWith(".xlsx.enc") || name.endsWith(".xls.enc")) return readExcel(upload, plain, request);

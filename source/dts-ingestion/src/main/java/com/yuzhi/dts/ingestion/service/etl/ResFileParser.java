@@ -8,11 +8,11 @@ import java.io.UncheckedIOException;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.NoSuchElementException;
 import java.util.regex.Pattern;
 
 /** RES-01 keeps source order and physical lines. Only the preview window is retained. */
@@ -25,7 +25,7 @@ public final class ResFileParser {
 
     private ResFileParser() {}
 
-    public record Variable(String code, String unit, String field, String description, String group) {}
+    public record Variable(String code, String unit, String field, String description, String group, String status) {}
     public record Channel(Variable variable, int sourceColumn, int count, int zeros, double first, double last,
                           double min, double max, double mean) {}
     public record Profile(String templateVersion, String dictionaryVersion, int firstDataLine, int rowCount,
@@ -38,6 +38,8 @@ public final class ResFileParser {
                 .toList();
         }
     }
+    record Header(String[] codes, int timeColumn, int firstDataLine) {}
+    record SourceRowData(List<String> headers, List<String> values) {}
 
     private static Map<String, Variable> dictionary() {
         var fields = new HashSet<String>();
@@ -47,7 +49,8 @@ public final class ResFileParser {
             reader.readLine();
             for (String line; (line = reader.readLine()) != null;) {
                 String[] c = line.split("\t", -1);
-                var v = new Variable(c[0], c[1], c[2], c[3], c[4]);
+                String status = c[2].isEmpty() ? "RESERVED" : ("待释义".equals(c[3]) ? "PENDING" : "DEFINED");
+                var v = new Variable(c[0], c[1], c[2], c[3], c[4], status);
                 if (variables.put(v.code(), v) != null || (!v.field().isEmpty() && !fields.add(v.field()))) {
                     throw new IllegalStateException("RES-01 字典中存在重复变量或物理列");
                 }
@@ -59,8 +62,10 @@ public final class ResFileParser {
         return variables;
     }
 
+    /** Kahan compensated summation keeps 6,001-row double means within 1e-10 relative tolerance. */
     private static final class Stats {
-        double min = Double.POSITIVE_INFINITY, max = Double.NEGATIVE_INFINITY, first, last, mean;
+        double min = Double.POSITIVE_INFINITY, max = Double.NEGATIVE_INFINITY, first, last;
+        double sum, compensation;
         int zeros;
 
         void add(double value, int n) {
@@ -69,44 +74,28 @@ public final class ResFileParser {
             if (value == 0) zeros++;
             min = Math.min(min, value);
             max = Math.max(max, value);
-            // Opposite signs may overflow in (value - mean).
-            mean += Math.signum(mean) == Math.signum(value) ? (value - mean) / n : value / n - mean / n;
+            double y = value - compensation;
+            double t = sum + y;
+            compensation = (t - sum) - y;
+            sum = t;
+        }
+
+        double mean(int count) {
+            if (min == max) return min;
+            return (sum + compensation) / count;
         }
     }
 
     static Result parse(byte[] bytes, String filename, int limit) {
         FileParsingLimits.size(bytes.length, "res");
         try (var operation = FileParsingLimits.operation(); var reader = reader(bytes)) {
-            int line = 1;
-            String header = reader.readLine();
-            if (header != null && header.startsWith("\uFEFF")) header = header.substring(1);
-            while (header != null && header.isBlank()) {
-                header = reader.readLine();
-                line++;
-            }
-            String[] codes = cells(header, filename, line);
-            String[] units = cells(reader.readLine(), filename, line + 1);
-            var seen = new HashSet<String>();
+            Header parsedHeader = readHeader(reader, filename);
+            String[] codes = parsedHeader.codes();
+            int time = parsedHeader.timeColumn();
+            int firstLine = parsedHeader.firstDataLine();
             var stats = new Stats[WIDTH];
-            int time = -1;
-            for (int i = 0; i < WIDTH; i++) {
-                String code = codes[i].strip();
-                Variable v = DICTIONARY.get(code);
-                if (v == null || v.field().isEmpty()) throw error(filename, line, "第 " + (i + 1) + " 列变量名为空或不在 RES-01 模板中");
-                if (!seen.add(code)) throw error(filename, line, "第 " + (i + 1) + " 列变量重复：" + code);
-                codes[i] = code;
-            }
-            for (int i = 0; i < WIDTH; i++) {
-                String code = codes[i];
-                Variable v = DICTIONARY.get(code);
-                if (!v.unit().equals(units[i].strip())) {
-                    throw error(filename, line + 1, "第 " + (i + 1) + " 列 " + code + " 单位应为 " + v.unit()
-                        + "，实际为 " + units[i].strip().substring(0, Math.min(40, units[i].strip().length())));
-                }
-                if (code.equals("Time")) time = i;
-                stats[i] = new Stats();
-            }
-            int firstLine = line + 2;
+            for (int i = 0; i < WIDTH; i++) stats[i] = new Stats();
+
             int rows = 0, mismatches = 0;
             Integer firstMismatch = null;
             BigDecimal start = null, previous = null, firstStep = null;
@@ -117,7 +106,7 @@ public final class ResFileParser {
                 int actualLine = firstLine + rows;
                 String[] values = cells(row, filename, actualLine);
                 chars += row.length();
-                if (++rows > FileParsingLimits.MAX_ROWS || rows * WIDTH > FileParsingLimits.MAX_CELLS
+                if (++rows > FileParsingLimits.MAX_ROWS || (long) rows * WIDTH > FileParsingLimits.MAX_CELLS
                     || chars > FileParsingLimits.MAX_TEXT_CHARS || actualLine > FileParsingLimits.MAX_ROWS + 1) {
                     throw error(filename, actualLine, "超过文件处理限制");
                 }
@@ -155,7 +144,7 @@ public final class ResFileParser {
             var channels = new ArrayList<Channel>(WIDTH);
             for (int i = 0; i < WIDTH; i++) {
                 Stats s = stats[i];
-                channels.add(new Channel(DICTIONARY.get(codes[i]), i + 1, rows, s.zeros, s.first, s.last, s.min, s.max, s.mean));
+                channels.add(new Channel(DICTIONARY.get(codes[i]), i + 1, rows, s.zeros, s.first, s.last, s.min, s.max, s.mean(rows)));
             }
             return new Result(new Profile("RES-01", "RES-01-v1", firstLine, rows, start, previous, firstStep,
                 mismatches, firstMismatch, channels, ABSENT), preview);
@@ -164,21 +153,64 @@ public final class ResFileParser {
         }
     }
 
-    private static BufferedReader reader(byte[] bytes) {
-        return new BufferedReader(new InputStreamReader(new ByteArrayInputStream(bytes), StandardCharsets.UTF_8.newDecoder()));
-    }
-
-    static List<String> physicalLine(byte[] bytes, int lineNumber) {
+    /** Lightweight lookup for a single physical data row without re-parsing all 189x6001 cells. */
+    static SourceRowData readSourceRow(byte[] bytes, String filename, int lineNumber) {
+        FileParsingLimits.size(bytes.length, "res");
         try (var reader = reader(bytes)) {
-            String line = null;
-            for (int i = 0; i < lineNumber; i++) {
-                line = reader.readLine();
-                if (line == null) throw new java.util.NoSuchElementException("FILE_SOURCE_ROW_NOT_FOUND");
+            Header header = readHeader(reader, filename);
+            if (lineNumber < header.firstDataLine()) {
+                throw new IllegalArgumentException("请输入 RES 数据行号");
             }
-            return Arrays.asList(line.split("\t", WIDTH + 1));
+            String target = null;
+            for (int currentLine = header.firstDataLine(); currentLine <= lineNumber; currentLine++) {
+                target = reader.readLine();
+                if (target == null) {
+                    throw new NoSuchElementException("FILE_SOURCE_ROW_NOT_FOUND");
+                }
+            }
+            if (target == null || target.isBlank()) {
+                throw new NoSuchElementException("FILE_SOURCE_ROW_NOT_FOUND");
+            }
+            String[] values = cells(target, filename, lineNumber);
+            return new SourceRowData(List.of(header.codes()), List.of(values));
         } catch (IOException ex) {
             throw new IllegalArgumentException("无法读取 RES 原始行", ex);
         }
+    }
+
+    private static Header readHeader(BufferedReader reader, String filename) throws IOException {
+        int line = 1;
+        String header = reader.readLine();
+        if (header != null && header.startsWith("\uFEFF")) header = header.substring(1);
+        while (header != null && header.isBlank()) {
+            header = reader.readLine();
+            line++;
+        }
+        String[] codes = cells(header, filename, line);
+        String[] units = cells(reader.readLine(), filename, line + 1);
+        var seen = new HashSet<String>();
+        int time = -1;
+        for (int i = 0; i < WIDTH; i++) {
+            String code = codes[i].strip();
+            Variable v = DICTIONARY.get(code);
+            if (v == null || v.field().isEmpty()) throw error(filename, line, "第 " + (i + 1) + " 列变量名为空或不在 RES-01 模板中");
+            if (!seen.add(code)) throw error(filename, line, "第 " + (i + 1) + " 列变量重复：" + code);
+            codes[i] = code;
+        }
+        for (int i = 0; i < WIDTH; i++) {
+            String code = codes[i];
+            Variable v = DICTIONARY.get(code);
+            if (!v.unit().equals(units[i].strip())) {
+                throw error(filename, line + 1, "第 " + (i + 1) + " 列 " + code + " 单位应为 " + v.unit()
+                    + "，实际为 " + units[i].strip().substring(0, Math.min(40, units[i].strip().length())));
+            }
+            if (code.equals("Time")) time = i;
+        }
+        return new Header(codes, time, line + 2);
+    }
+
+    private static BufferedReader reader(byte[] bytes) {
+        return new BufferedReader(new InputStreamReader(new ByteArrayInputStream(bytes), StandardCharsets.UTF_8.newDecoder()));
     }
 
     private static String[] cells(String row, String filename, int line) {

@@ -3,7 +3,8 @@ import { useState } from "react";
 import type { ManagedFileUploadResult, ResChannel } from "@/api/ingestion";
 
 const previewCodes = ["Time", "Wind1VelX", "RtSpeed", "GenPwr"];
-const isPending = (channel: ResChannel) => channel.variable.description === "待释义";
+const isPending = (channel: ResChannel) =>
+	channel.variable.status ? channel.variable.status === "PENDING" : channel.variable.description === "待释义";
 const isZero = (channel: ResChannel) => channel.zeros === channel.count;
 const isConstant = (channel: ResChannel) => channel.min === channel.max;
 const formatValue = (value: number) => <span title={String(value)}>{Number(value.toPrecision(7))}</span>;
@@ -64,8 +65,10 @@ export function ResFilePreview({ file }: { file: ManagedFileUploadResult }) {
 					message={`有 ${stepMismatchCount} 处步长偏离 0.1 s，首处在原文件第 ${firstMismatchLine} 行，请确认采样规则`}
 				/>
 			) : null}
-			{startTime !== 50 || endTime !== 650 || rowCount !== 6001 ? (
-				<Alert showIcon type="warning" message="与首批样例的 50～650 s、6001 行不一致，请核对时间范围及文件完整性" />
+			{Number.isFinite(startTime) && Number.isFinite(endTime) ? (
+				<Typography.Text type="secondary">
+					覆盖时长 {Number((endTime - startTime).toFixed(4))} s，共 {rowCount} 个时刻（请按来源方清单核对覆盖区间与完整性）
+				</Typography.Text>
 			) : null}
 			<Typography.Text>
 				已释义 {channels.length - pending} 列，待释义 {pending} 列。常量 {constants} 列，其中全零 {zeros} 列。

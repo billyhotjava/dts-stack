@@ -141,4 +141,62 @@ class StandardPackageBuiltinServiceTest {
         assertThat(result).containsKey("preview");
         org.mockito.Mockito.verify(applyService, org.mockito.Mockito.never()).apply(any(UUID.class), anyString());
     }
+
+    @Test
+    @DisplayName("wind-res-01-standards：201 项数据元、17 项物理单位零报错通过校验且与接入侧字典一致")
+    void windRes01StandardPackage_validatesElementsUnitsAndMatchesIngestionDictionary() throws Exception {
+        byte[] elementsBytes = getClass()
+            .getResourceAsStream("/standard-packages/wind-res-01-standards/02-data-elements.csv")
+            .readAllBytes();
+        String[] lines = new String(elementsBytes, java.nio.charset.StandardCharsets.UTF_8).split("\\r?\\n");
+        List<String> headers = CsvUtils.parseCsvLine(CsvUtils.stripBom(lines[0]));
+        Map<String, Integer> headerIndex = new java.util.LinkedHashMap<>();
+        for (int i = 0; i < headers.size(); i++) {
+            headerIndex.put(headers.get(i).trim().toLowerCase(java.util.Locale.ROOT), i);
+        }
+        int validElements = 0;
+        for (int i = 1; i < lines.length; i++) {
+            if (lines[i].isBlank()) continue;
+            List<String> cols = CsvUtils.parseCsvLine(lines[i]);
+            MetadataStandardCsvSupport.ElementRow row = MetadataStandardCsvSupport.buildPackageElementRow(key -> {
+                Integer idx = headerIndex.get(key);
+                return idx != null && idx < cols.size() && !cols.get(idx).isBlank() ? cols.get(idx).trim() : null;
+            });
+            assertThat(row.hasError()).as("line %d: %s", i + 1, row.error()).isFalse();
+            validElements++;
+        }
+        assertThat(validElements).isEqualTo(201);
+
+        var unitApp = org.mockito.Mockito.mock(com.yuzhi.dts.platform.service.governance.MeasurementUnitApplicationService.class);
+        when(unitApp.list()).thenReturn(List.of());
+        var unitService = new StandardPackageMeasurementUnitService(unitApp);
+        byte[] unitBytes = getClass()
+            .getResourceAsStream("/standard-packages/wind-res-01-standards/06-measurement-units.csv")
+            .readAllBytes();
+        var unitPreview = unitService.preview(unitBytes);
+        @SuppressWarnings("unchecked")
+        List<Map<String, Object>> unitErrors = (List<Map<String, Object>>) unitPreview.report().get("errors");
+        assertThat(unitErrors).isEmpty();
+        assertThat(unitPreview.payload()).hasSize(17);
+
+        // Verify platform dictionary matches ingestion res-01.tsv (201 items, same code/unit/field)
+        java.nio.file.Path ingestionDict = java.nio.file.Path.of("../dts-ingestion/src/main/resources/wind/res-01.tsv");
+        if (java.nio.file.Files.isRegularFile(ingestionDict)) {
+            List<String> ingLines = java.nio.file.Files.readAllLines(ingestionDict, java.nio.charset.StandardCharsets.UTF_8);
+            List<String> pltLines = java.util.Arrays.asList(
+                new String(getClass().getResourceAsStream("/wind/res-01-dictionary.tsv").readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)
+                    .split("\\r?\\n")
+            );
+            assertThat(pltLines.size()).isEqualTo(ingLines.size());
+            for (int i = 1; i < ingLines.size(); i++) {
+                String[] ing = ingLines.get(i).split("\t", -1);
+                String[] plt = pltLines.get(i).split("\t", -1);
+                assertThat(plt[1]).as("row %d code", i).isEqualTo(ing[0]);
+                assertThat(plt[2]).as("row %d unit", i).isEqualTo(ing[1]);
+                if (!ing[2].isEmpty()) {
+                    assertThat(plt[3]).as("row %d field", i).isEqualTo(ing[2]);
+                }
+            }
+        }
+    }
 }

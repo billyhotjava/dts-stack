@@ -44,7 +44,27 @@ class ResFileParserTest {
         assertThat(p.channels().get(0).mean()).isEqualTo(14.2);
         assertThat(p.channels().get(2).zeros()).isEqualTo(3);
         assertThat(p.notProvided()).hasSize(12);
-        assertThat(p.channels()).filteredOn(c -> c.variable().description().equals("待释义")).hasSize(123);
+        assertThat(p.notProvided()).allMatch(v -> "RESERVED".equals(v.status()));
+        assertThat(p.channels()).filteredOn(c -> "PENDING".equals(c.variable().status())).hasSize(123);
+        assertThat(p.channels()).filteredOn(c -> "DEFINED".equals(c.variable().status())).hasSize(66);
+    }
+
+    @Test
+    void readSourceRowReadsTargetLineWithoutFullFileScanAndPreservesRawCells() throws Exception {
+        byte[] bytes = sample("50.0", "50.1");
+        var row = ResFileParser.readSourceRow(bytes, "case.res", 4);
+        assertThat(row.headers()).hasSize(189);
+        assertThat(row.headers().get(0)).isEqualTo("Wind1VelX");
+        assertThat(row.headers().get(1)).isEqualTo("Time");
+        assertThat(row.values().get(0)).isEqualTo(" 1.42E+01");
+        assertThat(row.values().get(1)).isEqualTo("50.0");
+
+        assertThatThrownBy(() -> ResFileParser.readSourceRow(bytes, "case.res", 3))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("数据行号");
+        assertThatThrownBy(() -> ResFileParser.readSourceRow(bytes, "case.res", 99))
+            .isInstanceOf(java.util.NoSuchElementException.class)
+            .hasMessage("FILE_SOURCE_ROW_NOT_FOUND");
     }
 
     @Test
@@ -97,12 +117,17 @@ class ResFileParserTest {
                     var row = expected.getRow(3 + i * 189 + c.sourceColumn());
                     assertThat(c.variable().code()).isEqualTo(row.getCell(1).getStringCellValue());
                     assertThat(c.variable().unit()).isEqualTo(row.getCell(2).getStringCellValue());
-                    var actual = new double[]{c.first(), c.last(), c.min(), c.max(), c.mean(), c.zeros(), c.count()};
+                    var actual = new double[]{c.first(), c.last(), c.min(), c.max(), c.mean()};
                     for (int j = 0; j < actual.length; j++) {
                         double value = row.getCell(3 + j).getNumericCellValue();
+                        double tolerance = Math.max(1e-9, Math.abs(value) * 1e-10);
                         assertThat(actual[j]).as("%s %s #%d", name, c.variable().code(), j)
-                            .isCloseTo(value, within(1e-9 * Math.max(1, Math.abs(value))));
+                            .isCloseTo(value, within(tolerance));
                     }
+                    assertThat(c.zeros()).as("%s %s zeros", name, c.variable().code())
+                        .isEqualTo((int) Math.round(row.getCell(8).getNumericCellValue()));
+                    assertThat(c.count()).as("%s %s count", name, c.variable().code())
+                        .isEqualTo((int) Math.round(row.getCell(9).getNumericCellValue()));
                     if (c.zeros() == c.count()) zeros++;
                 }
             }
