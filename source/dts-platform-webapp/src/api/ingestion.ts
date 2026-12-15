@@ -373,7 +373,34 @@ export interface IngestionChangeLogDTO {
 	createdDate?: string;
 }
 
+export type ResVariable = { code: string; unit: string; field: string; description: string; group: string };
+export type ResChannel = {
+	variable: ResVariable;
+	sourceColumn: number;
+	count: number;
+	zeros: number;
+	first: number;
+	last: number;
+	min: number;
+	max: number;
+	mean: number;
+};
+export interface ResProfile {
+	templateVersion: string;
+	dictionaryVersion: string;
+	firstDataLine: number;
+	rowCount: number;
+	startTime: number;
+	endTime: number;
+	firstStep?: number | null;
+	stepMismatchCount: number;
+	firstMismatchLine?: number | null;
+	channels: ResChannel[];
+	notProvided: ResVariable[];
+}
+
 export interface FileUploadResult {
+	resProfile?: ResProfile;
 	hostPath: string;
 	containerPath: string;
 	fileType: string;
@@ -432,6 +459,7 @@ export type ManagedFileSheet = { index: number; name: string; rowCount?: number 
  * deliberately absent: persisted plans refer to the managed fileId and seal.
  */
 export interface ManagedFileUploadResult {
+	resProfile?: ResProfile;
 	fileId: string;
 	fileType: string;
 	originalName: string;
@@ -791,11 +819,32 @@ export const normalizeManagedFileUploadResult = (value: unknown): ManagedFileUpl
 				return index !== undefined && name ? [{ index, name, ...(rowCount === undefined ? {} : { rowCount }) }] : [];
 			})
 		: undefined;
+	const profile = ingestionRecord(result.resProfile);
+	if (
+		fileType === "res" &&
+		(profile.templateVersion !== "RES-01" ||
+			!Array.isArray(profile.channels) ||
+			profile.channels.length !== columns.length ||
+			!profile.channels.length ||
+			profile.channels.some(
+				(channel, index) =>
+					!channel?.variable?.code ||
+					channel.sourceColumn !== index + 1 ||
+					![channel.count, channel.zeros, channel.min, channel.mean, channel.max].every(Number.isFinite),
+			) ||
+			!Array.isArray(profile.notProvided) ||
+			profile.notProvided.some((v) => !v?.code) ||
+			![profile.rowCount, profile.firstDataLine, profile.startTime, profile.endTime, profile.stepMismatchCount].every(
+				Number.isFinite,
+			))
+	)
+		throw new Error("RES 解析响应不完整，请重新上传");
 	return {
 		fileId,
 		fileType,
 		originalName,
 		columns,
+		...(fileType === "res" ? { resProfile: profile as unknown as ResProfile } : {}),
 		batchCode: optionalString(result.batchCode),
 		sheetName: optionalString(result.sheetName),
 		sheetIndex: optionalNumber(result.sheetIndex),

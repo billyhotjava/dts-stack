@@ -670,6 +670,10 @@ set +a
 
 compose_files=(-f "$SCRIPT_DIR/docker-compose-app.yml")
 if [[ "$MODE" == "local" ]]; then
+  # /dev/shm is cleared on reboot. The dbt preflight creates the private directory below this mount.
+  if [[ -n "${DTS_DBT_SHM_ROOT:-}" ]]; then
+    mkdir -p -- "$DTS_DBT_SHM_ROOT"
+  fi
   compose_files+=(-f "$SCRIPT_DIR/docker-compose.dev.yml")
   if [[ -d .local/runtime/services ]]; then
     sync_local_runtime_services
@@ -784,6 +788,9 @@ if [[ "$MODE" == "images" || "$FORCE_AIRFLOW_BUILD" == "1" ]]; then
 fi
 
 services=(dts-admin dts-platform dts-ingestion)
+if [[ "$MODE" == "local" && -n "${DTS_CORE_NETWORK:-}" ]]; then
+  services+=(dts-dataservice dts-mdm dts-kafka dts-kafka-ui)
+fi
 
 # Metadata/ELT stack for dev mode
 services+=(dts-elasticsearch dts-openmetadata dts-airflow-init dts-airflow-webserver dts-airflow-scheduler dts-airflow-triggerer dts-dbt)

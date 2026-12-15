@@ -317,4 +317,27 @@ class FileUploadServiceEncryptionTest {
         }
         return -1;
     }
+
+    @Test
+    void resRoundTripPreservesProfilePhysicalLineAndChecksum() throws Exception {
+        var service = newService(crypto);
+        var file = new MockMultipartFile("file", "F01.RES", "application/octet-stream", ResFileParserTest.sample("50", "50.1"));
+        var uploaded = service.handleUploadAndParse(file, 1, null, null);
+        assertThat(uploaded.encrypted()).isTrue();
+        assertThat(uploaded.fileType()).isEqualTo("res");
+        assertThat(uploaded.columns()).hasSize(189);
+        assertThat(uploaded.preview()).hasSize(1);
+        assertThat(uploaded.resProfile().firstDataLine()).isEqualTo(4);
+        var parsed = service.parseById(uploaded.fileId(), 20, null, null, "ignored.csv");
+        assertThat(parsed.fileHash()).isEqualTo(uploaded.fileHash());
+        assertThat(parsed.resProfile()).isEqualTo(uploaded.resProfile());
+        assertThat(parsed.preview()).hasSize(2);
+        var lookup = new FileSourceRowService(service, csvParseService);
+        var row = lookup.lookup(new FileSourceRowService.Request(uploaded.fileId(), uploaded.fileHash(), 5, null, null));
+        assertThat(row.rowNumberKind()).isEqualTo("RES_PHYSICAL_LINE");
+        assertThat(row.cells().get(0).value()).isEqualTo(" 1.42E+01");
+        assertThat(row.cells().get(1).value()).isEqualTo("50.1");
+        assertThatThrownBy(() -> lookup.lookup(new FileSourceRowService.Request(uploaded.fileId(), "0".repeat(64), 5, null, null)))
+            .hasMessageContaining("FILE_CHECKSUM_MISMATCH");
+    }
 }

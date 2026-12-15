@@ -27,11 +27,8 @@ import { FileFieldMappingEditor } from "./FileFieldMappingEditor";
 import { FileScopeFields } from "./FileScopeFields";
 import { FileSourceRowLookup } from "./FileSourceRowLookup";
 import { OdsTemplateBindingPicker } from "./ModelTargetBindingPicker";
-import {
-	LOG_PARSE_TEMPLATE_OPTIONS,
-	type LogParseTemplate,
-	parseUploadedFileWithLog,
-} from "./multiSourceIngestionApi";
+import { LOG_PARSE_TEMPLATE_OPTIONS, type LogParseTemplate, parseUploadedFileWithLog } from "./multiSourceIngestionApi";
+import { ResFilePreview } from "./ResFilePreview";
 import { applyTargetSchemaTemplate, type TargetSchemaColumn } from "./shared/fileTargetSchemaMapping";
 import { alignFileColumnsToOdsTemplate, odsTemplateSchemaColumns } from "./shared/odsTemplateColumns";
 
@@ -99,10 +96,10 @@ const ALLOWED_FILE_TYPES = new Set([
 	"application/octet-stream",
 ]);
 
-export const validateOfflineFile = (file: File) => {
+export const validateOfflineFile = (file: File, allowRes = false) => {
 	const extension = file.name.toLowerCase().match(/\.[^.]+$/)?.[0];
-	if (!extension || !ALLOWED_EXTENSIONS.has(extension)) {
-		return "仅支持 CSV、XLS、XLSX、JSON、JSONL、NDJSON、LOG 和 TXT 文件";
+	if (!extension || (!ALLOWED_EXTENSIONS.has(extension) && !(allowRes && extension === ".res"))) {
+		return `仅支持 ${allowRes ? "RES、" : ""}CSV、XLS、XLSX、JSON、JSONL、NDJSON、LOG 和 TXT 文件`;
 	}
 	if (file.size <= 0) return "不能上传空文件";
 	const isExcel = extension === ".xls" || extension === ".xlsx";
@@ -116,7 +113,9 @@ const isLogTextFile = (file: ManagedFileUploadResult | null) => {
 	if (!file) return false;
 	const ext = file.originalName?.toLowerCase().match(/\.[^.]+$/)?.[0];
 	if (ext && LOG_EXTENSIONS.has(ext)) return true;
-	const ft = String(file.fileType || "").trim().toLowerCase();
+	const ft = String(file.fileType || "")
+		.trim()
+		.toLowerCase();
 	return ft === "log" || ft === "text" || ft === "txt";
 };
 
@@ -453,12 +452,9 @@ export function FileAccessStep({
 					message="接入保留文件原值，ODS 表由数据集成维护"
 					description={
 						<>
-							可直接填写目标表名、选用目标库已有湖表，或按 ODS 模板建表与对齐字段；金额换算、码值转换、异常行处理和去重在模型工作台统一配置。
-							<Typography.Link
-								href="/data-modeling/dimensions/workbench"
-								target="_blank"
-								rel="noopener noreferrer"
-							>
+							可直接填写目标表名、选用目标库已有湖表，或按 ODS
+							模板建表与对齐字段；金额换算、码值转换、异常行处理和去重在模型工作台统一配置。
+							<Typography.Link href="/data-modeling/dimensions/workbench" target="_blank" rel="noopener noreferrer">
 								打开模型工作台
 							</Typography.Link>
 						</>
@@ -677,7 +673,7 @@ export function FileAccessStep({
 							preview={fileUploadResult.preview}
 							onChange={updateFileColumns}
 						/>
-						<FileSourceRowLookup file={fileUploadResult} disabled={uploading} />
+						<FileSourceRowLookup key={fileUploadResult.fileId} file={fileUploadResult} disabled={uploading} />
 					</>
 				) : null}
 			</div>
@@ -730,11 +726,11 @@ export function FileAccessStep({
 				<SecureUpload
 					secretModule
 					userClassificationRank={userClassificationRank}
-					accept=".xlsx,.xls,.csv,.json,.jsonl,.ndjson,.log,.txt"
+					accept=".res,.xlsx,.xls,.csv,.json,.jsonl,.ndjson,.log,.txt"
 					showUploadList={false}
 					disabled={uploading || userClassificationRank === undefined}
 					beforeUpload={(file) => {
-						const validationError = validateOfflineFile(file as File);
+						const validationError = validateOfflineFile(file as File, true);
 						if (!validationError) return true;
 						message.error(validationError);
 						return AntdUpload.LIST_IGNORE;
@@ -753,7 +749,7 @@ export function FileAccessStep({
 					</Button>
 				</SecureUpload>
 				<Typography.Text type="secondary">
-					支持 CSV / JSON / JSONL / NDJSON / LOG / TXT（最大 50MB）、XLS / XLSX（最大 20MB）
+					支持 RES / CSV / JSON / JSONL / NDJSON / LOG / TXT（最大 50MB）、XLS / XLSX（最大 20MB）
 				</Typography.Text>
 				<Typography.Text type="secondary">
 					Excel 公式只读取文件中已保存的计算结果，不重新计算。请先在 Excel
@@ -773,6 +769,7 @@ export function FileAccessStep({
 					description={describeParsedFile(fileUploadResult)}
 				/>
 			) : null}
+			{fileUploadResult?.resProfile ? <ResFilePreview key={fileUploadResult.fileId} file={fileUploadResult} /> : null}
 			{fileUploadResult && isLogTextFile(fileUploadResult) ? (
 				<div className="space-y-3 rounded-lg border border-slate-200/80 bg-slate-50/70 p-3">
 					<Typography.Text strong>日志解析模板</Typography.Text>
@@ -837,7 +834,9 @@ export function FileAccessStep({
 					/>
 				</Form.Item>
 			) : null}
-			{fileUploadResult ? <FileSourceRowLookup file={fileUploadResult} disabled={uploading} /> : null}
+			{fileUploadResult ? (
+				<FileSourceRowLookup key={fileUploadResult.fileId} file={fileUploadResult} disabled={uploading} />
+			) : null}
 		</div>
 	);
 }

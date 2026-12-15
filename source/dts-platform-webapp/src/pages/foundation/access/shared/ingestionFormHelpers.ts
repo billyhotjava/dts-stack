@@ -451,6 +451,7 @@ export const resolveFileTypeFromName = (name?: string) => {
 	if (normalized.endsWith(".xlsx") || normalized.endsWith(".xls")) return "excel";
 	if (normalized.endsWith(".json") || normalized.endsWith(".jsonl") || normalized.endsWith(".ndjson")) return "json";
 	if (normalized.endsWith(".log") || normalized.endsWith(".txt")) return "log";
+	if (normalized.endsWith(".res")) return "res";
 	if (normalized.endsWith(".csv")) return "csv";
 	return "csv";
 };

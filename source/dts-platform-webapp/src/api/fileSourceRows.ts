@@ -17,7 +17,7 @@ export type FileSourceRow = {
 	sheetName: string | null;
 	sheetIndex: number | null;
 	rowNumber: number;
-	rowNumberKind: "WORKSHEET_ROW" | "CSV_RECORD";
+	rowNumberKind: "WORKSHEET_ROW" | "CSV_RECORD" | "RES_PHYSICAL_LINE";
 	headerCells: FileSourceCell[];
 	cells: FileSourceCell[];
 };

@@ -1,7 +1,7 @@
 networks:
   dts-core:
     driver: bridge
-    name: dts-core
+    name: ${DTS_CORE_NETWORK:-dts-core}
   # PRS 现场：Trino 需访问花卉业务 MySQL 所在网络；仅在启用 trino profile 时使用。
   huahui-legacy:
     external: true
@@ -121,7 +121,7 @@ services:
     image: ${IMAGE_DTS_ADMIN:?Set IMAGE_DTS_ADMIN in imgversion.conf or .env}
     labels:
       - traefik.enable=true
-      - traefik.docker.network=dts-core
+      - traefik.docker.network=${DTS_CORE_NETWORK:-dts-core}
       - traefik.http.routers.dts-admin.rule=Host(`${HOST_API}`) && PathPrefix(`/admin`)
       - traefik.http.routers.dts-admin.entrypoints=websecure
       - traefik.http.routers.dts-admin.tls=true
@@ -221,7 +221,7 @@ services:
     image: ${IMAGE_DTS_ADMIN_WEBAPP:?Set IMAGE_DTS_ADMIN_WEBAPP in imgversion.conf or .env}
     labels:
       - traefik.enable=true
-      - traefik.docker.network=dts-core
+      - traefik.docker.network=${DTS_CORE_NETWORK:-dts-core}
       - traefik.http.routers.dts-admin-ui.rule=Host(`${HOST_ADMIN_UI}`)
       - traefik.http.routers.dts-admin-ui.entrypoints=websecure
       - traefik.http.routers.dts-admin-ui.tls=true
@@ -557,7 +557,7 @@ services:
     image: ${IMAGE_AIRFLOW}
     labels:
       - traefik.enable=true
-      - traefik.docker.network=dts-core
+      - traefik.docker.network=${DTS_CORE_NETWORK:-dts-core}
       - traefik.http.routers.dts-airflow.rule=Host(`${HOST_FLOW}`)
       - traefik.http.routers.dts-airflow.entrypoints=websecure
       - traefik.http.routers.dts-airflow.tls=true
@@ -646,7 +646,7 @@ services:
     image: ${IMAGE_DTS_ANALYTICS:?Set IMAGE_DTS_ANALYTICS in imgversion.conf or .env}
     labels:
       - traefik.enable=true
-      - traefik.docker.network=dts-core
+      - traefik.docker.network=${DTS_CORE_NETWORK:-dts-core}
       - traefik.http.middlewares.dts-analytics-clear-identity.headers.customrequestheaders.X-DTS-User=
       - traefik.http.middlewares.dts-analytics-clear-identity.headers.customrequestheaders.X-DTS-User-Id=
       - traefik.http.middlewares.dts-analytics-clear-identity.headers.customrequestheaders.X-DTS-Roles=
@@ -732,7 +732,7 @@ services:
           create_host_path: true
           selinux: z
         read_only: true
-        source: /dev/shm/dts-dbt-runtime
+        source: ${DTS_DBT_SHM_ROOT:-/dev/shm}/dts-dbt-runtime
         target: /run/dts-dbt-runtime
         type: bind
       - bind:
@@ -775,7 +775,7 @@ services:
     image: ${IMAGE_DTS_DATASERVICE:?Set IMAGE_DTS_DATASERVICE in imgversion.conf or .env}
     labels:
       - traefik.enable=true
-      - traefik.docker.network=dts-core
+      - traefik.docker.network=${DTS_CORE_NETWORK:-dts-core}
       - traefik.http.services.dts-dataservice.loadbalancer.server.port=8084
       # Clients must not choose their own source address (IP allowlist, audit IP): drop RFC 7239 Forwarded.
       # Traefik itself rewrites X-Forwarded-For / X-Real-Ip unless the peer is in TRUSTED_PROXY_CIDRS.
@@ -1102,7 +1102,7 @@ services:
     image: ${IMAGE_OPENMETADATA}
     labels:
       - traefik.enable=true
-      - traefik.docker.network=dts-core
+      - traefik.docker.network=${DTS_CORE_NETWORK:-dts-core}
       - traefik.http.routers.dts-openmetadata.rule=Host(`${HOST_META}`)
       - traefik.http.routers.dts-openmetadata.entrypoints=websecure
       - traefik.http.routers.dts-openmetadata.tls=true
@@ -1391,7 +1391,7 @@ services:
     volumes:
       - bind:
           create_host_path: false
-        source: /dev/shm
+        source: ${DTS_DBT_SHM_ROOT:-/dev/shm}
         target: /host-dev-shm
         type: bind
       - bind:
@@ -1607,7 +1607,7 @@ services:
     image: ${IMAGE_DTS_PLATFORM:?Set IMAGE_DTS_PLATFORM in imgversion.conf or .env}
     labels:
       - traefik.enable=true
-      - traefik.docker.network=dts-core
+      - traefik.docker.network=${DTS_CORE_NETWORK:-dts-core}
       - traefik.http.routers.dts-platform.rule=Host(`${HOST_API}`) && PathPrefix(`/platform`)
       - traefik.http.routers.dts-platform.entrypoints=websecure
       - traefik.http.routers.dts-platform.tls=true
@@ -1641,7 +1641,7 @@ services:
       - bind:
           create_host_path: true
           selinux: z
-        source: /dev/shm/dts-dbt-runtime
+        source: ${DTS_DBT_SHM_ROOT:-/dev/shm}/dts-dbt-runtime
         target: /run/dts-dbt-runtime
         type: bind
       - bind:
@@ -1727,7 +1727,7 @@ services:
     image: ${IMAGE_DTS_PLATFORM_WEBAPP:?Set IMAGE_DTS_PLATFORM_WEBAPP in imgversion.conf or .env}
     labels:
       - traefik.enable=true
-      - traefik.docker.network=dts-core
+      - traefik.docker.network=${DTS_CORE_NETWORK:-dts-core}
       - traefik.http.routers.dts-platform-ui.rule=Host(`${HOST_PLATFORM_UI}`) && !PathPrefix(`/api`) && !PathPrefix(`/admin/api`) && !PathPrefix(`/analytics`) && !PathPrefix(`/bi/api`)
       - traefik.http.routers.dts-platform-ui.priority=100
       - traefik.http.routers.dts-platform-ui.entrypoints=websecure
@@ -1743,7 +1743,7 @@ services:
       - --api.insecure=${TRAEFIK_DASHBOARD}
       - --providers.docker=true
       - --providers.docker.exposedbydefault=false
-      - --providers.docker.network=dts-core
+      - --providers.docker.network=${DTS_CORE_NETWORK:-dts-core}
       - --providers.file.filename=/etc/traefik/dynamic/traefik-dynamic.yml
       - --entrypoints.web.address=:80
       - --entrypoints.web.http.redirections.entrypoint.to=websecure

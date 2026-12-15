@@ -25,11 +25,11 @@ function OriginalValue({ value }: { value: string | null }) {
 
 export type SourceFileReference = Pick<
 	ManagedFileUploadResult,
-	"fileId" | "fileHash" | "fileType" | "originalName" | "sheetName" | "sheetIndex"
+	"fileId" | "fileHash" | "fileType" | "originalName" | "sheetName" | "sheetIndex" | "resProfile"
 >;
 
 export function FileSourceRowLookup({ file, disabled = false }: { file: SourceFileReference; disabled?: boolean }) {
-	const [rowNumber, setRowNumber] = useState<number | null>(2);
+	const [rowNumber, setRowNumber] = useState<number | null>(file.resProfile?.firstDataLine ?? 2);
 	const [result, setResult] = useState<FileSourceRow | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [loading, setLoading] = useState(false);

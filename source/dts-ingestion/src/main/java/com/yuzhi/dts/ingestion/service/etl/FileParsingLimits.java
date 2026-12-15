@@ -159,6 +159,7 @@ final class FileParsingLimits {
         if (bytes > limit) {
             String label = switch (type == null ? "" : type) {
                 case "excel" -> "Excel";
+                case "res" -> "RES";
                 case "json" -> "JSON";
                 case "log" -> "日志";
                 default -> "CSV";

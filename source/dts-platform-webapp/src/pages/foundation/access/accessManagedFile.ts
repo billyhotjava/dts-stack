@@ -50,6 +50,7 @@ export const toManagedFile = (file: ManagedFileUploadResult | FileUploadResult):
 		encrypted: file.encrypted,
 		delimiter: file.delimiter,
 		preview: file.preview,
+		resProfile: file.resProfile,
 		rowCount: file.rowCount,
 		errorCount: file.errorCount,
 		sourceFileType: file.sourceFileType,
@@ -74,8 +75,13 @@ export const mergeManagedFileAdmission = (
 		mergeFileClassificationAdmission(toAdmissionFile(next), previous ? toAdmissionFile(previous) : undefined),
 	);
 
-export const resolveManagedFileAdmissionState = (file: ManagedFileUploadResult | null) =>
-	resolveFileAdmissionState(file ? toAdmissionFile(file) : null);
+export const resolveManagedFileAdmissionState = (file: ManagedFileUploadResult | null) => {
+	const state = resolveFileAdmissionState(file ? toAdmissionFile(file) : null);
+	if (state.ready && file?.fileType === "res") {
+		return { ...state, ready: false, reason: "RES 文件仅支持解析核对，暂不支持写入目标表" };
+	}
+	return state;
+};
 
 export const restoreManagedFileAdmissionFromTask = (
 	file: ManagedFileUploadResult | null,

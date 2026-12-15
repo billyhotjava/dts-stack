@@ -96,7 +96,8 @@ public class FileUploadService {
         String suggestedTableName,
         String parseErrorSummary,
         List<Integer> malformedLines,
-        String logTemplate
+        String logTemplate,
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) ResFileParser.Profile resProfile
     ) {
         public FileUploadResult(
             String hostPath,
@@ -141,6 +142,7 @@ public class FileUploadService {
                 suggestedTableName,
                 null,
                 List.of(),
+                null,
                 null
             );
         }
@@ -187,6 +189,7 @@ public class FileUploadService {
                 SqlFieldNameResolver.suggestTableName(originalName),
                 null,
                 List.of(),
+                null,
                 null
             );
         }
@@ -220,7 +223,8 @@ public class FileUploadService {
         String containerPath,
         String parseErrorSummary,
         List<Integer> malformedLines,
-        String logTemplate
+        String logTemplate,
+        @com.fasterxml.jackson.annotation.JsonInclude(com.fasterxml.jackson.annotation.JsonInclude.Include.NON_NULL) ResFileParser.Profile resProfile
     ) {
         public ParsedUploadPayload(
             String fileId,
@@ -259,6 +263,7 @@ public class FileUploadService {
                 containerPath,
                 null,
                 List.of(),
+                null,
                 null
             );
         }
@@ -366,7 +371,8 @@ public class FileUploadService {
                 parsed.delimiter(),
                 parsed.parseErrorSummary(),
                 parsed.malformedLines(),
-                parsed.logTemplate()
+                parsed.logTemplate(),
+                parsed.resProfile()
             );
             LOG.info(
                 "Ingestion uploaded file parse-by-id completed: fileId={}, fileType={}, columns={}, rows={}, errors={}, sheetIndex={}, sheetName={}, hostPath={}",
@@ -713,7 +719,7 @@ public class FileUploadService {
                 originalName,
                 extension
             );
-            throw new IllegalArgumentException("不支持的文件类型: " + extension + "，仅支持 .xlsx, .xls, .csv, .json, .jsonl, .ndjson, .log, .txt");
+            throw new IllegalArgumentException("不支持的文件类型: " + extension + "，仅支持 .xlsx, .xls, .res, .csv, .json, .jsonl, .ndjson, .log, .txt");
         }
         LOG.info(
             "Ingestion file upload classified: traceId={}, fileId={}, originalName={}, extension={}, fileType={}, encryptionReady={}, keyVersionPresent={}",
@@ -811,6 +817,7 @@ public class FileUploadService {
             String parseErrorSummary = null;
             List<Integer> malformedLines = List.of();
             String resolvedLogTemplate = null;
+            ResFileParser.Profile resProfile = null;
 
             if (includeParsed) {
                 int normalizedPreviewLimit = normalizePreviewLimit(previewLimit);
@@ -831,7 +838,8 @@ public class FileUploadService {
                     requestedSheetName,
                     logTemplate,
                     logRegex,
-                    normalizedPreviewLimit
+                    normalizedPreviewLimit,
+                    originalName
                 );
                 columns = parsed.columns();
                 sheets = parsed.sheets();
@@ -844,6 +852,7 @@ public class FileUploadService {
                 parseErrorSummary = parsed.parseErrorSummary();
                 malformedLines = parsed.malformedLines();
                 resolvedLogTemplate = parsed.logTemplate();
+                resProfile = parsed.resProfile();
                 LOG.info(
                     "Ingestion file upload parse completed: traceId={}, fileId={}, fileType={}, columns={}, rows={}, errors={}, sheetIndex={}, sheetName={}, sheets={}, previewRows={}",
                     traceId,
@@ -867,7 +876,7 @@ public class FileUploadService {
                     requestedSheetName
                 );
                 if ("excel".equals(fileType)) {
-                    var parsed = parseUploadedPayload(plain, fileId, fileType, requestedSheetIndex, requestedSheetName, null, null, 0);
+                    var parsed = parseUploadedPayload(plain, fileId, fileType, requestedSheetIndex, requestedSheetName, null, null, 0, originalName);
                     sheetIndex = parsed.sheetIndex();
                     sheetName = parsed.sheetName();
                     sheets = parsed.sheets();
@@ -915,7 +924,8 @@ public class FileUploadService {
                 delimiter,
                 parseErrorSummary,
                 malformedLines,
-                resolvedLogTemplate
+                resolvedLogTemplate,
+                resProfile
             );
         } catch (RuntimeException ex) {
             LOG.info(
@@ -958,7 +968,8 @@ public class FileUploadService {
             requestedSheetName,
             logTemplate,
             logRegex,
-            normalizedPreviewLimit
+            normalizedPreviewLimit,
+            resolveOriginalNameFromStoredFile(fileId, hostPath.toString()).orElse(fileId)
         );
         String keyVersion = parseStoredKeyVersion(hostPath);
         return new ParsedUploadPayload(
@@ -980,7 +991,8 @@ public class FileUploadService {
             ADDAX_CONTAINER_DIR + "/" + UPLOADS_SUBDIR + "/" + hostPath.getFileName(),
             parsed.parseErrorSummary(),
             parsed.malformedLines(),
-            parsed.logTemplate()
+            parsed.logTemplate(),
+            parsed.resProfile()
         );
         }
     }
@@ -993,9 +1005,18 @@ public class FileUploadService {
         String requestedSheetName,
         String logTemplate,
         String logRegex,
-        int previewLimit
+        int previewLimit,
+        String filename
     ) {
         FileParsingLimits.size(plain.length, fileType);
+        if ("res".equals(fileType)) {
+            var parsed = ResFileParser.parse(plain, filename, previewLimit);
+            return new ParsedUploadPayload(
+                fileId, "", fileType, plain, parsed.columns(), List.of(), null, null,
+                parsed.profile().rowCount(), 0, parsed.preview(), "\t", sha256(plain), (long) plain.length,
+                crypto.currentKeyVersion(), "", null, List.of(), null, parsed.profile()
+            );
+        }
         if ("excel".equals(fileType)) {
             try (var operation = FileParsingLimits.operation(); Workbook workbook = FileParsingLimits.workbook(plain)) {
                 List<SheetMetadata> sheets = listExcelSheets(workbook);
@@ -1062,6 +1083,7 @@ public class FileUploadService {
                     "",
                     output.errorSummary(),
                     output.malformedLineNumbers(),
+                    null,
                     null
                 );
             } catch (IllegalArgumentException ex) {
@@ -1097,7 +1119,8 @@ public class FileUploadService {
                     "",
                     output.errorSummary(),
                     output.unmatchedLineNumbers(),
-                    output.resolvedTemplate()
+                    output.resolvedTemplate(),
+                    null
                 );
             } catch (IllegalArgumentException ex) {
                 throw ex;
@@ -1117,6 +1140,7 @@ public class FileUploadService {
         String logRegex
     ) {
         FileParsingLimits.size(plain.length, fileType);
+        if ("res".equals(fileType)) return ResFileParser.parse(plain, "RES", 0).columns();
         if ("excel".equals(fileType)) {
             try {
                 return parseExcelHeaders(plain, sheetSelector);
@@ -1314,7 +1338,8 @@ public class FileUploadService {
         String delimiter,
         String parseErrorSummary,
         List<Integer> malformedLines,
-        String logTemplate
+        String logTemplate,
+        ResFileParser.Profile resProfile
     ) {
         LOG.info(
             "Uploaded encrypted file: {} -> {} ({} columns detected)",
@@ -1344,7 +1369,8 @@ public class FileUploadService {
             SqlFieldNameResolver.suggestTableName(originalName),
             parseErrorSummary,
             malformedLines == null ? List.of() : List.copyOf(malformedLines),
-            logTemplate
+            logTemplate,
+            resProfile
         );
     }
 
@@ -1551,6 +1577,7 @@ public class FileUploadService {
         }
         return switch (extension.toLowerCase(Locale.ROOT)) {
             case "xlsx", "xls" -> "excel";
+            case "res" -> "res";
             case "csv" -> "csv";
             case "json", "jsonl", "ndjson" -> "json";
             case "log", "txt" -> "log";
