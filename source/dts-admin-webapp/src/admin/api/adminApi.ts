@@ -23,6 +23,15 @@ import type {
 	WorkflowTemplateConfig,
 } from "@/admin/types";
 import type {
+	ComputeNodeAdminView,
+	ComputeNodeUpsertPayload,
+	NotebookHubConfigView,
+	NotebookHubTestResult,
+	NotebookProfileView,
+	NotebookSessionAdminView,
+	OrphanContainerView,
+} from "@/types/compute";
+import type {
 	ConnectionTestLog,
 	HiveConnectionPersistRequest,
 	HiveConnectionTestRequest,
@@ -231,6 +240,98 @@ export const adminApi = {
 	testDataLakeConnection: (id: string, payload?: JdbcConnectionTestRequest) =>
 		apiClient.post<HiveConnectionTestResult>({
 			url: `/admin/infra/data-lakes/${id}/test`,
+			data: payload ?? {},
+		}),
+
+	listComputeNodes: () =>
+		apiClient.get<ComputeNodeAdminView[]>({
+			url: "/admin/infra/compute-nodes",
+		}),
+
+	getComputeNode: (id: string) =>
+		apiClient.get<ComputeNodeAdminView>({
+			url: `/admin/infra/compute-nodes/${encodeURIComponent(id)}`,
+		}),
+
+	createComputeNode: (payload: ComputeNodeUpsertPayload) =>
+		apiClient.post<ComputeNodeAdminView>({
+			url: "/admin/infra/compute-nodes",
+			data: payload,
+		}),
+
+	updateComputeNode: (id: string, payload: ComputeNodeUpsertPayload) =>
+		apiClient.put<ComputeNodeAdminView>({
+			url: `/admin/infra/compute-nodes/${encodeURIComponent(id)}`,
+			data: payload,
+		}),
+
+	setComputeNodeMaintenance: (id: string, payload: { maintenance: boolean; reason?: string }) =>
+		apiClient.put<ComputeNodeAdminView>({
+			url: `/admin/infra/compute-nodes/${encodeURIComponent(id)}/maintenance`,
+			data: payload,
+		}),
+
+	retireComputeNode: (id: string) =>
+		apiClient.post<ComputeNodeAdminView>({
+			url: `/admin/infra/compute-nodes/${encodeURIComponent(id)}/retire`,
+		}),
+
+	probeComputeNode: (id: string) =>
+		apiClient.post<ComputeNodeAdminView>({
+			url: `/admin/infra/compute-nodes/${encodeURIComponent(id)}/probe`,
+		}),
+
+	listNotebookProfiles: () =>
+		apiClient.get<NotebookProfileView[]>({
+			url: "/admin/infra/notebook-profiles",
+		}),
+
+	createNotebookProfile: (payload: Partial<NotebookProfileView>) =>
+		apiClient.post<NotebookProfileView>({
+			url: "/admin/infra/notebook-profiles",
+			data: payload,
+		}),
+
+	updateNotebookProfile: (id: string, payload: Partial<NotebookProfileView>) =>
+		apiClient.put<NotebookProfileView>({
+			url: `/admin/infra/notebook-profiles/${encodeURIComponent(id)}`,
+			data: payload,
+		}),
+
+	listNotebookSessions: () =>
+		apiClient.get<NotebookSessionAdminView[]>({
+			url: "/admin/infra/notebook-sessions",
+		}),
+
+	forceStopNotebookSession: (id: string) =>
+		apiClient.post<NotebookSessionAdminView>({
+			url: `/admin/infra/notebook-sessions/${encodeURIComponent(id)}/force-stop`,
+		}),
+
+	listNotebookOrphans: () =>
+		apiClient.get<OrphanContainerView[]>({
+			url: "/admin/infra/notebook-orphans",
+		}),
+
+	reconcileNotebooks: () =>
+		apiClient.post<Record<string, unknown>>({
+			url: "/admin/infra/notebook-reconcile",
+		}),
+
+	getNotebookHubConfig: () =>
+		apiClient.get<NotebookHubConfigView>({
+			url: "/admin/infra/notebook-hub",
+		}),
+
+	updateNotebookHubConfig: (payload: Record<string, unknown>) =>
+		apiClient.put<NotebookHubConfigView>({
+			url: "/admin/infra/notebook-hub",
+			data: payload,
+		}),
+
+	testNotebookHubConfig: (payload?: Record<string, unknown>) =>
+		apiClient.post<NotebookHubTestResult>({
+			url: "/admin/infra/notebook-hub/test",
 			data: payload ?? {},
 		}),
 

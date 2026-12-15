@@ -14,6 +14,7 @@ import RoleDetailView from "@/admin/views/role-detail";
 import WorkflowConfigView from "@/admin/views/workflow-config";
 import DataLakeConfigView from "@/admin/views/data-lake-config";
 import DataLakeEditorView from "@/admin/views/data-lake-editor";
+import ComputeNodeManagementView from "@/admin/views/compute-node-management";
 import InfraSettingsView from "@/admin/views/infra-settings";
 import ModelGovernancePolicyView from "@/admin/views/model-governance/model-governance-policy";
 import AdminOtherConfigView from "@/admin/views/system/other-config";
@@ -52,6 +53,7 @@ export const adminRoutes: RouteObject[] = [
 			{ path: "data-lake", element: <DataLakeConfigView /> },
 			{ path: "data-lake/new", element: <DataLakeEditorView /> },
 			{ path: "data-lake/:id", element: <DataLakeEditorView /> },
+			{ path: "compute-nodes", element: <ComputeNodeManagementView /> },
 			{ path: "infra-settings", element: <InfraSettingsView /> },
 			{ path: "model-governance-policy", element: <ModelGovernancePolicyView /> },
 			{ path: "approval", element: <ApprovalCenterView /> },

@@ -1,0 +1,49 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="20261216-03-wind-res-revision-fields" author="cepri" dbms="postgresql">
+        <sql><![CDATA[
+            ALTER TABLE wind_res_case_revision ADD COLUMN previous_revision_id uuid REFERENCES wind_res_case_revision(revision_id),
+                ADD COLUMN revision_no integer, ADD COLUMN effective_at timestamptz;
+            CREATE TABLE wind_res_project_target (
+                project_id uuid NOT NULL, project_name varchar(200) NOT NULL,
+                target_datasource_id uuid NOT NULL, target_table varchar(255) NOT NULL,
+                PRIMARY KEY (project_id), UNIQUE (target_datasource_id, target_table)
+            );
+            CREATE TABLE wind_res_project_member (
+                project_id uuid NOT NULL REFERENCES wind_res_project_target(project_id), login varchar(255) NOT NULL, PRIMARY KEY(project_id,login)
+            );
+        ]]></sql>
+    </changeSet>
+    <changeSet id="20261216-04-wind-res-prior-revisions" author="cepri" dbms="postgresql">
+        <sql><![CDATA[
+            WITH numbered AS (
+                SELECT revision_id, row_number() OVER (PARTITION BY case_id ORDER BY created_at,task_id) AS n
+                FROM wind_res_case_revision
+            )
+            UPDATE wind_res_case_revision r SET revision_no=n.n FROM numbered n WHERE n.revision_id=r.revision_id;
+        ]]></sql>
+    </changeSet>
+    <changeSet id="20261216-04b-wind-res-verified" author="cepri" dbms="postgresql">
+        <sql><![CDATA[
+            UPDATE wind_res_case c SET current_revision_id=r.revision_id FROM wind_res_case_revision r
+                WHERE c.case_id=r.case_id AND c.current_revision_id IS NULL AND r.status='VERIFIED';
+            UPDATE wind_res_case_revision r SET status='EFFECTIVE', effective_at=r.updated_at
+                FROM wind_res_case c WHERE c.current_revision_id=r.revision_id AND r.status='VERIFIED';
+        ]]></sql>
+    </changeSet>
+    <changeSet id="20261216-05-wind-res-revision-constraints" author="cepri" dbms="postgresql">
+        <sql><![CDATA[
+            ALTER TABLE wind_res_case_revision ALTER COLUMN revision_no SET NOT NULL,
+                ADD UNIQUE(case_id,revision_no), ADD UNIQUE(case_id,revision_id);
+            ALTER TABLE wind_res_case ADD FOREIGN KEY(case_id,current_revision_id)
+                REFERENCES wind_res_case_revision(case_id,revision_id);
+            DROP INDEX uk_wind_res_case_first_revision;
+            CREATE UNIQUE INDEX uk_wind_res_current ON wind_res_case_revision(case_id) WHERE status='EFFECTIVE';
+            CREATE UNIQUE INDEX uk_wind_res_pending ON wind_res_case_revision(case_id)
+                WHERE status IN ('ACCEPTED','RUNNING','VERIFYING','VERIFIED');
+        ]]></sql>
+        <!-- Roll forward only. A rollback must preserve all historical versions and project grants. -->
+    </changeSet>
+</databaseChangeLog>

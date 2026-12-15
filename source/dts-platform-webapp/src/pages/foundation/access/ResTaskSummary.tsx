@@ -2,6 +2,7 @@ import { Alert, Button, Descriptions, Space, Typography } from "antd";
 import { useState } from "react";
 import { type IngestionExecutionDTO, type IngestionTaskDTO, ingestionTaskAPI } from "@/api/ingestion";
 import { ResBatchProgress } from "./ResBatchProgress";
+import { ResCaseHistory } from "./ResCaseHistory";
 import { safeAccessPlanErrorMessage } from "./useAccessPlanWizard";
 
 type Props = {
@@ -40,6 +41,8 @@ export function ResTaskSummary({ task, latest, onAdmitted }: Props) {
 		<Space direction="vertical" className="w-full">
 			<Descriptions title="RES 算例与入库修订" size="small" bordered column={{ xs: 1, sm: 1, md: 2 }}>
 				<Descriptions.Item label="算例标识">{spec.caseKey}</Descriptions.Item>
+				{spec.projectName && <Descriptions.Item label="项目">{spec.projectName}</Descriptions.Item>}
+				{spec.revisionNo && <Descriptions.Item label="本任务版本">V{spec.revisionNo}</Descriptions.Item>}
 				<Descriptions.Item label="原始文件">{source._originalName}</Descriptions.Item>
 				<Descriptions.Item label="模板与字典">
 					{spec.templateVersion} · {spec.dictionaryVersion}
@@ -57,6 +60,14 @@ export function ResTaskSummary({ task, latest, onAdmitted }: Props) {
 					<Typography.Text style={{ wordBreak: "break-all" }}>{source._fileHash}</Typography.Text>
 				</Descriptions.Item>
 			</Descriptions>
+			{spec.caseId && source._fileLanding?.targetDataSourceId && source._fileLanding.targetTable && (
+				<ResCaseHistory
+					key={spec.caseId}
+					source={source._fileLanding.targetDataSourceId}
+					table={source._fileLanding.targetTable}
+					caseId={spec.caseId}
+				/>
+			)}
 			{spec.batchId && <ResBatchProgress key={spec.batchId} batchId={spec.batchId} />}
 			{draft && (
 				<Alert

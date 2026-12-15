@@ -113,6 +113,51 @@ public class InfraSecretService {
         }
     }
 
+    /**
+     * Encrypts an opaque UTF-8 secret payload (e.g., Docker mTLS PEM bundle or Hub API token)
+     * into a compact versioned envelope {@code v1:<base64(iv)>:<base64(ciphertext)>}.
+     */
+    public String encryptText(String plaintext) {
+        if (!org.springframework.util.StringUtils.hasText(plaintext)) {
+            return null;
+        }
+        requireEncryptionKey();
+        try {
+            byte[] iv = randomIv();
+            byte[] cipher = encrypt(plaintext.getBytes(StandardCharsets.UTF_8), iv);
+            return "v1:" + Base64.getEncoder().encodeToString(iv) + ":" + Base64.getEncoder().encodeToString(cipher);
+        } catch (GeneralSecurityException e) {
+            throw new IllegalStateException("Failed to encrypt secret text", e);
+        }
+    }
+
+    public String decryptText(String envelope) {
+        if (!org.springframework.util.StringUtils.hasText(envelope)) {
+            return null;
+        }
+        String trimmed = envelope.trim();
+        if (!trimmed.startsWith("v1:")) {
+            throw new IllegalStateException("Unsupported secret envelope format");
+        }
+        requireEncryptionKey();
+        String[] parts = trimmed.split(":", 3);
+        if (parts.length != 3) {
+            throw new IllegalStateException("Malformed secret envelope");
+        }
+        try {
+            byte[] iv = Base64.getDecoder().decode(parts[1]);
+            byte[] cipher = Base64.getDecoder().decode(parts[2]);
+            byte[] plain = decrypt(cipher, iv);
+            return new String(plain, StandardCharsets.UTF_8);
+        } catch (GeneralSecurityException | IllegalArgumentException e) {
+            throw new IllegalStateException("Failed to decrypt secret text", e);
+        }
+    }
+
+    public boolean isEncryptionReady() {
+        return secretKey != null;
+    }
+
     private byte[] encrypt(byte[] plain, byte[] iv) throws GeneralSecurityException {
         Cipher cipher = Cipher.getInstance(CIPHER_ALGORITHM);
         cipher.init(Cipher.ENCRYPT_MODE, secretKey, new GCMParameterSpec(TAG_LENGTH, iv));

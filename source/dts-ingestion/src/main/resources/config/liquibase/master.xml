@@ -59,4 +59,5 @@
     <include file="config/liquibase/changelog/20261206_01_ingestion_http_audit_outbox.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261216_01_wind_res_case_revision.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261216_02_wind_res_batch.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261216_03_wind_res_revisions.xml" relativeToChangelogFile="false"/>
 </databaseChangeLog>

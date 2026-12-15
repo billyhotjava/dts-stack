@@ -609,7 +609,13 @@ public class ScriptStudioService {
 
     private String normalizeScriptType(String value) {
         String normalized = StringUtils.hasText(value) ? value.trim().toUpperCase() : "PYTHON";
-        if ("SQL".equals(normalized) || "PYTHON".equals(normalized) || "SHELL".equals(normalized) || "SPARK".equals(normalized)) {
+        if (
+            "SQL".equals(normalized) ||
+            "PYTHON".equals(normalized) ||
+            "SHELL".equals(normalized) ||
+            "SPARK".equals(normalized) ||
+            "NOTEBOOK".equals(normalized)
+        ) {
             return normalized;
         }
         throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "不支持的脚本类型: " + value);

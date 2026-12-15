@@ -177,9 +177,20 @@ public class ServiceDependencyAuthenticationFilter extends OncePerRequestFilter 
                 || isPost(method, path, "/api/internal/modeling/ods-template-migrations/execute")
                 || isGet(method, path, "/api/internal/modeling/ods-template-migrations/verify")
                 || isInternalBackupCallback(method, path)
-                || isPut(method, path, "/api/internal/workbench/external-todos");
+                || isPut(method, path, "/api/internal/workbench/external-todos")
+                || isInternalComputePath(method, path);
+        }
+        if ("dts-jupyterhub".equals(service)) {
+            return isPost(method, path, "/api/internal/notebooks/allocations/verify");
         }
         return false;
+    }
+
+    private boolean isInternalComputePath(String method, String path) {
+        if (path == null || !path.startsWith("/api/internal/compute/")) {
+            return false;
+        }
+        return HttpMethod.GET.matches(method) || HttpMethod.POST.matches(method) || HttpMethod.PUT.matches(method);
     }
 
     private static final String DATA_API_PREFIX = "/api/internal/data-api/v1/";

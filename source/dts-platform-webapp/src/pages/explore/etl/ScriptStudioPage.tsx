@@ -19,6 +19,7 @@ import type { ColumnsType } from "antd/es/table";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { PageHeader } from "@/components/page-header";
 import { EmptyState } from "@/components/empty-state";
+import NotebookWorkspacePanel from "@/pages/explore/etl/NotebookWorkspacePanel";
 import {
 	createScript,
 	getScriptRun,
@@ -48,6 +49,7 @@ const DEFAULT_CONTENT_BY_TYPE: Record<ScriptType, string> = {
 	PYTHON: "# 输入 Python 脚本内容\nprint('hello from dts script studio')\n",
 	SHELL: "#!/usr/bin/env bash\necho 'hello from dts script studio'\n",
 	SPARK: "# 输入脚本内容\n",
+	NOTEBOOK: '{\n  "cells": [],\n  "metadata": {},\n  "nbformat": 4,\n  "nbformat_minor": 5\n}\n',
 };
 
 const initialCreateForm: CreateFormState = {
@@ -538,6 +540,7 @@ export default function ScriptStudioPage() {
 												{ label: "Python", value: "PYTHON" },
 												{ label: "Shell", value: "SHELL" },
 												{ label: "Spark", value: "SPARK" },
+												{ label: "Notebook", value: "NOTEBOOK" },
 											]}
 											value={activeType}
 											onChange={(value) => setActiveType(value as ScriptStatusFilter)}
@@ -655,6 +658,11 @@ export default function ScriptStudioPage() {
 								</Card>
 							</div>
 						),
+					},
+					{
+						key: "notebook-workspace",
+						label: "交互式工作台（Notebook / Lab）",
+						children: <NotebookWorkspacePanel onArchived={() => void loadScripts()} />,
 					},
 				]}
 			/>

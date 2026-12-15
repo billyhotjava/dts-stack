@@ -179,6 +179,10 @@ public class IngestionServiceClient {
         return exchangeTask("/api/ingestion/tasks/" + id, HttpMethod.GET, null, null);
     }
 
+    public ApiResponse<Map<String, Object>> resCases(Map<String, ?> query) {
+        return exchangeTask("/api/ingestion/wind/cases", HttpMethod.GET, null, query);
+    }
+
     public ApiResponse<Map<String, Object>> resBatch(UUID batchId) {
         return exchangeTask("/api/ingestion/res-batches/" + batchId, HttpMethod.GET, null, null);
     }

@@ -192,8 +192,8 @@ export function ResFilePreview({ file, review, onReview, locked }: Props) {
 				rowKey="sourceColumn"
 				size="small"
 				scroll={{ x: 1100 }}
-				dataSource={filtered}
-				pagination={{ pageSize: 8, showSizeChanger: false, hideOnSinglePage: true }}
+				dataSource={filtered.sort((a, b) => Number(isPending(a)) - Number(isPending(b)))}
+				pagination={{ pageSize: 20, showSizeChanger: false, hideOnSinglePage: true }}
 				columns={[
 					{ title: "列序", dataIndex: "sourceColumn", width: 55 },
 					{

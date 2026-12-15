@@ -363,4 +363,5 @@
     <include file="config/liquibase/changelog/20261208_02_basis_document_target_key.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261213_01_fill_ods_target.xml" relativeToChangelogFile="false"/>
     <include file="config/liquibase/changelog/20261215_01_wind_design_indicator_template.xml" relativeToChangelogFile="false"/>
+    <include file="config/liquibase/changelog/20261216_01_compute_node_and_notebook.xml" relativeToChangelogFile="false"/>
 </databaseChangeLog>

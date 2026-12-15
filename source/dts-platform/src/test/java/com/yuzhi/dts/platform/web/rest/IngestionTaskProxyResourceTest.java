@@ -147,6 +147,23 @@ class IngestionTaskProxyResourceTest {
     }
 
     @Test
+    void resCasesRequireTargetAndTaskClearanceIncludingDuplicateOutsideFirstPage() throws Exception {
+        UUID target = UUID.randomUUID();
+        var query = Map.of("targetDataSourceId",target.toString(),"targetTable","public.ods_wind_res_series");
+        when(ingestionClient.resCases(query)).thenReturn(new ApiResponse<>(200, "ok",
+            Map.of("cases", List.of(Map.of("taskId", 41)), "suggestion", Map.of("taskId", 99))));
+        var forbidden = new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN);
+        when(accessDecisionService.requireTaskAccess(99L, false)).thenThrow(forbidden);
+        mockMvc.perform(get("/api/ingestion/wind/cases").param("targetDataSourceId", target.toString())
+            .param("targetTable","public.ods_wind_res_series").param("actor","other")).andExpect(status().isForbidden());
+        verify(accessDecisionService).requireDataSourceAccess(target, true);
+        verify(accessDecisionService).requireTaskAccess(41L, false);
+        when(accessDecisionService.requireDataSourceAccess(target, true)).thenThrow(forbidden);
+        mockMvc.perform(get("/api/ingestion/wind/cases").param("targetDataSourceId",target.toString()))
+            .andExpect(status().isForbidden());
+    }
+
+    @Test
     void resBatchRequiresEveryTaskAndReconciliationRequiresWriteClearance() throws Exception {
         UUID batch = UUID.randomUUID();
         when(ingestionClient.resBatch(batch)).thenReturn(new ApiResponse<>(200, "ok",

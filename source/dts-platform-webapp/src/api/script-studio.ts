@@ -1,6 +1,6 @@
 import api from "@/api/apiClient";
 
-export type ScriptType = "SQL" | "PYTHON" | "SHELL" | "SPARK";
+export type ScriptType = "SQL" | "PYTHON" | "SHELL" | "SPARK" | "NOTEBOOK";
 export type ScriptStatus = "DRAFT" | "READY" | "DISABLED";
 export type ScriptRunStatus = "PENDING" | "RUNNING" | "SUCCESS" | "FAILED" | "CANCELED";
 

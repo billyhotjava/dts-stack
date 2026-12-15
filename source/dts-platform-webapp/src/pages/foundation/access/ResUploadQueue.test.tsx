@@ -7,7 +7,11 @@ import { ingestionTaskAPI, type ManagedFileUploadResult } from "@/api/ingestion"
 import * as platformApi from "@/api/platformApi";
 import { FileAccessStep } from "./FileAccessStep";
 import { ResBatchProgress } from "./ResBatchProgress";
+import { ResCaseHistory } from "./ResCaseHistory";
 import { type ResBatchItem, resBatchApi } from "./resBatchApi";
+import { resCases } from "./resCases";
+
+const targetTable = "public.ods_wind_res_series_one";
 
 function preview(name: string): ManagedFileUploadResult {
 	const channels = ["GenPwr", "Time"].map((code, index) => ({
@@ -92,6 +96,11 @@ describe("RES manual preview", () => {
 	let host: HTMLDivElement;
 	beforeEach(async () => {
 		vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
+		vi.spyOn(resCases, "projects").mockResolvedValue([{ projectId: "p1", name: "项目一", table: targetTable }]);
+		vi.spyOn(resCases, "lookup").mockImplementation(async (_source, _table, _name, _hash, caseKey) => ({
+			suggestion: { caseKey, segments: [], match: "NEW" },
+			cases: [],
+		}));
 		vi.stubGlobal("matchMedia", () => ({
 			matches: false,
 			addListener() {},
@@ -128,6 +137,32 @@ describe("RES manual preview", () => {
 		return result;
 	};
 	const click = async (text: string) => act(async () => button(text).click());
+
+	it("shows twenty defined channels before pending channels without changing source positions", async () => {
+		const file = preview("channels.res");
+		const profile = file.resProfile!;
+		const [defined] = profile.channels;
+		profile.channels = [
+			{ ...defined, variable: { ...defined.variable, code: "RootFxc1", status: "PENDING", description: "待释义" } },
+			...Array.from({ length: 20 }, (_, i) => ({
+				...defined,
+				sourceColumn: i + 2,
+				variable: { ...defined.variable, code: `Defined${i + 1}` },
+			})),
+		];
+		vi.spyOn(ingestionTaskAPI, "uploadAndParseFile").mockResolvedValue(file);
+		await choose("channels.res");
+		await click("上传并解析");
+		const rows = () =>
+			Array.from(host.querySelectorAll('button[aria-label^="核对 "]'), (button) =>
+				Array.from(button.closest("tr")?.querySelectorAll("td") ?? [], (cell) => cell.textContent?.trim()).slice(0, 2),
+			);
+		expect(rows()).toEqual(Array.from({ length: 20 }, (_, i) => [String(i + 2), `Defined${i + 1}`]));
+		const pageTwo = host.querySelector<HTMLElement>('li[title="2"]');
+		expect(pageTwo).not.toBeNull();
+		await act(async () => pageTwo?.click());
+		expect(rows()).toEqual([["1", "RootFxc1"]]);
+	});
 
 	it(
 		"submits only checked valid files, recovers a lost registration response and retries only the failed execution",
@@ -189,8 +224,10 @@ describe("RES manual preview", () => {
 			expect(read).toHaveBeenCalledTimes(1);
 			const batch = read.mock.calls[0][0];
 			expect(batch).toMatch(/^[0-9a-f-]{36}$/);
-			for (const [request] of create.mock.calls)
+			for (const [request] of create.mock.calls) {
 				expect(request.source.config._resCase).toMatchObject({ batchId: batch });
+				expect(request.destination.config.table).toEqual([targetTable]);
+			}
 			expect(execute.mock.calls.map(([id]) => id)).toEqual([310, 311]);
 			expect(execute.mock.invocationCallOrder[0]).toBeGreaterThan(admit.mock.invocationCallOrder[1]);
 			expect(host.textContent).toContain("请先刷新批次");
@@ -260,6 +297,76 @@ describe("RES manual preview", () => {
 			expect(resume).toHaveBeenCalledExactlyOnceWith(15, "res-15-file-5");
 		},
 	);
+	it(
+		"blocks a same-name file until the user links an exact current version or changes project",
+		{ timeout: 25000 },
+		async () => {
+			const file = preview("case_A.res");
+			if (file.resProfile) Object.assign(file.resProfile, { rowCount: 6001, endTime: 650 });
+			vi.spyOn(ingestionTaskAPI, "uploadAndParseFile").mockResolvedValue(file);
+			vi.mocked(resCases.projects).mockResolvedValue([
+				{ projectId: "p1", name: "项目一", table: "public.ods_wind_res_series" },
+				{ projectId: "p2", name: "项目二", table: "project2.ods_wind_res_series" },
+			]);
+			vi.mocked(resCases.lookup).mockResolvedValueOnce({
+				suggestion: { caseKey: "case_A", segments: ["case", "A"], match: "SAME_NAME" },
+				cases: [{ caseId: "c1", caseKey: "case_A", currentRevisionId: "r1", version: 1, pending: false, taskId: 81 }],
+			});
+			const create = vi.spyOn(platformApi, "createIngestionTask").mockRejectedValue(new Error("RES_REVISION_CONFLICT"));
+			await choose("case_A.res");
+			await click("上传并解析");
+			const option = async (label: string, name: string) => {
+				const select = host
+					.querySelector(`[aria-label="${label}"]`)
+					?.closest(".ant-select")
+					?.querySelector(".ant-select-selector");
+				await act(async () => {
+					select?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+				});
+				const item = document.body.querySelector(`[title="${name}"]`) as HTMLElement;
+				await act(async () => item.click());
+			};
+			await option("目标数据源", "专项库");
+			await option("项目与专用表", "项目一");
+			const check = () => Array.from(host.querySelectorAll('input[type="checkbox"]')).at(-1) as HTMLInputElement;
+			expect(check().disabled).toBe(true);
+			await click("作为新修订");
+			expect(host.textContent).toContain("当前 V1");
+			await act(async () => check().click());
+			await click("确认入库");
+			expect(create.mock.calls[0][0].source.config._resCase).toMatchObject({
+				projectId: "p1",
+				caseKey: "case_A",
+				caseId: "c1",
+				expectedCurrentRevisionId: "r1",
+			});
+			await option("项目与专用表", "项目二");
+			expect(host.textContent).not.toContain("当前 V1");
+			expect(host.textContent).toContain("新建独立算例");
+			expect(check().checked).toBe(false);
+			expect(resCases.lookup).toHaveBeenLastCalledWith(
+				"pg-1",
+				"project2.ods_wind_res_series",
+				"case_A.res",
+				file.fileHash,
+				"case_A",
+			);
+		},
+	);
+	it("shows the current and superseded versions with their original tasks", async () => {
+		const item = { fileName: "case_A.res", createdAt: "2026-12-15T00:00:00Z", createdBy: "tester", rows: 6001 };
+		vi.spyOn(resCases, "history").mockResolvedValue([
+			{ ...item, version: 2, previousRevisionId: "r1", status: "EFFECTIVE", taskId: 92, revisionId: "r2" },
+			{ ...item, version: 1, status: "SUPERSEDED", taskId: 91, revisionId: "r1" },
+		]);
+		await act(async () =>
+			root.render(<ResCaseHistory source="pg-1" table="public.ods_wind_res_series" caseId="case1" />),
+		);
+		expect(host.textContent).toContain("当前生效");
+		expect(host.textContent).toContain("历史版本");
+		expect(host.querySelector('a[href="/foundation/data-sources/access/91"]')).toBeTruthy();
+		expect(host.querySelector("tbody tr[data-row-key=r2]")?.textContent).toContain("V2V1");
+	});
 	it("does not upload on selection, removal or invalid input", async () => {
 		const api = vi.spyOn(ingestionTaskAPI, "uploadAndParseFile");
 		await choose("test.RES", "empty.res");
@@ -387,7 +494,7 @@ describe("RES manual preview", () => {
 					source: expect.objectContaining({
 						config: expect.objectContaining({
 							_fileType: "res",
-							_fileLanding: expect.objectContaining({ mode: "RES_APPEND", targetDataSourceId: "pg-1" }),
+							_fileLanding: expect.objectContaining({ mode: "RES_APPEND", targetDataSourceId: "pg-1", targetTable }),
 							_resCase: expect.objectContaining({
 								caseKey: "case_A",
 								coverage: expect.objectContaining({ expectedRows: 2, confirmed: true }),

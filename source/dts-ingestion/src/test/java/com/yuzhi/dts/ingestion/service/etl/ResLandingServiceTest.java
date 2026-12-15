@@ -19,6 +19,7 @@ import java.nio.file.Path;
 import java.util.Base64;
 import java.util.Map;
 import java.util.UUID;
+import java.util.List;
 import java.util.stream.IntStream;
 import liquibase.integration.spring.SpringLiquibase;
 import org.junit.jupiter.api.AfterEach;
@@ -39,6 +40,8 @@ class ResLandingServiceTest {
     private JdbcTemplate jdbc;
     private TransactionTemplate transaction;
     private ResLandingService service;
+    private ResCaseService cases;
+    private final UUID project = UUID.randomUUID();
     private FileUploadService files;
     @TempDir Path dir;
 
@@ -83,6 +86,8 @@ class ResLandingServiceTest {
             migration.afterPropertiesSet();
             migration.setChangeLog("classpath:config/liquibase/changelog/20261216_02_wind_res_batch.xml");
             migration.afterPropertiesSet();
+            migration.setChangeLog("classpath:config/liquibase/changelog/20261216_03_wind_res_revisions.xml");
+            migration.afterPropertiesSet();
             jdbc.execute(ddl);
         }
         var props = new InfraSecurityProperties();
@@ -98,7 +103,10 @@ class ResLandingServiceTest {
         var targets = mock(ManagedOdsTableWriter.class);
         when(targets.parseAndValidateTarget(any())).thenCallRealMethod();
         when(targets.openTargetConnection(target)).thenAnswer(call -> data.getConnection());
-        service = new ResLandingService(jdbc, files, targets);
+        cases = new ResCaseService(jdbc, transaction.getTransactionManager());
+        jdbc.update("INSERT INTO wind_res_project_target VALUES (?,?,?,?)", project, "项目一", target, table);
+        jdbc.update("INSERT INTO wind_res_project_member VALUES (?,?)", project, "tester");
+        service = new ResLandingService(jdbc, files, targets, cases);
     }
 
     @AfterEach void cleanup() {
@@ -125,6 +133,110 @@ class ResLandingServiceTest {
 
     private void register(IngestionTask task) {
         transaction.executeWithoutResult(status -> service.register(task));
+    }
+
+    private ObjectNode spec(IngestionTask task) {
+        return (ObjectNode) task.getSourceConfig().path("_resCase");
+    }
+
+    private IngestionTask revision(IngestionTask base, long taskId, int rows) throws Exception {
+        var next = task(taskId, rows);
+        spec(next).put("caseId", spec(base).get("caseId").asText())
+            .put("expectedCurrentRevisionId", spec(base).get("revisionId").asText());
+        return next;
+    }
+
+    @Test
+    @EnabledIfEnvironmentVariable(named = "RES_TEST_JDBC_URL", matches = "jdbc:postgresql://127[.]0[.]0[.]1:.*")
+    void revokedMembershipStopsQueuedWritesAndWrongSourceCannotReplaceAnEffectiveVersion() throws Exception {
+        setupDatabase();
+        var first = task(1, 2);
+        register(first);
+        jdbc.update("DELETE FROM wind_res_project_member WHERE project_id=?", project);
+        assertThatThrownBy(() -> service.requireAccepted(1)).hasMessageContaining("RES_REVISION_NOT_ACCEPTED");
+        assertThatThrownBy(() -> service.execute(first, 101)).hasMessageContaining("RES_REVISION_NOT_ACCEPTED");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM " + table, Integer.class)).isZero();
+        jdbc.update("INSERT INTO wind_res_project_member VALUES (?,?)",project,"tester");
+        service.execute(first, 102);
+        var next = revision(first, 2, 3);
+        register(next);
+        jdbc.execute("CREATE FUNCTION corrupt_source() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN " +
+            "NEW._dts_execution_id=99; RETURN NEW; END $$");
+        jdbc.execute("CREATE TRIGGER wrong_source BEFORE INSERT ON " + table + " FOR EACH ROW EXECUTE FUNCTION corrupt_source()");
+        assertThatThrownBy(() -> service.execute(next, 103)).hasMessageContaining("RES_RECONCILIATION_REQUIRED");
+        assertThat(jdbc.queryForObject("SELECT failure_code FROM wind_res_case_revision WHERE task_id=2",String.class))
+            .isEqualTo("RES_DATA_MISMATCH");
+        assertThat(jdbc.queryForObject("SELECT current_revision_id::text FROM wind_res_case", String.class))
+            .isEqualTo(spec(first).get("revisionId").asText());
+    }
+
+    @Test
+    @EnabledIfEnvironmentVariable(named = "RES_TEST_JDBC_URL", matches = "jdbc:postgresql://127[.]0[.]0[.]1:.*")
+    void oldRevisionSurvivesFailureThenSwitchesAtomicallyAndRejectsStaleCommands() throws Exception {
+        setupDatabase();
+        var first = task(1, 2);
+        register(first);
+        service.execute(first, 101);
+        var second = revision(first, 2, 3);
+        ((ObjectNode) spec(second).get("review")).put("condition", "新工况");
+        register(second);
+        assertThat(spec(second).get("revisionNo").asInt()).isEqualTo(2);
+        assertThatThrownBy(() -> register(revision(first, 3, 4))).hasMessageContaining("RES_REVISION_CONFLICT");
+        jdbc.execute("ALTER TABLE " + table + " ADD CHECK (_dts_execution_id<>102)");
+        assertThatThrownBy(() -> service.execute(second, 102)).hasMessageContaining("RES_WRITE_FAILED");
+        assertThat(jdbc.queryForObject("SELECT current_revision_id::text FROM wind_res_case", String.class))
+            .isEqualTo(spec(first).get("revisionId").asText());
+        assertThat(jdbc.queryForObject("SELECT condition_attrs->>'description' FROM wind_res_case",String.class)).isEqualTo("测试工况");
+        transaction.executeWithoutResult(tx -> service.prepareRetry(second, 102));
+        service.execute(second, 103);
+        assertThat(jdbc.queryForList("SELECT status FROM wind_res_case_revision ORDER BY revision_no", String.class))
+            .containsExactly("SUPERSEDED","EFFECTIVE");
+        assertThat(jdbc.queryForObject("SELECT current_revision_id::text FROM wind_res_case", String.class))
+            .isEqualTo(spec(second).get("revisionId").asText());
+        assertThat(jdbc.queryForObject("SELECT condition_attrs->>'description' FROM wind_res_case",String.class)).isEqualTo("新工况");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM " + table, Integer.class)).isEqualTo(5);
+        assertThatThrownBy(() -> register(revision(first, 4, 5))).hasMessageContaining("RES_REVISION_CONFLICT");
+        var id = UUID.fromString(spec(first).get("caseId").asText());
+        assertThat((List<?>) cases.lookup(target,table,"tester",null,null,null,id).get("versions")).hasSize(2);
+        assertThat(cases.projects(target,"other")).isEmpty();
+        assertThatThrownBy(() -> cases.lookup(target,table,"other",null,null,null,id))
+            .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
+        assertThatThrownBy(() -> cases.lookup(target,table + "_accept","tester",null,null,null,id))
+            .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
+        assertThat(cases.lookup(target,table,"tester","renamed.res",first.getSourceConfig().get("_fileHash").asText(),null,null)
+            .get("suggestion")).extracting("match").isEqualTo("SAME_CONTENT");
+        for (String key : List.of("LDDLC1.1_NTM_108_16.400_0.000_1","LDDLC1.1_NTM_108_4.600_0.000_2")) {
+            var suggestion = (ResCaseService.Suggestion) cases.lookup(target,table,"tester",key+".res","a".repeat(64),null,null)
+                .get("suggestion");
+            assertThat(suggestion.caseKey()).isEqualTo(key);
+            assertThat(suggestion.segments()).hasSize(6);
+            assertThat(suggestion.match()).isEqualTo("NEW");
+        }
+    }
+
+    @Test
+    @EnabledIfEnvironmentVariable(named = "RES_TEST_JDBC_URL", matches = "jdbc:postgresql://127[.]0[.]0[.]1:.*")
+    void concurrentIdenticalUploadsHaveOneOwnerEvenAfterRename() throws Exception {
+        setupDatabase();
+        var a = task(1,3);
+        var b = task(2,3);
+        spec(b).put("caseKey","renamed");
+        var start = new java.util.concurrent.CyclicBarrier(2);
+        try (var pool = java.util.concurrent.Executors.newFixedThreadPool(2)) {
+            var results = List.of(a,b).stream().map(item -> pool.submit(() -> {
+                start.await(10,java.util.concurrent.TimeUnit.SECONDS);
+                try {
+                    register(item);
+                    return "created";
+                } catch (IllegalStateException conflict) {
+                    assertThat(conflict).hasMessageContaining("DUPLICATE_CONTENT");
+                    return "duplicate";
+                }
+            })).toList();
+            assertThat(List.of(results.get(0).get(),results.get(1).get())).containsExactlyInAnyOrder("created","duplicate");
+        }
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM wind_res_case",Integer.class)).isEqualTo(1);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM wind_res_case_revision",Integer.class)).isEqualTo(1);
     }
 
     @Test
@@ -168,6 +280,8 @@ class ResLandingServiceTest {
             Integer.class)).isEqualTo(14);
         assertThatThrownBy(() -> transaction.executeWithoutResult(tx -> service.prepareRetry(retry, 213)))
             .hasMessageContaining("RES_RETRY_BLOCKED");
+        jdbc.update("DELETE FROM wind_res_project_member WHERE project_id=?", project);
+        assertThat(service.batch(batch, "tester")).isEmpty();
     }
 
     @Test
@@ -177,6 +291,7 @@ class ResLandingServiceTest {
         var item = task(9, 4);
         register(item);
         service.execute(item, 19);
+        jdbc.update("UPDATE wind_res_case SET current_revision_id=NULL");
         jdbc.update("UPDATE wind_res_case_revision SET status='RUNNING' WHERE task_id=9");
         jdbc.update("UPDATE " + table + " SET _dts_file_sha256=repeat('a',64) WHERE source_line=4");
         assertThat(transaction.execute(tx -> service.reconcile(item, 19, true)).state()).isEqualTo("ISOLATED");
@@ -195,7 +310,7 @@ class ResLandingServiceTest {
         setupDatabase();
         var original = task(1, 3);
         register(original);
-        jdbc.execute("ALTER TABLE wind_res_case_revision ADD CHECK(status <> 'VERIFYING')");
+        jdbc.execute("ALTER TABLE wind_res_case_revision ADD CONSTRAINT block_verifying CHECK(status <> 'VERIFYING')");
         assertThatThrownBy(() -> service.execute(original, 10)).hasMessageContaining("RES_RECONCILIATION_REQUIRED");
         assertThat(jdbc.queryForObject("select count(*) from " + table, Integer.class)).isEqualTo(3);
         assertThat(jdbc.queryForObject("select status from wind_res_case_revision", String.class)).isEqualTo("RUNNING");
@@ -205,19 +320,27 @@ class ResLandingServiceTest {
         var recovered = transaction.execute(tx -> service.reconcile(original, 10, true));
         assertThat(recovered.state()).isEqualTo("VERIFIED");
         assertThat(recovered.rows()).isEqualTo(3);
-        assertThat(jdbc.queryForObject("select status from wind_res_case_revision", String.class)).isEqualTo("VERIFIED");
+        assertThat(jdbc.queryForObject("select status from wind_res_case_revision", String.class)).isEqualTo("EFFECTIVE");
+        jdbc.execute("ALTER TABLE wind_res_case_revision DROP CONSTRAINT block_verifying");
         var renamed = task(2, 3);
         ((ObjectNode) renamed.getSourceConfig()).put("_originalName", "other.res");
         ((ObjectNode) renamed.getSourceConfig().path("_resCase")).put("caseKey", "other");
         assertThatThrownBy(() -> register(renamed)).hasMessageContaining("DUPLICATE_CONTENT");
         assertThat(jdbc.queryForObject("select count(*) from wind_res_case", Integer.class)).isEqualTo(1);
-        var acceptance = table + "_accept";
-        jdbc.execute(Files.readString(Path.of("src/main/resources/wind/ddl/ods_wind_res_series.RES-01.sql"))
-            .replace("ods_wind_res_series", "ods_wind_res_series_accept"));
+        var acceptance = table + "_one";
         ((ObjectNode) renamed.getSourceConfig().path("_fileLanding")).put("targetTable", acceptance);
         ((ObjectNode) renamed.getDestinationConfig()).putArray("table").add(acceptance);
+        var second = UUID.randomUUID();
+        jdbc.update("INSERT INTO wind_res_project_target VALUES (?,?,?,?)", second, "项目二", target, acceptance);
+        jdbc.update("INSERT INTO wind_res_project_member VALUES (?,?)", second, "tester");
+        assertThatThrownBy(() -> register(renamed)).hasMessageContaining("TARGET_SCHEMA_MISMATCH");
+        jdbc.execute(Files.readString(Path.of("src/main/resources/wind/ddl/ods_wind_res_series.RES-01.sql"))
+            .replace("ods_wind_res_series", "ods_wind_res_series_one"));
         register(renamed);
         assertThat(jdbc.queryForObject("select count(*) from " + acceptance, Integer.class)).isZero();
+        assertThat(service.execute(renamed, 12)).isEqualTo(3);
+        var verified = transaction.execute(tx -> service.reconcile(renamed, 12, false));
+        assertThat(verified).isEqualTo(new ResLandingService.CheckResult("VERIFIED", 3));
         assertThat(jdbc.queryForObject("select count(*) from " + table, Integer.class)).isEqualTo(3);
     }
 
@@ -230,7 +353,7 @@ class ResLandingServiceTest {
         assertThat(jdbc.queryForObject("select count(*) from " + table, Integer.class)).isZero();
         service.requireAccepted(1);
         assertThat(service.execute(task, 10)).isEqualTo(6001);
-        assertThat(jdbc.queryForObject("select status from wind_res_case_revision", String.class)).isEqualTo("VERIFIED");
+        assertThat(jdbc.queryForObject("select status from wind_res_case_revision", String.class)).isEqualTo("EFFECTIVE");
         assertThat(jdbc.queryForObject("select count(*) from " + table + " where wind1velx=14.2 and time_s=50+(source_line-4)*0.1 "
             + "and _dts_task_id=1 and _dts_execution_id=10", Integer.class)).isEqualTo(6001);
         assertThatThrownBy(() -> service.requireAccepted(1)).hasMessageContaining("RES_REVISION_NOT_ACCEPTED");

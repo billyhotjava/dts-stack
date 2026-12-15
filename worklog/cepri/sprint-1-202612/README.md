@@ -21,7 +21,7 @@
 
 对应[技术规范书](../req/winpower.docx) §3.1（1）及[功能复用评估](../海上风电智能化数据与模型训练平台-功能复用与差距分析.md)的 D1 离线设计数据部分，覆盖一期 P1-01～P1-05。沿用现有导航和角色。
 
-**状态**　DRAFT，编制于 2026-12-15，按复审意见修订。RES 主线有 10 项进入开发、37 项仍为 DRAFT，其中 6 项已有早期草稿。F6 的 12 项均为 DRAFT，作为 M3 候选单独排期。任务通过 [Definition of Ready](#definition-of-ready) 后才改为 READY。
+**状态**　DRAFT，编制于 2026-12-15，按复审意见修订。RES 主线有 17 项进入开发、30 项仍为 DRAFT，其中 6 项已有早期草稿。F6 的 12 项均为 DRAFT，作为 M3 候选单独排期。任务通过 [Definition of Ready](#definition-of-ready) 后才改为 READY。
 
 **排期假设**　建议一个 4 周时间盒，起止日期、人员和可用人日待确认。剩余工作量约 **70.5 人日**（含 3 人日缺陷修复预留），比初版 67.5 人日增加 3 人日，来源见下表“修订说明”。按 20 个工作日折算平均约需 3.5 人全时投入。M1 约 30 人日、M2 约 40.5 人日，后半程负荷更高，需在排期时确认人员是否能在第 3 周增援。容量不足时优先保住单文件入库、回查及安全回归，批量和对比分析列为调整候选，未交付项保留原编号。
 
@@ -29,14 +29,14 @@ F6 的 23 人日为早期估算（现场无 K8s，2026-12-15 由 21.5 调整）�
 
 | Feature | 一期工作项 | Story | Task | 人日 | 牵头 | 里程碑 | 状态 |
 |---|---|---:|---:|---:|---|---|---|
-| [F1 风电变量标准与算例管理](features/F1-风电变量标准与算例管理/README.md) | P1-01 | 2 | 8 | 8.5 | 数据治理 | M1 | DRAFT |
+| [F1 风电变量标准与算例管理](features/F1-风电变量标准与算例管理/README.md) | P1-01 | 2 | 8 | 8.5 | 数据治理 | M1 | IN_PROGRESS |
 | [F2 手动上传与解析核对](features/F2-手动上传与解析核对/README.md) | P1-02、P1-03 | 2 | 9 | 11.5 | 接入开发 | M1 | IN_PROGRESS |
 | [F3 确认入库与批次恢复](features/F3-确认入库与批次恢复/README.md) | P1-02、P1-03 | 3 | 13 | 22.5 | 平台开发 | S1→M1，S2/S3→M2 | IN_PROGRESS |
 | [F4 质量报告与来源追溯](features/F4-质量报告与来源追溯/README.md) | P1-02、P1-04 | 2 | 6 | 8.5 | 数据治理 | M2 | DRAFT |
 | [F5 算例分析与受控导出](features/F5-算例分析与受控导出/README.md) | P1-04、P1-05 | 3 | 11 | 19.5 | 数据分析 | M2 | DRAFT |
 | [F6 交互式开发工作台与海光计算节点管理](features/F6-交互式开发工作台与海光计算节点管理/README.md) | 扩展（D2/T2/R2 底座） | 3 | 12 | 23 | 平台/运维 | M3 | DRAFT |
 
-总计 **6 个 Feature、15 个 Story、59 个 Task**（其中 M1/M2 RES 主线 5 个 Feature / 47 个 Task / 70.5 人日，M3 扩展 F6 1 个 Feature / 12 个 Task / 23 人日），10 项 Task 进行中，没有 DONE。人日只按子任务计一次，责任人暂按角色列出。
+总计 **6 个 Feature、15 个 Story、59 个 Task**（其中 M1/M2 RES 主线 5 个 Feature / 47 个 Task / 70.5 人日，M3 扩展 F6 1 个 Feature / 12 个 Task / 23 人日），17 项 Task 进行中，没有 DONE。人日只按子任务计一次，责任人暂按角色列出。
 
 **修订说明（相对初版 44 项 / 67.5 人日）**
 
@@ -51,11 +51,11 @@ F6 的 23 人日为早期估算（现场无 K8s，2026-12-15 由 21.5 调整）�
 | Story | 牵头 | Task | 人日 | 关键输入 | 里程碑 | 状态 |
 |---|---|---:|---:|---|---|---|
 | [F1/S1 核对并发布 RES-01 变量模板](features/F1-风电变量标准与算例管理/stories/S1-核对并发布%20RES-01%20变量模板/README.md) | 数据治理 | 5 | 5 | 工作簿、78 项定义 | M1 | DRAFT |
-| [F1/S2 区分工况与算例身份](features/F1-风电变量标准与算例管理/stories/S2-区分工况与算例身份/README.md) | 平台开发 | 3 | 3.5 | F1/S1 的变量口径 | M1 | DRAFT |
+| [F1/S2 区分工况与算例身份](features/F1-风电变量标准与算例管理/stories/S2-区分工况与算例身份/README.md) | 平台开发 | 3 | 3.5 | F1/S1 的变量口径 | M1 | IN_PROGRESS |
 | [F2/S1 按项目和密级手动选取文件](features/F2-手动上传与解析核对/stories/S1-按项目和密级手动选取文件/README.md) | 平台前端 | 4 | 5 | F1/S1 的模板契约、独立环境 | M1 | IN_PROGRESS |
 | [F2/S2 识别格式并核对全文件质量](features/F2-手动上传与解析核对/stories/S2-识别格式并核对全文件质量/README.md) | 接入后端 | 5 | 6.5 | F1/S1、F2/S1 上传契约 | M1 | IN_PROGRESS |
 | [F3/S1 确认单文件并写入受管目标](features/F3-确认入库与批次恢复/stories/S1-确认单文件并写入受管目标/README.md) | 接入开发 | 5 | 10 | F1/S2、F2/S2，目标库授权 | M1 | IN_PROGRESS |
-| [F3/S2 避免重复并安全切换修订](features/F3-确认入库与批次恢复/stories/S2-避免重复并安全切换修订/README.md) | 平台后端 | 4 | 6 | F3/S1 的登记及写入契约 | M2 | DRAFT |
+| [F3/S2 避免重复并安全切换修订](features/F3-确认入库与批次恢复/stories/S2-避免重复并安全切换修订/README.md) | 平台后端 | 4 | 6 | F3/S1 的登记及写入契约 | M2 | IN_PROGRESS |
 | [F3/S3 跟踪多文件批次并只恢复失败项](features/F3-确认入库与批次恢复/stories/S3-跟踪多文件批次并只恢复失败项/README.md) | 接入开发 | 4 | 6.5 | F3/S1、F3/S2 | M2 | IN_PROGRESS |
 | [F4/S1 查看质量报告和有效资产](features/F4-质量报告与来源追溯/stories/S1-查看质量报告和有效资产/README.md) | 数据治理 | 3 | 4.5 | F2/S2 规则、F3/S2 修订契约 | M2 | DRAFT |
 | [F4/S2 从时序点回查原始行列](features/F4-质量报告与来源追溯/stories/S2-从时序点回查原始行列/README.md) | 接入开发 | 3 | 4 | F3/S1 写入、F4/S1 来源关系 | M2 | DRAFT |
@@ -214,11 +214,11 @@ F1/S2/T01、F3/S1/T01、F3/S1/T02、F5/S1/T01 的拟定契约待 G1 评审。各
 | 一期工作项与规则 | 实施任务 | 用例 | 端到端结果 |
 |---|---|---|---|
 | P1-01 §1.1、§3.2 Q02 | [F1/S1 / T01～T05](features/F1-风电变量标准与算例管理/stories/S1-核对并发布%20RES-01%20变量模板/README.md) | [C01](it/README.md#c01) | 未执行 |
-| P1-01 §1.2、§3.3 | [F1/S2 / T01～T03](features/F1-风电变量标准与算例管理/stories/S2-区分工况与算例身份/README.md) | [C02](it/README.md#c02) | 未执行 |
+| P1-01 §1.2、§3.3 | [F1/S2 / T01～T03](features/F1-风电变量标准与算例管理/stories/S2-区分工况与算例身份/README.md) | [C02](it/README.md#c02) | 项目隔离和算例选择已分层验证，待联验 |
 | P1-02、P1-03 §2、§3.1 第 1 项 | [F2/S1 / T01～T04](features/F2-手动上传与解析核对/stories/S1-按项目和密级手动选取文件/README.md) | [C03](it/README.md#c03) | 未执行 |
 | P1-02、P1-03 §3.1～3.2 Q01～Q06 | [F2/S2 / T01～T05](features/F2-手动上传与解析核对/stories/S2-识别格式并核对全文件质量/README.md) | [C04](it/README.md#c04) | 未执行 |
 | P1-02、P1-03 §3.1 第 3～4 项、§3.3 | [F3/S1 / T01～T05](features/F3-确认入库与批次恢复/stories/S1-确认单文件并写入受管目标/README.md) | [C05](it/README.md#c05) | 未执行 |
-| P1-02、P1-03 §1.2、§3.3 一致性规则 | [F3/S2 / T01～T04](features/F3-确认入库与批次恢复/stories/S2-避免重复并安全切换修订/README.md) | [C06](it/README.md#c06) | 未执行 |
+| P1-02、P1-03 §1.2、§3.3 一致性规则 | [F3/S2 / T01～T04](features/F3-确认入库与批次恢复/stories/S2-避免重复并安全切换修订/README.md) | [C06](it/README.md#c06) | 修订切换及失败恢复已分层验证，待联验 |
 | P1-02、P1-03 §3.1 第 5 项、§3.3 | [F3/S3 / T01～T04](features/F3-确认入库与批次恢复/stories/S3-跟踪多文件批次并只恢复失败项/README.md) | [C07](it/README.md#c07) | 合成数据分层验证，端到端待验 |
 | P1-02、P1-04 §3.2 Q01～Q06、§3.3 | [F4/S1 / T01～T03](features/F4-质量报告与来源追溯/stories/S1-查看质量报告和有效资产/README.md) | [C08](it/README.md#c08) | 未执行 |
 | P1-02、P1-04 §3.3 直写约束、§5.2 A01、A09 | [F4/S2 / T01～T03](features/F4-质量报告与来源追溯/stories/S2-从时序点回查原始行列/README.md) | [C09](it/README.md#c09) | 未执行 |

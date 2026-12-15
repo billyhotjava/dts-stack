@@ -328,6 +328,39 @@ public class IngestionTaskProxyResource {
         return ResponseEntity.ok(accessDecisionService.sanitizeResponse(response));
     }
 
+    @GetMapping("/wind/cases")
+    @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
+    public ResponseEntity<ApiResponse<Map<String, Object>>> resCases(@RequestParam("targetDataSourceId") UUID target,
+                                                                    @RequestParam Map<String, String> params) {
+        accessDecisionService.requireDataSourceAccess(target, true);
+        Map<String, Object> query = new LinkedHashMap<>();
+        query.put("targetDataSourceId", target.toString());
+        for (String key : List.of("targetTable", "fileName", "fileSha256", "caseKey", "caseId")) {
+            if (params.containsKey(key)) query.put(key, params.get(key));
+        }
+        var response = ingestionClient.resCases(query);
+        if (response.getStatus() == 200 && query.containsKey("targetTable")) {
+            var data = response.getData();
+            String list = query.containsKey("caseId") ? "versions" : "cases";
+            if (data == null || !(data.get(list) instanceof List<?> items)) {
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "算例响应不完整");
+            }
+            var ids = new java.util.LinkedHashSet<Long>();
+            for (Object item : items) {
+                if (!(item instanceof Map<?, ?> row) || !(row.get("taskId") instanceof Number id)) {
+                    throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "算例缺少来源任务");
+                }
+                ids.add(id.longValue());
+            }
+            if (data.get("suggestion") instanceof Map<?, ?> suggestion && suggestion.get("taskId") instanceof Number id) {
+                ids.add(id.longValue());
+            }
+            for (Long id : ids) accessDecisionService.requireTaskAccess(id, false);
+        }
+        return ResponseEntity.status(response.getStatus()).cacheControl(org.springframework.http.CacheControl.noStore())
+            .body(accessDecisionService.sanitizeResponse(response));
+    }
+
     @GetMapping("/res-batches/{batchId}")
     @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
     public ResponseEntity<ApiResponse<Map<String, Object>>> resBatch(@PathVariable("batchId") UUID batchId) {

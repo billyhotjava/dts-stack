@@ -1833,6 +1833,49 @@ services:
         source: ./logs/traefik
         target: /var/log/traefik
         type: bind
+  dts-jupyterhub:
+    container_name: dts-jupyterhub
+    profiles:
+      - jupyter
+    image: ${IMAGE_DTS_JUPYTERHUB:-dts-jupyterhub:1.0.0}
+    environment:
+      DTS_JUPYTER_BASE_URL: /jupyter
+      DTS_JUPYTERHUB_CONNECT_HOST: ${DTS_JUPYTERHUB_CONNECT_HOST:-dts-jupyterhub}
+      DTS_PLATFORM_BASE_URL: http://dts-platform:8081
+      DTS_JUPYTERHUB_SERVICE_TOKEN: ${DTS_JUPYTERHUB_SERVICE_TOKEN:-}
+      DTS_JUPYTERHUB_API_TOKEN: ${DTS_JUPYTERHUB_API_TOKEN:-}
+      DTS_JUPYTER_IDLE_TIMEOUT_SECONDS: ${DTS_JUPYTER_IDLE_TIMEOUT_SECONDS:-3600}
+      DTS_NODE_TLS_DIR: /etc/jupyterhub/node-certs
+      TZ: ${TZ:-Asia/Shanghai}
+    labels:
+      - traefik.enable=true
+      - traefik.docker.network=${DTS_CORE_NETWORK:-dts-core}
+      - traefik.http.middlewares.dts-jupyter-clear-identity.headers.customrequestheaders.X-DTS-User=
+      - traefik.http.middlewares.dts-jupyter-clear-identity.headers.customrequestheaders.X-DTS-Display-Name=
+      - traefik.http.middlewares.dts-jupyter-clear-identity.headers.customrequestheaders.X-DTS-User-Id=
+      - traefik.http.middlewares.dts-jupyter-clear-identity.headers.customrequestheaders.X-DTS-Roles=
+      - traefik.http.middlewares.dts-jupyter-clear-identity.headers.customrequestheaders.X-DTS-Permissions=
+      - traefik.http.middlewares.dts-jupyter-clear-identity.headers.customrequestheaders.X-DTS-Dept=
+      - traefik.http.middlewares.dts-jupyter-clear-identity.headers.customrequestheaders.X-DTS-Dept-Code=
+      - traefik.http.middlewares.dts-jupyter-clear-identity.headers.customrequestheaders.X-DTS-Personnel-Level=
+      - traefik.http.middlewares.dts-jupyter-clear-identity.headers.customrequestheaders.X-DTS-Classification=
+      - traefik.http.routers.dts-jupyterhub.rule=Host(`${HOST_PLATFORM_UI}`) && PathPrefix(`/jupyter`)
+      - traefik.http.routers.dts-jupyterhub.entrypoints=websecure
+      - traefik.http.routers.dts-jupyterhub.tls=true
+      - traefik.http.routers.dts-jupyterhub.priority=248
+      - traefik.http.routers.dts-jupyterhub.service=dts-jupyterhub
+      - traefik.http.routers.dts-jupyterhub.middlewares=dts-jupyter-clear-identity@docker,platform-forward-auth@file,security-headers@file
+      - traefik.http.services.dts-jupyterhub.loadbalancer.server.port=8000
+    networks:
+      dts-core: null
+    restart: unless-stopped
+    volumes:
+      - bind:
+          create_host_path: true
+        read_only: true
+        source: ./services/certs/compute-nodes
+        target: /etc/jupyterhub/node-certs
+        type: bind
 volumes:
   dts-kafka-data: null
   elasticsearch-data: null

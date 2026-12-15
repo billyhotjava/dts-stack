@@ -69,6 +69,12 @@ export const frontendNavData: NavProps["data"] = [
 						auth: SYSADMIN_ROLES,
 					},
 					{
+						title: "计算节点管理",
+						path: "/admin/compute-nodes",
+						icon: <Icon icon="solar:server-square-bold-duotone" size={18} />,
+						auth: SYSADMIN_ROLES,
+					},
+					{
 						title: "集成设置",
 						path: "/admin/infra-settings",
 						icon: <Icon icon="local:ic-setting" size={18} />,

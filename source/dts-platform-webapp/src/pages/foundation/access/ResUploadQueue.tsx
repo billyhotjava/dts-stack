@@ -1,4 +1,4 @@
-import { Alert, Button, Card, Checkbox, Empty, Input, Select, Space, Table, Tag, Typography, Upload } from "antd";
+import { Alert, Button, Card, Checkbox, Empty, Select, Space, Table, Tag, Typography, Upload } from "antd";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ingestionTaskAPI, type ManagedFileUploadResult } from "@/api/ingestion";
 import type { DataSourceSelectionItem } from "@/api/services/dataSourcesService";
@@ -7,17 +7,20 @@ import { type ClassificationLevel, classificationRank } from "@/utils/classifica
 import { toAdmissionFile } from "./accessManagedFile";
 import { FileSourceRowLookup } from "./FileSourceRowLookup";
 import { ResBatchProgress } from "./ResBatchProgress";
+import { ResCaseSelector, ResProjectPicker } from "./ResCaseSelector";
 import { ResFilePreview, type ResReview } from "./ResFilePreview";
 import {
 	createResTask,
 	failureMessage,
 	initialLanding,
+	isResTargetTableName,
 	landingChecks,
 	type ResLandingDraft,
 	ResLandingPanel,
 	resTargets,
 } from "./ResLandingPanel";
 import type { ResBatchItem } from "./resBatchApi";
+import type { CaseChoice, ResProject } from "./resCases";
 import { resolveFileAdmissionState } from "./shared/fileClassificationAdmission.helpers";
 import { extractAsyncRunSubmitErrorMessage } from "./shared/transformCreateAsyncRun.helpers";
 import { safeAccessPlanErrorMessage } from "./useAccessPlanWizard";
@@ -31,6 +34,7 @@ type Entry = {
 	review: ResReview;
 	landing: ResLandingDraft;
 	batch?: boolean;
+	batchChoice?: CaseChoice;
 	batchError?: string;
 	needsCheck?: boolean;
 	duplicate?: boolean;
@@ -79,7 +83,18 @@ export function ResUploadQueue({ level, userRank, validateFile, targets }: Props
 	const [checked, setChecked] = useState<string[]>([]);
 	const [batchId, setBatchId] = useState<string>();
 	const [batchTarget, setBatchTarget] = useState<string>();
-	const [batchTable, setBatchTable] = useState("public.ods_wind_res_series");
+	const [batchProject, setBatchProject] = useState<ResProject>();
+	const batchTable = batchProject?.table ?? "";
+	const changeProject = (project?: ResProject) => {
+		setAck(false);
+		setChecked([]);
+		setBatchProject(project);
+		setItems((prev) =>
+			prev.map((item) =>
+				item.landing.taskId ? item : { ...item, batchChoice: undefined, duplicate: false, batchError: undefined },
+			),
+		);
+	};
 	const [ack, setAck] = useState(false);
 	const [batchBusy, setBatchBusy] = useState(false);
 	const [phase, setPhase] = useState("");
@@ -104,21 +119,26 @@ export function ResUploadQueue({ level, userRank, validateFile, targets }: Props
 	}, []);
 	const readyForBatch = (item: Entry) => {
 		const profile = item.result?.resProfile;
-		if (!profile || profile.landingMode !== "RES_APPEND" || item.needsCheck || item.landing.taskId || item.duplicate)
+		if (
+			!batchProject ||
+			!item.batchChoice ||
+			!profile ||
+			profile.landingMode !== "RES_APPEND" ||
+			item.needsCheck ||
+			item.landing.taskId ||
+			item.duplicate
+		)
 			return false;
-		const { caseOK, coverageOK } = landingChecks(item.landing, profile);
+		const { caseOK, coverageOK } = landingChecks({ ...item.landing, caseKey: item.batchChoice.caseKey }, profile);
 		return caseOK && coverageOK;
 	};
 	const eligible = items.filter(readyForBatch);
 	const chosen = eligible.filter((item) => checked.includes(item.id));
 	const batchReady =
-		allowed &&
-		chosen.length > 0 &&
-		batchTargets.some((t) => t.id === batchTarget) &&
-		/^[a-z_][a-z_0-9]{0,62}\.ods_wind_res_series(_accept)?$/.test(batchTable);
+		allowed && chosen.length > 0 && batchTargets.some((t) => t.id === batchTarget) && isResTargetTableName(batchTable);
 
 	async function submitBatch() {
-		if (!batchReady || !ack || running.current || submitting || !batchTarget) return;
+		if (!batchReady || !ack || running.current || submitting || !batchTarget || !batchProject) return;
 		const group = batchId ?? crypto.randomUUID();
 		running.current = true;
 		setBatchId(group);
@@ -128,10 +148,13 @@ export function ResUploadQueue({ level, userRank, validateFile, targets }: Props
 		try {
 			// Finish all seal checks before dispatch. Parsing and execution share a bounded upload slot.
 			for (const [index, item] of chosen.entries()) {
-				if (!mounted.current || !item.result) break;
+				if (!mounted.current || !item.result || !item.batchChoice) break;
 				setPhase(`正在登记 ${index + 1} / ${chosen.length}`);
 				const draft = {
 					...item.landing,
+					choice: item.batchChoice,
+					project: batchProject,
+					caseKey: item.batchChoice.caseKey,
 					targetDataSourceId: batchTarget,
 					targetTable: batchTable,
 					confirmed: true,
@@ -281,6 +304,7 @@ export function ResUploadQueue({ level, userRank, validateFile, targets }: Props
 						setAck(false);
 						setBatchId(undefined);
 						setBatchTarget(undefined);
+						setBatchProject(undefined);
 					}}
 				>
 					清空队列
@@ -304,20 +328,20 @@ export function ResUploadQueue({ level, userRank, validateFile, targets }: Props
 								disabled={!!batchId || submitting || busy}
 								onChange={(id) => {
 									setBatchTarget(id);
+									changeProject();
 									setAck(false);
 								}}
 								options={batchTargets.map((t) => ({ label: t.name, value: t.id }))}
 							/>
-							<Input
-								aria-label="批量目标表"
-								style={{ width: "min(280px, 64vw)" }}
-								disabled={!!batchId || submitting || busy}
-								value={batchTable}
-								onChange={(e) => {
-									setBatchTable(e.target.value.trim());
-									setAck(false);
-								}}
-							/>
+							{batchTarget && (
+								<ResProjectPicker
+									key={batchTarget}
+									source={batchTarget}
+									value={batchProject}
+									disabled={!!batchId || submitting || busy}
+									onChange={changeProject}
+								/>
+							)}
 							<Button
 								disabled={!eligible.length || busy || submitting}
 								onClick={() => {
@@ -369,7 +393,7 @@ export function ResUploadQueue({ level, userRank, validateFile, targets }: Props
 					rowKey="id"
 					dataSource={items}
 					size="small"
-					scroll={{ x: 840, y: 300 }}
+					scroll={{ x: batchProject ? 1140 : 840, y: batchProject ? 430 : 300 }}
 					rowSelection={
 						batchMode
 							? {
@@ -390,9 +414,25 @@ export function ResUploadQueue({ level, userRank, validateFile, targets }: Props
 						{
 							title: "来源文件",
 							render: (_, item) => (
-								<Typography.Text strong={item.id === active?.id} style={{ overflowWrap: "anywhere" }}>
-									{item.file.name}
-								</Typography.Text>
+								<div>
+									<Typography.Text strong={item.id === active?.id} style={{ overflowWrap: "anywhere" }}>
+										{item.file.name}
+									</Typography.Text>
+									{batchTarget && batchProject && item.result && !item.landing.taskId && !item.duplicate && (
+										<ResCaseSelector
+											key={item.result.fileId + batchProject.projectId}
+											source={batchTarget}
+											file={item.result}
+											project={batchProject}
+											choice={item.batchChoice}
+											disabled={!!item.needsCheck || submitting || busy}
+											onChange={(choice) => {
+												setAck(false);
+												update(item.id, { batchChoice: choice });
+											}}
+										/>
+									)}
+								</div>
 							),
 						},
 						{
@@ -470,6 +510,7 @@ export function ResUploadQueue({ level, userRank, validateFile, targets }: Props
 														status: error ? "失败" : "待上传",
 														error: error ?? undefined,
 														landing: initialLanding(file.name),
+														batchChoice: undefined,
 														result: undefined,
 														review: { condition: "", annotations: {} },
 														batchError: undefined,

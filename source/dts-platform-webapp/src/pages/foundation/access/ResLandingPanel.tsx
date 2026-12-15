@@ -4,12 +4,16 @@ import { ingestionTaskAPI, type ManagedFileUploadResult } from "@/api/ingestion"
 import { createIngestionTask } from "@/api/platformApi";
 import type { DataSourceSelectionItem } from "@/api/services/dataSourcesService";
 import { buildManagedFileAdmissionFields, buildManagedFileSourceConfig } from "./accessManagedFile";
+import { ResCaseSelector, ResProjectPicker } from "./ResCaseSelector";
 import type { ResReview } from "./ResFilePreview";
+import type { CaseChoice, ResProject } from "./resCases";
 import { extractAsyncRunSubmitErrorMessage, resolveCreatedTaskId } from "./shared/transformCreateAsyncRun.helpers";
 import { safeAccessPlanErrorMessage } from "./useAccessPlanWizard";
 
 export type ResLandingDraft = {
 	caseKey: string;
+	project?: ResProject;
+	choice?: CaseChoice;
 	targetDataSourceId?: string;
 	targetTable: string;
 	startTimeS: string;
@@ -48,7 +52,8 @@ type Props = {
 export function failureMessage(error: unknown, taskId?: number) {
 	const message = extractAsyncRunSubmitErrorMessage(error);
 	if (/DUPLICATE_CONTENT/.test(message)) return "该文件已登记，请到接入任务列表查看原任务。";
-	if (/CASE_ALREADY_EXISTS/.test(message)) return "该算例已有修订，不能覆盖。请核对算例标识。";
+	if (/CASE_ALREADY_EXISTS|RES_REVISION_CONFLICT/.test(message))
+		return "当前版本或算例发生变化。请重新核对，再关联或改名新建。";
 	if (/TARGET_SCHEMA_MISMATCH|RES_TARGET_UNAVAILABLE/.test(message))
 		return "请核对 PostgreSQL 数据源、专用表结构、唯一约束及读写权限。";
 	if (/TEMPLATE_CHANGED|COVERAGE_UNCONFIRMED/.test(message)) return "模板或时间范围与封存文件不一致，请重新核对。";
@@ -67,6 +72,8 @@ export const resTargets = (targets: DataSourceSelectionItem[]) =>
 			/postgres|^pg\b/i.test([t.type, t.connectorKey, t.connectorName, t.defaultEngine].join(" ")),
 	);
 
+export const isResTargetTableName = (table: string) => /^[a-z_][a-z0-9_]{0,62}\.[a-z_][a-z0-9_]{0,62}$/.test(table);
+
 export function landingChecks(draft: ResLandingDraft, profile: NonNullable<ManagedFileUploadResult["resProfile"]>) {
 	const { caseKey, targetTable, startTimeS, endTimeS, expectedRows } = draft;
 	const validTime = (value: string, actual: number) =>
@@ -79,7 +86,7 @@ export function landingChecks(draft: ResLandingDraft, profile: NonNullable<Manag
 		validTime(endTimeS, profile.endTime) &&
 		expectedRows === String(profile.rowCount);
 	const caseOK = /^[A-Za-z0-9_.-]{1,200}$/.test(caseKey);
-	const tableOK = /^[a-z_][a-z_0-9]{0,62}\.ods_wind_res_series(_accept)?$/.test(targetTable);
+	const tableOK = isResTargetTableName(targetTable);
 
 	return { coverageOK, caseOK, tableOK };
 }
@@ -92,7 +99,15 @@ export async function createResTask(
 ) {
 	const { caseKey, targetDataSourceId, targetTable, startTimeS, endTimeS, expectedRows } = draft;
 	const profile = file.resProfile;
-	if (!targetDataSourceId || profile?.landingMode !== "RES_APPEND") throw new Error("请核对接入服务与目标");
+	if (
+		!draft.project ||
+		!draft.choice ||
+		draft.choice.caseKey !== caseKey ||
+		draft.project.table !== targetTable ||
+		!targetDataSourceId ||
+		profile?.landingMode !== "RES_APPEND"
+	)
+		throw new Error("请核对接入服务与目标");
 	const config = buildManagedFileSourceConfig(file, false, {
 		mode: "RES_APPEND",
 		loadMode: "append",
@@ -108,6 +123,9 @@ export async function createResTask(
 				...config,
 				_resCase: {
 					batchId,
+					projectId: draft.project.projectId,
+					caseId: draft.choice.caseId,
+					expectedCurrentRevisionId: draft.choice.expectedCurrentRevisionId,
 					caseKey,
 					review,
 					templateVersion: profile.templateVersion,
@@ -146,13 +164,19 @@ export function ResLandingPanel({ file, review, draft, targets, disabled, patch 
 	if (!profile) return null;
 	if (profile.landingMode !== "RES_APPEND")
 		return <Alert type="info" showIcon message="当前接入服务仅支持 RES 预览，升级后请重新解析。" />;
-	const { caseKey, targetDataSourceId, targetTable, startTimeS, endTimeS, expectedRows, taskId, executionId } = draft;
+	const { caseKey, targetDataSourceId, startTimeS, endTimeS, expectedRows, taskId, executionId } = draft;
 	const choices = resTargets(targets);
 	const locked = !!taskId || draft.busy || disabled;
 	const edit = (change: Partial<ResLandingDraft>) => patch({ ...change, confirmed: false, error: undefined });
 	const { caseOK, tableOK, coverageOK } = landingChecks(draft, profile);
 	const ready =
-		!!targetDataSourceId && choices.some((t) => t.id === targetDataSourceId) && coverageOK && caseOK && tableOK;
+		!!draft.project &&
+		!!draft.choice &&
+		!!targetDataSourceId &&
+		choices.some((t) => t.id === targetDataSourceId) &&
+		coverageOK &&
+		caseOK &&
+		tableOK;
 
 	async function submit() {
 		if (
@@ -240,17 +264,6 @@ export function ResLandingPanel({ file, review, draft, targets, disabled, patch 
 				请按来源清单填写预期范围。当前批次预设为 50～650 秒，步长 0.1 秒。只向项目专用表追加，保留已有记录。
 			</Typography.Text>
 			<div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 12 }}>
-				<label htmlFor="res-case">
-					算例标识
-					<Input
-						id="res-case"
-						aria-label="算例标识"
-						disabled={locked}
-						value={caseKey}
-						maxLength={200}
-						onChange={(e) => edit({ caseKey: e.target.value })}
-					/>
-				</label>
 				<div>
 					目标数据源
 					<Select
@@ -259,21 +272,46 @@ export function ResLandingPanel({ file, review, draft, targets, disabled, patch 
 						placeholder="选择 PostgreSQL 数据源"
 						disabled={locked}
 						value={targetDataSourceId}
-						onChange={(id) => edit({ targetDataSourceId: id })}
+						onChange={(id) =>
+							edit({
+								targetDataSourceId: id,
+								project: undefined,
+								choice: undefined,
+								caseKey: file.originalName.replace(/[.]res$/i, ""),
+							})
+						}
 						options={choices.map((t) => ({ value: t.id, label: t.name }))}
 					/>
 				</div>
-				<label htmlFor="res-table">
-					目标表
-					<Input
-						id="res-table"
-						aria-label="目标表"
-						disabled={locked}
-						value={targetTable}
-						onChange={(e) => edit({ targetTable: e.target.value.trim() })}
+				{targetDataSourceId && (
+					<ResProjectPicker
+						key={targetDataSourceId}
+						source={targetDataSourceId}
+						value={draft.project}
+						disabled={!!locked}
+						onChange={(project) =>
+							edit({
+								project,
+								targetTable: project.table,
+								choice: undefined,
+								caseKey: file.originalName.replace(/[.]res$/i, ""),
+							})
+						}
 					/>
-				</label>
+				)}
 			</div>
+			{draft.project && targetDataSourceId && !taskId && (
+				<ResCaseSelector
+					key={file.fileId + draft.project.projectId}
+					source={targetDataSourceId}
+					file={file}
+					project={draft.project}
+					choice={draft.choice}
+					disabled={!!locked}
+					onChange={(choice) => edit({ choice, caseKey: choice?.caseKey ?? caseKey })}
+				/>
+			)}
+			{taskId && <Typography.Text>已登记算例　{caseKey}</Typography.Text>}
 			<Space wrap>
 				<label htmlFor="res-start">
 					预期起点（秒）
@@ -319,7 +357,8 @@ export function ResLandingPanel({ file, review, draft, targets, disabled, patch 
 					)}
 					{!tableOK && (
 						<Typography.Text type="danger">
-							请填写小写模式名和预建表名，例如 public.ods_wind_res_series 或 public.ods_wind_res_series_accept。
+							目标表须采用小写 schema.table 格式，例如 public.ods_wind_res_series_one。目标表须提前建好并符合 RES-01
+							结构。
 						</Typography.Text>
 					)}
 					{!coverageOK && (
