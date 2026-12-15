@@ -71,10 +71,6 @@ export function ReverseImportSourceMappingSheet({
 					<Button onClick={() => input.current?.click()}>上传映射表</Button>
 				</span>
 			</div>
-			<div className="mt-2 flex items-center justify-center gap-2 rounded-md border border-dashed border-red-200 bg-red-50 px-3 py-1.5 text-center text-xs font-medium text-red-700">
-				<span className="text-red-500">★</span>
-				<span className="text-center">非密模块禁止处理涉密数据</span>
-			</div>
 			<input
 				accept=".csv,text/csv"
 				aria-label="上传来源映射表 CSV"

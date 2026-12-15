@@ -5,7 +5,6 @@ import { useQuery, useQueryClient } from "@tanstack/react-query";
 import type { KeycloakUser } from "#/keycloak";
 import { adminApi } from "@/admin/api/adminApi";
 import { KeycloakUserService } from "@/api/services/keycloakService";
-import { Icon } from "@/components/icon";
 import { Badge } from "@/ui/badge";
 import { Card, CardContent, CardHeader, CardTitle } from "@/ui/card";
 import { Input } from "@/ui/input";
@@ -619,11 +618,6 @@ export default function UserManagementView() {
   return (
     <TooltipProvider>
       <div className="min-w-0 w-full max-w-none space-y-4 px-3 py-6 sm:px-6">
-        <div className="flex items-center justify-center gap-2 rounded-md border border-dashed border-red-200 bg-red-50 px-4 py-3 text-center text-sm font-medium text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">
-          <Icon icon="mdi:star" className="h-5 w-5 text-red-500" />
-          <span className="text-center">非密模块禁止处理涉密数据</span>
-        </div>
-
         <Card className="gap-4 py-4">
           <CardHeader className="flex flex-row items-center justify-between gap-3 px-4 sm:px-6">
             <h1 className="text-lg font-semibold">用户管理</h1>

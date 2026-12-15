@@ -393,10 +393,6 @@ export default function StandardPackagePage() {
 			{step === 0 ? (
 				<Card>
 					<Space direction="vertical" className="w-full" size={16}>
-						<div className="flex items-center justify-center gap-2 rounded-md border border-dashed border-red-200 bg-red-50 px-4 py-2.5 text-center text-sm font-medium text-red-700">
-							<span className="text-red-500">★</span>
-							<span className="text-center">非密模块禁止处理涉密数据</span>
-						</div>
 						<Upload.Dragger
 							accept=".zip,.xlsx,.xls"
 							maxCount={1}

@@ -800,10 +800,6 @@ function StandardPackageImport({ onClose, onComplete }: { onClose: () => void; o
 			onClose={onClose}
 			title="导入标准包"
 		>
-			<div className="mb-3 flex items-center justify-center gap-2 rounded-md border border-dashed border-red-200 bg-red-50 px-4 py-2 text-center text-sm font-medium text-red-700">
-				<span className="text-red-500">★</span>
-				<span className="text-center">非密模块禁止处理涉密数据</span>
-			</div>
 			<div className="dmx-dropzone">
 				<input
 					accept=".zip,.xlsx,.xls,application/zip,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel"
@@ -912,10 +908,6 @@ function DataStandardExcelImportModal({
 			title="Excel 直接导入数据标准"
 			wide
 		>
-			<div className="mb-3 flex items-center justify-center gap-2 rounded-md border border-dashed border-red-200 bg-red-50 px-4 py-2 text-center text-sm font-medium text-red-700">
-				<span className="text-red-500">★</span>
-				<span className="text-center">非密模块禁止处理涉密数据</span>
-			</div>
 			<div className="dmx-dropzone" data-testid="standards-excel-direct-dropzone">
 				<input
 					accept=".xlsx,.xls,.csv,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv"

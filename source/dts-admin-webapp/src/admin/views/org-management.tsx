@@ -16,7 +16,6 @@ import {
 	type OrganizationUpdatePayload,
 } from "@/admin/types";
 import { KeycloakGroupService, KeycloakUserService } from "@/api/services/keycloakService";
-import { Icon } from "@/components/icon";
 import { useUserInfo, useUserToken } from "@/store/userStore";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/ui/dialog";
 import { Form, FormControl, FormDescription, FormField, FormItem, FormLabel, FormMessage } from "@/ui/form";
@@ -448,11 +447,6 @@ export default function OrgManagementView() {
 
 	return (
 		<div className="space-y-4">
-			<div className="flex items-center justify-center gap-2 rounded-md border border-dashed border-red-200 bg-red-50 px-4 py-3 text-center text-sm font-medium text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">
-				<Icon icon="mdi:star" className="h-5 w-5 text-red-500" />
-				<span className="text-center">非密模块禁止处理涉密数据</span>
-			</div>
-
 			<section className="rounded-xl border border-border bg-card px-5 py-4 shadow-sm">
 				<div className="flex flex-wrap items-start justify-between gap-4">
 					<div className="flex items-start gap-3">
@@ -944,10 +938,6 @@ function OrganizationFormDialog({
 					<DialogTitle>{title}</DialogTitle>
 					<DialogDescription>提交后会立即保存并同步至 Keycloak。</DialogDescription>
 				</DialogHeader>
-				<div className="mt-4 flex items-center justify-center gap-2 rounded-md border border-dashed border-red-200 bg-red-50 px-4 py-3 text-center text-sm font-medium text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-200">
-					<Icon icon="mdi:star" className="h-5 w-5 text-red-500" />
-					<span className="text-center">非密模块禁止处理涉密数据</span>
-				</div>
 				<Form {...form}>
 					<form onSubmit={handleSubmit} className="space-y-4">
 						<FormField
