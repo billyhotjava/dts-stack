@@ -4,7 +4,7 @@
 
 **手动操作边界。** 业务用户亲自选文件、发起上传、确认导入和补交失败项。平台只处理用户选定的文件。禁止启动时扫描目录、默认导入样例、后台代用户确认或通过脚本直写业务库。
 
-[三模块需求核对与本期范围](assets/customer-scope.md) · [47 项任务总表](tasks.md) · [验收册](it/README.md) · [当前基线](it/baseline.md) · [领域画像](assets/domain-profile.md) · [非功能预算](assets/nfr-budget.md) · [迭代索引](../sprint-queue.md) · [一期方案](../phase1/第一阶段实施方案.md)
+[三模块需求核对与本期范围](assets/customer-scope.md) · [59 项任务总表](tasks.md) · [验收册](it/README.md) · [当前基线](it/baseline.md) · [领域画像](assets/domain-profile.md) · [非功能预算](assets/nfr-budget.md) · [迭代索引](../sprint-queue.md) · [一期方案](../phase1/第一阶段实施方案.md)
 
 ## 手动操作路径
 
@@ -32,8 +32,9 @@
 | [F3 确认入库与批次恢复](features/F3-确认入库与批次恢复/README.md) | P1-02、P1-03 | 3 | 13 | 22.5 | 平台开发 | S1→M1，S2/S3→M2 | IN_PROGRESS |
 | [F4 质量报告与来源追溯](features/F4-质量报告与来源追溯/README.md) | P1-02、P1-04 | 2 | 6 | 8.5 | 数据治理 | M2 | DRAFT |
 | [F5 算例分析与受控导出](features/F5-算例分析与受控导出/README.md) | P1-04、P1-05 | 3 | 11 | 19.5 | 数据分析 | M2 | DRAFT |
+| [F6 交互式开发工作台与海光计算节点管理](features/F6-交互式开发工作台与海光计算节点管理/README.md) | 扩展（D2/T2/R2 底座） | 3 | 12 | 21.5 | 平台/运维 | M3 | DRAFT |
 
-总计 **5 个 Feature、12 个 Story、47 个 Task**，6 项 Task 进行中，没有 DONE。人日只按子任务计一次，责任人暂按角色列出。
+总计 **6 个 Feature、15 个 Story、59 个 Task**（其中 M1/M2 RES 主线 5 个 Feature / 47 个 Task / 70.5 人日，M3 扩展 F6 1 个 Feature / 12 个 Task / 21.5 人日），6 项 Task 进行中，没有 DONE。人日只按子任务计一次，责任人暂按角色列出。
 
 **修订说明（相对初版 44 项 / 67.5 人日）**
 
@@ -59,6 +60,9 @@
 | [F5/S1 筛选有效算例并核对明细与统计](features/F5-算例分析与受控导出/stories/S1-筛选有效算例并核对明细与统计/README.md) | 数据开发 | 3 | 5.5 | F4/S1 有效视图 | M2 | DRAFT |
 | [F5/S2 比较曲线并导出所选数据](features/F5-算例分析与受控导出/stories/S2-比较曲线并导出所选数据/README.md) | BI 开发 | 3 | 4.5 | F5/S1、F4/S2 | M2 | DRAFT |
 | [F5/S3 联合验收从手动导入到导出](features/F5-算例分析与受控导出/stories/S3-联合验收从手动导入到导出/README.md) | 测试牵头 | 5 | 9.5 | F1～F5 的可测增量、业务账号 | M2 | DRAFT |
+| [F6/S1 在管理端维护海光计算节点与硬件档案](features/F6-交互式开发工作台与海光计算节点管理/stories/S1-在管理端维护海光计算节点与硬件档案/README.md) | 管理端与平台开发 | 4 | 7 | 海光配置清单、`AdminInfraResource` | M3 | DRAFT |
+| [F6/S2 部署 JupyterHub 海光多节点底座与双视图接入](features/F6-交互式开发工作台与海光计算节点管理/stories/S2-部署%20JupyterHub%20海光多节点底座与双视图接入/README.md) | 运维与平台后端 | 4 | 7.5 | BW100 DTK 镜像、全闪存储、Traefik `forward-auth` | M3 | DRAFT |
+| [F6/S3 在脚本开发页集成工作台与承载节点切换](features/F6-交互式开发工作台与海光计算节点管理/stories/S3-在脚本开发页集成工作台与承载节点切换/README.md) | 平台全栈 | 4 | 7 | F6/S1、F6/S2、`ScriptStudioPage` | M3 | DRAFT |
 
 ## 非目标
 
@@ -79,6 +83,7 @@
 
 - **M1 门禁（第 2 周末 · 单文件入库）**：覆盖 `F1 + F2 + F3/S1`。业务用户在隔离目标上手动完成 F01 的预览、取消、再确认入库，执行历史显示执行编号，目标表新增 6,001 行且带修订号与物理行号。验证 C01、C03、C04、C05。未过 M1 不进入批量验收。
 - **M2 门禁（第 4 周末 · 修订、追溯、对比与全量回归）**：覆盖 `F3/S2～S3 + F4 + F5`。完成修订切换、有效视图、原值回查、双算例对比、25 份批次恢复与全量验收。验证 C02、C06～C12。
+- **M3 扩展门禁（独立算力轨道 · 海光计算节点与交互式工作台）**：覆盖 `F6/S1～S3`（不阻塞 M1/M2）。完成管理端海光节点与 8 卡 BW100 档案监控、JupyterHub 双视图底座与脚本开发页跨节点切换联调。验证 C13～C15。
 
 依赖核对：M1 内各任务的前置（F1/S1、F1/S2、F2/S1/T04、F2/S2/T01）均在 M1 内；M2 中 F4/S2/T02 依赖的 F4/S1/T02、F4/S2/T03 依赖的 F3/S2/T02 均在 M2 内，且按下列周次排在其前。
 
@@ -102,6 +107,9 @@
 | ADR-05 | 指标模板 `TPL_WIND_DESIGN_SIMULATION` | 列为本 Sprint 非目标。不修改已执行的 changeSet，新增一个回退 changeSet 删除该内置模板，并从此不再随版本下发 | 业务方向未经确认；以文件名为维度与 ADR-02 冲突；已执行的 changeSet 不能直接删改 | F1/S1/T05 | 已定（2026-12-15 用户确认） |
 | ADR-06 | 验收目标隔离 | 受管目标表名作为任务参数，默认 `ods_wind_res_series`。C12 使用同一隔离数据源中的另一张同结构表（如 `ods_wind_res_series_accept`），不清表、不新建数据库 | 验收步骤假设用户已在默认表中手动导入前三份，C12 要从空目标开始计数 | F3/S1/T02、F5/S3/T05 | 拟定 |
 | ADR-07 | M1/M2 划分 | M1 只到单文件入库；F4 全部和 F3/S2～S3 归入 M2 | 原划分中 M1 的 F4/S2 依赖 M2 的 F4/S1/T02、F3/S2/T02，无法闭合 | 执行顺序与里程碑 | 已定（2026-12-15 用户确认） |
+| ADR-08 | 计算节点管理落位（Admin vs Platform） | 节点静态硬件档案、探活、维护模式、8 卡 BW100 监控与 JupyterHub 接入参数归 `dts-admin`（`SYSADMIN` 专属：新增 `/admin/compute-nodes` 及 `/admin/infra-settings` 的 `jupyter` 页签）；业务选点、空闲卡只读展示与工作台会话切换归 `dts-platform`（`ScriptStudioPage` 新增页签） | 沿用现有 `AdminInfraResource` 管理基础设施与凭据、`dts-platform` 业务端只读消费的分工边界，避免凭据与节点写操作暴露给业务开发端 | F6/S1、F6/S3；`dts-admin-webapp/src/admin/config/menus.ts` 新增 `SYSADMIN` 菜单项需在实施前确认 | 拟定（2026-12-15） |
+| ADR-09 | 海光 BW100 交互式工作台底座与调度 | 采用 JupyterHub + JupyterLab 4（内置 Notebook 7）同源反代（`/jupyter`）；DTS 管控面保留 Docker Compose，3 台海光 7491 + BW100 64GB×8 训练节点采用轻量 K3s + 海光 DCU Device Plugin（保留纯 Docker 多节点 Spawner 兜底）；全闪存储统一挂载至 `/mnt/dts-shared` 映射 `/home/jovyan/work` | 现场浏览器较新无 Chrome 95 限制，Lab 4/Notebook 7 共享底座；海光 7491 为 x86_64，K3s + Device Plugin 原生实现 24 张 BW100 整卡隔离、节点切换与后续训练/大模型部署复用 | F6/S2、F6/S3；镜像登记到 `imgversion.conf` | 拟定（2026-12-15） |
+| ADR-10 | 交互式工作台初期安全与密级边界 | 本期暂不受密级管控与数据权限限制，工作台容器可直连指定库与共享数据目录；但保留三项演进抓手：按 DTS 登录名隔离目录、数据源连接经环境变量/`dts_env` 注入、节点与镜像配额表集中管控 | 加速跑通海光算力分析与模型训练链路，同时避免以后补齐密级/权限时推倒重写 | F6/S2、F6/S3；后续密级收口另立任务 | 已定（2026-12-15 用户确认） |
 
 ## 端到端契约链（Vertical Slice）
 
@@ -156,6 +164,9 @@
 | L22 | 前端文件校验 `validateOfflineFile(file, allowRes)`；文件类型识别 `.res → "res"`；预览组件 | `FileAccessStep.tsx:99`；`shared/ingestionFormHelpers.ts:454`；`ResFilePreview.tsx:12` |
 | L23 | `dts-analytics` MBQL 默认 `limit = 2000` | `dts-analytics/.../service/MbqlToSqlService.java:96` |
 | L24 | 非目标指标模板的 Liquibase include | `dts-platform/src/main/resources/config/liquibase/master.xml:365` |
+| L25 | 脚本开发页与后端服务：当前支持 SQL 只读及 Airflow `dts_script_sandbox` 300s 无网沙箱，Spark 暂返回 `ENGINE_UNAVAILABLE` | `dts-platform-webapp/src/pages/explore/etl/ScriptStudioPage.tsx`、`dts-platform/.../service/development/ScriptStudioService.java`、`AirflowScriptExecutionRunner.java` |
+| L26 | 管理端基础设施菜单与接口：`SYSADMIN` 独享 `data-lake`、`infra-settings`、`ops`，凭据经 `AdminInfraResource` 脱敏与审计 | `dts-admin-webapp/src/admin/config/menus.ts:11`、`views/infra-settings.tsx:11`、`dts-admin/.../web/rest/AdminInfraResource.java:43` |
+| L27 | Traefik 同源 `platform-forward-auth` 注入 `X-DTS-User` 等头且 `frameDeny: false`，支持同域 iframe 与下游免登 | `services/dts-proxy/dynamic/traefik-dynamic.yml:18`、`dts-platform/.../web/rest/ForwardAuthResource.java:95` |
 
 **G1 必须确定的边界**　授权项目与存储目标分别校验。只有证实一项目独占一个目标时才可暂用 ADR-02 的物理范围。共享目标须增加稳定的业务项目标识并纳入判重、查询和导出条件。F3 的确认需保存预览时的当前修订或锁版本，切换时条件更新。
 
@@ -209,6 +220,9 @@
 | P1-04、P1-05 §4 算例总览、明细与统计 | [F5/S1 / T01～T03](features/F5-算例分析与受控导出/stories/S1-筛选有效算例并核对明细与统计/README.md) | [C10](it/README.md#c10) | 未执行 |
 | P1-04、P1-05 §4 时序、散点及受控导出 | [F5/S2 / T01～T03](features/F5-算例分析与受控导出/stories/S2-比较曲线并导出所选数据/README.md) | [C11](it/README.md#c11) | 未执行 |
 | P1-04、P1-05 §5.2 A01～A10、§5.3 | [F5/S3 / T01～T05](features/F5-算例分析与受控导出/stories/S3-联合验收从手动导入到导出/README.md) | [C12](it/README.md#c12) | 未执行 |
+| 扩展 · 算力节点与硬件管理（ADR-08） | [F6/S1 / T01～T04](features/F6-交互式开发工作台与海光计算节点管理/stories/S1-在管理端维护海光计算节点与硬件档案/README.md) | [C13](it/README.md#c13) | 未执行 |
+| 扩展 · 海光 BW100 JupyterHub 底座（ADR-09/10） | [F6/S2 / T01～T04](features/F6-交互式开发工作台与海光计算节点管理/stories/S2-部署%20JupyterHub%20海光多节点底座与双视图接入/README.md) | [C14](it/README.md#c14) | 未执行 |
+| 扩展 · 脚本开发页工作台与切节点（ADR-08/09） | [F6/S3 / T01～T04](features/F6-交互式开发工作台与海光计算节点管理/stories/S3-在脚本开发页集成工作台与承载节点切换/README.md) | [C15](it/README.md#c15) | 未执行 |
 
 ## Gate Registry
 
