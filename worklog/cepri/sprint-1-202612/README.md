@@ -25,7 +25,7 @@
 
 **排期假设**　建议一个 4 周时间盒，起止日期、人员和可用人日待确认。剩余工作量约 **70.5 人日**（含 3 人日缺陷修复预留），比初版 67.5 人日增加 3 人日，来源见下表“修订说明”。按 20 个工作日折算平均约需 3.5 人全时投入。M1 约 30 人日、M2 约 40.5 人日，后半程负荷更高，需在排期时确认人员是否能在第 3 周增援。容量不足时优先保住单文件入库、回查及安全回归，批量和对比分析列为调整候选，未交付项保留原编号。
 
-F6 的 21.5 人日为早期估算，单独核定设计、现场联调、离线构建和验收容量。硬件到位日期、档期和执行人员见 [F6 交付前置](features/F6-交互式开发工作台与海光计算节点管理/README.md#硬件与离线交付前置)。
+F6 的 23 人日为早期估算（现场无 K8s，2026-12-15 由 21.5 调整），单独核定设计、现场联调、离线构建和验收容量。硬件到位日期、档期和执行人员见 [F6 交付前置](features/F6-交互式开发工作台与海光计算节点管理/README.md#硬件与离线交付前置)。
 
 | Feature | 一期工作项 | Story | Task | 人日 | 牵头 | 里程碑 | 状态 |
 |---|---|---:|---:|---:|---|---|---|
@@ -34,9 +34,9 @@ F6 的 21.5 人日为早期估算，单独核定设计、现场联调、离线�
 | [F3 确认入库与批次恢复](features/F3-确认入库与批次恢复/README.md) | P1-02、P1-03 | 3 | 13 | 22.5 | 平台开发 | S1→M1，S2/S3→M2 | IN_PROGRESS |
 | [F4 质量报告与来源追溯](features/F4-质量报告与来源追溯/README.md) | P1-02、P1-04 | 2 | 6 | 8.5 | 数据治理 | M2 | DRAFT |
 | [F5 算例分析与受控导出](features/F5-算例分析与受控导出/README.md) | P1-04、P1-05 | 3 | 11 | 19.5 | 数据分析 | M2 | DRAFT |
-| [F6 交互式开发工作台与海光计算节点管理](features/F6-交互式开发工作台与海光计算节点管理/README.md) | 扩展（D2/T2/R2 底座） | 3 | 12 | 21.5 | 平台/运维 | M3 | DRAFT |
+| [F6 交互式开发工作台与海光计算节点管理](features/F6-交互式开发工作台与海光计算节点管理/README.md) | 扩展（D2/T2/R2 底座） | 3 | 12 | 23 | 平台/运维 | M3 | DRAFT |
 
-总计 **6 个 Feature、15 个 Story、59 个 Task**（其中 M1/M2 RES 主线 5 个 Feature / 47 个 Task / 70.5 人日，M3 扩展 F6 1 个 Feature / 12 个 Task / 21.5 人日），6 项 Task 进行中，没有 DONE。人日只按子任务计一次，责任人暂按角色列出。
+总计 **6 个 Feature、15 个 Story、59 个 Task**（其中 M1/M2 RES 主线 5 个 Feature / 47 个 Task / 70.5 人日，M3 扩展 F6 1 个 Feature / 12 个 Task / 23 人日），6 项 Task 进行中，没有 DONE。人日只按子任务计一次，责任人暂按角色列出。
 
 **修订说明（相对初版 44 项 / 67.5 人日）**
 
@@ -63,8 +63,8 @@ F6 的 21.5 人日为早期估算，单独核定设计、现场联调、离线�
 | [F5/S2 比较曲线并导出所选数据](features/F5-算例分析与受控导出/stories/S2-比较曲线并导出所选数据/README.md) | BI 开发 | 3 | 4.5 | F5/S1、F4/S2 | M2 | DRAFT |
 | [F5/S3 联合验收从手动导入到导出](features/F5-算例分析与受控导出/stories/S3-联合验收从手动导入到导出/README.md) | 测试牵头 | 5 | 9.5 | F1～F5 的可测增量、业务账号 | M2 | DRAFT |
 | [F6/S1 在管理端维护海光计算节点与硬件档案](features/F6-交互式开发工作台与海光计算节点管理/stories/S1-在管理端维护海光计算节点与硬件档案/README.md) | 管理端与平台开发 | 4 | 7 | 海光配置清单、`AdminInfraResource` | M3 | DRAFT |
-| [F6/S2 部署 JupyterHub 海光多节点底座与双视图接入](features/F6-交互式开发工作台与海光计算节点管理/stories/S2-部署%20JupyterHub%20海光多节点底座与双视图接入/README.md) | 运维与平台后端 | 4 | 7.5 | BW100 DTK 镜像、全闪存储、Traefik `forward-auth` | M3 | DRAFT |
-| [F6/S3 在脚本开发页集成工作台与承载节点切换](features/F6-交互式开发工作台与海光计算节点管理/stories/S3-在脚本开发页集成工作台与承载节点切换/README.md) | 平台全栈 | 4 | 7 | F6/S1、F6/S2、`ScriptStudioPage` | M3 | DRAFT |
+| [F6/S2 部署 JupyterHub 海光多节点底座与双视图接入](features/F6-交互式开发工作台与海光计算节点管理/stories/S2-部署%20JupyterHub%20海光多节点底座与双视图接入/README.md) | 运维与平台后端 | 4 | 8.5 | 各节点 Docker 接入、BW100 DTK 镜像、全闪存储、Traefik `forward-auth` | M3 | DRAFT |
+| [F6/S3 在脚本开发页集成工作台与承载节点切换](features/F6-交互式开发工作台与海光计算节点管理/stories/S3-在脚本开发页集成工作台与承载节点切换/README.md) | 平台全栈 | 4 | 7.5 | F6/S1、F6/S2、`ScriptStudioPage` | M3 | DRAFT |
 
 ## 非目标
 
@@ -109,8 +109,8 @@ F6 的 21.5 人日为早期估算，单独核定设计、现场联调、离线�
 | ADR-05 | 指标模板 `TPL_WIND_DESIGN_SIMULATION` | 列为本 Sprint 非目标。不修改已执行的 changeSet，新增一个回退 changeSet 删除该内置模板，并从此不再随版本下发 | 业务方向未经确认；以文件名为维度与 ADR-02 冲突；已执行的 changeSet 不能直接删改 | F1/S1/T05 | 已定（2026-12-15 用户确认） |
 | ADR-06 | 验收目标隔离 | 受管目标表名作为任务参数，默认 `ods_wind_res_series`。C12 使用同一隔离数据源中的另一张同结构表（如 `ods_wind_res_series_accept`），不清表、不新建数据库 | 验收步骤假设用户已在默认表中手动导入前三份，C12 要从空目标开始计数 | F3/S1/T02、F5/S3/T05 | 拟定 |
 | ADR-07 | M1/M2 划分 | M1 只到单文件入库；F4 全部和 F3/S2～S3 归入 M2 | 原划分中 M1 的 F4/S2 依赖 M2 的 F4/S1/T02、F3/S2/T02，无法闭合 | 执行顺序与里程碑 | 已定（2026-12-15 用户确认） |
-| ADR-08 | 计算节点管理落位（Admin vs Platform） | 节点静态硬件档案、探活、维护模式、8 卡 BW100 监控与 JupyterHub 接入参数归 `dts-admin`（`SYSADMIN` 专属：新增 `/admin/compute-nodes` 及 `/admin/infra-settings` 的 `jupyter` 页签）；业务选点、空闲卡只读展示与工作台会话切换归 `dts-platform`（`ScriptStudioPage` 新增页签） | 沿用现有 `AdminInfraResource` 管理基础设施与凭据、`dts-platform` 业务端只读消费的分工边界，避免凭据与节点写操作暴露给业务开发端 | F6/S1、F6/S3；`dts-admin-webapp/src/admin/config/menus.ts` 新增 `SYSADMIN` 菜单项需在实施前确认 | 拟定（2026-12-15） |
-| ADR-09 | 海光 BW100 交互式工作台底座与调度 | 拟采用 JupyterHub、JupyterLab 4 与 Notebook 7。DTS 管控面沿用 Compose，轻量分析节点拟与 3 台海光训练节点共用 K3s，分别按 CPU 和 DCU 节点组调度。全闪挂载提供已保存文件漫游。浏览器接入和切换契约见 [F6 总览](features/F6-交互式开发工作台与海光计算节点管理/README.md) | Lab 与 Notebook 共用服务器。海光训练节点为 x86_64，由设备插件分配整卡 | F6/S2、F6/S3；镜像架构与交付矩阵由 F6/S2/T01 确认 | 拟定（2026-12-15） |
+| ADR-08 | 计算节点管理落位（Admin vs Platform） | 节点档案、规格、卡位分配、会话与 Hub 接入参数存于 `dts-platform`；`dts-admin` 提供 `SYSADMIN` 专属界面（新增 `/admin/compute-nodes`，含接入设置页签），经新增的平台内部接口读写，在 admin 侧脱敏与审计；业务选点、空闲卡只读展示与会话切换在 `dts-platform`（`ScriptStudioPage` 新增页签） | 现场无 K8s 调度器，卡位、维护闸门与会话须在平台同一事务中仲裁。这与数据湖“admin 持有、推送平台”的分工相反，属有意偏离。Hub 参数不走 `/api/admin/infra/settings/{service}`，因其转发 `dts-ingestion` 且服务名白名单固定（账本 L28） | F6/S1、F6/S3；扩展平台 dts-admin 服务白名单（账本 L29）；`menus.ts` 新增 `SYSADMIN` 菜单项需在实施前确认 | 拟定（2026-12-15） |
+| ADR-09 | 海光 BW100 交互式工作台底座与调度 | JupyterHub、JupyterLab 4 与 Notebook 7。现场没有 K8s，不引入 K3s/Swarm：各承载节点只装 Docker Engine（远程 API 内网 mTLS）、驱动/DTK、全闪客户端与 `dcu-exporter`；Hub 随 Compose 部署在管控主机，自定义 `DtsNodeDockerSpawner` 按平台下发的节点连接；卡位由平台分配表唯一仲裁，容器只透传所分配卡的设备节点，Spawner 启动前回调平台核验。CPU 规格默认运行在训练节点。全闪挂载提供已保存文件漫游。浏览器接入和切换契约见 [F6 总览](features/F6-交互式开发工作台与海光计算节点管理/README.md) | 2026-12-15 确认现场无 K8s 环境，原 K3s + 设备插件方案作废；海光训练节点为 x86_64 | F6/S2、F6/S3；S2/T02 由 2.5 调为 3.5、S3/T01 由 2 调为 2.5；镜像架构与交付矩阵由 F6/S2/T01 确认 | 拟定（2026-12-15，无 K8s 已确认） |
 | ADR-10 | 交互式工作台初期安全与密级边界 | 工作台可连接指定库与共享数据目录，暂缓该数据访问的密级与细粒度数据权限。按 DTS 身份隔离目录，连接经环境变量/`dts_env` 注入，节点与镜像配额集中管控。工作台准入、会话归属、规格白名单及同源信任边界由 F6/S2/T03 和 F6/S3/T01 评审 | 区分数据访问范围与工作台控制面授权 | F6/S2、F6/S3；后续密级收口另立任务 | 数据范围已定（2026-12-15 用户确认），接入设计拟定 |
 
 ## 端到端契约链（Vertical Slice）
@@ -169,6 +169,9 @@ F6 的 21.5 人日为早期估算，单独核定设计、现场联调、离线�
 | L25 | 脚本开发页与后端服务：当前支持 SQL 只读及 Airflow `dts_script_sandbox` 300s 无网沙箱，Spark 暂返回 `ENGINE_UNAVAILABLE` | `dts-platform-webapp/src/pages/explore/etl/ScriptStudioPage.tsx`、`dts-platform/.../service/development/ScriptStudioService.java`、`AirflowScriptExecutionRunner.java` |
 | L26 | 管理端基础设施菜单与接口：`SYSADMIN` 独享 `data-lake`、`infra-settings`、`ops`，凭据经 `AdminInfraResource` 脱敏与审计 | `dts-admin-webapp/src/admin/config/menus.ts:11`、`views/infra-settings.tsx:11`、`dts-admin/.../web/rest/AdminInfraResource.java:43` |
 | L27 | Traefik 同源 `platform-forward-auth` 注入 `X-DTS-User` 等头且 `frameDeny: false`，支持同域 iframe 与下游免登 | `services/dts-proxy/dynamic/traefik-dynamic.yml:18`、`dts-platform/.../web/rest/ForwardAuthResource.java:95` |
+| L28 | 管理端“集成设置”后端转发 `dts-ingestion`，服务名白名单固定为 `platform\|addax\|airflow\|openmetadata\|dbt` | `dts-admin/.../service/infra/IngestionInfraClient.java`、`dts-ingestion/.../security/InternalServiceRequestPolicy.java:59`、`dts-ingestion/.../web/rest/InfraSettingsResource.java:36` |
+| L29 | 平台只放行 dts-admin 调用 6 个固定内部路径；数据湖由 admin 持有并经 `PlatformInfraClient` 推送平台 | `dts-platform/.../security/ServiceDependencyAuthenticationFilter.java:174`、`dts-admin/.../service/infra/InfraAdminService.java:70` |
+| L30 | 脚本类型白名单只有 `SQL/PYTHON/SHELL/SPARK`，新增 `NOTEBOOK` 需改此处 | `dts-platform/.../service/development/ScriptStudioService.java:610` |
 
 **G1 必须确定的边界**　授权项目与存储目标分别校验。只有证实一项目独占一个目标时才可暂用 ADR-02 的物理范围。共享目标须增加稳定的业务项目标识并纳入判重、查询和导出条件。F3 的确认需保存预览时的当前修订或锁版本，切换时条件更新。
 
