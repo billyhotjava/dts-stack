@@ -86,7 +86,7 @@ final class ResSeriesWriter {
     }
 
     static ResFileParser.Profile append(Connection connection, String table, JsonNode config, long taskId,
-                                         long executionId, UUID revision, byte[] plain) throws SQLException {
+                                         long executionId, UUID revision, UUID batch, byte[] plain) throws SQLException {
         // Only dictionary identifiers enter SQL. The order is verified again against the decrypted header before commit.
         var fields = new ArrayList<String>();
         config.path("_fileColumns").forEach(column -> fields.add(column.path("name").asText()));
@@ -94,19 +94,20 @@ final class ResSeriesWriter {
         if (fields.size() != expected.size() || !fields.containsAll(expected)) throw schemaMismatch();
         int time = fields.indexOf("time_s");
         String sql = "INSERT INTO " + table + " (revision_id,source_line,_dts_file_id,_dts_file_sha256,"
-            + "_dts_task_id,_dts_execution_id," + String.join(",", fields) + ") VALUES ("
-            + String.join(",", Collections.nCopies(fields.size() + 6, "?")) + ")";
+            + "_dts_task_id,_dts_execution_id,_dts_batch_id," + String.join(",", fields) + ") VALUES ("
+            + String.join(",", Collections.nCopies(fields.size() + 7, "?")) + ")";
         try (var insert = connection.prepareStatement(sql)) {
             insert.setObject(1, revision);
             insert.setString(3, config.path("_fileId").asText());
             insert.setString(4, config.path("_fileHash").asText());
             insert.setLong(5, taskId);
             insert.setLong(6, executionId);
+            insert.setObject(7, batch);
             var result = ResFileParser.<SQLException>parse(plain, "RES", 0, (line, values) -> {
                 insert.setInt(2, line);
                 for (int i = 0; i < values.length; i++) {
-                    if (i == time) insert.setBigDecimal(i + 7, new BigDecimal(values[i]));
-                    else insert.setDouble(i + 7, Double.parseDouble(values[i]));
+                    if (i == time) insert.setBigDecimal(i + 8, new BigDecimal(values[i]));
+                    else insert.setDouble(i + 8, Double.parseDouble(values[i]));
                 }
                 insert.addBatch();
                 if (line % 128 == 0) insert.executeBatch();

@@ -81,6 +81,8 @@ class ResLandingServiceTest {
             migration.setDefaultSchema(schema);
             migration.setChangeLog("classpath:config/liquibase/changelog/20261216_01_wind_res_case_revision.xml");
             migration.afterPropertiesSet();
+            migration.setChangeLog("classpath:config/liquibase/changelog/20261216_02_wind_res_batch.xml");
+            migration.afterPropertiesSet();
             jdbc.execute(ddl);
         }
         var props = new InfraSecurityProperties();
@@ -127,6 +129,68 @@ class ResLandingServiceTest {
 
     @Test
     @EnabledIfEnvironmentVariable(named = "RES_TEST_JDBC_URL", matches = "jdbc:postgresql://127[.]0[.]0[.]1:.*")
+    void retriesOneOfTwentyFiveWithoutRewritingSuccessfulSiblings() throws Exception {
+        setupDatabase();
+        jdbc.execute("CREATE TABLE ingestion_task (id bigint primary key, status text)");
+        jdbc.execute("CREATE TABLE ingestion_execution (id bigint primary key, task_id bigint, status text, created_at timestamptz default clock_timestamp())");
+        jdbc.execute("ALTER TABLE " + table + " ADD CONSTRAINT fail_one CHECK (_dts_execution_id <> 113)");
+        UUID batch = UUID.randomUUID();
+        IngestionTask failed = null;
+        int total = 0;
+        for (int i = 1; i <= 25; i++) {
+            var current = task(i, i+1);
+            ((ObjectNode) current.getSourceConfig().path("_resCase")).put("batchId", batch.toString()).put("caseKey", "case_" + i);
+            register(current);
+            jdbc.update("INSERT INTO ingestion_task VALUES (?, 'active')", i);
+            jdbc.update("INSERT INTO ingestion_execution VALUES (?, ?, ?)", 100+i, i, i == 13 ? "failed" : "success");
+            if (i == 13) {
+                failed = current;
+                assertThatThrownBy(() -> service.execute(current, 113)).hasMessageContaining("RES_WRITE_FAILED");
+            } else {
+                total += service.execute(current, 100+i);
+            }
+        }
+        assertThat(service.batch(batch, "another-user")).isEmpty();
+        var items = service.batch(batch, "tester");
+        assertThat(items).hasSize(25);
+        assertThat(items.stream().filter(item -> item.state().equals("VERIFIED"))).hasSize(24);
+        assertThat(items.get(12).state()).isEqualTo("FAILED");
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM " + table + " WHERE _dts_batch_id=?", Integer.class, batch)).isEqualTo(total);
+        var retry = failed;
+        assertThatThrownBy(() -> transaction.executeWithoutResult(tx -> service.prepareRetry(retry, 112)))
+            .hasMessageContaining("RES_RETRY_BLOCKED");
+        transaction.executeWithoutResult(tx -> service.prepareRetry(retry, 113));
+        jdbc.update("INSERT INTO ingestion_execution VALUES (213,13,'success')");
+        assertThat(service.execute(retry, 213)).isEqualTo(14);
+        assertThat(service.batch(batch, "tester")).allMatch(item -> item.state().equals("VERIFIED"));
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM " + table + " WHERE _dts_execution_id<>213", Integer.class)).isEqualTo(total);
+        assertThat(jdbc.queryForObject("SELECT count(*) FROM " + table + " WHERE _dts_execution_id=213 AND _dts_task_id=13",
+            Integer.class)).isEqualTo(14);
+        assertThatThrownBy(() -> transaction.executeWithoutResult(tx -> service.prepareRetry(retry, 213)))
+            .hasMessageContaining("RES_RETRY_BLOCKED");
+    }
+
+    @Test
+    @EnabledIfEnvironmentVariable(named = "RES_TEST_JDBC_URL", matches = "jdbc:postgresql://127[.]0[.]0[.]1:.*")
+    void isolatesMismatchedEvidenceAndDoesNotTurnAnUnknownOutcomeIntoRetry() throws Exception {
+        setupDatabase();
+        var item = task(9, 4);
+        register(item);
+        service.execute(item, 19);
+        jdbc.update("UPDATE wind_res_case_revision SET status='RUNNING' WHERE task_id=9");
+        jdbc.update("UPDATE " + table + " SET _dts_file_sha256=repeat('a',64) WHERE source_line=4");
+        assertThat(transaction.execute(tx -> service.reconcile(item, 19, true)).state()).isEqualTo("ISOLATED");
+        assertThatThrownBy(() -> transaction.executeWithoutResult(tx -> service.prepareRetry(item, 19)))
+            .hasMessageContaining("RES_RETRY_BLOCKED");
+        jdbc.execute("DELETE FROM " + table);
+        assertThat(transaction.execute(tx -> service.reconcile(item, 19, false)).state()).isEqualTo("VERIFYING");
+        assertThat(transaction.execute(tx -> service.reconcile(item, 19, true)).state()).isEqualTo("FAILED");
+        transaction.executeWithoutResult(tx -> service.prepareRetry(item, 19));
+        assertThat(service.execute(item, 20)).isEqualTo(4);
+    }
+
+    @Test
+    @EnabledIfEnvironmentVariable(named = "RES_TEST_JDBC_URL", matches = "jdbc:postgresql://127[.]0[.]0[.]1:.*")
     void limitsDeduplicationToOneTargetAndKeepsUncertainCommitsClaimed() throws Exception {
         setupDatabase();
         var original = task(1, 3);
@@ -136,6 +200,12 @@ class ResLandingServiceTest {
         assertThat(jdbc.queryForObject("select count(*) from " + table, Integer.class)).isEqualTo(3);
         assertThat(jdbc.queryForObject("select status from wind_res_case_revision", String.class)).isEqualTo("RUNNING");
         assertThatThrownBy(() -> service.execute(original, 11)).hasMessageContaining("RES_REVISION_NOT_ACCEPTED");
+        assertThatThrownBy(() -> transaction.executeWithoutResult(tx -> service.prepareRetry(original, 10)))
+            .hasMessageContaining("RES_RETRY_BLOCKED");
+        var recovered = transaction.execute(tx -> service.reconcile(original, 10, true));
+        assertThat(recovered.state()).isEqualTo("VERIFIED");
+        assertThat(recovered.rows()).isEqualTo(3);
+        assertThat(jdbc.queryForObject("select status from wind_res_case_revision", String.class)).isEqualTo("VERIFIED");
         var renamed = task(2, 3);
         ((ObjectNode) renamed.getSourceConfig()).put("_originalName", "other.res");
         ((ObjectNode) renamed.getSourceConfig().path("_resCase")).put("caseKey", "other");

@@ -105,6 +105,39 @@ class IngestionResourceAdmissionTest {
     }
 
     @Test
+    void manualResBatchWaitsForItsPhysicalTableEvenWithDefaultRejectPolicy() throws Exception {
+        Query lock = mock(Query.class);
+        when(entity.createNativeQuery(anyString())).thenReturn(lock);
+        when(lock.getSingleResult()).thenReturn(true);
+        var task = new IngestionTask();
+        task.setId(12L);
+        task.setName("RES_B");
+        task.setSourceType("txtfilereader");
+        task.setSyncMode("full_refresh");
+        task.setSourceConfig(json.readTree("""
+            {"_fileType":"res","_resCase":{"batchId":"batch"},"_fileLanding":{"targetTable":"public.ods_wind_res_series"}}
+            """));
+        task.setDestinationConfig(json.readTree("""
+            {"targetDataSourceId":"ds-1","table":["public.ods_wind_res_series"]}
+            """));
+        var execution = new IngestionExecution();
+        execution.setId(202L);
+        execution.setTask(task);
+        execution.setTriggerMode("MANUAL");
+        execution.setStatus("preparing");
+        execution.setCreatedAt(Instant.now());
+        var active = occupant(201L, 11L, "RES_A", "wind", "running", """
+            {"taskId":11,"executionId":201,"targets":["ds-1|public.ods_wind_res_series"],"reserved":true,"exclusive":true}
+            """);
+        when(executions.findResourceOccupants(any())).thenReturn(List.of(active));
+        assertThat(service.submit(execution, task)).isFalse();
+        assertThat(execution.getAdmissionSnapshot().path("waitingForExecutionId").asLong()).isEqualTo(201L);
+        assertThat(service.dispatch(execution)).isFalse();
+        when(executions.findResourceOccupants(any())).thenReturn(List.of());
+        assertThat(service.dispatch(execution)).isTrue();
+    }
+
+    @Test
     void scheduledTriggerQueuesOnSameTableConflictAndDispatchesOncePredecessorFinishes() throws Exception {
         Query lock = mock(Query.class);
         when(entity.createNativeQuery(anyString())).thenReturn(lock);

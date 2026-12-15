@@ -3,8 +3,10 @@ package com.yuzhi.dts.ingestion.service.etl;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.yuzhi.dts.ingestion.domain.IngestionTask;
+import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.SQLException;
+import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import org.springframework.jdbc.core.JdbcTemplate;
@@ -31,7 +33,7 @@ public class ResLandingService {
     }
 
     private record Plan(UUID datasource, String table, String fileId, String hash, String name, String floor,
-                        String caseKey, ObjectNode spec, JsonNode config) {
+                        String caseKey, UUID batch, ObjectNode spec, JsonNode config) {
         String scope() { return datasource + ":" + table; }
     }
 
@@ -64,13 +66,15 @@ public class ResLandingService {
         IngestionTargetResolver.requireNotSystemOrInternal(target.schema(), target.table());
         if (!(source.path("_resCase") instanceof ObjectNode spec)
             || !spec.path("caseKey").asText("").matches("[a-zA-Z0-9_.-]{1,200}")
-            || spec.hasNonNull("expectedCurrentRevisionId") || spec.hasNonNull("batchId")
+            || spec.hasNonNull("expectedCurrentRevisionId")
+            || (spec.hasNonNull("batchId") && !spec.path("batchId").asText().matches(
+                "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"))
             || !spec.path("review").isObject() || !spec.path("review").path("annotations").isObject()
             || !spec.path("review").path("condition").isTextual() || spec.path("review").path("condition").asText().length() > 200) {
             throw new IllegalStateException("RES_CASE_INVALID: 请核对算例标识和工况");
         }
         return new Plan(UUID.fromString(datasource), table, id, hash, name, seal.path("fileFloor").asText(),
-            spec.path("caseKey").asText(), spec, source);
+            spec.path("caseKey").asText(), spec.hasNonNull("batchId") ? UUID.fromString(spec.path("batchId").asText()) : null, spec, source);
     }
 
     private Connection open(Plan p) {
@@ -93,7 +97,9 @@ public class ResLandingService {
         Plan p = plan(task);
         uploads.inspectManagedUpload(p.fileId(), p.hash(), (upload, plain) -> {
             requireRes(upload);
-            ResSeriesWriter.checkProfile(ResFileParser.parse(plain, "RES", 0).profile(), p.config());
+            var profile = ResFileParser.parse(plain, "RES", 0).profile();
+            ResSeriesWriter.checkProfile(profile, p.config());
+            p.spec().put("firstDataLine", profile.firstDataLine());
             return null;
         });
         try (var connection = open(p)) {
@@ -102,6 +108,15 @@ public class ResLandingService {
             throw new IllegalStateException("TARGET_SCHEMA_MISMATCH: 无法核对 PostgreSQL 专用表", ex);
         }
         String actor = task.getCreatedBy();
+        if (p.batch() != null) {
+            registry.query("SELECT pg_advisory_xact_lock(hashtextextended(?,0))", rs -> {}, "wind-res:" + p.batch());
+            if (Boolean.TRUE.equals(registry.queryForObject("""
+                SELECT EXISTS (SELECT 1 FROM wind_res_case_revision WHERE batch_id=?
+                    AND (created_by<>? OR scope_key<>? OR classification<>?))
+                """, Boolean.class, p.batch(), actor, p.scope(), p.floor()))) {
+                throw new IllegalStateException("RES_BATCH_SCOPE_MISMATCH: 同一批次须使用相同操作人、密级和目标");
+            }
+        }
         String stem = p.name().substring(0, p.name().length() - 4);
         JsonNode review = p.spec().path("review");
         String condition = review.path("condition").asText().strip();
@@ -117,11 +132,11 @@ public class ResLandingService {
         UUID revision = UUID.randomUUID();
         int inserted = registry.update("""
             INSERT INTO wind_res_case_revision (revision_id,case_id,scope_key,file_id,file_sha256,source_file_name,classification,
-                task_id,template_version,dictionary_version,target_datasource_id,target_table,coverage,review,status,created_by)
-            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?::jsonb,?::jsonb,'ACCEPTED',?) ON CONFLICT DO NOTHING
+                task_id,template_version,dictionary_version,target_datasource_id,target_table,coverage,review,status,created_by,batch_id)
+            VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?::jsonb,?::jsonb,'ACCEPTED',?,?) ON CONFLICT DO NOTHING
             """, revision, caseId, p.scope(), p.fileId(), p.hash(), p.name(), p.floor(), task.getId(),
             p.spec().path("templateVersion").asText(), p.spec().path("dictionaryVersion").asText(), p.datasource(), p.table(),
-            p.spec().path("coverage").toString(), review.toString(), actor);
+            p.spec().path("coverage").toString(), review.toString(), actor, p.batch());
         if (inserted != 1) {
             boolean duplicate = Boolean.TRUE.equals(registry.queryForObject("""
                 SELECT EXISTS (SELECT 1 FROM wind_res_case_revision WHERE scope_key=? AND file_sha256=?
@@ -131,6 +146,140 @@ public class ResLandingService {
                 : "CASE_ALREADY_EXISTS: 该算例已有修订，禁止覆盖");
         }
         p.spec().put("caseId", caseId.toString()).put("revisionId", revision.toString());
+    }
+
+    public record BatchItem(long taskId, String fileId, String fileName, String caseKey, UUID revisionId,
+                            Long executionId, String state, Integer rows, String reason) {}
+
+    /** The platform also checks current task access before returning any of these rows. */
+    public List<BatchItem> batch(UUID batch, String actor) {
+        return registry.query("""
+            SELECT r.task_id, r.file_id, r.source_file_name, c.case_key, r.revision_id, r.status,
+                   r.failure_code, r.row_count, e.id AS attempt, lower(e.status) AS execution_status,
+                   lower(t.status) AS task_status
+              FROM wind_res_case_revision r
+              JOIN wind_res_case c ON c.case_id=r.case_id
+              JOIN ingestion_task t ON t.id=r.task_id
+              LEFT JOIN LATERAL (SELECT id,status FROM ingestion_execution WHERE task_id=r.task_id
+                                 ORDER BY created_at DESC, id DESC LIMIT 1) e ON true
+             WHERE r.batch_id=? AND r.created_by=? ORDER BY r.task_id
+            """, (row, index) -> {
+            String status = row.getString("status");
+            String execution = row.getString("execution_status");
+            String task = row.getString("task_status");
+            String failure = row.getString("failure_code");
+            String state;
+            if ("CANCELLED".equals(status) || "deleted".equals(task)) state = "CANCELLED";
+            else if ("RES_DATA_MISMATCH".equals(failure)) state = "ISOLATED";
+            else if ("VERIFIED".equals(status) && "success".equals(execution)) state = "VERIFIED";
+            else if ("FAILED".equals(status) && ("failed".equals(execution) || "error".equals(execution))) state = "FAILED";
+            else if ("RUNNING".equals(status) && "running".equals(execution)) state = "RUNNING";
+            else if (!"ACCEPTED".equals(status)) state = "VERIFYING";
+            else if ("failed".equals(execution) || "error".equals(execution)) state = "FAILED";
+            else if (execution != null) state = "QUEUED";
+            else state = "draft".equals(task) ? "DRAFT" : "ACCEPTED";
+            return new BatchItem(row.getLong("task_id"), row.getString("file_id"), row.getString("source_file_name"),
+                row.getString("case_key"), row.getObject("revision_id", UUID.class), row.getObject("attempt", Long.class),
+                state, row.getObject("row_count", Integer.class), failure);
+        }, batch, actor);
+    }
+
+    /** A retry runs inside the same metadata transaction as creation of the child execution. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public void prepareRetry(IngestionTask task, long parent) {
+        Plan p = plan(task);
+        UUID revision = UUID.fromString(p.spec().path("revisionId").asText());
+        var states = registry.queryForList("""
+            SELECT status FROM wind_res_case_revision WHERE task_id=? AND revision_id=?
+              AND ((status='FAILED' AND execution_id=?) OR (status='ACCEPTED' AND execution_id IS NULL))
+              AND scope_key=? AND file_sha256=? AND file_id=? AND batch_id IS NOT DISTINCT FROM ? FOR UPDATE
+            """, String.class, task.getId(), revision, parent, p.scope(), p.hash(), p.fileId(), p.batch());
+        if (states.isEmpty()) throw new IllegalStateException("RES_RETRY_BLOCKED: 请先对账，只有原失败执行可以重试");
+        try (Connection connection = open(p)) {
+            ResSeriesWriter.checkTable(connection, p.table());
+            try (var check = connection.prepareStatement("SELECT 1 FROM " + p.table() + " WHERE revision_id=? LIMIT 1")) {
+                check.setObject(1, revision);
+                try (var rows = check.executeQuery()) {
+                    if (rows.next()) throw new IllegalStateException("RES_RETRY_BLOCKED: 目标已有该修订数据，禁止重写");
+                }
+            }
+        } catch (SQLException ex) {
+            throw new IllegalStateException("RES_RETRY_BLOCKED: 无法核对原修订，请稍后对账", ex);
+        }
+        if ("FAILED".equals(states.getFirst())) {
+            // Reacquire both uniqueness constraints. A corrected replacement may already own this case or hash.
+            try {
+                registry.update("""
+                    UPDATE wind_res_case_revision SET status='ACCEPTED', execution_id=NULL, failure_code=NULL,
+                        failure_message=NULL, updated_at=now(),lock_version=lock_version+1 WHERE revision_id=?
+                    """, revision);
+            } catch (org.springframework.dao.DuplicateKeyException ex) {
+                throw new IllegalStateException("RES_RETRY_BLOCKED: 已有其他修订占用该算例或文件摘要", ex);
+            }
+        }
+    }
+
+    public record CheckResult(String state, int rows) {}
+
+    /** No DML on the target: repair metadata only when every source position and provenance column matches. */
+    @Transactional(propagation = Propagation.MANDATORY)
+    public CheckResult reconcile(IngestionTask task, long executionId, boolean terminalFailure) {
+        Plan p = plan(task);
+        UUID revision = UUID.fromString(p.spec().path("revisionId").asText());
+        var states = registry.queryForList("""
+            SELECT status FROM wind_res_case_revision WHERE revision_id=? AND task_id=? AND execution_id=?
+              AND scope_key=? AND file_sha256=? AND file_id=? AND batch_id IS NOT DISTINCT FROM ?
+              AND status IN ('RUNNING','VERIFYING','VERIFIED','FAILED') FOR UPDATE
+            """, String.class, revision, task.getId(), executionId, p.scope(), p.hash(), p.fileId(), p.batch());
+        if (states.isEmpty()) throw new IllegalStateException("RES_EXECUTION_MISMATCH: 修订与原执行不匹配");
+        String previous = states.getFirst();
+        JsonNode coverage = p.spec().path("coverage");
+        int expected = coverage.path("expectedRows").asInt();
+        int firstLine = p.spec().path("firstDataLine").asInt();
+        BigDecimal start = new BigDecimal(coverage.path("startTimeS").asText());
+        BigDecimal end = new BigDecimal(coverage.path("endTimeS").asText());
+        int count;
+        boolean complete;
+        try (var connection = open(p)) {
+            ResSeriesWriter.checkTable(connection, p.table());
+            try (var check = connection.prepareStatement("""
+                SELECT count(*), min(time_s), max(time_s), bool_and(
+                    _dts_task_id=? AND _dts_execution_id=? AND _dts_file_id=? AND _dts_file_sha256=?
+                    AND _dts_batch_id IS NOT DISTINCT FROM ? AND time_s=? + (source_line-?)*0.1)
+                FROM %s WHERE revision_id=?
+                """.formatted(p.table()))) {
+                check.setLong(1, task.getId());
+                check.setLong(2, executionId);
+                check.setString(3, p.fileId());
+                check.setString(4, p.hash());
+                check.setObject(5, p.batch());
+                check.setBigDecimal(6, start);
+                check.setInt(7, firstLine);
+                check.setObject(8, revision);
+                try (var rows = check.executeQuery()) {
+                    rows.next();
+                    count = rows.getInt(1);
+                    complete = firstLine > 0 && count == expected && start.compareTo(rows.getBigDecimal(2)) == 0
+                        && end.compareTo(rows.getBigDecimal(3)) == 0 && rows.getBoolean(4);
+                }
+            }
+        } catch (SQLException ex) {
+            throw new IllegalStateException("RES_RECONCILIATION_REQUIRED: 目标暂不可查，请保留原编号", ex);
+        }
+        if (complete) {
+            registry.update("""
+                UPDATE wind_res_case_revision SET status='VERIFIED', row_count=?, start_time_s=?, end_time_s=?,
+                  failure_code=NULL, failure_message=NULL, updated_at=now(), lock_version=lock_version+1 WHERE revision_id=?
+                """, count, start, end, revision);
+            return new CheckResult("VERIFIED", count);
+        }
+        if (count == 0 && !terminalFailure) return new CheckResult("VERIFYING", 0);
+        if (count == 0 && !"VERIFIED".equals(previous)) {
+            transition(revision, executionId, previous, "FAILED", null, "RES_NO_ROWS");
+            return new CheckResult("FAILED", 0);
+        }
+        transition(revision, executionId, previous, "VERIFYING", null, "RES_DATA_MISMATCH");
+        return new CheckResult("ISOLATED", count);
     }
 
     public void requireAccepted(long taskId) {
@@ -156,9 +305,9 @@ public class ResLandingService {
         int claimed = registry.update("""
             UPDATE wind_res_case_revision SET status='RUNNING', execution_id=?, updated_at=now(), lock_version=lock_version+1
              WHERE revision_id=? AND task_id=? AND status='ACCEPTED' AND file_id=? AND file_sha256=?
-               AND scope_key=? AND coverage=?::jsonb AND classification=? AND case_id=?
+               AND scope_key=? AND coverage=?::jsonb AND classification=? AND case_id=? AND batch_id IS NOT DISTINCT FROM ?
             """, executionId, revision, task.getId(), p.fileId(), p.hash(), p.scope(), p.spec().path("coverage").toString(),
-            p.floor(), UUID.fromString(p.spec().path("caseId").asText()));
+            p.floor(), UUID.fromString(p.spec().path("caseId").asText()), p.batch());
         if (claimed != 1) throw new IllegalStateException("RES_REVISION_NOT_ACCEPTED: 修订已执行或登记信息不一致，禁止重复写入");
 
         boolean committing = false;
@@ -170,7 +319,7 @@ public class ResLandingService {
                 profile = uploads.inspectManagedUpload(p.fileId(), p.hash(), (upload, plain) -> {
                     requireRes(upload);
                     try {
-                        return ResSeriesWriter.append(connection, p.table(), p.config(), task.getId(), executionId, revision, plain);
+                        return ResSeriesWriter.append(connection, p.table(), p.config(), task.getId(), executionId, revision, p.batch(), plain);
                     } catch (SQLException ex) {
                         throw new IllegalStateException("RES_INSERT_FAILED: 写入失败，请检查目标约束及权限", ex);
                     }

@@ -1,6 +1,7 @@
 import { Alert, Button, Descriptions, Space, Typography } from "antd";
 import { useState } from "react";
 import { type IngestionExecutionDTO, type IngestionTaskDTO, ingestionTaskAPI } from "@/api/ingestion";
+import { ResBatchProgress } from "./ResBatchProgress";
 import { safeAccessPlanErrorMessage } from "./useAccessPlanWizard";
 
 type Props = {
@@ -18,7 +19,7 @@ export function ResTaskSummary({ task, latest, onAdmitted }: Props) {
 		return <Alert type="warning" message="未读取到 RES 修订登记，请核对原任务。" />;
 	const { startTimeS, endTimeS, expectedRows } = spec.coverage;
 	const draft = task.status === "draft";
-	const verified = latest?.status.toLowerCase() === "success" && latest.rowsWritten === expectedRows;
+	const verified = !spec.batchId && latest?.status.toLowerCase() === "success" && latest.rowsWritten === expectedRows;
 
 	async function admit() {
 		if (!task.id || pending) return;
@@ -56,6 +57,7 @@ export function ResTaskSummary({ task, latest, onAdmitted }: Props) {
 					<Typography.Text style={{ wordBreak: "break-all" }}>{source._fileHash}</Typography.Text>
 				</Descriptions.Item>
 			</Descriptions>
+			{spec.batchId && <ResBatchProgress key={spec.batchId} batchId={spec.batchId} />}
 			{draft && (
 				<Alert
 					type={error ? "error" : "info"}

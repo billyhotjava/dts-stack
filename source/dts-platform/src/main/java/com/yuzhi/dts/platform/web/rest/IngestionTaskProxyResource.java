@@ -328,6 +328,39 @@ public class IngestionTaskProxyResource {
         return ResponseEntity.ok(accessDecisionService.sanitizeResponse(response));
     }
 
+    @GetMapping("/res-batches/{batchId}")
+    @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
+    public ResponseEntity<ApiResponse<Map<String, Object>>> resBatch(@PathVariable("batchId") UUID batchId) {
+        var response = ingestionClient.resBatch(batchId);
+        if (response.getStatus() >= 200 && response.getStatus() < 300) {
+            if (response.getData() == null || !(response.getData().get("items") instanceof List<?> items)) {
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "RES 批次响应不完整");
+            }
+            for (Object item : items) {
+                if (!(item instanceof Map<?, ?> row) || !(row.get("taskId") instanceof Number id)) {
+                    throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "RES 批次缺少任务编号");
+                }
+                accessDecisionService.requireTaskAccess(id.longValue(), false);
+            }
+        }
+        return ResponseEntity.status(response.getStatus()).cacheControl(org.springframework.http.CacheControl.noStore())
+            .body(accessDecisionService.sanitizeResponse(response));
+    }
+
+    @PostMapping("/tasks/{id}/executions/{executionId}/res-reconcile")
+    @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
+    public ResponseEntity<ApiResponse<Map<String, Object>>> reconcileRes(
+        @PathVariable("id") long id, @PathVariable("executionId") long executionId
+    ) {
+        ApiResponse<Map<String, Object>> response = auditedIngestionCall(
+            "INGESTION_TASK_UPDATE", String.valueOf(id), "开始核对 RES 入库结果", "已核对 RES 入库结果",
+            "核对 RES 入库结果失败", Map.of("taskId", id, "executionId", executionId), () -> {
+                accessDecisionService.requireTaskAccess(id, true);
+                return ingestionClient.reconcileRes(id, executionId);
+            });
+        return ResponseEntity.ok(accessDecisionService.sanitizeResponse(response));
+    }
+
     @GetMapping("/tasks/{id}/revisions")
     @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
     public ResponseEntity<ApiResponse<Object>> getTaskRevisions(@PathVariable("id") Long id) {

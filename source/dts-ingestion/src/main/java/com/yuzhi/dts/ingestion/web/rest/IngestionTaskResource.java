@@ -2376,6 +2376,22 @@ public class IngestionTaskResource {
         }
     }
 
+    @GetMapping("/res-batches/{batchId}")
+    @PreAuthorize(INFRA_MAINTAINER_EXPRESSION + " and hasAuthority('ROLE_SERVICE_DTS_PLATFORM')"
+        + " and authentication.principal instanceof T(com.yuzhi.dts.ingestion.security.ForwardedUserPrincipal)")
+    public Map<String, Object> resBatch(@PathVariable java.util.UUID batchId) {
+        String actor = SecurityUtils.getCurrentUserLogin().orElseThrow();
+        return Map.of("batchId", batchId, "items", ingestionTaskService.resBatch(batchId, actor));
+    }
+
+    @PostMapping("/tasks/{id}/executions/{executionId}/res-reconcile")
+    @PreAuthorize(INFRA_MAINTAINER_EXPRESSION + " and hasAuthority('ROLE_SERVICE_DTS_PLATFORM')"
+        + " and authentication.principal instanceof T(com.yuzhi.dts.ingestion.security.ForwardedUserPrincipal)")
+    public Map<String, Object> reconcileRes(@PathVariable long id, @PathVariable long executionId) {
+        var result = ingestionTaskService.reconcileRes(id, executionId);
+        return Map.of("taskId", id, "executionId", executionId, "state", result.state(), "rows", result.rows());
+    }
+
     @GetMapping("/tasks/{id}/revisions/{revisionId}/bulk-load-access")
     @PreAuthorize(INFRA_MAINTAINER_EXPRESSION + " and hasAuthority('ROLE_SERVICE_DTS_PLATFORM')"
         + " and authentication.principal instanceof T(com.yuzhi.dts.ingestion.security.ForwardedUserPrincipal)")

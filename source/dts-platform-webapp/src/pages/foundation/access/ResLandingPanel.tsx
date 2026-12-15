@@ -45,7 +45,7 @@ type Props = {
 	patch: (change: Partial<ResLandingDraft>) => void;
 };
 
-function failureMessage(error: unknown, taskId?: number) {
+export function failureMessage(error: unknown, taskId?: number) {
 	const message = extractAsyncRunSubmitErrorMessage(error);
 	if (/DUPLICATE_CONTENT/.test(message)) return "该文件已登记，请到接入任务列表查看原任务。";
 	if (/CASE_ALREADY_EXISTS/.test(message)) return "该算例已有修订，不能覆盖。请核对算例标识。";
@@ -60,20 +60,15 @@ function failureMessage(error: unknown, taskId?: number) {
 	);
 }
 
-export function ResLandingPanel({ file, review, draft, targets, disabled, patch }: Props) {
-	const inFlight = useRef(false);
-	const profile = file.resProfile;
-	if (!profile) return null;
-	if (profile.landingMode !== "RES_APPEND")
-		return <Alert type="info" showIcon message="当前接入服务仅支持 RES 预览，升级后请重新解析。" />;
-	const { caseKey, targetDataSourceId, targetTable, startTimeS, endTimeS, expectedRows, taskId, executionId } = draft;
-	const choices = targets.filter(
+export const resTargets = (targets: DataSourceSelectionItem[]) =>
+	targets.filter(
 		(t) =>
 			t.selectable !== false &&
 			/postgres|^pg\b/i.test([t.type, t.connectorKey, t.connectorName, t.defaultEngine].join(" ")),
 	);
-	const locked = !!taskId || draft.busy;
-	const edit = (change: Partial<ResLandingDraft>) => patch({ ...change, confirmed: false, error: undefined });
+
+export function landingChecks(draft: ResLandingDraft, profile: NonNullable<ManagedFileUploadResult["resProfile"]>) {
+	const { caseKey, targetTable, startTimeS, endTimeS, expectedRows } = draft;
 	const validTime = (value: string, actual: number) =>
 		/^-?\d{1,16}(\.\d{1,12})?$/.test(value) && Number(value) === actual;
 	const coverageOK =
@@ -85,6 +80,77 @@ export function ResLandingPanel({ file, review, draft, targets, disabled, patch 
 		expectedRows === String(profile.rowCount);
 	const caseOK = /^[A-Za-z0-9_.-]{1,200}$/.test(caseKey);
 	const tableOK = /^[a-z_][a-z_0-9]{0,62}\.ods_wind_res_series(_accept)?$/.test(targetTable);
+
+	return { coverageOK, caseOK, tableOK };
+}
+
+export async function createResTask(
+	file: ManagedFileUploadResult,
+	review: ResReview,
+	draft: ResLandingDraft,
+	batchId?: string,
+) {
+	const { caseKey, targetDataSourceId, targetTable, startTimeS, endTimeS, expectedRows } = draft;
+	const profile = file.resProfile;
+	if (!targetDataSourceId || profile?.landingMode !== "RES_APPEND") throw new Error("请核对接入服务与目标");
+	const config = buildManagedFileSourceConfig(file, false, {
+		mode: "RES_APPEND",
+		loadMode: "append",
+		writeMode: "APPEND",
+		targetDataSourceId,
+		targetTable,
+	});
+	const created = await createIngestionTask({
+		name: `RES · ${caseKey}`,
+		source: {
+			type: "txtfilereader",
+			config: {
+				...config,
+				_resCase: {
+					batchId,
+					caseKey,
+					review,
+					templateVersion: profile.templateVersion,
+					dictionaryVersion: profile.dictionaryVersion,
+					coverage: {
+						startTimeS,
+						endTimeS,
+						expectedRows: Number(expectedRows),
+						source: "MANUAL",
+						confirmed: true,
+					},
+				},
+			},
+		},
+		destination: {
+			usePlatformDefault: true,
+			type: "postgresqlwriter",
+			config: { targetDataSourceId, table: [targetTable] },
+		},
+		sync: { mode: "full_refresh" },
+		streams: { selection: "manual", include: [targetTable] },
+		draft: true,
+		runNow: false,
+		airflow: { enabled: false },
+		...buildManagedFileAdmissionFields(file),
+	});
+	const id = resolveCreatedTaskId(created);
+	if (!id || !Number.isSafeInteger(id)) throw new Error("任务编号无效");
+
+	return id;
+}
+
+export function ResLandingPanel({ file, review, draft, targets, disabled, patch }: Props) {
+	const inFlight = useRef(false);
+	const profile = file.resProfile;
+	if (!profile) return null;
+	if (profile.landingMode !== "RES_APPEND")
+		return <Alert type="info" showIcon message="当前接入服务仅支持 RES 预览，升级后请重新解析。" />;
+	const { caseKey, targetDataSourceId, targetTable, startTimeS, endTimeS, expectedRows, taskId, executionId } = draft;
+	const choices = resTargets(targets);
+	const locked = !!taskId || draft.busy || disabled;
+	const edit = (change: Partial<ResLandingDraft>) => patch({ ...change, confirmed: false, error: undefined });
+	const { caseOK, tableOK, coverageOK } = landingChecks(draft, profile);
 	const ready =
 		!!targetDataSourceId && choices.some((t) => t.id === targetDataSourceId) && coverageOK && caseOK && tableOK;
 
@@ -104,48 +170,7 @@ export function ResLandingPanel({ file, review, draft, targets, disabled, patch 
 		let id = taskId;
 		try {
 			if (!id) {
-				const config = buildManagedFileSourceConfig(file, false, {
-					mode: "RES_APPEND",
-					loadMode: "append",
-					writeMode: "APPEND",
-					targetDataSourceId,
-					targetTable,
-				});
-				const created = await createIngestionTask({
-					name: `RES · ${caseKey}`,
-					source: {
-						type: "txtfilereader",
-						config: {
-							...config,
-							_resCase: {
-								caseKey,
-								review,
-								templateVersion: profile.templateVersion,
-								dictionaryVersion: profile.dictionaryVersion,
-								coverage: {
-									startTimeS,
-									endTimeS,
-									expectedRows: Number(expectedRows),
-									source: "MANUAL",
-									confirmed: true,
-								},
-							},
-						},
-					},
-					destination: {
-						usePlatformDefault: true,
-						type: "postgresqlwriter",
-						config: { targetDataSourceId, table: [targetTable] },
-					},
-					sync: { mode: "full_refresh" },
-					streams: { selection: "manual", include: [targetTable] },
-					draft: true,
-					runNow: false,
-					airflow: { enabled: false },
-					...buildManagedFileAdmissionFields(file),
-				});
-				id = resolveCreatedTaskId(created);
-				if (!id || !Number.isSafeInteger(id)) throw new Error("任务编号无效");
+				id = await createResTask(file, review, draft);
 				patch({ taskId: id });
 			}
 			if (!draft.admitted) {

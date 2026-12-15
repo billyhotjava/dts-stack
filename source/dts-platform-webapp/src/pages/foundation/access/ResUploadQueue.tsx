@@ -1,14 +1,25 @@
-import { Alert, Button, Card, Empty, Space, Table, Tag, Typography, Upload } from "antd";
-import { useEffect, useRef, useState } from "react";
+import { Alert, Button, Card, Checkbox, Empty, Input, Select, Space, Table, Tag, Typography, Upload } from "antd";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { ingestionTaskAPI, type ManagedFileUploadResult } from "@/api/ingestion";
 import type { DataSourceSelectionItem } from "@/api/services/dataSourcesService";
 import { Upload as SecureUpload } from "@/components/upload";
 import { type ClassificationLevel, classificationRank } from "@/utils/classification";
 import { toAdmissionFile } from "./accessManagedFile";
 import { FileSourceRowLookup } from "./FileSourceRowLookup";
+import { ResBatchProgress } from "./ResBatchProgress";
 import { ResFilePreview, type ResReview } from "./ResFilePreview";
-import { initialLanding, type ResLandingDraft, ResLandingPanel } from "./ResLandingPanel";
+import {
+	createResTask,
+	failureMessage,
+	initialLanding,
+	landingChecks,
+	type ResLandingDraft,
+	ResLandingPanel,
+	resTargets,
+} from "./ResLandingPanel";
+import type { ResBatchItem } from "./resBatchApi";
 import { resolveFileAdmissionState } from "./shared/fileClassificationAdmission.helpers";
+import { extractAsyncRunSubmitErrorMessage } from "./shared/transformCreateAsyncRun.helpers";
 import { safeAccessPlanErrorMessage } from "./useAccessPlanWizard";
 
 type Entry = {
@@ -19,6 +30,10 @@ type Entry = {
 	result?: ManagedFileUploadResult;
 	review: ResReview;
 	landing: ResLandingDraft;
+	batch?: boolean;
+	batchError?: string;
+	needsCheck?: boolean;
+	duplicate?: boolean;
 };
 type Props = {
 	targets: DataSourceSelectionItem[];
@@ -54,13 +69,110 @@ export function ResUploadQueue({ level, userRank, validateFile, targets }: Props
 	}, []);
 	const rank = classificationRank(level);
 	const allowed = rank !== undefined && userRank !== undefined && rank <= userRank;
-	const submitting = items.some((i) => i.landing.busy);
+
 	const pending = items.filter((entry) => entry.status === "待上传");
 	const previews = items.filter((entry) => entry.result);
 	const active = previews.find((entry) => entry.id === selected) ?? previews[0];
 	const update = (id: string, patch: Partial<Entry>) =>
 		setItems((entries) => entries.map((item) => (item.id === id ? { ...item, ...patch } : item)));
 
+	const [checked, setChecked] = useState<string[]>([]);
+	const [batchId, setBatchId] = useState<string>();
+	const [batchTarget, setBatchTarget] = useState<string>();
+	const [batchTable, setBatchTable] = useState("public.ods_wind_res_series");
+	const [ack, setAck] = useState(false);
+	const [batchBusy, setBatchBusy] = useState(false);
+	const [phase, setPhase] = useState("");
+	const batchTargets = resTargets(targets);
+	const batchMode = items.length > 1 || !!batchId;
+	const syncBatch = useCallback((rows: ResBatchItem[]) => {
+		const registered = new Map(rows.map((row) => [row.fileId, row]));
+		setItems((entries) =>
+			entries.map((item) => {
+				if ((!item.batch && !item.needsCheck) || !item.result) return item;
+				const row = registered.get(item.result.fileId);
+				if (!row) return item.needsCheck ? { ...item, needsCheck: false } : item;
+				return {
+					...item,
+					batch: true,
+					needsCheck: false,
+					batchError: row.executionId || item.needsCheck ? undefined : item.batchError,
+					landing: { ...item.landing, taskId: row.taskId, executionId: row.executionId },
+				};
+			}),
+		);
+	}, []);
+	const readyForBatch = (item: Entry) => {
+		const profile = item.result?.resProfile;
+		if (!profile || profile.landingMode !== "RES_APPEND" || item.needsCheck || item.landing.taskId || item.duplicate)
+			return false;
+		const { caseOK, coverageOK } = landingChecks(item.landing, profile);
+		return caseOK && coverageOK;
+	};
+	const eligible = items.filter(readyForBatch);
+	const chosen = eligible.filter((item) => checked.includes(item.id));
+	const batchReady =
+		allowed &&
+		chosen.length > 0 &&
+		batchTargets.some((t) => t.id === batchTarget) &&
+		/^[a-z_][a-z_0-9]{0,62}\.ods_wind_res_series(_accept)?$/.test(batchTable);
+
+	async function submitBatch() {
+		if (!batchReady || !ack || running.current || submitting || !batchTarget) return;
+		const group = batchId ?? crypto.randomUUID();
+		running.current = true;
+		setBatchId(group);
+		setBatchBusy(true);
+		setAck(false);
+		const accepted: { item: Entry; taskId: number; draft: ResLandingDraft }[] = [];
+		try {
+			// Finish all seal checks before dispatch. Parsing and execution share a bounded upload slot.
+			for (const [index, item] of chosen.entries()) {
+				if (!mounted.current || !item.result) break;
+				setPhase(`正在登记 ${index + 1} / ${chosen.length}`);
+				const draft = {
+					...item.landing,
+					targetDataSourceId: batchTarget,
+					targetTable: batchTable,
+					confirmed: true,
+					error: undefined,
+				};
+				let taskId: number;
+				try {
+					taskId = await createResTask(item.result, item.review, draft, group);
+				} catch (error) {
+					const duplicate = /DUPLICATE_CONTENT/.test(extractAsyncRunSubmitErrorMessage(error));
+					update(item.id, { duplicate, needsCheck: !duplicate, batchError: failureMessage(error) });
+					continue;
+				}
+				draft.taskId = taskId;
+				update(item.id, { batchError: undefined, batch: true, landing: draft });
+				try {
+					await ingestionTaskAPI.admitTask(taskId);
+				} catch (error) {
+					update(item.id, { batchError: failureMessage(error, taskId) });
+					continue;
+				}
+				accepted.push({ item, taskId, draft });
+			}
+			for (const [index, { item, taskId, draft }] of accepted.entries()) {
+				if (!mounted.current || !item.result) break;
+				setPhase(`正在提交执行 ${index + 1} / ${accepted.length}`);
+				try {
+					const result = await ingestionTaskAPI.executeTaskAsync(taskId, `res-${taskId}-${item.result.fileId}`);
+					update(item.id, { landing: { ...draft, admitted: true, submitted: true, executionId: result.executionId } });
+				} catch (error) {
+					update(item.id, { batchError: failureMessage(error, taskId) });
+				}
+			}
+		} finally {
+			running.current = false;
+			setChecked([]);
+			setBatchBusy(false);
+			setPhase("");
+		}
+	}
+	const submitting = batchBusy || items.some((i) => i.landing.busy);
 	async function run(files: Entry[]) {
 		if (!allowed || !level || running.current || !files.length) return;
 		running.current = true;
@@ -111,7 +223,7 @@ export function ResUploadQueue({ level, userRank, validateFile, targets }: Props
 			<Alert
 				type="info"
 				showIcon
-				message="上传解析后，逐份核对并确认入库"
+				message="上传解析后，可逐份或批量确认入库"
 				description="选择同一密级的 RES 文件后，点击上传并解析。每份最大 50 MiB，预览不会入库。切换文件类型、密级或离开页面会清空本地队列和核对草稿。"
 			/>
 			{!allowed ? <Alert type="warning" showIcon message="请先选择权限范围内的数据密级" /> : null}
@@ -135,6 +247,7 @@ export function ResUploadQueue({ level, userRank, validateFile, targets }: Props
 							landing: initialLanding(file.name),
 							review: { condition: "", annotations: {} },
 						};
+						setAck(false);
 						setItems((previous) => [...previous, entry]);
 						return Upload.LIST_IGNORE;
 					}}
@@ -164,6 +277,10 @@ export function ResUploadQueue({ level, userRank, validateFile, targets }: Props
 					onClick={() => {
 						setSelected(undefined);
 						setItems([]);
+						setChecked([]);
+						setAck(false);
+						setBatchId(undefined);
+						setBatchTarget(undefined);
 					}}
 				>
 					清空队列
@@ -172,12 +289,102 @@ export function ResUploadQueue({ level, userRank, validateFile, targets }: Props
 					共 {items.length} 份 · 已预览 {previews.length} 份 · 异常 {items.filter((i) => i.error).length} 份
 				</Typography.Text>
 			</Space>
+			{batchMode && (
+				<Card size="small" title="批量确认入库">
+					<div style={{ display: "grid", gap: 10, gridTemplateColumns: "minmax(0,1fr)" }}>
+						<Typography.Text type="secondary">
+							勾选已核对的文件。批量提交使用下方统一目标，保留每份文件的算例、工况和预期时间范围。未选项不会入库。
+						</Typography.Text>
+						<Space wrap>
+							<Select
+								aria-label="批量目标数据源"
+								style={{ width: "min(240px, 64vw)" }}
+								placeholder="批量目标数据源"
+								value={batchTarget}
+								disabled={!!batchId || submitting || busy}
+								onChange={(id) => {
+									setBatchTarget(id);
+									setAck(false);
+								}}
+								options={batchTargets.map((t) => ({ label: t.name, value: t.id }))}
+							/>
+							<Input
+								aria-label="批量目标表"
+								style={{ width: "min(280px, 64vw)" }}
+								disabled={!!batchId || submitting || busy}
+								value={batchTable}
+								onChange={(e) => {
+									setBatchTable(e.target.value.trim());
+									setAck(false);
+								}}
+							/>
+							<Button
+								disabled={!eligible.length || busy || submitting}
+								onClick={() => {
+									setChecked(eligible.map((i) => i.id));
+									setAck(false);
+								}}
+							>
+								选择全部合格项
+							</Button>
+						</Space>
+						<Typography.Text>
+							已选 {chosen.length} 份 · 可选 {eligible.length} 份 · 解析未通过 {items.filter((i) => i.error).length} 份
+							· 重复 {items.filter((i) => i.duplicate).length} 份
+						</Typography.Text>
+						{chosen.length > 0 && (
+							<Typography.Text type="secondary">
+								共 {chosen.reduce((sum, i) => sum + (i.result?.resProfile?.rowCount ?? 0), 0).toLocaleString()}{" "}
+								行，按队列顺序提交。每份文件独立核验。
+							</Typography.Text>
+						)}
+						<Space wrap>
+							<Checkbox
+								checked={ack}
+								disabled={!batchReady || busy || submitting}
+								onChange={(e) => setAck(e.target.checked)}
+							>
+								我已核对所选文件的算例、时间范围、密级和统一目标
+							</Checkbox>
+							<Button
+								type="primary"
+								disabled={!ack || !batchReady || busy || submitting}
+								loading={batchBusy}
+								onClick={() => void submitBatch()}
+							>
+								确认批量入库（{chosen.length}）
+							</Button>
+							{phase && <Typography.Text aria-live="polite">{phase}</Typography.Text>}
+						</Space>
+						{batchId && (
+							<Typography.Text type="secondary">
+								批次 {batchId} · 清空队列后可开始新批次。已登记任务仍可从任务详情查看。
+							</Typography.Text>
+						)}
+					</div>
+				</Card>
+			)}
 			{items.length ? (
 				<Table<Entry>
 					rowKey="id"
 					dataSource={items}
 					size="small"
-					scroll={{ x: 700, y: 280 }}
+					scroll={{ x: 840, y: 300 }}
+					rowSelection={
+						batchMode
+							? {
+									selectedRowKeys: chosen.map((i) => i.id),
+									getCheckboxProps: (item) => ({
+										disabled: busy || submitting || !readyForBatch(item),
+										"aria-label": `选择 ${item.file.name}`,
+									}),
+									onChange: (keys) => {
+										setAck(false);
+										setChecked(keys.map(String));
+									},
+								}
+							: undefined
+					}
 					pagination={false}
 					columns={[
 						{
@@ -216,6 +423,15 @@ export function ResUploadQueue({ level, userRank, validateFile, targets }: Props
 									>
 										{item.landing.taskId ? `任务 #${item.landing.taskId}` : item.status}
 									</Tag>
+									{item.batchError && (
+										<Typography.Text type="danger">
+											{item.duplicate ? "重复 · " : ""}
+											{item.batchError}
+										</Typography.Text>
+									)}
+									{batchMode && item.result && !item.landing.taskId && !item.duplicate && (
+										<Tag>{item.needsCheck ? "请先刷新批次" : readyForBatch(item) ? "待确认" : "请核对范围或算例"}</Tag>
+									)}
 									{item.error ? <Typography.Text type="danger">{item.error}</Typography.Text> : null}
 									{item.result?.resProfile
 										? `${item.result.resProfile.rowCount} 行 · ${item.result.columns.length} 列`
@@ -225,7 +441,7 @@ export function ResUploadQueue({ level, userRank, validateFile, targets }: Props
 						},
 						{
 							title: "操作",
-							width: 155,
+							width: 234,
 							render: (_, item) => (
 								<Space>
 									{item.result ? (
@@ -234,15 +450,48 @@ export function ResUploadQueue({ level, userRank, validateFile, targets }: Props
 										</Button>
 									) : null}
 									{item.status === "失败" ? (
-										<Button size="small" disabled={submitting || busy} onClick={() => void run([item])}>
-											重试
-										</Button>
+										<>
+											<Button size="small" disabled={submitting || busy} onClick={() => void run([item])}>
+												重试
+											</Button>
+											<SecureUpload
+												secretModule
+												userClassificationRank={userRank}
+												dragger={false}
+												accept=".res,.RES"
+												showUploadList={false}
+												disabled={!allowed || busy || submitting}
+												beforeUpload={(file) => {
+													if (!allowed || running.current) return Upload.LIST_IGNORE;
+													const error = /[.]res$/i.test(file.name) ? validateFile(file) : "仅支持 RES 文件";
+													setAck(false);
+													update(item.id, {
+														file,
+														status: error ? "失败" : "待上传",
+														error: error ?? undefined,
+														landing: initialLanding(file.name),
+														result: undefined,
+														review: { condition: "", annotations: {} },
+														batchError: undefined,
+														duplicate: false,
+													});
+													return Upload.LIST_IGNORE;
+												}}
+											>
+												<Button size="small" disabled={!allowed || busy || submitting}>
+													重新选文件
+												</Button>
+											</SecureUpload>
+										</>
 									) : null}
 									<Button
 										type="text"
 										size="small"
 										disabled={submitting || busy}
-										onClick={() => setItems((prev) => prev.filter((i) => i.id !== item.id))}
+										onClick={() => {
+											setAck(false);
+											setItems((prev) => prev.filter((i) => i.id !== item.id));
+										}}
 									>
 										移除
 									</Button>
@@ -254,6 +503,7 @@ export function ResUploadQueue({ level, userRank, validateFile, targets }: Props
 			) : (
 				<Empty image={Empty.PRESENTED_IMAGE_SIMPLE} description="尚未选择文件，可一次选择多份设计仿真结果" />
 			)}
+			{batchId && !batchBusy && <ResBatchProgress key={batchId} batchId={batchId} onRows={syncBatch} />}
 			{active?.result ? (
 				<Card
 					key={active.id}
@@ -265,24 +515,30 @@ export function ResUploadQueue({ level, userRank, validateFile, targets }: Props
 						<ResFilePreview
 							file={active.result}
 							review={active.review}
-							locked={!!active.landing.taskId || active.landing.busy}
-							onReview={(review) => update(active.id, { review, landing: { ...active.landing, confirmed: false } })}
+							locked={batchBusy || !!active.needsCheck || !!active.landing.taskId || active.landing.busy}
+							onReview={(review) => {
+								setAck(false);
+								update(active.id, { review, landing: { ...active.landing, confirmed: false } });
+							}}
 						/>
 						<FileSourceRowLookup file={active.result} disabled={submitting || busy} />
-						<ResLandingPanel
-							file={active.result}
-							draft={active.landing}
-							review={active.review}
-							targets={targets}
-							disabled={busy || !allowed}
-							patch={(change) =>
-								setItems((prev) =>
-									prev.map((item) =>
-										item.id === active.id ? { ...item, landing: { ...item.landing, ...change } } : item,
-									),
-								)
-							}
-						/>
+						{!active.batch && (
+							<ResLandingPanel
+								file={active.result}
+								draft={active.landing}
+								review={active.review}
+								targets={targets}
+								disabled={busy || !allowed || batchBusy || !!active.needsCheck}
+								patch={(change) => {
+									setAck(false);
+									setItems((prev) =>
+										prev.map((item) =>
+											item.id === active.id ? { ...item, landing: { ...item.landing, ...change } } : item,
+										),
+									);
+								}}
+							/>
+						)}
 					</div>
 				</Card>
 			) : null}

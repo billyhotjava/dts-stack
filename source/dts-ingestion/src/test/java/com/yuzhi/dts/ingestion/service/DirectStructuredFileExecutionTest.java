@@ -152,6 +152,74 @@ class DirectStructuredFileExecutionTest {
     }
 
     @Test
+    void resRetryRequiresTheLatestFailureAndRecordsItsParentOnlyOnce() {
+        var landing = mock(ResLandingService.class);
+        var contract = mock(IngestionAccessContractService.class);
+        ReflectionTestUtils.setField(service, "resLandingService", landing);
+        ReflectionTestUtils.setField(service, "accessContractService", contract);
+        var task = new IngestionTask();
+        task.setId(505L);
+        task.setName("RES batch");
+        task.setStatus("active");
+        task.setSourceType("txtfilereader");
+        task.setSyncMode("full_refresh");
+        task.setAirflowEnabled(false);
+        task.setSourceConfig(objectMapper.createObjectNode().put("_fileId", "file-res").put("_fileType", "res"));
+        var parent = new IngestionExecution();
+        parent.setTask(task);
+        parent.setStatus("failed");
+        parent.setId(905L);
+        parent.setTaskRevisionId(14L);
+        var revision = new com.yuzhi.dts.ingestion.domain.IngestionTaskRevision();
+        revision.setId(14L);
+        when(contract.requireActiveRevision(task)).thenReturn(revision);
+        when(taskRepository.findById(505L)).thenReturn(Optional.of(task));
+        when(taskRepository.findByIdForUpdate(505L)).thenReturn(Optional.of(task));
+        when(executionRepository.findById(905L)).thenReturn(Optional.of(parent));
+        when(executionRepository.findFirstByTaskIdOrderByCreatedAtDesc(505L)).thenReturn(Optional.of(parent));
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.execute(505L)).hasMessageContaining("已有执行记录");
+        when(executionRepository.existsLaterAttempt(505L, 905L)).thenReturn(true, false);
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.retryExecution(505L, 905L, "FAILED_ONLY"))
+            .hasMessageContaining("最近一次失败执行");
+        when(executionRepository.saveAndFlush(any())).thenAnswer(inv -> {
+            IngestionExecution child = inv.getArgument(0);
+            child.setId(906L);
+            assertThat(child.getParentExecutionId()).isEqualTo(905L);
+            when(executionRepository.findFirstByParentExecutionId(905L)).thenReturn(Optional.of(child));
+            return child;
+        });
+        TransactionSynchronizationManager.initSynchronization();
+        assertThat(service.retryExecution(505L, 905L, "FAILED_ONLY").getId()).isEqualTo(906L);
+        assertThat(service.retryExecution(505L, 905L, "FAILED_ONLY").getId()).isEqualTo(906L);
+        verify(landing).prepareRetry(task, 905L);
+        verify(executionRepository).saveAndFlush(any());
+    }
+
+    @Test
+    void resReconciliationRestoresExecutionAndTaskWithoutStartingAnotherWrite() {
+        var landing = mock(ResLandingService.class);
+        ReflectionTestUtils.setField(service, "resLandingService", landing);
+        var task = new IngestionTask();
+        task.setId(506L);
+        task.setSourceConfig(objectMapper.createObjectNode().put("_fileType", "res"));
+        var failed = new IngestionExecution();
+        failed.setId(907L);
+        failed.setTask(task);
+        failed.setStatus("failed");
+        failed.setErrorMessage("commit result unknown");
+        when(taskRepository.findByIdForUpdate(506L)).thenReturn(Optional.of(task));
+        when(taskRepository.findById(506L)).thenReturn(Optional.of(task));
+        when(executionRepository.findByIdForUpdate(907L)).thenReturn(Optional.of(failed));
+        when(landing.reconcile(task, 907L, true)).thenReturn(new ResLandingService.CheckResult("VERIFIED", 6001));
+        assertThat(service.reconcileRes(506L, 907L).state()).isEqualTo("VERIFIED");
+        assertThat(failed.getStatus()).isEqualTo("success");
+        assertThat(failed.getRowsWritten()).isEqualTo(6001L);
+        assertThat(failed.getErrorMessage()).isNull();
+        assertThat(task.getLastExecutionStatus()).isEqualTo("success");
+        verify(landing, never()).execute(any(), eq(907L));
+    }
+
+    @Test
     void resUsesOnlyTheDedicatedWriterAndConfirmsPhysicalLinesAfterSuccess() {
         var landing = mock(ResLandingService.class);
         ReflectionTestUtils.setField(service, "resLandingService", landing);

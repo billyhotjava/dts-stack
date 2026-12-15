@@ -1021,7 +1021,17 @@ public class IngestionTaskService {
             task = accessContractService.materializeExecutionTask(canonicalTask, checkedRevision.getId());
             requireMatchingBulkLoad(task, bulkLoad);
         }
-        if (ResLandingService.isRes(task)) resLandingService.requireAccepted(taskId);
+        if (ResLandingService.isRes(task)) {
+            if (retryLineage != null) {
+                if (!"FAILED_ONLY".equals(triggerMode) || executionRepository.existsLaterAttempt(taskId, retryLineage.parentExecutionId())) {
+                    throw new IllegalStateException("RES 仅允许重试最近一次失败执行");
+                }
+                resLandingService.prepareRetry(task, retryLineage.parentExecutionId());
+            } else if (executionRepository.findFirstByTaskIdOrderByCreatedAtDesc(taskId).isPresent()) {
+                throw new IllegalStateException("RES 已有执行记录，请核对原执行结果或重试失败项");
+            }
+            resLandingService.requireAccepted(taskId);
+        }
         if (apiOnly && !isApiSourceTask(task)) {
             throw new IllegalArgumentException("Internal API ingestion endpoint only supports API source tasks: " + taskId);
         }
@@ -1517,6 +1527,30 @@ public class IngestionTaskService {
             taskRepository.save(canonicalTask);
         }
         return execution;
+    }
+
+    public List<ResLandingService.BatchItem> resBatch(UUID batch, String actor) {
+        return resLandingService.batch(batch, actor);
+    }
+
+    public ResLandingService.CheckResult reconcileRes(long taskId, long executionId) {
+        var task = taskRepository.findByIdForUpdate(taskId).orElseThrow();
+        var execution = executionRepository.findByIdForUpdate(executionId).orElseThrow();
+        if (!ResLandingService.isRes(task) || !task.getId().equals(execution.getTask().getId())
+            || executionRepository.existsLaterAttempt(taskId, executionId) || statusEquals(task.getStatus(), "deleted")) {
+            throw new IllegalStateException("请核对 RES 任务及最新执行编号");
+        }
+        boolean failed = statusEquals(execution.getStatus(), "failed") || statusEquals(execution.getStatus(), "error");
+        if (!failed && !statusEquals(execution.getStatus(), "success")
+            && !(statusEquals(execution.getStatus(), "running") && execution.getStartTime() != null
+                && execution.getStartTime().isBefore(Instant.now().minusSeconds(300)))) {
+            return new ResLandingService.CheckResult("VERIFYING", 0);
+        }
+        var result = resLandingService.reconcile(task, executionId, failed);
+        if ("VERIFIED".equals(result.state()) && !statusEquals(execution.getStatus(), "success")) {
+            finalizeDirectFileExecutionSuccess(taskId, executionId, result.rows(), result.rows(), 0);
+        }
+        return result;
     }
 
     private IngestionExecution finalizeDirectFileExecutionSuccess(

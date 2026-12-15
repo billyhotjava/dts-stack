@@ -101,7 +101,10 @@ public class IngestionResourceAdmission {
             : task.getSyncConfig().path("governance").path("rejectPolicy").asText());
         ReservationResult result = reserveDetailed(execution);
         if (result.admitted()) return true;
-        boolean shouldQueue = queuedPolicy || (scheduled && result.sharedTargetConflict());
+        // A confirmed RES batch shares one physical table. Persist waiting executions for the existing dispatcher.
+        boolean resBatch = task.getSourceConfig() != null && "res".equals(task.getSourceConfig().path("_fileType").asText())
+            && task.getSourceConfig().path("_resCase").hasNonNull("batchId");
+        boolean shouldQueue = resBatch || queuedPolicy || (scheduled && result.sharedTargetConflict());
         if (!shouldQueue) {
             metrics.counter("dts.ingestion.admission", "outcome", "rejected").increment();
             throw new IllegalStateException(result.reason());

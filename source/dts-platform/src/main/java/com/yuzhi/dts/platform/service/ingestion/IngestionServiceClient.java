@@ -179,6 +179,15 @@ public class IngestionServiceClient {
         return exchangeTask("/api/ingestion/tasks/" + id, HttpMethod.GET, null, null);
     }
 
+    public ApiResponse<Map<String, Object>> resBatch(UUID batchId) {
+        return exchangeTask("/api/ingestion/res-batches/" + batchId, HttpMethod.GET, null, null);
+    }
+
+    public ApiResponse<Map<String, Object>> reconcileRes(long taskId, long executionId) {
+        return exchangeTask("/api/ingestion/tasks/" + taskId + "/executions/" + executionId + "/res-reconcile",
+            HttpMethod.POST, null, null);
+    }
+
     public ApiResponse<Map<String, Object>> getActiveBulkLoadTask(Long id) {
         return exchangeTask("/api/ingestion/tasks/" + id, HttpMethod.GET, null, Map.of("revisionState", "ACTIVE"));
     }

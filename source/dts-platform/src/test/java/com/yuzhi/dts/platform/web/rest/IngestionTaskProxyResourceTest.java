@@ -147,6 +147,23 @@ class IngestionTaskProxyResourceTest {
     }
 
     @Test
+    void resBatchRequiresEveryTaskAndReconciliationRequiresWriteClearance() throws Exception {
+        UUID batch = UUID.randomUUID();
+        when(ingestionClient.resBatch(batch)).thenReturn(new ApiResponse<>(200, "ok",
+            Map.of("batchId", batch, "items", List.of(Map.of("taskId", 41), Map.of("taskId", 42)))));
+        mockMvc.perform(get("/api/ingestion/res-batches/" + batch))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.items.length()").value(2));
+        verify(accessDecisionService).requireTaskAccess(41L, false);
+        verify(accessDecisionService).requireTaskAccess(42L, false);
+        var forbidden = new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN);
+        when(accessDecisionService.requireTaskAccess(42L, false)).thenThrow(forbidden);
+        when(accessDecisionService.requireTaskAccess(42L, true)).thenThrow(forbidden);
+        mockMvc.perform(get("/api/ingestion/res-batches/" + batch)).andExpect(status().isForbidden());
+        mockMvc.perform(post("/api/ingestion/tasks/42/executions/104/res-reconcile")).andExpect(status().isForbidden());
+        verify(ingestionClient, never()).reconcileRes(42L, 104L);
+    }
+
+    @Test
     void factsAndHistoryReadsEnforceTaskAccessAndDoNotSynchronizeExecutors() throws Exception {
         when(ingestionClient.getTaskFacts(61L, "qa")).thenReturn(new ApiResponse<>(200, "ok",
             Map.of("taskId", 61, "lastCommittedBatch", Map.of("rowCount", 2),

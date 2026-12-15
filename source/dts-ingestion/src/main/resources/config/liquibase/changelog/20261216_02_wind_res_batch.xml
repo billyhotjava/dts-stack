@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog
+    xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog
+    http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="20261216-02-wind-res-batch" author="cepri" dbms="postgresql">
+        <sql>CREATE INDEX ix_wind_res_batch_owner ON wind_res_case_revision (batch_id, created_by, task_id)
+            WHERE batch_id IS NOT NULL</sql>
+        <rollback><sql>DROP INDEX ix_wind_res_batch_owner</sql></rollback>
+    </changeSet>
+</databaseChangeLog>

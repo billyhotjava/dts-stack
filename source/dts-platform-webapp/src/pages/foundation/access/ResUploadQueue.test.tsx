@@ -6,6 +6,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ingestionTaskAPI, type ManagedFileUploadResult } from "@/api/ingestion";
 import * as platformApi from "@/api/platformApi";
 import { FileAccessStep } from "./FileAccessStep";
+import { ResBatchProgress } from "./ResBatchProgress";
+import { type ResBatchItem, resBatchApi } from "./resBatchApi";
 
 function preview(name: string): ManagedFileUploadResult {
 	const channels = ["GenPwr", "Time"].map((code, index) => ({
@@ -126,6 +128,138 @@ describe("RES manual preview", () => {
 		return result;
 	};
 	const click = async (text: string) => act(async () => button(text).click());
+
+	it(
+		"submits only checked valid files, recovers a lost registration response and retries only the failed execution",
+		{ timeout: 30000 },
+		async () => {
+			vi.spyOn(ingestionTaskAPI, "uploadAndParseFile").mockImplementation(async (file) => {
+				if (file.name === "bad.res") throw new Error("第 5 行：第 2 列 GenPwr");
+				const data = preview(file.name);
+				if (data.resProfile) Object.assign(data.resProfile, { rowCount: 6001, endTime: 650 });
+				return data;
+			});
+			const create = vi
+				.spyOn(platformApi, "createIngestionTask")
+				.mockResolvedValueOnce({ task: { id: 310 } })
+				.mockResolvedValueOnce({ task: { id: 311 } })
+				.mockRejectedValueOnce(new Error("timeout"));
+			const admit = vi.spyOn(ingestionTaskAPI, "admitTask").mockResolvedValue({
+				id: 310,
+				name: "RES",
+				sourceType: "txtfilereader",
+				sourceConfig: {},
+				syncMode: "full_refresh",
+			});
+			const execute = vi
+				.spyOn(ingestionTaskAPI, "executeTaskAsync")
+				.mockImplementation(async (taskId) => ({ taskId, executionId: taskId + 500, status: "preparing" }));
+			const retry = vi
+				.spyOn(ingestionTaskAPI, "retryExecutionAsync")
+				.mockResolvedValue({ taskId: 311, executionId: 912, status: "preparing" });
+			const rows: ResBatchItem[] = ["A", "B", "C"].map((key, i) => ({
+				taskId: 310 + i,
+				fileId: `${key}.res`,
+				fileName: `${key}.res`,
+				caseKey: key,
+				revisionId: key,
+				state: i === 0 ? "VERIFIED" : i === 1 ? "FAILED" : "DRAFT",
+				executionId: i === 2 ? undefined : 810 + i,
+			}));
+			const read = vi.spyOn(resBatchApi, "read").mockRejectedValueOnce(new Error("timeout")).mockResolvedValue(rows);
+			await choose("A.res", "B.res", "C.res", "bad.res");
+			await click("上传并解析");
+			const select = host
+				.querySelector('[aria-label="批量目标数据源"]')
+				?.closest(".ant-select")
+				?.querySelector(".ant-select-selector");
+			await act(async () => {
+				select?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
+			});
+			const option = document.body.querySelector('[title="专项库"]') as HTMLElement;
+			await act(async () => option.click());
+			await click("选择全部合格项");
+			expect(button("确认批量入库").disabled).toBe(true);
+			const check = Array.from(host.querySelectorAll("label"))
+				.find((l) => l.textContent?.includes("统一目标"))
+				?.querySelector("input") as HTMLInputElement;
+			await act(async () => check.click());
+			await click("确认批量入库");
+			expect(create).toHaveBeenCalledTimes(3);
+			expect(read).toHaveBeenCalledTimes(1);
+			const batch = read.mock.calls[0][0];
+			expect(batch).toMatch(/^[0-9a-f-]{36}$/);
+			for (const [request] of create.mock.calls)
+				expect(request.source.config._resCase).toMatchObject({ batchId: batch });
+			expect(execute.mock.calls.map(([id]) => id)).toEqual([310, 311]);
+			expect(execute.mock.invocationCallOrder[0]).toBeGreaterThan(admit.mock.invocationCallOrder[1]);
+			expect(host.textContent).toContain("请先刷新批次");
+			expect(button("选择全部合格项").disabled).toBe(true);
+			await click("刷新批次");
+			expect(host.textContent).toContain("任务 #312");
+			expect(host.textContent).toContain("解析未通过 1 份");
+			expect(host.textContent).toContain("成功 1 份 · 失败 1 份");
+			expect(button("选择全部合格项").disabled).toBe(true);
+			await click("重试此项");
+			const confirm = document.body.querySelector(".ant-popconfirm .ant-btn-primary") as HTMLButtonElement;
+			await act(async () => confirm.click());
+			expect(retry).toHaveBeenCalledExactlyOnceWith(311, 811, { mode: "FAILED_ONLY" }, "res-retry-311-811");
+			expect(create).toHaveBeenCalledTimes(3);
+			expect(execute).toHaveBeenCalledTimes(2);
+			const replacement = Array.from(host.querySelectorAll("input[type=file]")).at(-1) as HTMLInputElement;
+			Object.defineProperty(replacement, "files", {
+				configurable: true,
+				value: [new File(["corrected"], "fixed.res", { type: "text/plain" })],
+			});
+			await act(async () => {
+				replacement.dispatchEvent(new Event("change", { bubbles: true }));
+			});
+			expect(host.textContent).toContain("fixed.res");
+			await click("上传并解析");
+			expect(button("选择全部合格项").disabled).toBe(false);
+			expect(host.textContent).toContain("可选 1 份");
+		},
+	);
+	it(
+		"reopens a batch and retries only terminal failures while retaining the original task for approval",
+		{ timeout: 15000 },
+		async () => {
+			const rows: ResBatchItem[] = (
+				["VERIFIED", "RUNNING", "FAILED", "ISOLATED", "FAILED", "ACCEPTED", "VERIFYING"] as const
+			).map((state, i) => ({
+				taskId: 10 + i,
+				fileId: `file-${i}`,
+				fileName: `${i}.res`,
+				caseKey: String(i),
+				revisionId: String(i),
+				state,
+				executionId: state === "ACCEPTED" ? undefined : 20 + i,
+			}));
+			vi.spyOn(resBatchApi, "read").mockResolvedValue(rows);
+			const retry = vi
+				.spyOn(ingestionTaskAPI, "retryExecutionAsync")
+				.mockRejectedValueOnce(new Error("timeout"))
+				.mockResolvedValueOnce({ executionId: 40 });
+			const resume = vi
+				.spyOn(ingestionTaskAPI, "executeTaskAsync")
+				.mockResolvedValue({ taskId: 15, executionId: 41, status: "preparing" });
+			await act(async () => root.render(<ResBatchProgress batchId="batch" />));
+			await click("重试全部失败项");
+			const confirm = () =>
+				Array.from(document.body.querySelectorAll<HTMLButtonElement>(".ant-popconfirm .ant-btn-primary")).at(
+					-1,
+				) as HTMLButtonElement;
+			await act(async () => confirm().click());
+			expect(retry.mock.calls.map(([task, execution]) => [task, execution])).toEqual([
+				[12, 22],
+				[14, 24],
+			]);
+			expect(host.textContent).toContain("#12 的操作未确认");
+			await click("继续原任务");
+			await act(async () => confirm().click());
+			expect(resume).toHaveBeenCalledExactlyOnceWith(15, "res-15-file-5");
+		},
+	);
 	it("does not upload on selection, removal or invalid input", async () => {
 		const api = vi.spyOn(ingestionTaskAPI, "uploadAndParseFile");
 		await choose("test.RES", "empty.res");
