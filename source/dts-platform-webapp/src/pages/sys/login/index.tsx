@@ -3,8 +3,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Navigate, useLocation } from "react-router";
 import { isWithinLoginProbeGrace } from "@/api/apiClient";
 import { getPortalSessionStatus, type PortalSessionStatus } from "@/api/platformApi";
-import TechDataBackground from "@/assets/images/background/tech-data-platform.svg";
-import TechDataBackgroundLight from "@/assets/images/background/tech-data-platform-light.svg";
+import WindFarm from "@/assets/images/background/offshore-wind.svg";
 import LocalePicker from "@/components/locale-picker";
 import { GLOBAL_CONFIG } from "@/global-config";
 import { useBilingualText } from "@/hooks/useBilingualText";
@@ -192,18 +191,14 @@ function LoginPage() {
 
 	return (
 		<div className="relative grid min-h-screen lg:grid-cols-2 bg-background">
-			{/* Illustration at left on desktop to distinguish from admin style */}
-			<div className="relative hidden bg-background lg:block">
-				<img
-					src={TechDataBackgroundLight}
-					alt={brandIllustrationAlt}
-					className="absolute inset-0 h-full w-full object-cover dark:hidden"
-				/>
-				<img
-					src={TechDataBackground}
-					alt={brandIllustrationAlt}
-					className="absolute inset-0 h-full w-full object-cover hidden dark:block"
-				/>
+			<div className="relative hidden overflow-hidden bg-[#0a3554] lg:block">
+				<img src={WindFarm} alt={brandIllustrationAlt} className="absolute inset-0 h-full w-full object-cover" />
+				<div className="absolute left-[9%] right-[6%] top-[10%] text-white">
+					<p className="mb-4 text-xs font-semibold tracking-[0.24em] text-cyan-100">OFFSHORE WIND</p>
+					<p className="text-[clamp(24px,2.4vw,42px)] font-semibold tracking-wide">
+						{bilingual("sys.login.windScenarios")}
+					</p>
+				</div>
 			</div>
 
 			{/* Login form on the right */}
@@ -217,7 +212,7 @@ function LoginPage() {
 					</div>
 				) : null}
 				<div className="flex flex-1 items-center justify-center">
-					<div className="w-full max-w-xs">
+					<div className="w-full max-w-[390px]">
 						{authContextStale && (
 							<p role="status" className="mb-4 text-sm text-muted-foreground">
 								当前账号的部门或权限已变更，请重新登录后继续。

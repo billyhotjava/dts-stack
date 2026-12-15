@@ -1,9 +1,10 @@
-import { Loader2, Eye, EyeOff } from "lucide-react";
+import { Loader2, Eye, EyeOff, ShieldCheck } from "lucide-react";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { useNavigate } from "react-router";
 import { toast } from "sonner";
 import type { SignInReq } from "@/api/services/userService";
+import WindMark from "@/assets/icons/ic-logo-badge.svg";
 import { GLOBAL_CONFIG } from "@/global-config";
 import { resolveHomePathForRoles } from "@/routes/sections/dashboard";
 import { useBilingualText } from "@/hooks/useBilingualText";
@@ -326,9 +327,15 @@ export function LoginForm({ className, ...props }: React.ComponentPropsWithoutRe
 		<div className={cn("flex flex-col gap-6", className)}>
 			<Form {...form} {...props}>
 				<form onSubmit={form.handleSubmit(handleFinish)} className="space-y-4">
-					<div className="flex flex-col items-center gap-1 text-center">
-						<h1 className="text-2xl font-bold">{bilingual("sys.login.signInFormTitle")}</h1>
-						<p className="text-sm text-muted-foreground">(管理端)</p>
+					<div className="flex flex-col items-center gap-3 pb-3 text-center">
+						<img src={WindMark} alt="" width={54} height={54} />
+						<h1 className="text-[clamp(16px,5vw,20px)] font-bold leading-snug sm:text-[23px]">
+							{bilingual("sys.login.signInFormTitle")}
+						</h1>
+						<p className="flex items-center gap-1.5 text-sm font-medium text-sky-800 dark:text-sky-300">
+							<ShieldCheck size={16} aria-hidden />
+							{bilingual("sys.login.adminSignIn")}
+						</p>
 					</div>
 
 					{!hidePasswordForm && (

@@ -1,0 +1,16 @@
+# Only for local development with an existing DTS core stack and data service.
+networks:
+  dts-core: !override
+    name: dts-core
+    external: true
+
+services:
+  dts-platform-webapp:
+    labels:
+      # Share the management API with the same authentication chain as dts-dataservice-manage.
+      traefik.http.routers.dts-dev-shared-dataservice.rule: "Host(`${HOST_PLATFORM_UI}`) && PathPrefix(`/dataservice/api`)"
+      traefik.http.routers.dts-dev-shared-dataservice.entrypoints: websecure
+      traefik.http.routers.dts-dev-shared-dataservice.tls: "true"
+      traefik.http.routers.dts-dev-shared-dataservice.priority: "250"
+      traefik.http.routers.dts-dev-shared-dataservice.service: dts-dataservice@docker
+      traefik.http.routers.dts-dev-shared-dataservice.middlewares: dts-dataservice-clear-forwarded@docker,dts-dataservice-clear-identity@docker,platform-forward-auth@file,dts-strip-dataservice@docker,cors-allow@file,security-headers@file

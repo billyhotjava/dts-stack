@@ -12,6 +12,7 @@ import RequirementFeedbackPanel from "./components/RequirementFeedbackPanel";
 import WorkbenchCustomizeDrawer from "./components/WorkbenchCustomizeDrawer";
 import DataManagementWorkbenchPage from "./DataManagementWorkbenchPage";
 import { LeaderOverviewPage } from "./LeaderOverviewPage";
+import WindWorkspace from "./WindWorkspace";
 import {
 	getWorkbenchComponent,
 	isLeaderOverviewComponentKey,
@@ -220,7 +221,7 @@ export default function WorkbenchPage() {
 				<Space direction="vertical" size={12} style={{ width: "100%" }}>
 					<Space wrap style={{ width: "100%", justifyContent: "space-between" }}>
 						<Typography.Title level={3} style={{ margin: 0 }}>
-							工作台
+							风电总览
 						</Typography.Title>
 						<Space wrap>
 							<Button type="primary" onClick={openCustomize}>
@@ -236,6 +237,8 @@ export default function WorkbenchPage() {
 					</Space>
 				</Space>
 			</div>
+
+			{!activeSection && <WindWorkspace />}
 
 			{loading && !preferences && (
 				<div style={{ padding: 16 }}>

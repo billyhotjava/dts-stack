@@ -688,7 +688,11 @@ if [[ "${ENABLE_MINIO}" == "true" ]]; then
   export MINIO_REGION_NAME MINIO_SERVER_URL MINIO_BROWSER_REDIRECT_URL
 fi
 
-if [[ "$MODE" == "local" && "${BACKEND_ONLY}" == "1" ]]; then
+# A second local checkout can reuse the running core network, proxy and data service.
+if [[ "$MODE" == "local" && ( "${BACKEND_ONLY}" == "1" || "${DTS_DEV_SHARED_INFRA:-false}" == "true" ) ]]; then
+  if [[ "${DTS_DEV_SHARED_INFRA:-false}" == "true" ]]; then
+    compose_files+=(-f "$SCRIPT_DIR/docker-compose.dev-shared.yml")
+  fi
   if [[ "${BACKEND_HOT}" == "1" ]]; then
     compile_backend_hot 0 dts-platform dts-admin dts-ingestion dts-analytics
     export DTS_DEV_BACKEND_RELOAD="true"
@@ -699,6 +703,9 @@ if [[ "$MODE" == "local" && "${BACKEND_ONLY}" == "1" ]]; then
     echo "[dev-up] Switching dts-admin, dts-platform, dts-ingestion & dts-analytics back to baked JAR mode (--no-deps) ..."
   fi
   "${compose_cmd[@]}" "${compose_files[@]}" up -d --no-deps dts-admin dts-platform dts-ingestion dts-analytics
+  if [[ "$BACKEND_ONLY" != "1" && "${WITH_WEBAPP:-$WITH_WEBAPP_DEFAULT}" != "0" && "${SKIP_WEBAPP:-0}" != "1" ]]; then
+    "${compose_cmd[@]}" "${compose_files[@]}" up -d --no-deps dts-admin-webapp dts-platform-webapp
+  fi
   if [[ "${BACKEND_HOT}" == "1" ]]; then
     if [[ "${BACKEND_WATCH}" == "1" ]]; then
       start_backend_watcher

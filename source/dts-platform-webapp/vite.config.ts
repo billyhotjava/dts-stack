@@ -197,6 +197,7 @@ export default defineConfig(({ mode }) => {
 		const workbenchPreferenceApiRaw =
 			(env as any).WEBAPP_ENABLE_WORKBENCH_PREFERENCE_API ?? (env as any).VITE_ENABLE_WORKBENCH_PREFERENCE_API ?? "";
 		const vendorBase = (env as any).KOAL_VENDOR_BASE || (env as any).VITE_KOAL_VENDOR_BASE || "";
+		const vendorFallbackHost = String((env as any).VITE_KOAL_VENDOR_FALLBACK_HOST || "").trim();
 		const platformBase = (env as any).PLATFORM_PUBLIC_BASE_URL || (env as any).VITE_PLATFORM_PUBLIC_BASE_URL || "";
 		const allowedExternalHostsRaw =
 			(env as any).ALLOWED_EXTERNAL_REDIRECT_HOSTS || (env as any).VITE_ALLOWED_EXTERNAL_REDIRECT_HOSTS || "";
@@ -265,6 +266,9 @@ export default defineConfig(({ mode }) => {
 						}
 						if (String(vendorBase).trim()) {
 							js += `w.__RUNTIME_CONFIG__.koalVendorBase=${JSON.stringify(String(vendorBase).trim())};`;
+						}
+						if (vendorFallbackHost && /^[a-zA-Z0-9.-]+$/.test(vendorFallbackHost)) {
+							js += `w.__RUNTIME_CONFIG__.koalVendorFallbackHost=${JSON.stringify(vendorFallbackHost)};`;
 						}
 						if (String(platformBase).trim()) {
 							js += `w.__RUNTIME_CONFIG__.platformBaseUrl=${JSON.stringify(String(platformBase).trim())};`;

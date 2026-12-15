@@ -13,6 +13,7 @@ import { useContextActions } from "@/store/contextStore";
 import { useSignIn, useUserActions } from "@/store/userStore";
 import { Button } from "@/ui/button";
 import { Checkbox } from "@/ui/checkbox";
+import WindMark from "@/assets/icons/ic-logo-badge.svg";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/ui/dialog";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/ui/form";
 import { Input } from "@/ui/input";
@@ -426,10 +427,10 @@ export function LoginForm({ className, ...props }: React.ComponentPropsWithoutRe
 		<div className={cn("flex flex-col gap-6", className)}>
 			<Form {...form} {...props}>
 				<form onSubmit={form.handleSubmit(handleFinish)} className="space-y-4">
-					<div className="flex flex-col items-center gap-1 text-center">
-						<h1 className="text-2xl font-bold">{bilingual("sys.login.signInFormTitle")}</h1>
-						<p className="text-sm text-muted-foreground">(业务端)</p>
-						{/* <p className="text-balance text-sm text-muted-foreground">{bilingual("sys.login.signInFormDescription")}</p> */}
+					<div className="flex flex-col items-center gap-3 pb-3 text-center">
+						<img src={WindMark} alt="" width={54} height={54} />
+						<h1 className="text-xl leading-snug font-bold sm:text-[23px]">{bilingual("sys.login.signInFormTitle")}</h1>
+						<p className="text-sm text-muted-foreground">{bilingual("sys.login.platformSignIn")}</p>
 					</div>
 
 					{!hidePasswordForm && (

@@ -840,8 +840,12 @@ generate_env_base(){
   HOST_NESSIE="nessie.${BASE_DOMAIN}"
   HOST_API="api.${BASE_DOMAIN}"
   HOST_RANGER="ranger.${BASE_DOMAIN}"
-  HOST_ADMIN_UI="biadmin.${BASE_DOMAIN}"
-  HOST_PLATFORM_UI="bi.${BASE_DOMAIN}"
+  : "${HOST_ADMIN_UI:=biadmin.${BASE_DOMAIN}}"
+  : "${HOST_PLATFORM_UI:=bi.${BASE_DOMAIN}}"
+  if ! validate_base_domain "$HOST_ADMIN_UI" || ! validate_base_domain "$HOST_PLATFORM_UI" || [[ "$HOST_ADMIN_UI" == "$HOST_PLATFORM_UI" ]]; then
+    echo "[init.sh] HOST_ADMIN_UI and HOST_PLATFORM_UI must be distinct hostnames without a scheme, port or path." >&2
+    return 1
+  fi
   HOST_ANALYTICS="analytics.${BASE_DOMAIN}"
   HOST_META="meta.${BASE_DOMAIN}"
   HOST_FLOW="flow.${BASE_DOMAIN}"
@@ -1228,6 +1232,7 @@ HOST_API=${HOST_API}
 HOST_RANGER=${HOST_RANGER}
 HOST_ADMIN_UI=${HOST_ADMIN_UI}
 HOST_PLATFORM_UI=${HOST_PLATFORM_UI}
+${DTS_DEV_SHARED_INFRA:+DTS_DEV_SHARED_INFRA=${DTS_DEV_SHARED_INFRA}}
 HOST_ANALYTICS=${HOST_ANALYTICS}
 HOST_META=${HOST_META}
 HOST_FLOW=${HOST_FLOW}

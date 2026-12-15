@@ -1,0 +1,78 @@
+.grid {
+	display: grid;
+	grid-template-columns: repeat(auto-fit, minmax(min(285px, 100%), 1fr));
+	gap: 14px;
+	padding: 16px;
+}
+
+.grid:empty {
+	display: none;
+}
+
+.card {
+	--wind-accent: #066c9d;
+	display: flex;
+	flex-direction: column;
+	gap: 12px;
+	padding: 18px 20px;
+	border: 1px solid var(--colors-border-default, #d6e4ed);
+	border-top: 3px solid var(--wind-accent);
+	border-radius: 10px;
+	background: var(--colors-background-paper, transparent);
+}
+
+.card:nth-child(2) {
+	--wind-accent: #087e76;
+}
+
+.card:nth-child(3) {
+	--wind-accent: #415fc2;
+}
+
+.card h3,
+.links,
+.links a {
+	display: flex;
+	align-items: center;
+}
+
+.card h3 {
+	gap: 10px;
+	font-weight: 600;
+	font-size: 17px;
+}
+
+.card p {
+	margin: 0;
+	font-size: 14px;
+	line-height: 1.7;
+	opacity: 0.8;
+}
+
+.links {
+	gap: 8px 16px;
+	flex-wrap: wrap;
+	margin-top: auto;
+}
+
+.card h3 svg,
+.links a {
+	color: var(--wind-accent);
+}
+
+.links a {
+	gap: 2px;
+	font-size: 13px;
+	font-weight: 500;
+}
+
+.links a:hover,
+.links a:focus-visible {
+	text-decoration: underline;
+}
+
+html[class~="dark"] .card {
+	--wind-accent: #79dbef;
+	border-color: #344e63;
+	border-top-color: var(--wind-accent);
+}

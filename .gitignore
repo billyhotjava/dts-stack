@@ -109,3 +109,6 @@ logs/backup/
 # Generated offline checker distribution from the formal platform build.
 /builds/dts-platform/dts-dbt-check.zip
 /builds/dts-platform/dts-dbt-check.zip.sha256
+
+# Offshore wind RES seed datasets (~298 MiB, kept out of Git history)
+worklog/cepri/req/seed_data/

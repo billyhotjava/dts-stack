@@ -1,7 +1,7 @@
 [
   {
     "code": "sys.nav.portal.workbenchOverview",
-    "title": "我的概览",
+    "title": "风电总览",
     "route": "/workbench",
     "requiredRoles": []
   },

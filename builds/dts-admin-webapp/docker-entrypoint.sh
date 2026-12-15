@@ -56,5 +56,13 @@ if [ -n "${KOAL_VENDOR_BASE:-}" ]; then
   printf '%s\n' "(function(w){w.__RUNTIME_CONFIG__=w.__RUNTIME_CONFIG__||{};w.__RUNTIME_CONFIG__.koalVendorBase='${KOAL_VENDOR_BASE}';})(window);" >> "$RUNTIME_JS"
   echo "[entrypoint] runtime-config.js: koalVendorBase=${KOAL_VENDOR_BASE}"
 fi
+case "${VITE_KOAL_VENDOR_FALLBACK_HOST:-}" in
+  "") ;;
+  *[!a-zA-Z0-9.-]*) echo "Invalid Koal fallback hostname" >&2; exit 1 ;;
+  *)
+    printf '%s\n' "(function(w){w.__RUNTIME_CONFIG__=w.__RUNTIME_CONFIG__||{};w.__RUNTIME_CONFIG__.koalVendorFallbackHost='${VITE_KOAL_VENDOR_FALLBACK_HOST}';})(window);" >> "$RUNTIME_JS"
+    echo "[entrypoint] runtime-config.js: koalVendorFallbackHost=${VITE_KOAL_VENDOR_FALLBACK_HOST}"
+    ;;
+esac
 
 exec nginx -g 'daemon off;'

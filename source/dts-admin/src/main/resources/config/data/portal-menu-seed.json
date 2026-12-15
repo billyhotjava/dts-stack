@@ -5,14 +5,14 @@
       "path": "workbench",
       "icon": "solar:widget-3-bold-duotone",
       "titleKey": "sys.nav.portal.workbench",
-      "title": "工作台",
+      "title": "风电工作台",
       "children": [
         {
           "key": "overview",
           "path": "overview",
           "icon": "solar:home-2-bold-duotone",
           "titleKey": "sys.nav.portal.workbenchOverview",
-          "title": "我的概览",
+          "title": "风电总览",
           "externalLink": "/workbench"
         },
         {
@@ -176,7 +176,7 @@
           "path": "standards",
           "icon": "solar:document-text-bold-duotone",
           "titleKey": "sys.nav.portal.dataStandards",
-          "title": "数据标准",
+          "title": "风电数据标准",
           "children": [
             {
               "key": "standards-fields",
@@ -258,7 +258,7 @@
           "path": "metrics",
           "icon": "solar:graph-bold-duotone",
           "titleKey": "sys.nav.portal.dataMetrics",
-          "title": "数据指标",
+          "title": "风电指标",
           "children": [
             {
               "key": "metrics-atomic",
@@ -466,7 +466,7 @@
       "path": "governance",
       "icon": "solar:shield-check-bold-duotone",
       "titleKey": "sys.nav.portal.governanceOperations",
-      "title": "数据治理",
+      "title": "风电数据治理",
       "children": [
         {
           "key": "assets",

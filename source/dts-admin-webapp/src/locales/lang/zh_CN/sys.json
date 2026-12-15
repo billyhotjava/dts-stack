@@ -25,9 +25,11 @@
 		},
 		"login": {
 			"brandName": "机密",
-			"brandIllustrationAlt": "科技氛围大数据平台插画",
+			"brandIllustrationAlt": "海上风电场与海面上的风力发电机组",
+			"windScenarios": "全工况设计 · 全尺寸试验 · 运行分析",
+			"adminSignIn": "管理端登录",
 			"backSignIn": "返回",
-			"signInFormTitle": "BI数智平台",
+			"signInFormTitle": "海上风电智能化数据与模型训练平台",
 			"mobileSignInFormTitle": "手机登录",
 			"qrSignInFormTitle": "二维码登录",
 			"signUpFormTitle": "注册",

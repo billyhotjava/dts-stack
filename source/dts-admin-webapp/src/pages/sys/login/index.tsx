@@ -1,7 +1,6 @@
 import { Star } from "lucide-react";
 import { Navigate, useSearchParams } from "react-router";
-import TechDataBackground from "@/assets/images/background/tech-data-platform.svg";
-import TechDataBackgroundLight from "@/assets/images/background/tech-data-platform-light.svg";
+import WindFarm from "@/assets/images/background/offshore-wind.svg";
 import LocalePicker from "@/components/locale-picker";
 import { GLOBAL_CONFIG } from "@/global-config";
 import { useBilingualText } from "@/hooks/useBilingualText";
@@ -44,7 +43,16 @@ function LoginPage() {
 
 	return (
 		<div className="relative grid min-h-screen lg:grid-cols-2 bg-background">
-			<div className="flex flex-col gap-4 p-6 md:p-10">
+			<div className="relative hidden overflow-hidden bg-[#0a3554] lg:block">
+				<img src={WindFarm} alt={brandIllustrationAlt} className="absolute inset-0 h-full w-full object-cover" />
+				<div className="absolute left-[9%] right-[6%] top-[10%] text-white">
+					<p className="mb-4 text-xs font-semibold tracking-[0.24em] text-cyan-100">OFFSHORE WIND</p>
+					<p className="text-[clamp(24px,2.4vw,42px)] font-semibold tracking-wide">
+						{bilingual("sys.login.windScenarios")}
+					</p>
+				</div>
+			</div>
+			<div className="flex min-w-0 flex-col gap-4 p-6 pt-16 md:p-10">
 				{showClassifiedLoginBadge ? (
 					<div className="flex justify-center gap-2 md:justify-start">
 						<div className="flex items-center gap-3 font-medium cursor-default">
@@ -54,7 +62,7 @@ function LoginPage() {
 					</div>
 				) : null}
 				<div className="flex flex-1 items-center justify-center">
-					<div className="w-full max-w-xs">
+					<div className="w-full max-w-[390px]">
 						{sessionMessage ? (
 							<Alert variant="destructive" className="mb-4">
 								<AlertTitle>安全提醒</AlertTitle>
@@ -68,19 +76,6 @@ function LoginPage() {
 						</LoginProvider>
 					</div>
 				</div>
-			</div>
-
-			<div className="relative hidden bg-background lg:block">
-				<img
-					src={TechDataBackgroundLight}
-					alt={brandIllustrationAlt}
-					className="absolute inset-0 h-full w-full object-cover dark:hidden"
-				/>
-				<img
-					src={TechDataBackground}
-					alt={brandIllustrationAlt}
-					className="absolute inset-0 h-full w-full object-cover hidden dark:block"
-				/>
 			</div>
 
 			<div className="absolute right-2 top-2 flex flex-row items-center gap-2">

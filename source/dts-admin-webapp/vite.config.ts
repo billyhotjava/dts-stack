@@ -59,6 +59,7 @@ export default defineConfig(({ mode }) => {
         const hideRaw = (env as any).VITE_HIDE_PASSWORD_LOGIN ?? "";
         const classifiedBadgeRaw = (env as any).WEBAPP_SHOW_CLASSIFIED_LOGIN_BADGE ?? "";
         const vendorBase = (env as any).KOAL_VENDOR_BASE || (env as any).VITE_KOAL_VENDOR_BASE || "";
+        const vendorFallbackHost = String((env as any).VITE_KOAL_VENDOR_FALLBACK_HOST || "").trim();
         const enable = String(enableRaw).trim().toLowerCase();
         const hide = String(hideRaw).trim().toLowerCase();
         const classifiedBadge = String(classifiedBadgeRaw).trim().toLowerCase();
@@ -106,6 +107,9 @@ export default defineConfig(({ mode }) => {
                         }
                         if (String(vendorBase).trim()) {
                             js += `w.__RUNTIME_CONFIG__.koalVendorBase=${JSON.stringify(String(vendorBase).trim())};`;
+                        }
+                        if (vendorFallbackHost && /^[a-zA-Z0-9.-]+$/.test(vendorFallbackHost)) {
+                            js += `w.__RUNTIME_CONFIG__.koalVendorFallbackHost=${JSON.stringify(vendorFallbackHost)};`;
                         }
                         js += "})(window);\n";
                         res.setHeader("Content-Type", "application/javascript; charset=utf-8");

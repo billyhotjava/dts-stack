@@ -3,6 +3,7 @@ import type { MenuTree } from "#/entity";
 import { PermissionType } from "#/enum";
 import { Icon } from "@/components/icon";
 import type { NavItemDataProps, NavProps } from "@/components/nav/types";
+import zh from "@/locales/lang/zh_CN/sys.json";
 import { useMenuStore } from "@/store/menuStore";
 import { useUserPermissions, useUserRoles } from "@/store/userStore";
 import { checkAny } from "@/utils";
@@ -111,9 +112,25 @@ const normalizeIconLookupKey = (value: string | undefined | null): string => {
 		.replace(/^\.+|\.+$/g, "");
 };
 
+// Existing installations persist the original seed title. Preserve locally renamed menus.
+const originalPortalTitles: Readonly<Record<string, string>> = {
+	workbench: "工作台",
+	workbenchOverview: "我的概览",
+	dataStandards: "数据标准",
+	dataMetrics: "数据指标",
+	governanceOperations: "数据治理",
+};
+
 const getMenuTitle = (node: MenuTree, meta: Record<string, any> | null): string => {
 	const candidate = meta?.title ?? meta?.label ?? meta?.titleKey;
 	if (typeof candidate === "string" && candidate.trim().length > 0) {
+		const key = meta?.titleKey;
+		if (typeof key === "string" && key.startsWith("sys.nav.portal.")) {
+			const id = key.slice("sys.nav.portal.".length) as keyof typeof zh.sys.nav.portal;
+			if (originalPortalTitles[id] && (candidate === originalPortalTitles[id] || candidate === zh.sys.nav.portal[id])) {
+				return key;
+			}
+		}
 		return candidate.trim();
 	}
 	if (typeof node.displayName === "string" && node.displayName.trim().length > 0) {
@@ -416,8 +433,8 @@ const filterNavData = (
  */
 const FALLBACK_NAV_DATA: NavProps["data"] = [
 	{
-		name: "数据平台",
-		items: [{ path: "/workbench", title: "工作台", icon: "solar:widget-3-bold-duotone" }],
+		name: undefined,
+		items: [{ path: "/workbench", title: "sys.nav.portal.workbench", icon: "solar:widget-3-bold-duotone" }],
 	},
 ];
 

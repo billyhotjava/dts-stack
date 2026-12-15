@@ -211,7 +211,7 @@ const resolveEnableWorkbenchPreferenceApi = (): boolean => {
 };
 
 export const GLOBAL_CONFIG: GlobalConfig = {
-	appName: import.meta.env.VITE_APP_NAME || "BI数智平台",
+	appName: import.meta.env.VITE_APP_NAME || "海上风电智能化数据与模型训练平台",
 	appVersion: packageJson.version,
 	defaultRoute: resolveDefaultRoute(),
 	publicPath: resolvePublicPath(),

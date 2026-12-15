@@ -1,6 +1,7 @@
 import { NavLink } from "react-router";
+import WindMark from "@/assets/icons/ic-logo-badge.svg";
+import { GLOBAL_CONFIG } from "@/global-config";
 import { cn } from "@/utils";
-import { Icon } from "../icon";
 
 interface Props {
 	size?: number | string;
@@ -9,7 +10,7 @@ interface Props {
 function Logo({ size = 50, className }: Props) {
 	return (
 		<NavLink to="/" className={cn(className)}>
-			<Icon icon="local:ic-logo-sci-fi-data" size={size} color="var(--colors-palette-primary-default)" />
+			<img src={WindMark} alt={GLOBAL_CONFIG.appName} width={size} height={size} />
 		</NavLink>
 	);
 }

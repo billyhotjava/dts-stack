@@ -238,19 +238,10 @@ function dbg(tag: string, data?: any): void {
 }
 
 function deriveAdminVendorBase(): string | null {
-  if (typeof window === "undefined") return null;
-  try {
-    const loc = window.location;
-    const host = String(loc.hostname || "");
-    const prefix = "bi.";
-    if (host.startsWith(prefix)) {
-      const baseDomain = host.substring(prefix.length);
-      if (baseDomain) {
-        return `${loc.protocol}//biadmin.${baseDomain}/vendor/koal`;
-      }
-    }
-  } catch {}
-  return null;
+	if (typeof window === "undefined") return null;
+	const runtime = (window as Window & { __RUNTIME_CONFIG__?: { koalVendorFallbackHost?: string } }).__RUNTIME_CONFIG__;
+	const host = runtime?.koalVendorFallbackHost || import.meta.env.VITE_KOAL_VENDOR_FALLBACK_HOST;
+	return host ? `${window.location.protocol}//${host}/vendor/koal` : null;
 }
 
 async function ensureKoalSdk() {

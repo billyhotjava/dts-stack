@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 1100" fill="none">
+  <defs>
+    <linearGradient id="sky" x2=".2" y2="1">
+      <stop stop-color="#082640"/><stop offset=".48" stop-color="#125a81"/><stop offset=".82" stop-color="#66bbca"/><stop offset="1" stop-color="#f9ddbc"/>
+    </linearGradient>
+    <linearGradient id="water" x2=".12" y2="1">
+      <stop stop-color="#398ea2"/><stop offset=".37" stop-color="#086482"/><stop offset="1" stop-color="#062945"/>
+    </linearGradient>
+    <radialGradient id="sun"><stop stop-color="#fff4ce" stop-opacity=".88"/><stop offset="1" stop-color="#ffebbe" stop-opacity="0"/></radialGradient>
+    <linearGradient id="mast"><stop stop-color="#fdf8dd"/><stop offset=".45" stop-color="#ebf8fb"/><stop offset="1" stop-color="#6898af"/></linearGradient>
+    <path id="blade" d="M-3 0Q-4-19-11-43Q-13-52-10-75L-1-208Q2-243 5-244Q8-213 7-172L4-26L3 0Z" fill="#f3fbff"/>
+    <g id="windmill">
+      <path fill="url(#mast)" d="M-4 0H4L10 365H-10Z"/>
+      <path fill="#e9ab4a" d="M-10 339H10V365H-10Z"/>
+      <path d="M-13 341H13M-13 338H13" stroke="#193f53" stroke-width="2"/>
+      <path d="M-12 337v-6h24v6" stroke="#f0edce"/>
+      <g transform="rotate(16)"><use href="#blade"/><use href="#blade" transform="rotate(120)"/><use href="#blade" transform="rotate(240)"/></g>
+      <circle r="11" fill="url(#mast)"/><circle r="6" fill="#fffdec"/>
+    </g>
+    <pattern id="ripples" width="183" height="54" patternUnits="userSpaceOnUse" patternTransform="skewX(-23)">
+      <path d="M0 7h35m38 0h76M8 27h102m17 0h27M43 44h50m29-3h61M1 42h12" stroke="#a4f5f9" opacity=".21"/>
+      <path d="M28 19h52m22 13h73M0 51h68" stroke="#062f49" stroke-width="2" opacity=".21"/>
+    </pattern>
+    <pattern id="points" width="32" height="32" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#bcf6ff" opacity=".19"/></pattern>
+  </defs>
+  <path fill="url(#sky)" d="M0 0h1000v755H0z"/>
+  <rect width="1000" height="660" fill="url(#points)"/>
+  <circle cx="323" cy="715" r="303" fill="url(#sun)"/><circle cx="323" cy="715" r="42" fill="#fffae4"/>
+  <g stroke="#c0fbff" opacity=".26">
+    <path d="M0 460Q210 392 386 440T1000 321M0 471Q210 403 386 451T1000 332M0 482Q210 414 386 462T1000 343"/>
+    <circle cx="623" cy="512" r="265" stroke-dasharray="3 8"/><circle cx="623" cy="512" r="281" stroke-dasharray="1 16" stroke-width="5"/>
+  </g>
+  <path fill="#478297" opacity=".6" d="M0 705l119 14 82 23 151 13 289-32 81-6 57-17 148-22 73 12v72H0z"/>
+  <path fill="url(#water)" d="M0 750h1000v350H0z"/>
+  <path fill="url(#ripples)" d="M0 750h1000v350H0z"/>
+  <path d="M311 750h24l100 350H155z" fill="#ffdcac" opacity=".09"/>
+  <path stroke="#ffe9b9" stroke-linecap="round" opacity=".75" stroke-width="3" d="M302 765h52m-61 10h56m-46 11h26m-33 14h65m-54 14h25m-78 27h61m-35 22h75m-80 30h29m-49 45h76"/>
+  <g opacity=".82">
+    <use href="#windmill" transform="translate(440 641) scale(.32)"/>
+    <use href="#windmill" transform="translate(876 537) scale(.7)"/>
+    <use href="#windmill" transform="translate(164 578) scale(.6)"/>
+  </g>
+  <use href="#windmill" transform="translate(623 512)"/>
+  <path d="M611 879h24l-4 24 11 22-15 49 17 19-14 107h-31l13-90-12-41 19-41-21-23z" fill="#b9deeb" opacity=".13"/>
+  <path d="M543 880q80-6 163 0m-142 6h96M94 800h135m-89 4h36m653-11h124M393 758h74" stroke="#b3f4ff" stroke-width="2" opacity=".75"/>
+  <g stroke="#66e4ef" opacity=".4"><path d="M-40 1050Q201 928 421 1002T1040 906M-40 1062Q201 940 421 1014T1040 918M-40 1074Q201 952 421 1026T1040 930"/></g>
+</svg>
