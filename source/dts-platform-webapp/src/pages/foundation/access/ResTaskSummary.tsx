@@ -1,8 +1,10 @@
-import { Alert, Button, Descriptions, Space, Typography } from "antd";
+import { Alert, Button, Collapse, Descriptions, Space, Typography } from "antd";
 import { useState } from "react";
 import { type IngestionExecutionDTO, type IngestionTaskDTO, ingestionTaskAPI } from "@/api/ingestion";
+import { ResAnalysisPanel } from "./ResAnalysisPanel";
 import { ResBatchProgress } from "./ResBatchProgress";
 import { ResCaseHistory } from "./ResCaseHistory";
+import { ResQualityPanel } from "./ResQualityPanel";
 import { safeAccessPlanErrorMessage } from "./useAccessPlanWizard";
 
 type Props = {
@@ -56,7 +58,7 @@ export function ResTaskSummary({ task, latest, onAdmitted }: Props) {
 				<Descriptions.Item label="最近执行">
 					{latest ? `#${latest.id} · ${verified ? "已核验入库" : "详见运行历史"}` : "暂无记录"}
 				</Descriptions.Item>
-				<Descriptions.Item label="文件摘要" span={2}>
+				<Descriptions.Item label="文件摘要">
 					<Typography.Text style={{ wordBreak: "break-all" }}>{source._fileHash}</Typography.Text>
 				</Descriptions.Item>
 			</Descriptions>
@@ -69,6 +71,13 @@ export function ResTaskSummary({ task, latest, onAdmitted }: Props) {
 				/>
 			)}
 			{spec.batchId && <ResBatchProgress key={spec.batchId} batchId={spec.batchId} />}
+			<Collapse
+				key={spec.revisionId}
+				items={[
+					{ key: "quality", label: "质量报告、复核与原始行追溯", children: <ResQualityPanel task={task} /> },
+					{ key: "analysis", label: "项目有效算例分析与导出", children: <ResAnalysisPanel task={task} /> },
+				]}
+			/>
 			{draft && (
 				<Alert
 					type={error ? "error" : "info"}

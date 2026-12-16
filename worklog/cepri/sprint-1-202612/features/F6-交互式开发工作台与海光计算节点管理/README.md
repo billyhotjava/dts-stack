@@ -1,6 +1,6 @@
 # F6 交互式开发工作台与海光计算节点管理
 
-[CEPRI Sprint 1](../../README.md) · 交互式研发与算力底座 · 平台/运维架构 · `DRAFT` · 里程碑 M3
+[CEPRI Sprint 1](../../README.md) · 交互式研发与算力底座 · 平台/运维架构 · `IN_PROGRESS` · 里程碑 M3
 
 算法工程师与数据分析人员可在「数据开发与运维 → Data Studio → 脚本开发」内按需启动 JupyterLab 或 Jupyter Notebook，在 CPU 规格与 BW100 单卡/多卡规格、不同训练节点之间切换且已保存的工作区文件不丢失；系统管理员可在管理端统一维护海光计算节点与全闪存储节点硬件档案，并实时查看各节点负载与逐卡资源占用。
 
@@ -8,11 +8,11 @@
 
 | Story | 牵头 | Task | 人日 | 关键输入 | 状态 |
 |---|---|---:|---:|---|---|
-| [S1 在管理端维护海光计算节点与硬件档案](stories/S1-在管理端维护海光计算节点与硬件档案/README.md) | 管理端与平台开发 | 4 | 7 | 海光节点硬件清单、`AdminInfraResource` 既有模式 | DRAFT |
-| [S2 部署 JupyterHub 海光多节点底座与双视图接入](stories/S2-部署%20JupyterHub%20海光多节点底座与双视图接入/README.md) | 运维与平台后端 | 4 | 8.5 | 各节点 Docker Engine 与 mTLS 证书、BW100 官方 DTK+PyTorch 镜像、全闪存储与准入契约 | DRAFT |
-| [S3 在脚本开发页集成工作台与承载节点切换](stories/S3-在脚本开发页集成工作台与承载节点切换/README.md) | 平台全栈 | 4 | 7.5 | S1 节点只读接口、S2 JupyterHub 调度接口、`ScriptStudioPage` | DRAFT |
+| [S1 在管理端维护海光计算节点与硬件档案](stories/S1-在管理端维护海光计算节点与硬件档案/README.md) | 管理端与平台开发 | 4 | 7 | 海光节点硬件清单、`AdminInfraResource` 既有模式 | IN_PROGRESS |
+| [S2 部署 JupyterHub 海光多节点底座与双视图接入](stories/S2-部署%20JupyterHub%20海光多节点底座与双视图接入/README.md) | 运维与平台后端 | 4 | 8.5 | 各节点 Docker Engine 与 mTLS 证书、BW100 官方 DTK+PyTorch 镜像、全闪存储与准入契约 | IN_PROGRESS |
+| [S3 在脚本开发页集成工作台与承载节点切换](stories/S3-在脚本开发页集成工作台与承载节点切换/README.md) | 平台全栈 | 4 | 7.5 | S1 节点只读接口、S2 JupyterHub 调度接口、`ScriptStudioPage` | IN_PROGRESS |
 
-共 3 个 Story、12 个 Task，早期估算 23 人日（2026-12-15 因现场无 K8s 改为平台自管 Docker 调度：S2/T02 由 2.5 调为 3.5，S3/T01 由 2 调为 2.5），全部 `DRAFT`。归属独立候选里程碑 **M3**。确认硬件、接入与调度方案后复估，并单独确认日期和人员容量。该能力为后续 D2/T2/R2 代理模型训练与轻量化大模型微调提供研发与算力底座。
+共 3 个 Story、12 个 Task，早期估算 23 人日（2026-12-15 因现场无 K8s 改为平台自管 Docker 调度：S2/T02 由 2.5 调为 3.5，S3/T01 由 2 调为 2.5），12 项均为 `IN_PROGRESS`，其中 3 项 T04 仅完成部分本机测试，尚未联合验收。归属独立候选里程碑 **M3**。确认硬件、接入与调度方案后复估，并单独确认日期和人员容量。该能力为后续 D2/T2/R2 代理模型训练与轻量化大模型微调提供研发与算力底座。
 
 ## 关键架构决策与边界
 
@@ -59,6 +59,25 @@
 | 可用现场、授权与受限账号、验证时间及 C13～C15 的执行责任 | 测试牵头、现场运维、业务验收人 | 排期时确认人日和联调窗口，执行前登记环境与受测版本 | F6/S1/T04、F6/S2/T04、F6/S3/T04 |
 
 G3 和 G4 分别登记正式离线交付、容器部署和业务验收结果。证据与归档入口见 [Sprint Gate Registry](../../README.md#gate-registry)。
+
+## 2026-12-15 开发验证与现场联调条件
+
+本轮按 Docker 方案开发。本机隔离 Maven 测试 17 项、Hub 固定依赖 Python 测试 9 项、探针脚本测试 2 项、工作台组件测试 2 项、管理端组件测试 1 项，共 31 项通过。C13～C15 仍待真实环境联合验收。
+
+| 场景 | 本机验证范围 | 仍需现场验证 |
+|---|---|---|
+| C13 设备与证书 | Java 模拟 Docker API 验证探针权限、容器清理、卡位分配和对账。Python 用临时 DRM 目录验证按 PCI 地址映射，拒绝用设备序号猜测路径 | 核对实机 DTK、驱动、卡位、设备组权限、显存和监控口径。验证多实例采集、迁移及持久化并发 |
+| C14 Hub 接入 | 按 `builds/dts-jupyterhub/requirements.txt` 固定版本加载 Hub 配置，用模拟客户端验证按节点分离、恢复连接、证书缺失拒绝启动和用户目录准备。解析 Compose，核对三项 Jupyter 镜像引用、持久卷、回环端口与专用鉴权路由 | 正式离线构建与部署、私网 ACL、免登与跨账号隔离、内核 WebSocket 连续运行 30 分钟、空闲回收、共享盘实际读写及性能 |
+| C15 切换与归档 | 工作台组件验证切换等待时继续展示原会话。Java 模拟 Hub 接受请求后异步就绪、源会话待释放、清理失败保留卡位和归档到脚本 | 真机双视图、多卡计算、文件跨节点漫游、失败回退、归档权限及原脚本功能回归 |
+
+### 接入配置
+
+1. 只在需要工作台时启用 Compose 的 `jupyter` profile。Hub 代理位于平台域名的 `/jupyter/`，平台内部地址默认使用 `http://dts-jupyterhub:8000/jupyter`。原有根地址配置由客户端补齐 `/jupyter`。Hub 状态与 cookie 密钥写入 `dts-jupyterhub-state` 卷。
+2. 平台为 `dts-jupyterhub` 签发内部服务令牌，配置到 Hub 的 `DTS_JUPYTERHUB_SERVICE_TOKEN`，仅允许分配核验。另配独立的 `DTS_JUPYTERHUB_API_TOKEN`，通过管理端的工作台接入设置加密保存相同值。页面请求由 Traefik 清除来自浏览器的身份头，再由 `/api/forward-auth/notebooks` 校验开发权限。用户服务器路径还校验登录账号、命名服务器及运行状态。
+3. 默认回连端口仅绑定 `127.0.0.1:18081`。跨主机运行时，按获批内网规划设置 `DTS_JUPYTERHUB_BIND_IP`、`DTS_JUPYTERHUB_CONNECT_HOST` 和 `DTS_JUPYTERHUB_API_PORT`，只允许承载节点访问。节点数据网端口段限 Hub 访问。Docker 只接受 2376 双向 TLS，平台管理端登记节点证书，Hub 从 `services/certs/compute-nodes/<nodeCode>/` 只读加载 `ca.pem`、`cert.pem`、`key.pem`。
+4. 节点预加载正式清单中的 CPU 与 DCU 镜像。共享盘根目录下须有 `jupyter/users` 和 `datasets`，前者允许 UID 1000 创建用户目录，后者只读。启动前由固定 CPU 镜像以 UID 1000、无网络、无附加能力创建个人目录并检查可用性。此检查不能证明各节点挂载了同一存储，须另做跨节点读写验证。
+5. DCU 探针使用 `IMAGE_DTS_JUPYTER_DCU` 指向的预装镜像，先无设备访问读取 DRM 映射，随后只读传入逐项核验过的设备。当前假定 `hy-smi --showbus --json` 输出含带编号的设备对象和 PCI 总线字段，sysfs 提供显存总量。该假设只用合成数据验证。若现场命令、字段或设备权限不同，记录实测输出再适配，禁止放宽为整个设备目录透传。
+6. 工作台收到 Hub 的 HTTP 202 后保持启动中。候选就绪后才交接原会话。停止尚未完成或无法确认容器已退出时保留卡位，等待对账。停用时先停止工作台并核对待释放、孤儿容器和占用情况，再按现场变更流程停用 `jupyter` profile，保留共享文件与 Hub 状态卷。
 
 ## 联合验收
 

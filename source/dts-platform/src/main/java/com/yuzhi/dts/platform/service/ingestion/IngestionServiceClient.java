@@ -183,6 +183,31 @@ public class IngestionServiceClient {
         return exchangeTask("/api/ingestion/wind/cases", HttpMethod.GET, null, query);
     }
 
+    public ApiResponse<Map<String, Object>> resCatalog(UUID target, String table) {
+        return exchangeTask("/api/ingestion/wind/catalog", HttpMethod.GET, null,
+            Map.of("targetDataSourceId", target.toString(), "targetTable", table));
+    }
+
+    public ApiResponse<Map<String, Object>> resQuality(UUID revision, long taskId) {
+        return exchangeTask("/api/ingestion/wind/revisions/" + revision + "/quality",
+            HttpMethod.GET, null, Map.of("taskId", taskId));
+    }
+
+    public ApiResponse<Map<String, Object>> resReviews(UUID revision, long taskId, Map<String, Object> review) {
+        return exchangeTask("/api/ingestion/wind/revisions/" + revision + "/reviews",
+            HttpMethod.POST, review, Map.of("taskId", taskId));
+    }
+
+    public ApiResponse<Map<String, Object>> resSource(UUID revision, long taskId, int line, String variable) {
+        Map<String, Object> params = new java.util.LinkedHashMap<>(Map.of("taskId", taskId, "sourceLine", line));
+        if (variable != null) params.put("variable", variable);
+        return exchangeTask("/api/ingestion/wind/revisions/" + revision + "/source", HttpMethod.GET, null, params);
+    }
+
+    public ApiResponse<Map<String, Object>> resSeries(Object query, boolean export) {
+        return exchangeTaskLong("/api/ingestion/wind/res/series/" + (export ? "export" : "query"), HttpMethod.POST, query);
+    }
+
     public ApiResponse<Map<String, Object>> resBatch(UUID batchId) {
         return exchangeTask("/api/ingestion/res-batches/" + batchId, HttpMethod.GET, null, null);
     }
@@ -1039,6 +1064,10 @@ public class IngestionServiceClient {
         String message = body.path("message").textValue();
         if (!StringUtils.hasText(code) || !StringUtils.hasText(message)) {
             return generic;
+        }
+        if (status == 400 && ((code.equals("UNKNOWN_VARIABLE") && message.matches("UNKNOWN_VARIABLE(: [a-zA-Z0-9_]{1,64})?"))
+            || ((code.equals("RANGE_INVALID") || code.equals("TOO_MANY_ITEMS")) && message.equals(code)))) {
+            return new ApiResponse<>(status, message, code, null);
         }
         if (status == 400 && "INGESTION_RAW_CREDENTIALS_FORBIDDEN".equals(code) &&
             "接入配置不能包含明文凭据，请使用托管连接或密钥引用".equals(message)) {

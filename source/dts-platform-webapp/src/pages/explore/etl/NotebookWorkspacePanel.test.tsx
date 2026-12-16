@@ -2,8 +2,8 @@
 import { act } from "react";
 import { createRoot, type Root } from "react-dom/client";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import NotebookWorkspacePanel from "@/pages/explore/etl/NotebookWorkspacePanel";
 import * as notebookApi from "@/api/notebook-workspace";
+import NotebookWorkspacePanel from "@/pages/explore/etl/NotebookWorkspacePanel";
 
 vi.mock("@/api/notebook-workspace", () => ({
 	listNotebookNodes: vi.fn(),
@@ -141,5 +141,25 @@ describe("NotebookWorkspacePanel", () => {
 		const iframe = container.querySelector('[data-testid="notebook-workspace-iframe"]') as HTMLIFrameElement;
 		expect(iframe).toBeTruthy();
 		expect(iframe.src).toContain("/jupyter/user/alice/dts-s1/lab");
+	});
+
+	it("keeps the original workspace accessible while a node switch is pending", async () => {
+		vi.mocked(notebookApi.listMyNotebookSessions).mockResolvedValue([
+			{
+				...runningSession,
+				id: "sess-2",
+				status: "STARTING",
+				switchFromSessionId: runningSession.id,
+				nodeDisplayName: "新节点",
+				labUrl: "/pending/lab",
+			},
+			runningSession,
+		]);
+		await act(async () => {
+			root.render(<NotebookWorkspacePanel />);
+		});
+		expect(container.textContent).toContain("正在准备目标节点 新节点");
+		expect(container.querySelector("iframe")?.getAttribute("src")).toBe(runningSession.labUrl);
+		expect(container.querySelector<HTMLButtonElement>('[data-testid="notebook-switch-btn"]')?.disabled).toBe(true);
 	});
 });

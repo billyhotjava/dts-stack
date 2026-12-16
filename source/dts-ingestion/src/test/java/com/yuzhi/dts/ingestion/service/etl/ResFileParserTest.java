@@ -78,7 +78,23 @@ class ResFileParserTest {
         for (String value : List.of("", "NaN", "Infinity", "1e500", "0x1.0p1")) {
             invalid(text.replace("\t50.1\t", "\t" + value + "\t"), "第 5 行", "Time");
         }
-        invalid(text + "\n", "第 6 行");
+        invalid(text.replace(" 1.42E+01\t50.1", "\n 1.42E+01\t50.1"), "第 5 行", "空行");
+        assertThat(ResFileParser.parse((text + "\n \n").getBytes(StandardCharsets.UTF_8), "case.res", 1)
+            .profile().rowCount()).isEqualTo(2);
+    }
+
+    @Test
+    void keepsSmallTermsWhenLargeLoadsCancel() throws Exception {
+        String text = new String(sample("1","2","3"), StandardCharsets.UTF_8)
+            .replace(" 1.42E+01\t1", "1e16\t1").replace(" 1.42E+01\t2", "1\t2").replace(" 1.42E+01\t3", "-1e16\t3");
+        assertThat(ResFileParser.parse(text.getBytes(StandardCharsets.UTF_8), "case.res", 1)
+            .profile().channels().get(0).mean()).isEqualTo(1.0 / 3);
+    }
+
+    @Test
+    void identifiesFirstRowExceedingTheCellBudget() throws Exception {
+        var times = java.util.stream.IntStream.rangeClosed(0,10582).mapToObj(Integer::toString).toArray(String[]::new);
+        invalid(new String(sample(times), StandardCharsets.UTF_8), "第 10586 行", "10582");
     }
 
     private void invalid(String text, String... details) {

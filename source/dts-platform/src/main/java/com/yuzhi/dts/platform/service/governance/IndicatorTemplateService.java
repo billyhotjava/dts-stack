@@ -86,6 +86,9 @@ public class IndicatorTemplateService {
 
     public List<GovIndicatorDefinition> applyTemplate(UUID templateId, TemplateApplyRequest request) {
         GovIndicatorTemplate template = getById(templateId);
+        if (!Boolean.TRUE.equals(template.getEnabled())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "指标模板已停用");
+        }
 
         List<Map<String, Object>> blueprints;
         try {

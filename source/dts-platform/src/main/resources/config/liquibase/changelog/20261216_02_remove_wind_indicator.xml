@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="20261216-02-retire-wind-design-indicator" author="system">
+        <preConditions onFail="MARK_RAN">
+            <tableExists tableName="gov_indicator_template"/>
+            <sqlCheck expectedResult="1">SELECT count(*) FROM gov_indicator_template WHERE code='TPL_WIND_DESIGN_SIMULATION' AND builtin</sqlCheck>
+        </preConditions>
+        <sql splitStatements="false"><![CDATA[
+            DO $$
+            BEGIN
+                DELETE FROM gov_indicator_template t
+                 WHERE code='TPL_WIND_DESIGN_SIMULATION' AND builtin
+                   AND NOT EXISTS (SELECT 1 FROM gov_indicator_definition d WHERE d.template_id=t.id);
+                IF NOT FOUND THEN
+                    UPDATE gov_indicator_template SET enabled=false, last_modified_by='system', last_modified_date=now()
+                     WHERE code='TPL_WIND_DESIGN_SIMULATION' AND builtin;
+                    RAISE NOTICE 'Disabled referenced built-in template TPL_WIND_DESIGN_SIMULATION';
+                END IF;
+            END $$;
+        ]]></sql>
+    </changeSet>
+</databaseChangeLog>

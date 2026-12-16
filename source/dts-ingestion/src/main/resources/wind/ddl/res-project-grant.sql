@@ -12,7 +12,7 @@ VALUES (
     (SELECT project_id FROM wind_res_project_target
       WHERE project_id=:'project_id'::uuid AND project_name=:'project_name' AND trim(project_name)<>''
         AND target_datasource_id=:'datasource_id'::uuid AND target_table=:'target_table'
-        AND target_table ~ '^[a-z_][a-z_0-9]{0,62}[.]ods_wind_res_series(_accept)?$'
+        AND target_table ~ '^[a-z_][a-z_0-9]{0,62}[.][a-z_][a-z0-9_]{0,62}$'
         AND trim(:'member_login')<>''),
     :'member_login'
 )

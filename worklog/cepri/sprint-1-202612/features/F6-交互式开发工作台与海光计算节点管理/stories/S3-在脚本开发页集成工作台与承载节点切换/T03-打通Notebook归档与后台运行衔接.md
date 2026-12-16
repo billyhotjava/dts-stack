@@ -1,6 +1,6 @@
 # F6/S3/T03 打通Notebook归档与后台运行衔接
 
-[在脚本开发页集成工作台与承载节点切换](README.md) · 平台开发 · 1.5 人日 · `DRAFT`
+[在脚本开发页集成工作台与承载节点切换](README.md) · 平台开发 · 1.5 人日 · `IN_PROGRESS`
 
 **输入**　T01 会话接口、`ScriptStudioService.java`、`DevScriptAsset.java`、`AirflowScriptExecutionRunner.java`。遵循 [Sprint 共同约定](../../../../README.md#共同约定)。
 
@@ -11,4 +11,4 @@
 
 **完成条件**　用户可将工作台中的 `.ipynb` 一键归档到「我的脚本」形成可回溯版本；`DevScriptAsset` 兼容历史 `SQL / PYTHON / SHELL / SPARK` 数据无迁移破坏；后台无头执行契约文档与接口骨架通过单测评审。
 
-**验证记录**　尚未执行。在 [C15](../../../../it/README.md#c15) 下登记归档版本核对与单测结果。
+**验证记录**　2026-12-15　已验证模拟 Contents API 读取并调用脚本资产服务创建 NOTEBOOK。待核对真实归档版本、跨用户拒绝、历史脚本兼容和后台无头执行契约。 现场结果登记到 [C15](../../../../it/README.md#c15)。

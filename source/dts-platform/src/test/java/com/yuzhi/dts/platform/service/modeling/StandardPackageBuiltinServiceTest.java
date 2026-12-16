@@ -179,24 +179,23 @@ class StandardPackageBuiltinServiceTest {
         assertThat(unitErrors).isEmpty();
         assertThat(unitPreview.payload()).hasSize(17);
 
-        // Verify platform dictionary matches ingestion res-01.tsv (201 items, same code/unit/field)
-        java.nio.file.Path ingestionDict = java.nio.file.Path.of("../dts-ingestion/src/main/resources/wind/res-01.tsv");
-        if (java.nio.file.Files.isRegularFile(ingestionDict)) {
-            List<String> ingLines = java.nio.file.Files.readAllLines(ingestionDict, java.nio.charset.StandardCharsets.UTF_8);
-            List<String> pltLines = java.util.Arrays.asList(
-                new String(getClass().getResourceAsStream("/wind/res-01-dictionary.tsv").readAllBytes(), java.nio.charset.StandardCharsets.UTF_8)
-                    .split("\\r?\\n")
-            );
-            assertThat(pltLines.size()).isEqualTo(ingLines.size());
-            for (int i = 1; i < ingLines.size(); i++) {
-                String[] ing = ingLines.get(i).split("\t", -1);
-                String[] plt = pltLines.get(i).split("\t", -1);
-                assertThat(plt[1]).as("row %d code", i).isEqualTo(ing[0]);
-                assertThat(plt[2]).as("row %d unit", i).isEqualTo(ing[1]);
-                if (!ing[2].isEmpty()) {
-                    assertThat(plt[3]).as("row %d field", i).isEqualTo(ing[2]);
-                }
-            }
+        var dictionary = getClass().getResourceAsStream("/wind/res-01-dictionary.tsv");
+        var mapping = getClass().getResourceAsStream("/standard-packages/wind-res-01-standards/res-01-mapping.csv");
+        var ingestion = java.nio.file.Path.of("../dts-ingestion/src/main/resources/wind/res-01.tsv");
+        assertThat(ingestion).isRegularFile();
+        var ing = java.nio.file.Files.readAllLines(ingestion);
+        var plt = new String(dictionary.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).lines().toList();
+        var source = new String(mapping.readAllBytes(), java.nio.charset.StandardCharsets.UTF_8).lines().toList();
+        assertThat(source).hasSize(202);
+        assertThat(plt).hasSameSizeAs(source);
+        assertThat(ing).hasSameSizeAs(source);
+        for (int i = 1; i < source.size(); i++) {
+            var row = CsvUtils.parseCsvLine(source.get(i));
+            String code = row.get(0), status = row.get(5), name = row.get(6);
+            assertThat(plt.get(i).split("\t", -1)).as("%s platform", code)
+                .containsExactly(String.valueOf(i), code, row.get(1), row.get(2), row.get(4), name, row.get(7), status);
+            assertThat(ing.get(i).split("\t", -1)).as("%s ingestion", code)
+                .containsExactly(code, row.get(1), row.get(3), status.equals("PENDING") ? "待释义" : name, row.get(7), status);
         }
     }
 }

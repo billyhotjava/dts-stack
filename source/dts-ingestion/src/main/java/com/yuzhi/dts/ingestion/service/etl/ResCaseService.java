@@ -135,6 +135,8 @@ public class ResCaseService {
                 UPDATE wind_res_case_revision SET status='EFFECTIVE',row_count=?,start_time_s=?,end_time_s=?,
                        effective_at=now(),failure_code=NULL,failure_message=NULL,updated_at=now(),lock_version=lock_version+1
                 WHERE revision_id=? AND execution_id=? AND status IN ('RUNNING','VERIFYING','VERIFIED')
+                  AND EXISTS (SELECT 1 FROM wind_res_quality_report q
+                    WHERE q.revision_id=wind_res_case_revision.revision_id AND q.status IN ('PASSED','LEGACY_VERIFIED'))
                 """, rows,start,end,revision,execution) != 1) throw conflict();
             if (db.update("""
                 UPDATE wind_res_case c SET current_revision_id=r.revision_id,lock_version=c.lock_version+1,updated_at=now(),

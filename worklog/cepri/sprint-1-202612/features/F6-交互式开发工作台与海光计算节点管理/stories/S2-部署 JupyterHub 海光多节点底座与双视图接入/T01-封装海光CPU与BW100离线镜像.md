@@ -1,6 +1,6 @@
 # F6/S2/T01 封装海光CPU与BW100离线镜像
 
-[部署 JupyterHub 海光多节点底座与双视图接入](README.md) · 运维与平台开发 · 2 人日 · `DRAFT`
+[部署 JupyterHub 海光多节点底座与双视图接入](README.md) · 运维与平台开发 · 2 人日 · `IN_PROGRESS`
 
 **输入**　硬件供应商交付的 BW100 官方 DTK + PyTorch 离线基础镜像、`imgversion.conf`、`builds/dts-build.sh`、`builds/offline-deps.manifest`。遵循 [Sprint 共同约定](../../../../README.md#共同约定)。
 
@@ -15,4 +15,4 @@
 
 **完成条件**　三套镜像按构建矩阵离线构建并在各自目标架构启动。Hub 验证服务与 Spawner 启动，CPU/DCU 镜像验证双视图及分析依赖，DCU 镜像另验证 DTK/PyTorch。包内标签与 `imgversion.conf` 逐字一致，产物身份与包校验和可复核。
 
-**验证记录**　尚未执行。在 [C14](../../../../it/README.md#c14) 下登记基础镜像 digest、DTK 版本号、产物镜像 ID 与离线自检日志。
+**验证记录**　2026-12-15　已有 Hub、CPU、DCU 镜像定义。已核对 Compose 解析的三项镜像引用与 imgversion.conf 一致，并加载固定版本的 Hub Python 依赖。待确认官方 DTK 基础镜像和离线依赖，完成正式构建、清单、校验与断网加载。 现场结果登记到 [C14](../../../../it/README.md#c14)。

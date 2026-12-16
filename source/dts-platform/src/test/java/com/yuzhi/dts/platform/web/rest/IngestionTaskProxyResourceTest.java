@@ -1638,6 +1638,35 @@ class IngestionTaskProxyResourceTest {
     }
 
     @Test
+    void sealedResPreviewPreservesProfileWithoutInternalPaths() throws Exception {
+        var file = new MockMultipartFile("file", "synthetic.res", "application/octet-stream", new byte[] { 1 });
+        Map<String,Object> data = new java.util.LinkedHashMap<>();
+        data.put("fileId", "file-001");
+        data.put("fileHash", "a".repeat(64));
+        data.put("originalName", "synthetic.res");
+        data.put("fileType", "res");
+        data.put("encrypted", true);
+        data.put("hostPath", "/internal/synthetic.enc");
+        data.put("containerPath", "/mnt/secret.enc");
+        data.put("columns", java.util.List.of(Map.of("name", "time_s", "type", "numeric")));
+        data.put("resProfile", Map.of("templateVersion", "RES-01", "rowCount", 6001,
+            "channels", java.util.List.of(Map.of("sourceColumn", 2, "variable", Map.of("code","Time","unit","(s)")))));
+        when(ingestionClient.uploadAndParse(any(), any(), any(), any())).thenReturn(new ApiResponse<>(200, "ok", data));
+        when(classificationUtils.getCurrentUserExplicitMaxLevel()).thenReturn(Optional.of("SECRET"));
+        when(classificationService.seal(any(CatalogClassificationService.SealCommand.class)))
+            .thenReturn(snapshot(UUID.randomUUID(), "FILE", "ingestion-upload:file-001", "SECRET"));
+        mockMvc.perform(multipart("/api/ingestion/files/upload-and-parse").file(file).param("classification","SECRET"))
+            .andExpect(status().isOk())
+            .andExpect(jsonPath("$.data.classificationSeal.fileFloor").value("SECRET"))
+            .andExpect(jsonPath("$.data.resProfile.templateVersion").value("RES-01"))
+            .andExpect(jsonPath("$.data.resProfile.rowCount").value(6001))
+            .andExpect(jsonPath("$.data.resProfile.channels[0].sourceColumn").value(2))
+            .andExpect(jsonPath("$.data.resProfile.channels[0].variable.code").value("Time"))
+            .andExpect(jsonPath("$.data.hostPath").doesNotExist())
+            .andExpect(jsonPath("$.data.containerPath").doesNotExist());
+    }
+
+    @Test
     @SuppressWarnings("unchecked")
     void uploadAndParseSealsEncryptedUploadAndReturnsFieldFloors() throws Exception {
         MockMultipartFile file = new MockMultipartFile(

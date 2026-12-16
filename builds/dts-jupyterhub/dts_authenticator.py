@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import os
+import re
 from typing import Iterable, Optional
 
 try:
@@ -20,10 +21,8 @@ except ImportError:  # pragma: no cover
 DEFAULT_ALLOWED_ROLES = {
     "ROLE_ADMIN",
     "ROLE_OP_ADMIN",
-    "ROLE_DATA_ENGINEER",
-    "ROLE_DATA_ARCHITECT",
-    "ROLE_CATALOG_ADMIN",
-    "ROLE_DATA_STEWARD",
+    "ROLE_INST_LEADER",
+    "ROLE_DEPT_LEADER",
     "ROLE_INST_DATA_OWNER",
     "ROLE_DEPT_DATA_OWNER",
 }
@@ -41,7 +40,7 @@ def validate_forward_auth_headers(
     allowed_roles: Optional[Iterable[str]] = None,
 ) -> Optional[str]:
     username = (user_header or "").strip()
-    if not username:
+    if not re.fullmatch(r"[\w@-][\w@.\-]*", username):
         return None
     permitted = {r.strip().upper() for r in (allowed_roles or parse_allowed_roles()) if r.strip()}
     user_roles = {r.strip().upper() for r in (roles_header or "").split(",") if r.strip()}
@@ -52,31 +51,33 @@ def validate_forward_auth_headers(
 
 class _DtsHeaderLoginHandler(BaseHandler):
     async def get(self):
-        username = validate_forward_auth_headers(
-            self.request.headers.get("X-DTS-User"),
-            self.request.headers.get("X-DTS-Roles"),
-        )
-        if not username:
+        user = await self.login_user()
+        if user is None:
             self.set_status(403)
             self.finish("当前账号无权访问交互式开发工作台")
             return
-        user = await self.auth_to_user({"name": username})
-        self.set_login_cookie(user)
-        next_url = self.get_next_url(user)
-        self.redirect(next_url)
+        self.redirect(self.get_next_url(user))
 
 
 class DtsHeaderAuthenticator(Authenticator):
     """Authenticates requests exclusively via Traefik platform-forward-auth headers."""
 
     auto_login = True
+    allow_all = True  # authenticate already enforces the platform role allowlist
+
+    def normalize_username(self, username):
+        # Keep the exact platform principal, including case, in the shared storage path.
+        return username
 
     def get_handlers(self, app):
         return [(r"/login", _DtsHeaderLoginHandler)]
 
     async def authenticate(self, handler, data=None):
-        if isinstance(data, dict) and data.get("name"):
-            return data["name"]
+        # Only the local configurable-http-proxy can relay Traefik login headers.
+        # Requests from the private single-user API port must use Hub tokens.
+        peer = handler.request.connection.stream.socket.getpeername()[0]
+        if peer not in ("127.0.0.1", "::1", "::ffff:127.0.0.1"):
+            return None
         return validate_forward_auth_headers(
             handler.request.headers.get("X-DTS-User"),
             handler.request.headers.get("X-DTS-Roles"),

@@ -3,6 +3,7 @@ package com.yuzhi.dts.platform.service.compute;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.yuzhi.dts.platform.service.compute.dto.ComputeNodeDtos.NotebookHubTestResult;
+import java.io.IOException;
 import java.net.URI;
 import java.net.URLEncoder;
 import java.net.http.HttpClient;
@@ -63,7 +64,7 @@ public class NotebookHubClient {
         }
     }
 
-    public void startNamedServer(
+    public boolean startNamedServer(
         String hubInternalUrl,
         String apiToken,
         String username,
@@ -74,7 +75,6 @@ public class NotebookHubClient {
     ) {
         requireHubConfig(hubInternalUrl, apiToken);
         String base = trimTrailingSlash(hubInternalUrl);
-        ensureUserExists(base, apiToken, username);
         String encodedUser = encodeSegment(username);
         String encodedServer = encodeSegment(serverName);
         Map<String, Object> payload = new LinkedHashMap<>();
@@ -83,6 +83,7 @@ public class NotebookHubClient {
         payload.put("nodeCode", nodeCode);
         payload.put("profileCode", profileCode);
         try {
+            ensureUserExists(base, apiToken, username);
             String json = objectMapper.writeValueAsString(payload);
             HttpRequest req = HttpRequest.newBuilder(URI.create(base + "/hub/api/users/" + encodedUser + "/servers/" + encodedServer))
                 .timeout(Duration.ofSeconds(30))
@@ -92,37 +93,40 @@ public class NotebookHubClient {
                 .build();
             HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             if (resp.statusCode() == 201 || resp.statusCode() == 202 || resp.statusCode() == 200) {
-                return;
+                return resp.statusCode() != 202;
             }
             throw new IllegalStateException("JupyterHub 启动会话失败 (HTTP " + resp.statusCode() + "): " + truncate(resp.body()));
-        } catch (IllegalStateException ex) {
-            throw ex;
-        } catch (Exception ex) {
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("调用 JupyterHub 被中断", ex);
+        } catch (IOException ex) {
             throw new IllegalStateException("调用 JupyterHub 启动会话异常: " + ex.getMessage(), ex);
         }
     }
 
-    public void stopNamedServer(String hubInternalUrl, String apiToken, String username, String serverName) {
+    public boolean stopNamedServer(String hubInternalUrl, String apiToken, String username, String serverName) {
         requireHubConfig(hubInternalUrl, apiToken);
         String base = trimTrailingSlash(hubInternalUrl);
         String encodedUser = encodeSegment(username);
         String encodedServer = encodeSegment(serverName);
         try {
             HttpRequest req = HttpRequest.newBuilder(
-                    URI.create(base + "/hub/api/users/" + encodedUser + "/servers/" + encodedServer + "?remove=true")
+                    URI.create(base + "/hub/api/users/" + encodedUser + "/servers/" + encodedServer)
                 )
                 .timeout(Duration.ofSeconds(20))
                 .header("Authorization", "token " + apiToken.trim())
-                .DELETE()
+                .header("Content-Type", "application/json")
+                .method("DELETE", HttpRequest.BodyPublishers.ofString("{\"remove\":true}"))
                 .build();
             HttpResponse<String> resp = httpClient.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             if (resp.statusCode() == 204 || resp.statusCode() == 202 || resp.statusCode() == 200 || resp.statusCode() == 404) {
-                return;
+                return resp.statusCode() == 204 || resp.statusCode() == 200;
             }
             throw new IllegalStateException("JupyterHub 停止会话失败 (HTTP " + resp.statusCode() + "): " + truncate(resp.body()));
-        } catch (IllegalStateException ex) {
-            throw ex;
-        } catch (Exception ex) {
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            throw new IllegalStateException("调用 JupyterHub 被中断", ex);
+        } catch (IOException ex) {
             throw new IllegalStateException("调用 JupyterHub 停止会话异常: " + ex.getMessage(), ex);
         }
     }
@@ -147,6 +151,9 @@ public class NotebookHubClient {
                 return Optional.empty();
             }
             JsonNode root = objectMapper.readTree(resp.body());
+            if (!root.path("servers").isObject()) {
+                return Optional.empty();
+            }
             JsonNode server = root.path("servers").path(serverName);
             if (server.isMissingNode() || server.isNull()) {
                 return Optional.of(new HubServerStatus(false, false, null, null, null));
@@ -181,7 +188,7 @@ public class NotebookHubClient {
         String cleanPath = sanitizeNotebookPath(notebookPath);
         String encodedUser = encodeSegment(username);
         String encodedServer = encodeSegment(serverName);
-        String encodedPath = URLEncoder.encode(cleanPath, StandardCharsets.UTF_8).replace("%2F", "/");
+        String encodedPath = encodeSegment(cleanPath).replace("%2F", "/");
         URI uri = URI.create(base + "/user/" + encodedUser + "/" + encodedServer + "/api/contents/" + encodedPath + "?content=1");
         try {
             HttpRequest req = HttpRequest.newBuilder(uri)
@@ -209,16 +216,15 @@ public class NotebookHubClient {
         }
     }
 
-    private void ensureUserExists(String base, String apiToken, String username) {
-        try {
-            HttpRequest req = HttpRequest.newBuilder(URI.create(base + "/hub/api/users/" + encodeSegment(username)))
-                .timeout(Duration.ofSeconds(8))
-                .header("Authorization", "token " + apiToken.trim())
-                .POST(HttpRequest.BodyPublishers.noBody())
-                .build();
-            httpClient.send(req, HttpResponse.BodyHandlers.discarding());
-        } catch (Exception ignored) {
-            // 409 already exists or handled by subsequent server start
+    private void ensureUserExists(String base, String apiToken, String username) throws IOException, InterruptedException {
+        HttpRequest req = HttpRequest.newBuilder(URI.create(base + "/hub/api/users/" + encodeSegment(username)))
+            .timeout(Duration.ofSeconds(8))
+            .header("Authorization", "token " + apiToken.trim())
+            .POST(HttpRequest.BodyPublishers.noBody())
+            .build();
+        int status = httpClient.send(req, HttpResponse.BodyHandlers.discarding()).statusCode();
+        if (status != 201 && status != 409 && status != 200) {
+            throw new IllegalStateException("JupyterHub 创建用户失败 (HTTP " + status + ")");
         }
     }
 
@@ -244,11 +250,12 @@ public class NotebookHubClient {
 
     private String trimTrailingSlash(String url) {
         String trimmed = url.trim();
-        return trimmed.endsWith("/") ? trimmed.substring(0, trimmed.length() - 1) : trimmed;
+        String base = trimmed.endsWith("/") ? trimmed.substring(0, trimmed.length() - 1) : trimmed;
+        return URI.create(base).getPath().isEmpty() ? base + "/jupyter" : base;
     }
 
     private String encodeSegment(String segment) {
-        return URLEncoder.encode(segment, StandardCharsets.UTF_8);
+        return URLEncoder.encode(segment, StandardCharsets.UTF_8).replace("+", "%20");
     }
 
     private String truncate(String raw) {

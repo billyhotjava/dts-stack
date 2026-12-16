@@ -56,7 +56,6 @@ import org.springframework.web.server.ResponseStatusException;
 public class NotebookWorkspaceService {
 
     private static final Logger log = LoggerFactory.getLogger(NotebookWorkspaceService.class);
-    private static final Set<String> VERIFIABLE_STATUSES = Set.of("STARTING", "RUNNING");
     private static final Set<String> LIVE_STATUSES = Set.of("STARTING", "RUNNING", "STOPPING", "PENDING_RELEASE");
 
     private final InfraComputeNodeRepository nodeRepository;
@@ -107,7 +106,6 @@ public class NotebookWorkspaceService {
         return List.copyOf(latestOrphans);
     }
 
-    @Transactional
     public List<NotebookSessionView> listMySessions(String username) {
         requireUsername(username);
         List<DevNotebookSession> sessions = sessionRepository.findTop20ByUsernameOrderByCreatedDateDesc(username);
@@ -118,7 +116,7 @@ public class NotebookWorkspaceService {
                 syncSingleSessionWithHub(session, hubCfg, apiToken);
             }
         }
-        return toSessionViews(sessions);
+        return toSessionViews(sessionRepository.findTop20ByUsernameOrderByCreatedDateDesc(username));
     }
 
     public NotebookSessionView startSession(String username, StartSessionRequest request, Principal principal) {
@@ -138,15 +136,8 @@ public class NotebookWorkspaceService {
             throw new NotebookOperationException(HttpStatus.BAD_REQUEST, "INVALID_REQUEST", "请选择目标承载节点");
         }
         DevNotebookSession source = requireOwnedSession(sourceSessionId, username);
-        if (!"RUNNING".equals(source.getStatus()) && !"STARTING".equals(source.getStatus())) {
+        if (!"RUNNING".equals(source.getStatus())) {
             throw new NotebookOperationException(HttpStatus.CONFLICT, "SESSION_NOT_ACTIVE", "仅运行中的工作台支持切换承载节点");
-        }
-        Optional<DevNotebookSession> inFlight = sessionRepository.findFirstBySwitchFromSessionIdAndStatusIn(
-            sourceSessionId,
-            Set.of("STARTING", "RUNNING")
-        );
-        if (inFlight.isPresent()) {
-            throw new NotebookOperationException(HttpStatus.CONFLICT, "SWITCH_IN_PROGRESS", "当前会话已有正在进行的节点切换，请等待完成");
         }
 
         DevNotebookProfile targetProfile = (request.profileId() != null || StringUtils.hasText(request.profileCode()))
@@ -157,26 +148,7 @@ public class NotebookWorkspaceService {
                 .orElseThrow(() -> new NotebookOperationException(HttpStatus.BAD_REQUEST, "PROFILE_NOT_ALLOWED", "目标规格不可用"));
         String viewMode = StringUtils.hasText(request.viewMode()) ? normalizeViewMode(request.viewMode()) : source.getViewMode();
 
-        // Start candidate session on target node first; on failure original session stays intact.
-        NotebookSessionView candidate = startSessionOnNode(username, request.nodeId(), targetProfile, viewMode, source.getId(), principal);
-
-        // Candidate is ready/started; attempt to release source session. If release fails, mark PENDING_RELEASE.
-        try {
-            stopSessionInternal(source.getId(), "SWITCHED", principal);
-        } catch (Exception ex) {
-            log.warn("Source session {} failed to stop after switch to {}: {}", source.getId(), candidate.id(), ex.getMessage());
-            txTemplate.executeWithoutResult(status -> {
-                sessionRepository
-                    .findById(source.getId())
-                    .ifPresent(s -> {
-                        s.setStatus("PENDING_RELEASE");
-                        s.setErrorCode("SOURCE_RELEASE_FAILED");
-                        s.setErrorMessage("新节点已切换成功，旧会话释放失败，待对账回收: " + ex.getMessage());
-                        sessionRepository.save(s);
-                    });
-            });
-        }
-        return candidate;
+        return startSessionOnNode(username, request.nodeId(), targetProfile, viewMode, source.getId(), principal);
     }
 
     public NotebookSessionView stopMySession(UUID sessionId, String username, Principal principal) {
@@ -205,24 +177,24 @@ public class NotebookWorkspaceService {
         if (session == null) {
             return deny("ALLOCATION_REJECTED", "会话未在平台登记，拒绝启动");
         }
-        if (!session.getUsername().equalsIgnoreCase(request.username().trim())) {
+        if (!session.getUsername().equals(request.username())) {
             return deny("ALLOCATION_REJECTED", "会话归属用户不匹配");
         }
-        if (!VERIFIABLE_STATUSES.contains(session.getStatus())) {
+        if (!"STARTING".equals(session.getStatus())) {
             return deny("ALLOCATION_REJECTED", "会话状态不允许启动: " + session.getStatus());
         }
         InfraComputeNode node = nodeRepository.findById(session.getNodeId()).orElse(null);
         if (node == null || !computeNodeService.isNodeSchedulable(node)) {
             return deny("NODE_NOT_SCHEDULABLE", "目标节点当前不可调度（维护、离线或退役）");
         }
-        if (StringUtils.hasText(request.nodeCode()) && !node.getNodeCode().equalsIgnoreCase(request.nodeCode().trim())) {
+        if (!node.getNodeCode().equals(request.nodeCode())) {
             return deny("ALLOCATION_REJECTED", "请求节点与平台分配节点不一致");
         }
         DevNotebookProfile profile = profileRepository.findById(session.getProfileId()).orElse(null);
         if (profile == null || !Boolean.TRUE.equals(profile.getEnabled())) {
             return deny("PROFILE_NOT_ALLOWED", "规格未启用或不存在");
         }
-        if (StringUtils.hasText(request.profileCode()) && !profile.getProfileCode().equalsIgnoreCase(request.profileCode().trim())) {
+        if (!profile.getProfileCode().equals(request.profileCode())) {
             return deny("ALLOCATION_REJECTED", "请求规格与平台分配规格不一致");
         }
 
@@ -241,28 +213,32 @@ public class NotebookWorkspaceService {
                 .findAllById(accIds)
                 .stream()
                 .collect(Collectors.toMap(InfraComputeAccelerator::getId, a -> a));
+            if (accMap.size() != requiredDcu || activeAllocs.stream().anyMatch(a -> !node.getId().equals(a.getNodeId()))) {
+                return deny("ALLOCATION_REJECTED", "会话卡位不完整或所属节点不一致");
+            }
             List<InfraComputeAccelerator> sorted = activeAllocs
                 .stream()
                 .map(a -> accMap.get(a.getAcceleratorId()))
-                .filter(a -> a != null)
                 .sorted(Comparator.comparingInt(InfraComputeAccelerator::getDeviceIndex))
                 .toList();
             for (InfraComputeAccelerator acc : sorted) {
                 if (!Boolean.TRUE.equals(acc.getEnabled()) || !"HEALTHY".equalsIgnoreCase(acc.getHealthStatus())) {
                     return deny("ALLOCATION_REJECTED", "已分配加速卡 #" + acc.getDeviceIndex() + " 当前不可用");
                 }
+                if (!node.getId().equals(acc.getNodeId())
+                    || !ComputeNodeService.hasDeviceMapping(acc)
+                    || devices.contains(acc.getCardDevice()) || devices.contains(acc.getRenderDevice())) {
+                    return deny("ALLOCATION_REJECTED", "卡位设备路径或所属节点不匹配");
+                }
                 dcuIndices.add(acc.getDeviceIndex());
-                if (StringUtils.hasText(acc.getCardDevice())) {
-                    devices.add(acc.getCardDevice().trim());
-                }
-                if (StringUtils.hasText(acc.getRenderDevice())) {
-                    devices.add(acc.getRenderDevice().trim());
-                }
+                devices.add(acc.getCardDevice());
+                devices.add(acc.getRenderDevice());
             }
         }
 
         Map<String, String> env = new LinkedHashMap<>();
         env.put("DTS_USERNAME", session.getUsername());
+        env.put("DTS_SERVER_NAME", session.getServerName());
         env.put("DTS_SESSION_ID", session.getId().toString());
         env.put("DTS_NODE_CODE", node.getNodeCode());
         env.put("DTS_PROFILE_CODE", profile.getProfileCode());
@@ -362,55 +338,22 @@ public class NotebookWorkspaceService {
         try {
             reconcileAllocationsAndSessions();
         } catch (Exception ex) {
-            log.debug("Scheduled notebook reconciliation skipped: {}", ex.getMessage());
+            log.warn("Scheduled notebook reconciliation failed", ex);
         }
     }
 
-    @Transactional
     public ReconcileReport reconcileAllocationsAndSessions() {
         InfraNotebookHubConfig hubCfg = computeNodeService.getOrDefaultHubConfigEntity();
         String apiToken = computeNodeService.decryptHubApiToken(hubCfg);
         List<DevNotebookSession> activeSessions = sessionRepository.findByStatusIn(LIVE_STATUSES);
-        Set<String> activeSessionIds = activeSessions.stream().map(s -> s.getId().toString()).collect(Collectors.toSet());
-
-        int released = 0;
-        int pendingRelease = 0;
         for (DevNotebookSession session : activeSessions) {
-            if ("PENDING_RELEASE".equals(session.getStatus())) {
-                try {
-                    hubClient.stopNamedServer(hubCfg.getHubInternalUrl(), apiToken, session.getUsername(), session.getServerName());
-                    releaseSessionAllocations(session.getId(), "RECONCILED");
-                    session.setStatus("STOPPED");
-                    session.setStoppedAt(Instant.now());
-                    session.setErrorCode(null);
-                    session.setErrorMessage(null);
-                    sessionRepository.save(session);
-                    released++;
-                } catch (Exception ex) {
-                    pendingRelease++;
-                }
-                continue;
-            }
-            Optional<HubServerStatus> hubStatusOpt = hubClient.getNamedServerStatus(
-                hubCfg.getHubInternalUrl(),
-                apiToken,
-                session.getUsername(),
-                session.getServerName()
-            );
-            if (hubStatusOpt.isPresent() && !hubStatusOpt.get().exists()) {
-                releaseSessionAllocations(session.getId(), "CULLED");
-                session.setStatus("STOPPED");
-                session.setStoppedAt(Instant.now());
-                sessionRepository.save(session);
-                released++;
-            } else if (hubStatusOpt.isPresent() && hubStatusOpt.get().ready() && "STARTING".equals(session.getStatus())) {
-                session.setStatus("RUNNING");
-                if (session.getStartedAt() == null) {
-                    session.setStartedAt(Instant.now());
-                }
-                sessionRepository.save(session);
-            }
+            syncSingleSessionWithHub(session, hubCfg, apiToken);
         }
+        List<DevNotebookSession> remaining = sessionRepository.findByStatusIn(LIVE_STATUSES).stream()
+            .filter(s -> LIVE_STATUSES.contains(s.getStatus())).toList();
+        Set<String> activeSessionIds = remaining.stream().map(s -> s.getId().toString()).collect(Collectors.toSet());
+        int released = (int) activeSessions.stream().filter(s -> !activeSessionIds.contains(s.getId().toString())).count();
+        int pendingRelease = (int) remaining.stream().filter(s -> "PENDING_RELEASE".equals(s.getStatus())).count();
 
         List<OrphanContainerView> orphans = new ArrayList<>();
         for (InfraComputeNode node : nodeRepository.findAllByOrderByNodeRoleAscNodeCodeAsc()) {
@@ -418,8 +361,13 @@ public class NotebookWorkspaceService {
                 continue;
             }
             String tls = computeNodeService.decryptNodeTls(node);
-            List<RunningDockerContainer> containers = probeAdapter.listManagedContainers(node, tls);
-            for (RunningDockerContainer c : containers) {
+            Optional<List<RunningDockerContainer>> containers = probeAdapter.listManagedContainers(node, tls);
+            if (containers.isEmpty()) {
+                log.warn("Docker 对账未取得节点 {} 的容器清单", node.getNodeCode());
+                orphans.addAll(latestOrphans.stream().filter(o -> o.nodeId().equals(node.getId())).toList());
+                continue;
+            }
+            for (RunningDockerContainer c : containers.get()) {
                 if (!StringUtils.hasText(c.sessionIdLabel()) || !activeSessionIds.contains(c.sessionIdLabel())) {
                     orphans.add(
                         new OrphanContainerView(node.getId(), node.getNodeCode(), c.containerId(), c.name(), c.sessionIdLabel(), c.usernameLabel())
@@ -440,54 +388,60 @@ public class NotebookWorkspaceService {
         UUID switchFromSessionId,
         Principal principal
     ) {
-        DevNotebookSession reserved = allocateSessionWithRetry(username, nodeId, profile, viewMode, switchFromSessionId);
         InfraNotebookHubConfig hubCfg = computeNodeService.getOrDefaultHubConfigEntity();
         String apiToken = computeNodeService.decryptHubApiToken(hubCfg);
+        if (!StringUtils.hasText(hubCfg.getHubInternalUrl()) || !StringUtils.hasText(apiToken)) {
+            throw new NotebookOperationException(HttpStatus.CONFLICT, "HUB_NOT_CONFIGURED", "请先在管理端配置工作台地址和访问令牌");
+        }
+        DevNotebookSession reserved = allocateSessionWithRetry(username, nodeId, profile, viewMode, switchFromSessionId);
         InfraComputeNode node = nodeRepository.findById(reserved.getNodeId()).orElseThrow();
-
+        boolean ready;
         try {
-            hubClient.startNamedServer(
-                hubCfg.getHubInternalUrl(),
-                apiToken,
-                reserved.getUsername(),
-                reserved.getServerName(),
-                reserved.getId(),
-                node.getNodeCode(),
-                profile.getProfileCode()
+            ready = hubClient.startNamedServer(
+                hubCfg.getHubInternalUrl(), apiToken, reserved.getUsername(), reserved.getServerName(),
+                reserved.getId(), node.getNodeCode(), profile.getProfileCode()
             );
-            txTemplate.executeWithoutResult(status -> {
-                sessionRepository
-                    .findById(reserved.getId())
-                    .ifPresent(s -> {
-                        s.setStatus("RUNNING");
-                        s.setStartedAt(Instant.now());
-                        s.setLastActivityAt(Instant.now());
-                        sessionRepository.save(s);
-                    });
-            });
-            audit(
-                "START",
-                reserved.getId().toString(),
-                "启动交互式工作台",
-                principal,
-                Map.of("nodeCode", node.getNodeCode(), "profileCode", profile.getProfileCode(), "dcuCount", profile.getDcuCount())
-            );
-            return toSessionViews(List.of(sessionRepository.findById(reserved.getId()).orElse(reserved))).get(0);
-        } catch (Exception ex) {
+        } catch (IllegalArgumentException | IllegalStateException ex) {
+            // A timed-out POST may still create a container. Keep its reservation until reconciliation.
             String errorCode = classifyStartError(ex.getMessage());
-            txTemplate.executeWithoutResult(status -> {
-                releaseSessionAllocations(reserved.getId(), "FAILED");
-                sessionRepository
-                    .findById(reserved.getId())
-                    .ifPresent(s -> {
-                        s.setStatus("FAILED");
-                        s.setStoppedAt(Instant.now());
-                        s.setErrorCode(errorCode);
-                        s.setErrorMessage(ex.getMessage());
-                        sessionRepository.save(s);
-                    });
-            });
-            throw new NotebookOperationException(HttpStatus.BAD_GATEWAY, errorCode, "启动工作台失败: " + ex.getMessage());
+            markPendingRelease(reserved, errorCode, ex.getMessage());
+            NotebookOperationException failure = new NotebookOperationException(
+                HttpStatus.BAD_GATEWAY, errorCode, "启动工作台失败: " + ex.getMessage());
+            failure.initCause(ex);
+            throw failure;
+        }
+        if (ready) {
+            promoteSession(reserved, principal);
+        }
+        audit(
+            "START", reserved.getId().toString(), "提交工作台启动请求", principal,
+            Map.of("nodeCode", node.getNodeCode(), "profileCode", profile.getProfileCode(), "dcuCount", profile.getDcuCount())
+        );
+        return toSessionViews(List.of(sessionRepository.findById(reserved.getId()).orElseThrow())).get(0);
+    }
+
+    private void promoteSession(DevNotebookSession candidate, Principal principal) {
+        UUID sourceId = txTemplate.execute(status -> {
+            DevNotebookSession session = sessionRepository.findLockedById(candidate.getId()).orElseThrow();
+            if (!"STARTING".equals(session.getStatus())) {
+                return null;
+            }
+            session.setStatus("RUNNING");
+            session.setStartedAt(Instant.now());
+            session.setLastActivityAt(Instant.now());
+            sessionRepository.save(session);
+            if (session.getSwitchFromSessionId() != null) {
+                DevNotebookSession source = sessionRepository.findLockedById(session.getSwitchFromSessionId()).orElseThrow();
+                if ("RUNNING".equals(source.getStatus())) {
+                    source.setStatus("PENDING_RELEASE");
+                    sessionRepository.save(source);
+                    return source.getId();
+                }
+            }
+            return null;
+        });
+        if (sourceId != null) {
+            stopSessionInternal(sourceId, "SWITCHED", principal);
         }
     }
 
@@ -521,6 +475,15 @@ public class NotebookWorkspaceService {
         String viewMode,
         UUID switchFromSessionId
     ) {
+        if (switchFromSessionId != null) {
+            DevNotebookSession source = sessionRepository.findLockedById(switchFromSessionId).orElseThrow();
+            if (!"RUNNING".equals(source.getStatus()) || !username.equals(source.getUsername())) {
+                throw new NotebookOperationException(HttpStatus.CONFLICT, "SESSION_NOT_ACTIVE", "原会话状态已变更，请刷新后重试");
+            }
+            if (sessionRepository.findFirstBySwitchFromSessionIdAndStatusIn(switchFromSessionId, LIVE_STATUSES).isPresent()) {
+                throw new NotebookOperationException(HttpStatus.CONFLICT, "SWITCH_IN_PROGRESS", "当前会话正在切换节点，请等待完成");
+            }
+        }
         InfraComputeNode node = nodeRepository
             .findByIdForUpdate(nodeId)
             .orElseThrow(() -> new NotebookOperationException(HttpStatus.NOT_FOUND, "NODE_NOT_FOUND", "计算节点不存在"));
@@ -590,6 +553,7 @@ public class NotebookWorkspaceService {
             .stream()
             .filter(a -> Boolean.TRUE.equals(a.getEnabled()))
             .filter(a -> "HEALTHY".equalsIgnoreCase(a.getHealthStatus()))
+            .filter(ComputeNodeService::hasDeviceMapping)
             .filter(a -> !busyIds.contains(a.getId()))
             .toList();
         if (free.size() < required) {
@@ -671,26 +635,53 @@ public class NotebookWorkspaceService {
         DevNotebookSession session = sessionRepository
             .findById(sessionId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "工作台会话不存在"));
-        if ("STOPPED".equals(session.getStatus())) {
+        if (!LIVE_STATUSES.contains(session.getStatus())) {
             return toSessionViews(List.of(session)).get(0);
         }
         InfraNotebookHubConfig hubCfg = computeNodeService.getOrDefaultHubConfigEntity();
         String apiToken = computeNodeService.decryptHubApiToken(hubCfg);
-        if (StringUtils.hasText(hubCfg.getHubInternalUrl()) && StringUtils.hasText(apiToken)) {
-            hubClient.stopNamedServer(hubCfg.getHubInternalUrl(), apiToken, session.getUsername(), session.getServerName());
+        boolean stopped;
+        try {
+            stopped = hubClient.stopNamedServer(hubCfg.getHubInternalUrl(), apiToken, session.getUsername(), session.getServerName());
+        } catch (IllegalStateException | IllegalArgumentException ex) {
+            markPendingRelease(session, "RELEASE_FAILED", "释放失败，待对账回收: " + ex.getMessage());
+            return toSessionViews(List.of(sessionRepository.findById(sessionId).orElseThrow())).get(0);
         }
+        if (stopped) {
+            finishSession(session, releaseReason);
+        } else {
+            markPendingRelease(session, "STOP_PENDING", "等待工作台停止并确认资源释放");
+        }
+        audit("STOP", sessionId.toString(), "提交工作台停止请求", principal, Map.of("reason", releaseReason));
+        return toSessionViews(List.of(sessionRepository.findById(sessionId).orElseThrow())).get(0);
+    }
+
+    private void markPendingRelease(DevNotebookSession session, String errorCode, String message) {
         txTemplate.executeWithoutResult(status -> {
-            releaseSessionAllocations(sessionId, releaseReason);
-            sessionRepository
-                .findById(sessionId)
-                .ifPresent(s -> {
-                    s.setStatus("STOPPED");
-                    s.setStoppedAt(Instant.now());
-                    sessionRepository.save(s);
-                });
+            DevNotebookSession current = sessionRepository.findLockedById(session.getId()).orElseThrow();
+            if (LIVE_STATUSES.contains(current.getStatus())) {
+                current.setStatus("PENDING_RELEASE");
+                current.setErrorCode(errorCode);
+                current.setErrorMessage(message);
+                sessionRepository.save(current);
+            }
         });
-        audit("STOP", sessionId.toString(), "停止交互式工作台", principal, Map.of("reason", releaseReason));
-        return toSessionViews(List.of(sessionRepository.findById(sessionId).orElse(session))).get(0);
+    }
+
+    private void finishSession(DevNotebookSession session, String reason) {
+        txTemplate.executeWithoutResult(status -> {
+            DevNotebookSession current = sessionRepository.findLockedById(session.getId()).orElseThrow();
+            if (!LIVE_STATUSES.contains(current.getStatus())) {
+                return;
+            }
+            releaseSessionAllocations(current.getId(), reason);
+            boolean failed = "FAILED".equals(reason);
+            current.setStatus(failed ? "FAILED" : "STOPPED");
+            current.setStoppedAt(Instant.now());
+            current.setErrorCode(failed ? "HUB_START_FAILED" : null);
+            current.setErrorMessage(failed ? "工作台未能启动，目标节点资源已释放" : null);
+            sessionRepository.save(current);
+        });
     }
 
     private void releaseSessionAllocations(UUID sessionId, String reason) {
@@ -714,17 +705,24 @@ public class NotebookWorkspaceService {
             return;
         }
         HubServerStatus st = statusOpt.get();
+        boolean starting = "STARTING".equals(session.getStatus());
+        boolean releasing = "PENDING_RELEASE".equals(session.getStatus()) || "STOPPING".equals(session.getStatus());
         if (!st.exists()) {
-            releaseSessionAllocations(session.getId(), "CULLED");
-            session.setStatus("STOPPED");
-            session.setStoppedAt(Instant.now());
-            sessionRepository.save(session);
-        } else if (st.ready() && "STARTING".equals(session.getStatus())) {
-            session.setStatus("RUNNING");
-            if (session.getStartedAt() == null) {
-                session.setStartedAt(Instant.now());
+            // A read may race the reservation commit and the asynchronous server POST.
+            if (starting && session.getLastActivityAt() != null && session.getLastActivityAt().isAfter(Instant.now().minusSeconds(300))) {
+                return;
             }
-            sessionRepository.save(session);
+            InfraComputeNode node = nodeRepository.findById(session.getNodeId()).orElseThrow();
+            Optional<List<RunningDockerContainer>> running = probeAdapter.listManagedContainers(node, computeNodeService.decryptNodeTls(node));
+            if (running.isEmpty() || running.get().stream().anyMatch(c -> session.getId().toString().equals(c.sessionIdLabel()))) {
+                markPendingRelease(session, "DOCKER_UNCONFIRMED", "尚未确认节点容器已停止，继续保留卡位");
+                return;
+            }
+            finishSession(session, starting ? "FAILED" : (releasing ? "RECONCILED" : "CULLED"));
+        } else if (releasing && !"stop".equals(st.pending())) {
+            stopSessionInternal(session.getId(), "RECONCILED", null);
+        } else if (st.ready() && st.pending() == null && starting) {
+            promoteSession(session, null);
         }
     }
 
@@ -808,7 +806,7 @@ public class NotebookWorkspaceService {
         DevNotebookSession session = sessionRepository
             .findById(sessionId)
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "工作台会话不存在"));
-        if (!session.getUsername().equalsIgnoreCase(username)) {
+        if (!session.getUsername().equals(username)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "无权操作其他用户的工作台会话");
         }
         return session;
@@ -826,7 +824,7 @@ public class NotebookWorkspaceService {
     }
 
     private void requireUsername(String username) {
-        if (!StringUtils.hasText(username)) {
+        if (!StringUtils.hasText(username) || !username.matches("[\\p{L}\\p{N}_@-][\\p{L}\\p{N}_@.-]*")) {
             throw new ResponseStatusException(HttpStatus.UNAUTHORIZED, "未获取到当前登录用户身份");
         }
     }

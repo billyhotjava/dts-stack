@@ -41,6 +41,7 @@ class ResLandingServiceTest {
     private TransactionTemplate transaction;
     private ResLandingService service;
     private ResCaseService cases;
+    private ResQualityService quality;
     private final UUID project = UUID.randomUUID();
     private FileUploadService files;
     @TempDir Path dir;
@@ -88,6 +89,8 @@ class ResLandingServiceTest {
             migration.afterPropertiesSet();
             migration.setChangeLog("classpath:config/liquibase/changelog/20261216_03_wind_res_revisions.xml");
             migration.afterPropertiesSet();
+            migration.setChangeLog("classpath:config/liquibase/changelog/20261216_04_wind_res_quality.xml");
+            migration.afterPropertiesSet();
             jdbc.execute(ddl);
         }
         var props = new InfraSecurityProperties();
@@ -107,6 +110,7 @@ class ResLandingServiceTest {
         jdbc.update("INSERT INTO wind_res_project_target VALUES (?,?,?,?)", project, "项目一", target, table);
         jdbc.update("INSERT INTO wind_res_project_member VALUES (?,?)", project, "tester");
         service = new ResLandingService(jdbc, files, targets, cases);
+        quality = new ResQualityService(jdbc, files, targets, new FileSourceRowService(files, mock(CsvParseService.class)));
     }
 
     @AfterEach void cleanup() {
@@ -388,5 +392,100 @@ class ResLandingServiceTest {
         jdbc.execute("ALTER TABLE " + table + " ALTER COLUMN wind1velx TYPE real");
         assertThatThrownBy(() -> register(task(4, 2))).hasMessageContaining("TARGET_SCHEMA_MISMATCH");
         assertThat(jdbc.queryForObject("select count(*) from wind_res_case_revision", Integer.class)).isEqualTo(3);
+    }
+
+    @Test
+    @EnabledIfEnvironmentVariable(named = "RES_TEST_JDBC_URL", matches = "jdbc:postgresql://127[.]0[.]0[.]1:.*")
+    void publishesCheckedRevisionsAndAuditableReviews() throws Exception {
+        setupDatabase();
+        var task = task(1, 2);
+        register(task);
+        var id = UUID.fromString(spec(task).get("revisionId").asText());
+        var report = quality.report(1,id,"tester");
+        assertThat(report.effective()).isFalse();
+        assertThat(report.checks()).hasSize(6);
+        assertThat(report.channels()).hasSize(189);
+        assertThat(report.notProvided()).hasSize(12);
+        assertThat(report.findings()).extracting(ResQualityService.Finding::variable).doesNotHaveDuplicates();
+        assertThat(report.findings()).filteredOn(f -> f.kind().equals("ALL_ZERO")).hasSize(187);
+        assertThat(report.findings()).filteredOn(f -> f.kind().equals("CONSTANT"))
+            .extracting(ResQualityService.Finding::variable).containsExactly("Wind1VelX");
+        assertThatThrownBy(() -> quality.source(1,id,"tester",4,"Time")).hasMessageContaining("404");
+        var input = new ResQualityService.Review("Q06","Wind1VelX",4,"ACKNOWLEDGED","已核对工况");
+        assertThatThrownBy(() -> quality.review(1,id,"stranger",input)).hasMessageContaining("403");
+        assertThatThrownBy(() -> quality.review(1,id,"tester",
+            new ResQualityService.Review("Q06","Time",4,"ACKNOWLEDGED","非提示项"))).hasMessageContaining("400");
+        var first = quality.review(1,id,"tester",input);
+        var second = quality.review(1,id,"tester",
+            new ResQualityService.Review("Q06","Wind1VelX",4,"INVESTIGATE","需进一步核对"));
+        assertThat(quality.report(1,id,"tester").reviews()).containsExactly(second,first);
+        service.execute(task,10);
+        assertThat(quality.report(1,id,"tester").effective()).isTrue();
+        jdbc.update("UPDATE wind_res_quality_report SET profile=NULL,status='LEGACY_VERIFIED' WHERE revision_id=?",id);
+        var legacy = quality.report(1,id,"tester");
+        assertThat(legacy.effective()).isTrue();
+        assertThat(legacy.findings()).isEqualTo(report.findings());
+        var next = revision(task,2,3);
+        register(next);
+        assertThat(jdbc.queryForList("SELECT task_id FROM wind_res_effective_revision",Long.class)).containsExactly(1L);
+        service.execute(next,11);
+        assertThat(jdbc.queryForList("SELECT task_id FROM wind_res_effective_revision",Long.class)).containsExactly(2L);
+        var catalog = new ResCatalogService(jdbc, cases, new ObjectMapper());
+        var items = catalog.list(target, table, "tester").get("items");
+        assertThat(items.size()).isEqualTo(1);
+        assertThat(items.get(0).get("revisionId")).isEqualTo(spec(next).get("revisionId"));
+        assertThatThrownBy(() -> catalog.list(target, table, "stranger")).hasMessageContaining("403");
+        assertThat(quality.report(1,id,"tester").effective()).isFalse();
+        assertThat(quality.source(1,id,"tester",4,"Wind1VelX").raw()).isEqualTo(" 1.42E+01");
+    }
+
+    @Test
+    @EnabledIfEnvironmentVariable(named = "RES_TEST_JDBC_URL", matches = "jdbc:postgresql://127[.]0[.]0[.]1:.*")
+    void resolvesFirstAndLastPhysicalLines() throws Exception {
+        setupDatabase();
+        String url = System.getenv("RES_TARGET_TEST_JDBC_URL");
+        if (url != null) assertThat(url).startsWith("jdbc:postgresql://127.0.0.1:");
+        var targetData = new DriverManagerDataSource(url == null ? System.getenv("RES_TEST_JDBC_URL") : url);
+        String targetSchema = "target_" + schema;
+        new JdbcTemplate(targetData).execute("CREATE SCHEMA " + targetSchema);
+        targetData.setSchema(targetSchema);
+        var series = new JdbcTemplate(targetData);
+        try {
+            var targets = mock(ManagedOdsTableWriter.class);
+            when(targets.parseAndValidateTarget(any())).thenCallRealMethod();
+            when(targets.openTargetConnection(target)).thenAnswer(call -> targetData.getConnection());
+            service = new ResLandingService(jdbc,files,targets,cases);
+            quality = new ResQualityService(jdbc,files,targets,new FileSourceRowService(files,mock(CsvParseService.class)));
+            series.execute(Files.readString(Path.of("src/main/resources/wind/ddl/ods_wind_res_series.RES-01.sql")));
+            String newTable = targetSchema + ".ods_wind_res_series";
+            jdbc.update("UPDATE wind_res_project_target SET target_table=?",newTable);
+            var task = task(1,6001);
+            ((ObjectNode) task.getSourceConfig().path("_fileLanding")).put("targetTable",newTable);
+            ((ObjectNode) task.getDestinationConfig()).putArray("table").add(newTable);
+            register(task);
+            var id = UUID.fromString(spec(task).get("revisionId").asText());
+            service.execute(task,10);
+            var head = quality.source(1,id,"tester",4,"Wind1VelX");
+            assertThat(head.sourceColumn()).isEqualTo(1);
+            assertThat(head.raw()).isEqualTo(" 1.42E+01");
+            assertThat(head.parsed()).isEqualTo("14.2");
+            assertThat(head.timeS()).isEqualTo("50.0");
+            var tail = quality.source(1,id,"tester",6004,"Time");
+            assertThat(tail.sourceColumn()).isEqualTo(2);
+            assertThat(tail.timeS()).isEqualTo("650.0");
+            assertThatThrownBy(() -> quality.source(1,id,"tester",6005,"Time")).hasMessageContaining("404");
+            assertThatThrownBy(() -> quality.source(1,id,"tester",3,"Time")).hasMessageContaining("404");
+            assertThatThrownBy(() -> quality.source(1,id,"tester",4,"HydroFxi")).hasMessageContaining("404");
+            assertThatThrownBy(() -> quality.source(2,id,"tester",4,"Time")).hasMessageContaining("403");
+            series.execute("UPDATE " + newTable + " SET wind1velx=0 WHERE source_line=4");
+            assertThatThrownBy(() -> quality.source(1,id,"tester",4,"Wind1VelX")).hasMessageContaining("409");
+            jdbc.update("UPDATE wind_res_case_revision SET file_sha256=?", "0".repeat(64));
+            assertThatThrownBy(() -> quality.source(1,id,"tester",4,"Time")).hasMessageContaining("409");
+            jdbc.update("DELETE FROM wind_res_project_member");
+            assertThatThrownBy(() -> quality.source(1,id,"tester",4,"Time")).hasMessageContaining("403");
+            assertThatThrownBy(() -> quality.report(1,id,"tester")).hasMessageContaining("403");
+        } finally {
+            series.execute("DROP SCHEMA " + targetSchema + " CASCADE");
+        }
     }
 }

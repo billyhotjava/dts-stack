@@ -6,27 +6,27 @@ import {
 	Form,
 	Input,
 	Modal,
+	message,
 	Popconfirm,
 	Segmented,
 	Select,
 	Space,
 	Spin,
 	Tag,
-	message,
 } from "antd";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
 	archiveNotebookSession,
+	type ComputeNodePublic,
 	listMyNotebookSessions,
 	listNotebookNodes,
 	listNotebookProfiles,
-	startNotebookSession,
-	stopNotebookSession,
-	switchNotebookNode,
-	type ComputeNodePublic,
 	type NotebookProfile,
 	type NotebookSession,
 	type NotebookViewMode,
+	startNotebookSession,
+	stopNotebookSession,
+	switchNotebookNode,
 } from "@/api/notebook-workspace";
 import { EmptyState } from "@/components/empty-state";
 import { formatTime } from "@/utils/textUtils";
@@ -108,12 +108,20 @@ export default function NotebookWorkspacePanel({ onArchived }: Props) {
 	}, [loadAll]);
 
 	const activeSession = useMemo(
-		() => sessions.find((s) => s.status === "RUNNING" || s.status === "STARTING") ?? null,
+		() => sessions.find((s) => s.status === "RUNNING") ?? sessions.find((s) => s.status === "STARTING") ?? null,
 		[sessions],
 	);
 
+	const pendingStart = sessions.find((session) => session.status === "STARTING");
+	const pendingRelease = sessions.find((session) => session.status === "PENDING_RELEASE");
+	const switchingNode = Boolean(
+		pendingStart?.switchFromSessionId && activeSession?.id === pendingStart.switchFromSessionId,
+	);
+	const failedSession = sessions[0]?.status === "FAILED" ? sessions[0] : null;
+	const shouldPoll = Boolean(pendingStart);
+
 	useEffect(() => {
-		if (activeSession?.status === "STARTING") {
+		if (shouldPoll) {
 			if (pollRef.current == null) {
 				pollRef.current = window.setInterval(() => {
 					void listMyNotebookSessions()
@@ -125,13 +133,16 @@ export default function NotebookWorkspacePanel({ onArchived }: Props) {
 								void listNotebookNodes().then((nl) => setNodes(nl || []));
 							}
 						})
-						.catch(() => stopPolling());
+						.catch(() => {
+							stopPolling();
+							message.error("工作台状态更新失败，请刷新状态");
+						});
 				}, 2000);
 			}
 		} else {
 			stopPolling();
 		}
-	}, [activeSession?.status, stopPolling]);
+	}, [shouldPoll, stopPolling]);
 
 	const selectedProfile = useMemo(
 		() => profiles.find((p) => p.id === selectedProfileId) ?? null,
@@ -149,7 +160,9 @@ export default function NotebookWorkspacePanel({ onArchived }: Props) {
 	const formatNodeOptionLabel = (n: ComputeNodePublic, requiredDcu: number) => {
 		const cpuPart = `${n.cpuModel || "Hygon"} / ${n.memoryTotalGb ?? "-"}G`;
 		const dcuPart =
-			n.totalDcuCount > 0 ? `${n.dcuModel || "BW100"} 空闲 ${n.freeDcuCount}/${n.totalDcuCount} 卡` : "CPU 规格（不占卡）";
+			n.totalDcuCount > 0
+				? `${n.dcuModel || "BW100"} 空闲 ${n.freeDcuCount}/${n.totalDcuCount} 卡`
+				: "CPU 规格（不占卡）";
 		const insufficient = requiredDcu > 0 && n.freeDcuCount < requiredDcu;
 		return `${n.displayName} [${DOMAIN_TAG[n.dataDomain] || n.dataDomain}] · ${cpuPart} · ${dcuPart}${
 			insufficient ? "（余卡不足）" : ""
@@ -168,7 +181,11 @@ export default function NotebookWorkspacePanel({ onArchived }: Props) {
 				profileId: selectedProfileId,
 				viewMode,
 			});
-			message.success(`工作台已启动，承载节点：${created.nodeDisplayName || created.nodeCode || "-"}`);
+			if (created.status === "RUNNING") {
+				message.success(`工作台已启动，承载节点：${created.nodeDisplayName || created.nodeCode || "-"}`);
+			} else {
+				message.info("正在启动工作台，请等待节点就绪");
+			}
 			await loadAll();
 		} catch (error: any) {
 			message.error(error?.message || "启动工作台失败");
@@ -181,8 +198,12 @@ export default function NotebookWorkspacePanel({ onArchived }: Props) {
 		if (!activeSession) return;
 		setStopping(true);
 		try {
-			await stopNotebookSession(activeSession.id);
-			message.success("工作台已停止并释放资源");
+			const session = await stopNotebookSession(activeSession.id);
+			if (session.status === "STOPPED") {
+				message.success("工作台已停止并释放资源");
+			} else {
+				message.warning(session.errorMessage || "正在等待节点确认资源释放");
+			}
 			await loadAll();
 		} catch (error: any) {
 			message.error(error?.message || "停止工作台失败");
@@ -213,7 +234,11 @@ export default function NotebookWorkspacePanel({ onArchived }: Props) {
 				profileId: switchTargetProfileId,
 				viewMode,
 			});
-			message.success(`已切换至承载节点：${nextSession.nodeDisplayName || nextSession.nodeCode}`);
+			if (nextSession.status === "RUNNING") {
+				message.success(`已切换至承载节点：${nextSession.nodeDisplayName || nextSession.nodeCode}`);
+			} else {
+				message.info("正在准备目标节点，原工作区仍可使用");
+			}
 			setSwitchModalOpen(false);
 			await loadAll();
 		} catch (error: any) {
@@ -318,7 +343,7 @@ export default function NotebookWorkspacePanel({ onArchived }: Props) {
 									size="small"
 									data-testid="notebook-switch-btn"
 									onClick={openSwitchModal}
-									disabled={activeSession.status !== "RUNNING"}
+									disabled={activeSession.status !== "RUNNING" || switchingNode}
 								>
 									切换承载节点
 								</Button>
@@ -343,7 +368,13 @@ export default function NotebookWorkspacePanel({ onArchived }: Props) {
 									title="停止工作台将释放当前 CPU / BW100 卡位，请确认已保存 Notebook 文件。"
 									onConfirm={() => void handleStop()}
 								>
-									<Button size="small" danger loading={stopping} data-testid="notebook-stop-btn">
+									<Button
+										size="small"
+										danger
+										disabled={switchingNode}
+										loading={stopping}
+										data-testid="notebook-stop-btn"
+									>
 										停止释放资源
 									</Button>
 								</Popconfirm>
@@ -372,6 +403,19 @@ export default function NotebookWorkspacePanel({ onArchived }: Props) {
 				) : null}
 			</Card>
 
+			{switchingNode ? (
+				<Alert
+					type="info"
+					showIcon
+					message={`正在准备目标节点 ${pendingStart?.nodeDisplayName || pendingStart?.nodeCode}，原工作区仍可使用，请保存文件。`}
+				/>
+			) : null}
+			{failedSession ? (
+				<Alert type="error" showIcon message={failedSession.errorMessage || "目标工作台启动失败"} />
+			) : null}
+			{pendingRelease ? (
+				<Alert type="warning" showIcon message={pendingRelease.errorMessage || "等待节点确认资源释放，卡位暂时保留"} />
+			) : null}
 			{!activeSession ? (
 				<Card title="可用海光计算节点与算力摘要">
 					{nodes.length === 0 ? (
@@ -389,7 +433,8 @@ export default function NotebookWorkspacePanel({ onArchived }: Props) {
 									</div>
 									<div className="mt-2 space-y-1 text-xs">
 										<div>
-											CPU / 内存：{node.cpuModel || "Hygon"} ({node.cpuCoresTotal ?? "-"}C) / {node.memoryTotalGb ?? "-"} GB
+											CPU / 内存：{node.cpuModel || "Hygon"} ({node.cpuCoresTotal ?? "-"}C) /{" "}
+											{node.memoryTotalGb ?? "-"} GB
 										</div>
 										<div>
 											加速卡：

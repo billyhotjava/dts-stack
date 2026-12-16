@@ -1,0 +1,52 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="20261216-06-wind-res-quality" author="cepri" dbms="postgresql">
+        <sql><![CDATA[
+            CREATE TABLE wind_res_quality_report (
+                revision_id uuid PRIMARY KEY REFERENCES wind_res_case_revision(revision_id),
+                rule_version varchar(40) NOT NULL,
+                status varchar(24) NOT NULL CHECK (status IN ('PASSED','LEGACY_VERIFIED','LEGACY_PENDING')),
+                profile jsonb,
+                checked_at timestamptz NOT NULL DEFAULT now(),
+                CHECK (status <> 'PASSED' OR (profile IS NOT NULL AND jsonb_typeof(profile) = 'object'))
+            );
+            CREATE TABLE wind_res_quality_review (
+                id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+                revision_id uuid NOT NULL REFERENCES wind_res_quality_report(revision_id),
+                rule_code varchar(8) NOT NULL,
+                variable varchar(128) NOT NULL,
+                source_line integer NOT NULL CHECK (source_line > 0),
+                decision varchar(24) NOT NULL CHECK (decision IN ('ACKNOWLEDGED','INVESTIGATE')),
+                comment varchar(500) NOT NULL,
+                reviewed_by varchar(255) NOT NULL,
+                reviewed_at timestamptz NOT NULL DEFAULT now()
+            );
+            CREATE INDEX ix_wind_res_quality_review_history ON wind_res_quality_review (revision_id,id DESC);
+        ]]></sql>
+        <!-- Forward repair only. Keep review history across application rollback. -->
+    </changeSet>
+    <changeSet id="20261216-07-wind-res-legacy-reports" author="cepri" dbms="postgresql">
+        <sql>
+            INSERT INTO wind_res_quality_report(revision_id,rule_version,status,checked_at)
+            SELECT revision_id,'RES-01-legacy',
+                   CASE WHEN status IN ('EFFECTIVE','SUPERSEDED','VERIFIED') THEN 'LEGACY_VERIFIED' ELSE 'LEGACY_PENDING' END,
+                   updated_at
+              FROM wind_res_case_revision
+        </sql>
+    </changeSet>
+    <changeSet id="20261216-08-wind-res-effective" author="cepri" dbms="postgresql">
+        <sql>
+            CREATE VIEW wind_res_effective_revision AS
+                SELECT r.*,c.case_key,c.condition_attrs,c.name_segments,c.current_revision_id,
+                       q.rule_version,q.status AS quality_status
+                  FROM wind_res_case_revision r
+                  JOIN wind_res_case c ON c.case_id=r.case_id AND c.scope_key=r.scope_key
+                  JOIN wind_res_quality_report q ON q.revision_id=r.revision_id
+                 WHERE r.status='EFFECTIVE' AND c.current_revision_id=r.revision_id
+                   AND q.status IN ('PASSED','LEGACY_VERIFIED')
+        </sql>
+        <rollback><sql>DROP VIEW wind_res_effective_revision</sql></rollback>
+    </changeSet>
+</databaseChangeLog>

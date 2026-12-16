@@ -148,3 +148,7 @@ Procfile        text
 *.otf           binary
 *.woff          binary
 *.woff2         binary
+
+# RES-01 v1 manifest hashes the published CSV bytes, including CRLF.
+src/main/resources/standard-packages/wind-res-01-standards/0*.csv text eol=crlf
+src/main/resources/standard-packages/wind-res-01-standards/res-01-mapping.csv text eol=lf

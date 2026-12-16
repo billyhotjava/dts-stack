@@ -23,6 +23,7 @@ import java.util.Base64;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.regex.Matcher;
@@ -32,6 +33,7 @@ import javax.net.ssl.SSLContext;
 import javax.net.ssl.TrustManagerFactory;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Component;
 import org.springframework.util.StringUtils;
 
@@ -46,6 +48,9 @@ public class ComputeNodeProbeAdapter {
         "^([a-zA-Z_:][a-zA-Z0-9_:]*)\\{([^}]*)\\}\\s+([0-9eE.+-]+)"
     );
     private static final Pattern LABEL_KV = Pattern.compile("([a-zA-Z_][a-zA-Z0-9_]*)=\"([^\"]*)\"");
+
+    @Value("${IMAGE_DTS_JUPYTER_DCU:}")
+    private String dcuProbeImage;
 
     private final ObjectMapper objectMapper;
     private final Map<UUID, CachedNodeMetrics> metricsCache = new ConcurrentHashMap<>();
@@ -124,13 +129,12 @@ public class ComputeNodeProbeAdapter {
             String osVersion = textOrNull(info.path("OperatingSystem").asText(null));
             String dockerVersion = textOrNull(info.path("ServerVersion").asText(null));
 
-            // Scrape dcu-exporter metrics if configured (also refreshes live accelerator cache)
-            List<ProbedAccelerator> probedAccs = new ArrayList<>();
+            // Exporter samples describe utilisation, never the identity or health of a physical card.
+            List<ProbedAccelerator> probedAccs = "DCU_TRAINING".equalsIgnoreCase(node.getNodeRole())
+                ? new DcuHardwareProbe(client, baseUrl, objectMapper, dcuProbeImage).collect()
+                : List.of();
             if (StringUtils.hasText(node.getDcuExporterUrl())) {
-                CachedNodeMetrics scraped = scrapeExporter(node.getId(), node.getDcuExporterUrl());
-                if (scraped != null) {
-                    probedAccs.addAll(extractAcceleratorsFromMetrics(scraped, node.getExpectedDcuModel()));
-                }
+                scrapeExporter(node.getId(), node.getDcuExporterUrl());
             }
             return new NodeProbeResult(
                 true,
@@ -144,6 +148,9 @@ public class ComputeNodeProbeAdapter {
                 true,
                 probedAccs
             );
+        } catch (InterruptedException ex) {
+            Thread.currentThread().interrupt();
+            return new NodeProbeResult(false, "节点探活被中断", null, null, null, null, null, null, false, List.of());
         } catch (Exception ex) {
             String safeMessage = sanitizeError(ex.getMessage());
             log.warn("Compute node probe failed nodeCode={}: {}", node.getNodeCode(), safeMessage);
@@ -151,9 +158,9 @@ public class ComputeNodeProbeAdapter {
         }
     }
 
-    public List<RunningDockerContainer> listManagedContainers(InfraComputeNode node, String decryptedTlsJson) {
+    public Optional<List<RunningDockerContainer>> listManagedContainers(InfraComputeNode node, String decryptedTlsJson) {
         if (node == null || !StringUtils.hasText(node.getDockerEndpoint())) {
-            return List.of();
+            return Optional.empty();
         }
         String baseUrl = toHttpsBaseUrl(node.getDockerEndpoint());
         try {
@@ -165,11 +172,11 @@ public class ComputeNodeProbeAdapter {
                 .build();
             HttpResponse<String> resp = client.send(req, HttpResponse.BodyHandlers.ofString(StandardCharsets.UTF_8));
             if (resp.statusCode() < 200 || resp.statusCode() >= 300) {
-                return List.of();
+                return Optional.empty();
             }
             JsonNode arr = objectMapper.readTree(resp.body());
             if (!arr.isArray()) {
-                return List.of();
+                return Optional.empty();
             }
             List<RunningDockerContainer> result = new ArrayList<>();
             for (JsonNode item : arr) {
@@ -182,10 +189,10 @@ public class ComputeNodeProbeAdapter {
                 String username = labels.path("dts.username").asText("");
                 result.add(new RunningDockerContainer(cid, name, sessionId, username));
             }
-            return result;
+            return Optional.of(result);
         } catch (Exception ex) {
             log.debug("Failed to list Docker containers for node {}: {}", node.getNodeCode(), sanitizeError(ex.getMessage()));
-            return List.of();
+            return Optional.empty();
         }
     }
 
@@ -288,36 +295,20 @@ public class ComputeNodeProbeAdapter {
         return null;
     }
 
-    private List<ProbedAccelerator> extractAcceleratorsFromMetrics(CachedNodeMetrics scraped, String defaultModel) {
-        List<ProbedAccelerator> list = new ArrayList<>();
-        for (Integer idx : scraped.byDeviceIndex().keySet()) {
-            list.add(
-                new ProbedAccelerator(
-                    idx,
-                    null,
-                    null,
-                    null,
-                    null,
-                    StringUtils.hasText(defaultModel) ? defaultModel : "BW100-E5x16",
-                    65536,
-                    "HEALTHY"
-                )
-            );
-        }
-        return list;
-    }
-
     private HttpClient buildClient(String baseUrl, String decryptedTlsJson) throws Exception {
         HttpClient.Builder builder = HttpClient.newBuilder().connectTimeout(Duration.ofSeconds(5));
-        if (baseUrl.startsWith("https://") && StringUtils.hasText(decryptedTlsJson)) {
-            JsonNode tls = objectMapper.readTree(decryptedTlsJson);
-            String caPem = tls.path("caCert").asText(null);
-            String certPem = tls.path("clientCert").asText(null);
-            String keyPem = tls.path("clientKey").asText(null);
-            if (StringUtils.hasText(caPem) && StringUtils.hasText(certPem) && StringUtils.hasText(keyPem)) {
-                builder.sslContext(buildMtlsContext(caPem, certPem, keyPem));
-            }
+        URI endpoint = URI.create(baseUrl);
+        if (!"https".equals(endpoint.getScheme()) || endpoint.getPort() != 2376 || !StringUtils.hasText(decryptedTlsJson)) {
+            throw new IllegalArgumentException("Docker 仅允许通过 2376 端口使用双向 TLS 证书连接");
         }
+        JsonNode tls = objectMapper.readTree(decryptedTlsJson);
+        String caPem = tls.path("caCert").asText(null);
+        String certPem = tls.path("clientCert").asText(null);
+        String keyPem = tls.path("clientKey").asText(null);
+        if (!StringUtils.hasText(caPem) || !StringUtils.hasText(certPem) || !StringUtils.hasText(keyPem)) {
+            throw new IllegalArgumentException("Docker 双向 TLS 证书不完整");
+        }
+        builder.sslContext(buildMtlsContext(caPem, certPem, keyPem));
         return builder.build();
     }
 

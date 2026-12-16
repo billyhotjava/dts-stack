@@ -10,10 +10,17 @@ from dts_spawner import DtsNodeDockerSpawner
 
 c = get_config()  # noqa: F821
 
-c.JupyterHub.base_url = os.environ.get("DTS_JUPYTER_BASE_URL", "/jupyter")
-c.JupyterHub.bind_url = "http://0.0.0.0:8000"
+base_url = os.environ.get("DTS_JUPYTER_BASE_URL", "/jupyter")
+c.JupyterHub.bind_url = "http://0.0.0.0:8000" + base_url.rstrip("/") + "/"
 c.JupyterHub.hub_bind_url = "http://0.0.0.0:8081"
-c.JupyterHub.hub_connect_ip = os.environ.get("DTS_JUPYTERHUB_CONNECT_HOST", "dts-jupyterhub")
+c.JupyterHub.hub_connect_ip = "127.0.0.1"  # embedded proxy and culler
+c.JupyterHub.db_url = "sqlite:////var/lib/jupyterhub/jupyterhub.sqlite"
+c.JupyterHub.cookie_secret_file = "/var/lib/jupyterhub/jupyterhub_cookie_secret"
+
+# Only single-user containers need a route back to the management host.
+callback_host = os.environ.get("DTS_JUPYTERHUB_CONNECT_HOST", "").strip()
+callback_port = int(os.environ.get("DTS_JUPYTERHUB_API_PORT", "18081"))
+c.Spawner.hub_connect_url = f"http://{callback_host}:{callback_port}" if callback_host else "http://dts-jupyterhub:8081"
 
 # Same-origin iframe support (F6/S2/T03)
 c.JupyterHub.tornado_settings = {
@@ -43,7 +50,6 @@ if platform_api_token:
         {
             "name": "dts-platform",
             "api_token": platform_api_token,
-            "admin": True,
         }
     )
 
@@ -68,9 +74,10 @@ c.JupyterHub.load_roles = [
         "scopes": ["list:users", "read:users:activity", "read:servers", "delete:servers"],
         "services": ["jupyterhub-idle-culler"],
     },
-    {
-        "name": "dts-platform-service-role",
-        "scopes": ["admin:users", "admin:servers", "access:servers"],
-        "services": ["dts-platform"],
-    },
 ]
+if platform_api_token:
+    c.JupyterHub.load_roles.append({
+        "name": "dts-platform-service-role",
+        "scopes": ["admin:users", "servers", "access:servers", "read:hub"],
+        "services": ["dts-platform"],
+    })

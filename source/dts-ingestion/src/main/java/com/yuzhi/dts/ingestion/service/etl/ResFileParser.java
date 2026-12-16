@@ -52,7 +52,11 @@ public final class ResFileParser {
             reader.readLine();
             for (String line; (line = reader.readLine()) != null;) {
                 String[] c = line.split("\t", -1);
-                String status = c[2].isEmpty() ? "RESERVED" : ("待释义".equals(c[3]) ? "PENDING" : "DEFINED");
+                if (c.length != 6 || !List.of("DEFINED", "PENDING", "RESERVED").contains(c[5])
+                    || c[2].isEmpty() != c[5].equals("RESERVED")) {
+                    throw new IllegalStateException("RES-01 变量状态或物理列无效：" + c[0]);
+                }
+                String status = c[5];
                 var v = new Variable(c[0], c[1], c[2], c[3], c[4], status);
                 if (variables.put(v.code(), v) != null || (!v.field().isEmpty() && !fields.add(v.field()))) {
                     throw new IllegalStateException("RES-01 字典中存在重复变量或物理列");
@@ -65,7 +69,7 @@ public final class ResFileParser {
         return variables;
     }
 
-    /** Kahan compensated summation keeps 6,001-row double means within 1e-10 relative tolerance. */
+    /** Neumaier summation retains small terms when large opposite loads cancel. */
     private static final class Stats {
         double min = Double.POSITIVE_INFINITY, max = Double.NEGATIVE_INFINITY, first, last;
         double sum, compensation;
@@ -77,9 +81,8 @@ public final class ResFileParser {
             if (value == 0) zeros++;
             min = Math.min(min, value);
             max = Math.max(max, value);
-            double y = value - compensation;
-            double t = sum + y;
-            compensation = (t - sum) - y;
+            double t = sum + value;
+            compensation += Math.abs(sum) >= Math.abs(value) ? (sum - t) + value : (value - t) + sum;
             sum = t;
         }
 
@@ -87,6 +90,10 @@ public final class ResFileParser {
             if (min == max) return min;
             return (sum + compensation) / count;
         }
+    }
+
+    static List<Variable> variables() {
+        return List.copyOf(DICTIONARY.values());
     }
 
     static List<String> fields() {
@@ -117,14 +124,25 @@ public final class ResFileParser {
             var preview = new ArrayList<List<String>>();
             var number = NUMBER.matcher("");
             long chars = 0;
+            boolean blank = false;
             for (String row; (row = reader.readLine()) != null;) {
                 int actualLine = firstLine + rows;
-                String[] values = cells(row, filename, actualLine);
-                chars += row.length();
-                if (++rows > FileParsingLimits.MAX_ROWS || (long) rows * WIDTH > FileParsingLimits.MAX_CELLS
-                    || chars > FileParsingLimits.MAX_TEXT_CHARS || actualLine > FileParsingLimits.MAX_ROWS + 1) {
-                    throw error(filename, actualLine, "超过文件处理限制");
+                if (row.isBlank()) {
+                    blank = true;
+                    continue;
                 }
+                if (blank) throw error(filename, actualLine, "数据中间存在空行");
+                chars += row.length();
+                if (++rows > FileParsingLimits.MAX_CELLS / WIDTH) {
+                    throw error(filename, actualLine, "超过文件处理限制，RES-01 每个文件最多 " + FileParsingLimits.MAX_CELLS / WIDTH + " 行数据");
+                }
+                if (chars > FileParsingLimits.MAX_TEXT_CHARS) {
+                    throw error(filename, actualLine, "超过文件处理限制，数据文本最多 " + FileParsingLimits.MAX_TEXT_CHARS + " 个字符");
+                }
+                if (actualLine > FileParsingLimits.MAX_ROWS + 1) {
+                    throw error(filename, actualLine, "超过文件处理限制，物理行号超过 " + (FileParsingLimits.MAX_ROWS + 1));
+                }
+                String[] values = cells(row, filename, actualLine);
                 for (int i = 0; i < WIDTH; i++) {
                     String value = values[i].strip();
                     if (value.length() > 128 || !number.reset(value).matches()) {

@@ -7,6 +7,7 @@ import {
 	getCatalogAssetV2SchemaContract,
 	getDataset,
 } from "@/api/platformApi";
+import { ResAssetPanel } from "@/pages/foundation/access/ResAssetPanel";
 import { useCatalogDomainOptions } from "@/hooks/useCatalogDomainOptions";
 import { useRouter } from "@/routes/hooks";
 import { assetTypeLabel, classificationLabel, statusLabel } from "@/utils/customerDisplayLabels";
@@ -515,6 +516,7 @@ function DatasetOverviewTab({
 	return (
 		<div className="space-y-3 py-2">
 			{dataset.metadataSource === "openmetadata" && <Tag color="blue">OpenMetadata主目录</Tag>}
+			{dataset.id && dataset.hiveTable && <ResAssetPanel assetId={dataset.id} />}
 			<Descriptions bordered size="small" column={2}>
 				<Descriptions.Item label="仓库分层">{assetWarehouseLayerLabel(dataset.warehouseLayer)}</Descriptions.Item>
 				<Descriptions.Item label="密级">{classificationLabel(dataset.classification)}</Descriptions.Item>

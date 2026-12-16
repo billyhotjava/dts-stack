@@ -283,7 +283,15 @@ class ComputeNodeAndWorkspaceServiceTest {
         assertThat(ok.allowed()).isTrue();
         assertThat(ok.devices()).containsExactly("/dev/kfd", "/dev/dri/card1", "/dev/dri/renderD129");
         assertThat(ok.devices()).doesNotContain("/dev/dri");
-        assertThat(ok.env()).containsEntry("HIP_VISIBLE_DEVICES", "0");
+        assertThat(ok.env()).containsEntry("HIP_VISIBLE_DEVICES", "0").containsEntry("DTS_SERVER_NAME", "dts-abc");
+        AllocationVerifyRequest request = new AllocationVerifyRequest(session.getId(), "alice", "hygon-train-01", "dcu-1");
+        session.setStatus("RUNNING");
+        assertThat(workspaceService.verifyAllocation(request).allowed()).isFalse();
+        session.setStatus("STARTING");
+        card0.setCardDevice("/dev/sda");
+        assertThat(workspaceService.verifyAllocation(request).allowed()).isFalse();
+        when(accRepo.findAllById(List.of(card0.getId()))).thenReturn(List.of());
+        assertThat(workspaceService.verifyAllocation(request).allowed()).isFalse();
 
         AllocationVerifyResponse wrongUser = workspaceService.verifyAllocation(
             new AllocationVerifyRequest(session.getId(), "bob", "hygon-train-01", "dcu-1")
@@ -308,6 +316,7 @@ class ComputeNodeAndWorkspaceServiceTest {
         source.setStatus("RUNNING");
 
         when(sessionRepo.findById(source.getId())).thenReturn(Optional.of(source));
+        when(sessionRepo.findLockedById(source.getId())).thenReturn(Optional.of(source));
         when(sessionRepo.findFirstBySwitchFromSessionIdAndStatusIn(eq(source.getId()), any())).thenReturn(Optional.empty());
         when(profileRepo.findById(dcu2.getId())).thenReturn(Optional.of(dcu2));
         when(nodeRepo.findByIdForUpdate(targetNode.getId())).thenReturn(Optional.of(targetNode));
@@ -343,6 +352,9 @@ class ComputeNodeAndWorkspaceServiceTest {
         alloc.setAcceleratorId(UUID.randomUUID());
 
         when(sessionRepo.findByStatusIn(any())).thenReturn(List.of(session));
+        when(sessionRepo.findLockedById(session.getId())).thenReturn(Optional.of(session));
+        when(nodeRepo.findById(node.getId())).thenReturn(Optional.of(node));
+        when(probeAdapter.listManagedContainers(eq(node), any())).thenReturn(Optional.of(List.of()));
         when(hubClient.getNamedServerStatus(anyString(), anyString(), eq("alice"), eq("dts-old")))
             .thenReturn(Optional.of(new HubServerStatus(false, false, null, null, null)));
         when(allocRepo.findBySessionIdAndReleasedAtIsNull(session.getId())).thenReturn(List.of(alloc));
@@ -353,6 +365,74 @@ class ComputeNodeAndWorkspaceServiceTest {
         assertThat(session.getStatus()).isEqualTo("STOPPED");
         assertThat(alloc.getReleaseReason()).isEqualTo("CULLED");
         assertThat(alloc.getReleasedAt()).isNotNull();
+    }
+
+    @Test
+    void switchNodeWaitsForHubReady() {
+        InfraComputeNode target = buildNode("hygon-train-02", "ACTIVE", "ONLINE", 0);
+        DevNotebookProfile profile = buildProfile("cpu", "dts-jupyter-cpu:1.0.0", 0);
+        DevNotebookSession source = new DevNotebookSession();
+        source.setId(UUID.randomUUID());
+        source.setStatus("RUNNING");
+        source.setUsername("alice");
+        source.setServerName("dts-source");
+        source.setProfileId(profile.getId());
+        source.setNodeId(UUID.randomUUID());
+        var sessions = new java.util.HashMap<UUID, DevNotebookSession>();
+        sessions.put(source.getId(), source);
+        when(sessionRepo.findById(any())).thenAnswer(inv -> Optional.ofNullable(sessions.get(inv.getArgument(0))));
+        when(sessionRepo.findLockedById(any())).thenAnswer(inv -> Optional.ofNullable(sessions.get(inv.getArgument(0))));
+        org.mockito.Mockito.doAnswer(inv -> {
+            DevNotebookSession saved = inv.getArgument(0);
+            saved.setId(UUID.randomUUID());
+            sessions.put(saved.getId(), saved);
+            return saved;
+        }).when(sessionRepo).saveAndFlush(any());
+        when(nodeRepo.findByIdForUpdate(target.getId())).thenReturn(Optional.of(target));
+        when(nodeRepo.findById(target.getId())).thenReturn(Optional.of(target));
+        when(profileRepo.findById(profile.getId())).thenReturn(Optional.of(profile));
+        when(profileRepo.findAllById(any())).thenReturn(List.of(profile));
+        when(nodeRepo.findAllById(any())).thenReturn(List.of(target));
+
+        var candidate = workspaceService.switchNode(source.getId(), "alice",
+            new SwitchNodeRequest(target.getId(), profile.getId(), null, "LAB"), () -> "alice");
+        assertThat(candidate.status()).isEqualTo("STARTING");
+        assertThat(source.getStatus()).isEqualTo("RUNNING");
+        when(sessionRepo.findTop20ByUsernameOrderByCreatedDateDesc("alice")).thenReturn(List.of(sessions.get(candidate.id()), source));
+        when(hubClient.getNamedServerStatus(anyString(), anyString(), eq("alice"), eq(candidate.serverName())))
+            .thenReturn(Optional.of(new HubServerStatus(false, false, null, null, null)))
+            .thenReturn(Optional.of(new HubServerStatus(true, true, null, null, null)));
+        workspaceService.listMySessions("alice");
+        assertThat(sessions.get(candidate.id()).getStatus()).isEqualTo("STARTING");
+        assertThat(source.getStatus()).isEqualTo("RUNNING");
+        workspaceService.listMySessions("alice");
+        assertThat(sessions.get(candidate.id()).getStatus()).isEqualTo("RUNNING");
+        assertThat(source.getStatus()).isEqualTo("PENDING_RELEASE");
+        verify(hubClient).stopNamedServer(anyString(), anyString(), eq("alice"), eq("dts-source"));
+    }
+
+    @Test
+    void allocationReconciliationRequiresDockerConfirmation() {
+        InfraComputeNode node = buildNode("hygon-train-01", "ACTIVE", "ONLINE", 8);
+        DevNotebookSession session = new DevNotebookSession();
+        session.setId(UUID.randomUUID());
+        session.setUsername("alice");
+        session.setServerName("dts-orphan");
+        session.setNodeId(node.getId());
+        session.setStatus("RUNNING");
+        when(sessionRepo.findByStatusIn(any())).thenReturn(List.of(session));
+        when(sessionRepo.findLockedById(session.getId())).thenReturn(Optional.of(session));
+        when(nodeRepo.findById(node.getId())).thenReturn(Optional.of(node));
+        when(hubClient.getNamedServerStatus(anyString(), anyString(), anyString(), anyString()))
+            .thenReturn(Optional.of(new HubServerStatus(false, false, null, null, null)));
+        when(probeAdapter.listManagedContainers(eq(node), any())).thenReturn(Optional.empty())
+            .thenReturn(Optional.of(List.of(new ComputeNodeProbeAdapter.RunningDockerContainer(
+                "c1", "c1", session.getId().toString(), "alice")))).thenReturn(Optional.of(List.of()));
+        assertThat(workspaceService.reconcileAllocationsAndSessions().releasedSessions()).isZero();
+        assertThat(session.getStatus()).isEqualTo("PENDING_RELEASE");
+        assertThat(workspaceService.reconcileAllocationsAndSessions().releasedSessions()).isZero();
+        assertThat(workspaceService.reconcileAllocationsAndSessions().releasedSessions()).isEqualTo(1);
+        assertThat(session.getStatus()).isEqualTo("STOPPED");
     }
 
     @Test

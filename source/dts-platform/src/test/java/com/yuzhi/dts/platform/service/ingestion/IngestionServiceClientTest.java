@@ -745,4 +745,24 @@ class IngestionServiceClientTest {
     }
 
     private record ClientHarness(IngestionServiceClient client, MockRestServiceServer server) {}
+
+    @ParameterizedTest
+    @CsvSource({
+        "UNKNOWN_VARIABLE, UNKNOWN_VARIABLE: HydroFxi, true",
+        "UNKNOWN_VARIABLE, UNKNOWN_VARIABLE: /private/secret, false",
+        "TOO_MANY_ITEMS, TOO_MANY_ITEMS, true",
+        "RANGE_INVALID, RANGE_INVALID, true",
+        "RANGE_INVALID, RANGE_INVALID: debug, false"
+    })
+    void restrictsSeriesDiagnostics(String code, String message, boolean visible) {
+        longServer.expect(requestTo("http://ingestion.test/api/ingestion/wind/res/series/query"))
+            .andExpect(method(POST))
+            .andRespond(withStatus(HttpStatus.BAD_REQUEST).contentType(MediaType.APPLICATION_JSON).body("""
+                {"status":400,"code":"%s","message":"%s","data":null}
+                """.formatted(code, message)));
+        var response = client.resSeries(Map.of("mode", "STATS"), false);
+        assertThat(response.getCode()).isEqualTo(visible ? code : null);
+        assertThat(response.getMessage()).isEqualTo(visible ? message : "ingestion service error");
+        longServer.verify();
+    }
 }

@@ -1495,6 +1495,7 @@ services:
         required: true
     entrypoint: /bin/sh
     environment:
+      IMAGE_DTS_JUPYTER_DCU: ${IMAGE_DTS_JUPYTER_DCU:-}
       SPRING_APPLICATION_JSON: '{"auditing":{"tenancy-mode":"SINGLE_TENANT","tenant-id":"default"}}'
       APP_API_DOCS_PUBLIC: ${APP_API_DOCS_PUBLIC:-false}
       APP_TEST_API_ENABLED: ${APP_TEST_API_ENABLED:-false}
@@ -1839,8 +1840,10 @@ services:
       - jupyter
     image: ${IMAGE_DTS_JUPYTERHUB:-dts-jupyterhub:1.0.0}
     environment:
+      IMAGE_DTS_JUPYTER_CPU: ${IMAGE_DTS_JUPYTER_CPU:-}
       DTS_JUPYTER_BASE_URL: /jupyter
-      DTS_JUPYTERHUB_CONNECT_HOST: ${DTS_JUPYTERHUB_CONNECT_HOST:-dts-jupyterhub}
+      DTS_JUPYTERHUB_CONNECT_HOST: ${DTS_JUPYTERHUB_CONNECT_HOST:-}
+      DTS_JUPYTERHUB_API_PORT: ${DTS_JUPYTERHUB_API_PORT:-18081}
       DTS_PLATFORM_BASE_URL: http://dts-platform:8081
       DTS_JUPYTERHUB_SERVICE_TOKEN: ${DTS_JUPYTERHUB_SERVICE_TOKEN:-}
       DTS_JUPYTERHUB_API_TOKEN: ${DTS_JUPYTERHUB_API_TOKEN:-}
@@ -1864,12 +1867,20 @@ services:
       - traefik.http.routers.dts-jupyterhub.tls=true
       - traefik.http.routers.dts-jupyterhub.priority=248
       - traefik.http.routers.dts-jupyterhub.service=dts-jupyterhub
-      - traefik.http.routers.dts-jupyterhub.middlewares=dts-jupyter-clear-identity@docker,platform-forward-auth@file,security-headers@file
+      - traefik.http.middlewares.dts-jupyter-forward-auth.forwardauth.address=http://dts-platform:8081/api/forward-auth/notebooks
+      - traefik.http.middlewares.dts-jupyter-forward-auth.forwardauth.trustForwardHeader=false
+      - traefik.http.middlewares.dts-jupyter-forward-auth.forwardauth.authRequestHeaders=Cookie,Authorization
+      - traefik.http.middlewares.dts-jupyter-forward-auth.forwardauth.authResponseHeaders=X-DTS-User,X-DTS-Roles
+      - traefik.http.routers.dts-jupyterhub.middlewares=dts-jupyter-clear-identity@docker,dts-jupyter-forward-auth@docker,security-headers@file
       - traefik.http.services.dts-jupyterhub.loadbalancer.server.port=8000
     networks:
       dts-core: null
+    # Only publish the Hub API on the management network after site ACLs are in place.
+    ports:
+      - "${DTS_JUPYTERHUB_BIND_IP:-127.0.0.1}:${DTS_JUPYTERHUB_API_PORT:-18081}:8081"
     restart: unless-stopped
     volumes:
+      - dts-jupyterhub-state:/var/lib/jupyterhub
       - bind:
           create_host_path: true
         read_only: true
@@ -1877,6 +1888,7 @@ services:
         target: /etc/jupyterhub/node-certs
         type: bind
 volumes:
+  dts-jupyterhub-state: null
   dts-kafka-data: null
   elasticsearch-data: null
   maven-cache: null

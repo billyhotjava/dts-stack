@@ -13,7 +13,7 @@ const TYPE_LABELS: Record<string, string> = {
 	MISSING: "未填写",
 };
 
-function OriginalValue({ value }: { value: string | null }) {
+export function OriginalValue({ value }: { value: string | null }) {
 	if (value === null) return <Typography.Text type="secondary">未填写</Typography.Text>;
 	if (value === "") return <Typography.Text type="secondary">空字符串</Typography.Text>;
 	return (

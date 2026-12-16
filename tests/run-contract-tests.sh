@@ -7,6 +7,7 @@ set -uo pipefail
 
 REPO_ROOT="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
 TESTS=(
+  test_res_contract.sh
   test_compose_analytics_semantic_publish_token.sh
   test_compose_service_token_matrix.sh
   test_compose_ingestion_private_targets.sh

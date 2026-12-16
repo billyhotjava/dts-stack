@@ -501,7 +501,7 @@ public class ComputeNodeService {
             List<AcceleratorView> accViews = new ArrayList<>(accEntities.size());
             int healthyCount = 0;
             for (InfraComputeAccelerator acc : accEntities) {
-                if (Boolean.TRUE.equals(acc.getEnabled()) && "HEALTHY".equalsIgnoreCase(acc.getHealthStatus())) {
+                if (Boolean.TRUE.equals(acc.getEnabled()) && "HEALTHY".equalsIgnoreCase(acc.getHealthStatus()) && hasDeviceMapping(acc)) {
                     healthyCount++;
                 }
                 DevDcuAllocation alloc = allocByAccId.get(acc.getId());
@@ -585,7 +585,19 @@ public class ComputeNodeService {
         return views;
     }
 
+    static boolean hasDeviceMapping(InfraComputeAccelerator acc) {
+        return acc.getCardDevice() != null && acc.getCardDevice().matches("/dev/dri/card[0-9]+")
+            && acc.getRenderDevice() != null && acc.getRenderDevice().matches("/dev/dri/renderD[0-9]+");
+    }
+
     private void syncProbedAccelerators(InfraComputeNode node, List<ProbedAccelerator> probedAccs, Instant now) {
+        for (InfraComputeAccelerator previous : acceleratorRepository.findByNodeIdOrderByDeviceIndexAsc(node.getId())) {
+            if (probedAccs.stream().noneMatch(card -> previous.getDeviceIndex().equals(card.deviceIndex()))) {
+                previous.setHealthStatus("UNKNOWN");
+                previous.setUpdatedAt(now);
+                acceleratorRepository.save(previous);
+            }
+        }
         for (ProbedAccelerator probed : probedAccs) {
             InfraComputeAccelerator entity = acceleratorRepository
                 .findByNodeIdAndDeviceIndex(node.getId(), probed.deviceIndex())
@@ -638,7 +650,6 @@ public class ComputeNodeService {
             acc.setNodeId(node.getId());
             acc.setDeviceIndex(i);
             acc.setModel(model);
-            acc.setVramTotalMb(65536);
             acc.setEnabled(Boolean.TRUE);
             acc.setHealthStatus("UNKNOWN");
             acc.setUpdatedAt(now);
@@ -704,6 +715,10 @@ public class ComputeNodeService {
         }
         if (StringUtils.hasText(req.nodeCode()) && !req.nodeCode().trim().matches("^[a-zA-Z0-9][a-zA-Z0-9._-]{1,63}$")) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "节点编码仅允许字母、数字、点、短横线或下划线（2～64 位）");
+        }
+        if (StringUtils.hasText(req.dockerEndpoint())
+            && !req.dockerEndpoint().trim().matches("(tcp|https)://[A-Za-z0-9.-]+:2376/?")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Docker 端点须使用 tcp://主机:2376 或 https://主机:2376");
         }
         if (!StringUtils.hasText(req.displayName())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "节点名称不能为空");

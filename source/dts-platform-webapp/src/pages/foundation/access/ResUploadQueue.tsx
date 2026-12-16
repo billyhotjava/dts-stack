@@ -1,4 +1,4 @@
-import { Alert, Button, Card, Checkbox, Empty, Select, Space, Table, Tag, Typography, Upload } from "antd";
+import { Alert, Button, Card, Checkbox, Collapse, Empty, Select, Space, Table, Tag, Typography, Upload } from "antd";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ingestionTaskAPI, type ManagedFileUploadResult } from "@/api/ingestion";
 import type { DataSourceSelectionItem } from "@/api/services/dataSourcesService";
@@ -6,6 +6,7 @@ import { Upload as SecureUpload } from "@/components/upload";
 import { type ClassificationLevel, classificationRank } from "@/utils/classification";
 import { toAdmissionFile } from "./accessManagedFile";
 import { FileSourceRowLookup } from "./FileSourceRowLookup";
+import { ResAnalysisEntry } from "./ResAnalysisEntry";
 import { ResBatchProgress } from "./ResBatchProgress";
 import { ResCaseSelector, ResProjectPicker } from "./ResCaseSelector";
 import { ResFilePreview, type ResReview } from "./ResFilePreview";
@@ -48,6 +49,12 @@ type Props = {
 
 function uploadFailure(error: unknown) {
 	// Only expose the parser's physical location, never a raw server response or path.
+	const limit =
+		error instanceof Error &&
+		error.message.match(
+			/第 \d+ 行：超过文件处理限制，(?:RES-01 每个文件最多 \d+ 行数据|数据文本最多 \d+ 个字符|物理行号超过 \d+)/,
+		);
+	if (limit) return limit[0];
 	const location =
 		error instanceof Error &&
 		error.message.match(/第\s*\d+\s*行(?:[：:]\s*第\s*\d+\s*列(?:\s+[A-Za-z][A-Za-z0-9_]*)?)?/);
@@ -243,6 +250,15 @@ export function ResUploadQueue({ level, userRank, validateFile, targets }: Props
 
 	return (
 		<div style={{ display: "grid", gap: 16, gridTemplateColumns: "minmax(0, 1fr)" }}>
+			<Collapse
+				items={[
+					{
+						key: "project",
+						label: "查看已入库算例、比较曲线与导出",
+						children: <ResAnalysisEntry targets={batchTargets} />,
+					},
+				]}
+			/>
 			<Alert
 				type="info"
 				showIcon

@@ -7,6 +7,7 @@ import { selectedModelingDepartment } from "@/api/modelingAccessApi";
 import type { WarehousePlanSourceBindingView } from "@/api/warehousePlanApi";
 import type { DimensionDefinitionView } from "@/features/modeling/contracts/dimensionDefinitionContract";
 import type { ModelSpecField, ModelSpecView } from "@/features/modeling/contracts/modelSpecV2Contract";
+import { ResModelSources } from "@/pages/foundation/access/ResAssetPanel";
 import { ConceptDimensionForm } from "./ConceptDimensionForm";
 import { ModelAuthoringDiagnostics } from "./ModelAuthoringDiagnostics";
 import { ModelCompactEditorActions } from "./ModelCompactEditorActions";
@@ -221,6 +222,9 @@ export function ModelingWorkbenchEditor(props: ModelingWorkbenchEditorProps) {
 					</header>
 				) : null}
 
+				{selectedModel?.sourceRefs?.length && props.context.sources?.length && !props.definitionOnly ? (
+					<ResModelSources bindings={selectedModel.sourceRefs} sources={props.context.sources} />
+				) : null}
 				{displayedFailure ? (
 					<div className="dmx-inline-error" role="alert">
 						<div>{displayedFailure}</div>

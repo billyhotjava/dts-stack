@@ -106,12 +106,12 @@ public class ResLandingService {
         // Coordinate competing registrations of the same content before the bounded parser slot.
         registry.query("SELECT pg_advisory_xact_lock(hashtextextended(?,0))", rs -> {},
             "res-file:" + p.scope() + ":" + p.hash());
-        uploads.inspectManagedUpload(p.fileId(), p.hash(), (upload, plain) -> {
+        var inspected = uploads.inspectManagedUpload(p.fileId(), p.hash(), (upload, plain) -> {
             requireRes(upload);
             var profile = ResFileParser.parse(plain, "RES", 0).profile();
             ResSeriesWriter.checkProfile(profile, p.config());
             p.spec().put("firstDataLine", profile.firstDataLine());
-            return null;
+            return profile;
         });
         try (var connection = open(p)) {
             ResSeriesWriter.checkTable(connection, p.table());
@@ -156,6 +156,7 @@ public class ResLandingService {
             throw new IllegalStateException(duplicate ? "DUPLICATE_CONTENT: 该文件已登记，请查看原任务"
                 : "RES_REVISION_CONFLICT: 已有修订在处理，请刷新后重新核对");
         }
+        ResQualityService.record(registry, revision, inspected);
         p.spec().put("projectId", project.projectId().toString()).put("projectName", project.name());
         p.spec().put("revisionNo", identity.number()).put("caseId", caseId.toString()).put("revisionId", revision.toString());
     }
@@ -260,6 +261,17 @@ public class ResLandingService {
         int count = evidence.rows();
         if (evidence.complete()) {
             if (!"EFFECTIVE".equals(previous) && !"SUPERSEDED".equals(previous)) {
+                if (registry.queryForList("""
+                    SELECT 1 FROM wind_res_quality_report WHERE revision_id=? AND status IN ('PASSED','LEGACY_VERIFIED')
+                    """, Integer.class, revision).isEmpty()) {
+                    var recovered = uploads.inspectManagedUpload(p.fileId(), p.hash(), (upload, plain) -> {
+                        requireRes(upload);
+                        var profile = ResFileParser.parse(plain, "RES", 0).profile();
+                        ResSeriesWriter.checkProfile(profile, p.config());
+                        return profile;
+                    });
+                    ResQualityService.record(registry, revision, recovered);
+                }
                 JsonNode coverage = p.spec().get("coverage");
                 cases.activate(revision, executionId, count, new BigDecimal(coverage.get("startTimeS").asText()),
                     new BigDecimal(coverage.get("endTimeS").asText()));
@@ -362,6 +374,7 @@ public class ResLandingService {
                     }
                 });
                 ResSeriesWriter.verify(connection, p.table(), revision, profile);
+                ResQualityService.record(registry, revision, profile);
             } catch (SQLException | RuntimeException ex) {
                 connection.rollback();
                 throw ex;
