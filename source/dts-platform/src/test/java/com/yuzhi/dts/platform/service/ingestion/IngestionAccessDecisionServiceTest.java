@@ -42,6 +42,9 @@ class IngestionAccessDecisionServiceTest {
     @Mock
     private ClassificationUtils classificationUtils;
 
+    @Mock
+    private ResTargetAccessService resTargets;
+
     private IngestionAccessDecisionService service;
 
     @BeforeEach
@@ -50,7 +53,8 @@ class IngestionAccessDecisionServiceTest {
             dataSourceRepository,
             ingestionClient,
             classificationUtils,
-            new ObjectMapper()
+            new ObjectMapper(),
+            resTargets
         );
         authenticateDepartmentOwner("dept-a");
     }
@@ -171,6 +175,28 @@ class IngestionAccessDecisionServiceTest {
         assertThat((Map<String, Object>) canonical.get("destinationConfig"))
             .containsEntry("targetDataSourceId", targetId.toString())
             .containsEntry("destinationDataSourceId", targetId.toString());
+    }
+
+    @Test
+    void resTaskUsesDtsAssetPermissionAtCreationAndAgainBeforeExecution() {
+        UUID target = UUID.randomUUID();
+        when(dataSourceRepository.findById(target)).thenReturn(Optional.of(dataSource(target, "POSTGRESQL", "dept-a", "INTERNAL")));
+        when(classificationUtils.getCurrentUserExplicitMaxLevel()).thenReturn(Optional.of("INTERNAL"));
+        var config = Map.of("_fileType", "res", "classificationSeal", Map.of("fileFloor", "INTERNAL"),
+            "_fileLanding", Map.of("targetTable", "public.series", "targetDataSourceId", target.toString()));
+        var action = com.yuzhi.dts.platform.security.policy.AssetAction.IMPORT;
+        service.requireCreateOrUpdateAccess(Map.of("source", Map.of("config", config), "targetDataSourceId", target.toString()), true);
+        verify(resTargets).requireAsset(target, "public.series", action);
+        Map<String, Object> saved = Map.of("sourceConfig", config, "targetDataSourceId", target.toString());
+        service.requireTaskPayloadAccess(saved, true);
+        verify(resTargets).requireAsset(target, "public.series", null);
+        org.mockito.Mockito.doThrow(new ResponseStatusException(HttpStatus.FORBIDDEN))
+            .when(resTargets).requireAsset(target, "public.series", action);
+        assertForbidden(() -> service.requireResImport(saved));
+        when(ingestionClient.getTaskAccessMetadata(9L)).thenReturn(new ApiResponse<>(200, "ok", saved));
+        assertForbidden(() -> service.requireTaskAuthorizationAccess(9L, true));
+        assertThat(service.canAccessResTable(target, "public.series", true)).isFalse();
+        assertForbidden(() -> service.requireResImport(Map.of("sourceConfig", config, "targetDataSourceId", UUID.randomUUID().toString())));
     }
 
     @Test

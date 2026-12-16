@@ -72,7 +72,7 @@ function ResAssetPanelContent({ identity }: { identity: AssetKey }) {
 	const [target, setTarget] = useState<ResTarget>();
 	const [failed, setFailed] = useState(false);
 	const [refresh, setRefresh] = useState(0);
-	// biome-ignore lint/correctness/useExhaustiveDependencies: 重试重新核对资产对应的数据源和项目授权。
+	// biome-ignore lint/correctness/useExhaustiveDependencies: 重试重新核对资产对应的数据源和项目绑定关系。
 	useEffect(() => {
 		let active = true;
 		setFailed(false);

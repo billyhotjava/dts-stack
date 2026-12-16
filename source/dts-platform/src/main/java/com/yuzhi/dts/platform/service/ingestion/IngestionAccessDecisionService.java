@@ -10,6 +10,7 @@ import com.yuzhi.dts.platform.security.AuthoritiesConstants;
 import com.yuzhi.dts.platform.security.ClassificationUtils;
 import com.yuzhi.dts.platform.security.DepartmentUtils;
 import com.yuzhi.dts.platform.security.SecurityUtils;
+import com.yuzhi.dts.platform.security.policy.AssetAction;
 import com.yuzhi.dts.platform.service.infra.DefaultDestinationSyncService;
 import com.yuzhi.dts.platform.web.rest.ApiResponse;
 import java.nio.charset.StandardCharsets;
@@ -96,13 +97,16 @@ public class IngestionAccessDecisionService {
     private final IngestionServiceClient ingestionClient;
     private final ClassificationUtils classificationUtils;
     private final ObjectMapper objectMapper;
+    private final ResTargetAccessService resTargets;
 
     public IngestionAccessDecisionService(
         InfraDataSourceRepository dataSourceRepository,
         IngestionServiceClient ingestionClient,
         ClassificationUtils classificationUtils,
-        ObjectMapper objectMapper
+        ObjectMapper objectMapper,
+        ResTargetAccessService resTargets
     ) {
+        this.resTargets = resTargets;
         this.dataSourceRepository = dataSourceRepository;
         this.ingestionClient = ingestionClient;
         this.classificationUtils = classificationUtils;
@@ -135,7 +139,7 @@ public class IngestionAccessDecisionService {
         }
         Map<String, Object> canonicalTask = canonicalizeTaskPayloadIdentifiers(response.getData());
         response.setData(canonicalTask);
-        requirePayloadAccess(canonicalTask, requireExplicitClearance, HttpStatus.FORBIDDEN, allowMissingSource);
+        requirePayloadAccess(canonicalTask, requireExplicitClearance, HttpStatus.FORBIDDEN, allowMissingSource, false);
         return canonicalTask;
     }
 
@@ -152,16 +156,16 @@ public class IngestionAccessDecisionService {
             throw new ResponseStatusException(status == null ? HttpStatus.BAD_GATEWAY : status, "无法读取接入任务授权元数据");
         }
         Map<String, Object> canonicalTask = canonicalizeTaskPayloadIdentifiers(response.getData());
-        requirePayloadAccess(canonicalTask, requireExplicitClearance, HttpStatus.FORBIDDEN, true);
+        requirePayloadAccess(canonicalTask, requireExplicitClearance, HttpStatus.FORBIDDEN, true, true);
         return canonicalTask;
     }
 
     public void requireTaskPayloadAccess(Map<String, Object> task, boolean requireExplicitClearance) {
-        requirePayloadAccess(task, requireExplicitClearance, HttpStatus.FORBIDDEN, !requireExplicitClearance);
+        requirePayloadAccess(task, requireExplicitClearance, HttpStatus.FORBIDDEN, !requireExplicitClearance, false);
     }
 
     public void requireCreateOrUpdateAccess(Map<String, Object> payload, boolean requireExplicitClearance) {
-        requirePayloadAccess(payload, requireExplicitClearance, HttpStatus.BAD_REQUEST, false);
+        requirePayloadAccess(payload, requireExplicitClearance, HttpStatus.BAD_REQUEST, false, true);
     }
 
     /**
@@ -618,7 +622,8 @@ public class IngestionAccessDecisionService {
         Map<String, Object> payload,
         boolean requireExplicitClearance,
         HttpStatus missingStatus,
-        boolean allowMissingSource
+        boolean allowMissingSource,
+        boolean requireImport
     ) {
         boolean fileTask = isFileTask(payload);
         UUID sourceId = sourceDataSourceId(payload);
@@ -637,7 +642,47 @@ public class IngestionAccessDecisionService {
         } else if (sourceId != null) {
             requireSourceAccessOrOrphan(payload, sourceId, allowMissingSource);
         }
-        requireDataSourceAccess(targetId, false);
+        var table = resTable(payload, targetId);
+        requireDataSourceAccess(targetId, table != null);
+        if (table != null) requireResTable(targetId, table, requireImport);
+    }
+
+    private String resTable(Map<String, Object> payload, UUID target) {
+        var nested = mapValue(mapValue(payload.get("source")).get("config"));
+        var stored = mapValue(payload.get("sourceConfig"));
+        String table = null;
+        for (var config : List.of(nested, stored)) {
+            var landing = mapValue(config.get("_fileLanding"));
+            if (!config.containsKey("_resCase") && !"res".equalsIgnoreCase(text(config.get("_fileType")))
+                && !"RES_APPEND".equals(landing.get("mode"))) continue;
+            if (target == null || !target.toString().equals(landing.get("targetDataSourceId"))
+                || !(landing.get("targetTable") instanceof String name) || (table != null && !name.equals(table))) {
+                throw new ResponseStatusException(HttpStatus.FORBIDDEN, "RES 任务与目标表不匹配");
+            }
+            table = name;
+        }
+        return table;
+    }
+
+    public void requireResImport(Map<String, Object> task) {
+        if (task == null || !isFileTask(task)) return;
+        UUID target = targetDataSourceId(task);
+        String table = resTable(task, target);
+        if (table != null) requireResTable(target, table, true);
+    }
+
+    public void requireResTable(UUID target, String table, boolean write) {
+        resTargets.requireAsset(target, table, write ? AssetAction.IMPORT : null);
+    }
+
+    public boolean canAccessResTable(UUID target, String table, boolean write) {
+        try {
+            requireResTable(target, table, write);
+            return true;
+        } catch (ResponseStatusException denied) {
+            if (denied.getStatusCode() == HttpStatus.FORBIDDEN) return false;
+            throw denied;
+        }
     }
 
     private void requireSourceAccessOrOrphan(Map<String, Object> payload, UUID sourceId, boolean allowMissingSource) {
@@ -855,6 +900,9 @@ public class IngestionAccessDecisionService {
             return false;
         }
         if (isFileTask(task)) {
+            var table = resTable(task, targetId);
+            if (table != null && (!visibilityScope.clearedSourceDataSourceIds().contains(targetId)
+                || !canAccessResTable(targetId, table, false))) return false;
             return sourceId == null
                 || visibilityScope.clearedSourceDataSourceIds().contains(sourceId)
                 || (!visibilityScope.existingDataSourceIds().contains(sourceId) && isOrphanTaskVisible(task, visibilityScope));

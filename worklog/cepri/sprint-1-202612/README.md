@@ -10,7 +10,7 @@
 
 | 用户动作 | 平台提供的能力 | 可观察结果 |
 |---|---|---|
-| 进入「数据集成 → 离线文件接入」，选项目、目标、模板和密级 | 提供授权选项，显示空队列 | 没有选文件就没有上传或导入任务 |
+| 进入「数据集成 → 离线文件接入」，核对模板和密级 | 提供授权选项，显示空队列 | 没有选文件就没有上传或导入任务 |
 | 手动选一份或多份，点击上传解析 | 逐份鉴权、加密、校验和预览 | 可逐份查看行列、单位、时间范围、全零和错误位置。取消或关闭预览不写目标表 |
 | 选算例或新建，核对版本、映射和警告，勾选后确认入库 | 对选中项再次预检、判重、逐文件执行 | 每份有独立结果。未选项不执行，重复内容不增行 |
 | 从接入详情和执行历史查进度 | 展示成功、重复、待核验和失败原因，支持只补失败项 | 关页后已受理任务仍可查，超时先对账 |
@@ -122,7 +122,7 @@ F6 的 23 人日为早期估算（现场无 K8s，2026-12-15 由 21.5 调整）�
 | UI 入口 | 数据集成 → 离线文件接入：`FileAccessStep`（`validateOfflineFile(file, allowRes)`）→ `ResFilePreview`（均见 L22）→ 确认入库按钮 | 用户选文件、看预览、选算例、勾选后点“确认入库” | 新建向导提供独立 RES 解析队列，保留常规文件流程。RES 专用入口按服务端能力开放单文件确认（L10） |
 | 上传 API | `POST /api/ingestion/files/upload-and-parse`（平台 L01 → 接入 L02） | multipart：`file`、`classification`、`previewLimit?`；响应保留 `fileId/fileHash/fileType/columns/rowCount/preview`，RES 增加 `resProfile`（L03、L21） | 已实现，待联调 |
 | 解析 Service | `FileUploadService` RES 分支（L04）→ `ResFileParser.parse`（L05） | 输出 `Profile{templateVersion, dictionaryVersion, firstDataLine, rowCount, startTime, endTime, firstStep, stepMismatchCount, firstMismatchLine, channels[], notProvided[]}` | 已实现；版本号写死（L05），由 F1/S1/T02 改为读取发布版本 |
-| 算例 API | `GET /api/ingestion/wind/cases?targetTable=&fileName=` 与 `POST /api/ingestion/wind/cases` | 见 [F1/S2/T01](features/F1-风电变量标准与算例管理/stories/S2-区分工况与算例身份/T01-定义算例与修订契约.md) | 待建 |
+| 算例 API | `GET /api/ingestion/wind/cases?targetDataSourceId=…` 与 `POST /api/ingestion/wind/projects` | 见 [F1/S2/T01](features/F1-风电变量标准与算例管理/stories/S2-区分工况与算例身份/T01-定义算例与修订契约.md) | 已开发，待联验 |
 | 确认 API | 复用 `POST /api/ingestion/tasks`（L16）保存任务，通过 `POST /api/ingestion/tasks/{id}/admit` 准入后，`POST /api/ingestion/tasks/{id}/execute/async`（L17）执行 | `sourceConfig` 增加 `_fileType=res`、`_resCase{caseId, revisionId, templateVersion, dictionaryVersion, batchId}`；服务端重查授权、摘要、覆盖区间与目标 | 单文件已接入，待业务联调，见 [F3/S1/T01](features/F3-确认入库与批次恢复/stories/S1-确认单文件并写入受管目标/T01-评审写入与状态契约.md) |
 | 执行 Service | 平台 `isDirectStructuredFileTask`（L18）→ `IngestionTaskService` 读取 `_fileId`/`_fileLanding`（L11）→ `ResLandingService.execute` → `ResSeriesWriter.append` → 执行成功后确认来源（L12） | 增加 `rowNumberKind=RES_PHYSICAL_LINE`；严格追加模式（ADR-03） | 隔离库已验证 |
 | 数据 | 目标数据源：`ods_wind_res_series`（或 ADR-06 的验收表）；接入库：`wind_res_case`、`wind_res_case_revision` | 见 [F3/S1/T02](features/F3-确认入库与批次恢复/stories/S1-确认单文件并写入受管目标/T02-预建受管表与修订登记.md)：`uk(revision_id, time_s)`、`uk(revision_id, source_line)`、`uk(scope_key, file_sha256)` | 开发库已建，业务验收待执行 |
@@ -175,7 +175,7 @@ F6 的 23 人日为早期估算（现场无 K8s，2026-12-15 由 21.5 调整）�
 | L29 | 平台只放行 dts-admin 调用 6 个固定内部路径；数据湖由 admin 持有并经 `PlatformInfraClient` 推送平台 | `dts-platform/.../security/ServiceDependencyAuthenticationFilter.java:174`、`dts-admin/.../service/infra/InfraAdminService.java:70` |
 | L30 | 脚本类型白名单只有 `SQL/PYTHON/SHELL/SPARK`，新增 `NOTEBOOK` 需改此处 | `dts-platform/.../service/development/ScriptStudioService.java:610` |
 
-**G1 必须确定的边界**　授权项目与存储目标分别校验。只有证实一项目独占一个目标时才可暂用 ADR-02 的物理范围。共享目标须增加稳定的业务项目标识并纳入判重、查询和导出条件。F3 的确认需保存预览时的当前修订或锁版本，切换时条件更新。
+**G1 必须确定的边界**　已确认每个项目独占一张专用表。项目只登记目标映射，访问由 DTS 数据源、表资产、任务权限和密级决定。新建项目和入库需要表资产导入权限，导出另需导出权限。共享目标须增加稳定的业务项目标识并纳入判重、查询和导出条件。F3 的确认需保存预览时的当前修订或锁版本，切换时条件更新。
 
 **开放问题**（勘察未决，由对应任务确认）
 

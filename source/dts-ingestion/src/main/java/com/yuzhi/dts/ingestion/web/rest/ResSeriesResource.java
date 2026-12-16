@@ -1,6 +1,5 @@
 package com.yuzhi.dts.ingestion.web.rest;
 
-import com.yuzhi.dts.ingestion.security.SecurityUtils;
 import com.yuzhi.dts.ingestion.service.etl.ResSeriesQueryService;
 import com.yuzhi.dts.ingestion.service.etl.ResSeriesQueryService.Query;
 import java.sql.SQLException;
@@ -29,13 +28,13 @@ public class ResSeriesResource {
     @PostMapping("/query")
     public ResponseEntity<ResSeriesQueryService.Result> query(@RequestBody Query request) throws Exception {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-            .body(service.query(request, SecurityUtils.getCurrentUserLogin().orElseThrow()));
+            .body(service.query(request));
     }
 
     @PostMapping("/export")
     public ResponseEntity<ResSeriesQueryService.Export> export(@RequestBody Query request) throws Exception {
         return ResponseEntity.ok().cacheControl(CacheControl.noStore())
-            .body(service.export(request, SecurityUtils.getCurrentUserLogin().orElseThrow()));
+            .body(service.export(request));
     }
 
     @ExceptionHandler(ResponseStatusException.class)
@@ -43,7 +42,7 @@ public class ResSeriesResource {
         int status = failure.getStatusCode().value();
         String reason = failure.getReason();
         String code = "RES_QUERY_REJECTED";
-        String message = "请核对所选修订和项目授权";
+        String message = "请核对所选修订和项目专用表";
         if (status == 400 && reason != null) {
             if (reason.startsWith("UNKNOWN_VARIABLE: ")) {
                 code = "UNKNOWN_VARIABLE";

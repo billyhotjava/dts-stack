@@ -1,4 +1,4 @@
-import { Alert, Button, Checkbox, Input, Select, Space, Typography } from "antd";
+import { Alert, Button, Checkbox, Input, Space, Typography } from "antd";
 import { useRef } from "react";
 import { ingestionTaskAPI, type ManagedFileUploadResult } from "@/api/ingestion";
 import { createIngestionTask } from "@/api/platformApi";
@@ -263,43 +263,20 @@ export function ResLandingPanel({ file, review, draft, targets, disabled, patch 
 			<Typography.Text type="secondary">
 				请按来源清单填写预期范围。当前批次预设为 50～650 秒，步长 0.1 秒。只向项目专用表追加，保留已有记录。
 			</Typography.Text>
-			<div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fit,minmax(220px,1fr))", gap: 12 }}>
-				<div>
-					目标数据源
-					<Select
-						style={{ width: "100%" }}
-						aria-label="目标数据源"
-						placeholder="选择 PostgreSQL 数据源"
-						disabled={locked}
-						value={targetDataSourceId}
-						onChange={(id) =>
-							edit({
-								targetDataSourceId: id,
-								project: undefined,
-								choice: undefined,
-								caseKey: file.originalName.replace(/[.]res$/i, ""),
-							})
-						}
-						options={choices.map((t) => ({ value: t.id, label: t.name }))}
-					/>
-				</div>
-				{targetDataSourceId && (
-					<ResProjectPicker
-						key={targetDataSourceId}
-						source={targetDataSourceId}
-						value={draft.project}
-						disabled={!!locked}
-						onChange={(project) =>
-							edit({
-								project,
-								targetTable: project.table,
-								choice: undefined,
-								caseKey: file.originalName.replace(/[.]res$/i, ""),
-							})
-						}
-					/>
-				)}
-			</div>
+			<ResProjectPicker
+				targets={choices}
+				value={draft.project}
+				disabled={!!locked}
+				onChange={(project) =>
+					edit({
+						project,
+						targetDataSourceId: project?.sourceId,
+						targetTable: project?.table ?? "",
+						choice: undefined,
+						caseKey: file.originalName.replace(/[.]res$/i, ""),
+					})
+				}
+			/>
 			{draft.project && targetDataSourceId && !taskId && (
 				<ResCaseSelector
 					key={file.fileId + draft.project.projectId}
@@ -352,10 +329,7 @@ export function ResLandingPanel({ file, review, draft, targets, disabled, patch 
 					{!caseOK && (
 						<Typography.Text type="danger">算例标识只能使用英文字母、数字、点、下划线和短横线。</Typography.Text>
 					)}
-					{!choices.length && (
-						<Typography.Text type="warning">没有可用的 PostgreSQL 目标，请核对数据源和项目权限。</Typography.Text>
-					)}
-					{!tableOK && (
+					{draft.project && !tableOK && (
 						<Typography.Text type="danger">
 							目标表须采用小写 schema.table 格式，例如 public.ods_wind_res_series_one。目标表须提前建好并符合 RES-01
 							结构。

@@ -12,9 +12,10 @@ import com.yuzhi.dts.platform.security.policy.AssetAction;
 import com.yuzhi.dts.platform.service.audit.AuditService;
 import com.yuzhi.dts.platform.service.ingestion.IngestionAccessDecisionService;
 import com.yuzhi.dts.platform.service.ingestion.IngestionServiceClient;
+import com.yuzhi.dts.platform.service.ingestion.ResTargetAccessService;
 import com.yuzhi.dts.platform.service.security.AccessChecker;
-import com.yuzhi.dts.platform.service.security.DatasetRowColumnPolicyEvaluator;
 import com.yuzhi.dts.platform.service.security.DatasetRowColumnPolicyEvaluator.PolicySnapshot;
+import com.yuzhi.dts.platform.service.security.DatasetRowColumnPolicyEvaluator;
 import com.yuzhi.dts.platform.web.rest.ResReadResource.SeriesRequest;
 import java.util.List;
 import java.util.Map;
@@ -30,7 +31,7 @@ class ResReadResourceTest {
     private final AccessChecker checker = mock(AccessChecker.class);
     private final DatasetRowColumnPolicyEvaluator policies = mock(DatasetRowColumnPolicyEvaluator.class);
     private final AuditService audit = mock(AuditService.class);
-    private final ResReadResource resource = new ResReadResource(client, access, assets, checker, policies, audit);
+    private final ResReadResource resource = new ResReadResource(client, access, new ResTargetAccessService(assets, checker, policies), audit);
     private final UUID source = UUID.randomUUID(), revision = UUID.randomUUID();
     private final String table = "public.ods_wind_res_series_one";
     private final CatalogDataset dataset = new CatalogDataset();
@@ -85,6 +86,17 @@ class ResReadResourceTest {
         verify(audit).auditActionStrict(eq("EXPLORE_RESULTSET_EXPORT"), eq(AuditStage.SUCCESS), eq(source.toString()),
             argThat(details -> details.toString().contains("6001") && !details.toString().contains("private-data")));
         verify(audit).auditActionStrict(eq("EXPLORE_RESULTSET_EXPORT"), eq(AuditStage.FAIL), eq(source.toString()), any());
+    }
+
+    @Test
+    void readAloneDoesNotAllowImport() {
+        allowRead();
+        var targets = new ResTargetAccessService(assets, checker, policies);
+        assertThatThrownBy(() -> targets.requireAsset(source, table, AssetAction.IMPORT)).hasMessageContaining("403");
+        when(checker.canPerform(dataset, AssetAction.IMPORT)).thenReturn(true);
+        targets.requireAsset(source, table, AssetAction.IMPORT);
+        when(checker.canRead(dataset)).thenReturn(false);
+        assertThatThrownBy(() -> targets.requireAsset(source, table, AssetAction.IMPORT)).hasMessageContaining("403");
     }
 
     @Test

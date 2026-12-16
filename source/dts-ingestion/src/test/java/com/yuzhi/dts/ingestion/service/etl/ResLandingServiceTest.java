@@ -108,7 +108,6 @@ class ResLandingServiceTest {
         when(targets.openTargetConnection(target)).thenAnswer(call -> data.getConnection());
         cases = new ResCaseService(jdbc, transaction.getTransactionManager());
         jdbc.update("INSERT INTO wind_res_project_target VALUES (?,?,?,?)", project, "项目一", target, table);
-        jdbc.update("INSERT INTO wind_res_project_member VALUES (?,?)", project, "tester");
         service = new ResLandingService(jdbc, files, targets, cases);
         quality = new ResQualityService(jdbc, files, targets, new FileSourceRowService(files, mock(CsvParseService.class)));
     }
@@ -143,6 +142,20 @@ class ResLandingServiceTest {
         return (ObjectNode) task.getSourceConfig().path("_resCase");
     }
 
+    @Test
+    @EnabledIfEnvironmentVariable(named = "RES_TEST_JDBC_URL", matches = "jdbc:postgresql://127[.]0[.]0[.]1:.*")
+    void bindsOnlyAnExistingDedicatedTableOnceWithoutMemberSetup() throws Exception {
+        setupDatabase();
+        jdbc.update("DELETE FROM wind_res_project_target");
+        assertThatThrownBy(() -> service.createProject(target, table + "_missing", "测试")).hasMessageContaining("400");
+        assertThat(cases.projects(target)).isEmpty();
+        var created = service.createProject(target, table, " 风场一 ");
+        assertThat(created.name()).isEqualTo("风场一");
+        assertThatThrownBy(() -> service.createProject(target, table, "风场二")).hasMessageContaining("409");
+        assertThat(cases.projects(target)).containsExactly(created);
+        assertThat(cases.projects(UUID.randomUUID())).isEmpty();
+    }
+
     private IngestionTask revision(IngestionTask base, long taskId, int rows) throws Exception {
         var next = task(taskId, rows);
         spec(next).put("caseId", spec(base).get("caseId").asText())
@@ -152,15 +165,15 @@ class ResLandingServiceTest {
 
     @Test
     @EnabledIfEnvironmentVariable(named = "RES_TEST_JDBC_URL", matches = "jdbc:postgresql://127[.]0[.]0[.]1:.*")
-    void revokedMembershipStopsQueuedWritesAndWrongSourceCannotReplaceAnEffectiveVersion() throws Exception {
+    void removedBindingStopsQueuedWritesAndWrongSourceCannotReplaceAnEffectiveVersion() throws Exception {
         setupDatabase();
         var first = task(1, 2);
         register(first);
-        jdbc.update("DELETE FROM wind_res_project_member WHERE project_id=?", project);
+        jdbc.update("DELETE FROM wind_res_project_target WHERE project_id=?", project);
         assertThatThrownBy(() -> service.requireAccepted(1)).hasMessageContaining("RES_REVISION_NOT_ACCEPTED");
         assertThatThrownBy(() -> service.execute(first, 101)).hasMessageContaining("RES_REVISION_NOT_ACCEPTED");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM " + table, Integer.class)).isZero();
-        jdbc.update("INSERT INTO wind_res_project_member VALUES (?,?)",project,"tester");
+        jdbc.update("INSERT INTO wind_res_project_target VALUES (?,?,?,?)", project, "项目一", target, table);
         service.execute(first, 102);
         var next = revision(first, 2, 3);
         register(next);
@@ -201,16 +214,14 @@ class ResLandingServiceTest {
         assertThat(jdbc.queryForObject("SELECT count(*) FROM " + table, Integer.class)).isEqualTo(5);
         assertThatThrownBy(() -> register(revision(first, 4, 5))).hasMessageContaining("RES_REVISION_CONFLICT");
         var id = UUID.fromString(spec(first).get("caseId").asText());
-        assertThat((List<?>) cases.lookup(target,table,"tester",null,null,null,id).get("versions")).hasSize(2);
-        assertThat(cases.projects(target,"other")).isEmpty();
-        assertThatThrownBy(() -> cases.lookup(target,table,"other",null,null,null,id))
+        assertThat((List<?>) cases.lookup(target,table,null,null,null,id).get("versions")).hasSize(2);
+        assertThat(cases.projects(target)).extracting(ResCaseService.Project::projectId).containsExactly(project);
+        assertThatThrownBy(() -> cases.lookup(target,table + "_accept",null,null,null,id))
             .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
-        assertThatThrownBy(() -> cases.lookup(target,table + "_accept","tester",null,null,null,id))
-            .isInstanceOf(org.springframework.web.server.ResponseStatusException.class);
-        assertThat(cases.lookup(target,table,"tester","renamed.res",first.getSourceConfig().get("_fileHash").asText(),null,null)
+        assertThat(cases.lookup(target,table,"renamed.res",first.getSourceConfig().get("_fileHash").asText(),null,null)
             .get("suggestion")).extracting("match").isEqualTo("SAME_CONTENT");
         for (String key : List.of("LDDLC1.1_NTM_108_16.400_0.000_1","LDDLC1.1_NTM_108_4.600_0.000_2")) {
-            var suggestion = (ResCaseService.Suggestion) cases.lookup(target,table,"tester",key+".res","a".repeat(64),null,null)
+            var suggestion = (ResCaseService.Suggestion) cases.lookup(target,table,key+".res","a".repeat(64),null,null)
                 .get("suggestion");
             assertThat(suggestion.caseKey()).isEqualTo(key);
             assertThat(suggestion.segments()).hasSize(6);
@@ -284,7 +295,7 @@ class ResLandingServiceTest {
             Integer.class)).isEqualTo(14);
         assertThatThrownBy(() -> transaction.executeWithoutResult(tx -> service.prepareRetry(retry, 213)))
             .hasMessageContaining("RES_RETRY_BLOCKED");
-        jdbc.update("DELETE FROM wind_res_project_member WHERE project_id=?", project);
+        jdbc.update("DELETE FROM wind_res_project_target WHERE project_id=?", project);
         assertThat(service.batch(batch, "tester")).isEmpty();
     }
 
@@ -336,7 +347,6 @@ class ResLandingServiceTest {
         ((ObjectNode) renamed.getDestinationConfig()).putArray("table").add(acceptance);
         var second = UUID.randomUUID();
         jdbc.update("INSERT INTO wind_res_project_target VALUES (?,?,?,?)", second, "项目二", target, acceptance);
-        jdbc.update("INSERT INTO wind_res_project_member VALUES (?,?)", second, "tester");
         assertThatThrownBy(() -> register(renamed)).hasMessageContaining("TARGET_SCHEMA_MISMATCH");
         jdbc.execute(Files.readString(Path.of("src/main/resources/wind/ddl/ods_wind_res_series.RES-01.sql"))
             .replace("ods_wind_res_series", "ods_wind_res_series_one"));
@@ -401,7 +411,7 @@ class ResLandingServiceTest {
         var task = task(1, 2);
         register(task);
         var id = UUID.fromString(spec(task).get("revisionId").asText());
-        var report = quality.report(1,id,"tester");
+        var report = quality.report(1,id);
         assertThat(report.effective()).isFalse();
         assertThat(report.checks()).hasSize(6);
         assertThat(report.channels()).hasSize(189);
@@ -410,19 +420,19 @@ class ResLandingServiceTest {
         assertThat(report.findings()).filteredOn(f -> f.kind().equals("ALL_ZERO")).hasSize(187);
         assertThat(report.findings()).filteredOn(f -> f.kind().equals("CONSTANT"))
             .extracting(ResQualityService.Finding::variable).containsExactly("Wind1VelX");
-        assertThatThrownBy(() -> quality.source(1,id,"tester",4,"Time")).hasMessageContaining("404");
+        assertThatThrownBy(() -> quality.source(1,id,4,"Time")).hasMessageContaining("404");
         var input = new ResQualityService.Review("Q06","Wind1VelX",4,"ACKNOWLEDGED","已核对工况");
-        assertThatThrownBy(() -> quality.review(1,id,"stranger",input)).hasMessageContaining("403");
+        assertThatThrownBy(() -> quality.review(2,id,"tester",input)).hasMessageContaining("403");
         assertThatThrownBy(() -> quality.review(1,id,"tester",
             new ResQualityService.Review("Q06","Time",4,"ACKNOWLEDGED","非提示项"))).hasMessageContaining("400");
         var first = quality.review(1,id,"tester",input);
         var second = quality.review(1,id,"tester",
             new ResQualityService.Review("Q06","Wind1VelX",4,"INVESTIGATE","需进一步核对"));
-        assertThat(quality.report(1,id,"tester").reviews()).containsExactly(second,first);
+        assertThat(quality.report(1,id).reviews()).containsExactly(second,first);
         service.execute(task,10);
-        assertThat(quality.report(1,id,"tester").effective()).isTrue();
+        assertThat(quality.report(1,id).effective()).isTrue();
         jdbc.update("UPDATE wind_res_quality_report SET profile=NULL,status='LEGACY_VERIFIED' WHERE revision_id=?",id);
-        var legacy = quality.report(1,id,"tester");
+        var legacy = quality.report(1,id);
         assertThat(legacy.effective()).isTrue();
         assertThat(legacy.findings()).isEqualTo(report.findings());
         var next = revision(task,2,3);
@@ -431,12 +441,12 @@ class ResLandingServiceTest {
         service.execute(next,11);
         assertThat(jdbc.queryForList("SELECT task_id FROM wind_res_effective_revision",Long.class)).containsExactly(2L);
         var catalog = new ResCatalogService(jdbc, cases, new ObjectMapper());
-        var items = catalog.list(target, table, "tester").get("items");
+        var items = catalog.list(target, table).get("items");
         assertThat(items.size()).isEqualTo(1);
         assertThat(items.get(0).get("revisionId")).isEqualTo(spec(next).get("revisionId"));
-        assertThatThrownBy(() -> catalog.list(target, table, "stranger")).hasMessageContaining("403");
-        assertThat(quality.report(1,id,"tester").effective()).isFalse();
-        assertThat(quality.source(1,id,"tester",4,"Wind1VelX").raw()).isEqualTo(" 1.42E+01");
+        assertThatThrownBy(() -> catalog.list(UUID.randomUUID(), table)).hasMessageContaining("403");
+        assertThat(quality.report(1,id).effective()).isFalse();
+        assertThat(quality.source(1,id,4,"Wind1VelX").raw()).isEqualTo(" 1.42E+01");
     }
 
     @Test
@@ -465,25 +475,25 @@ class ResLandingServiceTest {
             register(task);
             var id = UUID.fromString(spec(task).get("revisionId").asText());
             service.execute(task,10);
-            var head = quality.source(1,id,"tester",4,"Wind1VelX");
+            var head = quality.source(1,id,4,"Wind1VelX");
             assertThat(head.sourceColumn()).isEqualTo(1);
             assertThat(head.raw()).isEqualTo(" 1.42E+01");
             assertThat(head.parsed()).isEqualTo("14.2");
             assertThat(head.timeS()).isEqualTo("50.0");
-            var tail = quality.source(1,id,"tester",6004,"Time");
+            var tail = quality.source(1,id,6004,"Time");
             assertThat(tail.sourceColumn()).isEqualTo(2);
             assertThat(tail.timeS()).isEqualTo("650.0");
-            assertThatThrownBy(() -> quality.source(1,id,"tester",6005,"Time")).hasMessageContaining("404");
-            assertThatThrownBy(() -> quality.source(1,id,"tester",3,"Time")).hasMessageContaining("404");
-            assertThatThrownBy(() -> quality.source(1,id,"tester",4,"HydroFxi")).hasMessageContaining("404");
-            assertThatThrownBy(() -> quality.source(2,id,"tester",4,"Time")).hasMessageContaining("403");
+            assertThatThrownBy(() -> quality.source(1,id,6005,"Time")).hasMessageContaining("404");
+            assertThatThrownBy(() -> quality.source(1,id,3,"Time")).hasMessageContaining("404");
+            assertThatThrownBy(() -> quality.source(1,id,4,"HydroFxi")).hasMessageContaining("404");
+            assertThatThrownBy(() -> quality.source(2,id,4,"Time")).hasMessageContaining("403");
             series.execute("UPDATE " + newTable + " SET wind1velx=0 WHERE source_line=4");
-            assertThatThrownBy(() -> quality.source(1,id,"tester",4,"Wind1VelX")).hasMessageContaining("409");
+            assertThatThrownBy(() -> quality.source(1,id,4,"Wind1VelX")).hasMessageContaining("409");
             jdbc.update("UPDATE wind_res_case_revision SET file_sha256=?", "0".repeat(64));
-            assertThatThrownBy(() -> quality.source(1,id,"tester",4,"Time")).hasMessageContaining("409");
-            jdbc.update("DELETE FROM wind_res_project_member");
-            assertThatThrownBy(() -> quality.source(1,id,"tester",4,"Time")).hasMessageContaining("403");
-            assertThatThrownBy(() -> quality.report(1,id,"tester")).hasMessageContaining("403");
+            assertThatThrownBy(() -> quality.source(1,id,4,"Time")).hasMessageContaining("409");
+            jdbc.update("DELETE FROM wind_res_project_target");
+            assertThatThrownBy(() -> quality.source(1,id,4,"Time")).hasMessageContaining("403");
+            assertThatThrownBy(() -> quality.report(1,id)).hasMessageContaining("403");
         } finally {
             series.execute("DROP SCHEMA " + targetSchema + " CASCADE");
         }

@@ -23,17 +23,17 @@ public class ResCaseService {
 
     public record Project(UUID projectId, String name, String table) {}
 
-    public List<Project> projects(UUID datasource, String actor) {
+    public List<Project> projects(UUID datasource) {
         return db.query("""
             SELECT p.project_id,p.project_name,p.target_table
-            FROM wind_res_project_target p JOIN wind_res_project_member m USING(project_id)
-            WHERE p.target_datasource_id=? AND m.login=? ORDER BY p.project_name,p.target_table
-            """, (rs, i) -> new Project(rs.getObject(1, UUID.class),rs.getString(2),rs.getString(3)), datasource, actor);
+            FROM wind_res_project_target p
+            WHERE p.target_datasource_id=? ORDER BY p.project_name,p.target_table
+            """, (rs, i) -> new Project(rs.getObject(1, UUID.class),rs.getString(2),rs.getString(3)), datasource);
     }
 
-    public Project requireProject(UUID datasource, String table, String actor) {
-        return projects(datasource, actor).stream().filter(p -> p.table().equals(table)).findFirst()
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "请核对 RES 项目与目标表授权"));
+    public Project requireProject(UUID datasource, String table) {
+        return projects(datasource).stream().filter(p -> p.table().equals(table)).findFirst()
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "请核对 RES 项目与专用表的绑定关系"));
     }
 
     public record Candidate(UUID caseId, String caseKey, UUID currentRevisionId, Integer version, String condition,
@@ -43,9 +43,9 @@ public class ResCaseService {
     public record Revision(UUID revisionId, int version, UUID previousRevisionId, String status, String fileName,
                            String condition, Long taskId, Long executionId, Integer rows, String createdBy, String createdAt) {}
 
-    public Map<String, Object> lookup(UUID datasource, String table, String actor, String name, String hash, String key,
+    public Map<String, Object> lookup(UUID datasource, String table, String name, String hash, String key,
                                       UUID history) {
-        requireProject(datasource, table, actor);
+        requireProject(datasource, table);
         String scope = datasource + ":" + table;
         if (history != null) {
             List<Revision> versions = db.query("""

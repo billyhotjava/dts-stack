@@ -2,7 +2,6 @@ package com.yuzhi.dts.ingestion.web.rest;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.authentication;
@@ -56,7 +55,7 @@ class ResSeriesResourceTest {
 
     @Test
     void csvResponseUncachedAndAuthorizedAsUser() throws Exception {
-        when(service.export(any(), eq("tester"))).thenReturn(new ResSeriesQueryService.Export("res.csv", "Time(s)\r\n50.0", 1));
+        when(service.export(any())).thenReturn(new ResSeriesQueryService.Export("res.csv", "Time(s)\r\n50.0", 1));
         mvc.perform(post(PATH + "export").with(csrf()).with(authentication(user)).contentType(MediaType.APPLICATION_JSON).content("{}"))
             .andExpect(status().isOk())
             .andExpect(header().string("Cache-Control", containsString("no-store")))
@@ -66,7 +65,7 @@ class ResSeriesResourceTest {
 
     @Test
     void reportsOnlySafeChannelNamesAndRedactsSqlFailures() throws Exception {
-        when(service.query(any(), eq("tester")))
+        when(service.query(any()))
             .thenThrow(new ResponseStatusException(HttpStatus.BAD_REQUEST, "UNKNOWN_VARIABLE: HydroFxi"))
             .thenThrow(new SQLException("internal target name", "42501"));
         mvc.perform(post(PATH + "query").with(csrf()).with(authentication(user)).contentType(MediaType.APPLICATION_JSON).content("{}"))

@@ -608,6 +608,9 @@ class IngestionServiceClientTest {
                           "targetDataSourceId":"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
                           "sourceConfig":{
                             "_fileId":"file-7",
+                            "_fileType":"res",
+                            "_fileLanding":{"targetDataSourceId":"aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+                              "targetTable":"public.series","token":"secret"},
                             "password":"source-password",
                             "classificationSeal":{"effectiveLevel":"INTERNAL","fileFloor":"INTERNAL","checksum":"checksum"}
                           },
@@ -631,6 +634,9 @@ class IngestionServiceClientTest {
         Map<String, Object> sourceConfig = (Map<String, Object>) response.getData().get("sourceConfig");
         assertThat(sourceConfig)
             .containsEntry("_fileId", "file-7")
+            .containsEntry("_fileType", "res")
+            .containsEntry("_fileLanding", Map.of("targetDataSourceId", "aaaaaaaa-bbbb-cccc-dddd-eeeeeeeeeeee",
+                "targetTable", "public.series"))
             .doesNotContainKey("password");
         assertThat((Map<String, Object>) sourceConfig.get("classificationSeal"))
             .containsEntry("effectiveLevel", "INTERNAL")

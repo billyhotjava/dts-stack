@@ -77,6 +77,7 @@ public class ResAssetTargetResource {
         }
         String tableName = asset.schema() + "." + asset.table();
         boolean matched = projects.stream().anyMatch(p -> p instanceof Map<?,?> project && tableName.equals(project.get("table")));
-        return ApiResponses.ok(matched ? Map.of("sourceId",sourceId.toString(),"table",tableName) : Map.of());
+        return ApiResponses.ok(matched && access.canAccessResTable(sourceId, tableName, false)
+            ? Map.of("sourceId", sourceId.toString(), "table", tableName) : Map.of());
     }
 }

@@ -1,6 +1,5 @@
 package com.yuzhi.dts.ingestion.web.rest;
 
-import com.yuzhi.dts.ingestion.security.SecurityUtils;
 import com.yuzhi.dts.ingestion.service.etl.ResCatalogService;
 import com.fasterxml.jackson.core.JsonProcessingException;
 import com.fasterxml.jackson.databind.JsonNode;
@@ -26,6 +25,6 @@ public class ResCatalogResource {
     @GetMapping("/catalog")
     public JsonNode catalog(@RequestParam UUID targetDataSourceId, @RequestParam String targetTable)
         throws JsonProcessingException {
-        return catalog.list(targetDataSourceId, targetTable, SecurityUtils.getCurrentUserLogin().orElseThrow());
+        return catalog.list(targetDataSourceId, targetTable);
     }
 }

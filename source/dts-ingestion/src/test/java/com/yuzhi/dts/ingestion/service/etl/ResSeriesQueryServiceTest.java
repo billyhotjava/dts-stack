@@ -53,7 +53,6 @@ class ResSeriesQueryServiceTest {
         }
         db.execute(Files.readString(Path.of("src/main/resources/wind/ddl/ods_wind_res_series.RES-01.sql")));
         db.update("INSERT INTO wind_res_project_target VALUES (?,?,?,?)", project, "合成算例", datasource, table);
-        db.update("INSERT INTO wind_res_project_member VALUES (?,?)", project, "tester");
         var targets = mock(ManagedOdsTableWriter.class);
         when(targets.parseAndValidateTarget(any())).thenCallRealMethod();
         when(targets.openTargetConnection(datasource)).thenAnswer(call -> data.getConnection());
@@ -104,7 +103,7 @@ class ResSeriesQueryServiceTest {
     void twoCasesKeepExtremaAndFullPrecisionOnRepeatedQueries() throws Exception {
         var request = query(Mode.SERIES, "50.0", "650.0", null);
         long start = System.nanoTime();
-        var result = service.query(request, "tester");
+        var result = service.query(request);
         long initial = System.nanoTime() - start;
         assertThat(result.stats()).hasSize(6);
         assertThat(result.rows()).hasSize(500);
@@ -131,7 +130,7 @@ class ResSeriesQueryServiceTest {
         long[] durations = new long[20];
         for (int i = 0; i < durations.length; i++) {
             start = System.nanoTime();
-            service.query(request, "tester");
+            service.query(request);
             durations[i] = System.nanoTime() - start;
         }
         Arrays.sort(durations);
@@ -143,18 +142,18 @@ class ResSeriesQueryServiceTest {
     @Test
     void closedWindowCursorAndUnpagedCsv() throws Exception {
         var request = query(Mode.SERIES, "50.0", "51.0", new Page(11, null));
-        var first = service.query(request, "tester");
+        var first = service.query(request);
         assertThat(first.rows()).hasSize(11);
         assertThat(first.rows().get(0).sourceLine()).isEqualTo(4);
         assertThat(first.rows().get(10).timeS()).isEqualTo("51.0");
         assertThat(first.series()).allMatch(s -> !s.downsampled() && s.points().size() == 11);
         var page = new Page(11, first.next());
-        var second = service.query(query(Mode.PAGE, "50.0", "51.0", page), "tester");
+        var second = service.query(query(Mode.PAGE, "50.0", "51.0", page));
         assertThat(second.rows()).hasSize(11);
         assertThat(second.rows().get(0).timeS()).isEqualTo("50.0");
         assertThat(second.rows().get(0).revisionId()).isNotEqualTo(first.rows().get(0).revisionId());
         assertThat(second.next()).isNull();
-        var full = service.export(query(Mode.SERIES, "50.0", "650.0", page), "tester");
+        var full = service.export(query(Mode.SERIES, "50.0", "650.0", page));
         assertThat(full.rowCount()).isEqualTo(12002);
         assertThat(full.csv().lines().count()).isEqualTo(12003);
         assertThat(full.csv()).contains("Wind1VelX(m/s),RtSpeed(rpm),GenPwr(kW)", "\"'=case,1\"", "\"'@test.res\"",
@@ -165,10 +164,10 @@ class ResSeriesQueryServiceTest {
     void referenceGapAndEmptyWindowNeverCreateValues() throws Exception {
         db.update("DELETE FROM " + table + " WHERE revision_id=? AND time_s=51", ids.get(2));
         var gapped = new Query(datasource, table, List.of(ids.get(2)), List.of(3L), variables, "50", "650", Mode.SERIES, null, 100);
-        var trace = service.query(gapped, "tester").series().get(0);
+        var trace = service.query(gapped).series().get(0);
         assertThat(trace.gaps()).containsExactly(new Gap("50.9", "51.1"));
         assertThat(trace.points()).anyMatch(p -> Boolean.TRUE.equals(p.get(3)));
-        var result = service.query(query(Mode.SERIES, "701", "702", null), "tester");
+        var result = service.query(query(Mode.SERIES, "701", "702", null));
         assertThat(result.rows()).isEmpty();
         assertThat(result.stats()).allMatch(s -> s.count() == 0 && s.mean() == null);
         assertThat(result.series()).allMatch(s -> s.points().isEmpty());
@@ -177,19 +176,20 @@ class ResSeriesQueryServiceTest {
     @Test
     void invalidScopeQualityChannelAndRevokedExportFailClosed() throws Exception {
         var request = new Query(datasource, table, List.of(ids.get(3)), List.of(4L), variables, "50", "650", Mode.STATS, null, 100);
-        assertThat(service.query(request, "tester").stats()).hasSize(3);
-        assertThatThrownBy(() -> service.query(request, "other")).isInstanceOf(ResponseStatusException.class).hasMessageContaining("403");
+        assertThat(service.query(request).stats()).hasSize(3);
+        assertThatThrownBy(() -> service.query(new Query(UUID.randomUUID(), table, List.of(ids.get(3)), List.of(4L), variables,
+            "50", "650", Mode.STATS, null, 100))).isInstanceOf(ResponseStatusException.class).hasMessageContaining("403");
         db.update("DELETE FROM wind_res_quality_report WHERE revision_id=?", ids.get(3));
-        assertThatThrownBy(() -> service.export(request, "tester")).hasMessageContaining("403");
+        assertThatThrownBy(() -> service.export(request)).hasMessageContaining("403");
         assertThatThrownBy(() -> service.query(new Query(datasource, table, List.of(ids.get(0)), List.of(2L), variables, "50", "51",
-            Mode.OVERVIEW, null, 100), "tester")).hasMessageContaining("403");
+            Mode.OVERVIEW, null, 100))).hasMessageContaining("403");
         for (String code : List.of("HydroFxi", "genpwr,task_id")) {
             assertThatThrownBy(() -> service.query(new Query(datasource, table, List.of(ids.get(0)), List.of(1L), List.of(code),
-                "50", "51", Mode.PAGE, null, 2000), "tester")).hasMessageContaining("UNKNOWN_VARIABLE");
+                "50", "51", Mode.PAGE, null, 2000))).hasMessageContaining("UNKNOWN_VARIABLE");
         }
-        assertThatThrownBy(() -> service.query(query(Mode.PAGE, "51", "50", null), "tester")).hasMessageContaining("RANGE_INVALID");
-        assertThatThrownBy(() -> service.query(query(Mode.PAGE, "50", "51", new Page(1001, null)), "tester")).hasMessageContaining("RANGE_INVALID");
+        assertThatThrownBy(() -> service.query(query(Mode.PAGE, "51", "50", null))).hasMessageContaining("RANGE_INVALID");
+        assertThatThrownBy(() -> service.query(query(Mode.PAGE, "50", "51", new Page(1001, null)))).hasMessageContaining("RANGE_INVALID");
         assertThatThrownBy(() -> service.query(new Query(datasource, table, ids, List.of(1L), variables, "50", "51",
-            Mode.STATS, null, null), "tester")).hasMessageContaining("TOO_MANY_ITEMS");
+            Mode.STATS, null, null))).hasMessageContaining("TOO_MANY_ITEMS");
     }
 }

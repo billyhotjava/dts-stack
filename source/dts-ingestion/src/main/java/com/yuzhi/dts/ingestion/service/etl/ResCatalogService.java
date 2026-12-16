@@ -19,8 +19,8 @@ public class ResCatalogService {
         this.mapper = mapper;
     }
 
-    public JsonNode list(UUID source, String table, String actor) throws JsonProcessingException {
-        cases.requireProject(source, table, actor);
+    public JsonNode list(UUID source, String table) throws JsonProcessingException {
+        cases.requireProject(source, table);
         String json = db.queryForObject("""
             SELECT json_build_object('items', coalesce(json_agg(json_build_object(
                 'caseId', case_id, 'caseKey', case_key, 'revisionId', revision_id, 'taskId', task_id,

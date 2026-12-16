@@ -1,13 +1,11 @@
 package com.yuzhi.dts.platform.web.rest;
 
 import com.yuzhi.dts.common.audit.AuditStage;
-import com.yuzhi.dts.platform.repository.catalog.CatalogDatasetRepository;
 import com.yuzhi.dts.platform.security.policy.AssetAction;
 import com.yuzhi.dts.platform.service.audit.AuditService;
 import com.yuzhi.dts.platform.service.ingestion.IngestionAccessDecisionService;
 import com.yuzhi.dts.platform.service.ingestion.IngestionServiceClient;
-import com.yuzhi.dts.platform.service.security.AccessChecker;
-import com.yuzhi.dts.platform.service.security.DatasetRowColumnPolicyEvaluator;
+import com.yuzhi.dts.platform.service.ingestion.ResTargetAccessService;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -28,18 +26,14 @@ public class ResReadResource {
     private static final String REVISION = "/ingestion/wind/revisions/{revisionId}";
     private final IngestionServiceClient ingestion;
     private final IngestionAccessDecisionService access;
-    private final CatalogDatasetRepository datasets;
-    private final AccessChecker checker;
-    private final DatasetRowColumnPolicyEvaluator policies;
+    private final ResTargetAccessService targets;
     private final AuditService audit;
 
     public ResReadResource(IngestionServiceClient ingestion, IngestionAccessDecisionService access,
-        CatalogDatasetRepository datasets, AccessChecker checker, DatasetRowColumnPolicyEvaluator policies, AuditService audit) {
+        ResTargetAccessService targets, AuditService audit) {
         this.ingestion = ingestion;
         this.access = access;
-        this.datasets = datasets;
-        this.checker = checker;
-        this.policies = policies;
+        this.targets = targets;
         this.audit = audit;
     }
 
@@ -143,24 +137,7 @@ public class ResReadResource {
 
     private void requireAsset(UUID source, String table, boolean export) {
         access.requireDataSourceAccess(source, true);
-        if (table == null || !table.matches("[a-z_][a-z_0-9]{0,62}[.][a-z_][a-z0-9_]{0,62}")) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请选择项目对应的 RES 专用表");
-        }
-        String[] parts = table.split("[.]");
-        var assets = datasets.findBySourceIdAndHiveTableIgnoreCaseAndEnabledTrue(source, parts[1]).stream()
-            .filter(asset -> parts[0].equals(asset.getHiveDatabase()) && parts[1].equals(asset.getHiveTable())).toList();
-        if (assets.size() != 1) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "请先同步并核对 RES 专用表的唯一有效资产");
-        }
-        var asset = assets.get(0);
-        if (!checker.canRead(asset) || (export && !checker.canPerform(asset, AssetAction.EXPORT))) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "未获得目标资产读取或导出权限");
-        }
-        // The dedicated RES SQL path cannot safely rewrite arbitrary catalog security predicates.
-        var policy = policies.evaluate(asset, null);
-        if (!policy.rowPredicates().isEmpty() || !policy.maskedColumns().isEmpty() || !policy.maskingStrategies().isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "当前资产存在 RES 查询无法执行的行列限制");
-        }
+        targets.requireAsset(source, table, export ? AssetAction.EXPORT : null);
     }
 
     private ResponseEntity<?> audited(String action, UUID resource, Map<String, Object> details,

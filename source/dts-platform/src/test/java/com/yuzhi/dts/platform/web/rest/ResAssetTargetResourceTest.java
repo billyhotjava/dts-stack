@@ -22,7 +22,7 @@ import org.junit.jupiter.api.Test;
 
 class ResAssetTargetResourceTest {
     @Test
-    void requiresExactSourceAndTableAndProjectMembership() {
+    void requiresExactSourceAndTableAndReadableBoundTable() {
         var assets = mock(CatalogAssetPortalService.class);
         var sources = mock(CatalogSourceReferenceReadPort.class);
         var tables = mock(CatalogTableSchemaRepository.class);
@@ -50,6 +50,7 @@ class ResAssetTargetResourceTest {
         assertThat(resource.target(id,null,"A").getData()).isEmpty();
         verifyNoInteractions(access, ingestion);
         dataset.setHiveDatabase("project");
+        when(access.canAccessResTable(source, "project.series", false)).thenReturn(true);
         when(ingestion.resCases(Map.of("targetDataSourceId",source.toString())))
             .thenReturn(ApiResponses.ok(Map.of("projects",List.of(Map.of("table","other.series")))))
             .thenReturn(ApiResponses.ok(Map.of("projects",List.of(Map.of("table","project.series")))));
@@ -57,6 +58,8 @@ class ResAssetTargetResourceTest {
         verify(access).requireDataSourceAccess(source,true);
         assertThat(resource.target(id,null,"A").getData())
             .containsExactlyInAnyOrderEntriesOf(Map.of("sourceId",source.toString(),"table","project.series"));
+        when(access.canAccessResTable(source, "project.series", false)).thenReturn(false);
+        assertThat(resource.target(id,null,"A").getData()).isEmpty();
         when(sources.resolveTable(id,"B")).thenReturn(CatalogSourceReferenceReadPort.SourceSnapshot.forbidden());
         assertThat(resource.target(null,id,"A").getData()).isEmpty();
         verifyNoInteractions(tables);

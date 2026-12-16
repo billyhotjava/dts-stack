@@ -3,17 +3,18 @@ package com.yuzhi.dts.ingestion.service.etl;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.yuzhi.dts.ingestion.domain.IngestionTask;
-import com.yuzhi.dts.ingestion.security.SecurityUtils;
 import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 @Service
 public class ResLandingService {
@@ -81,12 +82,37 @@ public class ResLandingService {
             spec.path("caseKey").asText(), spec.hasNonNull("batchId") ? UUID.fromString(spec.path("batchId").asText()) : null, spec, source);
     }
 
-    private Connection open(Plan p) {
+    private Connection open(UUID datasource) {
         try {
-            return targets.openTargetConnection(p.datasource());
+            return targets.openTargetConnection(datasource);
         } catch (Exception ex) {
             throw new IllegalStateException("RES_TARGET_UNAVAILABLE: 无法连接目标数据源", ex);
         }
+    }
+
+    public ResCaseService.Project createProject(UUID datasource, String table, String name) {
+        if (datasource == null || table == null || !table.matches("[a-z_][a-z0-9_]{0,62}[.][a-z_][a-z0-9_]{0,62}")
+            || name == null || name.isBlank() || name.length() > 200) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请填写项目名称并选择 RES 专用表");
+        }
+        var target = targets.parseAndValidateTarget(table);
+        IngestionTargetResolver.requireNotSystemOrInternal(target.schema(), target.table());
+        try (var connection = open(datasource)) {
+            try {
+                ResSeriesWriter.checkTable(connection, table);
+            } catch (IllegalStateException ex) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage(), ex);
+            }
+        } catch (SQLException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "无法核对 RES 专用表", ex);
+        }
+        var project = new ResCaseService.Project(UUID.randomUUID(), name.strip(), table);
+        int inserted = registry.update("""
+            INSERT INTO wind_res_project_target(project_id,project_name,target_datasource_id,target_table)
+            VALUES (?,?,?,?) ON CONFLICT (target_datasource_id,target_table) DO NOTHING
+            """, project.projectId(), project.name(), datasource, table);
+        if (inserted == 0) throw new ResponseStatusException(HttpStatus.CONFLICT, "该专用表已绑定项目，请刷新项目列表");
+        return project;
     }
 
     private static void requireRes(FileUploadService.ManagedUpload upload) {
@@ -99,7 +125,7 @@ public class ResLandingService {
     @Transactional(propagation = Propagation.MANDATORY)
     public void register(IngestionTask task) {
         Plan p = plan(task);
-        var project = cases.requireProject(p.datasource(), p.table(), task.getCreatedBy());
+        var project = cases.requireProject(p.datasource(), p.table());
         if (p.spec().hasNonNull("projectId") && !project.projectId().toString().equals(p.spec().path("projectId").asText())) {
             throw ResCaseService.conflict();
         }
@@ -113,7 +139,7 @@ public class ResLandingService {
             p.spec().put("firstDataLine", profile.firstDataLine());
             return profile;
         });
-        try (var connection = open(p)) {
+        try (var connection = open(p.datasource())) {
             ResSeriesWriter.checkTable(connection, p.table());
         } catch (SQLException ex) {
             throw new IllegalStateException("TARGET_SCHEMA_MISMATCH: 无法核对 PostgreSQL 专用表", ex);
@@ -174,7 +200,6 @@ public class ResLandingService {
               JOIN wind_res_case c ON c.case_id=r.case_id
               JOIN ingestion_task t ON t.id=r.task_id
               JOIN wind_res_project_target p ON p.target_datasource_id=r.target_datasource_id AND p.target_table=r.target_table
-              JOIN wind_res_project_member m ON m.project_id=p.project_id AND m.login=r.created_by
               LEFT JOIN LATERAL (SELECT id,status FROM ingestion_execution WHERE task_id=r.task_id
                                  ORDER BY created_at DESC, id DESC LIMIT 1) e ON true
              WHERE r.batch_id=? AND r.created_by=? ORDER BY r.task_id
@@ -203,7 +228,7 @@ public class ResLandingService {
     @Transactional(propagation = Propagation.MANDATORY)
     public void prepareRetry(IngestionTask task, long parent) {
         Plan p = plan(task);
-        cases.requireProject(p.datasource(), p.table(), SecurityUtils.getCurrentUserLogin().orElse(task.getCreatedBy()));
+        cases.requireProject(p.datasource(), p.table());
         UUID revision = UUID.fromString(p.spec().path("revisionId").asText());
         var states = registry.queryForList("""
             SELECT status FROM wind_res_case_revision WHERE task_id=? AND revision_id=?
@@ -211,7 +236,7 @@ public class ResLandingService {
               AND scope_key=? AND file_sha256=? AND file_id=? AND batch_id IS NOT DISTINCT FROM ? FOR UPDATE
             """, String.class, task.getId(), revision, parent, p.scope(), p.hash(), p.fileId(), p.batch());
         if (states.isEmpty()) throw new IllegalStateException("RES_RETRY_BLOCKED: 请先对账，只有原失败执行可以重试");
-        try (Connection connection = open(p)) {
+        try (Connection connection = open(p.datasource())) {
             ResSeriesWriter.checkTable(connection, p.table());
             try (var check = connection.prepareStatement("SELECT 1 FROM " + p.table() + " WHERE revision_id=? LIMIT 1")) {
                 check.setObject(1, revision);
@@ -242,7 +267,7 @@ public class ResLandingService {
     @Transactional(propagation = Propagation.MANDATORY)
     public CheckResult reconcile(IngestionTask task, long executionId, boolean terminalFailure) {
         Plan p = plan(task);
-        cases.requireProject(p.datasource(), p.table(), SecurityUtils.getCurrentUserLogin().orElse(task.getCreatedBy()));
+        cases.requireProject(p.datasource(), p.table());
         UUID revision = UUID.fromString(p.spec().path("revisionId").asText());
         var states = registry.queryForList("""
             SELECT status FROM wind_res_case_revision WHERE revision_id=? AND task_id=? AND execution_id=?
@@ -252,7 +277,7 @@ public class ResLandingService {
         if (states.isEmpty()) throw new IllegalStateException("RES_EXECUTION_MISMATCH: 修订与原执行不匹配");
         String previous = states.getFirst();
         Evidence evidence;
-        try (var connection = open(p)) {
+        try (var connection = open(p.datasource())) {
             ResSeriesWriter.checkTable(connection, p.table());
             evidence = inspect(connection, p, revision, task.getId(), executionId);
         } catch (SQLException ex) {
@@ -329,9 +354,8 @@ public class ResLandingService {
             """
             SELECT EXISTS (SELECT 1 FROM wind_res_case_revision r
                JOIN wind_res_project_target p ON p.target_datasource_id=r.target_datasource_id AND p.target_table=r.target_table
-               JOIN wind_res_project_member m ON p.project_id=m.project_id AND m.login=coalesce(?,r.created_by)
              WHERE r.task_id=? AND r.status='ACCEPTED')
-            """, Boolean.class, SecurityUtils.getCurrentUserLogin().orElse(null), taskId))) {
+            """, Boolean.class, taskId))) {
             throw new IllegalStateException("RES_REVISION_NOT_ACCEPTED: 该修订已处理，请核对原执行记录");
         }
     }
@@ -352,15 +376,15 @@ public class ResLandingService {
             UPDATE wind_res_case_revision SET status='RUNNING', execution_id=?, updated_at=now(), lock_version=lock_version+1
              WHERE revision_id=? AND task_id=? AND status='ACCEPTED' AND file_id=? AND file_sha256=?
                AND scope_key=? AND coverage=?::jsonb AND classification=? AND case_id=? AND batch_id IS NOT DISTINCT FROM ?
-               AND EXISTS (SELECT 1 FROM wind_res_project_target p JOIN wind_res_project_member m USING(project_id)
+               AND EXISTS (SELECT 1 FROM wind_res_project_target p
                  WHERE p.target_datasource_id=wind_res_case_revision.target_datasource_id
-                   AND p.target_table=wind_res_case_revision.target_table AND m.login=wind_res_case_revision.created_by)
+                   AND p.target_table=wind_res_case_revision.target_table AND p.project_id=?)
             """, executionId, revision, task.getId(), p.fileId(), p.hash(), p.scope(), p.spec().path("coverage").toString(),
-            p.floor(), UUID.fromString(p.spec().path("caseId").asText()), p.batch());
+            p.floor(), UUID.fromString(p.spec().path("caseId").asText()), p.batch(), UUID.fromString(p.spec().path("projectId").asText()));
         if (claimed != 1) throw new IllegalStateException("RES_REVISION_NOT_ACCEPTED: 修订已执行或登记信息不一致，禁止重复写入");
 
         boolean committing = false;
-        try (Connection connection = open(p)) {
+        try (Connection connection = open(p.datasource())) {
             connection.setAutoCommit(false);
             ResFileParser.Profile profile;
             try {

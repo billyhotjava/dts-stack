@@ -183,6 +183,10 @@ public class IngestionServiceClient {
         return exchangeTask("/api/ingestion/wind/cases", HttpMethod.GET, null, query);
     }
 
+    public ApiResponse<Map<String, Object>> createResProject(Map<String, Object> project) {
+        return exchangeTask("/api/ingestion/wind/projects", HttpMethod.POST, project, null);
+    }
+
     public ApiResponse<Map<String, Object>> resCatalog(UUID target, String table) {
         return exchangeTask("/api/ingestion/wind/catalog", HttpMethod.GET, null,
             Map.of("targetDataSourceId", target.toString(), "targetTable", table));
@@ -1262,6 +1266,9 @@ public class IngestionServiceClient {
     }
 
     @JsonIgnoreProperties(ignoreUnknown = true)
+    private record LandingAccessProjection(String targetDataSourceId, String targetTable) {}
+
+    @JsonIgnoreProperties(ignoreUnknown = true)
     private record TaskAccessConfigProjection(
         UUID sourceDataSourceId,
         UUID dataSourceId,
@@ -1269,6 +1276,8 @@ public class IngestionServiceClient {
         UUID destinationDataSourceId,
         String readerType,
         @JsonProperty("_fileId") String fileId,
+        @JsonProperty("_fileType") String fileType,
+        @JsonProperty("_fileLanding") LandingAccessProjection landing,
         ClassificationSealProjection classificationSeal
     ) {
         private Map<String, Object> toMap() {
@@ -1279,6 +1288,15 @@ public class IngestionServiceClient {
             putIfNotNull(metadata, "destinationDataSourceId", uuidText(destinationDataSourceId));
             putIfNotNull(metadata, "readerType", readerType);
             putIfNotNull(metadata, "_fileId", fileId);
+            if ("res".equalsIgnoreCase(fileType)) {
+                metadata.put("_fileType", "res");
+                if (landing != null) {
+                    Map<String, Object> target = new java.util.LinkedHashMap<>();
+                    putIfNotNull(target, "targetDataSourceId", landing.targetDataSourceId());
+                    putIfNotNull(target, "targetTable", landing.targetTable());
+                    metadata.put("_fileLanding", target);
+                }
+            }
             if (classificationSeal != null) {
                 metadata.put("classificationSeal", classificationSeal.toMap());
             }

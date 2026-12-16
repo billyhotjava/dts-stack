@@ -1,4 +1,4 @@
-import { Alert, Button, Card, Checkbox, Collapse, Empty, Select, Space, Table, Tag, Typography, Upload } from "antd";
+import { Alert, Button, Card, Checkbox, Collapse, Empty, Space, Table, Tag, Typography, Upload } from "antd";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { ingestionTaskAPI, type ManagedFileUploadResult } from "@/api/ingestion";
 import type { DataSourceSelectionItem } from "@/api/services/dataSourcesService";
@@ -21,7 +21,7 @@ import {
 	resTargets,
 } from "./ResLandingPanel";
 import type { ResBatchItem } from "./resBatchApi";
-import type { CaseChoice, ResProject } from "./resCases";
+import type { BoundProject, CaseChoice } from "./resCases";
 import { resolveFileAdmissionState } from "./shared/fileClassificationAdmission.helpers";
 import { extractAsyncRunSubmitErrorMessage } from "./shared/transformCreateAsyncRun.helpers";
 import { safeAccessPlanErrorMessage } from "./useAccessPlanWizard";
@@ -89,10 +89,10 @@ export function ResUploadQueue({ level, userRank, validateFile, targets }: Props
 
 	const [checked, setChecked] = useState<string[]>([]);
 	const [batchId, setBatchId] = useState<string>();
-	const [batchTarget, setBatchTarget] = useState<string>();
-	const [batchProject, setBatchProject] = useState<ResProject>();
+	const [batchProject, setBatchProject] = useState<BoundProject>();
+	const batchTarget = batchProject?.sourceId;
 	const batchTable = batchProject?.table ?? "";
-	const changeProject = (project?: ResProject) => {
+	const changeProject = (project?: BoundProject) => {
 		setAck(false);
 		setChecked([]);
 		setBatchProject(project);
@@ -319,7 +319,6 @@ export function ResUploadQueue({ level, userRank, validateFile, targets }: Props
 						setChecked([]);
 						setAck(false);
 						setBatchId(undefined);
-						setBatchTarget(undefined);
 						setBatchProject(undefined);
 					}}
 				>
@@ -333,31 +332,15 @@ export function ResUploadQueue({ level, userRank, validateFile, targets }: Props
 				<Card size="small" title="批量确认入库">
 					<div style={{ display: "grid", gap: 10, gridTemplateColumns: "minmax(0,1fr)" }}>
 						<Typography.Text type="secondary">
-							勾选已核对的文件。批量提交使用下方统一目标，保留每份文件的算例、工况和预期时间范围。未选项不会入库。
+							勾选已核对的文件。批量提交使用同一个项目的专用表，保留每份文件的算例、工况和预期时间范围。未选项不会入库。
 						</Typography.Text>
 						<Space wrap>
-							<Select
-								aria-label="批量目标数据源"
-								style={{ width: "min(240px, 64vw)" }}
-								placeholder="批量目标数据源"
-								value={batchTarget}
+							<ResProjectPicker
+								targets={batchTargets}
+								value={batchProject}
 								disabled={!!batchId || submitting || busy}
-								onChange={(id) => {
-									setBatchTarget(id);
-									changeProject();
-									setAck(false);
-								}}
-								options={batchTargets.map((t) => ({ label: t.name, value: t.id }))}
+								onChange={changeProject}
 							/>
-							{batchTarget && (
-								<ResProjectPicker
-									key={batchTarget}
-									source={batchTarget}
-									value={batchProject}
-									disabled={!!batchId || submitting || busy}
-									onChange={changeProject}
-								/>
-							)}
 							<Button
 								disabled={!eligible.length || busy || submitting}
 								onClick={() => {

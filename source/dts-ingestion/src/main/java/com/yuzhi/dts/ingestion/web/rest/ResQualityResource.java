@@ -27,7 +27,7 @@ public class ResQualityResource {
 
     @GetMapping("/quality")
     public ResQualityService.Report quality(@PathVariable UUID revisionId, @RequestParam long taskId) {
-        return service.report(taskId,revisionId,SecurityUtils.getCurrentUserLogin().orElseThrow());
+        return service.report(taskId,revisionId);
     }
 
     @PostMapping("/reviews")
@@ -39,6 +39,6 @@ public class ResQualityResource {
     @GetMapping(value = "/source", params = { "!sheetIndex", "!sheetName" })
     public ResQualityService.Source source(@PathVariable UUID revisionId, @RequestParam long taskId,
                                            @RequestParam int sourceLine, @RequestParam(defaultValue = "Time") String variable) {
-        return service.source(taskId,revisionId,SecurityUtils.getCurrentUserLogin().orElseThrow(),sourceLine,variable);
+        return service.source(taskId,revisionId,sourceLine,variable);
     }
 }

@@ -140,7 +140,8 @@ describe("RES manual preview", () => {
 
 	it("shows twenty defined channels before pending channels without changing source positions", async () => {
 		const file = preview("channels.res");
-		const profile = file.resProfile!;
+		const profile = file.resProfile;
+		if (!profile) throw new Error("缺少测试文件的 RES 预览");
 		const [defined] = profile.channels;
 		profile.channels = [
 			{ ...defined, variable: { ...defined.variable, code: "RootFxc1", status: "PENDING", description: "待释义" } },
@@ -204,15 +205,9 @@ describe("RES manual preview", () => {
 			const read = vi.spyOn(resBatchApi, "read").mockRejectedValueOnce(new Error("timeout")).mockResolvedValue(rows);
 			await choose("A.res", "B.res", "C.res", "bad.res");
 			await click("上传并解析");
-			const select = host
-				.querySelector('[aria-label="批量目标数据源"]')
-				?.closest(".ant-select")
-				?.querySelector(".ant-select-selector");
-			await act(async () => {
-				select?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
-			});
-			const option = document.body.querySelector('[title="专项库"]') as HTMLElement;
-			await act(async () => option.click());
+			expect(host.textContent).toContain("专项库");
+			expect(host.textContent).toContain(targetTable);
+			expect(resCases.projects).toHaveBeenCalledWith("pg-1", "import");
 			await click("选择全部合格项");
 			expect(button("确认批量入库").disabled).toBe(true);
 			const check = Array.from(host.querySelectorAll("label"))
@@ -298,6 +293,50 @@ describe("RES manual preview", () => {
 		},
 	);
 	it(
+		"creates the first project with a dedicated table and never submits a file automatically",
+		{ timeout: 20000 },
+		async () => {
+			vi.spyOn(ingestionTaskAPI, "uploadAndParseFile").mockResolvedValue(preview("first.res"));
+			vi.mocked(resCases.projects).mockResolvedValue([]);
+			const bind = vi
+				.spyOn(resCases, "createProject")
+				.mockRejectedValueOnce({ response: { status: 403 } })
+				.mockResolvedValue({ projectId: "new", name: "风场一", table: "public.ods_wind_res_series" });
+			const submit = vi.spyOn(platformApi, "createIngestionTask");
+			await choose("first.res");
+			await click("上传并解析");
+			expect(host.textContent).toContain("暂无可导入的项目");
+			expect(resCases.lookup).not.toHaveBeenCalled();
+			await click("新建项目");
+			const input = document.querySelector('input[aria-label="项目名称"]') as HTMLInputElement;
+			await act(async () => {
+				Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, " 风场一 ");
+				input.dispatchEvent(new Event("input", { bubbles: true }));
+			});
+			const save = document.querySelector(".ant-modal-footer .ant-btn-primary") as HTMLButtonElement;
+			await act(async () => save.click());
+			expect(document.body.textContent).toContain("读取和导入权限");
+			expect(resCases.lookup).not.toHaveBeenCalled();
+			await act(async () => save.click());
+			expect(bind).toHaveBeenCalledWith("pg-1", "public.ods_wind_res_series", "风场一");
+			expect(host.textContent).toContain("风场一");
+			expect(host.textContent).toContain("专项库 · public.ods_wind_res_series");
+			expect(resCases.lookup).toHaveBeenCalledWith(
+				"pg-1",
+				"public.ods_wind_res_series",
+				"first.res",
+				expect.any(String),
+				"first",
+			);
+			expect(submit).not.toHaveBeenCalled();
+			await click("刷新项目");
+			expect(host.textContent).not.toContain("风场一");
+			expect(host.textContent).toContain("暂无可导入的项目");
+			expect(button("确认入库").disabled).toBe(true);
+		},
+	);
+
+	it(
 		"blocks a same-name file until the user links an exact current version or changes project",
 		{ timeout: 25000 },
 		async () => {
@@ -326,7 +365,6 @@ describe("RES manual preview", () => {
 				const item = document.body.querySelector(`[title="${name}"]`) as HTMLElement;
 				await act(async () => item.click());
 			};
-			await option("目标数据源", "专项库");
 			await option("项目与专用表", "项目一");
 			const check = () => Array.from(host.querySelectorAll('input[type="checkbox"]')).at(-1) as HTMLInputElement;
 			expect(check().disabled).toBe(true);
@@ -469,15 +507,9 @@ describe("RES manual preview", () => {
 					el.dispatchEvent(new Event("input", { bubbles: true }));
 				});
 			};
-			const select = host
-				.querySelector('[aria-label="目标数据源"]')
-				?.closest(".ant-select")
-				?.querySelector(".ant-select-selector");
-			await act(async () => {
-				select?.dispatchEvent(new MouseEvent("mousedown", { bubbles: true }));
-			});
-			const option = document.body.querySelector('[title="专项库"]') as HTMLElement;
-			await act(async () => option.click());
+			expect(host.textContent).toContain("专项库");
+			expect(host.textContent).toContain(targetTable);
+			expect(resCases.projects).toHaveBeenCalledWith("pg-1", "import");
 			const confirm = () => Array.from(host.querySelectorAll('input[type="checkbox"]')).at(-1) as HTMLInputElement;
 			expect(confirm().disabled).toBe(true);
 			await input("预期终点", "50.1");

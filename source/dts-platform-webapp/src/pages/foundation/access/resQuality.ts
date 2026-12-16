@@ -45,7 +45,7 @@ export type QualityReport = RevisionKey & {
 
 export function qualityError(error: unknown, fallback: string) {
 	const status = (error as { response?: { status?: number } })?.response?.status;
-	if (status === 401 || status === 403) return "无权查看该修订，请核对项目权限和文件密级。";
+	if (status === 401 || status === 403) return "无权查看该修订，请核对表资产读取权限和文件密级。";
 	if (status === 404) return "未找到对应记录，请核对修订、数据行和变量。";
 	if (status === 409) return "原文件摘要已变化或入库记录与原件不符，请重新核对。";
 	return fallback;

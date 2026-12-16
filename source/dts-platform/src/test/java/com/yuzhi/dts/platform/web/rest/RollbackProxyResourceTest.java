@@ -1048,7 +1048,8 @@ class RollbackProxyResourceTest {
             mock(com.yuzhi.dts.platform.repository.service.InfraDataSourceRepository.class),
             mock(IngestionServiceClient.class),
             mock(com.yuzhi.dts.platform.security.ClassificationUtils.class),
-            new com.fasterxml.jackson.databind.ObjectMapper()
+            new com.fasterxml.jackson.databind.ObjectMapper(),
+            org.mockito.Mockito.mock(com.yuzhi.dts.platform.service.ingestion.ResTargetAccessService.class)
         );
         IngestionAccessDecisionService accessDecisionService = mock(IngestionAccessDecisionService.class);
         org.mockito.Mockito.doAnswer(invocation -> boundary.sanitizeResponse(invocation.getArgument(0)))

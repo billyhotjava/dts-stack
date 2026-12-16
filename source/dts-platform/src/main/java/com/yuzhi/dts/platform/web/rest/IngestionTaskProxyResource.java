@@ -328,6 +328,28 @@ public class IngestionTaskProxyResource {
         return ResponseEntity.ok(accessDecisionService.sanitizeResponse(response));
     }
 
+    public record NewResProject(UUID targetDataSourceId, String targetTable, String name) {}
+
+    @PostMapping("/wind/projects")
+    @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
+    public ResponseEntity<ApiResponse<Map<String, Object>>> createResProject(@RequestBody NewResProject project) {
+        UUID source = project.targetDataSourceId();
+        if (source == null || project.name() == null || project.name().isBlank() || project.name().length() > 200
+            || project.targetTable() == null) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请填写项目名称并选择 RES 专用表");
+        }
+        var response = auditedIngestionCall("INGESTION_TASK_UPDATE", source.toString(), "开始绑定 RES 项目",
+            "已绑定 RES 项目", "绑定 RES 项目失败", Map.of("operation", "RES_PROJECT_CREATE", "targetTable", project.targetTable()),
+            () -> {
+                accessDecisionService.requireDataSourceAccess(source, true);
+                accessDecisionService.requireResTable(source, project.targetTable(), true);
+                return ingestionClient.createResProject(Map.of("targetDataSourceId", source.toString(),
+                    "targetTable", project.targetTable(), "name", project.name().strip()));
+            });
+        return ResponseEntity.status(response.getStatus()).cacheControl(org.springframework.http.CacheControl.noStore())
+            .body(accessDecisionService.sanitizeResponse(response));
+    }
+
     @GetMapping("/wind/cases")
     @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
     public ResponseEntity<ApiResponse<Map<String, Object>>> resCases(@RequestParam("targetDataSourceId") UUID target,
@@ -338,7 +360,24 @@ public class IngestionTaskProxyResource {
         for (String key : List.of("targetTable", "fileName", "fileSha256", "caseKey", "caseId")) {
             if (params.containsKey(key)) query.put(key, params.get(key));
         }
+        boolean write = "import".equals(params.get("purpose"));
+        if (params.containsKey("targetTable")) {
+            accessDecisionService.requireResTable(target, params.get("targetTable"), write);
+        }
         var response = ingestionClient.resCases(query);
+        if (response.getStatus() == 200 && !query.containsKey("targetTable")) {
+            if (response.getData() == null || !(response.getData().get("projects") instanceof List<?> projects)) {
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "项目清单不完整");
+            }
+            List<Object> visible = new ArrayList<>();
+            for (var project : projects) {
+                if (!(project instanceof Map<?, ?> row) || !(row.get("table") instanceof String table)) {
+                    throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "项目缺少专用表");
+                }
+                if (accessDecisionService.canAccessResTable(target, table, write)) visible.add(row);
+            }
+            response.setData(Map.of("projects", visible));
+        }
         if (response.getStatus() == 200 && query.containsKey("targetTable")) {
             var data = response.getData();
             String list = query.containsKey("caseId") ? "versions" : "cases";
@@ -388,7 +427,7 @@ public class IngestionTaskProxyResource {
         ApiResponse<Map<String, Object>> response = auditedIngestionCall(
             "INGESTION_TASK_UPDATE", String.valueOf(id), "开始核对 RES 入库结果", "已核对 RES 入库结果",
             "核对 RES 入库结果失败", Map.of("taskId", id, "executionId", executionId), () -> {
-                accessDecisionService.requireTaskAccess(id, true);
+                accessDecisionService.requireResImport(accessDecisionService.requireTaskAccess(id, true));
                 return ingestionClient.reconcileRes(id, executionId);
             });
         return ResponseEntity.ok(accessDecisionService.sanitizeResponse(response));
@@ -2899,6 +2938,7 @@ public class IngestionTaskProxyResource {
         Long taskId,
         Map<String, Object> taskPayload
     ) {
+        accessDecisionService.requireResImport(taskPayload);
         if (storageApprovalService == null) {
             return List.of();
         }

@@ -116,7 +116,8 @@ class IngestionTaskProxyResourceTest {
             dataSourceRepository,
             ingestionClient,
             classificationUtils,
-            new com.fasterxml.jackson.databind.ObjectMapper()
+            new com.fasterxml.jackson.databind.ObjectMapper(),
+            org.mockito.Mockito.mock(com.yuzhi.dts.platform.service.ingestion.ResTargetAccessService.class)
         );
         when(accessDecisionService.canonicalizeTaskPayloadIdentifiers(anyMap())).thenAnswer(invocation ->
             boundaryService.canonicalizeTaskPayloadIdentifiers(invocation.getArgument(0))
@@ -144,6 +145,27 @@ class IngestionTaskProxyResourceTest {
         when(flowProjectionService.enrichExecution(anyMap(), any())).thenAnswer(invocation -> invocation.getArgument(0));
         when(flowProjectionService.enrichExecution(anyMap(), any(), any())).thenAnswer(invocation -> invocation.getArgument(0));
         when(flowProjectionService.enrichExecutionPage(anyMap(), any(), any())).thenAnswer(invocation -> invocation.getArgument(0));
+    }
+
+    @Test
+    void resProjectsExposeOnlyPermittedTablesAndBindingRequiresImport() throws Exception {
+        UUID target = UUID.randomUUID();
+        var allowed = Map.of("name","A","table","public.a");
+        when(ingestionClient.resCases(Map.of("targetDataSourceId", target.toString()))).thenReturn(new ApiResponse<>(200, "ok",
+            Map.of("projects", List.of(allowed, Map.of("name", "B", "table", "public.b")))));
+        when(accessDecisionService.canAccessResTable(target, "public.a", true)).thenReturn(true);
+        mockMvc.perform(get("/api/ingestion/wind/cases").param("targetDataSourceId", target.toString()).param("purpose","import"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.projects.length()").value(1))
+            .andExpect(jsonPath("$.data.projects[0].name").value("A"));
+        var body = "{\"name\":\"A\",\"targetDataSourceId\":\"" + target + "\",\"targetTable\":\"public.a\"}";
+        when(ingestionClient.createResProject(anyMap())).thenReturn(new ApiResponse<>(200, "ok", Map.of("name","A")));
+        mockMvc.perform(post("/api/ingestion/wind/projects").contentType("application/json").content(body))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.name").value("A"));
+        org.mockito.Mockito.doThrow(new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN))
+            .when(accessDecisionService).requireResTable(target,"public.a",true);
+        mockMvc.perform(post("/api/ingestion/wind/projects").contentType("application/json").content(body))
+            .andExpect(status().isForbidden());
+        verify(ingestionClient,times(1)).createResProject(anyMap());
     }
 
     @Test

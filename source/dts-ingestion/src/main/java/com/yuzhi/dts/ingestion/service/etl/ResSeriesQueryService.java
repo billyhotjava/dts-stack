@@ -66,7 +66,7 @@ public class ResSeriesQueryService {
         }
     }
 
-    private Window authorize(Query q, String actor) {
+    private Window authorize(Query q) {
         checkItems(q.revisionIds(), 10);
         checkItems(q.taskIds(), 10);
         checkItems(q.variables(), 12);
@@ -82,7 +82,7 @@ public class ResSeriesQueryService {
                 || time.compareTo(from) < 0 || time.compareTo(to) > 0) throw invalid("RANGE_INVALID");
         }
 
-        var project = cases.requireProject(q.targetDataSourceId(), q.targetTable(), actor);
+        var project = cases.requireProject(q.targetDataSourceId(), q.targetTable());
         var target = targets.parseAndValidateTarget(project.table());
         var revisions = new ArrayList<Revision>();
         for (int i = 0; i < q.revisionIds().size(); i++) {
@@ -107,8 +107,8 @@ public class ResSeriesQueryService {
         return new Window(target.qualifiedName(), revisions, variables, from, to, size, after, display);
     }
 
-    public Result query(Query q, String actor) throws Exception {
-        Window window = authorize(q, actor);
+    public Result query(Query q) throws Exception {
+        Window window = authorize(q);
         if (q.mode() == Mode.OVERVIEW) return new Result(ResFileParser.variables(), List.of(), List.of(), List.of(), null);
         var stats = new ArrayList<Stats>();
         var series = new ArrayList<Series>();
@@ -255,8 +255,8 @@ public class ResSeriesQueryService {
         return new Series(revision.id(), variable.code(), variable.unit(), count, points.size(), count > limit, points, gaps);
     }
 
-    public Export export(Query q, String actor) throws Exception {
-        var window = authorize(q, actor);
+    public Export export(Query q) throws Exception {
+        var window = authorize(q);
         var csv = new StringBuilder("caseKey,revisionId,version,taskId,fileId,fileName,fileSha256,templateVersion,dictionaryVersion,sourceLine,timeS(s)");
         for (var v : window.variables()) csv.append(',').append(v.code()).append(v.unit());
         csv.append("\r\n");

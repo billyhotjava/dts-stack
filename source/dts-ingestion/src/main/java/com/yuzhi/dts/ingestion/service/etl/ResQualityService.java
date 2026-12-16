@@ -52,13 +52,12 @@ public class ResQualityService {
                             UUID targetDataSourceId, String targetTable, Long executionId, UUID batchId, String status,
                             boolean effective, String profile, String coverage, Instant checkedAt) {}
 
-    private Snapshot snapshot(long taskId, UUID revision, String actor) {
+    private Snapshot snapshot(long taskId, UUID revision) {
         return db.query("""
             SELECT r.*,c.case_key,q.rule_version,q.status AS quality_status,q.profile,q.checked_at,
                    v.revision_id IS NOT NULL AS effective
             FROM wind_res_case_revision r JOIN wind_res_case c USING(case_id,scope_key)
             JOIN wind_res_project_target p ON p.target_datasource_id=r.target_datasource_id AND p.target_table=r.target_table
-            JOIN wind_res_project_member m ON p.project_id=m.project_id AND m.login=?
             JOIN wind_res_quality_report q ON q.revision_id=r.revision_id
             LEFT JOIN wind_res_effective_revision v ON v.revision_id=r.revision_id
             WHERE r.task_id=? AND r.revision_id=?
@@ -68,7 +67,7 @@ public class ResQualityService {
                 rs.getObject("target_datasource_id",UUID.class),rs.getString("target_table"),
                 rs.getObject("execution_id",Long.class),rs.getObject("batch_id",UUID.class),rs.getString("status"),
                 rs.getBoolean("effective"),rs.getString("profile"),rs.getString("coverage"),
-                rs.getTimestamp("checked_at").toInstant()), actor,taskId,revision)
+                rs.getTimestamp("checked_at").toInstant()), taskId,revision)
             .stream().findFirst().orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN,"无权查看该修订"));
     }
 
@@ -114,8 +113,8 @@ public class ResQualityService {
                 c.zeros() == c.count() ? "ALL_ZERO" : "CONSTANT")).toList();
     }
 
-    public Report report(long taskId, UUID revision, String actor) {
-        var s = snapshot(taskId,revision,actor);
+    public Report report(long taskId, UUID revision) {
+        var s = snapshot(taskId,revision);
         var profile = readProfile(s);
         var findings = findings(profile);
         var reviews = db.query("""
@@ -134,7 +133,7 @@ public class ResQualityService {
 
     @Transactional
     public History review(long taskId, UUID revision, String actor, Review review) {
-        var s = snapshot(taskId,revision,actor);
+        var s = snapshot(taskId,revision);
         if (findings(readProfile(s)).stream().noneMatch(f -> f.ruleCode().equals(review.ruleCode())
             && f.variable().equals(review.variable()) && f.sourceLine() == review.sourceLine())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST,"复核项与质量报告不匹配");
@@ -155,8 +154,8 @@ public class ResQualityService {
             .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND,"未提供该变量"));
     }
 
-    public Source source(long taskId, UUID revision, String actor, int line, String variable) {
-        var s = snapshot(taskId,revision,actor);
+    public Source source(long taskId, UUID revision, int line, String variable) {
+        var s = snapshot(taskId,revision);
         if ((!s.effective() && !"SUPERSEDED".equals(s.status())) || s.executionId() == null) {
             throw new ResponseStatusException(HttpStatus.NOT_FOUND,"无已核对的入库记录");
         }

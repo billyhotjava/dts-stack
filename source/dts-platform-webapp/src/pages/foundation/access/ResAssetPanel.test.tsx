@@ -23,7 +23,7 @@ vi.mock("./ResAnalysisPanel", () => ({
 }));
 vi.mock("./resCatalog", () => ({ resCatalog: { list: vi.fn() } }));
 
-describe("授权项目资产", () => {
+describe("项目专用表资产", () => {
 	let root: Root;
 	let host: HTMLDivElement;
 	beforeEach(() => {

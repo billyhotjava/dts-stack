@@ -75,7 +75,6 @@ class ResLandingPerformanceTest {
         db.execute(Files.readString(Path.of("src/main/resources/wind/ddl/ods_wind_res_series.RES-01.sql")));
         UUID project = UUID.randomUUID();
         db.update("INSERT INTO wind_res_project_target VALUES (?,?,?,?)", project, "合成测试", source, table);
-        db.update("INSERT INTO wind_res_project_member VALUES (?,?)", project, ACTOR);
         tx = new TransactionTemplate(new DataSourceTransactionManager(data));
         var cases = new ResCaseService(db, tx.getTransactionManager());
         var security = new InfraSecurityProperties();
@@ -190,25 +189,25 @@ class ResLandingPerformanceTest {
         var query = new ResSeriesQueryService.Query(source, table, List.of(revisions[0], revisions[1]), List.of(1L, 2L),
             List.of("Wind1VelX", "RtSpeed", "GenPwr"), "50.0", "650.0", ResSeriesQueryService.Mode.SERIES, null, 2000);
         long start = System.nanoTime();
-        var result = series.query(query, ACTOR);
+        var result = series.query(query);
         long first = System.nanoTime() - start;
         assertThat(result.stats()).hasSize(6).allMatch(s -> s.count() == ROWS);
         long[] times = new long[20];
         for (int i = 0; i < times.length; i++) {
             start = System.nanoTime();
-            series.query(query, ACTOR);
+            series.query(query);
             times[i] = System.nanoTime() - start;
         }
         Arrays.sort(times);
         System.out.printf("RES-BENCH firstQueryMs=%.2f repeated20P95Ms=%.2f%n", first / 1e6, times[18] / 1e6);
         verifyInterruptedRevision(revisions[0]);
-        assertThat(series.query(query, ACTOR).stats()).isEqualTo(result.stats());
-        assertThat(series.export(query, ACTOR).rowCount()).isEqualTo(2 * ROWS);
+        assertThat(series.query(query).stats()).isEqualTo(result.stats());
+        assertThat(series.export(query).rowCount()).isEqualTo(2 * ROWS);
         System.out.println("RES-BENCH cancellation, transactional rollback, retained source, review, previous stats and export passed");
     }
 
     private void verifyInterruptedRevision(UUID first) {
-        var original = quality.source(1, first, ACTOR, 4, "Wind1VelX");
+        var original = quality.source(1, first, 4, "Wind1VelX");
         var review = quality.review(1, first, ACTOR, new ResQualityService.Review(
             "Q06", "Wind1VelY", 4, "ACKNOWLEDGED", "合成测试的恒零通道"));
         var caseId = db.queryForObject("SELECT case_id FROM wind_res_case_revision WHERE revision_id=?", UUID.class, first);
@@ -228,7 +227,7 @@ class ResLandingPerformanceTest {
         assertThat(db.queryForList("SELECT status FROM wind_res_case_revision WHERE case_id=? ORDER BY revision_no", String.class, caseId))
             .containsExactly("EFFECTIVE", "CANCELLED", "FAILED");
         assertThat(db.queryForObject("SELECT count(*) FROM " + table + " WHERE _dts_task_id IN (26,27)", Integer.class)).isZero();
-        assertThat(quality.source(1, first, ACTOR, 4, "Wind1VelX")).isEqualTo(original);
+        assertThat(quality.source(1, first, 4, "Wind1VelX")).isEqualTo(original);
         assertThat(db.queryForObject("SELECT count(*) FROM wind_res_quality_review WHERE revision_id=? AND id=?", Integer.class, first, review.id()))
             .isOne();
     }
