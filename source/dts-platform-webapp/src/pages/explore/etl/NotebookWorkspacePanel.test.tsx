@@ -162,4 +162,43 @@ describe("NotebookWorkspacePanel", () => {
 		expect(container.querySelector("iframe")?.getAttribute("src")).toBe(runningSession.labUrl);
 		expect(container.querySelector<HTMLButtonElement>('[data-testid="notebook-switch-btn"]')?.disabled).toBe(true);
 	});
+
+	it("shows visible runtime stage and static layout preview when no session is running", async () => {
+		vi.mocked(notebookApi.listNotebookNodes).mockResolvedValue([]);
+		vi.mocked(notebookApi.listMyNotebookSessions).mockResolvedValue([]);
+
+		await act(async () => {
+			root.render(<NotebookWorkspacePanel />);
+		});
+		await act(async () => {
+			await Promise.resolve();
+		});
+
+		expect(container.querySelector('[data-testid="notebook-ready-workbench"]')).toBeTruthy();
+		expect(container.textContent).toContain("开启真实运行界面需完成 3 项前置准备");
+
+		const previewBtn = container.querySelector('[data-testid="notebook-open-preview-btn"]') as HTMLButtonElement;
+		expect(previewBtn).toBeTruthy();
+		await act(async () => {
+			previewBtn.click();
+		});
+
+		expect(container.querySelector('[data-testid="notebook-layout-preview"]')).toBeTruthy();
+		expect(container.textContent).toContain("静态界面预览（示例数据，非真实 Jupyter 内核执行）");
+	});
+
+	it("surfaces backend load error explicitly instead of rendering a silent blank panel", async () => {
+		vi.mocked(notebookApi.listNotebookNodes).mockRejectedValue(new Error("HTTP 404 Not Found"));
+		vi.mocked(notebookApi.listMyNotebookSessions).mockResolvedValue([]);
+
+		await act(async () => {
+			root.render(<NotebookWorkspacePanel />);
+		});
+		await act(async () => {
+			await Promise.resolve();
+		});
+
+		expect(container.textContent).toContain("交互式工作台后端接口未就绪或请求失败");
+		expect(container.textContent).toContain("HTTP 404 Not Found");
+	});
 });

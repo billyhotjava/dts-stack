@@ -37,9 +37,9 @@ import type {
 } from "@/types/compute";
 
 const ROLE_LABELS: Record<ComputeNodeRole, string> = {
-	DCU_TRAINING: "海光 DCU 训练",
+	DCU_TRAINING: "加速卡训练",
 	CPU_ANALYSIS: "CPU 分析",
-	STORAGE: "全闪存储",
+	STORAGE: "存储节点",
 };
 
 const DOMAIN_LABELS: Record<ComputeDataDomain, string> = {
@@ -185,15 +185,9 @@ export default function ComputeNodeManagementView() {
 		nodeForm.resetFields();
 		nodeForm.setFieldsValue({
 			nodeRole: "DCU_TRAINING",
-			dataDomain: "DESIGN",
+			dataDomain: "SHARED",
 			arch: "x86_64",
-			cpuModel: "Hygon 7491",
-			cpuSockets: 2,
-			memoryTotalGb: 768,
-			expectedDcuCount: 8,
-			expectedDcuModel: "BW100-E5x16",
-			localStorageDesc: "7.68T NVMe SSD × 2 + 480G SATA SSD × 2",
-			networkDesc: "双口 100G QSFP56 × 2 + 双口 10G 光口 + 四口 1G",
+			expectedDcuCount: 0,
 			sharedMountPath: "/mnt/dts-shared",
 		});
 		setNodeModalOpen(true);
@@ -430,14 +424,16 @@ export default function ComputeNodeManagementView() {
 					</div>
 					<div className="text-muted-foreground">
 						{r.nodeRole === "STORAGE"
-							? r.localStorageDesc || "全闪分布式存储"
-							: `${r.expectedDcuModel || "BW100"} × ${r.totalDcuCount || r.expectedDcuCount || 0} 卡`}
+							? r.localStorageDesc || "分布式存储"
+							: r.totalDcuCount || r.expectedDcuCount
+								? `${r.expectedDcuModel || "加速卡"} × ${r.totalDcuCount || r.expectedDcuCount} 卡`
+								: "仅 CPU 计算"}
 					</div>
 				</div>
 			),
 		},
 		{
-			title: "BW100 空闲 / 总卡",
+			title: "加速卡 空闲 / 总卡",
 			key: "dcu",
 			render: (_, r) =>
 				r.nodeRole === "STORAGE" ? (
@@ -523,7 +519,7 @@ export default function ComputeNodeManagementView() {
 		{
 			title: "分配卡号",
 			key: "dcu",
-			render: (_, r) => (r.dcuIndices?.length ? r.dcuIndices.map((i) => <Tag key={i}>DCU #{i}</Tag>) : <Tag>CPU</Tag>),
+			render: (_, r) => (r.dcuIndices?.length ? r.dcuIndices.map((i) => <Tag key={i}>卡 #{i}</Tag>) : <Tag>CPU</Tag>),
 		},
 		{
 			title: "状态",
@@ -559,7 +555,7 @@ export default function ComputeNodeManagementView() {
 		return (
 			<Card key={acc.id} size="small" className="border">
 				<div className="flex items-center justify-between">
-					<span className="font-semibold">DCU #{acc.deviceIndex}</span>
+					<span className="font-semibold">加速卡 #{acc.deviceIndex}</span>
 					<Space size={4}>
 						<Tag color={acc.healthStatus === "HEALTHY" ? "green" : acc.healthStatus === "FAULT" ? "red" : "default"}>
 							{acc.healthStatus}
@@ -568,13 +564,13 @@ export default function ComputeNodeManagementView() {
 					</Space>
 				</div>
 				<div className="mt-1 text-xs text-muted-foreground">
-					{acc.model || "BW100-E5x16"} · {acc.cardDevice || "设备待探活"} / {acc.renderDevice || "-"}
+					{acc.model || "型号待探活"} · {acc.cardDevice || "设备待探活"} / {acc.renderDevice || "-"}
 				</div>
 				<div className="mt-2">
 					<div className="flex justify-between text-xs">
 						<span>显存</span>
 						<span>
-							{acc.vramUsedMb != null ? `${acc.vramUsedMb} MiB` : "-"} / {acc.vramTotalMb ?? 65536} MiB
+							{acc.vramUsedMb != null ? `${acc.vramUsedMb} MiB` : "-"} / {acc.vramTotalMb != null ? `${acc.vramTotalMb} MiB` : "-"}
 						</span>
 					</div>
 					<Progress percent={vramPct} size="small" showInfo={false} />
@@ -592,9 +588,9 @@ export default function ComputeNodeManagementView() {
 		<div className="space-y-4" data-testid="admin-compute-nodes-page">
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<div>
-					<h1 className="text-xl font-semibold">计算节点管理（海光 BW100 / Docker 多节点）</h1>
+					<h1 className="text-xl font-semibold">计算节点管理</h1>
 					<p className="text-sm text-muted-foreground">
-						统一维护海光训练节点、CPU 分析节点与全闪存储节点硬件档案，监控 8 卡 BW100 实时状态并管理 JupyterHub 接入。
+						统一维护计算训练节点、CPU 分析节点与存储节点硬件档案，监控加速卡实时状态并管理 JupyterHub 接入。
 					</p>
 				</div>
 				<Space>
@@ -629,7 +625,7 @@ export default function ComputeNodeManagementView() {
 					<div className="mt-1 text-2xl font-semibold">{summary.totalMemoryGb} GB</div>
 				</Card>
 				<Card size="small">
-					<div className="text-xs text-muted-foreground">BW100 空闲 / 总卡数</div>
+					<div className="text-xs text-muted-foreground">加速卡 空闲 / 总卡数</div>
 					<div className="mt-1 text-2xl font-semibold text-emerald-600">
 						{summary.freeDcu} / {summary.totalDcu}
 					</div>
@@ -655,9 +651,9 @@ export default function ComputeNodeManagementView() {
 										onChange={setRoleFilter}
 										options={[
 											{ label: "全部角色", value: "ALL" },
-											{ label: "海光 DCU 训练", value: "DCU_TRAINING" },
+											{ label: "加速卡训练", value: "DCU_TRAINING" },
 											{ label: "CPU 分析", value: "CPU_ANALYSIS" },
-											{ label: "全闪存储", value: "STORAGE" },
+											{ label: "存储节点", value: "STORAGE" },
 										]}
 									/>
 									<Select
@@ -840,17 +836,17 @@ export default function ComputeNodeManagementView() {
 				<Form form={nodeForm} layout="vertical">
 					<div className="grid gap-x-4 md:grid-cols-3">
 						<Form.Item label="节点编码" name="nodeCode" rules={[{ required: true, message: "请输入节点编码" }]}>
-							<Input placeholder="hygon-train-01" disabled={Boolean(editingNode)} />
+							<Input placeholder="例如：train-node-01" disabled={Boolean(editingNode)} />
 						</Form.Item>
 						<Form.Item label="节点名称" name="displayName" rules={[{ required: true, message: "请输入节点名称" }]}>
-							<Input placeholder="海光训练节点-1（设计专用）" />
+							<Input placeholder="例如：训练节点-1" />
 						</Form.Item>
 						<Form.Item label="节点角色" name="nodeRole" rules={[{ required: true }]}>
 							<Select
 								options={[
-									{ label: "海光 DCU 训练", value: "DCU_TRAINING" },
+									{ label: "加速卡训练", value: "DCU_TRAINING" },
 									{ label: "CPU 分析", value: "CPU_ANALYSIS" },
-									{ label: "全闪存储", value: "STORAGE" },
+									{ label: "存储节点", value: "STORAGE" },
 								]}
 							/>
 						</Form.Item>
@@ -867,15 +863,15 @@ export default function ComputeNodeManagementView() {
 						<Form.Item label="CPU 架构" name="arch" rules={[{ required: true }]}>
 							<Select
 								options={[
-									{ label: "x86_64 (海光)", value: "x86_64" },
-									{ label: "arm64 (鲲鹏)", value: "arm64" },
+									{ label: "x86_64", value: "x86_64" },
+									{ label: "arm64", value: "arm64" },
 								]}
 							/>
 						</Form.Item>
 						<Form.Item label="管理网 IP" name="mgmtIp">
 							<Input placeholder="10.0.0.11" />
 						</Form.Item>
-						<Form.Item label="100G 数据网 IP" name="dataIp100g">
+						<Form.Item label="高速数据网 IP" name="dataIp100g">
 							<Input placeholder="10.100.0.11" />
 						</Form.Item>
 						<Form.Item label="BMC 管理地址" name="bmcAddress">
@@ -885,7 +881,7 @@ export default function ComputeNodeManagementView() {
 							<Input placeholder="/mnt/dts-shared" />
 						</Form.Item>
 						<Form.Item label="CPU 型号" name="cpuModel">
-							<Input placeholder="Hygon 7491" />
+							<Input placeholder="探活自动获取或手工填写" />
 						</Form.Item>
 						<Form.Item label="CPU 路数" name="cpuSockets">
 							<InputNumber min={1} max={8} className="w-full" />
@@ -896,33 +892,33 @@ export default function ComputeNodeManagementView() {
 						<Form.Item label="内存总量 (GB)" name="memoryTotalGb">
 							<InputNumber min={1} max={8192} className="w-full" />
 						</Form.Item>
-						<Form.Item label="登记 BW100 卡数" name="expectedDcuCount">
+						<Form.Item label="登记加速卡数" name="expectedDcuCount">
 							<InputNumber min={0} max={16} className="w-full" />
 						</Form.Item>
 						<Form.Item label="登记加速卡型号" name="expectedDcuModel">
-							<Input placeholder="BW100-E5x16" />
+							<Input placeholder="探活自动获取或手工填写" />
 						</Form.Item>
 						<Form.Item label="操作系统" name="osVersion">
-							<Input placeholder="Kylin V10 / OpenEuler" />
+							<Input placeholder="例如：Kylin V10 / OpenEuler / Ubuntu" />
 						</Form.Item>
-						<Form.Item label="DCU 驱动版本" name="driverVersion">
-							<Input placeholder="hydcu-..." />
+						<Form.Item label="加速卡驱动版本" name="driverVersion">
+							<Input placeholder="探活自动获取或手工填写" />
 						</Form.Item>
-						<Form.Item label="DTK 版本" name="dtkVersion">
-							<Input placeholder="DTK-24.04" />
+						<Form.Item label="加速卡运行时 / 工具包版本" name="dtkVersion">
+							<Input placeholder="例如：DTK / CUDA / CANN 版本" />
 						</Form.Item>
 					</div>
 					<div className="grid gap-x-4 md:grid-cols-2">
 						<Form.Item label="本地存储配置" name="localStorageDesc">
-							<Input placeholder="7.68T NVMe × 2 + 480G SATA × 2" />
+							<Input placeholder="例如：NVMe SSD / SATA SSD 配置" />
 						</Form.Item>
 						<Form.Item label="网络配置" name="networkDesc">
-							<Input placeholder="双口 100G QSFP56 × 2 + 双口 10G + 四口 1G" />
+							<Input placeholder="例如：100G / 10G / 1G 网卡配置" />
 						</Form.Item>
 						<Form.Item label="Docker 远程端点 (mTLS 2376)" name="dockerEndpoint">
 							<Input placeholder="tcp://10.100.0.11:2376（存储节点留空）" />
 						</Form.Item>
-						<Form.Item label="dcu-exporter 指标地址" name="dcuExporterUrl">
+						<Form.Item label="硬件指标 Exporter 地址" name="dcuExporterUrl">
 							<Input placeholder="http://10.100.0.11:9102/metrics" />
 						</Form.Item>
 					</div>
@@ -955,7 +951,7 @@ export default function ComputeNodeManagementView() {
 							<Input disabled={Boolean(editingProfile)} placeholder="dcu-2" />
 						</Form.Item>
 						<Form.Item label="显示名称" name="displayName" rules={[{ required: true }]}>
-							<Input placeholder="双卡代理模型训练 (2×BW100)" />
+							<Input placeholder="例如：双卡训练规格 (2 卡)" />
 						</Form.Item>
 						<Form.Item label="类别" name="category" rules={[{ required: true }]}>
 							<Select
@@ -979,7 +975,7 @@ export default function ComputeNodeManagementView() {
 						<Form.Item label="共享内存 /dev/shm (GB)" name="shmSizeGb">
 							<InputNumber min={1} max={256} className="w-full" />
 						</Form.Item>
-						<Form.Item label="BW100 卡数 (0～8)" name="dcuCount">
+						<Form.Item label="加速卡数 (0～8)" name="dcuCount">
 							<InputNumber min={0} max={8} className="w-full" />
 						</Form.Item>
 						<Form.Item label="空闲回收 (分钟)" name="idleTimeoutMinutes">

@@ -17,6 +17,7 @@ import {
 import { actionColumn, CompactTable } from "@/components/table";
 import type { ColumnsType } from "antd/es/table";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useSearchParams } from "react-router";
 import { PageHeader } from "@/components/page-header";
 import { EmptyState } from "@/components/empty-state";
 import NotebookWorkspacePanel from "@/pages/explore/etl/NotebookWorkspacePanel";
@@ -124,6 +125,9 @@ const statusColor = (status?: string | null) => {
 };
 
 export default function ScriptStudioPage() {
+	const [searchParams, setSearchParams] = useSearchParams();
+	const initialTab = searchParams.get("tab") === "notebook-workspace" ? "notebook-workspace" : "scripts";
+	const [activeTab, setActiveTab] = useState<string>(initialTab);
 	const [scripts, setScripts] = useState<ScriptAsset[]>([]);
 	const [scriptsLoading, setScriptsLoading] = useState(false);
 	const [activeType, setActiveType] = useState<ScriptStatusFilter>("ALL");
@@ -489,12 +493,30 @@ export default function ScriptStudioPage() {
 		}));
 	}, [activeRunPreviewRows]);
 
+	const handleTabChange = (nextKey: string) => {
+		setActiveTab(nextKey);
+		const nextParams = new URLSearchParams(searchParams);
+		if (nextKey === "notebook-workspace") {
+			nextParams.set("tab", "notebook-workspace");
+		} else {
+			nextParams.delete("tab");
+		}
+		setSearchParams(nextParams, { replace: true });
+	};
+
 	return (
 		<div className="space-y-5">
 			<PageHeader
-				title="数据开发中心 · 脚本开发（SQL / Python / Shell）"
+				title="数据开发中心 · 脚本开发与交互式工作台（SQL / Python / Shell / Jupyter）"
 				actions={
 					<Space>
+						<Button
+							type={activeTab === "notebook-workspace" ? "default" : "primary"}
+							ghost={activeTab !== "notebook-workspace"}
+							onClick={() => handleTabChange(activeTab === "notebook-workspace" ? "scripts" : "notebook-workspace")}
+						>
+							{activeTab === "notebook-workspace" ? "返回我的脚本" : "进入交互式工作台 (Jupyter)"}
+						</Button>
 						<Button onClick={() => void loadScripts()}>刷新</Button>
 						<Button type="primary" onClick={() => setCreateModalOpen(true)}>
 							新建脚本
@@ -503,33 +525,34 @@ export default function ScriptStudioPage() {
 				}
 			/>
 
-			<div className="grid gap-4 lg:grid-cols-4">
-				<Card className="border border-slate-200/80">
-					<div className="text-xs text-text-tertiary">已发布</div>
-					<div className="mt-2 text-2xl font-semibold">{summary.published}</div>
-				</Card>
-				<Card className="border border-slate-200/80">
-					<div className="text-xs text-text-tertiary">草稿</div>
-					<div className="mt-2 text-2xl font-semibold">{summary.draft}</div>
-				</Card>
-				<Card className="border border-slate-200/80">
-					<div className="text-xs text-text-tertiary">运行中</div>
-					<div className="mt-2 text-2xl font-semibold">{summary.running}</div>
-				</Card>
-				<Card className="border border-slate-200/80">
-					<div className="text-xs text-text-tertiary">失败</div>
-					<div className="mt-2 text-2xl font-semibold">{summary.failed}</div>
-				</Card>
-			</div>
-
 			<Tabs
-				defaultActiveKey="scripts"
+				activeKey={activeTab}
+				onChange={handleTabChange}
 				items={[
 					{
 						key: "scripts",
 						label: "我的脚本",
 						children: (
 							<div className="space-y-4">
+								<div className="grid gap-4 lg:grid-cols-4">
+									<Card className="border border-slate-200/80">
+										<div className="text-xs text-text-tertiary">已发布</div>
+										<div className="mt-2 text-2xl font-semibold">{summary.published}</div>
+									</Card>
+									<Card className="border border-slate-200/80">
+										<div className="text-xs text-text-tertiary">草稿</div>
+										<div className="mt-2 text-2xl font-semibold">{summary.draft}</div>
+									</Card>
+									<Card className="border border-slate-200/80">
+										<div className="text-xs text-text-tertiary">运行中</div>
+										<div className="mt-2 text-2xl font-semibold">{summary.running}</div>
+									</Card>
+									<Card className="border border-slate-200/80">
+										<div className="text-xs text-text-tertiary">失败</div>
+										<div className="mt-2 text-2xl font-semibold">{summary.failed}</div>
+									</Card>
+								</div>
+
 								<Card
 									title="脚本清单"
 									extra={

@@ -503,7 +503,7 @@ public class NotebookWorkspaceService {
                 throw new NotebookOperationException(
                     HttpStatus.CONFLICT,
                     "INSUFFICIENT_DCU",
-                    "节点 " + node.getDisplayName() + " 空闲 BW100 卡不足（需要 " + requiredDcu + " 张，可用 " + selectedCards.size() + " 张）"
+                    "节点 " + node.getDisplayName() + " 空闲加速卡不足（需要 " + requiredDcu + " 张，可用 " + selectedCards.size() + " 张）"
                 );
             }
         }
@@ -625,7 +625,7 @@ public class NotebookWorkspaceService {
             throw new NotebookOperationException(
                 HttpStatus.CONFLICT,
                 requiredDcu > 0 ? "INSUFFICIENT_DCU" : "NODE_NOT_SCHEDULABLE",
-                requiredDcu > 0 ? "当前没有满足 " + requiredDcu + " 张空闲 BW100 卡的可调度节点" : "当前没有可用的计算节点"
+                requiredDcu > 0 ? "当前没有满足 " + requiredDcu + " 张空闲加速卡的可调度节点" : "当前没有可用的计算节点"
             );
         }
         return candidates.get(0).id();

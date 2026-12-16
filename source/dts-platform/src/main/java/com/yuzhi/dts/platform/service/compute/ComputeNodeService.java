@@ -644,7 +644,7 @@ public class ComputeNodeService {
             return;
         }
         Instant now = Instant.now();
-        String model = StringUtils.hasText(node.getExpectedDcuModel()) ? node.getExpectedDcuModel() : "BW100-E5x16";
+        String model = StringUtils.hasText(node.getExpectedDcuModel()) ? node.getExpectedDcuModel().trim() : null;
         for (int i = 0; i < expected; i++) {
             InfraComputeAccelerator acc = new InfraComputeAccelerator();
             acc.setNodeId(node.getId());

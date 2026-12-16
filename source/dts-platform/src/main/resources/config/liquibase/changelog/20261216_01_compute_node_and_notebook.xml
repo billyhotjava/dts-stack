@@ -422,4 +422,23 @@
             <column name="last_modified_date" valueComputed="CURRENT_TIMESTAMP"/>
         </insert>
     </changeSet>
+
+    <changeSet id="20261216-08-neutralize-notebook-profile-names" author="cepri-f6">
+        <update tableName="dev_notebook_profile">
+            <column name="display_name" value="单卡模型开发 (1 卡)"/>
+            <where>profile_code = 'dcu-1' AND display_name LIKE '%BW100%'</where>
+        </update>
+        <update tableName="dev_notebook_profile">
+            <column name="display_name" value="双卡模型训练 (2 卡)"/>
+            <where>profile_code = 'dcu-2' AND display_name LIKE '%BW100%'</where>
+        </update>
+        <update tableName="dev_notebook_profile">
+            <column name="display_name" value="四卡模型训练 (4 卡)"/>
+            <where>profile_code = 'dcu-4' AND display_name LIKE '%BW100%'</where>
+        </update>
+        <update tableName="dev_notebook_profile">
+            <column name="display_name" value="整机多卡微调 (8 卡)"/>
+            <where>profile_code = 'dcu-8' AND display_name LIKE '%BW100%'</where>
+        </update>
+    </changeSet>
 </databaseChangeLog>
