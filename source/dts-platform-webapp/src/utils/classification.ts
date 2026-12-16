@@ -162,7 +162,7 @@ export function checkFileUploadClassification(
 		return `非密模块禁止上传涉密数据`;
 	}
 	if (isSecretModule && userClassificationRank != null && detectedRank > userClassificationRank) {
-		return `您的密级不足，无法上传"${CLASSIFICATION_LABELS_ZH[detected]}"级别的附件`;
+		return "该文件超出当前账号的上传权限";
 	}
 	return null;
 }

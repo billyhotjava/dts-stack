@@ -328,28 +328,6 @@ public class IngestionTaskProxyResource {
         return ResponseEntity.ok(accessDecisionService.sanitizeResponse(response));
     }
 
-    public record NewResProject(UUID targetDataSourceId, String targetTable, String name) {}
-
-    @PostMapping("/wind/projects")
-    @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
-    public ResponseEntity<ApiResponse<Map<String, Object>>> createResProject(@RequestBody NewResProject project) {
-        UUID source = project.targetDataSourceId();
-        if (source == null || project.name() == null || project.name().isBlank() || project.name().length() > 200
-            || project.targetTable() == null) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请填写项目名称并选择 RES 专用表");
-        }
-        var response = auditedIngestionCall("INGESTION_TASK_UPDATE", source.toString(), "开始绑定 RES 项目",
-            "已绑定 RES 项目", "绑定 RES 项目失败", Map.of("operation", "RES_PROJECT_CREATE", "targetTable", project.targetTable()),
-            () -> {
-                accessDecisionService.requireDataSourceAccess(source, true);
-                accessDecisionService.requireResTable(source, project.targetTable(), true);
-                return ingestionClient.createResProject(Map.of("targetDataSourceId", source.toString(),
-                    "targetTable", project.targetTable(), "name", project.name().strip()));
-            });
-        return ResponseEntity.status(response.getStatus()).cacheControl(org.springframework.http.CacheControl.noStore())
-            .body(accessDecisionService.sanitizeResponse(response));
-    }
-
     @GetMapping("/wind/cases")
     @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
     public ResponseEntity<ApiResponse<Map<String, Object>>> resCases(@RequestParam("targetDataSourceId") UUID target,
@@ -367,12 +345,12 @@ public class IngestionTaskProxyResource {
         var response = ingestionClient.resCases(query);
         if (response.getStatus() == 200 && !query.containsKey("targetTable")) {
             if (response.getData() == null || !(response.getData().get("projects") instanceof List<?> projects)) {
-                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "项目清单不完整");
+                throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "模型清单不完整");
             }
             List<Object> visible = new ArrayList<>();
-            for (var project : projects) {
+            for (var project : write ? accessDecisionService.resImportModels(target, projects) : projects) {
                 if (!(project instanceof Map<?, ?> row) || !(row.get("table") instanceof String table)) {
-                    throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "项目缺少专用表");
+                    throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "模型缺少专用表");
                 }
                 if (accessDecisionService.canAccessResTable(target, table, write)) visible.add(row);
             }
@@ -1528,7 +1506,7 @@ public class IngestionTaskProxyResource {
     @PreAuthorize(INFRA_MAINTAINER_EXPRESSION)
     public ResponseEntity<ApiResponse<Object>> uploadAndParseFile(
         @RequestPart("file") MultipartFile file,
-        @RequestParam("classification") String classification,
+        @RequestParam(value = "classification", required = false) String classification,
         @RequestParam(value = "previewLimit", required = false) Integer previewLimit,
         @RequestParam(value = "sheetIndex", required = false) Integer sheetIndex,
         @RequestParam(value = "sheetName", required = false) String sheetName,
@@ -1537,15 +1515,17 @@ public class IngestionTaskProxyResource {
     ) {
         String declaredLevel;
         try {
-            declaredLevel = SecurityLevelCatalog.requireDataLevel(classification).code();
+            declaredLevel = StringUtils.hasText(classification)
+                ? SecurityLevelCatalog.requireDataLevel(classification).code()
+                : SecurityLevelCatalog.DEFAULT_DATA_SECURITY_LEVEL.code();
         } catch (IllegalArgumentException ex) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "必须明确选择文件密级", ex);
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "文件访问设置无效", ex);
         }
         String userMaxLevel = classificationUtils
             .getCurrentUserExplicitMaxLevel()
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "当前用户未配置密级，禁止上传文件"));
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "当前账号未配置文件上传权限"));
         if (!SecurityLevelCatalog.isDataAtLeast(userMaxLevel, declaredLevel)) {
-            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "所选文件密级超出当前用户密级");
+            throw new ResponseStatusException(HttpStatus.FORBIDDEN, "该文件超出当前账号的上传权限");
         }
         String auditOperationId = UUID.randomUUID().toString();
         Map<String, Object> uploadEvidence = new LinkedHashMap<>();

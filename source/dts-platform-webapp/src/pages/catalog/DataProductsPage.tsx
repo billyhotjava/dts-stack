@@ -18,7 +18,7 @@ import { actionColumn, CompactTable } from "@/components/table";
 import { formatDateTime } from "@/utils/format";
 import { DataProductDetailDrawer } from "./data-products/DataProductDetailDrawer";
 import { DataProductFormModal } from "./data-products/DataProductFormModal";
-import { levelText, PRODUCT_STATUS_OPTIONS, productStatusTag } from "./data-products/labels";
+import { PRODUCT_STATUS_OPTIONS, productStatusTag } from "./data-products/labels";
 
 const { Text } = Typography;
 const DEFAULT_PAGE_SIZE = 10;
@@ -134,7 +134,6 @@ export default function DataProductsPage() {
 		},
 		{ title: "状态", dataIndex: "status", width: 90, render: (v) => productStatusTag(v) },
 		{ title: "负责部门", dataIndex: "ownerDept", width: 160, render: (v) => deptName(v) },
-		{ title: "产品密级", dataIndex: "classification", width: 90, render: (v) => levelText(v) },
 		{ title: "成员资产", dataIndex: "assetCount", width: 90 },
 		{ title: "核心指标", dataIndex: "indicatorCount", width: 90 },
 		{ title: "刷新 SLA", dataIndex: "freshnessSla", width: 130, render: (v) => v || "-" },

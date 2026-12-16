@@ -3,12 +3,16 @@ package com.yuzhi.dts.ingestion.service.etl;
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import com.yuzhi.dts.ingestion.domain.IngestionTask;
+import java.io.IOException;
 import java.math.BigDecimal;
+import java.nio.charset.StandardCharsets;
 import java.sql.Connection;
 import java.sql.SQLException;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.dao.DuplicateKeyException;
 import org.springframework.http.HttpStatus;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
@@ -65,7 +69,7 @@ public class ResLandingService {
             || dest == null || !datasource.equals(dest.path("targetDataSourceId").asText())
             || dest.path("table").size() != 1 || !table.equals(dest.path("table").path(0).asText())
             || Boolean.TRUE.equals(task.getAirflowEnabled())) {
-            throw new IllegalStateException("RES_TARGET_INVALID: 请选择已预建的 RES 专用表并使用手动追加");
+            throw new IllegalStateException("RES_TARGET_INVALID: 请选择已配置的 RES 源模型并使用手动追加");
         }
         var target = targets.parseAndValidateTarget(table);
         IngestionTargetResolver.requireNotSystemOrInternal(target.schema(), target.table());
@@ -90,29 +94,63 @@ public class ResLandingService {
         }
     }
 
-    public ResCaseService.Project createProject(UUID datasource, String table, String name) {
-        if (datasource == null || table == null || !table.matches("[a-z_][a-z0-9_]{0,62}[.][a-z_][a-z0-9_]{0,62}")
+    public ResCaseService.Project bindModel(UUID datasource, String table, UUID planId, String planName, UUID modelId, String name) {
+        if (planId == null || modelId == null || planName == null || planName.isBlank()
             || name == null || name.isBlank() || name.length() > 200) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请填写项目名称并选择 RES 专用表");
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请选择有效的建模方案和 RES 源模型");
+        }
+        prepareTarget(datasource, table, false, false);
+        // Preserve the historical key referenced by revisions when adopting an existing table.
+        int changed;
+        try {
+            changed = registry.update("""
+                INSERT INTO wind_res_project_target(project_id,project_name,target_datasource_id,target_table,model_id,plan_id,plan_name)
+                VALUES (?,?,?,?,?,?,?) ON CONFLICT (target_datasource_id,target_table) DO UPDATE
+                  SET model_id=excluded.model_id, plan_id=excluded.plan_id, plan_name=excluded.plan_name,
+                      project_name=excluded.project_name
+                WHERE wind_res_project_target.model_id IS NULL OR
+                  (wind_res_project_target.model_id=excluded.model_id AND wind_res_project_target.plan_id=excluded.plan_id)
+                """, modelId, name.strip(), datasource, table, modelId, planId, planName);
+        } catch (DuplicateKeyException ex) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "该模型已关联其他专用表", ex);
+        }
+        if (changed == 0) throw new ResponseStatusException(HttpStatus.CONFLICT, "该专用表已关联其他模型");
+        return cases.requireProject(datasource, table);
+    }
+
+    public List<String> prepareTarget(UUID datasource, String table, boolean create, boolean requireEmpty) {
+        if (datasource == null || table == null || !table.matches("[a-z_][a-z0-9_]{0,62}[.][a-z_][a-z0-9_]{0,62}")) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "请选择有效的 RES 专用表");
         }
         var target = targets.parseAndValidateTarget(table);
         IngestionTargetResolver.requireNotSystemOrInternal(target.schema(), target.table());
         try (var connection = open(datasource)) {
+            if (create) {
+                String ddl = new ClassPathResource("wind/ddl/ods_wind_res_series.RES-01.sql")
+                    .getContentAsString(StandardCharsets.UTF_8).replace("ods_wind_res_series", target.table());
+                connection.setAutoCommit(false);
+                try (var statement = connection.createStatement()) {
+                    statement.execute("SET LOCAL search_path TO " + target.schema());
+                    statement.execute(ddl);
+                }
+            }
+            List<String> columns;
             try {
-                ResSeriesWriter.checkTable(connection, table);
+                columns = ResSeriesWriter.checkTable(connection, table);
             } catch (IllegalStateException ex) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, ex.getMessage(), ex);
             }
-        } catch (SQLException ex) {
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "无法核对 RES 专用表", ex);
+            if (requireEmpty) {
+                try (var statement = connection.prepareStatement("SELECT 1 FROM " + table + " LIMIT 1");
+                     var rows = statement.executeQuery()) {
+                    if (rows.next()) throw new ResponseStatusException(HttpStatus.UNPROCESSABLE_ENTITY, "已有数据的专用表须先核对表资产");
+                }
+            }
+            if (create) connection.commit();
+            return columns;
+        } catch (SQLException | IOException ex) {
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "无法创建或核对 RES 专用表", ex);
         }
-        var project = new ResCaseService.Project(UUID.randomUUID(), name.strip(), table);
-        int inserted = registry.update("""
-            INSERT INTO wind_res_project_target(project_id,project_name,target_datasource_id,target_table)
-            VALUES (?,?,?,?) ON CONFLICT (target_datasource_id,target_table) DO NOTHING
-            """, project.projectId(), project.name(), datasource, table);
-        if (inserted == 0) throw new ResponseStatusException(HttpStatus.CONFLICT, "该专用表已绑定项目，请刷新项目列表");
-        return project;
     }
 
     private static void requireRes(FileUploadService.ManagedUpload upload) {
@@ -126,8 +164,10 @@ public class ResLandingService {
     public void register(IngestionTask task) {
         Plan p = plan(task);
         var project = cases.requireProject(p.datasource(), p.table());
-        if (p.spec().hasNonNull("projectId") && !project.projectId().toString().equals(p.spec().path("projectId").asText())) {
-            throw ResCaseService.conflict();
+        if (project.modelId() == null || !project.modelId().toString().equals(p.spec().path("modelId").asText())
+            || !project.planId().toString().equals(p.spec().path("planId").asText())
+            || !project.projectId().toString().equals(p.spec().path("projectId").asText())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "RES 源模型或专用表已变更，请刷新模型后重新核对");
         }
         // Coordinate competing registrations of the same content before the bounded parser slot.
         registry.query("SELECT pg_advisory_xact_lock(hashtextextended(?,0))", rs -> {},

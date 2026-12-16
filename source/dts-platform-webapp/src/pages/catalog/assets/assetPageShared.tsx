@@ -79,6 +79,9 @@ export const TYPE_OPTIONS = [
 	{ label: "文件", value: "FILE" },
 ];
 
+// CEPRI 由服务端维护访问策略，业务端不开放人工调整和存量迁移。
+export const SHOW_CLASSIFICATION_CONTROLS = false;
+
 export const CLASSIFICATION_OPTIONS = [
 	{ label: "全部密级", value: "ALL" },
 	{ label: "公开", value: "PUBLIC" },

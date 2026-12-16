@@ -112,11 +112,7 @@ describe("AssetOverviewPage domain & KPI drill-down", () => {
 		});
 		expect(routerPush).toHaveBeenLastCalledWith("/catalog/search?view=table&domain=dom-fin&eligibility=BLOCKED");
 
-		const unclassifiedBtn = container.querySelector('[data-testid="kpi-unclassified"]') as HTMLButtonElement | null;
-		await act(async () => {
-			unclassifiedBtn?.click();
-		});
-		expect(routerPush).toHaveBeenLastCalledWith("/catalog/search?view=table&domain=dom-fin&unclassified=1");
+		expect(container.querySelector('[data-testid="kpi-unclassified"]')).toBeNull();
 
 		const tagBtn = container.querySelector('[data-testid="kpi-tag-coverage"]')?.closest("button");
 		await act(async () => {

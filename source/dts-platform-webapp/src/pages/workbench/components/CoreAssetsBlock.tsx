@@ -1,5 +1,4 @@
 import { Card, Empty, List, Skeleton, Tag } from "antd";
-import { ClassificationTag } from "@/analytics/pages/screens/components/ClassificationTag";
 import type { LeaderOverviewResponse } from "@/api/services/workbenchService";
 import { resolveAppHref } from "@/routes/constants";
 import { humanizeBizDomain } from "../hooks/bizDomain";
@@ -24,8 +23,8 @@ export interface CoreAssetsBlockProps {
 
 function titleFor(role: CoreAssetsBlockProps["role"]): string {
 	if (role === "EMP") return "我常用的资产";
-	if (role === "DEPT_LEADER") return "本部门资产 · 按密级";
-	return "核心资产 · 按密级";
+	if (role === "DEPT_LEADER") return "本部门资产";
+	return "核心资产";
 }
 
 function emptyTextFor(role: CoreAssetsBlockProps["role"]): string {
@@ -74,7 +73,6 @@ export function CoreAssetsBlock({ role, items, loading, domainLabels }: CoreAsse
 									);
 								})()}
 							/>
-							<ClassificationTag value={a.classification} size="small" />
 						</List.Item>
 					)}
 				/>

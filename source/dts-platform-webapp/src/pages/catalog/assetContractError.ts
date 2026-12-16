@@ -31,7 +31,7 @@ export const describeAssetContractError = (error: unknown): AssetContractError =
 	if (detail.includes(ASSET_CONTRACT_PENDING_CLASSIFICATION)) {
 		return {
 			kind: "PENDING_CLASSIFICATION",
-			message: "资产尚未完成定级：请先在“密级与生命周期”中确认密级并设置归属部门，完成后即可查看资产合同和字段契约。",
+			message: "资产访问策略尚未初始化，请联系管理员核对资产及归属部门。",
 		};
 	}
 	if (status === 403) {
@@ -41,7 +41,7 @@ export const describeAssetContractError = (error: unknown): AssetContractError =
 		if (detail.includes("无权访问")) {
 			return {
 				kind: "FORBIDDEN",
-				message: "资产合同不可读取：资产不存在，或当前账号的密级/部门范围不满足访问条件。",
+				message: "资产合同不可读取：资产不存在，或当前账号的访问范围不满足访问条件。",
 			};
 		}
 		return { kind: "NOT_FOUND", message: "资产不存在或已被删除，请返回数据资产目录重新选择。" };

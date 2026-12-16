@@ -26,7 +26,10 @@ const RESERVED_PROFILE_ATTRIBUTES = new Set<string>([
 	"locale",
 	"fullName",
 	...CUSTOM_USER_ATTRIBUTE_KEYS,
-	// 合并人员密级显示：排除 person_security_level，避免动态区域重复
+	"personnel_security_level",
+	"personnel_level",
+	"person_level",
+	"securityLevel",
 	"person_security_level",
 ]);
 
@@ -232,26 +235,6 @@ export default function UserDetailView() {
 		{ title: "路径", dataIndex: "path", key: "path" },
 	];
 
-	// 合并人员密级：优先 personnel_security_level，其次 person_security_level，再次 person_level
-	const personnelSecurityLevelRaw =
-		getSingleAttributeValue(user?.attributes, "personnel_security_level") ||
-		getSingleAttributeValue(user?.attributes, "person_security_level") ||
-		getSingleAttributeValue(user?.attributes, "person_level");
-	const personnelSecurityLevel = (() => {
-		const v = personnelSecurityLevelRaw || "";
-		if (/^\\d+$/.test(v.trim())) {
-			const n = v.trim();
-			if (n === "0") return "一般";
-			if (n === "1") return "重要";
-			return "核心";
-		}
-		const upper = v.toUpperCase();
-		if (upper === "CORE") return "核心";
-		if (upper === "IMPORTANT") return "重要";
-		if (upper === "GENERAL") return "一般";
-		if (upper === "NON_SECRET" || upper === "NONE_SECRET") return "一般";
-		return v;
-	})();
 	// departmentName is derived from groups or dept_code
 	const phone =
 		getSingleAttributeValue(user?.attributes, "phone") ||
@@ -354,16 +337,6 @@ export default function UserDetailView() {
 							<span className="text-sm font-medium text-muted-foreground">审批状态</span>
 							<div className="mt-1">
 								<ApprovalStatus userId={user.id || ""} />
-							</div>
-						</div>
-						<div>
-							<span className="text-sm font-medium text-muted-foreground">人员密级</span>
-							<div className="mt-1">
-								{personnelSecurityLevel ? (
-									<Badge variant="outline">{personnelSecurityLevel}</Badge>
-								) : (
-									<span className="text-muted-foreground text-sm">-</span>
-								)}
 							</div>
 						</div>
 						<div>

@@ -21,19 +21,20 @@ public class ResCaseService {
         this.transaction = new TransactionTemplate(manager);
     }
 
-    public record Project(UUID projectId, String name, String table) {}
+    public record Project(UUID projectId, String name, String table, UUID modelId, UUID planId, String planName) {}
 
     public List<Project> projects(UUID datasource) {
         return db.query("""
-            SELECT p.project_id,p.project_name,p.target_table
+            SELECT p.project_id,p.project_name,p.target_table,p.model_id,p.plan_id,p.plan_name
             FROM wind_res_project_target p
             WHERE p.target_datasource_id=? ORDER BY p.project_name,p.target_table
-            """, (rs, i) -> new Project(rs.getObject(1, UUID.class),rs.getString(2),rs.getString(3)), datasource);
+            """, (rs, i) -> new Project(rs.getObject(1, UUID.class),rs.getString(2),rs.getString(3),
+                rs.getObject(4, UUID.class),rs.getObject(5, UUID.class),rs.getString(6)), datasource);
     }
 
     public Project requireProject(UUID datasource, String table) {
         return projects(datasource).stream().filter(p -> p.table().equals(table)).findFirst()
-            .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "请核对 RES 项目与专用表的绑定关系"));
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.FORBIDDEN, "请先在数据建模中配置 RES 源模型"));
     }
 
     public record Candidate(UUID caseId, String caseKey, UUID currentRevisionId, Integer version, String condition,

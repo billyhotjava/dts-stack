@@ -2,17 +2,14 @@ import {
 	DatabaseOutlined,
 	ExclamationCircleOutlined,
 	LinkOutlined,
-	SafetyCertificateOutlined,
 	TeamOutlined,
 } from "@ant-design/icons";
-import { Alert, App, Badge, Button, Card, Dropdown, Input, Modal, Select, Space, Spin, Tabs, Tag, Tooltip } from "antd";
+import { Alert, App, Badge, Button, Card, Dropdown, Input, Select, Space, Spin, Tabs, Tag, Tooltip } from "antd";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import {
-	getCatalogAssetV2,
 	listCatalogAssetsV2,
 	listCatalogGovernanceIntakeAssets,
-	updateCatalogAssetV2Governance,
 } from "@/api/platformApi";
 import { EmptyState } from "@/components/empty-state";
 import { PageHeader } from "@/components/page-header";
@@ -22,11 +19,7 @@ import { statusLabel } from "@/utils/customerDisplayLabels";
 import { catalogDomainLabel } from "./catalogDomainLabel";
 import { useCatalogMaintainerAccess } from "@/hooks/useModuleManageAccess";
 import { useRouter } from "@/routes/hooks";
-import { classificationRank } from "@/utils/classification";
 import {
-	CLASSIFICATION_OPTIONS,
-	classificationTagColor,
-	classificationText,
 	formatTime,
 	GOVERNANCE_OPTIONS,
 	LEDGER_PAGE_SIZE,
@@ -106,7 +99,6 @@ const needsMetadataCompletion = (row: MetadataAssetRow) =>
 	isBlank(row.description) ||
 	isBlank(row.owner) ||
 	isBlank(row.ownerDept) ||
-	isBlank(row.classification) ||
 	(isBlank(row.domainId) && isBlank(row.domain));
 
 const isOpenMetadataUnmapped = (row: MetadataAssetRow) =>
@@ -126,18 +118,14 @@ export default function MetadataManagementPage() {
 	const requestSeqRef = useRef(0);
 	const pageSizeRef = useRef(LEDGER_PAGE_SIZE);
 	const scheduledLoadRef = useRef<number | null>(null);
-	// 与台账/搜索一致的 URL 筛选协议：classification/governance/match 可深链、可刷新恢复
+	// 与台账/搜索一致的 URL 筛选协议：governance/match 可深链、可刷新恢复
 	const [keyword, setKeyword] = useState(() => searchParams.get("keyword") || "");
-	const [classification, setClassification] = useState(() => searchParams.get("classification") || "ALL");
 	const [governanceStatus, setGovernanceStatus] = useState(() => searchParams.get("governance") || "ALL");
 	const [matchStatus, setMatchStatus] = useState(() => searchParams.get("match") || "ALL");
 	const [loading, setLoading] = useState(false);
 	const [loadError, setLoadError] = useState<string | null>(null);
 	const [records, setRecords] = useState<MetadataAssetRow[]>([]);
 	const [pageState, setPageState] = useState({ page: 1, size: LEDGER_PAGE_SIZE, total: 0 });
-	const [classificationAsset, setClassificationAsset] = useState<MetadataAssetRow | null>(null);
-	const [classificationValue, setClassificationValue] = useState<string>();
-	const [classificationSaving, setClassificationSaving] = useState(false);
 	const [pendingApprovalCount, setPendingApprovalCount] = useState(0);
 	const [activeTab, setActiveTab] = useState<string>(() => {
 		const view = searchParams.get("view");
@@ -169,11 +157,10 @@ export default function MetadataManagementPage() {
 			page: page - 1,
 			size,
 			keyword: keyword.trim() || undefined,
-			classification: classification === "ALL" ? undefined : classification,
 			governanceStatus: governanceStatus === "ALL" ? undefined : governanceStatus,
 			matchStatus: matchStatus === "ALL" ? undefined : matchStatus,
 		}),
-		[keyword, classification, governanceStatus, matchStatus],
+		[keyword, governanceStatus, matchStatus],
 	);
 
 	const loadAssets = useCallback(
@@ -260,72 +247,21 @@ export default function MetadataManagementPage() {
 		const params = new URLSearchParams(searchParams);
 		if (keyword.trim()) params.set("keyword", keyword.trim());
 		else params.delete("keyword");
-		if (classification !== "ALL") params.set("classification", classification);
-		else params.delete("classification");
+		params.delete("classification");
 		if (governanceStatus !== "ALL") params.set("governance", governanceStatus);
 		else params.delete("governance");
 		if (matchStatus !== "ALL") params.set("match", matchStatus);
 		else params.delete("match");
 		const next = params.toString();
 		if (next !== searchParams.toString()) setSearchParams(params, { replace: true });
-	}, [keyword, classification, governanceStatus, matchStatus, searchParams, setSearchParams]);
-
-	const classificationOptions = useMemo(() => {
-		const currentRank = classificationRank(classificationAsset?.classification);
-		return CLASSIFICATION_OPTIONS.filter((option) => option.value !== "ALL").map((option) => {
-			const optionRank = classificationRank(option.value);
-			return {
-				...option,
-				disabled: currentRank !== undefined && optionRank !== undefined && optionRank < currentRank,
-			};
-		});
-	}, [classificationAsset?.classification]);
-
-	const openClassificationEditor = (row: MetadataAssetRow) => {
-		setClassificationAsset(row);
-		setClassificationValue(row.classification);
-	};
-
-	const saveClassification = async () => {
-		if (!classificationAsset || !classificationValue) {
-			toast.warning("请选择资产密级");
-			return;
-		}
-		setClassificationSaving(true);
-		try {
-			await updateCatalogAssetV2Governance(classificationAsset.id, {
-				classification: classificationValue,
-			});
-			toast.success("资产密级已保存");
-			setClassificationAsset(null);
-			setClassificationValue(undefined);
-			await loadAssetsImmediately(pageState.page, pageState.size);
-		} catch (error) {
-			if ((error as { response?: { status?: number } })?.response?.status === 409) {
-				try {
-					const current = (await getCatalogAssetV2(classificationAsset.id)) as MetadataAssetRow;
-					setClassificationAsset({ ...classificationAsset, classification: current.classification });
-					setClassificationValue(current.classification);
-					toast.warning("密级已发生变化，已恢复当前密级；只能保持或提高。");
-				} catch {
-					setClassificationValue(undefined);
-					toast.error("当前密级读取失败，请刷新后重试。");
-				}
-			} else {
-				toast.error("资产密级保存失败，请检查治理权限后重试");
-			}
-		} finally {
-			setClassificationSaving(false);
-		}
-	};
+	}, [keyword, governanceStatus, matchStatus, searchParams, setSearchParams]);
 
 	const stats = useMemo(() => {
 		const missingOwner = records.filter((row) => isBlank(row.owner)).length;
-		const missingClassification = records.filter((row) => isBlank(row.classification)).length;
 		const missingDomain = records.filter((row) => isBlank(row.domainId) && isBlank(row.domain)).length;
 		const completion = records.filter(needsMetadataCompletion).length;
 		const unmapped = records.filter(isOpenMetadataUnmapped).length;
-		return { missingOwner, missingClassification, missingDomain, completion, unmapped };
+		return { missingOwner, missingDomain, completion, unmapped };
 	}, [records]);
 
 	const columns = [
@@ -359,17 +295,6 @@ export default function MetadataManagementPage() {
 			dataIndex: "description",
 			width: 260,
 			render: (value?: string) => value || <Tag color="orange">待补齐</Tag>,
-		},
-		{
-			title: "密级",
-			dataIndex: "classification",
-			width: 120,
-			render: (value?: string) =>
-				value ? (
-					<Tag color={classificationTagColor(value)}>{classificationText(value)}</Tag>
-				) : (
-					<Tag color="red">缺密级</Tag>
-				),
 		},
 		{
 			title: "业务归属数据域",
@@ -407,13 +332,6 @@ export default function MetadataManagementPage() {
 					</Button>
 					{canManage ? (
 						<>
-							<Button
-								size="small"
-								type={isBlank(row.classification) ? "primary" : "default"}
-								onClick={() => openClassificationEditor(row)}
-							>
-								{isBlank(row.classification) ? "补齐密级" : "维护密级"}
-							</Button>
 							<Dropdown
 								menu={{
 									items: [
@@ -540,7 +458,7 @@ export default function MetadataManagementPage() {
 							统计范围：第 {pageState.page} 页 / 共 {pageState.total} 条
 						</span>
 					</div>
-					<div className="grid gap-3 md:grid-cols-3 xl:grid-cols-6">
+					<div className="grid gap-3 md:grid-cols-3 xl:grid-cols-5">
 						<MetricTile
 							icon={<DatabaseOutlined />}
 							label="当前页资产"
@@ -558,13 +476,6 @@ export default function MetadataManagementPage() {
 							icon={<TeamOutlined />}
 							label="当前页缺负责人"
 							value={stats.missingOwner}
-							tone="text-amber-600"
-							footnote={`第 ${pageState.page} 页`}
-						/>
-						<MetricTile
-							icon={<SafetyCertificateOutlined />}
-							label="当前页缺密级"
-							value={stats.missingClassification}
 							tone="text-amber-600"
 							footnote={`第 ${pageState.page} 页`}
 						/>
@@ -594,12 +505,6 @@ export default function MetadataManagementPage() {
 									onSearch={() => void loadAssetsImmediately(1, pageState.size)}
 									placeholder="搜索资产、表名或业务描述"
 									style={{ width: 280 }}
-								/>
-								<Select
-									value={classification}
-									onChange={setClassification}
-									options={CLASSIFICATION_OPTIONS}
-									style={{ width: 140 }}
 								/>
 								<Select
 									value={governanceStatus}
@@ -653,30 +558,6 @@ export default function MetadataManagementPage() {
 					</Card>
 				</>
 			)}
-			<Modal
-				title={classificationAsset ? `维护密级：${classificationAsset.name}` : "维护资产密级"}
-				open={Boolean(classificationAsset)}
-				okText="保存密级"
-				cancelText="取消"
-				confirmLoading={classificationSaving}
-				onOk={() => void saveClassification()}
-				onCancel={() => {
-					if (!classificationSaving) {
-						setClassificationAsset(null);
-						setClassificationValue(undefined);
-					}
-				}}
-			>
-				<Space direction="vertical" size={12} className="w-full">
-					<Select
-						className="w-full"
-						placeholder="请选择资产密级"
-						value={classificationValue}
-						options={classificationOptions}
-						onChange={setClassificationValue}
-					/>
-				</Space>
-			</Modal>
 		</div>
 	);
 }

@@ -183,8 +183,13 @@ public class IngestionServiceClient {
         return exchangeTask("/api/ingestion/wind/cases", HttpMethod.GET, null, query);
     }
 
-    public ApiResponse<Map<String, Object>> createResProject(Map<String, Object> project) {
-        return exchangeTask("/api/ingestion/wind/projects", HttpMethod.POST, project, null);
+    public ApiResponse<Map<String, Object>> prepareResModelTarget(UUID source, String table, boolean create, boolean requireEmpty) {
+        return exchangeTask("/api/ingestion/wind/model-targets/prepare", HttpMethod.POST,
+            Map.of("targetDataSourceId", source, "targetTable", table, "createTable", create, "requireEmpty", requireEmpty), null);
+    }
+
+    public ApiResponse<Map<String, Object>> bindResModel(Map<String, Object> model) {
+        return exchangeTask("/api/ingestion/wind/model-targets/bind", HttpMethod.POST, model, null);
     }
 
     public ApiResponse<Map<String, Object>> resCatalog(UUID target, String table) {

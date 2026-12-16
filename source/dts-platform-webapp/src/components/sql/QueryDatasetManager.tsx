@@ -30,31 +30,6 @@ const datasetStatusTag = (value?: string | null) => {
 	return <Tag color={color}>{status || "-"}</Tag>;
 };
 
-const reportClassificationTag = (value?: string | null) => {
-	const key = String(value || "").toUpperCase();
-	const color =
-		key === "PUBLIC"
-			? "green"
-			: key === "INTERNAL"
-				? "blue"
-				: key === "SECRET"
-					? "orange"
-					: key === "CONFIDENTIAL"
-						? "red"
-						: "default";
-	const label =
-		key === "PUBLIC"
-			? "公开"
-			: key === "INTERNAL"
-				? "内部"
-				: key === "SECRET"
-					? "秘密"
-					: key === "CONFIDENTIAL"
-						? "机密"
-						: value || "-";
-	return <Tag color={color}>{label}</Tag>;
-};
-
 export function QueryDatasetManager() {
 	const [loadingDatasets, setLoadingDatasets] = useState(false);
 	const [datasets, setDatasets] = useState<QueryDatasetAsset[]>([]);
@@ -342,12 +317,6 @@ export function QueryDatasetManager() {
 			dataIndex: "reportType",
 			width: 120,
 			render: (value) => value || "-",
-		},
-		{
-			title: "密级",
-			dataIndex: "classification",
-			width: 120,
-			render: (value) => reportClassificationTag(value),
 		},
 		{
 			title: "绑定版本",

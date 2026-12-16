@@ -42,7 +42,7 @@ class ResLandingServiceTest {
     private ResLandingService service;
     private ResCaseService cases;
     private ResQualityService quality;
-    private final UUID project = UUID.randomUUID();
+    private final UUID project = UUID.randomUUID(), plan = UUID.randomUUID(), model = UUID.randomUUID();
     private FileUploadService files;
     @TempDir Path dir;
 
@@ -63,7 +63,8 @@ class ResLandingServiceTest {
         var config = mapper.createObjectNode().put("_fileType", "res").put("_originalName", "case_A.RES");
         config.putObject("_fileLanding").put("mode", "RES_APPEND").put("loadMode", "append").put("writeMode", "APPEND")
             .put("targetDataSourceId", target.toString()).put("targetTable", table);
-        var spec = config.putObject("_resCase").put("caseKey", "case_A").put("templateVersion", "RES-01")
+        var spec = config.putObject("_resCase").put("projectId", project.toString()).put("modelId", model.toString())
+            .put("planId", plan.toString()).put("caseKey", "case_A").put("templateVersion", "RES-01")
             .put("dictionaryVersion", "RES-01-v1").put("revisionId", "untrusted");
         spec.putObject("coverage").put("source", "MANUAL").put("confirmed", true).put("startTimeS", "50.0")
             .put("endTimeS", BigDecimal.valueOf(499L + count, 1).toPlainString()).put("expectedRows", count);
@@ -91,6 +92,8 @@ class ResLandingServiceTest {
             migration.afterPropertiesSet();
             migration.setChangeLog("classpath:config/liquibase/changelog/20261216_04_wind_res_quality.xml");
             migration.afterPropertiesSet();
+            migration.setChangeLog("classpath:config/liquibase/changelog/20261216_06_wind_res_models.xml");
+            migration.afterPropertiesSet();
             jdbc.execute(ddl);
         }
         var props = new InfraSecurityProperties();
@@ -107,7 +110,7 @@ class ResLandingServiceTest {
         when(targets.parseAndValidateTarget(any())).thenCallRealMethod();
         when(targets.openTargetConnection(target)).thenAnswer(call -> data.getConnection());
         cases = new ResCaseService(jdbc, transaction.getTransactionManager());
-        jdbc.update("INSERT INTO wind_res_project_target VALUES (?,?,?,?)", project, "项目一", target, table);
+        jdbc.update("INSERT INTO wind_res_project_target VALUES (?,?,?,?,?,?,?)", project, "模型一", target, table, model, plan, "方案");
         service = new ResLandingService(jdbc, files, targets, cases);
         quality = new ResQualityService(jdbc, files, targets, new FileSourceRowService(files, mock(CsvParseService.class)));
     }
@@ -144,16 +147,36 @@ class ResLandingServiceTest {
 
     @Test
     @EnabledIfEnvironmentVariable(named = "RES_TEST_JDBC_URL", matches = "jdbc:postgresql://127[.]0[.]0[.]1:.*")
-    void bindsOnlyAnExistingDedicatedTableOnceWithoutMemberSetup() throws Exception {
+    void provisionsPhysicalTableAndAdoptsExistingTableWithoutChangingHistoricalIdentity() throws Exception {
         setupDatabase();
-        jdbc.update("DELETE FROM wind_res_project_target");
-        assertThatThrownBy(() -> service.createProject(target, table + "_missing", "测试")).hasMessageContaining("400");
-        assertThat(cases.projects(target)).isEmpty();
-        var created = service.createProject(target, table, " 风场一 ");
+        jdbc.update("UPDATE wind_res_project_target SET model_id=null,plan_id=null,plan_name=null");
+        var upload = task(1, 3);
+        assertThatThrownBy(() -> register(upload)).hasMessageContaining("409");
+        var fresh = table + "_new";
+        assertThatThrownBy(() -> service.prepareTarget(target, fresh, false, true)).hasMessageContaining("400");
+        assertThat(service.prepareTarget(target, fresh, true, true)).hasSize(197).contains("time_s","genpwr");
+        assertThat(service.prepareTarget(target, fresh, true, true)).hasSize(197);
+        var created = service.bindModel(target, table, plan, "方案", model, " 风场一 ");
+        assertThat(created.projectId()).isEqualTo(project);
         assertThat(created.name()).isEqualTo("风场一");
-        assertThatThrownBy(() -> service.createProject(target, table, "风场二")).hasMessageContaining("409");
+        assertThat(service.bindModel(target, table, plan, "方案", model, "风场一")).isEqualTo(created);
+        assertThatThrownBy(() -> service.bindModel(target, table, plan, "方案", UUID.randomUUID(), "风场二")).hasMessageContaining("409");
+        assertThatThrownBy(() -> service.bindModel(target, fresh, plan, "方案", model, "风场二")).hasMessageContaining("409");
         assertThat(cases.projects(target)).containsExactly(created);
         assertThat(cases.projects(UUID.randomUUID())).isEmpty();
+        spec(upload).put("modelId", UUID.randomUUID().toString());
+        assertThatThrownBy(() -> register(upload)).hasMessageContaining("409");
+        spec(upload).put("modelId", model.toString());
+        register(upload);
+        assertThat(service.execute(upload, 42)).isEqualTo(3);
+        var second = UUID.randomUUID();
+        service.bindModel(target, fresh, plan, "方案", second, "风场二");
+        var other = task(2, 3);
+        spec(other).put("projectId", second.toString()).put("modelId", second.toString());
+        ((ObjectNode) other.getSourceConfig().path("_fileLanding")).put("targetTable", fresh);
+        ((ObjectNode) other.getDestinationConfig()).putArray("table").add(fresh);
+        register(other);
+        assertThat(service.execute(other, 43)).isEqualTo(3);
     }
 
     private IngestionTask revision(IngestionTask base, long taskId, int rows) throws Exception {
@@ -173,8 +196,11 @@ class ResLandingServiceTest {
         assertThatThrownBy(() -> service.requireAccepted(1)).hasMessageContaining("RES_REVISION_NOT_ACCEPTED");
         assertThatThrownBy(() -> service.execute(first, 101)).hasMessageContaining("RES_REVISION_NOT_ACCEPTED");
         assertThat(jdbc.queryForObject("SELECT count(*) FROM " + table, Integer.class)).isZero();
-        jdbc.update("INSERT INTO wind_res_project_target VALUES (?,?,?,?)", project, "项目一", target, table);
+        jdbc.update("INSERT INTO wind_res_project_target VALUES (?,?,?,?,?,?,?)", project, "模型一", target, table, model, plan, "方案");
         service.execute(first, 102);
+        jdbc.update("DELETE FROM wind_res_project_target WHERE project_id=?", project);
+        assertThatThrownBy(() -> service.prepareTarget(target, table, false, true)).hasMessageContaining("422");
+        jdbc.update("INSERT INTO wind_res_project_target VALUES (?,?,?,?,?,?,?)", project, "模型一", target, table, model, plan, "方案");
         var next = revision(first, 2, 3);
         register(next);
         jdbc.execute("CREATE FUNCTION corrupt_source() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN " +
@@ -346,7 +372,8 @@ class ResLandingServiceTest {
         ((ObjectNode) renamed.getSourceConfig().path("_fileLanding")).put("targetTable", acceptance);
         ((ObjectNode) renamed.getDestinationConfig()).putArray("table").add(acceptance);
         var second = UUID.randomUUID();
-        jdbc.update("INSERT INTO wind_res_project_target VALUES (?,?,?,?)", second, "项目二", target, acceptance);
+        jdbc.update("INSERT INTO wind_res_project_target VALUES (?,?,?,?,?,?,?)", second, "模型二", target, acceptance, second, plan, "方案");
+        spec(renamed).put("projectId", second.toString()).put("modelId", second.toString());
         assertThatThrownBy(() -> register(renamed)).hasMessageContaining("TARGET_SCHEMA_MISMATCH");
         jdbc.execute(Files.readString(Path.of("src/main/resources/wind/ddl/ods_wind_res_series.RES-01.sql"))
             .replace("ods_wind_res_series", "ods_wind_res_series_one"));

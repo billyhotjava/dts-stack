@@ -31,7 +31,7 @@ class ResReadResourceTest {
     private final AccessChecker checker = mock(AccessChecker.class);
     private final DatasetRowColumnPolicyEvaluator policies = mock(DatasetRowColumnPolicyEvaluator.class);
     private final AuditService audit = mock(AuditService.class);
-    private final ResReadResource resource = new ResReadResource(client, access, new ResTargetAccessService(assets, checker, policies), audit);
+    private final ResReadResource resource = new ResReadResource(client, access, new ResTargetAccessService(assets, checker, policies, null), audit);
     private final UUID source = UUID.randomUUID(), revision = UUID.randomUUID();
     private final String table = "public.ods_wind_res_series_one";
     private final CatalogDataset dataset = new CatalogDataset();
@@ -39,6 +39,7 @@ class ResReadResourceTest {
         List.of("GenPwr"), "50", "650", "OVERVIEW", null, null);
 
     private void allowRead() {
+        dataset.setClassification("INTERNAL");
         dataset.setHiveDatabase("public");
         dataset.setHiveTable("ods_wind_res_series_one");
         when(assets.findBySourceIdAndHiveTableIgnoreCaseAndEnabledTrue(source, "ods_wind_res_series_one")).thenReturn(List.of(dataset));
@@ -91,7 +92,7 @@ class ResReadResourceTest {
     @Test
     void readAloneDoesNotAllowImport() {
         allowRead();
-        var targets = new ResTargetAccessService(assets, checker, policies);
+        var targets = new ResTargetAccessService(assets, checker, policies, null);
         assertThatThrownBy(() -> targets.requireAsset(source, table, AssetAction.IMPORT)).hasMessageContaining("403");
         when(checker.canPerform(dataset, AssetAction.IMPORT)).thenReturn(true);
         targets.requireAsset(source, table, AssetAction.IMPORT);

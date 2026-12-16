@@ -148,24 +148,17 @@ class IngestionTaskProxyResourceTest {
     }
 
     @Test
-    void resProjectsExposeOnlyPermittedTablesAndBindingRequiresImport() throws Exception {
+    void resImportListsOnlyVisibleModelsWithTableAccess() throws Exception {
         UUID target = UUID.randomUUID();
-        var allowed = Map.of("name","A","table","public.a");
+        Map<String, Object> allowed = Map.of("name","A","table","public.a");
         when(ingestionClient.resCases(Map.of("targetDataSourceId", target.toString()))).thenReturn(new ApiResponse<>(200, "ok",
             Map.of("projects", List.of(allowed, Map.of("name", "B", "table", "public.b")))));
+        when(accessDecisionService.resImportModels(org.mockito.ArgumentMatchers.eq(target), org.mockito.ArgumentMatchers.anyList()))
+            .thenReturn(List.of(allowed, Map.of("name", "B", "table", "public.b")));
         when(accessDecisionService.canAccessResTable(target, "public.a", true)).thenReturn(true);
         mockMvc.perform(get("/api/ingestion/wind/cases").param("targetDataSourceId", target.toString()).param("purpose","import"))
             .andExpect(status().isOk()).andExpect(jsonPath("$.data.projects.length()").value(1))
             .andExpect(jsonPath("$.data.projects[0].name").value("A"));
-        var body = "{\"name\":\"A\",\"targetDataSourceId\":\"" + target + "\",\"targetTable\":\"public.a\"}";
-        when(ingestionClient.createResProject(anyMap())).thenReturn(new ApiResponse<>(200, "ok", Map.of("name","A")));
-        mockMvc.perform(post("/api/ingestion/wind/projects").contentType("application/json").content(body))
-            .andExpect(status().isOk()).andExpect(jsonPath("$.data.name").value("A"));
-        org.mockito.Mockito.doThrow(new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN))
-            .when(accessDecisionService).requireResTable(target,"public.a",true);
-        mockMvc.perform(post("/api/ingestion/wind/projects").contentType("application/json").content(body))
-            .andExpect(status().isForbidden());
-        verify(ingestionClient,times(1)).createResProject(anyMap());
     }
 
     @Test
@@ -1587,7 +1580,7 @@ class IngestionTaskProxyResourceTest {
     }
 
     @Test
-    void uploadAndParseRequiresFileClassificationBeforeForwarding() throws Exception {
+    void uploadAndParseRejectsInvalidClassificationBeforeForwarding() throws Exception {
         MockMultipartFile file = new MockMultipartFile(
             "file",
             "customers.csv",
@@ -1595,7 +1588,7 @@ class IngestionTaskProxyResourceTest {
             "name,identity_no\nAlice,110101".getBytes(java.nio.charset.StandardCharsets.UTF_8)
         );
 
-        mockMvc.perform(multipart("/api/ingestion/files/upload-and-parse").file(file))
+        mockMvc.perform(multipart("/api/ingestion/files/upload-and-parse").file(file).param("classification", "invalid"))
             .andExpect(status().isBadRequest());
 
         verify(ingestionClient, never()).uploadAndParse(any(), any(), any(), any());
@@ -1659,8 +1652,10 @@ class IngestionTaskProxyResourceTest {
         verify(ingestionClient, never()).uploadAndParse(any(), any(), any(), any());
     }
 
-    @Test
-    void sealedResPreviewPreservesProfileWithoutInternalPaths() throws Exception {
+    @ParameterizedTest
+    @ValueSource(strings = {"", "SECRET"})
+    void sealedResPreviewPreservesProfileWithoutInternalPaths(String requested) throws Exception {
+        String expected = requested.isEmpty() ? "INTERNAL" : requested;
         var file = new MockMultipartFile("file", "synthetic.res", "application/octet-stream", new byte[] { 1 });
         Map<String,Object> data = new java.util.LinkedHashMap<>();
         data.put("fileId", "file-001");
@@ -1676,10 +1671,12 @@ class IngestionTaskProxyResourceTest {
         when(ingestionClient.uploadAndParse(any(), any(), any(), any())).thenReturn(new ApiResponse<>(200, "ok", data));
         when(classificationUtils.getCurrentUserExplicitMaxLevel()).thenReturn(Optional.of("SECRET"));
         when(classificationService.seal(any(CatalogClassificationService.SealCommand.class)))
-            .thenReturn(snapshot(UUID.randomUUID(), "FILE", "ingestion-upload:file-001", "SECRET"));
-        mockMvc.perform(multipart("/api/ingestion/files/upload-and-parse").file(file).param("classification","SECRET"))
+            .thenReturn(snapshot(UUID.randomUUID(), "FILE", "ingestion-upload:file-001", expected));
+        var request = multipart("/api/ingestion/files/upload-and-parse").file(file);
+        if (!requested.isEmpty()) request.param("classification", requested);
+        mockMvc.perform(request)
             .andExpect(status().isOk())
-            .andExpect(jsonPath("$.data.classificationSeal.fileFloor").value("SECRET"))
+            .andExpect(jsonPath("$.data.classificationSeal.fileFloor").value(expected))
             .andExpect(jsonPath("$.data.resProfile.templateVersion").value("RES-01"))
             .andExpect(jsonPath("$.data.resProfile.rowCount").value(6001))
             .andExpect(jsonPath("$.data.resProfile.channels[0].sourceColumn").value(2))

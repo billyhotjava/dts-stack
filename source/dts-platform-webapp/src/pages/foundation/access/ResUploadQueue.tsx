@@ -233,7 +233,7 @@ export function ResUploadQueue({ level, userRank, validateFile, targets }: Props
 				) {
 					update(item.id, {
 						status: "失败",
-						error: seal.ready ? "文件摘要、加密或密级封存不匹配，请重新核对" : seal.reason,
+						error: seal.ready ? "文件校验信息不匹配，请重新上传" : "文件校验未完成，请重新上传",
 					});
 					continue;
 				}
@@ -263,9 +263,9 @@ export function ResUploadQueue({ level, userRank, validateFile, targets }: Props
 				type="info"
 				showIcon
 				message="上传解析后，可逐份或批量确认入库"
-				description="选择同一密级的 RES 文件后，点击上传并解析。每份最大 50 MiB，预览不会入库。切换文件类型、密级或离开页面会清空本地队列和核对草稿。"
+				description="选择 RES 文件后，点击上传并解析。每份最大 50 MiB，预览不会入库。切换文件类型或离开页面会清空本地队列和核对草稿。"
 			/>
-			{!allowed ? <Alert type="warning" showIcon message="请先选择权限范围内的数据密级" /> : null}
+			{!allowed ? <Alert type="warning" showIcon message="当前账号缺少文件上传权限，请联系管理员。" /> : null}
 			<Space wrap>
 				<SecureUpload
 					secretModule
@@ -332,7 +332,7 @@ export function ResUploadQueue({ level, userRank, validateFile, targets }: Props
 				<Card size="small" title="批量确认入库">
 					<div style={{ display: "grid", gap: 10, gridTemplateColumns: "minmax(0,1fr)" }}>
 						<Typography.Text type="secondary">
-							勾选已核对的文件。批量提交使用同一个项目的专用表，保留每份文件的算例、工况和预期时间范围。未选项不会入库。
+							勾选已核对的文件。批量提交使用同一个目标数据模型，保留每份文件的算例、工况和预期时间范围。未选项不会入库。
 						</Typography.Text>
 						<Space wrap>
 							<ResProjectPicker
@@ -367,7 +367,7 @@ export function ResUploadQueue({ level, userRank, validateFile, targets }: Props
 								disabled={!batchReady || busy || submitting}
 								onChange={(e) => setAck(e.target.checked)}
 							>
-								我已核对所选文件的算例、时间范围、密级和统一目标
+								我已核对所选文件的算例、时间范围和目标模型
 							</Checkbox>
 							<Button
 								type="primary"

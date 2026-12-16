@@ -86,10 +86,10 @@ describe("FileAccessStep worksheet selection", () => {
 	});
 
 	it("summarises the parsed worksheet with real data rows", () => {
-		expect(describeParsedFile(workbook)).toBe("已解析 2 个字段、2 行数据、工作表“项目节点计划-导入”，密级封存已生成。");
+		expect(describeParsedFile(workbook)).toBe("已解析 2 个字段、2 行数据、工作表“项目节点计划-导入”。");
 		expect(
 			describeParsedFile({ ...workbook, sheetName: undefined, sheets: undefined, rowCount: 3, fileType: "csv" }),
-		).toBe("已解析 2 个字段、3 行数据，密级封存已生成。");
+		).toBe("已解析 2 个字段、3 行数据。");
 	});
 
 	it("renders the selector with the chosen worksheet and its row count", () => {

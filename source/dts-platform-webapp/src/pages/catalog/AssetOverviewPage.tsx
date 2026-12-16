@@ -1,4 +1,4 @@
-import { DatabaseOutlined, SafetyCertificateOutlined, TagOutlined, WarningOutlined } from "@ant-design/icons";
+import { DatabaseOutlined, TagOutlined, WarningOutlined } from "@ant-design/icons";
 import { Alert, Button, Layout } from "antd";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "react-router";
@@ -151,7 +151,6 @@ export default function AssetOverviewPage() {
 	const truncated = Boolean(overview?.truncated);
 	const total = Number(overview?.total ?? 0);
 	const attention = Number(overview?.attention ?? 0);
-	const unclassified = Number(overview?.unclassified ?? 0);
 	const tagged = Number(overview?.tagged ?? 0);
 	const tagCoverage = Number(overview?.tagCoveragePercent ?? 0);
 	const eligible = Number(overview?.eligibilityCounts?.ELIGIBLE ?? 0);
@@ -211,7 +210,7 @@ export default function AssetOverviewPage() {
 						/>
 					) : null}
 
-					<div className="grid grid-cols-2 gap-3 md:grid-cols-4">
+					<div className="grid grid-cols-2 gap-3 md:grid-cols-3">
 						<button
 							type="button"
 							onClick={() => drillToSearch()}
@@ -236,20 +235,6 @@ export default function AssetOverviewPage() {
 								label="待处置"
 								value={num(attention)}
 								footnote={`有条件 ${num(conditional)} · 阻断 ${num(blocked)} →`}
-								tone="text-amber-600"
-							/>
-						</button>
-						<button
-							type="button"
-							data-testid="kpi-unclassified"
-							onClick={() => drillToSearch({ unclassified: "1" })}
-							className="cursor-pointer rounded-lg text-left transition hover:ring-2 hover:ring-blue-200"
-						>
-							<MetricTile
-								icon={<SafetyCertificateOutlined />}
-								label="未定密"
-								value={num(unclassified)}
-								footnote="需补定密 →"
 								tone="text-amber-600"
 							/>
 						</button>

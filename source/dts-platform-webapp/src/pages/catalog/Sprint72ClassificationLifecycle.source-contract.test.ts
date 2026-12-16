@@ -25,14 +25,14 @@ test("asset details defer global lifecycle reports until the matching tab is sel
 	assert.match(WORKBENCH, /if \(!open \|\| activeTab !== "migration"\) return/);
 });
 
-test("Sprint-72 keeps immutable classification facts in asset detail instead of the directory table", () => {
+test("CEPRI keeps lifecycle access and hides classification facts and controls", () => {
 	for (const label of ["来源声明", "识别结果", "人工下限", "字段有效密级", "继承来源"]) {
 		assert.match(FACTS, new RegExp(label));
 	}
 	assert.doesNotMatch(FACTS, /降低密级|降密原因/);
-	assert.match(DATASET_DETAIL, /AssetClassificationFactPanel/);
+	assert.doesNotMatch(DATASET_DETAIL, /AssetClassificationFactPanel/);
 	assert.match(DATASET_DETAIL, /AssetLifecycleWorkbenchDrawer/);
-	assert.match(LEDGER, /title: "密级"/);
+	assert.doesNotMatch(LEDGER, /title: "密级"/);
 	assert.doesNotMatch(LEDGER, /getCatalogClassificationFacts|有效密级|最高来源|待封存/);
 	assert.doesNotMatch(SEARCH, /view === "table"|Segmented/);
 	assert.match(SEARCH, /records=\{assetRows\}/);
@@ -60,9 +60,10 @@ test("Sprint-72 lifecycle workbench exposes the six-stage timeline, events and v
 
 test("Sprint-72 dataset governance only raises a manual floor and routes lifecycle changes through approval", () => {
 	const governanceSource = `${DATASET_DETAIL}\n${GOVERNANCE_EXTENSION}`;
-	for (const label of ["当前有效密级", "人工密级下限", "密级与生命周期", "生命周期变更需要审批"]) {
+	for (const label of ["当前有效密级", "人工密级下限", "生命周期管理", "生命周期变更需要审批"]) {
 		assert.match(governanceSource, new RegExp(label));
 	}
+	assert.match(governanceSource, /SHOW_CLASSIFICATION_CONTROLS && \(\s*<Collapse/);
 	assert.match(governanceSource, /raiseCatalogClassificationManualFloor/);
 	assert.doesNotMatch(governanceSource, /<Form\.Item label="密级" name="classification">/);
 	assert.doesNotMatch(governanceSource, /name="lifecycleStatus"/);

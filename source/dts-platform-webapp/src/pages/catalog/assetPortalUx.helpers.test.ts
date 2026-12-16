@@ -18,7 +18,7 @@ describe("assetPortalUx helpers", () => {
 		});
 
 		expect(readiness.state).toBe("BLOCKED");
-		expect(readiness.reasons).toContain("缺少密级");
+		expect(readiness.reasons).toContain("资产访问策略尚未初始化");
 		expect(readiness.reasons).toContain("缺少业务归属数据域");
 		expect(readiness.reasons).toContain("缺少归属部门");
 	});
@@ -99,7 +99,7 @@ describe("失效生命周期判定", () => {
 				governanceStatus: "GOVERNED",
 				lifecycleStatus: "PENDING_GOVERNANCE",
 			}),
-		).toEqual(["生命周期为“待治理”，需在密级与生命周期中激活为“生效”后才可被引用"]);
+		).toEqual(["生命周期为“待治理”，需在生命周期管理中激活为“生效”后才可被引用"]);
 		expect(
 			resolveContractBlockingReasons({ missingGovernanceFields: [], consumable: false, governanceStatus: "DISABLED" }),
 		).toEqual(["资产已停用，启用后才可被引用"]);

@@ -89,7 +89,7 @@ export function DatasetAccessRequestDialog(props: Props) {
 					/>
 				) : policy?.relaxed ? (
 					<div className="space-y-3">
-						<p>同部门在现有角色、密级及分层权限范围内可直接查询和预览，无需逐人申请。</p>
+						<p>同部门在现有角色和分层权限范围内可直接查询和预览，无需逐人申请。</p>
 						<p>跨部门引用与共享暂未开放；当前权限不足时仍不能访问数据。</p>
 						<Button disabled>跨部门共享申请（暂未开放）</Button>
 					</div>
@@ -143,7 +143,6 @@ function DatasetAccessApprovalForm({ open, onOpenChange, dataset, defaultActions
 	const metaLine = useMemo(() => {
 		const parts: string[] = [];
 		if (dataset?.warehouseLayer) parts.push(`分层 ${dataset.warehouseLayer}`);
-		if (dataset?.classification) parts.push(`密级 ${dataset.classification}`);
 		if (dataset?.ownerDept) parts.push(`归属 ${dataset.ownerDept}`);
 		return parts.join(" · ");
 	}, [dataset]);

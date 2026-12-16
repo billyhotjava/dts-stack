@@ -9,7 +9,7 @@ describe("describeAssetContractError (S10DC-169)", () => {
 			httpError(403, '403 FORBIDDEN "ASSET_CONTRACT_PENDING_CLASSIFICATION: 资产尚未完成定级"'),
 		);
 		expect(result.kind).toBe("PENDING_CLASSIFICATION");
-		expect(result.message).toContain("定级");
+		expect(result.message).toContain("尚未初始化");
 	});
 
 	it("separates a missing asset from a masked permission denial", () => {

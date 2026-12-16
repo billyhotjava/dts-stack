@@ -26,7 +26,7 @@ export function ResAnalysisPanel({ task }: { task: Pick<IngestionTaskDTO, "sourc
 	const [epoch, setEpoch] = useState(0);
 	const { _fileLanding: target, _resCase: spec } = task.sourceConfig;
 	if (!target?.targetDataSourceId || !target.targetTable)
-		return <Alert type="warning" message="请选择已授权的 RES 项目。" />;
+		return <Alert type="warning" message="请选择已授权的 RES 模型。" />;
 	const scope: Scope = {
 		targetDataSourceId: target.targetDataSourceId,
 		targetTable: target.targetTable,
@@ -82,7 +82,7 @@ function ResAnalysisQuery({
 			setTo(item.endTime);
 		}
 		load().catch((reason) => {
-			if (active) setError(denied(reason) ? "无权查看项目算例，请核对授权。" : "无法读取有效算例或变量字典，请重试。");
+			if (active) setError(denied(reason) ? "无权查看模型算例，请核对授权。" : "无法读取有效算例或变量字典，请重试。");
 		});
 		return () => {
 			active = false;
@@ -96,7 +96,7 @@ function ResAnalysisQuery({
 	);
 	if (error) return <Alert type="error" message={error} action={retry} />;
 	if (!catalog) return <Spin />;
-	if (!catalog.length) return <Alert type="info" message="当前项目暂无可查看的有效算例。" action={retry} />;
+	if (!catalog.length) return <Alert type="info" message="当前模型暂无可查看的有效算例。" action={retry} />;
 	if (!channels.length) return <Alert type="warning" message="没有可分析的变量，请核对模板。" action={retry} />;
 	const annotations = catalog.flatMap((c) => Object.values(c.annotations ?? {}));
 	const matches = (note?: { component: string; discipline: string }) =>

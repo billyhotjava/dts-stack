@@ -20,7 +20,7 @@ test("overview is a zero-input statistics dashboard with a single search exit", 
 	assert.match(PAGE, /DomainScopeNav/);
 	assert.match(PAGE, /testId="kpi-total"/);
 	assert.match(PAGE, /data-testid="kpi-attention"/);
-	assert.match(PAGE, /data-testid="kpi-unclassified"/);
+	assert.doesNotMatch(PAGE, /data-testid="kpi-unclassified"/);
 	assert.match(PAGE, /testId="kpi-tag-coverage"/);
 	assert.match(PAGE, /AssetGovernanceDonut/);
 	assert.match(PAGE, /AssetDomainBars/);
@@ -61,7 +61,7 @@ test("overview keeps exactly one explicit exit: the data query page", () => {
 
 test("overview chrome stays minimal", () => {
 	assert.ok((PAGE.match(/<Button\b/g) || []).length <= 2, "1 主 CTA + 1 刷新 icon");
-	assert.equal((PAGE.match(/<MetricTile/g) || []).length, 4, "四张 KPI 卡");
+	assert.equal((PAGE.match(/<MetricTile/g) || []).length, 3, "三张 KPI 卡");
 });
 
 test("overview page stays within the repository file-size convention", () => {

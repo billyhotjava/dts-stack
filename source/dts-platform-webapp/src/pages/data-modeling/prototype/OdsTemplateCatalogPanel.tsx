@@ -14,6 +14,8 @@ import { formatDateTime } from "@/utils/format";
 
 type Props = {
 	domains: CatalogDomain[];
+	onCreateRes?: () => void;
+	createDisabled?: boolean;
 };
 
 const formatColumnType = (column: OdsTemplateColumn) => {
@@ -27,7 +29,7 @@ const formatColumnType = (column: OdsTemplateColumn) => {
 	return raw;
 };
 
-export function OdsTemplateCatalogPanel({ domains }: Props) {
+export function OdsTemplateCatalogPanel({ domains, onCreateRes, createDisabled }: Props) {
 	const navigate = useNavigate();
 	const [keyword, setKeyword] = useState("");
 	const [domainId, setDomainId] = useState<string>("");
@@ -197,12 +199,24 @@ export function OdsTemplateCatalogPanel({ domains }: Props) {
 	];
 
 	return (
-		<div className="space-y-4" aria-label="ODS 模板列表">
+		<section className="space-y-4" aria-label="ODS 模板列表">
+			{onCreateRes && (
+				<Alert
+					type="info"
+					message="RES-01 · 海上风电仿真数据"
+					description="关联已有专用表或按模板建表，保存源模型后即可接入 RES 文件。"
+					action={
+						<Button type="primary" disabled={createDisabled} onClick={onCreateRes}>
+							创建 RES-01 源模型
+						</Button>
+					}
+				/>
+			)}
 			<Alert
 				type="info"
 				showIcon
-				message="ODS 模板仅作数据集成建表与字段对齐参考，不进入模型构建四态"
-				description="模型包中的 ODS 定义导入后作为只读模板保存；实际 ODS 物理表由数据集成创建和维护，下游模型只读引用同名物理表。"
+				message="模型包导入的 ODS 模板仅供建表与字段对齐参考"
+				description="以下模板为只读，数据集成负责创建和维护对应的物理表，下游模型可只读引用同名物理表。"
 			/>
 			<div className="flex flex-wrap items-center gap-3">
 				<Input.Search
@@ -232,7 +246,7 @@ export function OdsTemplateCatalogPanel({ domains }: Props) {
 				columns={columns}
 				dataSource={templates}
 				pagination={{ pageSize: 10 }}
-				locale={{ emptyText: "暂无 ODS 模板，请通过模型包导入或在数据集成直接建表" }}
+				locale={{ emptyText: "暂无从模型包导入的 ODS 模板" }}
 			/>
 			{drawerOpen ? (
 				<Card
@@ -297,6 +311,6 @@ export function OdsTemplateCatalogPanel({ domains }: Props) {
 				) : null}
 				</Card>
 			) : null}
-		</div>
+		</section>
 	);
 }

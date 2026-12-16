@@ -195,10 +195,10 @@ describe("TopReportsBlock", () => {
 		unmount();
 	});
 
-	it("renders_classification_tag_with_correct_color_for_S1", () => {
+	it("hides the report classification tag", () => {
 		const { container, unmount } = render(<TopReportsBlock role="INST_LEADER" items={[sample[0]!]} loading={false} />);
-		// ant-tag with "red" class for S1
-		expect(container.querySelector(".ant-tag-red")).not.toBeNull();
+		expect(container.querySelector(".ant-tag-red")).toBeNull();
+		expect(container.textContent).not.toMatch(/密级|机密|秘密/);
 		unmount();
 	});
 });

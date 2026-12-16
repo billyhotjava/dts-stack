@@ -13,7 +13,7 @@ import { useRouter } from "@/routes/hooks";
 import { type AssetDomainAssignmentFailure, assignAssetsToDomain } from "./assetBatchDomainAssignment";
 import { ASSET_TYPE_DICT, resolveEnumLabel } from "./assetEnumLabels";
 import type { AssetRow } from "./assetPageShared";
-import { classificationTagColor, classificationText, formatTime, LAYER_META, normalizeLayer } from "./assetPageShared";
+import { formatTime, LAYER_META, normalizeLayer } from "./assetPageShared";
 
 const DATA_SOURCE_TYPE_DICT: Record<string, string> = {
 	...ASSET_TYPE_DICT,
@@ -392,12 +392,6 @@ export function AssetLedgerView({
 						},
 					},
 					{
-						title: "密级",
-						dataIndex: "classification",
-						width: 100,
-						render: (value) => <Tag color={classificationTagColor(value)}>{classificationText(value)}</Tag>,
-					},
-					{
 						title: "责任归属",
 						width: 160,
 						render: (_, row) =>
@@ -511,7 +505,6 @@ function UnifiedAssetDetailDrawer({ asset, onClose }: { asset: AssetDirectoryRow
 						<Descriptions.Item label="资产家族">{ASSET_FAMILY_LABELS[family] || family || "待识别"}</Descriptions.Item>
 						<Descriptions.Item label="资产子类型">{asset.subtype || "不适用"}</Descriptions.Item>
 						<Descriptions.Item label="生命周期">{asset.lifecycleStatus || "待明确"}</Descriptions.Item>
-						<Descriptions.Item label="密级">{classificationText(asset.classification)}</Descriptions.Item>
 						<Descriptions.Item label="数据分层">
 							{LAYER_META[normalizeLayer(asset.warehouseLayer)].label}
 						</Descriptions.Item>

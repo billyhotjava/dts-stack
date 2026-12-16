@@ -72,7 +72,7 @@ function ResAssetPanelContent({ identity }: { identity: AssetKey }) {
 	const [target, setTarget] = useState<ResTarget>();
 	const [failed, setFailed] = useState(false);
 	const [refresh, setRefresh] = useState(0);
-	// biome-ignore lint/correctness/useExhaustiveDependencies: 重试重新核对资产对应的数据源和项目绑定关系。
+	// biome-ignore lint/correctness/useExhaustiveDependencies: 重试重新核对资产对应的数据源和模型绑定关系。
 	useEffect(() => {
 		let active = true;
 		setFailed(false);
@@ -92,7 +92,7 @@ function ResAssetPanelContent({ identity }: { identity: AssetKey }) {
 		return (
 			<Alert
 				type="warning"
-				message="暂时无法核对项目来源"
+				message="暂时无法核对模型来源"
 				action={<Button onClick={() => setRefresh((value) => value + 1)}>重试</Button>}
 			/>
 		);

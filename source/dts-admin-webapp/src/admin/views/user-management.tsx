@@ -24,7 +24,6 @@ type UserSnapshotRow = {
   phone?: string;
   deptCode?: string;
   deptName?: string;
-  personSecurityLevel?: string;
   realmRoles?: string[];
   groupPaths?: string[];
   enabled?: boolean;
@@ -52,22 +51,6 @@ function leafOfGroupPath(path?: string): string {
   return idx >= 0 && idx + 1 < path.length ? path.substring(idx + 1) : path;
 }
 
-function toPersonnelLevelZh(raw?: string): string {
-  const v = (raw || "").toString().trim();
-  if (!v) return "";
-  if (/^\d+$/.test(v)) {
-    if (v === "0") return "一般";
-    if (v === "1") return "重要";
-    return "核心";
-  }
-  const upper = v.toUpperCase();
-  if (upper === "CORE") return "核心";
-  if (upper === "IMPORTANT") return "重要";
-  if (upper === "GENERAL") return "一般";
-  if (upper === "NON_SECRET" || upper === "NONE_SECRET") return "一般";
-  return v;
-}
-
 function toKeycloakUser(row: UserSnapshotRow): KeycloakUser {
   return {
     id: row.keycloakId || row.username || "",
@@ -90,19 +73,11 @@ function normalizeUsersPage(page: unknown): { items: UserSnapshotRow[]; total: n
 }
 
 type StatusFilter = "all" | "enabled" | "disabled";
-type SecurityLevelFilter = "all" | "GENERAL" | "IMPORTANT" | "CORE";
 
 const STATUS_FILTER_OPTIONS: { value: StatusFilter; label: string }[] = [
   { value: "all", label: "全部" },
   { value: "enabled", label: "可用" },
   { value: "disabled", label: "禁用" },
-];
-
-const SECURITY_LEVEL_FILTER_OPTIONS: { value: SecurityLevelFilter; label: string }[] = [
-  { value: "all", label: "全部" },
-  { value: "GENERAL", label: "一般" },
-  { value: "IMPORTANT", label: "重要" },
-  { value: "CORE", label: "核心" },
 ];
 
 /** 账号状态：决定能否登录；MDM 新导入的账号默认禁用，需要在此筛出后启用。 */
@@ -124,7 +99,6 @@ export default function UserManagementView() {
   const [fullNameInput, setFullNameInput] = useState("");
   const [fullName, setFullName] = useState("");
   const [department, setDepartment] = useState<string>("all");
-  const [personSecurityLevel, setPersonSecurityLevel] = useState<SecurityLevelFilter>("all");
   const [roleFilter, setRoleFilter] = useState<string>("all");
   const [accountStatus, setAccountStatus] = useState<StatusFilter>("all");
   const [mdmStatus, setMdmStatus] = useState<StatusFilter>("all");
@@ -216,7 +190,6 @@ export default function UserManagementView() {
     keyword,
     fullName,
     department,
-    personSecurityLevel,
     roleFilter,
     accountStatus,
     mdmStatus,
@@ -229,7 +202,6 @@ export default function UserManagementView() {
       keyword: keyword.trim() ? keyword.trim() : undefined,
       fullName: fullName.trim() ? fullName.trim() : undefined,
       deptCode: department !== "all" ? department : undefined,
-      personSecurityLevel: personSecurityLevel !== "all" ? personSecurityLevel : undefined,
       role: roleFilter !== "all" ? roleFilter : undefined,
       enabled: toAccountEnabledParam(accountStatus),
       status: toMdmStatusParam(mdmStatus),
@@ -364,7 +336,6 @@ export default function UserManagementView() {
       const department =
         record.deptName ||
         (Array.isArray(record.groupPaths) && record.groupPaths.length ? leafOfGroupPath(record.groupPaths[0]) : "");
-      const securityLevel = toPersonnelLevelZh(record.personSecurityLevel);
       const lockInfo = record.keycloakId ? lockStatusMap[record.keycloakId] : undefined;
 
       return (
@@ -400,10 +371,6 @@ export default function UserManagementView() {
               <div>
                 <span className="text-muted-foreground">电话：</span>
                 <span>{record.phone || "-"}</span>
-              </div>
-              <div>
-                <span className="text-muted-foreground">人员密级：</span>
-                <span>{securityLevel || "-"}</span>
               </div>
               <div>
                 <span className="text-muted-foreground">Keycloak 账号名：</span>
@@ -512,16 +479,6 @@ export default function UserManagementView() {
         },
       },
       {
-        title: "人员密级",
-        key: "personSecurityLevel",
-        width: 140,
-        onCell: () => ({ style: { verticalAlign: "middle" } }),
-        render: (_, record) => {
-          const zh = toPersonnelLevelZh(record.personSecurityLevel);
-          return zh || <span className="text-muted-foreground">-</span>;
-        },
-      },
-      {
         title: "角色",
         key: "roles",
         onCell: () => ({ style: { verticalAlign: "middle" } }),
@@ -606,7 +563,6 @@ export default function UserManagementView() {
 
   const advancedFilterSummary = [
     { label: "角色", value: roleFilter, options: roleFilterOptions },
-    { label: "人员密级", value: personSecurityLevel, options: SECURITY_LEVEL_FILTER_OPTIONS },
     { label: "院级状态", value: mdmStatus, options: STATUS_FILTER_OPTIONS },
   ]
     .filter(({ value }) => value !== "all")
@@ -710,19 +666,6 @@ export default function UserManagementView() {
                     />
                   </label>
                   <label className={fieldClass}>
-                    <span>人员密级</span>
-                    <Select<SecurityLevelFilter>
-                      aria-label="按人员密级过滤"
-                      value={personSecurityLevel}
-                      options={SECURITY_LEVEL_FILTER_OPTIONS}
-                      onChange={(value) => {
-                        setPersonSecurityLevel(value);
-                        setPagination((prev) => ({ ...prev, current: 1 }));
-                      }}
-                      className="w-full"
-                    />
-                  </label>
-                  <label className={fieldClass}>
                     <span>院级状态</span>
                     <Select<StatusFilter>
                       aria-label="按院级状态过滤"
@@ -762,7 +705,6 @@ export default function UserManagementView() {
                       setDepartment("all");
                       setAccountStatus("all");
                       setRoleFilter("all");
-                      setPersonSecurityLevel("all");
                       setMdmStatus("all");
                       setPagination((prev) => ({ ...prev, current: 1 }));
                     }}

@@ -16,7 +16,7 @@ import {
 } from "@/api/platformApi";
 import type { DeptDto } from "@/api/services/deptService";
 import { AssetTagFilter } from "@/components/catalog/tags/AssetTagFilter";
-import { levelText, PRODUCT_LEVEL_OPTIONS } from "./labels";
+import { PRODUCT_LEVEL_OPTIONS } from "./labels";
 
 const CODE_PATTERN = /^[A-Za-z0-9][A-Za-z0-9_.-]{1,63}$/;
 const SEARCH_SIZE = 20;
@@ -47,9 +47,7 @@ const assetOption = (asset: Record<string, unknown>): Option | null => {
 	const id = String(asset.id ?? "").trim();
 	if (!id) return null;
 	const name = String(asset.displayName || asset.table || asset.fqn || id);
-	const meta = [asset.warehouseLayer, asset.classification ? levelText(String(asset.classification)) : null]
-		.filter(Boolean)
-		.join(" · ");
+	const meta = asset.warehouseLayer;
 	return { value: id, label: meta ? `${name}（${meta}）` : name };
 };
 
@@ -223,7 +221,7 @@ export function DataProductFormModal({ open, editing, departments, onClose, onSa
 			name: product?.name ?? "",
 			code: product?.code ?? undefined,
 			ownerDept: product?.ownerDept ?? undefined,
-			classification: product?.classification ?? undefined,
+			classification: product ? (product.classification ?? undefined) : "INTERNAL",
 			freshnessSla: product?.freshnessSla ?? undefined,
 			description: product?.description ?? undefined,
 			assetIds: (editing?.assets ?? []).map((a) => a.id),
@@ -309,11 +307,9 @@ export function DataProductFormModal({ open, editing, departments, onClose, onSa
 							/>
 						</Form.Item>
 					</Col>
-					<Col span={12}>
-						<Form.Item name="classification" label="产品密级">
-							<Select allowClear options={PRODUCT_LEVEL_OPTIONS} placeholder="不填表示未设置" />
-						</Form.Item>
-					</Col>
+					<Form.Item name="classification" hidden>
+						<Input />
+					</Form.Item>
 					<Col span={12}>
 						<Form.Item name="freshnessSla" label="刷新 SLA">
 							<Input maxLength={64} placeholder="例如 T+1 09:00 前" />
@@ -391,7 +387,7 @@ export function DataProductFormModal({ open, editing, departments, onClose, onSa
 										value={selectedFields}
 										options={fields.map((f) => ({
 											value: f.name,
-											label: f.classification ? `${f.name}（${levelText(f.classification)}）` : f.name,
+											label: f.name,
 										}))}
 										onChange={(values) => updateConfig({ fields: values })}
 									/>
@@ -408,7 +404,7 @@ export function DataProductFormModal({ open, editing, departments, onClose, onSa
 											});
 										}}
 									>
-										移除超出产品密级的字段
+										移除不符合产品访问要求的字段
 									</Button>
 									<Select
 										className="w-full"

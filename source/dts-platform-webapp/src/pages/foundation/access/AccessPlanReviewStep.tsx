@@ -1,6 +1,5 @@
-import { Alert, Descriptions, Space, Tag, Typography } from "antd";
+import { Alert, Descriptions, Tag, Typography } from "antd";
 import type { ApiConnectionTestResultDTO, ManagedFileUploadResult } from "@/api/ingestion";
-import { CLASSIFICATION_LABELS_ZH, normalizeClassification } from "@/utils/classification";
 import { describeAccessPlanFileWrite } from "./accessManagedFile";
 import { ACCESS_KIND_LABELS, type AccessKind, type AccessPlanFormValues } from "./accessPlan.types";
 import { resolveApiTargetTable } from "./accessPlanPayload";
@@ -53,7 +52,6 @@ export function AccessPlanReviewStep({
 			: kind === "api"
 				? `${values.apiMethod} ${values.apiResourcePath || "-"}`
 				: fileUploadResult?.originalName || "尚未上传";
-	const level = normalizeClassification(fileUploadResult?.classification, undefined);
 	let apiTargetDisplay = values.apiTargetTable || "";
 	if (kind === "api" && !apiTargetDisplay) {
 		try {
@@ -104,13 +102,7 @@ export function AccessPlanReviewStep({
 				<Alert
 					type={fileUploadResult?.classificationSeal ? "success" : "warning"}
 					showIcon
-					message={
-						<Space>
-							<span>数据密级确认</span>
-							{level ? <Tag>{CLASSIFICATION_LABELS_ZH[level]}</Tag> : null}
-						</Space>
-					}
-					description={fileUploadResult?.classificationSeal ? undefined : "尚未完成数据密级确认。"}
+					message={fileUploadResult?.classificationSeal ? "文件校验通过" : "文件校验未完成，请重新上传"}
 				/>
 			) : null}
 			{kind === "api" && apiPreview ? (

@@ -1,6 +1,14 @@
 import api from "@/api/apiClient";
 
-export type ResProject = { projectId: string; name: string; table: string };
+// 历史算例只保存了专用表的绑定标识。新入库还需要建模方案和源模型标识。
+export type ResProject = {
+	projectId: string;
+	name: string;
+	table: string;
+	modelId?: string;
+	planId?: string;
+	planName?: string;
+};
 export type BoundProject = ResProject & { sourceId: string };
 export type CaseChoice = { caseKey: string; caseId?: string; expectedCurrentRevisionId?: string };
 type Candidate = {
@@ -33,16 +41,8 @@ const url = "/ingestion/wind/cases";
 export const resCases = {
 	async projects(targetDataSourceId: string, purpose: "read" | "import" = "read") {
 		const data = await api.get<{ projects: ResProject[] }>({ url, params: { targetDataSourceId, purpose } });
-		if (!Array.isArray(data?.projects)) throw new Error("项目列表不可用");
+		if (!Array.isArray(data?.projects)) throw new Error("目标数据模型列表不可用");
 		return data.projects;
-	},
-	async createProject(targetDataSourceId: string, targetTable: string, name: string) {
-		const project = await api.post<ResProject>({
-			url: "/ingestion/wind/projects",
-			data: { targetDataSourceId, targetTable, name },
-		});
-		if (!project?.projectId || !project.name || project.table !== targetTable) throw new Error("请刷新后核对项目");
-		return project;
 	},
 	async lookup(targetDataSourceId: string, targetTable: string, fileName: string, fileSha256: string, caseKey: string) {
 		const data = await api.get<CaseResult>({

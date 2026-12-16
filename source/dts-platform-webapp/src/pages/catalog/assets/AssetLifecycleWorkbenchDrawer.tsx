@@ -28,7 +28,7 @@ import { actionColumn, CompactTable } from "@/components/table";
 import { useRouter } from "@/routes/hooks";
 import { governanceEventLabel, migrationDecisionLabel, qualityLabel, statusLabel } from "@/utils/customerDisplayLabels";
 import type { AssetRow } from "./assetPageShared";
-import { classificationText, formatTime } from "./assetPageShared";
+import { classificationText, formatTime, SHOW_CLASSIFICATION_CONTROLS } from "./assetPageShared";
 import { useAssetLifecycleWorkspace } from "./useAssetLifecycleWorkspace";
 
 type Props = {
@@ -225,7 +225,7 @@ export function AssetLifecycleWorkbenchDrawer({ open, asset, classificationFact,
 	const submitAction = async (actionType: string) => {
 		if (relaxed === null) return;
 		if (!datasetId || !fact?.snapshotId || fact.snapshotVersion == null) {
-			message.error("当前资产缺少可验证的密级快照，不能执行生命周期操作");
+			message.error("当前资产缺少有效的访问策略，不能执行生命周期操作");
 			return;
 		}
 		try {
@@ -382,7 +382,7 @@ export function AssetLifecycleWorkbenchDrawer({ open, asset, classificationFact,
 	return (
 		<div ref={panelRef} data-testid="asset-lifecycle-workbench-panel">
 			<Card
-				title={`${asset?.name || "资产"} · 密级与生命周期工作台`}
+				title={`${asset?.name || "资产"} · 生命周期工作台`}
 				loading={loading}
 				extra={
 					<Button size="small" onClick={onClose}>
@@ -400,7 +400,6 @@ export function AssetLifecycleWorkbenchDrawer({ open, asset, classificationFact,
 							<Tag color={lifecycle.enabled === false ? "default" : "green"}>
 								{lifecycle.enabled === false ? "已停用" : "已启用"}
 							</Tag>
-							<Tag color="orange">{classificationText(lifecycle.effectiveLevel)}</Tag>
 						</Space>
 					</div>
 					<div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-6">
@@ -518,9 +517,6 @@ export function AssetLifecycleWorkbenchDrawer({ open, asset, classificationFact,
 										<Descriptions.Item label="生命周期状态">
 											{lifecycleStatusText(workspace.lifecycle.lifecycleStatus)}
 										</Descriptions.Item>
-										<Descriptions.Item label="当前密级">
-											{classificationText(workspace.lifecycle.effectiveLevel)}
-										</Descriptions.Item>
 										<Descriptions.Item label="回收站状态">
 											{workspace.lifecycle.trash?.status
 												? lifecycleStatusText(workspace.lifecycle.trash.status)
@@ -584,7 +580,6 @@ export function AssetLifecycleWorkbenchDrawer({ open, asset, classificationFact,
 													</Space>
 												),
 											},
-											{ title: "密级", dataIndex: "effectiveLevel", render: classificationText },
 											{ title: "申请时间", dataIndex: "createdAt", render: formatTime },
 											actionColumn<LifecycleActionView>(
 												(row) => {
@@ -643,7 +638,6 @@ export function AssetLifecycleWorkbenchDrawer({ open, asset, classificationFact,
 														<Tag color={lifecycleStatusColor(value)}>{lifecycleStatusText(value)}</Tag>
 													),
 												},
-												{ title: "密级", dataIndex: "effectiveLevel", render: classificationText },
 												{ title: "操作人", dataIndex: "actor", render: (value) => value || "-" },
 												{
 													title: "来源",
@@ -744,7 +738,6 @@ export function AssetLifecycleWorkbenchDrawer({ open, asset, classificationFact,
 											dataIndex: "lifecycleBucket",
 											render: (value) => LIFECYCLE_LABELS[value] || "其他阶段",
 										},
-										{ title: "密级", dataIndex: "effectiveLevel", render: classificationText },
 										{ title: "资产数量", dataIndex: "assetCount" },
 										{
 											title: "已知字节数",
@@ -775,7 +768,6 @@ export function AssetLifecycleWorkbenchDrawer({ open, asset, classificationFact,
 											dataIndex: "status",
 											render: (value) => lifecycleStatusText(value),
 										},
-										{ title: "密级", dataIndex: "effectiveLevel", render: classificationText },
 										{ title: "事件数", dataIndex: "eventCount" },
 									]}
 								/>
@@ -920,7 +912,7 @@ export function AssetLifecycleWorkbenchDrawer({ open, asset, classificationFact,
 							/>
 						),
 					},
-				]}
+				].filter((tab) => SHOW_CLASSIFICATION_CONTROLS || (tab.key !== "classification" && tab.key !== "migration"))}
 			/>
 			</Card>
 		</div>

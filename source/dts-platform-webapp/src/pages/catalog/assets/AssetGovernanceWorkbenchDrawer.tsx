@@ -7,7 +7,7 @@ import { useRouter } from "@/routes/hooks";
 import { resolveAssetReadiness } from "../assetPortalUx.helpers";
 import { ASSET_TYPE_DICT, resolveEnumLabel } from "./assetEnumLabels";
 import type { AssetRow } from "./assetPageShared";
-import { classificationText, LAYER_META, normalizeLayer } from "./assetPageShared";
+import { LAYER_META, normalizeLayer } from "./assetPageShared";
 
 type GovernanceTaskTarget = "DETAIL" | "LIFECYCLE" | "TAGS";
 
@@ -52,11 +52,11 @@ export function resolveAssetGovernanceTask(
 		};
 	}
 	if (
-		readiness.reasons.some((reason) => reason.includes("密级")) ||
+		readiness.reasons.some((reason) => reason.includes("访问策略")) ||
 		!(classificationFact?.effectiveLevel || asset.classification)
 	) {
 		return {
-			title: "核验密级与生命周期",
+			title: "核验生命周期管理",
 			description: "",
 			actionLabel: "继续治理",
 			target: "LIFECYCLE",
@@ -134,7 +134,6 @@ export function AssetGovernanceWorkbenchDrawer({
 		onClose();
 	};
 	const identityReady = Boolean(asset.assetType && asset.assetKey);
-	const effectiveLevel = classificationFact?.effectiveLevel || asset.classification;
 
 	return (
 		<Drawer
@@ -186,7 +185,6 @@ export function AssetGovernanceWorkbenchDrawer({
 											{LAYER_META[normalizeLayer(asset.warehouseLayer)].label}
 										</Descriptions.Item>
 										<Descriptions.Item label="业务归属数据域">{asset.domain || "未归域"}</Descriptions.Item>
-										<Descriptions.Item label="有效密级">{classificationText(effectiveLevel)}</Descriptions.Item>
 										<Descriptions.Item label="负责人">{asset.owner || asset.ownerDept || "待补齐"}</Descriptions.Item>
 									</Descriptions>
 									<div>
@@ -195,7 +193,7 @@ export function AssetGovernanceWorkbenchDrawer({
 									</div>
 									<Space size={[8, 8]} wrap>
 										<Button onClick={() => openDetail("governance")}>治理信息</Button>
-										<Button onClick={() => onOpenLifecycle(asset)}>密级与生命周期</Button>
+										<Button onClick={() => onOpenLifecycle(asset)}>生命周期管理</Button>
 										<Button onClick={() => openDetail("quality-sla")}>质量与 SLA</Button>
 										<Button onClick={() => openDetail("lineage-impact")}>血缘与影响</Button>
 										<Button onClick={() => openDetail("access")}>权限申请</Button>

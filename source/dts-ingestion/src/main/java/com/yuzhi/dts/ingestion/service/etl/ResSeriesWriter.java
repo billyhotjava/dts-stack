@@ -29,7 +29,7 @@ final class ResSeriesWriter {
         return Map.copyOf(columns);
     }
 
-    static void checkTable(Connection connection, String table) throws SQLException {
+    static java.util.List<String> checkTable(Connection connection, String table) throws SQLException {
         try (var statement = connection.prepareStatement("""
             SELECT a.attname, format_type(a.atttypid,a.atttypmod), a.attnotnull
               FROM pg_catalog.pg_attribute a JOIN pg_catalog.pg_class t ON t.oid=a.attrelid
@@ -41,9 +41,10 @@ final class ResSeriesWriter {
                AND (SELECT count(DISTINCT pg_get_constraintdef(c.oid)) FROM pg_constraint c
                      WHERE c.conrelid=t.oid AND c.contype='u' AND pg_get_constraintdef(c.oid)
                        IN ('UNIQUE (revision_id, time_s)','UNIQUE (revision_id, source_line)'))=2
+             ORDER BY a.attnum
             """)) {
             statement.setString(1, table);
-            Map<String, String> actual = new HashMap<>();
+            Map<String, String> actual = new java.util.LinkedHashMap<>();
             try (var rows = statement.executeQuery()) {
                 while (rows.next()) {
                     String name = rows.getString(1);
@@ -52,6 +53,7 @@ final class ResSeriesWriter {
                 }
             }
             if (!actual.equals(COLUMNS)) throw schemaMismatch();
+            return java.util.List.copyOf(actual.keySet());
         }
     }
 

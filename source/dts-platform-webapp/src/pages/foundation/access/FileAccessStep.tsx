@@ -10,7 +10,6 @@ import {
 	Select,
 	Space,
 	Switch,
-	Tag,
 	Typography,
 } from "antd";
 import type { FormInstance } from "antd/es/form";
@@ -20,7 +19,6 @@ import { getOdsTemplateRevision, type OdsTemplate } from "@/api/odsTemplateApi";
 import type { InfraDataSource } from "@/api/services/dataSourcesService";
 import { listColumns, listTables, type TableInfo } from "@/api/sql-workbench";
 import { Upload as SecureUpload } from "@/components/upload";
-import { CLASSIFICATION_LABELS_ZH, type ClassificationLevel, classificationRank } from "@/utils/classification";
 import { fileReferenceKey } from "./accessManagedFile";
 import type { AccessPlanFormValues } from "./accessPlan.types";
 import { FileFieldMappingEditor } from "./FileFieldMappingEditor";
@@ -135,13 +133,8 @@ export const describeParsedFile = (file: ManagedFileUploadResult) => {
 		typeof file.rowCount === "number" ? `${file.rowCount} 行数据` : null,
 		file.sheetName ? `工作表“${file.sheetName}”` : null,
 	].filter(Boolean);
-	return `${parts.join("、")}，密级封存已生成。`;
+	return `${parts.join("、")}。`;
 };
-
-const CLASSIFICATION_OPTIONS = (Object.keys(CLASSIFICATION_LABELS_ZH) as ClassificationLevel[]).map((value) => ({
-	value,
-	label: `${CLASSIFICATION_LABELS_ZH[value]} · ${value}`,
-}));
 
 export function FileAccessStep({
 	resMode = false,
@@ -417,13 +410,6 @@ export function FileAccessStep({
 		};
 	}, [_form, referenceKey, referenceSelection]);
 
-	const classificationOptions = CLASSIFICATION_OPTIONS.map((option) => ({
-		...option,
-		disabled:
-			userClassificationRank === undefined ||
-			(classificationRank(option.value) ?? Number.POSITIVE_INFINITY) > userClassificationRank,
-	}));
-
 	if (phase === "resource") {
 		const destinationAvailable = Boolean(
 			defaultDestination?.available && defaultDestination.writerTypeReady && defaultDestination.writerConfigReady,
@@ -697,31 +683,8 @@ export function FileAccessStep({
 				>
 					<Input placeholder="例如：客户清单导入" />
 				</Form.Item>
-				<Form.Item
-					name="fileClassification"
-					label="数据密级"
-					rules={[
-						{ required: true, message: "请选择数据密级" },
-						{
-							validator: async (_rule, value) => {
-								const selectedRank = classificationRank(value);
-								if (userClassificationRank === undefined) {
-									throw new Error("当前用户密级未下发，不能选择数据密级");
-								}
-								if (selectedRank === undefined || selectedRank > userClassificationRank) {
-									throw new Error("所选数据密级超出当前用户权限");
-								}
-							},
-						},
-					]}
-				>
-					<Select
-						disabled={uploading || userClassificationRank === undefined}
-						options={classificationOptions}
-						onChange={() => {
-							if (fileUploadResult) onFileUploadResultChange(null);
-						}}
-					/>
+				<Form.Item name="fileClassification" hidden>
+					<Input />
 				</Form.Item>
 			</div>
 			{resMode ? (
@@ -739,7 +702,7 @@ export function FileAccessStep({
 					</Form.Item>
 					<Space direction="vertical" size={10} className="w-full">
 						{userClassificationRank === undefined ? (
-							<Alert type="error" showIcon message="当前用户密级未下发，已禁止文件上传" />
+							<Alert type="error" showIcon message="当前账号缺少文件上传权限，请联系管理员。" />
 						) : null}
 						<SecureUpload
 							secretModule
@@ -781,7 +744,6 @@ export function FileAccessStep({
 							message={
 								<Space>
 									<span>{fileUploadResult.originalName}</span>
-									<Tag color="blue">{fileUploadResult.classification}</Tag>
 								</Space>
 							}
 							description={describeParsedFile(fileUploadResult)}

@@ -1,0 +1,17 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="20261216-10-wind-res-source-model" author="cepri" dbms="postgresql">
+        <sql><![CDATA[
+            ALTER TABLE wind_res_project_target
+                ADD COLUMN model_id uuid UNIQUE,
+                ADD COLUMN plan_id uuid,
+                ADD COLUMN plan_name text,
+                ADD CONSTRAINT wind_res_model_identity CHECK (
+                    (model_id IS NULL AND plan_id IS NULL AND plan_name IS NULL)
+                    OR (model_id IS NOT NULL AND plan_id IS NOT NULL AND plan_name IS NOT NULL)
+                );
+        ]]></sql>
+    </changeSet>
+</databaseChangeLog>

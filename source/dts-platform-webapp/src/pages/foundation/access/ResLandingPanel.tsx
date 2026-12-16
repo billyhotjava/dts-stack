@@ -6,13 +6,13 @@ import type { DataSourceSelectionItem } from "@/api/services/dataSourcesService"
 import { buildManagedFileAdmissionFields, buildManagedFileSourceConfig } from "./accessManagedFile";
 import { ResCaseSelector, ResProjectPicker } from "./ResCaseSelector";
 import type { ResReview } from "./ResFilePreview";
-import type { CaseChoice, ResProject } from "./resCases";
+import type { BoundProject, CaseChoice } from "./resCases";
 import { extractAsyncRunSubmitErrorMessage, resolveCreatedTaskId } from "./shared/transformCreateAsyncRun.helpers";
 import { safeAccessPlanErrorMessage } from "./useAccessPlanWizard";
 
 export type ResLandingDraft = {
 	caseKey: string;
-	project?: ResProject;
+	project?: BoundProject;
 	choice?: CaseChoice;
 	targetDataSourceId?: string;
 	targetTable: string;
@@ -33,7 +33,7 @@ export type ResLandingDraft = {
 
 export const initialLanding = (name: string): ResLandingDraft => ({
 	caseKey: name.replace(/\.res$/i, ""),
-	targetTable: "public.ods_wind_res_series",
+	targetTable: "",
 	startTimeS: "50.0",
 	endTimeS: "650.0",
 	expectedRows: "6001",
@@ -100,7 +100,9 @@ export async function createResTask(
 	const { caseKey, targetDataSourceId, targetTable, startTimeS, endTimeS, expectedRows } = draft;
 	const profile = file.resProfile;
 	if (
-		!draft.project ||
+		!draft.project?.modelId ||
+		!draft.project.planId ||
+		draft.project.sourceId !== targetDataSourceId ||
 		!draft.choice ||
 		draft.choice.caseKey !== caseKey ||
 		draft.project.table !== targetTable ||
@@ -124,6 +126,8 @@ export async function createResTask(
 				_resCase: {
 					batchId,
 					projectId: draft.project.projectId,
+					modelId: draft.project.modelId,
+					planId: draft.project.planId,
 					caseId: draft.choice.caseId,
 					expectedCurrentRevisionId: draft.choice.expectedCurrentRevisionId,
 					caseKey,
@@ -261,7 +265,7 @@ export function ResLandingPanel({ file, review, draft, targets, disabled, patch 
 				文件 SHA-256　{file.fileHash}
 			</Typography.Text>
 			<Typography.Text type="secondary">
-				请按来源清单填写预期范围。当前批次预设为 50～650 秒，步长 0.1 秒。只向项目专用表追加，保留已有记录。
+				请按来源清单填写预期范围。当前批次预设为 50～650 秒，步长 0.1 秒。只向选定模型的目标表追加，保留已有记录。
 			</Typography.Text>
 			<ResProjectPicker
 				targets={choices}
@@ -331,8 +335,7 @@ export function ResLandingPanel({ file, review, draft, targets, disabled, patch 
 					)}
 					{draft.project && !tableOK && (
 						<Typography.Text type="danger">
-							目标表须采用小写 schema.table 格式，例如 public.ods_wind_res_series_one。目标表须提前建好并符合 RES-01
-							结构。
+							所选模型的目标表配置无效，请在数据建模中核对 RES-01 源模型。
 						</Typography.Text>
 					)}
 					{!coverageOK && (
@@ -355,7 +358,7 @@ export function ResLandingPanel({ file, review, draft, targets, disabled, patch 
 						disabled={!ready || locked || disabled}
 						onChange={(e) => patch({ confirmed: e.target.checked })}
 					>
-						我已核对文件、工况、完整时间范围和目标表，确认入库当前文件
+						我已核对文件、工况、完整时间范围和目标模型，确认入库当前文件
 					</Checkbox>
 				</>
 			)}

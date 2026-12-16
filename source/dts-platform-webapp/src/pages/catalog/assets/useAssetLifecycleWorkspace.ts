@@ -9,7 +9,7 @@ import {
 } from "@/api/platformApi";
 
 export function useAssetLifecycleWorkspace(open: boolean, datasetId?: string, subjectKey?: string) {
-	const [activeTab, setActiveTab] = useState("classification");
+	const [activeTab, setActiveTab] = useState("lifecycle");
 	const [workspace, setWorkspace] = useState<AssetGovernanceWorkspace | null>(null);
 	const [metrics, setMetrics] = useState<LifecycleMetrics | null>(null);
 	const [issues, setIssues] = useState<GovernanceIssueView[]>([]);
@@ -31,7 +31,7 @@ export function useAssetLifecycleWorkspace(open: boolean, datasetId?: string, su
 		setLoading(false);
 	}, [open, datasetId, subjectKey, activeTab]);
 	useEffect(() => {
-		if (!open) setActiveTab("classification");
+		if (!open) setActiveTab("lifecycle");
 		void load();
 		return () => {
 			epoch.current += 1;

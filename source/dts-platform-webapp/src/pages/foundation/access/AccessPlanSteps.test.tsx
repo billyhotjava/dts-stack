@@ -205,7 +205,7 @@ describe("access plan steps", () => {
 		expect(html).not.toContain("连接未通过");
 	});
 
-	it("shows file classification before the managed upload action", () => {
+	it("shows the managed upload action without asking for a classification", () => {
 		const html = renderInForm((form) => (
 			<FileAccessStep
 				form={form}
@@ -217,7 +217,8 @@ describe("access plan steps", () => {
 			/>
 		));
 
-		expect(html.indexOf("数据密级")).toBeLessThan(html.indexOf("选择并上传文件"));
+		expect(html).not.toContain("密级");
+		expect(html).toContain("选择并上传文件");
 		expect(html).not.toContain("文件密级");
 		expect(html).toContain("支持 CSV / JSON / JSONL / NDJSON / LOG / TXT（最大 50MB）、XLS / XLSX（最大 20MB）");
 		expect(html).not.toContain("当前用户密级未下发");
@@ -234,7 +235,7 @@ describe("access plan steps", () => {
 			/>
 		));
 
-		expect(html).toContain("当前用户密级未下发，已禁止文件上传");
+		expect(html).toContain("当前账号缺少文件上传权限");
 	});
 
 	it("extends the existing file resource step with reusable target schema mapping", () => {

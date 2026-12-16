@@ -13,7 +13,7 @@ import { AssetTagPanel } from "@/components/catalog/tags/AssetTagPanel";
 import type { CatalogDomainOption } from "@/hooks/useCatalogDomainOptions";
 import { useUserInfo } from "@/store/userStore";
 import { LIFECYCLE_STATUS_DICT, resolveEnumLabel } from "./assets/assetEnumLabels";
-import { classificationText } from "./assets/assetPageShared";
+import { classificationText, SHOW_CLASSIFICATION_CONTROLS } from "./assets/assetPageShared";
 import { ASSET_WAREHOUSE_LAYER_SELECT_OPTIONS } from "./assets/assetWarehouseLayers";
 import {
 	defaultOwnerFields,
@@ -190,7 +190,7 @@ export function OpenMetadataGovernanceTab({
 	};
 
 	useEffect(() => {
-		if (!assetKey) {
+		if (!SHOW_CLASSIFICATION_CONTROLS || !assetKey) {
 			setFact(null);
 			setFloorDraft("");
 			return;
@@ -453,73 +453,75 @@ export function OpenMetadataGovernanceTab({
 								: "生命周期变更需要审批"
 				}
 				description={`当前状态：${resolveEnumLabel(LIFECYCLE_STATUS_DICT, dataset.lifecycleStatus, "未设置")}`}
-				action={<Button onClick={onOpenLifecycle}>打开密级与生命周期</Button>}
+				action={<Button onClick={onOpenLifecycle}>打开生命周期管理</Button>}
 			/>
-			<Collapse
-				items={[
-					{
-						key: "classification-floor",
-						label: "高级治理：提升人工密级下限",
-						children: (
-							<div className="space-y-3">
-								<Descriptions bordered size="small" column={2}>
-									<Descriptions.Item label="来源声明">{classificationText(fact?.declaredLevel)}</Descriptions.Item>
-									<Descriptions.Item label="当前有效密级">
-										<Tag color={effectiveLevel ? "orange" : "red"}>{classificationText(effectiveLevel)}</Tag>
-									</Descriptions.Item>
-									<Descriptions.Item label="当前人工下限">
-										{fact?.manualFloor ? classificationText(fact.manualFloor) : "未设置"}
-									</Descriptions.Item>
-									<Descriptions.Item label="快照版本">v{fact?.snapshotVersion ?? 0}</Descriptions.Item>
-								</Descriptions>
-								{fact ? null : (
-									<Alert
-										type="warning"
-										showIcon
-										message="密级事实暂不可用"
-										description="请先完成资产映射与密级封存；在事实加载成功前不能设置人工密级下限。"
-									/>
-								)}
-								<div className="grid gap-3 md:grid-cols-2">
-									<div className="space-y-1">
-										<span className="text-sm text-slate-700">人工密级下限</span>
-										<Select
-											className="w-full"
-											value={floorDraft || undefined}
-											placeholder="只能选择当前有效密级或更高级别"
-											disabled={!fact?.sealed || raisingFloor}
-											onChange={setFloorDraft}
-											options={LEVELS.map((option) => ({
-												...option,
-												disabled: (LEVEL_RANK[option.value] || 0) < (LEVEL_RANK[effectiveLevel] || 0),
-											}))}
+			{SHOW_CLASSIFICATION_CONTROLS && (
+				<Collapse
+					items={[
+						{
+							key: "classification-floor",
+							label: "高级治理：提升人工密级下限",
+							children: (
+								<div className="space-y-3">
+									<Descriptions bordered size="small" column={2}>
+										<Descriptions.Item label="来源声明">{classificationText(fact?.declaredLevel)}</Descriptions.Item>
+										<Descriptions.Item label="当前有效密级">
+											<Tag color={effectiveLevel ? "orange" : "red"}>{classificationText(effectiveLevel)}</Tag>
+										</Descriptions.Item>
+										<Descriptions.Item label="当前人工下限">
+											{fact?.manualFloor ? classificationText(fact.manualFloor) : "未设置"}
+										</Descriptions.Item>
+										<Descriptions.Item label="快照版本">v{fact?.snapshotVersion ?? 0}</Descriptions.Item>
+									</Descriptions>
+									{fact ? null : (
+										<Alert
+											type="warning"
+											showIcon
+											message="密级事实暂不可用"
+											description="请先完成资产映射与密级封存；在事实加载成功前不能设置人工密级下限。"
 										/>
+									)}
+									<div className="grid gap-3 md:grid-cols-2">
+										<div className="space-y-1">
+											<span className="text-sm text-slate-700">人工密级下限</span>
+											<Select
+												className="w-full"
+												value={floorDraft || undefined}
+												placeholder="只能选择当前有效密级或更高级别"
+												disabled={!fact?.sealed || raisingFloor}
+												onChange={setFloorDraft}
+												options={LEVELS.map((option) => ({
+													...option,
+													disabled: (LEVEL_RANK[option.value] || 0) < (LEVEL_RANK[effectiveLevel] || 0),
+												}))}
+											/>
+										</div>
+										<div className="space-y-1">
+											<span className="text-sm text-slate-700">升密原因</span>
+											<Input.TextArea
+												rows={2}
+												maxLength={200}
+												showCount
+												value={floorReason}
+												placeholder="说明业务依据和影响范围，至少 5 个字符"
+												onChange={(event) => setFloorReason(event.target.value)}
+											/>
+										</div>
 									</div>
-									<div className="space-y-1">
-										<span className="text-sm text-slate-700">升密原因</span>
-										<Input.TextArea
-											rows={2}
-											maxLength={200}
-											showCount
-											value={floorReason}
-											placeholder="说明业务依据和影响范围，至少 5 个字符"
-											onChange={(event) => setFloorReason(event.target.value)}
-										/>
-									</div>
+									<Button
+										type="primary"
+										loading={raisingFloor}
+										disabled={!fact?.sealed || !floorDraft || floorDraft === fact?.manualFloor}
+										onClick={() => void raiseManualFloor()}
+									>
+										确认提升人工下限
+									</Button>
 								</div>
-								<Button
-									type="primary"
-									loading={raisingFloor}
-									disabled={!fact?.sealed || !floorDraft || floorDraft === fact?.manualFloor}
-									onClick={() => void raiseManualFloor()}
-								>
-									确认提升人工下限
-								</Button>
-							</div>
-						),
-					},
-				]}
-			/>
+							),
+						},
+					]}
+				/>
+			)}
 			{!dataset.__legacyDatasetId ? (
 				<Alert type="warning" showIcon message="尚未映射治理资产，治理健康和质量规则暂不可用。" />
 			) : null}

@@ -19,13 +19,11 @@ type AssetDirectoryFilters = {
 	assetFamily: string;
 	domainId?: string;
 	datasetType?: string;
-	classification?: string;
 	warehouseLayer?: string;
 	governanceStatus?: string;
 	eligibility?: string;
 	servingStatus?: string;
 	qualityStatus?: string;
-	unclassified: boolean;
 	stale: boolean;
 	tagIds: string[];
 };
@@ -49,13 +47,6 @@ const DATASET_TYPE_OPTIONS = [
 	{ label: "Hive", value: "HIVE" },
 	{ label: "JDBC", value: "JDBC" },
 	{ label: "文件", value: "FILE" },
-];
-
-const CLASSIFICATION_OPTIONS = [
-	{ label: "公开", value: "PUBLIC" },
-	{ label: "内部", value: "INTERNAL" },
-	{ label: "秘密", value: "SECRET" },
-	{ label: "机密", value: "CONFIDENTIAL" },
 ];
 
 const LAYER_OPTIONS = [
@@ -109,13 +100,11 @@ function readUrlFilters(searchParams: URLSearchParams): AssetDirectoryFilters {
 		assetFamily: concreteParam(searchParams.get("family")) || "ALL",
 		domainId: concreteParam(searchParams.get("domain")),
 		datasetType: concreteParam(searchParams.get("datasetType") || searchParams.get("assetType")),
-		classification: concreteParam(searchParams.get("classification")),
 		warehouseLayer: concreteParam(searchParams.get("layer")),
 		governanceStatus: concreteParam(searchParams.get("governance")),
 		eligibility: concreteParam(searchParams.get("eligibility")),
 		servingStatus: concreteParam(searchParams.get("servingStatus")),
 		qualityStatus: concreteParam(searchParams.get("qualityStatus")),
-		unclassified: searchParams.get("unclassified") === "1",
 		stale: searchParams.get("stale") === "1",
 		tagIds: ASSET_PORTAL_V2_ENABLED ? readTagIds(searchParams) : [],
 	};
@@ -237,7 +226,6 @@ function DataAssetDirectoryPage() {
 	const [assetFamily, setAssetFamily] = useState("ALL");
 	const [domain, setDomain] = useState<string | undefined>(undefined);
 	const [datasetType, setDatasetType] = useState<string | undefined>(undefined);
-	const [classification, setClassification] = useState<string | undefined>(undefined);
 	const [warehouseLayer, setWarehouseLayer] = useState<string | undefined>(undefined);
 	const [eligibility, setEligibility] = useState<string | undefined>(undefined);
 	const [servingStatus, setServingStatus] = useState<string | undefined>(undefined);
@@ -291,13 +279,11 @@ function DataAssetDirectoryPage() {
 						tagIds: filters.tagIds,
 						domainId: filters.domainId,
 						assetType: filters.datasetType,
-						classification: filters.classification,
 						warehouseLayer: filters.warehouseLayer,
 						governanceStatus: filters.governanceStatus,
 						eligibility: filters.eligibility,
 						servingStatus: filters.servingStatus,
 						qualityStatus: filters.qualityStatus,
-						unclassified: filters.unclassified,
 						stale: filters.stale,
 					},
 					page - 1,
@@ -330,7 +316,6 @@ function DataAssetDirectoryPage() {
 		setAssetFamily(urlFilters.assetFamily);
 		setDomain(urlFilters.domainId);
 		setDatasetType(urlFilters.datasetType);
-		setClassification(urlFilters.classification);
 		setWarehouseLayer(urlFilters.warehouseLayer);
 		setEligibility(urlFilters.eligibility);
 		setServingStatus(urlFilters.servingStatus);
@@ -346,7 +331,6 @@ function DataAssetDirectoryPage() {
 		setFilterParam(next, "domain", domain);
 		setFilterParam(next, "datasetType", datasetType);
 		next.delete("assetType");
-		setFilterParam(next, "classification", classification);
 		setFilterParam(next, "layer", warehouseLayer);
 		setFilterParam(next, "eligibility", eligibility);
 		setFilterParam(next, "servingStatus", servingStatus);
@@ -361,7 +345,6 @@ function DataAssetDirectoryPage() {
 					assetFamily,
 					domainId: domain,
 					datasetType,
-					classification,
 					warehouseLayer,
 					eligibility,
 					servingStatus,
@@ -381,7 +364,6 @@ function DataAssetDirectoryPage() {
 		setAssetFamily("ALL");
 		setDomain(undefined);
 		setDatasetType(undefined);
-		setClassification(undefined);
 		setWarehouseLayer(undefined);
 		setEligibility(undefined);
 		setServingStatus(undefined);
@@ -397,7 +379,6 @@ function DataAssetDirectoryPage() {
 				{
 					keyword: "",
 					assetFamily: "ALL",
-					unclassified: false,
 					stale: false,
 					tagIds: [],
 				},
@@ -452,15 +433,6 @@ function DataAssetDirectoryPage() {
 						onChange={setDatasetType}
 						disabled={assetFamily !== "ALL" && assetFamily !== "DATASET"}
 						options={DATASET_TYPE_OPTIONS}
-					/>
-					<Select
-						id="catalog-search-classification"
-						aria-label="密级"
-						allowClear
-						placeholder="密级"
-						value={classification}
-						onChange={setClassification}
-						options={CLASSIFICATION_OPTIONS}
 					/>
 					<Select
 						id="catalog-search-layer"

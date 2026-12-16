@@ -81,7 +81,7 @@ test("dataset detail keeps business tags on the formal asset identity", () => {
 test("dataset detail visibly separates business, technical and security tags", () => {
 	assert.match(GOVERNANCE_SOURCE, /业务数据标签/);
 	assert.match(SOURCE, /OpenMetadata 技术标签/);
-	assert.match(SOURCE, /密级/);
+	assert.doesNotMatch(SOURCE, /密级/);
 	assert.doesNotMatch(`${SOURCE}\n${GOVERNANCE_SOURCE}`, /assetTags.*__tags|__tags.*assetTags/s);
 });
 

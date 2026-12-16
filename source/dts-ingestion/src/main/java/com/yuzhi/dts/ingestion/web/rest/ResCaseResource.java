@@ -26,11 +26,18 @@ public class ResCaseResource {
         this.cases = cases;
     }
 
-    public record NewProject(UUID targetDataSourceId, String targetTable, String name) {}
+    public record ModelTarget(UUID targetDataSourceId, String targetTable, boolean createTable, boolean requireEmpty) {}
+    public record ModelBinding(UUID targetDataSourceId, String targetTable, UUID planId, String planName, UUID modelId, String name) {}
 
-    @PostMapping("/projects")
-    public ResCaseService.Project createProject(@RequestBody NewProject project) {
-        return landing.createProject(project.targetDataSourceId(), project.targetTable(), project.name());
+    @PostMapping("/model-targets/prepare")
+    public Map<String, Object> prepareModelTarget(@RequestBody ModelTarget target) {
+        var columns = landing.prepareTarget(target.targetDataSourceId(), target.targetTable(), target.createTable(), target.requireEmpty());
+        return Map.of("table", target.targetTable(), "columns", columns);
+    }
+
+    @PostMapping("/model-targets/bind")
+    public ResCaseService.Project bindModel(@RequestBody ModelBinding model) {
+        return landing.bindModel(model.targetDataSourceId(), model.targetTable(), model.planId(), model.planName(), model.modelId(), model.name());
     }
 
     @GetMapping("/cases")

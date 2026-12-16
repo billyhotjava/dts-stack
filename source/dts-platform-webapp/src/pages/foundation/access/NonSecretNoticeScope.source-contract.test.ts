@@ -38,8 +38,9 @@ test("允许声明密级的上传入口不展示非密提示", () => {
 	assert.equal(SCREEN_INTAKE.includes(NOTICE), false);
 });
 
-test("离线文件接入仍然强制选择数据密级并走密级准入上传", () => {
-	assert.match(FILE_ACCESS_STEP, /label="数据密级"|name="classification"/);
+test("离线文件接入隐藏默认值并保留安全上传", () => {
+	assert.doesNotMatch(FILE_ACCESS_STEP, /label="数据密级"/);
+	assert.match(FILE_ACCESS_STEP, /name="fileClassification" hidden/);
 	assert.match(FILE_ACCESS_STEP, /<SecureUpload[\s\S]{0,240}secretModule/);
 	assert.match(FILE_ACCESS_STEP, /userClassificationRank=\{userClassificationRank\}/);
 });

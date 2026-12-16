@@ -17,7 +17,7 @@ import {
 import { useRouter } from "@/routes/hooks";
 import { statusLabel } from "@/utils/customerDisplayLabels";
 import { formatDateTime } from "@/utils/format";
-import { levelText, productStatusTag } from "./labels";
+import { productStatusTag } from "./labels";
 
 const { Text } = Typography;
 
@@ -82,10 +82,6 @@ export function DataProductDetailDrawer({ productId, version, deptName, onClose 
 									<Descriptions.Item label="产品编码">{product.code || "-"}</Descriptions.Item>
 									<Descriptions.Item label="状态">{productStatusTag(product.status)}</Descriptions.Item>
 									<Descriptions.Item label="负责部门">{deptName(product.ownerDept)}</Descriptions.Item>
-									<Descriptions.Item label="产品密级">{levelText(product.classification)}</Descriptions.Item>
-									<Descriptions.Item label="成员最高密级" span={1}>
-										{detail.memberMaxLevel ? levelText(detail.memberMaxLevel) : "-"}
-									</Descriptions.Item>
 									<Descriptions.Item label="刷新 SLA">{product.freshnessSla || "-"}</Descriptions.Item>
 									<Descriptions.Item label="成员">
 										{`资产 ${detail.assets.length} 个，指标 ${detail.indicators.length} 个`}
@@ -130,7 +126,6 @@ function MembersTab({ detail, deptName }: { detail: DataProductDetail; deptName:
 				),
 		},
 		{ title: "分层", dataIndex: "warehouseLayer", width: 90, render: (v) => v || "-" },
-		{ title: "密级", dataIndex: "classification", width: 90, render: (v) => levelText(v) },
 		{ title: "负责部门", dataIndex: "ownerDept", width: 160, render: (v) => deptName(v) },
 	];
 	const indicatorColumns: ColumnsType<DataProductIndicatorMember> = [
@@ -140,7 +135,6 @@ function MembersTab({ detail, deptName }: { detail: DataProductDetail; deptName:
 			render: (v, row) => (row.available ? v || "-" : <Text type="secondary">已删除的指标</Text>),
 		},
 		{ title: "指标编码", dataIndex: "code", width: 180, render: (v) => v || "-" },
-		{ title: "密级", dataIndex: "classification", width: 90, render: (v) => levelText(v) },
 		{ title: "状态", dataIndex: "status", width: 100, render: (v) => (v ? statusLabel(v, v) : "-") },
 	];
 	return (
@@ -230,7 +224,6 @@ function ApisTab({ apis }: { apis: DataProductApi[] }) {
 			),
 		},
 		{ title: "状态", dataIndex: "status", width: 90, render: (v) => statusLabel(v, "-") },
-		{ title: "密级", dataIndex: "classification", width: 80, render: (v) => levelText(v) },
 		{
 			title: "对外地址",
 			dataIndex: "externalPath",

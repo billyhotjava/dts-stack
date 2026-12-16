@@ -2,6 +2,8 @@
 
 **目标**　设计工程师能在「海上风电智能化数据与模型训练平台」手动选取 RES、检查变量和异常、确认入库。数据管理员能查结果和原始行。分析人员能对比算例并按权限导出。
 
+**建模与入库**　[数据建模工作台](https://dts.dev.yuzhicloud.com/data-modeling/dimensions/workbench)通过 RES-01 模板创建源模型，关联已有专用表或按模板新建表。离线文件接入直接选择模型，免去单独登记 RES 项目。详见[首次开放](runbook.md#首次开放)。
+
 **手动操作边界。** 业务用户亲自选文件、发起上传、确认导入和补交失败项。平台只处理用户选定的文件。禁止启动时扫描目录、默认导入样例、后台代用户确认或通过脚本直写业务库。
 
 [三模块需求核对与本期范围](assets/customer-scope.md) · [59 项任务总表](tasks.md) · [验收册](it/README.md) · [当前基线](it/baseline.md) · [领域画像](assets/domain-profile.md) · [非功能预算](assets/nfr-budget.md) · [迭代索引](../sprint-queue.md) · [一期方案](../phase1/第一阶段实施方案.md)
@@ -10,7 +12,7 @@
 
 | 用户动作 | 平台提供的能力 | 可观察结果 |
 |---|---|---|
-| 进入「数据集成 → 离线文件接入」，核对模板和密级 | 提供授权选项，显示空队列 | 没有选文件就没有上传或导入任务 |
+| 进入「数据集成 → 离线文件接入」，核对 RES 模板 | 提供授权选项，显示空队列 | 没有选文件就没有上传或导入任务 |
 | 手动选一份或多份，点击上传解析 | 逐份鉴权、加密、校验和预览 | 可逐份查看行列、单位、时间范围、全零和错误位置。取消或关闭预览不写目标表 |
 | 选算例或新建，核对版本、映射和警告，勾选后确认入库 | 对选中项再次预检、判重、逐文件执行 | 每份有独立结果。未选项不执行，重复内容不增行 |
 | 从接入详情和执行历史查进度 | 展示成功、重复、待核验和失败原因，支持只补失败项 | 关页后已受理任务仍可查，超时先对账 |
@@ -52,7 +54,7 @@ F6 的 23 人日为早期估算（现场无 K8s，2026-12-15 由 21.5 调整）�
 |---|---|---:|---:|---|---|---|
 | [F1/S1 核对并发布 RES-01 变量模板](features/F1-风电变量标准与算例管理/stories/S1-核对并发布%20RES-01%20变量模板/README.md) | 数据治理 | 5 | 5 | 工作簿、78 项定义 | M1 | IN_PROGRESS |
 | [F1/S2 区分工况与算例身份](features/F1-风电变量标准与算例管理/stories/S2-区分工况与算例身份/README.md) | 平台开发 | 3 | 3.5 | F1/S1 的变量口径 | M1 | IN_PROGRESS |
-| [F2/S1 按项目和密级手动选取文件](features/F2-手动上传与解析核对/stories/S1-按项目和密级手动选取文件/README.md) | 平台前端 | 4 | 5 | F1/S1 的模板契约、独立环境 | M1 | IN_PROGRESS |
+| [F2/S1 按项目手动选取文件](features/F2-手动上传与解析核对/stories/S1-按项目和密级手动选取文件/README.md) | 平台前端 | 4 | 5 | F1/S1 的模板契约、独立环境 | M1 | IN_PROGRESS |
 | [F2/S2 识别格式并核对全文件质量](features/F2-手动上传与解析核对/stories/S2-识别格式并核对全文件质量/README.md) | 接入后端 | 5 | 6.5 | F1/S1、F2/S1 上传契约 | M1 | IN_PROGRESS |
 | [F3/S1 确认单文件并写入受管目标](features/F3-确认入库与批次恢复/stories/S1-确认单文件并写入受管目标/README.md) | 接入开发 | 5 | 10 | F1/S2、F2/S2，目标库授权 | M1 | IN_PROGRESS |
 | [F3/S2 避免重复并安全切换修订](features/F3-确认入库与批次恢复/stories/S2-避免重复并安全切换修订/README.md) | 平台后端 | 4 | 6 | F3/S1 的登记及写入契约 | M2 | IN_PROGRESS |
@@ -120,10 +122,10 @@ F6 的 23 人日为早期估算（现场无 K8s，2026-12-15 由 21.5 调整）�
 | 层 | 落点 | 签名要点 | 现状 |
 |---|---|---|---|
 | UI 入口 | 数据集成 → 离线文件接入：`FileAccessStep`（`validateOfflineFile(file, allowRes)`）→ `ResFilePreview`（均见 L22）→ 确认入库按钮 | 用户选文件、看预览、选算例、勾选后点“确认入库” | 新建向导提供独立 RES 解析队列，保留常规文件流程。RES 专用入口按服务端能力开放单文件确认（L10） |
-| 上传 API | `POST /api/ingestion/files/upload-and-parse`（平台 L01 → 接入 L02） | multipart：`file`、`classification`、`previewLimit?`；响应保留 `fileId/fileHash/fileType/columns/rowCount/preview`，RES 增加 `resProfile`（L03、L21） | 已实现，待联调 |
+| 上传 API | `POST /api/ingestion/files/upload-and-parse`（平台 L01 → 接入 L02） | multipart 使用 `file`、`classification?`、`previewLimit?`，未传密级时使用 `INTERNAL`；响应保留 `fileId/fileHash/fileType/columns/rowCount/preview`，RES 增加 `resProfile`（L03、L21） | 已实现，待联调 |
 | 解析 Service | `FileUploadService` RES 分支（L04）→ `ResFileParser.parse`（L05） | 输出 `Profile{templateVersion, dictionaryVersion, firstDataLine, rowCount, startTime, endTime, firstStep, stepMismatchCount, firstMismatchLine, channels[], notProvided[]}` | 已实现；版本号写死（L05），由 F1/S1/T02 改为读取发布版本 |
-| 算例 API | `GET /api/ingestion/wind/cases?targetDataSourceId=…` 与 `POST /api/ingestion/wind/projects` | 见 [F1/S2/T01](features/F1-风电变量标准与算例管理/stories/S2-区分工况与算例身份/T01-定义算例与修订契约.md) | 已开发，待联验 |
-| 确认 API | 复用 `POST /api/ingestion/tasks`（L16）保存任务，通过 `POST /api/ingestion/tasks/{id}/admit` 准入后，`POST /api/ingestion/tasks/{id}/execute/async`（L17）执行 | `sourceConfig` 增加 `_fileType=res`、`_resCase{caseId, revisionId, templateVersion, dictionaryVersion, batchId}`；服务端重查授权、摘要、覆盖区间与目标 | 单文件已接入，待业务联调，见 [F3/S1/T01](features/F3-确认入库与批次恢复/stories/S1-确认单文件并写入受管目标/T01-评审写入与状态契约.md) |
+| 算例 API | `GET /api/ingestion/wind/cases?targetDataSourceId=…` 与 `POST /api/modeling/res-models` | 见 [F1/S2/T01](features/F1-风电变量标准与算例管理/stories/S2-区分工况与算例身份/T01-定义算例与修订契约.md) | 已开发，待联验 |
+| 确认 API | 复用 `POST /api/ingestion/tasks`（L16）保存任务，通过 `POST /api/ingestion/tasks/{id}/admit` 准入后，`POST /api/ingestion/tasks/{id}/execute/async`（L17）执行 | `sourceConfig` 增加 `_fileType=res`、`_resCase{modelId, planId, projectId, caseId, revisionId, templateVersion, dictionaryVersion, batchId}`；服务端重查授权、摘要、覆盖区间与目标 | 单文件已接入，待业务联调，见 [F3/S1/T01](features/F3-确认入库与批次恢复/stories/S1-确认单文件并写入受管目标/T01-评审写入与状态契约.md) |
 | 执行 Service | 平台 `isDirectStructuredFileTask`（L18）→ `IngestionTaskService` 读取 `_fileId`/`_fileLanding`（L11）→ `ResLandingService.execute` → `ResSeriesWriter.append` → 执行成功后确认来源（L12） | 增加 `rowNumberKind=RES_PHYSICAL_LINE`；严格追加模式（ADR-03） | 隔离库已验证 |
 | 数据 | 目标数据源：`ods_wind_res_series`（或 ADR-06 的验收表）；接入库：`wind_res_case`、`wind_res_case_revision` | 见 [F3/S1/T02](features/F3-确认入库与批次恢复/stories/S1-确认单文件并写入受管目标/T02-预建受管表与修订登记.md)：`uk(revision_id, time_s)`、`uk(revision_id, source_line)`、`uk(scope_key, file_sha256)` | 开发库已建，业务验收待执行 |
 | 迁移 | 接入库 Liquibase：`dts-ingestion/.../changelog/20261216_01_wind_res_case_revision.xml`（L20）；目标表由预建脚本创建，不走隐式扩列 | 建两张登记表及唯一约束；目标表 DDL 与模板版本绑定 | 开发库已建，业务验收待执行 |
@@ -175,7 +177,7 @@ F6 的 23 人日为早期估算（现场无 K8s，2026-12-15 由 21.5 调整）�
 | L29 | 平台只放行 dts-admin 调用 6 个固定内部路径；数据湖由 admin 持有并经 `PlatformInfraClient` 推送平台 | `dts-platform/.../security/ServiceDependencyAuthenticationFilter.java:174`、`dts-admin/.../service/infra/InfraAdminService.java:70` |
 | L30 | 脚本类型白名单只有 `SQL/PYTHON/SHELL/SPARK`，新增 `NOTEBOOK` 需改此处 | `dts-platform/.../service/development/ScriptStudioService.java:610` |
 
-**G1 必须确定的边界**　已确认每个项目独占一张专用表。项目只登记目标映射，访问由 DTS 数据源、表资产、任务权限和密级决定。新建项目和入库需要表资产导入权限，导出另需导出权限。共享目标须增加稳定的业务项目标识并纳入判重、查询和导出条件。F3 的确认需保存预览时的当前修订或锁版本，切换时条件更新。
+**G1 必须确定的边界**　已确认每个项目独占一张专用表。每个业务项目使用独立的 RES 源模型，一个建模方案可包含多个模型。访问沿用 DTS 的建模、数据源、表资产和任务权限。关联模型和入库需要表资产导入权限，导出另需导出权限。共享目标须增加稳定的业务项目标识并纳入判重、查询和导出条件。F3 的确认需保存预览时的当前修订或锁版本，切换时条件更新。
 
 **开放问题**（勘察未决，由对应任务确认）
 
@@ -204,7 +206,7 @@ F1/S2/T01、F3/S1/T01、F3/S1/T02、F5/S1/T01 的拟定契约待 G1 评审。各
 ## 共同约定
 
 - **入口与操作**　沿用现有菜单和原向导。文件队列放在来源步骤，预览、算例与版本放在确认区域，详情页展示批次结果。空态明确无数据，处理中可见进度，失败有位置和原因，无权不展示旧值，成功显示执行号。覆盖 Chrome 95 和当前浏览器。
-- **上传边界**　每次一个 `file`、显式 `classification` 和可选 `previewLimit`。加密暂存和字段密级封存仅供预览与后续引用。取消后废弃待提交引用，暂存文件按既有保留策略处置。
+- **上传边界**　每次一个 `file`、默认内部的可选 `classification` 和可选 `previewLimit`。加密暂存和字段密级封存仅供预览与后续引用。取消后废弃待提交引用，暂存文件按既有保留策略处置。
 - **确认边界**　接入任务只引用已封存文件和 `_fileLanding`，服务端重查授权、摘要与目标，不信任浏览器传入的路径、列名或行数。
 - **状态与事务**　预览 → 待确认 → 已受理 → 执行中 → 待核验 → 生效，另记录重复、失败、已撤销等结果。状态转移表见 F3/S1/T01。事务边界见 ADR-03。
 - **字典**　见 ADR-01。
@@ -237,7 +239,7 @@ F1/S2/T01、F3/S1/T01、F3/S1/T02、F5/S1/T01 的拟定契约待 G1 评审。各
 |---|---|---|---|---|
 | G0 | M1/M2 交付基线 | GAP | [`it/baseline.md`](it/baseline.md)记录了基线入口和分时使用。[C05](it/README.md#c05)记录了本地空表预建，项目独占映射和业务账号正反写入未实证 | F2/S1/T01，影响 C05。C12 空目标单独核对 |
 | G0 | 领域与数据画像 | PASS | [`assets/domain-profile.md`](assets/domain-profile.md)：25 份样例全量画像、术语与文件名分段推断（推断待专业确认，不影响 PASS） | - |
-| G0 | 领域不变量自检 | PASS | 见 [ADR](#架构决策记录adr)：沿用现有菜单与角色、用户手动导入、显式密级、不清表不扩列 | - |
+| G0 | 领域不变量自检 | PASS | 见 [ADR](#架构决策记录adr)：沿用现有菜单与角色、用户手动导入、默认内部、不清表不扩列 | - |
 | G1 | 契约链贯通 | GAP | 见[端到端契约链](#端到端契约链vertical-slice)：各层已有落点，算例、确认、写入、时序查询契约为拟定稿 | F1/S2/T01、F3/S1/T01、F3/S1/T02、F5/S1/T01 |
 | G1 | 非功能预算 | GAP | [`assets/nfr-budget.md`](assets/nfr-budget.md)：解析上限与查询截断已量化，生产体量与性能目标待来源方和测试实测 | F2/S2/T05、F5/S3/T02 |
 | G2 | 实现与集成 | GAP | 已在隔离 PostgreSQL 和组件中验证质量、回查、时序、导出与批次恢复，真实业务角色、密级及审批仍待联调 | F2/S2/T04、F3/S1/T04、F5/S3/T01 |

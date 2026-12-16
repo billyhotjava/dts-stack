@@ -634,8 +634,9 @@ public class IngestionAccessDecisionService {
         if (targetId == null) {
             throw new ResponseStatusException(missingStatus, "接入任务缺少受管目标数据源");
         }
+        String fileLevel = null;
         if (fileTask) {
-            assertFileTaskClearance(payload);
+            fileLevel = assertFileTaskClearance(payload);
             if (sourceId != null) {
                 requireSourceAccessOrOrphan(payload, sourceId, allowMissingSource);
             }
@@ -644,7 +645,10 @@ public class IngestionAccessDecisionService {
         }
         var table = resTable(payload, targetId);
         requireDataSourceAccess(targetId, table != null);
-        if (table != null) requireResTable(targetId, table, requireImport);
+        if (table != null) {
+            if (requireImport) resTargets.requireImport(targetId, table, fileLevel);
+            else requireResTable(targetId, table, false);
+        }
     }
 
     private String resTable(Map<String, Object> payload, UUID target) {
@@ -668,7 +672,11 @@ public class IngestionAccessDecisionService {
         if (task == null || !isFileTask(task)) return;
         UUID target = targetDataSourceId(task);
         String table = resTable(task, target);
-        if (table != null) requireResTable(target, table, true);
+        if (table != null) resTargets.requireImport(target, table, assertFileTaskClearance(task));
+    }
+
+    public List<Map<String, Object>> resImportModels(UUID source, List<?> bindings) {
+        return resTargets.importModels(source, bindings);
     }
 
     public void requireResTable(UUID target, String table, boolean write) {
@@ -736,7 +744,7 @@ public class IngestionAccessDecisionService {
         }
     }
 
-    private void assertFileTaskClearance(Map<String, Object> task) {
+    private String assertFileTaskClearance(Map<String, Object> task) {
         List<Map<String, Object>> seals = classificationSeals(task);
         List<String> candidateLevels = new ArrayList<>();
         for (Map<String, Object> seal : seals) {
@@ -771,6 +779,7 @@ public class IngestionAccessDecisionService {
         if (!SecurityLevelCatalog.isDataAtLeast(userLevel, requiredLevel)) {
             throw new ResponseStatusException(HttpStatus.FORBIDDEN, "文件任务密级超出当前用户密级");
         }
+        return requiredLevel;
     }
 
     private String strictOptionalDataLevel(Object value) {

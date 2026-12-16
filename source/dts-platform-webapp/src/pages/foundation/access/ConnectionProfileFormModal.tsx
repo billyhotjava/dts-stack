@@ -70,17 +70,6 @@ type UploadRequestOption = Parameters<NonNullable<import("antd").UploadProps["cu
 
 const { Text } = Typography;
 
-const CLASSIFICATION_OPTIONS = [
-	{ label: "公开", value: "PUBLIC" },
-	{ label: "内部", value: "INTERNAL" },
-	{ label: "秘密", value: "SECRET" },
-	{ label: "机密", value: "CONFIDENTIAL" },
-];
-
-const CLASSIFICATION_RANK = Object.fromEntries(
-	CLASSIFICATION_OPTIONS.map((option, index) => [option.value, index]),
-) as Record<string, number>;
-
 interface ConnectionProfileFormModalProps {
 	open: boolean;
 	editing: InfraDataSource | null;
@@ -177,7 +166,7 @@ export default function ConnectionProfileFormModal({
 	const [excelSkipErrors, setExcelSkipErrors] = useState(true);
 	const [excelFillMerged, setExcelFillMerged] = useState(false);
 	const [excelParseResult, setExcelParseResult] = useState<ExcelImportParseResponse | null>(null);
-	const [excelClassification, setExcelClassification] = useState<string>();
+	const excelClassification = "INTERNAL";
 	const [excelColumnClassifications, setExcelColumnClassifications] = useState<Record<string, string>>({});
 
 	const loadConnectors = useCallback(async () => {
@@ -954,12 +943,10 @@ export default function ConnectionProfileFormModal({
 		setExcelDateFormat("yyyy-MM-dd HH:mm:ss");
 		setExcelSkipErrors(true);
 		setExcelFillMerged(true);
-		setExcelClassification(undefined);
 		setExcelColumnClassifications({});
 	};
 
 	// The level the upload was registered at (the platform default when none was chosen).
-	const excelFileLevel = excelPrepared?.classification || excelClassification;
 
 	const openExcelModal = () => {
 		resetExcelModal();
@@ -1058,10 +1045,10 @@ export default function ConnectionProfileFormModal({
 						(resp.columns || []).map((column) => [column.name, column.classification || excelPrepared.classification]),
 					),
 				);
-				message.success("字段预览已生成，请确认或升高字段密级");
+				message.success("字段预览已生成，请核对字段");
 			} else {
 				applyExcelResultToForm(resp);
-				message.success("密级已封存，字段配置已填充");
+				message.success("字段配置已填充");
 				setExcelModalOpen(false);
 			}
 		} catch {
@@ -1503,23 +1490,9 @@ export default function ConnectionProfileFormModal({
 							</div>
 						)}
 						<div className="grid gap-x-4 md:grid-cols-2">
-							<Form.Item
-								name="classification"
-								label="源数据密级"
-								tooltip="可不选，不选按平台默认“内部”登记。设置后只能升高，不能降低；派生数据会继承全部上游中的最高密级。"
-							>
-								<Select
-									allowClear={!editing?.props?.classification}
-									placeholder="未设置（按“内部”登记）"
-									options={CLASSIFICATION_OPTIONS.map((option) => ({
-										...option,
-										disabled:
-											Boolean(editing?.props?.classification) &&
-											CLASSIFICATION_RANK[option.value] <
-												CLASSIFICATION_RANK[String(editing?.props?.classification).toUpperCase()],
-									}))}
-								/>
-							</Form.Item>
+						<Form.Item name="classification" hidden>
+							<Input />
+						</Form.Item>
 							<Form.Item name="ownerDept" label="归属部门">
 								<Select
 									showSearch
@@ -1652,30 +1625,13 @@ export default function ConnectionProfileFormModal({
 				styles={{ body: { maxHeight: "calc(100vh - 200px)", overflowY: "auto", paddingRight: 4 } }}
 				onCancel={() => setExcelModalOpen(false)}
 				onOk={handleExcelParse}
-				okText={excelParseResult ? "确认密级并应用" : "解析字段预览"}
+				okText={excelParseResult ? "确认并应用" : "解析字段预览"}
 				okButtonProps={{ disabled: !excelPrepared?.fileId }}
 				confirmLoading={excelParsing}
 				destroyOnClose
 			>
 				<ConfigProvider theme={{ components: { Form: { itemMarginBottom: 12, verticalLabelPadding: "0 0 4px" } } }}>
 					<Space direction="vertical" style={{ width: "100%" }}>
-						<Form layout="vertical">
-							<Form.Item label="文件密级" tooltip="可不选，不选按平台默认“内部”登记">
-								<Select
-									allowClear
-									value={excelClassification}
-									onChange={(value) => {
-										setExcelClassification(value);
-										setExcelPrepared(null);
-										setExcelParseResult(null);
-										setExcelColumnClassifications({});
-									}}
-									placeholder="未设置（按“内部”登记）"
-									options={CLASSIFICATION_OPTIONS}
-									disabled={Boolean(excelPrepared)}
-								/>
-							</Form.Item>
-						</Form>
 						<Upload
 							name="file"
 							multiple={false}
@@ -1711,18 +1667,7 @@ export default function ConnectionProfileFormModal({
 							<Form layout="vertical">
 								<div className="grid gap-x-4 md:grid-cols-2">
 									{excelParseResult.columns.map((column) => (
-										<Form.Item key={column.name} label={`${column.label || column.name}（${column.name}）`}>
-											<Select
-												value={excelColumnClassifications[column.name] || excelFileLevel}
-												onChange={(value) =>
-													setExcelColumnClassifications((current) => ({ ...current, [column.name]: value }))
-												}
-												options={CLASSIFICATION_OPTIONS.map((option) => ({
-													...option,
-													disabled: CLASSIFICATION_RANK[option.value] < CLASSIFICATION_RANK[excelFileLevel || "PUBLIC"],
-												}))}
-											/>
-										</Form.Item>
+									<div key={column.name}>{column.label || column.name}（{column.name}）</div>
 									))}
 								</div>
 							</Form>

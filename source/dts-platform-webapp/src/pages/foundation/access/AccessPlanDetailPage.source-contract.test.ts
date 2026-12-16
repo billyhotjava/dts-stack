@@ -103,7 +103,9 @@ test("access plan detail keeps revision safety internal without exposing an admi
 test("access plan detail does not render raw or sensitive task configuration", () => {
 	assert.doesNotMatch(SOURCE, /JSON\.stringify/);
 	assert.doesNotMatch(SOURCE, /password|secret|token|authorization/i);
-	assert.doesNotMatch(SOURCE, /task\.sourceConfig|task\.destinationConfig/);
+	// RES 重试仅允许用文件标识组成幂等键，不能展示任务原始配置。
+	const withoutRetryKey = SOURCE.replace("res-${operationTaskId}-${task.sourceConfig._fileId}", "");
+	assert.doesNotMatch(withoutRetryKey, /task\.sourceConfig|task\.destinationConfig/);
 });
 
 test("access plan detail fails closed for invalid identifiers and API failures", () => {

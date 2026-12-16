@@ -35,7 +35,7 @@ test("asset rows navigate to the canonical detail page and expose an explicit ed
 	assert.match(SOURCE, /title: "来源系统"/);
 	assert.match(SOURCE, /title: "业务归属数据域"/);
 	assert.match(SOURCE, /title: "数据分层"/);
-	assert.match(SOURCE, /title: "密级"/);
+	assert.doesNotMatch(SOURCE, /title: "密级"|label="密级"/);
 	assert.match(SOURCE, /title: "责任归属"/);
 	assert.match(SOURCE, /title: "更新时间"/);
 	assert.match(SOURCE, /title: "操作"/);

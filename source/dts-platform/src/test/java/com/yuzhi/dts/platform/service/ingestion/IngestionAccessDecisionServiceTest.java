@@ -186,12 +186,14 @@ class IngestionAccessDecisionServiceTest {
             "_fileLanding", Map.of("targetTable", "public.series", "targetDataSourceId", target.toString()));
         var action = com.yuzhi.dts.platform.security.policy.AssetAction.IMPORT;
         service.requireCreateOrUpdateAccess(Map.of("source", Map.of("config", config), "targetDataSourceId", target.toString()), true);
-        verify(resTargets).requireAsset(target, "public.series", action);
+        verify(resTargets).requireImport(target, "public.series", "INTERNAL");
         Map<String, Object> saved = Map.of("sourceConfig", config, "targetDataSourceId", target.toString());
         service.requireTaskPayloadAccess(saved, true);
         verify(resTargets).requireAsset(target, "public.series", null);
         org.mockito.Mockito.doThrow(new ResponseStatusException(HttpStatus.FORBIDDEN))
             .when(resTargets).requireAsset(target, "public.series", action);
+        org.mockito.Mockito.doThrow(new ResponseStatusException(HttpStatus.FORBIDDEN))
+            .when(resTargets).requireImport(target, "public.series", "INTERNAL");
         assertForbidden(() -> service.requireResImport(saved));
         when(ingestionClient.getTaskAccessMetadata(9L)).thenReturn(new ApiResponse<>(200, "ok", saved));
         assertForbidden(() -> service.requireTaskAuthorizationAccess(9L, true));

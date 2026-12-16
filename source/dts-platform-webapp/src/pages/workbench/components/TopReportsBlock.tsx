@@ -1,7 +1,6 @@
 import { Card, Empty, List, Skeleton, Tag } from "antd";
 import type { ReactNode } from "react";
 import { toast } from "sonner";
-import { ClassificationTag } from "@/analytics/pages/screens/components/ClassificationTag";
 import reportsService from "@/api/services/reportsService";
 import type { LeaderOverviewResponse } from "@/api/services/workbenchService";
 import { resolveAppHref } from "@/routes/constants";
@@ -102,7 +101,6 @@ export function TopReportsBlock({ role, items, loading, domainLabels, onEmpty }:
 									const label = humanizeBizDomain(r.bizDomain, domainLabels);
 									return label ? <Tag color="geekblue">{label}</Tag> : null;
 								})()}
-								<ClassificationTag value={r.classification} size="small" />
 							</div>
 						</List.Item>
 					)}

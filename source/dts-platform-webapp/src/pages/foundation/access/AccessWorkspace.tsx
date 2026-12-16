@@ -6,7 +6,6 @@ import type { FilterValue, SorterResult } from "antd/es/table/interface";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate } from "react-router";
 import { toast } from "sonner";
-import { ClassificationTag } from "@/analytics/pages/screens/components/ClassificationTag";
 import { ingestionTaskAPI } from "@/api/ingestion";
 import dataSourcesService from "@/api/services/dataSourcesService";
 import { JourneyContextBar } from "@/components/journey";
@@ -103,7 +102,7 @@ const DEFAULT_SORT = "lastModifiedDate,desc";
 /**
  * 表头列 key → IngestionTask 实体字段。
  * 服务端分页下只有当前页数据，排序必须由后端完成，因此仅暴露实体上真实存在的字段；
- * 「来源」「负责人 / 密级」由前端拼装派生、「运行结果」是状态分组，无法在后端排序，故不开放。
+ * 「来源」「负责人」由前端拼装派生、「运行结果」是状态分组，无法在后端排序，故不开放。
  */
 export const ACCESS_SORT_FIELDS: Record<string, string> = {
 	name: "name",
@@ -327,20 +326,11 @@ export default function AccessWorkspace() {
 			render: (_, row) => (row.lastExecutedAt ? formatTimestamp(row.lastExecutedAt) : "-"),
 		},
 		{
-			title: "负责人 / 密级",
+			title: "负责人",
 			key: "owner",
 			width: 150,
 			responsive: ["xxl"],
-			render: (_, row) => (
-				<Space size={6}>
-					<Text>{row.owner}</Text>
-					{row.classification ? (
-						<ClassificationTag value={row.classification} size="small" />
-					) : (
-						<Text type="secondary">普通流程</Text>
-					)}
-				</Space>
-			),
+			render: (_, row) => <Text>{row.owner}</Text>,
 		},
 		actionColumn<AccessWorkspaceRow>(
 			(row) => {

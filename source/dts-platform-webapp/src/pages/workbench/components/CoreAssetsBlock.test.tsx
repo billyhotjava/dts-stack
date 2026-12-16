@@ -87,13 +87,11 @@ describe("CoreAssetsBlock", () => {
 		unmount();
 	});
 
-	it("renders_tag_colors_correctly_for_S1_through_S4", () => {
+	it("hides classification while preserving asset names", () => {
 		const { container, unmount } = render(<CoreAssetsBlock role="INST_LEADER" items={sample} loading={false} />);
-		// 密级配色由共享的 ClassificationTag 统一定义：S1=red / S2=gold / S3=blue / S4=default（无色板 class）
-		expect(container.querySelector(".ant-tag-red")).not.toBeNull();
-		expect(container.querySelector(".ant-tag-gold")).not.toBeNull();
-		expect(container.querySelector(".ant-tag-blue")).not.toBeNull();
-		expect(container.querySelectorAll(".ant-tag-volcano, .ant-tag-orange")).toHaveLength(0);
+		expect(container.textContent).toContain("客户主数据");
+		expect(container.textContent).not.toMatch(/密级|机密|秘密|内部|公开/);
+		expect(container.querySelector(".ant-tag-red, .ant-tag-gold")).toBeNull();
 		unmount();
 	});
 

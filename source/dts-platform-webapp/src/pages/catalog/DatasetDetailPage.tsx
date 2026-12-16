@@ -10,7 +10,7 @@ import {
 import { ResAssetPanel } from "@/pages/foundation/access/ResAssetPanel";
 import { useCatalogDomainOptions } from "@/hooks/useCatalogDomainOptions";
 import { useRouter } from "@/routes/hooks";
-import { assetTypeLabel, classificationLabel, statusLabel } from "@/utils/customerDisplayLabels";
+import { assetTypeLabel, statusLabel } from "@/utils/customerDisplayLabels";
 import { formatDateTime, formatNumber } from "@/utils/format";
 import { type AssetContractError, describeAssetContractError } from "./assetContractError";
 import { DatasetSchemaContractTab } from "./DatasetSchemaContractTab";
@@ -21,7 +21,6 @@ import {
 	resolveAssetReadiness,
 	resolveContractBlockingReasons,
 } from "./assetPortalUx.helpers";
-import { AssetClassificationFactPanel } from "./assets/AssetClassificationFactPanel";
 import { AssetDeliveryEligibilityNotice, AssetDeliveryStatusPanel } from "./assets/AssetDeliveryStatusPanel";
 import { AssetLifecycleWorkbenchDrawer } from "./assets/AssetLifecycleWorkbenchDrawer";
 import { governanceGapLabel } from "./assets/assetEnumLabels";
@@ -255,7 +254,7 @@ export default function DatasetDetailPage() {
 				}
 			: readiness;
 	const lifecycleActionRequired = displayedReadiness.reasons.some(
-		(reason) => reason.includes("生命周期") || reason.includes("密级"),
+		(reason) => reason.includes("生命周期") || reason.includes("访问策略"),
 	);
 	const openGovernanceTab = () => {
 		setActiveTab("governance");
@@ -329,7 +328,7 @@ export default function DatasetDetailPage() {
 							title={assetKey ? undefined : "资产身份合同尚未就绪"}
 							onClick={() => setLifecycleWorkbenchOpen(true)}
 						>
-							密级与生命周期
+							生命周期管理
 						</Button>
 					</Space>
 				</div>
@@ -384,7 +383,7 @@ export default function DatasetDetailPage() {
 								else openGovernanceTab();
 							}}
 						>
-							{lifecycleActionRequired ? "处理密级与生命周期" : "完善治理信息"}
+							{lifecycleActionRequired ? "处理生命周期管理" : "完善治理信息"}
 						</Button>
 					</div>
 				) : null}
@@ -432,13 +431,9 @@ export default function DatasetDetailPage() {
 					},
 					{
 						key: "classification-lifecycle",
-						label: "密级事实",
+						label: "生命周期管理",
 						children: (
 							<Space direction="vertical" size={16} className="w-full">
-								<AssetClassificationFactPanel
-									assetKey={assetKey}
-									columns={Array.isArray(schemaContract?.columns) ? schemaContract.columns : dataset.__columns}
-								/>
 								<AssetLifecycleWorkbenchDrawer
 									open={activeTab === "classification-lifecycle" || lifecycleWorkbenchOpen}
 									asset={workbenchAsset}
@@ -519,7 +514,6 @@ function DatasetOverviewTab({
 			{dataset.id && dataset.hiveTable && <ResAssetPanel assetId={dataset.id} />}
 			<Descriptions bordered size="small" column={2}>
 				<Descriptions.Item label="仓库分层">{assetWarehouseLayerLabel(dataset.warehouseLayer)}</Descriptions.Item>
-				<Descriptions.Item label="密级">{classificationLabel(dataset.classification)}</Descriptions.Item>
 				<Descriptions.Item label="负责人">{dataset.owner ?? "-"}</Descriptions.Item>
 				<Descriptions.Item label="所属部门">{dataset.ownerDept ?? "-"}</Descriptions.Item>
 				<Descriptions.Item label="类型">{assetTypeLabel(dataset.type)}</Descriptions.Item>
@@ -636,7 +630,7 @@ function DatasetQualitySlaTab({
 					type="warning"
 					showIcon
 					message="未映射治理资产"
-					description="请先在治理信息页补齐映射、密级、业务归属数据域和负责人，再配置质量规则与 SLA。"
+					description="请先在治理信息页补齐映射、业务归属数据域和负责人，再配置质量规则与 SLA。"
 				/>
 			)}
 		</div>
@@ -683,7 +677,6 @@ function AssetAccessTab({
 				<Descriptions.Item label="授权资产类型">{grantAssetType}</Descriptions.Item>
 				<Descriptions.Item label="授权资产ID">{grantAssetId || "-"}</Descriptions.Item>
 				<Descriptions.Item label="所需基础权限">READ / EDIT / MANAGE</Descriptions.Item>
-				<Descriptions.Item label="密级约束">{asset.classification || "未定级，默认不可访问"}</Descriptions.Item>
 			</Descriptions>
 			<Space wrap>
 				<Button

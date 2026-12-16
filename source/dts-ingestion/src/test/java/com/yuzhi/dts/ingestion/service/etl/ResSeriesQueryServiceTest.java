@@ -44,7 +44,7 @@ class ResSeriesQueryServiceTest {
         new JdbcTemplate(data).execute("CREATE SCHEMA " + schema);
         data.setSchema(schema);
         db = new JdbcTemplate(data);
-        for (var name : List.of("01_wind_res_case_revision", "02_wind_res_batch", "03_wind_res_revisions", "04_wind_res_quality")) {
+        for (var name : List.of("01_wind_res_case_revision", "02_wind_res_batch", "03_wind_res_revisions", "04_wind_res_quality", "06_wind_res_models")) {
             var migration = new SpringLiquibase();
             migration.setDataSource(data);
             migration.setDefaultSchema(schema);

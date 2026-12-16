@@ -73,7 +73,7 @@ public class ResAssetTargetResource {
         var response = ingestion.resCases(Map.of("targetDataSourceId", sourceId.toString()));
         if (response.getStatus() != 200 || response.getData() == null
             || !(response.getData().get("projects") instanceof List<?> projects)) {
-            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "无法核对 RES 项目清单");
+            throw new ResponseStatusException(HttpStatus.BAD_GATEWAY, "无法核对 RES 模型清单");
         }
         String tableName = asset.schema() + "." + asset.table();
         boolean matched = projects.stream().anyMatch(p -> p instanceof Map<?,?> project && tableName.equals(project.get("table")));

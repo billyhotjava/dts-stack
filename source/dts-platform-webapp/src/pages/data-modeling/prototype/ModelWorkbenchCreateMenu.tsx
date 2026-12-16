@@ -25,9 +25,10 @@ export type ModelWorkbenchCreateMenuProps = {
 	categoryRoots?: CatalogDomain[];
 	saving: boolean;
 	onCreate: (kind: ModelCreateKind, categoryId: string) => void;
+	onCreateRes: () => void;
 };
 
-export function ModelWorkbenchCreateMenu({ saving, onCreate }: ModelWorkbenchCreateMenuProps) {
+export function ModelWorkbenchCreateMenu({ saving, onCreate, onCreateRes }: ModelWorkbenchCreateMenuProps) {
 	const [query, setQuery] = useState("");
 	const normalized = query.trim().toLowerCase();
 	const visible = (label: string) => !normalized || label.toLowerCase().includes(normalized);
@@ -46,6 +47,11 @@ export function ModelWorkbenchCreateMenu({ saving, onCreate }: ModelWorkbenchCre
 				</div>
 			</div>
 			<strong>模型类型</strong>
+			{visible("RES-01 源模型") && (
+				<Button disabled={saving} onClick={onCreateRes}>
+					RES-01 源模型
+				</Button>
+			)}
 			{LOGICAL_CREATE_ENTRIES.filter((entry) => visible(entry.label)).map((entry) =>
 				entry.disabled ? (
 					<Button disabled key={entry.label} title={entry.title}>

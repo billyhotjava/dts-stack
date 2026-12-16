@@ -32,7 +32,6 @@ import { createIngestionTask } from "@/api/platformApi";
 import dataSourcesService, { type DataSourceSelectionItem } from "@/api/services/dataSourcesService";
 import { Upload as SecureUpload } from "@/components/upload";
 import { useUserInfo } from "@/store/userStore";
-import { CLASSIFICATION_LABELS_ZH, type ClassificationLevel, classificationRank } from "@/utils/classification";
 import { toAdmissionFile, toManagedFile } from "./accessManagedFile";
 import type { AccessPlanFormValues } from "./accessPlan.types";
 import { buildAccessPlanCreateRequest } from "./accessPlanPayload";
@@ -79,11 +78,6 @@ type CreatedResultItem = {
 	error?: string;
 };
 
-const CLASSIFICATION_OPTIONS = (Object.keys(CLASSIFICATION_LABELS_ZH) as ClassificationLevel[]).map((value) => ({
-	value,
-	label: `${CLASSIFICATION_LABELS_ZH[value]} · ${value}`,
-}));
-
 const defaultTaskNameFor = (file: ManagedFileUploadResult, template?: OdsTemplate | null) => {
 	const base = file.originalName.replace(/\.[^.]+$/, "");
 	const sheet = file.sheetName ? `-${file.sheetName}` : "";
@@ -103,7 +97,7 @@ export function BatchTemplateImportModal({ open, onClose, onCreated }: Props) {
 	const [targetDataSources, setTargetDataSources] = useState<DataSourceSelectionItem[]>([]);
 	const [targetDataSourceId, setTargetDataSourceId] = useState<string>("");
 	const [defaultDestination, setDefaultDestination] = useState<DefaultDestinationStatus | null>(null);
-	const [classification, setClassification] = useState<ClassificationLevel>("INTERNAL");
+	const classification = "INTERNAL";
 	const [uploading, setUploading] = useState(false);
 	const [items, setItems] = useState<BatchItem[]>([]);
 	const [submitting, setSubmitting] = useState(false);
@@ -177,7 +171,7 @@ export function BatchTemplateImportModal({ open, onClose, onCreated }: Props) {
 			return;
 		}
 		if (userClassificationRank === undefined) {
-			toast.error("当前用户密级未下发，禁止上传文件");
+			toast.error("当前账号缺少文件上传权限，请联系管理员。");
 			return;
 		}
 		setUploading(true);
@@ -439,13 +433,6 @@ export function BatchTemplateImportModal({ open, onClose, onCreated }: Props) {
 		}
 	};
 
-	const classificationOptions = CLASSIFICATION_OPTIONS.map((option) => ({
-		...option,
-		disabled:
-			userClassificationRank === undefined ||
-			(classificationRank(option.value) ?? Number.POSITIVE_INFINITY) > userClassificationRank,
-	}));
-
 	const pairingColumns: ColumnsType<BatchItem> = [
 		{
 			title: "启用",
@@ -633,19 +620,6 @@ export function BatchTemplateImportModal({ open, onClose, onCreated }: Props) {
 									onChange={setTargetDataSourceId}
 								/>
 							</div>
-							<div>
-								<Typography.Text strong>数据密级</Typography.Text>
-								<Select
-									className="mt-1 w-full"
-									value={classification}
-									disabled={uploading || userClassificationRank === undefined}
-									options={classificationOptions}
-									onChange={(value: ClassificationLevel) => {
-										setClassification(value);
-										setItems([]);
-									}}
-								/>
-							</div>
 						</div>
 						<div>
 							<Typography.Text strong>参与匹配的 ODS 模板（可选，留空则在全部可见模板中自动匹配）</Typography.Text>
@@ -666,7 +640,7 @@ export function BatchTemplateImportModal({ open, onClose, onCreated }: Props) {
 							/>
 						</div>
 						{userClassificationRank === undefined ? (
-							<Alert type="error" showIcon message="当前用户密级未下发，已禁止文件上传" />
+							<Alert type="error" showIcon message="当前账号缺少文件上传权限，请联系管理员。" />
 						) : null}
 						<div>
 							<SecureUpload

@@ -4,7 +4,6 @@ import { UserOutlined, MailOutlined, SafetyCertificateOutlined } from "@ant-desi
 import { listDepartments, type DeptDto } from "@/api/services/deptService";
 import { listRealmRoles } from "@/api/services/roleService";
 import { searchUsers, type UserDirectoryEntry } from "@/api/services/userDirectoryService";
-import { PERSON_SECURITY_LEVELS } from "@/constants/governance";
 import { useUserInfo } from "@/store/userStore";
 import type { KeycloakRole } from "#/keycloak";
 import { resolveProfileName } from "./profile-utils";
@@ -25,20 +24,8 @@ function pickAttributeValue(
 	return "";
 }
 
-const PERSON_LEVEL_LABEL_MAP = PERSON_SECURITY_LEVELS.reduce<Record<string, string>>((acc, item) => {
-	acc[item.value] = item.label;
-	return acc;
-}, {});
-
 const KEYCLOAK_DEFAULT_ROLE_PATTERN =
 	/^(ROLE_)?(offline_access|uma_authorization|default_roles_.*|default-roles-.*)$/i;
-
-function formatPersonLevel(value?: string): string {
-	const raw = String(value || "").trim();
-	if (!raw) return "";
-	const normalized = raw.toUpperCase().replace(/[\s-]+/g, "_");
-	return PERSON_LEVEL_LABEL_MAP[normalized] || raw;
-}
 
 function isHiddenDefaultRole(roleName?: string): boolean {
 	const raw = String(roleName || "").trim();
@@ -105,16 +92,6 @@ export default function ProfilePage() {
 		normalizeText((userInfo as any)?.deptCode) ||
 		normalizeText((userInfo as any)?.dept_code) ||
 		normalizeText((userInfo as any)?.department);
-	const personnelLevel =
-		readAttribute(attributes, [
-			"personnel_security_level",
-			"personnel_level",
-			"person_security_level",
-			"person_level",
-		]) ||
-		normalizeText((userInfo as any)?.personnel_level) ||
-		normalizeText((userInfo as any)?.person_security_level);
-
 	useEffect(() => {
 		let alive = true;
 		void Promise.all([
@@ -211,11 +188,6 @@ export default function ProfilePage() {
 					{effectiveDeptCode && (
 						<Descriptions.Item label="部门">
 							{deptName || "-"}
-						</Descriptions.Item>
-					)}
-					{personnelLevel && (
-						<Descriptions.Item label="密级">
-							{formatPersonLevel(personnelLevel)}
 						</Descriptions.Item>
 					)}
 				</Descriptions>

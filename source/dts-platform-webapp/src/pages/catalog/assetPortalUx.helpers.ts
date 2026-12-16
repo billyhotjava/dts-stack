@@ -45,7 +45,7 @@ export function resolveAssetReadiness(asset: AssetReadinessInput): AssetReadines
 	const metadataSource = normalize(asset.metadataSource);
 	const reasons: string[] = [];
 
-	if (!classification) reasons.push("缺少密级");
+	if (!classification) reasons.push("资产访问策略尚未初始化");
 	if (!asset.domain && !asset.domainId) reasons.push("缺少业务归属数据域");
 	if (!asset.ownerDept && !asset.owner) reasons.push("缺少归属部门");
 
@@ -113,7 +113,7 @@ export function resolveContractBlockingReasons(
 	const lifecycle = normalize(String(contract.lifecycleStatus ?? fallbackLifecycleStatus ?? ""));
 	if (lifecycle !== "ACTIVE") {
 		const label = resolveEnumLabel(LIFECYCLE_STATUS_DICT, lifecycle, "未设置");
-		return [`生命周期为“${label}”，需在密级与生命周期中激活为“生效”后才可被引用`];
+		return [`生命周期为“${label}”，需在生命周期管理中激活为“生效”后才可被引用`];
 	}
 	return [];
 }

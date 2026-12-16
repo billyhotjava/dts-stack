@@ -43,7 +43,7 @@ export function ResTaskSummary({ task, latest, onAdmitted }: Props) {
 		<Space direction="vertical" className="w-full">
 			<Descriptions title="RES 算例与入库修订" size="small" bordered column={{ xs: 1, sm: 1, md: 2 }}>
 				<Descriptions.Item label="算例标识">{spec.caseKey}</Descriptions.Item>
-				{spec.projectName && <Descriptions.Item label="项目">{spec.projectName}</Descriptions.Item>}
+				{spec.projectName && <Descriptions.Item label="目标数据模型">{spec.projectName}</Descriptions.Item>}
 				{spec.revisionNo && <Descriptions.Item label="本任务版本">V{spec.revisionNo}</Descriptions.Item>}
 				<Descriptions.Item label="原始文件">{source._originalName}</Descriptions.Item>
 				<Descriptions.Item label="模板与字典">
@@ -75,7 +75,7 @@ export function ResTaskSummary({ task, latest, onAdmitted }: Props) {
 				key={spec.revisionId}
 				items={[
 					{ key: "quality", label: "质量报告、复核与原始行追溯", children: <ResQualityPanel task={task} /> },
-					{ key: "analysis", label: "项目有效算例分析与导出", children: <ResAnalysisPanel task={task} /> },
+					{ key: "analysis", label: "模型有效算例分析与导出", children: <ResAnalysisPanel task={task} /> },
 				]}
 			/>
 			{draft && (

@@ -1,4 +1,4 @@
-import { Alert, Button, Input, Modal, Select, Space, Typography } from "antd";
+import { Alert, Button, Input, Select, Space, Typography } from "antd";
 import { useEffect, useRef, useState } from "react";
 import type { ManagedFileUploadResult } from "@/api/ingestion";
 import type { DataSourceSelectionItem } from "@/api/services/dataSourcesService";
@@ -12,7 +12,7 @@ export function ResProjectPicker({
 	purpose = "import",
 }: {
 	targets: DataSourceSelectionItem[];
-	value?: ResProject;
+	value?: BoundProject;
 	disabled: boolean;
 	onChange: (item?: BoundProject) => void;
 	purpose?: "read" | "import";
@@ -20,15 +20,12 @@ export function ResProjectPicker({
 	const [projects, setProjects] = useState<BoundProject[]>();
 	const [failed, setFailed] = useState(false);
 	const [refresh, setRefresh] = useState(0);
-	const [draft, setDraft] = useState<{ source?: string; name: string; table: string }>();
-	const [saving, setSaving] = useState(false);
-	const [error, setError] = useState("");
 	const changed = useRef(onChange);
 	const selectedProject = useRef(value);
 	selectedProject.current = value;
 	changed.current = onChange;
 	const sourceIds = targets.map((target) => target.id).join(",");
-	// biome-ignore lint/correctness/useExhaustiveDependencies: 手工刷新项目列表。
+	// biome-ignore lint/correctness/useExhaustiveDependencies: 手工刷新目标数据模型列表。
 	useEffect(() => {
 		let active = true;
 		setFailed(false);
@@ -37,7 +34,9 @@ export function ResProjectPicker({
 		Promise.allSettled(
 			ids.map(async (sourceId) => {
 				const rows = await resCases.projects(sourceId, purpose);
-				return rows.map((row) => ({ ...row, sourceId }));
+				return rows
+					.filter((row) => purpose === "read" || (row.modelId && row.planId))
+					.map((row) => ({ ...row, sourceId }));
 			}),
 		).then((results) => {
 			if (!active) return;
@@ -46,9 +45,17 @@ export function ResProjectPicker({
 			setFailed(incomplete);
 			setProjects(list);
 			const previous = selectedProject.current;
-			if (previous && !list.some((p) => p.projectId === previous.projectId && p.table === previous.table)) {
-				changed.current(undefined);
-			} else if (!previous && !incomplete && list.length === 1) {
+			if (previous) {
+				const current = list.find((p) => p.projectId === previous.projectId && p.sourceId === previous.sourceId);
+				if (
+					!current ||
+					current.table !== previous.table ||
+					current.modelId !== previous.modelId ||
+					current.planId !== previous.planId
+				) {
+					changed.current(undefined);
+				}
+			} else if (!incomplete && list.length === 1) {
 				changed.current(list[0]);
 			}
 		});
@@ -57,77 +64,37 @@ export function ResProjectPicker({
 		};
 	}, [sourceIds, purpose, refresh]);
 
-	async function save() {
-		if (!draft?.source || !draft.name.trim() || !draft.table.trim() || saving || disabled) return;
-		setSaving(true);
-		setError("");
-		let project: ResProject;
-		try {
-			project = await resCases.createProject(draft.source, draft.table.trim(), draft.name.trim());
-		} catch (failure) {
-			const status = (failure as { response?: { status?: number } })?.response?.status;
-			setError(
-				status === 409
-					? "该专用表已绑定项目，请刷新项目列表。"
-					: status === 403
-						? "请核对专用表是否已同步为 DTS 资产，以及当前账号的读取和导入权限。"
-						: status === 400
-							? "请核对项目名称、表名和 RES-01 专用表结构。"
-							: "未能确认新建结果，请刷新项目列表后再核对。",
-			);
-			return;
-		} finally {
-			setSaving(false);
-		}
-		const created = { ...project, sourceId: draft.source };
-		setProjects((prev) => [...(prev ?? []), created]);
-		setDraft(undefined);
-		onChange(created);
-	}
-
 	if (!targets.length)
 		return <Typography.Text type="warning">没有可用的 PostgreSQL 目标库，请核对数据源权限。</Typography.Text>;
-	const selected = projects?.find((p) => p.projectId === value?.projectId);
+	const selected = projects?.find((p) => p.projectId === value?.projectId && p.sourceId === value.sourceId);
+	const keyOf = (item: BoundProject) => `${item.sourceId}:${item.projectId}`;
 	const sourceName = (id: string) => targets.find((t) => t.id === id)?.name;
 	return (
 		<div style={{ maxWidth: "100%" }}>
 			<Space wrap>
-				<span>项目</span>
+				<span>目标数据模型</span>
 				<Select
-					style={{ width: "min(260px, 60vw)" }}
-					aria-label="项目与专用表"
+					style={{ width: "min(360px, 70vw)" }}
+					aria-label="目标数据模型"
+					showSearch
+					optionFilterProp="label"
+					optionLabelProp="modelLabel"
 					loading={!projects}
 					disabled={disabled || !projects?.length}
-					value={selected?.projectId}
-					placeholder={projects?.length === 0 ? "暂无可选项目" : "选择项目"}
+					value={selected && keyOf(selected)}
+					placeholder={projects?.length === 0 ? "暂无可选模型" : "选择建模方案与模型"}
 					options={projects?.map((p) => ({
-						label: projects.some((other) => other.name === p.name && other.projectId !== p.projectId)
-							? [p.name, sourceName(p.sourceId), p.table].join(" · ")
-							: p.name,
-						value: p.projectId,
+						modelLabel: [p.planName, p.name].filter(Boolean).join(" · "),
+						label: [p.planName, p.name, sourceName(p.sourceId), p.table].filter(Boolean).join(" · "),
+						value: keyOf(p),
 					}))}
 					onChange={(id) => {
-						const project = projects?.find((p) => p.projectId === id);
+						const project = projects?.find((p) => keyOf(p) === id);
 						if (project) onChange(project);
 					}}
 				/>
-				{purpose === "import" && (
-					<Button
-						disabled={disabled || !projects}
-						onClick={() => {
-							setError("");
-							setDraft({
-								source: targets.length === 1 ? targets[0].id : undefined,
-								name: "",
-								table: "public.ods_wind_res_series",
-							});
-						}}
-					>
-						新建项目
-					</Button>
-				)}
 				<Button type="link" disabled={disabled || !projects} onClick={() => setRefresh((x) => x + 1)}>
-					刷新项目
+					刷新模型
 				</Button>
 			</Space>
 			{selected && (
@@ -137,70 +104,24 @@ export function ResProjectPicker({
 					</Typography.Text>
 				</div>
 			)}
-			{failed && <div role="alert">部分目标库的项目查询失败，请刷新重试。</div>}
+			{failed && <div role="alert">部分目标库的模型查询失败，请刷新重试。</div>}
 			{!failed && projects?.length === 0 && (
 				<div>
 					<Typography.Text type="secondary">
-						{purpose === "import"
-							? "暂无可导入的项目。首次使用请新建项目，已有项目请核对 DTS 表资产的读取和导入权限。"
-							: "暂无可查看的项目，请核对 DTS 表资产的读取权限。"}
+						{purpose === "import" ? (
+							<>
+								暂无可导入的 RES 模型。请在
+								<a href="/data-modeling/dimensions/workbench" target="_blank" rel="noreferrer">
+									数据建模
+								</a>
+								中创建 RES-01
+								源模型，可关联已有表或按模板新建表。完成后请刷新模型。已有模型请核对表资产的读取和导入权限。
+							</>
+						) : (
+							"暂无可查看的 RES 模型，请核对表资产的读取权限。"
+						)}
 					</Typography.Text>
 				</div>
-			)}
-			{draft && (
-				<Modal
-					title="新建 RES 项目"
-					open
-					okText="创建并选用"
-					cancelText="取消"
-					confirmLoading={saving}
-					okButtonProps={{ disabled: disabled || !draft.source || !draft.name.trim() || !draft.table.trim() }}
-					onCancel={() => {
-						if (!saving) setDraft(undefined);
-					}}
-					onOk={save}
-				>
-					<Space direction="vertical" style={{ width: "100%" }}>
-						<Typography.Text type="secondary">
-							每个项目独占一张已建好的 RES-01 专用表。项目沿用 DTS 的数据源和表资产权限。
-						</Typography.Text>
-						<label htmlFor="res-project-name">
-							项目名称
-							<Input
-								id="res-project-name"
-								aria-label="项目名称"
-								value={draft.name}
-								maxLength={200}
-								disabled={saving}
-								onChange={(e) => setDraft({ ...draft, name: e.target.value })}
-							/>
-						</label>
-						<div>
-							目标数据源
-							<Select
-								style={{ width: "100%" }}
-								aria-label="目标数据源"
-								value={draft.source}
-								disabled={saving}
-								placeholder="选择 PostgreSQL 数据源"
-								options={targets.map((t) => ({ value: t.id, label: t.name }))}
-								onChange={(source) => setDraft({ ...draft, source })}
-							/>
-						</div>
-						<label htmlFor="res-project-table">
-							专用表
-							<Input
-								id="res-project-table"
-								aria-label="专用表"
-								placeholder="模式名.表名"
-								value={draft.table}
-								disabled={saving}
-								onChange={(e) => setDraft({ ...draft, table: e.target.value })}
-							/>
-						</label>
-						{error && <Alert type="error" message={error} />}
-					</Space>
-				</Modal>
 			)}
 		</div>
 	);
@@ -293,7 +214,7 @@ export function ResCaseSelector({
 					重新核对
 				</Button>
 			</Space>
-			{error && <Alert type="warning" message="算例查询失败，请核对表资产权限和文件密级后重新核对。" />}
+			{error && <Alert type="warning" message="算例查询失败，请核对表资产读取权限后重试。" />}
 			{!result && !error && <Typography.Text type="secondary">正在核对文件与当前版本…</Typography.Text>}
 			{result?.suggestion.segments.length ? (
 				<Typography.Text type="secondary" style={{ overflowWrap: "anywhere" }}>
@@ -358,6 +279,7 @@ export function ResCaseSelector({
 							aria-label="关联已有算例"
 							showSearch
 							optionFilterProp="label"
+							optionLabelProp="modelLabel"
 							disabled={disabled}
 							placeholder="关联已有算例（可选）"
 							value={choice?.caseId}

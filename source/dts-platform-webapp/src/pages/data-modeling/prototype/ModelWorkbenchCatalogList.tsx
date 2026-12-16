@@ -1,3 +1,4 @@
+import { message } from "antd";
 import { RefreshCw, Search } from "lucide-react";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { MODEL_CURRENT_PROGRESS_LABELS, type ModelCurrentProgressState } from "@/api/modelCurrentProgress";
@@ -39,6 +40,7 @@ import { ModelWorkbenchDialog } from "./ModelWorkbenchDialog";
 import { ModelBuildSummaryCell } from "./ModelWorkbenchSummaryCells";
 import { OdsTemplateCatalogPanel } from "./OdsTemplateCatalogPanel";
 import { Button, RequestState } from "./PrototypePrimitives";
+import { ResModelDialog } from "./ResModelDialog";
 import type { ModelCreateKind } from "./services/modelWorkbenchService";
 import { normalizeModelingRequestFailure } from "./services/planningProjectionService";
 import { useModelAccess, useModelingAuthorization } from "./useModelingAccess";
@@ -128,12 +130,18 @@ export function ModelWorkbenchCatalogList({
 }: ModelWorkbenchCatalogListProps) {
 	const router = useRouter();
 	const permissions = useModelAccess(models.map((model) => model.id));
-	const canReleaseModels = useModelingAuthorization().data?.canReleaseModels === true;
+	const authorization = useModelingAuthorization().data;
+	const canReleaseModels = authorization?.canReleaseModels === true;
 	const objectAccess = useMemo(
 		() => (permissions.isError ? {} : permissions.data || {}),
 		[permissions.data, permissions.isError],
 	);
 	const [createOpen, setCreateOpen] = useState(false);
+	const [resOpen, setResOpen] = useState(false);
+	const openRes = () => {
+		setCreateOpen(false);
+		setResOpen(true);
+	};
 	const [catalogView, setCatalogView] = useState<"models" | "ods_templates">("models");
 	const [query, setQuery] = useState("");
 	const [domainFilter, setDomainFilter] = useState("");
@@ -938,8 +946,27 @@ export function ModelWorkbenchCatalogList({
 					ODS 模板
 				</Button>
 			</div>
+			{resOpen && canMaintain && authorization && (
+				<ResModelDialog
+					authorization={authorization}
+					domains={domains}
+					domainId={domainFilter}
+					planId={scopePlanId || undefined}
+					onCancel={() => setResOpen(false)}
+					onCreated={() => {
+						setResOpen(false);
+						setCatalogView("models");
+						message.success("RES-01 源模型已保存，可在离线文件接入中选择该模型。");
+						onRefresh();
+					}}
+				/>
+			)}
 			{catalogView === "ods_templates" ? (
-				<OdsTemplateCatalogPanel domains={domains} />
+				<OdsTemplateCatalogPanel
+					domains={domains}
+					onCreateRes={openRes}
+					createDisabled={busy || !detailsReady || !canMaintain}
+				/>
 			) : (
 				<>
 					<div className="dmx-model-list-toolbar">
@@ -1113,11 +1140,12 @@ export function ModelWorkbenchCatalogList({
 
 					{createOpen ? (
 						<ModelWorkbenchCreateMenu
+							onCreateRes={openRes}
 							onCreate={(kind, categoryId) => {
 								setCreateOpen(false);
 								onCreate(kind, categoryId);
 							}}
-							saving={busy || !detailsReady}
+							saving={busy || !detailsReady || !canMaintain}
 						/>
 					) : null}
 					{!detailsReady && !failureMessage && <output>正在准备编辑资料…</output>}

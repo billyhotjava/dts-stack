@@ -25,7 +25,6 @@ test("data asset directory contains one compact search module and one table", ()
 		"catalog-search-keyword",
 		"catalog-search-domain",
 		"catalog-search-source-type",
-		"catalog-search-classification",
 		"catalog-search-layer",
 	]) {
 		assert.match(SOURCE, new RegExp(`id="${id}"`));
@@ -52,7 +51,7 @@ test("data asset directory preserves filter deep links and provides an explicit 
 	assert.match(SOURCE, /writeTagIds\(next, selectedTagIds\)/);
 	assert.match(SOURCE, /searchParams\.get\("layer"\)/);
 	assert.match(SOURCE, /searchParams\.get\("governance"\)/);
-	assert.match(SOURCE, /searchParams\.get\("unclassified"\) === "1"/);
+	assert.doesNotMatch(SOURCE, /catalog-search-classification|searchParams\.get\("unclassified"\)/);
 	assert.match(SOURCE, /searchParams\.get\("stale"\) === "1"/);
 	assert.match(SOURCE, /params\.delete\("unclassified"\)/);
 	assert.match(SOURCE, /params\.delete\("stale"\)/);

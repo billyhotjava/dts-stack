@@ -16,7 +16,7 @@ test("data access workspace separates database, API and offline-file entry point
 	assert.match(WORKSPACE_SOURCE, /ingestionTaskAPI\.getTasks\(/);
 	assert.match(WORKSPACE_SOURCE, /access\/new\?kind=\$\{sourceKind\}/);
 	assert.match(WORKSPACE_SOURCE, /access\/\$\{row\.taskId\}/);
-	assert.match(WORKSPACE_SOURCE, /普通流程/);
+	assert.doesNotMatch(WORKSPACE_SOURCE, /普通流程|密级|ClassificationTag/);
 	assert.doesNotMatch(WORKSPACE_SOURCE, /<Card|card-list/);
 	assert.doesNotMatch(WORKSPACE_SOURCE, /Revision|未版本化|versionLabel|versionHint/);
 });
@@ -38,7 +38,7 @@ test("access overview uses one explicit create chooser and keeps recent executio
 	assert.match(WORKSPACE_SOURCE, /runAccessPlanOperation\("delete", row\.taskId, ingestionTaskAPI\)/);
 	assert.match(WORKSPACE_SOURCE, /isExecutionInProgress\(row\.lastExecutionStatus\)\) return "正在运行的计划不能删除/);
 	assert.doesNotMatch(WORKSPACE_SOURCE, /来源 \/ 资源|来源文件"/);
-	assert.match(WORKSPACE_SOURCE, /title: "负责人 \/ 密级"[\s\S]*?responsive: \["xxl"\]/);
+	assert.match(WORKSPACE_SOURCE, /title: "负责人"[\s\S]*?responsive: \["xxl"\]/);
 });
 
 test("access wizard uses one three-step shell for database, API and file plans", () => {

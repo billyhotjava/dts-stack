@@ -35,16 +35,12 @@ test("metadata management is asset semantic governance, not collection console",
 	assert.match(PAGE_SOURCE, /元数据管理/);
 	assert.match(PAGE_SOURCE, /当前页待补齐/);
 	assert.match(PAGE_SOURCE, /当前页缺负责人/);
-	assert.match(PAGE_SOURCE, /当前页缺密级/);
+	assert.doesNotMatch(PAGE_SOURCE, /密级|openClassificationEditor/);
 	assert.match(PAGE_SOURCE, /当前页缺业务归属数据域/);
 	assert.match(PAGE_SOURCE, /OpenMetadata 未映射/);
 	assert.match(PAGE_SOURCE, /资产元数据加载失败/);
 	// B3 收敛：字段契约入口移入「更多」菜单，未定密时仍不提供该入口（条件语义保留）
 	assert.match(PAGE_SOURCE, /isBlank\(row\.classification\)\s*\?\s*\[\]/);
-	assert.match(PAGE_SOURCE, /updateCatalogAssetV2Governance/);
-	assert.match(PAGE_SOURCE, /补齐密级/);
-	assert.match(PAGE_SOURCE, /保存密级/);
-	assert.match(PAGE_SOURCE, /disabled: currentRank !== undefined/);
 	assert.match(PAGE_SOURCE, /loadAssetsImmediately/);
 	assert.match(PAGE_SOURCE, /clearTimeout/);
 	assert.match(PAGE_SOURCE, /\/catalog\/metadata/);
@@ -76,10 +72,9 @@ test("classification rank accepts backend-compatible legacy aliases", () => {
 });
 
 test("metadata management shares the URL filter protocol with the ledger", () => {
-	assert.match(PAGE_SOURCE, /searchParams\.get\("classification"\) \|\| "ALL"/);
+	assert.match(PAGE_SOURCE, /params\.delete\("classification"\)/);
 	assert.match(PAGE_SOURCE, /searchParams\.get\("governance"\) \|\| "ALL"/);
 	assert.match(PAGE_SOURCE, /searchParams\.get\("match"\) \|\| "ALL"/);
-	assert.match(PAGE_SOURCE, /params\.set\("classification", classification\)/);
 	assert.match(PAGE_SOURCE, /params\.set\("governance", governanceStatus\)/);
 	assert.match(PAGE_SOURCE, /params\.set\("match", matchStatus\)/);
 	assert.match(PAGE_SOURCE, /setSearchParams\(params, \{ replace: true \}\)/);

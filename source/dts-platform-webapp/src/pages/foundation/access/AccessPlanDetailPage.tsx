@@ -3,7 +3,6 @@ import type { ColumnsType, TablePaginationConfig } from "antd/es/table";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "react-router";
 import { toast } from "sonner";
-import { ClassificationTag } from "@/analytics/pages/screens/components/ClassificationTag";
 import {
 	type IngestionChangeLogDTO,
 	type IngestionExecutionDTO,
@@ -546,7 +545,6 @@ export default function AccessPlanDetailPage() {
 		);
 	}
 
-	const effectiveClassification = task.classificationSeal?.effectiveLevel;
 
 	const odsTemplateRef = extractOdsTemplateRef(task);
 	const kind = inferAccessKind(task);
@@ -776,7 +774,6 @@ export default function AccessPlanDetailPage() {
 				</div>
 				<div className={styles.identityTags}>
 					{statusTag(task.status)}
-					{effectiveClassification ? <ClassificationTag value={effectiveClassification} /> : null}
 				</div>
 			</section>
 

@@ -78,7 +78,25 @@ afterEach(async () => {
 	document.body.innerHTML = "";
 });
 
-it("lists ODS templates, opens detail drawer with columns, and navigates to Data Integration with templateId", async () => {
+it("opens the built-in RES model wizard even when no package templates are available", async () => {
+	mocks.list.mockResolvedValue([]);
+	const onCreateRes = vi.fn();
+	await act(async () =>
+		root.render(
+			<MemoryRouter>
+				<OdsTemplateCatalogPanel domains={[]} onCreateRes={onCreateRes} />
+			</MemoryRouter>,
+		),
+	);
+	const create = Array.from(container.querySelectorAll("button")).find((btn) =>
+		btn.textContent?.includes("创建 RES-01"),
+	);
+	await act(async () => create?.click());
+	expect(onCreateRes).toHaveBeenCalledOnce();
+	expect(mocks.navigate).not.toHaveBeenCalled();
+});
+
+it("lists ODS templates, opens the detail panel with columns, and navigates to Data Integration with templateId", async () => {
 	await act(async () =>
 		root.render(
 			<MemoryRouter>
@@ -97,16 +115,14 @@ it("lists ODS templates, opens detail drawer with columns, and navigates to Data
 	);
 	expect(ingestBtn).toBeDefined();
 	await act(async () => ingestBtn?.click());
-	expect(mocks.navigate).toHaveBeenCalledWith(
-		"/foundation/data-sources/access/new?kind=file&templateId=tpl-finance-1",
-	);
+	expect(mocks.navigate).toHaveBeenCalledWith("/foundation/data-sources/access/new?kind=file&templateId=tpl-finance-1");
 
 	const detailBtn = Array.from(container.querySelectorAll("button")).find(
 		(btn) => btn.textContent?.replace(/\s+/g, "") === "查看",
 	);
 	expect(detailBtn).toBeDefined();
 	await act(async () => detailBtn?.click());
-	expect(document.querySelector('[role="dialog"]')?.textContent).toContain("V2");
+	expect(container.querySelector('[data-testid="ods-template-detail-panel"]')?.textContent).toContain("V2");
 	expect(document.body.textContent).toContain("voucher_no");
 	expect(document.body.textContent).toContain("凭证号");
 	expect(document.body.textContent).toContain("varchar(64)");

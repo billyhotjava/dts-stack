@@ -76,7 +76,7 @@ export const ASSET_TYPE_DICT: Record<string, string> = {
 export const GOVERNANCE_GAP_FIELD_DICT: Record<string, string> = {
 	OWNER: "缺少归属部门或负责人",
 	OWNERDEPT: "缺少归属部门或负责人",
-	CLASSIFICATION: "缺少密级",
+	CLASSIFICATION: "资产访问策略尚未初始化",
 	WAREHOUSELAYER: "缺少仓库分层",
 	SOURCESYSTEM: "缺少来源系统",
 	DOMAIN: "缺少业务归属数据域",

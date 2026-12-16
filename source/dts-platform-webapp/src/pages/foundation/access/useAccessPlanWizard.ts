@@ -193,7 +193,7 @@ export const safeAccessPlanErrorMessage = (error: unknown, fallback: string) => 
 		...[data?.detail, data?.message].filter((value): value is string => typeof value === "string").map(normalizeText),
 	].filter(Boolean);
 	if (messages.some((message) => /\bCLASSIFICATION_SEAL_STALE\b/.test(message))) {
-		return "数据密级记录已变化，本次配置尚未生效。请重新进入编辑页核对配置；如更换文件或调整字段密级，请重新上传并确认封存后保存。";
+		return "文件或数据源的校验记录已变化，请重新核对配置后保存。";
 	}
 	if (code === "INGESTION_RAW_CREDENTIALS_FORBIDDEN") {
 		return "接入配置不能包含明文凭据，请使用托管连接或密钥引用";
@@ -211,7 +211,8 @@ export const safeAccessPlanErrorMessage = (error: unknown, fallback: string) => 
 		(value) =>
 			SAFE_ACCESS_PLAN_MESSAGES.has(value) || /^任务类型为(?:数据库|API|离线文件)，请从对应入口编辑$/.test(value),
 	);
-	return message ? message.replace(/文件密级/g, "数据密级") : fallback;
+	if (message?.includes("密级")) return "文件校验未通过，请重新上传文件";
+	return message || fallback;
 };
 
 export class AccessPlanAdmissionError extends Error {

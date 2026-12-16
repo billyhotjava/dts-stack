@@ -1,19 +1,17 @@
 import { SearchOutlined, TableOutlined } from "@ant-design/icons";
 import { Badge, Button, Card, Dropdown, Input, type MenuProps, Select, Space, Tag } from "antd";
 import { AssetTagFilter } from "@/components/catalog/tags/AssetTagFilter";
-import { CLASSIFICATION_OPTIONS, GOVERNANCE_OPTIONS, MATCH_OPTIONS, TYPE_OPTIONS } from "./assetPageShared";
+import { GOVERNANCE_OPTIONS, MATCH_OPTIONS, TYPE_OPTIONS } from "./assetPageShared";
 
 type AssetLedgerToolbarProps = {
 	activeFilterCount: number;
 	assetType: string;
-	classification: string;
 	filtersOpen: boolean;
 	governanceStatus: string;
 	keyword: string;
 	loading: boolean;
 	matchStatus: string;
 	onAssetTypeChange: (value: string) => void;
-	onClassificationChange: (value: string) => void;
 	onGovernanceStatusChange: (value: string) => void;
 	onKeywordChange: (value: string) => void;
 	onMatchStatusChange: (value: string) => void;
@@ -33,14 +31,12 @@ type AssetLedgerToolbarProps = {
 export function AssetLedgerToolbar({
 	activeFilterCount,
 	assetType,
-	classification,
 	filtersOpen,
 	governanceStatus,
 	keyword,
 	loading,
 	matchStatus,
 	onAssetTypeChange,
-	onClassificationChange,
 	onGovernanceStatusChange,
 	onKeywordChange,
 	onMatchStatusChange,
@@ -114,14 +110,6 @@ export function AssetLedgerToolbar({
 						value={assetType}
 						onChange={(value) => onAssetTypeChange(value || "ALL")}
 						options={TYPE_OPTIONS}
-					/>
-					<Select
-						allowClear
-						placeholder="密级"
-						style={{ minWidth: 150 }}
-						value={classification}
-						onChange={(value) => onClassificationChange(value || "ALL")}
-						options={CLASSIFICATION_OPTIONS}
 					/>
 					<Select
 						allowClear

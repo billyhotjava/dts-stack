@@ -49,6 +49,7 @@ class ResLandingPerformanceTest {
     private static final String ACTOR = "res-benchmark";
     private final String schema = "res_bench_" + UUID.randomUUID().toString().replace("-", "");
     private final String table = schema + ".ods_wind_res_series";
+    private final UUID model = UUID.randomUUID(), plan = UUID.randomUUID();
     private final UUID source = UUID.randomUUID(), batch = UUID.randomUUID();
     private final ObjectMapper mapper = new ObjectMapper();
     @TempDir Path dir;
@@ -65,7 +66,8 @@ class ResLandingPerformanceTest {
         new JdbcTemplate(data).execute("CREATE SCHEMA " + schema);
         data.setSchema(schema);
         db = new JdbcTemplate(data);
-        for (String name : List.of("01_wind_res_case_revision", "02_wind_res_batch", "03_wind_res_revisions", "04_wind_res_quality")) {
+        for (String name : List.of("01_wind_res_case_revision", "02_wind_res_batch", "03_wind_res_revisions",
+                "04_wind_res_quality", "06_wind_res_models")) {
             var migration = new SpringLiquibase();
             migration.setDataSource(data);
             migration.setDefaultSchema(schema);
@@ -73,8 +75,7 @@ class ResLandingPerformanceTest {
             migration.afterPropertiesSet();
         }
         db.execute(Files.readString(Path.of("src/main/resources/wind/ddl/ods_wind_res_series.RES-01.sql")));
-        UUID project = UUID.randomUUID();
-        db.update("INSERT INTO wind_res_project_target VALUES (?,?,?,?)", project, "合成测试", source, table);
+        db.update("INSERT INTO wind_res_project_target VALUES (?,?,?,?,?,?,?)", model, "合成测试", source, table, model, plan, "验收");
         tx = new TransactionTemplate(new DataSourceTransactionManager(data));
         var cases = new ResCaseService(db, tx.getTransactionManager());
         var security = new InfraSecurityProperties();
@@ -129,7 +130,8 @@ class ResLandingPerformanceTest {
         config.set("_fileColumns", mapper.valueToTree(result.columns()));
         config.putObject("_fileLanding").put("mode", "RES_APPEND").put("loadMode", "append").put("writeMode", "APPEND")
             .put("targetDataSourceId", source.toString()).put("targetTable", table);
-        var spec = config.putObject("_resCase").put("caseKey", name).put("templateVersion", "RES-01")
+        var spec = config.putObject("_resCase").put("modelId", model.toString()).put("planId", plan.toString())
+            .put("projectId", model.toString()).put("caseKey", name).put("templateVersion", "RES-01")
             .put("dictionaryVersion", "RES-01-v1").put("batchId", batch.toString());
         spec.putObject("coverage").put("source", "MANUAL").put("confirmed", true).put("startTimeS", "50.0")
             .put("endTimeS", "650.0").put("expectedRows", ROWS);

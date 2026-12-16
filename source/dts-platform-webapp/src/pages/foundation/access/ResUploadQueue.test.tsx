@@ -8,10 +8,21 @@ import * as platformApi from "@/api/platformApi";
 import { FileAccessStep } from "./FileAccessStep";
 import { ResBatchProgress } from "./ResBatchProgress";
 import { ResCaseHistory } from "./ResCaseHistory";
+import { ResProjectPicker } from "./ResCaseSelector";
 import { type ResBatchItem, resBatchApi } from "./resBatchApi";
 import { resCases } from "./resCases";
 
 const targetTable = "public.ods_wind_res_series_one";
+
+const model = {
+	projectId: "p1",
+	modelId: "m1",
+	planId: "plan1",
+	planName: "风场一",
+	name: "设计仿真",
+	table: targetTable,
+};
+const legacy = { projectId: "legacy", name: "历史来源", table: "public.legacy" };
 
 function preview(name: string): ManagedFileUploadResult {
 	const channels = ["GenPwr", "Time"].map((code, index) => ({
@@ -96,7 +107,7 @@ describe("RES manual preview", () => {
 	let host: HTMLDivElement;
 	beforeEach(async () => {
 		vi.stubGlobal("IS_REACT_ACT_ENVIRONMENT", true);
-		vi.spyOn(resCases, "projects").mockResolvedValue([{ projectId: "p1", name: "项目一", table: targetTable }]);
+		vi.spyOn(resCases, "projects").mockResolvedValue([model]);
 		vi.spyOn(resCases, "lookup").mockImplementation(async (_source, _table, _name, _hash, caseKey) => ({
 			suggestion: { caseKey, segments: [], match: "NEW" },
 			cases: [],
@@ -211,7 +222,7 @@ describe("RES manual preview", () => {
 			await click("选择全部合格项");
 			expect(button("确认批量入库").disabled).toBe(true);
 			const check = Array.from(host.querySelectorAll("label"))
-				.find((l) => l.textContent?.includes("统一目标"))
+				.find((l) => l.textContent?.includes("时间范围和目标模型"))
 				?.querySelector("input") as HTMLInputElement;
 			await act(async () => check.click());
 			await click("确认批量入库");
@@ -220,7 +231,12 @@ describe("RES manual preview", () => {
 			const batch = read.mock.calls[0][0];
 			expect(batch).toMatch(/^[0-9a-f-]{36}$/);
 			for (const [request] of create.mock.calls) {
-				expect(request.source.config._resCase).toMatchObject({ batchId: batch });
+				expect(request.source.config._resCase).toMatchObject({
+					batchId: batch,
+					modelId: "m1",
+					planId: "plan1",
+					projectId: "p1",
+				});
 				expect(request.destination.config.table).toEqual([targetTable]);
 			}
 			expect(execute.mock.calls.map(([id]) => id)).toEqual([310, 311]);
@@ -293,59 +309,89 @@ describe("RES manual preview", () => {
 		},
 	);
 	it(
-		"creates the first project with a dedicated table and never submits a file automatically",
+		"links to data modeling, only selects a bound source model and clears it on revocation",
 		{ timeout: 20000 },
 		async () => {
 			vi.spyOn(ingestionTaskAPI, "uploadAndParseFile").mockResolvedValue(preview("first.res"));
-			vi.mocked(resCases.projects).mockResolvedValue([]);
-			const bind = vi
-				.spyOn(resCases, "createProject")
-				.mockRejectedValueOnce({ response: { status: 403 } })
-				.mockResolvedValue({ projectId: "new", name: "风场一", table: "public.ods_wind_res_series" });
+			vi.mocked(resCases.projects).mockResolvedValue([legacy]);
 			const submit = vi.spyOn(platformApi, "createIngestionTask");
 			await choose("first.res");
 			await click("上传并解析");
-			expect(host.textContent).toContain("暂无可导入的项目");
+			expect(host.textContent).toContain("暂无可导入的 RES 模型");
+			expect(host.querySelector('a[href="/data-modeling/dimensions/workbench"]')?.textContent).toBe("数据建模");
+			expect(host.textContent).not.toMatch(/密级|定密|INTERNAL|新建项目|新建 RES 项目|历史来源/);
 			expect(resCases.lookup).not.toHaveBeenCalled();
-			await click("新建项目");
-			const input = document.querySelector('input[aria-label="项目名称"]') as HTMLInputElement;
-			await act(async () => {
-				Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, "value")?.set?.call(input, " 风场一 ");
-				input.dispatchEvent(new Event("input", { bubbles: true }));
-			});
-			const save = document.querySelector(".ant-modal-footer .ant-btn-primary") as HTMLButtonElement;
-			await act(async () => save.click());
-			expect(document.body.textContent).toContain("读取和导入权限");
-			expect(resCases.lookup).not.toHaveBeenCalled();
-			await act(async () => save.click());
-			expect(bind).toHaveBeenCalledWith("pg-1", "public.ods_wind_res_series", "风场一");
-			expect(host.textContent).toContain("风场一");
-			expect(host.textContent).toContain("专项库 · public.ods_wind_res_series");
-			expect(resCases.lookup).toHaveBeenCalledWith(
-				"pg-1",
-				"public.ods_wind_res_series",
-				"first.res",
-				expect.any(String),
-				"first",
-			);
+			vi.mocked(resCases.projects).mockResolvedValue([model]);
+			await click("刷新模型");
+			expect(host.textContent).toContain("风场一 · 设计仿真");
+			expect(host.textContent).toContain(`专项库 · ${targetTable}`);
+			expect(resCases.lookup).toHaveBeenCalledWith("pg-1", targetTable, "first.res", expect.any(String), "first");
 			expect(submit).not.toHaveBeenCalled();
-			await click("刷新项目");
+			vi.mocked(resCases.projects).mockResolvedValue([]);
+			await click("刷新模型");
 			expect(host.textContent).not.toContain("风场一");
-			expect(host.textContent).toContain("暂无可导入的项目");
+			expect(host.textContent).toContain("暂无可导入的 RES 模型");
 			expect(button("确认入库").disabled).toBe(true);
 		},
 	);
 
+	it("does not auto-select a model when another source is unavailable", async () => {
+		vi.mocked(resCases.projects).mockRejectedValueOnce(new Error("unavailable"));
+		const change = vi.fn();
+		await act(async () =>
+			root.render(
+				<ResProjectPicker
+					targets={[
+						{ id: "pg-1", type: "POSTGRESQL", name: "专项库" },
+						{ id: "pg-2", type: "POSTGRESQL", name: "仿真库" },
+					]}
+					disabled={false}
+					onChange={change}
+				/>,
+			),
+		);
+		expect(host.textContent).toContain("模型查询失败");
+		expect(host.textContent).not.toContain("暂无可导入");
+		expect(change).not.toHaveBeenCalled();
+		vi.mocked(resCases.projects).mockResolvedValueOnce([]);
+		await click("刷新模型");
+		expect(change).toHaveBeenCalledWith({ ...model, sourceId: "pg-2" });
+	});
+
+	it("keeps historical sources readable for analysis", async () => {
+		vi.mocked(resCases.projects).mockResolvedValue([legacy]);
+		const change = vi.fn();
+		await act(async () =>
+			root.render(
+				<ResProjectPicker
+					targets={[{ id: "pg-1", type: "POSTGRESQL", name: "专项库" }]}
+					disabled={false}
+					purpose="read"
+					onChange={change}
+				/>,
+			),
+		);
+		expect(resCases.projects).toHaveBeenCalledWith("pg-1", "read");
+		expect(change).toHaveBeenCalledWith({ ...legacy, sourceId: "pg-1" });
+	});
+
 	it(
-		"blocks a same-name file until the user links an exact current version or changes project",
+		"blocks a same-name file until the user links an exact current version or changes model",
 		{ timeout: 25000 },
 		async () => {
 			const file = preview("case_A.res");
 			if (file.resProfile) Object.assign(file.resProfile, { rowCount: 6001, endTime: 650 });
 			vi.spyOn(ingestionTaskAPI, "uploadAndParseFile").mockResolvedValue(file);
 			vi.mocked(resCases.projects).mockResolvedValue([
-				{ projectId: "p1", name: "项目一", table: "public.ods_wind_res_series" },
-				{ projectId: "p2", name: "项目二", table: "project2.ods_wind_res_series" },
+				{ ...model, table: "public.ods_wind_res_series" },
+				{
+					...model,
+					projectId: "p2",
+					modelId: "m2",
+					planId: "plan2",
+					planName: "风场二",
+					table: "project2.ods_wind_res_series",
+				},
 			]);
 			vi.mocked(resCases.lookup).mockResolvedValueOnce({
 				suggestion: { caseKey: "case_A", segments: ["case", "A"], match: "SAME_NAME" },
@@ -365,7 +411,7 @@ describe("RES manual preview", () => {
 				const item = document.body.querySelector(`[title="${name}"]`) as HTMLElement;
 				await act(async () => item.click());
 			};
-			await option("项目与专用表", "项目一");
+			await option("目标数据模型", "风场一 · 设计仿真 · 专项库 · public.ods_wind_res_series");
 			const check = () => Array.from(host.querySelectorAll('input[type="checkbox"]')).at(-1) as HTMLInputElement;
 			expect(check().disabled).toBe(true);
 			await click("作为新修订");
@@ -374,11 +420,13 @@ describe("RES manual preview", () => {
 			await click("确认入库");
 			expect(create.mock.calls[0][0].source.config._resCase).toMatchObject({
 				projectId: "p1",
+				modelId: "m1",
+				planId: "plan1",
 				caseKey: "case_A",
 				caseId: "c1",
 				expectedCurrentRevisionId: "r1",
 			});
-			await option("项目与专用表", "项目二");
+			await option("目标数据模型", "风场二 · 设计仿真 · 专项库 · project2.ods_wind_res_series");
 			expect(host.textContent).not.toContain("当前 V1");
 			expect(host.textContent).toContain("新建独立算例");
 			expect(check().checked).toBe(false);
@@ -438,6 +486,7 @@ describe("RES manual preview", () => {
 			expect(host.textContent).toContain("第 5 行");
 			expect(host.textContent).not.toContain("/private");
 			expect(host.textContent).toContain("已预览 2 份");
+			expect(host.textContent).not.toMatch(/密级|定密|INTERNAL/);
 			expect(host.querySelector('input[aria-label="原文件行号"]')?.getAttribute("value")).toBe("4");
 			expect(
 				Array.from(host.querySelectorAll("tr")).some(
@@ -528,6 +577,9 @@ describe("RES manual preview", () => {
 							_fileType: "res",
 							_fileLanding: expect.objectContaining({ mode: "RES_APPEND", targetDataSourceId: "pg-1", targetTable }),
 							_resCase: expect.objectContaining({
+								projectId: "p1",
+								modelId: "m1",
+								planId: "plan1",
 								caseKey: "case_A",
 								coverage: expect.objectContaining({ expectedRows: 2, confirmed: true }),
 							}),
@@ -574,7 +626,7 @@ describe("RES manual preview", () => {
 		});
 		await choose("a.res");
 		await click("上传并解析");
-		expect(host.textContent).toContain("缺少文件密级封存");
+		expect(host.textContent).toContain("文件校验未完成");
 		expect(host.textContent).not.toContain("3306");
 	});
 	it("rejects a mismatched hash without exposing the returned samples", async () => {
@@ -584,7 +636,7 @@ describe("RES manual preview", () => {
 		});
 		await choose("wrong.res");
 		await click("上传并解析");
-		expect(host.textContent).toContain("文件摘要、加密或密级封存不匹配");
+		expect(host.textContent).toContain("文件校验信息不匹配");
 		expect(host.textContent).not.toContain("3306");
 	});
 	it("ignores late results and stops before the next upload when the queue is replaced", async () => {

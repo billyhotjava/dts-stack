@@ -10,7 +10,6 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/ui/card";
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from "@/ui/dialog";
 import { Input } from "@/ui/input";
 import { Label } from "@/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/ui/select";
 import { Switch } from "@/ui/switch";
 import { PERSON_SECURITY_LEVELS } from "@/constants/governance";
 import {
@@ -204,17 +203,6 @@ export default function UserModal({ open, mode, user, onCancel, onSuccess }: Use
 			};
 		});
 	};
-	const handlePersonLevelChange = useCallback(
-		(level: string) => {
-			setPersonLevel(level);
-			setFormData((prev) => ({
-				...prev,
-				attributes: normalizeAttributesForState(prev.attributes, level),
-			}));
-		},
-		[normalizeAttributesForState],
-	);
-
 	const handleOrganizationChange = (value: string | string[] | null) => {
 		const nextValue = Array.isArray(value) ? value[0] : value;
 		setDepartmentChoice(nextValue ? normalizeUserGroupPath(nextValue) : null);
@@ -516,24 +504,6 @@ export default function UserModal({ open, mode, user, onCancel, onSuccess }: Use
 										onChange={(e) => updateSingleValueAttribute("phone", e.target.value)}
 										placeholder="请输入联系方式"
 									/>
-								</div>
-								<div className="space-y-2">
-									<Label>人员密级 *</Label>
-									<Select value={personLevel} onValueChange={handlePersonLevelChange}>
-										<SelectTrigger className="w-full justify-between">
-											<SelectValue placeholder="请选择人员密级" />
-										</SelectTrigger>
-										<SelectContent>
-											{PERSON_SECURITY_LEVELS.map((option) => (
-												<SelectItem key={option.value} value={option.value}>
-													{option.label}
-												</SelectItem>
-											))}
-										</SelectContent>
-									</Select>
-									<p className="text-xs text-muted-foreground">
-										人员密级决定自动分配的数据访问范围和可授予的数据密级角色。
-									</p>
 								</div>
 							</div>
 

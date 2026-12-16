@@ -17,7 +17,7 @@ import { EmptyState } from "@/components/empty-state";
 import { CompactTable } from "@/components/table";
 import { actionColumn } from "@/components/table/RowActions";
 import { useUserInfo } from "@/store/userStore";
-import { classificationTagColor, formatTime, LEDGER_PAGE_SIZE } from "./assets/assetPageShared";
+import { formatTime, LEDGER_PAGE_SIZE } from "./assets/assetPageShared";
 
 const { Text } = Typography;
 
@@ -40,26 +40,6 @@ const CATEGORY_TAG_MAP: Record<string, { label: string; color: string }> = {
 	OTHER: { label: "其他", color: "default" },
 };
 
-const DATA_LEVEL_FILTER_OPTIONS = [
-	{ label: "全部密级", value: "ALL" },
-	{ label: "公开", value: "DATA_PUBLIC" },
-	{ label: "内部", value: "DATA_INTERNAL" },
-	{ label: "秘密", value: "DATA_SECRET" },
-	{ label: "机密", value: "DATA_CONFIDENTIAL" },
-];
-
-const DATA_LEVEL_FORM_OPTIONS = DATA_LEVEL_FILTER_OPTIONS.filter((opt) => opt.value !== "ALL");
-
-const DATA_LEVEL_LABEL_MAP: Record<string, string> = {
-	DATA_PUBLIC: "公开",
-	PUBLIC: "公开",
-	DATA_INTERNAL: "内部",
-	INTERNAL: "内部",
-	DATA_SECRET: "秘密",
-	SECRET: "秘密",
-	DATA_CONFIDENTIAL: "机密",
-	CONFIDENTIAL: "机密",
-};
 
 const ALLOWED_ACCEPT_EXTENSIONS =
 	".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.txt,.md,.csv,.json,.xml,.png,.jpg,.jpeg,.gif,.webp,.svg,.bmp,.tif,.tiff,.mp4,.mp3,.wav,.zip,.dwg,.dxf,.ofd";
@@ -70,13 +50,6 @@ function formatFileSize(bytes?: number | null): string {
 	if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
 	if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(2)} MB`;
 	return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
-}
-
-function dataLevelText(value?: string | null): string {
-	const key = String(value || "")
-		.trim()
-		.toUpperCase();
-	return DATA_LEVEL_LABEL_MAP[key] || key || "内部";
 }
 
 function isBlobInstance(value: unknown): value is Blob {
@@ -167,7 +140,6 @@ export function UnstructuredAssetPanel({ canManage }: UnstructuredAssetPanelProp
 	const requestSeqRef = useRef(0);
 	const [keyword, setKeyword] = useState("");
 	const [category, setCategory] = useState("ALL");
-	const [dataLevel, setDataLevel] = useState("ALL");
 	const [loading, setLoading] = useState(false);
 	const [loadError, setLoadError] = useState<string | null>(null);
 	const [records, setRecords] = useState<UnstructuredAssetItem[]>([]);
@@ -196,7 +168,6 @@ export function UnstructuredAssetPanel({ canManage }: UnstructuredAssetPanelProp
 					size,
 					keyword: keyword.trim() || undefined,
 					category: category === "ALL" ? undefined : category,
-					dataLevel: dataLevel === "ALL" ? undefined : dataLevel,
 				});
 				if (reqId !== requestSeqRef.current) return;
 				const content = Array.isArray(resp?.content) ? resp.content : [];
@@ -219,7 +190,7 @@ export function UnstructuredAssetPanel({ canManage }: UnstructuredAssetPanelProp
 				}
 			}
 		},
-		[keyword, category, dataLevel],
+		[keyword, category],
 	);
 
 	useEffect(() => {
@@ -310,7 +281,7 @@ export function UnstructuredAssetPanel({ canManage }: UnstructuredAssetPanelProp
 			const filename = record.originalFilename || `${record.name}.${record.fileExt || "bin"}`;
 			triggerBlobDownload(blob, filename);
 		} catch (err) {
-			toast.error(await extractDownloadErrorMessage(err, "文件下载失败，请确认密级与部门权限"));
+			toast.error(await extractDownloadErrorMessage(err, "文件下载失败，请核对访问权限"));
 		} finally {
 			setDownloadingId((curr) => (curr === record.id ? null : curr));
 		}
@@ -363,14 +334,6 @@ export function UnstructuredAssetPanel({ canManage }: UnstructuredAssetPanelProp
 				const meta = CATEGORY_TAG_MAP[String(value || "").toUpperCase()];
 				return meta ? <Tag color={meta.color}>{meta.label}</Tag> : <Tag>{value || "其他"}</Tag>;
 			},
-		},
-		{
-			title: "密级",
-			dataIndex: "dataLevel",
-			width: 100,
-			render: (value?: string) => (
-				<Tag color={classificationTagColor(value)}>{dataLevelText(value)}</Tag>
-			),
 		},
 		{
 			title: "大小",
@@ -481,12 +444,6 @@ export function UnstructuredAssetPanel({ canManage }: UnstructuredAssetPanelProp
 							options={CATEGORY_FILTER_OPTIONS}
 							style={{ width: 130 }}
 						/>
-						<Select
-							value={dataLevel}
-							onChange={setDataLevel}
-							options={DATA_LEVEL_FILTER_OPTIONS}
-							style={{ width: 120 }}
-						/>
 						<Button icon={<ReloadOutlined />} onClick={() => void loadAssets(pageState.page, pageState.size)}>
 							刷新
 						</Button>
@@ -525,7 +482,7 @@ export function UnstructuredAssetPanel({ canManage }: UnstructuredAssetPanelProp
 					) : loadError ? null : (
 						<EmptyState
 							title="暂无非结构化文件资产"
-							description="可点击右上角「上传文件资产」归档业务文档、工程图纸、音视频或压缩包，并按密级与部门进行访问控制。"
+							description="可点击右上角「上传文件资产」归档业务文档、工程图纸、音视频或压缩包，并按部门和账号权限控制访问。"
 						/>
 					)}
 				</Spin>
@@ -592,13 +549,8 @@ export function UnstructuredAssetPanel({ canManage }: UnstructuredAssetPanelProp
 						>
 							<Select options={CATEGORY_FORM_OPTIONS} />
 						</Form.Item>
-						<Form.Item
-							label="数据密级"
-							name="dataLevel"
-							rules={[{ required: true, message: "请选择数据密级" }]}
-							className="mb-4 flex-1"
-						>
-							<Select options={DATA_LEVEL_FORM_OPTIONS} />
+						<Form.Item name="dataLevel" hidden>
+							<Input />
 						</Form.Item>
 					</Space>
 					<Form.Item label="标签" name="tags">
@@ -641,13 +593,8 @@ export function UnstructuredAssetPanel({ canManage }: UnstructuredAssetPanelProp
 						>
 							<Select options={CATEGORY_FORM_OPTIONS} />
 						</Form.Item>
-						<Form.Item
-							label="数据密级"
-							name="dataLevel"
-							rules={[{ required: true, message: "请选择数据密级" }]}
-							className="mb-4 flex-1"
-						>
-							<Select options={DATA_LEVEL_FORM_OPTIONS} />
+						<Form.Item name="dataLevel" hidden>
+							<Input />
 						</Form.Item>
 					</Space>
 					<Form.Item label="标签" name="tags">

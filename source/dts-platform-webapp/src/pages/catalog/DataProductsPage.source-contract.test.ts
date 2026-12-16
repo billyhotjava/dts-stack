@@ -30,8 +30,9 @@ test("members are picked from the asset catalog and indicator list, not typed as
 	assert.doesNotMatch(FORM, /mode="tags"/);
 });
 
-test("level is optional with the four standard levels; department comes from the directory", () => {
-	assert.match(FORM, /name="classification"/);
+test("new products default to internal without a level selector; department comes from the directory", () => {
+	assert.match(FORM, /name="classification" hidden/);
+	assert.match(FORM, /classification: product .*"INTERNAL"/);
 	assert.match(FORM, /PRODUCT_LEVEL_OPTIONS/);
 	assert.doesNotMatch(FORM, /SENSITIVE/);
 	assert.match(FORM, /name="ownerDept"[\s\S]*<Select/);
@@ -54,7 +55,7 @@ test("data products page is reachable from the data asset portal menu", () => {
 test("product sharing uses the existing asset and external-app pages", () => {
 	assert.match(FORM, /全选当前筛选结果/);
 	assert.match(FORM, /getMemberFields/);
-	assert.match(FORM, /移除超出产品密级的字段/);
+	assert.match(FORM, /移除不符合产品访问要求的字段/);
 	assert.match(SOURCE, /checkDataProduct/);
 	assert.match(SOURCE, /审批系统未接入，操作直接生效/);
 	assert.match(DRAWER, /随产品授权/);

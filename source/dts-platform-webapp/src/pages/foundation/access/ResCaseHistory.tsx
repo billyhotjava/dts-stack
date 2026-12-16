@@ -45,7 +45,7 @@ export function ResCaseHistory({ source, table, caseId }: { source: string; tabl
 			}
 		>
 			{failed ? (
-				<Alert type="warning" message="无法查询版本，请核对项目和任务权限。" />
+				<Alert type="warning" message="无法查询版本，请核对模型和任务权限。" />
 			) : (
 				<Table<Revision>
 					size="small"
