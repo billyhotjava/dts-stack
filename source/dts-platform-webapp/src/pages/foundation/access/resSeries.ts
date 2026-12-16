@@ -31,6 +31,7 @@ export type ResStats = {
 	mean: number | null;
 	first: number | null;
 	last: number | null;
+	peak?: { value: number; timeS: string; sourceLine: number } | null;
 };
 export type ResTrace = {
 	revisionId: string;

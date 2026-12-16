@@ -92,6 +92,8 @@ class ResLandingServiceTest {
             migration.afterPropertiesSet();
             migration.setChangeLog("classpath:config/liquibase/changelog/20261216_04_wind_res_quality.xml");
             migration.afterPropertiesSet();
+            migration.setChangeLog("classpath:config/liquibase/changelog/20261216_05_wind_res_screen.xml");
+            migration.afterPropertiesSet();
             migration.setChangeLog("classpath:config/liquibase/changelog/20261216_06_wind_res_models.xml");
             migration.afterPropertiesSet();
             jdbc.execute(ddl);

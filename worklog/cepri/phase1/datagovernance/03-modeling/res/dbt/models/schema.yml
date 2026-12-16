@@ -1,0 +1,512 @@
+version: 2
+sources:
+- name: res_input
+  schema: cepri_res_input
+  description: 单个已授权 RES 项目的数仓输入
+  tables:
+  - name: res_series
+    description: 离线接入后的 RES 受管表投影
+    columns:
+    - name: revision_id
+      description: 生效修订标识
+      data_type: uuid
+    - name: time_s
+      description: 算例内相对秒
+      data_type: numeric
+    - name: source_line
+      description: RES 物理行号
+      data_type: integer
+    - name: _dts_task_id
+      description: 接入任务标识
+      data_type: bigint
+    - name: _dts_execution_id
+      description: 接入执行标识
+      data_type: bigint
+    - name: _dts_file_id
+      description: 受管文件标识
+      data_type: varchar
+    - name: _dts_file_sha256
+      description: 受管文件校验和
+      data_type: character
+    - name: _dts_batch_id
+      description: 接入批次标识
+      data_type: uuid
+    - name: wind1velx
+      description: 纵向风速（m/s）
+      data_type: double precision
+    - name: genpwr
+      description: 发电功率（kW）
+      data_type: double precision
+    - name: rtspeed
+      description: 风轮转速（rpm）
+      data_type: double precision
+    - name: twrbsmyt
+      description: 塔底 My（kN-m）
+      data_type: double precision
+    - name: twrbsmxt
+      description: 塔底 Mx（kN-m）
+      data_type: double precision
+    - name: rootmyb1
+      description: 叶根 1 My（kN-m）
+      data_type: double precision
+    - name: rootmyb2
+      description: 叶根 2 My（kN-m）
+      data_type: double precision
+    - name: rootmyb3
+      description: 叶根 3 My（kN-m）
+      data_type: double precision
+    - name: lsshftmxa
+      description: 固定轮毂 Mx（kN-m）
+      data_type: double precision
+    - name: gentq
+      description: 发电机扭矩（kN-m）
+      data_type: double precision
+  - name: res_effective_revision
+    description: 同一项目的生效修订及质量计数投影
+    columns:
+    - name: case_id
+      description: 算例标识
+      data_type: uuid
+    - name: case_key
+      description: 算例名称
+      data_type: text
+    - name: revision_id
+      description: 生效修订标识
+      data_type: uuid
+    - name: revision_no
+      description: 修订号
+      data_type: integer
+    - name: source_file_name
+      description: RES 来源文件名
+      data_type: text
+    - name: confirmed_condition
+      description: 已确认工况说明
+      data_type: text
+    - name: template_version
+      description: RES 模板版本
+      data_type: text
+    - name: dictionary_version
+      description: RES 字典版本
+      data_type: text
+    - name: task_id
+      description: 接入任务标识
+      data_type: bigint
+    - name: execution_id
+      description: 接入执行标识
+      data_type: bigint
+    - name: file_id
+      description: 受管文件标识
+      data_type: varchar
+    - name: file_sha256
+      description: 受管文件校验和
+      data_type: character
+    - name: batch_id
+      description: 接入批次标识
+      data_type: uuid
+    - name: start_time_s
+      description: 起始相对秒
+      data_type: numeric
+    - name: end_time_s
+      description: 结束相对秒
+      data_type: numeric
+    - name: row_count
+      description: 登记时刻数
+      data_type: integer
+    - name: all_zero_channels
+      description: 原始通道全零提示数，未知为 NULL
+      data_type: integer
+models:
+- name: biz_dwd_res_series
+  description: 通过修订、任务、执行、封存文件和批次核对的设计仿真时序。
+  config:
+    meta:
+      dts:
+        modelType: FACT
+        layer: DWD
+        domainCode: OFFSHORE_WIND
+        grain:
+          statement: 一个生效修订的一个原始时刻。
+          keys:
+          - revision_id
+          - time_s
+        fieldRoles:
+          case_id: ATTRIBUTE
+          case_key: ATTRIBUTE
+          revision_id: KEY
+          revision_no: ATTRIBUTE
+          source_file_name: ATTRIBUTE
+          confirmed_condition: ATTRIBUTE
+          dictionary_version: ATTRIBUTE
+          task_id: ATTRIBUTE
+          execution_id: ATTRIBUTE
+          time_s: KEY
+          source_line: ATTRIBUTE
+          wind1velx: MEASURE
+          genpwr: MEASURE
+          rtspeed: MEASURE
+          twrbsmyt: MEASURE
+          twrbsmxt: MEASURE
+          rootmyb1: MEASURE
+          rootmyb2: MEASURE
+          rootmyb3: MEASURE
+          lsshftmxa: MEASURE
+          gentq: MEASURE
+        factShape: TRANSACTION
+        businessProcessKey: DESIGN_SIMULATION
+        sourceRefs:
+        - kind: TABLE
+          ref: source.cepri_res_analytics.res_input.res_series
+          layer: ODS
+        - kind: TABLE
+          ref: source.cepri_res_analytics.res_input.res_effective_revision
+          layer: ODS
+  columns:
+  - name: case_id
+    description: 算例标识
+    data_type: text
+  - name: case_key
+    description: 算例名称
+    data_type: text
+  - name: revision_id
+    description: 生效修订标识
+    data_type: text
+    data_tests:
+    - not_null
+  - name: revision_no
+    description: 修订号
+    data_type: integer
+  - name: source_file_name
+    description: RES 来源文件名
+    data_type: text
+  - name: confirmed_condition
+    description: 已确认工况说明
+    data_type: text
+  - name: dictionary_version
+    description: RES 字典版本
+    data_type: text
+  - name: task_id
+    description: 接入任务标识
+    data_type: bigint
+  - name: execution_id
+    description: 接入执行标识
+    data_type: bigint
+  - name: time_s
+    description: 算例内相对秒
+    data_type: numeric
+    data_tests:
+    - not_null
+  - name: source_line
+    description: RES 物理行号
+    data_type: integer
+  - name: wind1velx
+    description: 纵向风速（m/s）
+    data_type: double precision
+  - name: genpwr
+    description: 发电功率（kW）
+    data_type: double precision
+  - name: rtspeed
+    description: 风轮转速（rpm）
+    data_type: double precision
+  - name: twrbsmyt
+    description: 塔底 My（kN-m）
+    data_type: double precision
+  - name: twrbsmxt
+    description: 塔底 Mx（kN-m）
+    data_type: double precision
+  - name: rootmyb1
+    description: 叶根 1 My（kN-m）
+    data_type: double precision
+  - name: rootmyb2
+    description: 叶根 2 My（kN-m）
+    data_type: double precision
+  - name: rootmyb3
+    description: 叶根 3 My（kN-m）
+    data_type: double precision
+  - name: lsshftmxa
+    description: 固定轮毂 Mx（kN-m）
+    data_type: double precision
+  - name: gentq
+    description: 发电机扭矩（kN-m）
+    data_type: double precision
+- name: biz_dws_res_channel_stats
+  description: 十个已定义通道的全窗统计。峰值并列取最早时刻。
+  config:
+    meta:
+      dts:
+        modelType: SUMMARY
+        layer: DWS
+        domainCode: OFFSHORE_WIND
+        grain:
+          statement: 一个生效修订的一个通道。
+          keys:
+          - revision_id
+          - channel_code
+        fieldRoles:
+          case_id: ATTRIBUTE
+          revision_id: KEY
+          channel_code: KEY
+          unit: ATTRIBUTE
+          point_count: ATTRIBUTE
+          zero_count: ATTRIBUTE
+          mean_value: MEASURE
+          min_value: MEASURE
+          max_value: MEASURE
+          absolute_peak: MEASURE
+          peak_value: MEASURE
+          peak_time_s: ATTRIBUTE
+          peak_source_line: ATTRIBUTE
+  columns:
+  - name: case_id
+    description: 算例标识
+    data_type: text
+  - name: revision_id
+    description: 生效修订标识
+    data_type: text
+    data_tests:
+    - not_null
+  - name: channel_code
+    description: RES 字典通道代码
+    data_type: text
+    data_tests:
+    - not_null
+  - name: unit
+    description: 通道原单位
+    data_type: text
+  - name: point_count
+    description: 完整有效点数
+    data_type: bigint
+  - name: zero_count
+    description: 值为零的点数
+    data_type: bigint
+  - name: mean_value
+    description: 算术均值
+    data_type: double precision
+  - name: min_value
+    description: 最小值
+    data_type: double precision
+  - name: max_value
+    description: 最大值
+    data_type: double precision
+  - name: absolute_peak
+    description: 绝对峰值大小
+    data_type: double precision
+  - name: peak_value
+    description: 峰值时刻的带符号值
+    data_type: double precision
+  - name: peak_time_s
+    description: 最早峰值时刻（相对秒）
+    data_type: numeric
+  - name: peak_source_line
+    description: 峰值物理行号
+    data_type: integer
+- name: biz_ads_res_case_overview
+  description: 算例覆盖与平均风速、功率。
+  config:
+    meta:
+      dts:
+        modelType: APPLICATION
+        layer: ADS
+        domainCode: OFFSHORE_WIND
+        grain:
+          statement: 一个算例的一个生效修订。
+          keys:
+          - revision_id
+        fieldRoles:
+          case_id: ATTRIBUTE
+          case_key: ATTRIBUTE
+          revision_id: KEY
+          revision_no: ATTRIBUTE
+          source_file_name: ATTRIBUTE
+          confirmed_condition: ATTRIBUTE
+          task_id: ATTRIBUTE
+          dictionary_version: ATTRIBUTE
+          start_time_s: ATTRIBUTE
+          end_time_s: ATTRIBUTE
+          duration_s: ATTRIBUTE
+          point_count: ATTRIBUTE
+          all_zero_channels: ATTRIBUTE
+          mean_wind_ms: MEASURE
+          mean_power_kw: MEASURE
+        dataMartKey: DESIGN_SIMULATION
+        subjectDomainKey: RES_ANALYSIS
+        consumptionScenarios:
+        - 风电设计仿真分析大屏
+        sourceRefs:
+        - kind: TABLE
+          ref: source.cepri_res_analytics.res_input.res_effective_revision
+          layer: ODS
+  columns:
+  - name: case_id
+    description: 算例标识
+    data_type: text
+  - name: case_key
+    description: 算例名称
+    data_type: text
+  - name: revision_id
+    description: 生效修订标识
+    data_type: text
+    data_tests:
+    - not_null
+    - unique
+  - name: revision_no
+    description: 修订号
+    data_type: integer
+  - name: source_file_name
+    description: RES 来源文件名
+    data_type: text
+  - name: confirmed_condition
+    description: 已确认工况说明
+    data_type: text
+  - name: task_id
+    description: 接入任务标识
+    data_type: bigint
+  - name: dictionary_version
+    description: RES 字典版本
+    data_type: text
+  - name: start_time_s
+    description: 起始相对秒
+    data_type: numeric
+  - name: end_time_s
+    description: 结束相对秒
+    data_type: numeric
+  - name: duration_s
+    description: 仿真时长（s）
+    data_type: numeric
+  - name: point_count
+    description: 完整有效点数
+    data_type: bigint
+  - name: all_zero_channels
+    description: 原始通道全零提示数，未知为 NULL
+    data_type: integer
+  - name: mean_wind_ms
+    description: 平均纵向风速（m/s）
+    data_type: double precision
+  - name: mean_power_kw
+    description: 平均发电功率（kW）
+    data_type: double precision
+- name: biz_ads_res_load_peak
+  description: 七个部件载荷通道的全时段峰值与原始位置。
+  config:
+    meta:
+      dts:
+        modelType: APPLICATION
+        layer: ADS
+        domainCode: OFFSHORE_WIND
+        grain:
+          statement: 一个生效修订的一个载荷通道。
+          keys:
+          - revision_id
+          - channel_code
+        fieldRoles:
+          case_id: ATTRIBUTE
+          case_key: ATTRIBUTE
+          revision_id: KEY
+          revision_no: ATTRIBUTE
+          task_id: ATTRIBUTE
+          confirmed_condition: ATTRIBUTE
+          channel_code: KEY
+          unit: ATTRIBUTE
+          absolute_peak: MEASURE
+          peak_value: MEASURE
+          peak_time_s: ATTRIBUTE
+          peak_source_line: ATTRIBUTE
+        dataMartKey: DESIGN_SIMULATION
+        subjectDomainKey: RES_ANALYSIS
+        consumptionScenarios:
+        - 风电设计仿真分析大屏
+  columns:
+  - name: case_id
+    description: 算例标识
+    data_type: text
+  - name: case_key
+    description: 算例名称
+    data_type: text
+  - name: revision_id
+    description: 生效修订标识
+    data_type: text
+    data_tests:
+    - not_null
+  - name: revision_no
+    description: 修订号
+    data_type: integer
+  - name: task_id
+    description: 接入任务标识
+    data_type: bigint
+  - name: confirmed_condition
+    description: 已确认工况说明
+    data_type: text
+  - name: channel_code
+    description: RES 字典通道代码
+    data_type: text
+    data_tests:
+    - not_null
+  - name: unit
+    description: 通道原单位
+    data_type: text
+  - name: absolute_peak
+    description: 绝对峰值大小
+    data_type: double precision
+  - name: peak_value
+    description: 峰值时刻的带符号值
+    data_type: double precision
+  - name: peak_time_s
+    description: 最早峰值时刻（相对秒）
+    data_type: numeric
+  - name: peak_source_line
+    description: 峰值物理行号
+    data_type: integer
+- name: biz_ads_res_response_5s
+  description: 五秒桶均值，绘图用；缺失桶由大屏查询留空。
+  config:
+    meta:
+      dts:
+        modelType: APPLICATION
+        layer: ADS
+        domainCode: OFFSHORE_WIND
+        grain:
+          statement: 一个生效修订的一个相对时间桶。
+          keys:
+          - revision_id
+          - bucket_s
+        fieldRoles:
+          revision_id: KEY
+          case_key: ATTRIBUTE
+          confirmed_condition: ATTRIBUTE
+          bucket_s: KEY
+          point_count: ATTRIBUTE
+          mean_wind_ms: MEASURE
+          mean_power_kw: MEASURE
+          mean_rotor_rpm: MEASURE
+        dataMartKey: DESIGN_SIMULATION
+        subjectDomainKey: RES_ANALYSIS
+        consumptionScenarios:
+        - 风电设计仿真分析大屏
+  columns:
+  - name: revision_id
+    description: 生效修订标识
+    data_type: text
+    data_tests:
+    - not_null
+  - name: case_key
+    description: 算例名称
+    data_type: text
+  - name: confirmed_condition
+    description: 已确认工况说明
+    data_type: text
+  - name: bucket_s
+    description: 5 秒桶起点（相对秒）
+    data_type: numeric
+    data_tests:
+    - not_null
+  - name: point_count
+    description: 完整有效点数
+    data_type: bigint
+  - name: mean_wind_ms
+    description: 平均纵向风速（m/s）
+    data_type: double precision
+  - name: mean_power_kw
+    description: 平均发电功率（kW）
+    data_type: double precision
+  - name: mean_rotor_rpm
+    description: 平均风轮转速（rpm）
+    data_type: double precision

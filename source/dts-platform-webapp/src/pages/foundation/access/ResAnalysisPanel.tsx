@@ -15,14 +15,27 @@ import {
 	resSeries,
 } from "./resSeries";
 
-type Scope = { targetDataSourceId: string; targetTable: string; caseId?: string; projectName?: string };
+type ResAnalysisSelection = Pick<ResSeriesRequest, "revisionIds" | "variables" | "timeFrom" | "timeTo">;
+type Scope = {
+	targetDataSourceId: string;
+	targetTable: string;
+	caseId?: string;
+	projectName?: string;
+	initialSelection?: ResAnalysisSelection;
+};
 const defaultVariables = ["Wind1VelX", "RtSpeed", "GenPwr"];
 const decimal = /^[+-]?\d+(?:\.\d+)?$/;
 const denied = (error: unknown) => (error as { response?: { status?: number } })?.response?.status === 403;
 const metric = (value: number | null) => (value == null ? "—" : value.toFixed(6));
 const options = (values: string[]) => [...new Set(values.filter(Boolean))].map((value) => ({ value, label: value }));
 
-export function ResAnalysisPanel({ task }: { task: Pick<IngestionTaskDTO, "sourceConfig"> }) {
+export function ResAnalysisPanel({
+	task,
+	initialSelection,
+}: {
+	task: Pick<IngestionTaskDTO, "sourceConfig">;
+	initialSelection?: ResAnalysisSelection;
+}) {
 	const [epoch, setEpoch] = useState(0);
 	const { _fileLanding: target, _resCase: spec } = task.sourceConfig;
 	if (!target?.targetDataSourceId || !target.targetTable)
@@ -32,6 +45,7 @@ export function ResAnalysisPanel({ task }: { task: Pick<IngestionTaskDTO, "sourc
 		targetTable: target.targetTable,
 		caseId: spec?.caseId,
 		projectName: spec?.projectName,
+		initialSelection,
 	};
 	return <ResAnalysisQuery key={JSON.stringify([epoch, scope])} {...scope} onReload={() => setEpoch(epoch + 1)} />;
 }
@@ -41,6 +55,7 @@ function ResAnalysisQuery({
 	targetTable,
 	caseId,
 	projectName,
+	initialSelection,
 	onReload,
 }: Scope & { onReload: () => void }) {
 	const [catalog, setCatalog] = useState<ResCatalogItem[]>();
@@ -65,6 +80,11 @@ function ResAnalysisQuery({
 				return;
 			}
 			const item = items.find((c) => c.caseId === caseId) ?? items[0];
+			const revisionIds = initialSelection?.revisionIds ?? [item.revisionId];
+			if (revisionIds.some((id) => !items.some((c) => c.revisionId === id))) {
+				setError("所选修订已失效或无权访问，请返回大屏刷新算例。");
+				return;
+			}
 			const channels = await resSeries.channels({
 				targetDataSourceId,
 				targetTable,
@@ -77,9 +97,10 @@ function ResAnalysisQuery({
 			if (!active) return;
 			setCatalog(items);
 			setChannels(channels);
-			setSelected([item.revisionId]);
-			setFrom(item.startTime);
-			setTo(item.endTime);
+			setSelected(revisionIds);
+			setVariables(initialSelection?.variables ?? defaultVariables);
+			setFrom(initialSelection?.timeFrom ?? item.startTime);
+			setTo(initialSelection?.timeTo ?? item.endTime);
 		}
 		load().catch((reason) => {
 			if (active) setError(denied(reason) ? "无权查看模型算例，请核对授权。" : "无法读取有效算例或变量字典，请重试。");
@@ -87,7 +108,7 @@ function ResAnalysisQuery({
 		return () => {
 			active = false;
 		};
-	}, [targetDataSourceId, targetTable, caseId]);
+	}, [targetDataSourceId, targetTable, caseId, initialSelection]);
 
 	const retry = (
 		<Button size="small" onClick={onReload}>

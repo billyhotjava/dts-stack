@@ -1,0 +1,13 @@
+version: 1
+package:
+  name: cepri-res-analytics
+  dbtProject: cepri_res_analytics
+  deliveryMode: SOURCE_AND_OFFLINE_ARTIFACTS
+inventory:
+  models: 5
+  modelSpecs: 5
+  technicalModels: 0
+  sources: 2
+  dbtTests: 13
+  odsModels: 0
+  modelColumns: 69

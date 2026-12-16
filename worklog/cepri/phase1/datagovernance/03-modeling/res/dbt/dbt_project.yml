@@ -1,0 +1,11 @@
+name: cepri_res_analytics
+version: 1.0.0
+config-version: 2
+profile: dts
+model-paths: [models]
+test-paths: [tests]
+clean-targets: [target]
+models:
+  cepri_res_analytics:
+    +materialized: view
+    +tags: [cepri, wind-res]

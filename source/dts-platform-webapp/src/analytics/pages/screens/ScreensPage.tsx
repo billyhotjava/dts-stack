@@ -2,7 +2,7 @@ import type { MenuProps } from "antd";
 import { Dropdown, message, Modal, Select } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useNavigate } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { toast } from "sonner";
 import {
 	compareScreensByDisplayOrder,
@@ -16,6 +16,7 @@ import { screenListColumns } from "./screenListColumns";
 import { ScreenDisplayOrderDialog } from "./ScreenDisplayOrderDialog";
 import { actionColumn, CompactTable } from "@/components/table";
 import { useUserRoles } from "@/store/userStore";
+import { canBrowseResScreen, RES_SCREEN_PATH } from "./res/resScreenAccess";
 import { analyticsApi, type ScreenAiGenerationResponse, type ScreenListItem, type ScreenTemplateItem } from "../../api/analyticsApi";
 import { resolveRouteForOpen } from "../../helpers/resolveAnalyticsUrl";
 import { writeTextToClipboard } from "../../hooks/clipboard";
@@ -962,7 +963,15 @@ export default function ScreensPage() {
 							})}
 						</div>
 					</div>
-					<div className="flex gap-2.5">
+					<div className="flex flex-wrap gap-2.5">
+						{canBrowseResScreen(userRoles) && (
+							<Link
+								to={RES_SCREEN_PATH}
+								className="inline-flex h-8 items-center rounded-md border border-border-default bg-surface-card px-3 text-sm text-text-primary"
+							>
+								风电设计仿真分析
+							</Link>
+						)}
 						<button type="button" className="h-8 px-3 border border-border-default rounded-md bg-surface-card text-sm text-text-primary"
 							onClick={() => setRecycleBinOpen(true)}>回收站</button>
 						{canSeeUnclassifiedAudit && (

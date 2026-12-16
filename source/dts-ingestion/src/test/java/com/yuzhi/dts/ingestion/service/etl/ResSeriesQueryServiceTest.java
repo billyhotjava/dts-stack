@@ -118,6 +118,7 @@ class ResSeriesQueryServiceTest {
                 assertThat(stat.mean()).isCloseTo(0, within(1e-9));
                 assertThat(stat.first()).isEqualTo(-300);
                 assertThat(stat.last()).isEqualTo(300);
+                assertThat(stat.peak()).isEqualTo(new Peak(-300, "50.0", 4));
                 assertThat(stat.zeros()).isOne();
             }
             var trace = result.series().stream().filter(s -> s.variable().equals(stat.variable())

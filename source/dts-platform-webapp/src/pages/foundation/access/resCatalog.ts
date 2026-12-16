@@ -1,5 +1,10 @@
 import api from "@/api/apiClient";
 
+export type ResCaseScreenSummary = {
+	allZeroChannels: number;
+	channels: Record<string, { unit: string; mean: number; absolutePeak: number } | undefined>;
+};
+
 export type ResCatalogItem = {
 	caseKey: string;
 	caseId: string;
@@ -15,6 +20,7 @@ export type ResCatalogItem = {
 	segments: string[];
 	templateVersion: string;
 	dictionaryVersion: string;
+	summary?: ResCaseScreenSummary | null;
 };
 
 export const resCatalog = {

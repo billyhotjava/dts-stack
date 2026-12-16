@@ -1,0 +1,260 @@
+.res-screen {
+	--text-link: #82dbe8;
+	--text-link-hover: #bdf1f8;
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	gap: 14px;
+	min-width: 0;
+	min-height: 720px;
+	padding: clamp(14px, 2vw, 29px);
+	background: #101b28;
+	color: #eef4fb;
+	border-radius: 8px;
+}
+
+body:fullscreen .res-screen {
+	position: fixed;
+	z-index: 999;
+	inset: 0;
+	overflow: auto;
+	border-radius: 0;
+}
+
+.res-screen h1,
+.res-screen h2,
+.res-screen p {
+	margin: 0;
+}
+
+.res-screen h1 {
+	font-size: clamp(23px, 2.2vw, 34px);
+	line-height: 1.35;
+	font-weight: 650;
+}
+
+.res-screen h2 {
+	font-size: 16px;
+	font-weight: 650;
+}
+
+.res-screen p,
+.res-screen-metric > span {
+	color: #adc0d5;
+	font-size: 12px;
+}
+
+.res-screen-header {
+	display: flex;
+	gap: 12px;
+	align-items: end;
+	justify-content: space-between;
+	flex-wrap: wrap;
+}
+
+.res-screen-header a {
+	color: #83d9e7;
+	font-size: 12px;
+}
+
+.res-screen-actions {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 8px;
+	min-width: 0;
+}
+
+.res-screen-metrics {
+	display: grid;
+	grid-template-columns: repeat(4, minmax(0, 1fr));
+	background: #142233;
+	border: 1px solid #304257;
+	border-radius: 8px;
+}
+
+.res-screen-metric {
+	display: grid;
+	gap: 4px;
+	padding: 10px 13px;
+}
+
+.res-screen-metric + .res-screen-metric {
+	border-inline-start: 1px solid #304257;
+}
+
+.res-screen-metric > strong {
+	font-size: clamp(19px, 2vw, 27px);
+	font-variant-numeric: tabular-nums;
+}
+
+.res-screen-grid {
+	display: grid;
+	grid-template-columns: minmax(225px, 1fr) minmax(290px, 1.55fr) minmax(215px, 0.9fr);
+	gap: 12px;
+}
+
+.res-screen-panel {
+	display: grid;
+	grid-template-columns: minmax(0, 1fr);
+	align-content: start;
+	gap: 8px;
+	min-width: 0;
+	padding: 13px;
+	background: #162536;
+	border: 1px solid #304257;
+	border-radius: 8px;
+}
+
+.res-screen-chart {
+	min-width: 0;
+	overflow: hidden;
+}
+
+.res-screen-case-picker > label {
+	display: grid;
+	gap: 3px;
+	flex: 1 1 176px;
+	min-width: 0;
+	font-size: 12px;
+}
+
+.res-screen-time-window .ant-input {
+	width: 70px;
+}
+
+.res-screen-time-window,
+.res-screen-peak {
+	font-size: 12px;
+}
+
+.res-screen-peak {
+	display: flex;
+	align-items: center;
+	flex-wrap: wrap;
+	gap: 4px 10px;
+	padding-top: 5px;
+	border-top: 1px solid #304257;
+}
+
+.res-screen-ranking {
+	display: grid;
+	gap: 7px;
+	list-style: none;
+	margin: 0;
+	padding: 0;
+}
+
+.res-screen-ranking button {
+	display: grid;
+	width: 100%;
+	gap: 5px;
+	padding: 5px 6px;
+	border: 1px solid transparent;
+	border-radius: 5px;
+	text-align: start;
+	font-size: 12px;
+	color: inherit;
+	background: transparent;
+}
+
+.res-screen-ranking button:hover,
+.res-screen-ranking button[aria-pressed="true"] {
+	background: #1c3145;
+	border-color: #3b5972;
+}
+
+.res-screen-ranking button > span:first-child {
+	display: flex;
+	justify-content: space-between;
+	gap: 8px;
+}
+
+.res-screen-case-label {
+	min-width: 0;
+	overflow: hidden;
+	text-overflow: ellipsis;
+	white-space: nowrap;
+}
+
+.res-screen-track {
+	height: 5px;
+	border-radius: 2px;
+	background: #2b4257;
+}
+
+.res-screen-track > span {
+	display: block;
+	height: 100%;
+	border-radius: inherit;
+}
+
+@media (max-width: 1160px) {
+	.res-screen-grid {
+		grid-template-columns: minmax(215px, 0.9fr) minmax(270px, 1.1fr);
+	}
+
+	.res-screen-load {
+		grid-column: 1 / -1;
+	}
+
+	.res-screen-ranking {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+}
+
+@media (max-width: 730px) {
+	.res-screen-grid {
+		grid-template-columns: minmax(0, 1fr);
+	}
+
+	.res-screen-metrics {
+		grid-template-columns: repeat(2, minmax(0, 1fr));
+	}
+
+	.res-screen-metric:nth-child(n + 3) {
+		border-top: 1px solid #304257;
+	}
+
+	.res-screen-metric:nth-child(odd) {
+		border-inline-start: 0;
+	}
+
+	.res-screen-ranking {
+		grid-template-columns: minmax(0, 1fr);
+	}
+}
+
+.res-screen :is(.ant-btn-default, .ant-input, .ant-select.ant-select-outlined .ant-select-selector) {
+	background: #101d2b;
+	border-color: #42566d;
+	color: #edf5fc;
+}
+
+.res-screen .ant-btn-default:hover:not(:disabled) {
+	background: #203548;
+	border-color: #7bc5d3;
+	color: #edf5fc;
+}
+
+.res-screen .ant-btn-default:disabled {
+	background: #1a2939;
+	border-color: #35475b;
+	color: #95a9be;
+}
+
+.res-screen :is(.ant-btn-link, .ant-select-arrow, .ant-select-clear) {
+	color: #82dbe8;
+}
+
+.res-screen .ant-select-selection-placeholder {
+	color: #afc1d6;
+}
+
+.res-screen-case-picker .ant-select {
+	min-width: 0;
+	width: 100%;
+}
+
+.res-screen-peak > strong {
+	overflow-wrap: anywhere;
+}

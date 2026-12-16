@@ -1,0 +1,3 @@
+ba38ae3726765ce6cea97c671e1d8745fbe5a9c1be0cc1893b63cb631089b345  cepri-res-dbt-model-v1.zip
+e9d4056a1db4704d284e5f5e2f79ae393e112a15ca7addda8c7c8a69af187ff7  ../../../05-applications/res/current/cepri-res-simulation.json
+6ed48577696ad41a88f4f5c0e98bac67f44cfd38332c59dad428715a2414bc95  ../../../02-ingestion/res/bind-res-input.sql

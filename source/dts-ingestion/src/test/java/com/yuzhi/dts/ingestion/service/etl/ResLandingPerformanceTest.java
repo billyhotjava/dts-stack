@@ -59,6 +59,7 @@ class ResLandingPerformanceTest {
     private ResLandingService landing;
     private ResQualityService quality;
     private ResSeriesQueryService series;
+    private ResCatalogService catalog;
 
     @BeforeEach
     void prepareBenchmark() throws Exception {
@@ -67,7 +68,7 @@ class ResLandingPerformanceTest {
         data.setSchema(schema);
         db = new JdbcTemplate(data);
         for (String name : List.of("01_wind_res_case_revision", "02_wind_res_batch", "03_wind_res_revisions",
-                "04_wind_res_quality", "06_wind_res_models")) {
+                "04_wind_res_quality", "05_wind_res_screen", "06_wind_res_models")) {
             var migration = new SpringLiquibase();
             migration.setDataSource(data);
             migration.setDefaultSchema(schema);
@@ -94,6 +95,7 @@ class ResLandingPerformanceTest {
         landing = new ResLandingService(db, files, targets, cases);
         quality = new ResQualityService(db, files, targets, new FileSourceRowService(files, mock(CsvParseService.class)));
         series = new ResSeriesQueryService(db, cases, targets);
+        catalog = new ResCatalogService(db, cases, mapper);
     }
 
     @AfterEach
@@ -120,7 +122,10 @@ class ResLandingPerformanceTest {
     }
 
     private IngestionTask uploadSeries(int taskId, int caseNumber, byte[] content) {
-        var name = "synthetic_" + caseNumber;
+        return uploadSeries(taskId, "synthetic_" + caseNumber, content);
+    }
+
+    private IngestionTask uploadSeries(int taskId, String name, byte[] content) {
         var result = files.handleUploadAndParse(new MockMultipartFile("file", name + ".RES", "text/plain", content), 20, null, null);
         var task = new IngestionTask();
         task.setId((long) taskId);
@@ -135,7 +140,8 @@ class ResLandingPerformanceTest {
             .put("dictionaryVersion", "RES-01-v1").put("batchId", batch.toString());
         spec.putObject("coverage").put("source", "MANUAL").put("confirmed", true).put("startTimeS", "50.0")
             .put("endTimeS", "650.0").put("expectedRows", ROWS);
-        spec.putObject("review").put("condition", "合成工况").putObject("annotations");
+        spec.putObject("review").put("condition", name.startsWith("synthetic_") ? "合成工况" : "")
+            .putObject("annotations");
         task.setSourceConfig(config);
         task.setClassificationSeal(mapper.createObjectNode().put("fileId", result.fileId()).put("fileChecksum", result.fileHash())
             .put("fileSubjectKey", "ingestion-upload:" + result.fileId()).put("fileFloor", "INTERNAL"));
@@ -206,6 +212,55 @@ class ResLandingPerformanceTest {
         assertThat(series.query(query).stats()).isEqualTo(result.stats());
         assertThat(series.export(query).rowCount()).isEqualTo(2 * ROWS);
         System.out.println("RES-BENCH cancellation, transactional rollback, retained source, review, previous stats and export passed");
+    }
+
+    @Test
+    @EnabledIfEnvironmentVariable(named = "RES_SCREEN_VERIFY_DIR", matches = ".+")
+    void verifyScreenWithThe25ResFiles() throws Exception {
+        List<Path> samples;
+        try (var entries = Files.list(Path.of(System.getenv("RES_SCREEN_VERIFY_DIR")))) {
+            samples = entries.filter(p -> p.getFileName().toString().endsWith(".res")).sorted().toList();
+        }
+        assertThat(samples).hasSize(FILES);
+        for (int i = 0; i < samples.size(); i++) {
+            var path = samples.get(i);
+            String filename = path.getFileName().toString();
+            var task = uploadSeries(i + 1, filename.substring(0, filename.length() - 4), Files.readAllBytes(path));
+            tx.executeWithoutResult(status -> landing.register(task));
+            assertThat(landing.execute(task, 8001L + i)).isEqualTo(ROWS);
+        }
+        assertThat(db.queryForObject("SELECT count(*) FROM " + table, Long.class)).isEqualTo(150025L);
+        assertThat(db.queryForObject("SELECT count(*) FROM dws_wind_res_revision_channel_stats", Long.class)).isEqualTo(4725L);
+        var resolved = catalog.list(source, table);
+        var items = resolved.path("items");
+        assertThat(items.size()).isEqualTo(25);
+        assertThat(java.util.stream.StreamSupport.stream(items.spliterator(), false).mapToInt(item -> item.path("rows").asInt()).sum()).isEqualTo(150025);
+        assertThat(java.util.stream.StreamSupport.stream(items.spliterator(), false).mapToInt(item -> item.at("/summary/allZeroChannels").asInt()).sum()).isEqualTo(77);
+        var first = items.get(10);
+        var second = items.get(12);
+        var request = new ResSeriesQueryService.Query(source, table,
+            List.of(UUID.fromString(first.path("revisionId").asText()), UUID.fromString(second.path("revisionId").asText())),
+            List.of(first.path("taskId").asLong(), second.path("taskId").asLong()),
+            List.of("Wind1VelX", "GenPwr", "RtSpeed", "TwrBsMyt"), "50.0", "650.0",
+            ResSeriesQueryService.Mode.SERIES, new ResSeriesQueryService.Page(100, null), 800);
+        var window = series.query(request);
+        assertThat(window.stats()).hasSize(8).allMatch(stat -> stat.count() == ROWS);
+        for (var item : List.of(first, second)) {
+            var revision = UUID.fromString(item.path("revisionId").asText());
+            var peak = window.stats().stream().filter(s -> s.revisionId().equals(revision) && s.variable().equals("TwrBsMyt"))
+                .findFirst().orElseThrow().peak();
+            assertThat(Math.abs(peak.value())).isEqualTo(item.at("/summary/channels/TwrBsMyt/absolutePeak").asDouble());
+            var raw = quality.source(item.path("taskId").asLong(), revision, peak.sourceLine(), "TwrBsMyt");
+            assertThat(Double.parseDouble(raw.raw())).isEqualTo(peak.value());
+        }
+        assertThat(first.at("/summary/channels/TwrBsMyt/absolutePeak").asDouble()).isEqualTo(58120);
+        assertThat(second.at("/summary/channels/TwrBsMyt/absolutePeak").asDouble()).isEqualTo(41210);
+        assertThat(series.export(request).rowCount()).isEqualTo(12002);
+        String destination = System.getenv("RES_SCREEN_VERIFY_OUTPUT");
+        if (destination != null) {
+            mapper.writeValue(Path.of(destination).toFile(), Map.of("source", source, "table", table,
+                "catalog", resolved, "selected", List.of(first, second), "window", window));
+        }
     }
 
     private void verifyInterruptedRevision(UUID first) {

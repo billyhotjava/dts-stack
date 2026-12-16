@@ -36,8 +36,9 @@ public class ResSeriesQueryService {
     public record Query(UUID targetDataSourceId, String targetTable, List<UUID> revisionIds, List<Long> taskIds,
                         List<String> variables, String timeFrom, String timeTo, Mode mode, Page page, Integer maxDisplayPoints) {}
     public record Row(UUID revisionId, String timeS, int sourceLine, Map<String, Double> values) {}
+    public record Peak(double value, String timeS, int sourceLine) {}
     public record Stats(UUID revisionId, String caseKey, String variable, String unit, int count, int zeros,
-                        Double min, Double max, Double mean, Double first, Double last) {}
+                        Double min, Double max, Double mean, Double first, Double last, Peak peak) {}
     public record Gap(String left, String right) {}
     public record Series(UUID revisionId, String variable, String unit, int totalPoints, int displayedPoints,
                          boolean downsampled, List<List<Object>> points, List<Gap> gaps) {}
@@ -192,10 +193,12 @@ public class ResSeriesQueryService {
 
     private static Stats statistics(Revision r, Variable v, List<Sample> samples, int column) {
         int n = samples.size(), zeros = 0;
-        if (n == 0) return new Stats(r.id(), r.key(), v.code(), v.unit(), 0, 0, null, null, null, null, null);
+        if (n == 0) return new Stats(r.id(), r.key(), v.code(), v.unit(), 0, 0, null, null, null, null, null, null);
         double min = Double.POSITIVE_INFINITY, max = Double.NEGATIVE_INFINITY, sum = 0, correction = 0;
+        Sample peak = samples.getFirst();
         for (var point : samples) {
             double value = point.values()[column];
+            if (Math.abs(value) > Math.abs(peak.values()[column])) peak = point;
             if (value == 0) zeros++;
             min = Math.min(min, value);
             max = Math.max(max, value);
@@ -204,7 +207,8 @@ public class ResSeriesQueryService {
             sum = next;
         }
         return new Stats(r.id(), r.key(), v.code(), v.unit(), n, zeros, min, max, (sum + correction) / n,
-            samples.get(0).values()[column], samples.get(n - 1).values()[column]);
+            samples.getFirst().values()[column], samples.getLast().values()[column],
+            new Peak(peak.values()[column], peak.time(), peak.line()));
     }
 
     private static Series trace(Revision revision, Variable variable, List<Sample> samples, int column, int limit) {

@@ -28,9 +28,10 @@ public class ResCatalogService {
                 'fileName', source_file_name, 'rows', row_count,
                 'startTime', start_time_s::text, 'endTime', end_time_s::text,
                 'annotations', coalesce(review->'annotations','{}'::jsonb), 'segments', name_segments,
-                'templateVersion', template_version, 'dictionaryVersion', dictionary_version
+                'templateVersion', template_version, 'dictionaryVersion', dictionary_version,
+                'summary', summary
             ) ORDER BY case_key, case_id), '[]'::json))::text
-              FROM wind_res_effective_revision
+              FROM ads_wind_res_screen_case
              WHERE scope_key=? AND target_datasource_id=? AND target_table=?
             """, String.class, source + ":" + table, source, table);
         return mapper.readTree(json);

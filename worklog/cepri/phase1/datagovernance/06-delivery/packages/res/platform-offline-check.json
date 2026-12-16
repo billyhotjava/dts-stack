@@ -1,0 +1,30 @@
+{
+  "rules": "dts-model-import-rules/v1",
+  "archive": "cepri-res-dbt-model-v1.zip",
+  "packageChecksum": "2f80fa73861ef30989e041c7f5015a9420c29f7904bf93bb315ee4e81fc1d214",
+  "models": 5,
+  "technicalNodes": 20,
+  "errors": 0,
+  "warnings": 0,
+  "findings": [
+    {
+      "severity": "INFO",
+      "code": "DBT_RUNTIME_NOT_CERTIFIED",
+      "model": null,
+      "message": "[INSPECT] The exact dbt PostgreSQL runtime profile has not been certified"
+    }
+  ],
+  "toolVersion": "2.2.4-SNAPSHOT",
+  "toolCommit": "unknown",
+  "rootCauses": [
+    {
+      "severity": "INFO",
+      "code": "DBT_RUNTIME_NOT_CERTIFIED",
+      "message": "[INSPECT] The exact dbt PostgreSQL runtime profile has not been certified",
+      "recoveryAction": null,
+      "occurrences": 1,
+      "models": [],
+      "files": []
+    }
+  ]
+}

@@ -1,0 +1,1346 @@
+{
+  "schemaVersion": 2,
+  "id": "cepri-res-simulation",
+  "name": "风电设计仿真分析",
+  "description": "基于项目已授权的 RES 生效修订。导入时选择数仓连接和适用密级。",
+  "width": 1920,
+  "height": 1080,
+  "theme": "dark-command",
+  "backgroundColor": "#101b28",
+  "globalVariables": [
+    {
+      "key": "condition",
+      "label": "已确认工况",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "caseA",
+      "label": "算例 A",
+      "type": "string",
+      "defaultValue": "",
+      "dependsOn": "condition"
+    },
+    {
+      "key": "caseB",
+      "label": "算例 B",
+      "type": "string",
+      "defaultValue": "",
+      "dependsOn": "condition"
+    },
+    {
+      "key": "loadChannel",
+      "label": "部件载荷",
+      "type": "string",
+      "defaultValue": "TwrBsMyt"
+    },
+    {
+      "key": "fromBucket",
+      "label": "起始桶（秒）",
+      "type": "string",
+      "defaultValue": ""
+    },
+    {
+      "key": "toBucket",
+      "label": "结束桶（秒）",
+      "type": "string",
+      "defaultValue": ""
+    }
+  ],
+  "components": [
+    {
+      "id": "header",
+      "type": "shape",
+      "name": "header",
+      "x": 20,
+      "y": 16,
+      "width": 1880,
+      "height": 101,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#142234",
+        "borderColor": "#2f4359",
+        "borderWidth": 1,
+        "radius": 12
+      }
+    },
+    {
+      "id": "title",
+      "type": "title",
+      "name": "风电设计仿真分析",
+      "x": 44,
+      "y": 30,
+      "width": 580,
+      "height": 46,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "风电设计仿真分析",
+        "fontWeight": "650",
+        "fontSize": 30,
+        "color": "#edf5fc",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "subtitle",
+      "type": "title",
+      "name": "RES 生效修订 · 全段统计与仿真响应",
+      "x": 45,
+      "y": 77,
+      "width": 580,
+      "height": 26,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "RES 生效修订 · 全段统计与仿真响应",
+        "fontWeight": "650",
+        "fontSize": 15,
+        "color": "#acbed0",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "condition",
+      "type": "filter-select",
+      "name": "已确认工况",
+      "x": 840,
+      "y": 33,
+      "width": 288,
+      "height": 66,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "已确认工况",
+        "variableKey": "condition",
+        "placeholder": "全部",
+        "labelColor": "#acbed0",
+        "labelFontSize": 15,
+        "inputBackground": "#101f2f",
+        "inputBorderColor": "#425973",
+        "inputTextColor": "#edf5fc",
+        "optionBackground": "#172638",
+        "optionTextColor": "#edf5fc",
+        "optionSourceMode": "data",
+        "dataOptionLabelField": "label",
+        "dataOptionValueField": "value",
+        "dataOptionMax": 500
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "select distinct confirmed_condition as label, confirmed_condition as value from public.biz_ads_res_case_overview\nwhere confirmed_condition is not null order by label limit 500",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": []
+        }
+      }
+    },
+    {
+      "id": "caseA",
+      "type": "filter-select",
+      "name": "算例 A",
+      "x": 1150,
+      "y": 33,
+      "width": 351,
+      "height": 66,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "算例 A",
+        "variableKey": "caseA",
+        "placeholder": "默认首个算例",
+        "labelColor": "#acbed0",
+        "labelFontSize": 15,
+        "inputBackground": "#101f2f",
+        "inputBorderColor": "#425973",
+        "inputTextColor": "#edf5fc",
+        "optionBackground": "#172638",
+        "optionTextColor": "#edf5fc",
+        "optionSourceMode": "data",
+        "dataOptionLabelField": "label",
+        "dataOptionValueField": "value",
+        "dataOptionMax": 500
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "select case_key as label, case_id::text as value from public.biz_ads_res_case_overview\nwhere true [[and confirmed_condition = {{condition}}]]\norder by case_key, case_id limit 500",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "condition",
+              "variableKey": "condition"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "caseB",
+      "type": "filter-select",
+      "name": "算例 B",
+      "x": 1523,
+      "y": 33,
+      "width": 350,
+      "height": 66,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "算例 B",
+        "variableKey": "caseB",
+        "placeholder": "选择对比算例",
+        "labelColor": "#acbed0",
+        "labelFontSize": 15,
+        "inputBackground": "#101f2f",
+        "inputBorderColor": "#425973",
+        "inputTextColor": "#edf5fc",
+        "optionBackground": "#172638",
+        "optionTextColor": "#edf5fc",
+        "optionSourceMode": "data",
+        "dataOptionLabelField": "label",
+        "dataOptionValueField": "value",
+        "dataOptionMax": 500
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "select case_key as label, case_id::text as value from public.biz_ads_res_case_overview\nwhere true [[and confirmed_condition = {{condition}}]]\norder by case_key, case_id limit 500",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "condition",
+              "variableKey": "condition"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "case-count-bg",
+      "type": "shape",
+      "name": "case-count-bg",
+      "x": 20,
+      "y": 134,
+      "width": 455,
+      "height": 116,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#172638",
+        "borderColor": "#2f4359",
+        "borderWidth": 1,
+        "radius": 12
+      }
+    },
+    {
+      "id": "case-count",
+      "type": "number-card",
+      "name": "有效算例数",
+      "x": 37,
+      "y": 145,
+      "width": 421,
+      "height": 96,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "有效算例数",
+        "valueField": "value",
+        "precision": 0,
+        "suffix": " 个",
+        "titleFontSize": 17,
+        "valueFontSize": 36,
+        "titleColor": "#acbed0",
+        "valueColor": "#edf5fc",
+        "backgroundColor": "transparent"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "select count(*) as value from public.biz_ads_res_case_overview where true [[and confirmed_condition = {{condition}}]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 1,
+          "parameterBindings": [
+            {
+              "name": "condition",
+              "variableKey": "condition"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "ticks-bg",
+      "type": "shape",
+      "name": "ticks-bg",
+      "x": 490,
+      "y": 134,
+      "width": 455,
+      "height": 116,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#172638",
+        "borderColor": "#2f4359",
+        "borderWidth": 1,
+        "radius": 12
+      }
+    },
+    {
+      "id": "ticks",
+      "type": "number-card",
+      "name": "时刻数",
+      "x": 507,
+      "y": 145,
+      "width": 421,
+      "height": 96,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "时刻数",
+        "valueField": "value",
+        "precision": 0,
+        "suffix": " 个",
+        "titleFontSize": 17,
+        "valueFontSize": 36,
+        "titleColor": "#acbed0",
+        "valueColor": "#edf5fc",
+        "backgroundColor": "transparent"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "select sum(point_count) as value from public.biz_ads_res_case_overview where true [[and confirmed_condition = {{condition}}]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 1,
+          "parameterBindings": [
+            {
+              "name": "condition",
+              "variableKey": "condition"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "duration-bg",
+      "type": "shape",
+      "name": "duration-bg",
+      "x": 960,
+      "y": 134,
+      "width": 455,
+      "height": 116,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#172638",
+        "borderColor": "#2f4359",
+        "borderWidth": 1,
+        "radius": 12
+      }
+    },
+    {
+      "id": "duration",
+      "type": "number-card",
+      "name": "最长仿真时长",
+      "x": 977,
+      "y": 145,
+      "width": 421,
+      "height": 96,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "最长仿真时长",
+        "valueField": "value",
+        "precision": 0,
+        "suffix": " s",
+        "titleFontSize": 17,
+        "valueFontSize": 36,
+        "titleColor": "#acbed0",
+        "valueColor": "#edf5fc",
+        "backgroundColor": "transparent"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "select max(duration_s) as value from public.biz_ads_res_case_overview where true [[and confirmed_condition = {{condition}}]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 1,
+          "parameterBindings": [
+            {
+              "name": "condition",
+              "variableKey": "condition"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "zeros-bg",
+      "type": "shape",
+      "name": "zeros-bg",
+      "x": 1430,
+      "y": 134,
+      "width": 455,
+      "height": 116,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#172638",
+        "borderColor": "#2f4359",
+        "borderWidth": 1,
+        "radius": 12
+      }
+    },
+    {
+      "id": "zeros",
+      "type": "number-card",
+      "name": "已统计全零提示",
+      "x": 1447,
+      "y": 145,
+      "width": 421,
+      "height": 96,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "title": "已统计全零提示",
+        "valueField": "value",
+        "precision": 0,
+        "suffix": " 条",
+        "titleFontSize": 17,
+        "valueFontSize": 36,
+        "titleColor": "#acbed0",
+        "valueColor": "#edf5fc",
+        "backgroundColor": "transparent"
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "select coalesce(sum(all_zero_channels), 0) as value from public.biz_ads_res_case_overview where true [[and confirmed_condition = {{condition}}]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 1,
+          "parameterBindings": [
+            {
+              "name": "condition",
+              "variableKey": "condition"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "distribution-bg",
+      "type": "shape",
+      "name": "distribution-bg",
+      "x": 20,
+      "y": 269,
+      "width": 546,
+      "height": 788,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#172638",
+        "borderColor": "#2f4359",
+        "borderWidth": 1,
+        "radius": 12
+      }
+    },
+    {
+      "id": "distribution-title",
+      "type": "title",
+      "name": "平均纵向风速与平均发电功率",
+      "x": 43,
+      "y": 285,
+      "width": 506,
+      "height": 43,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "平均纵向风速与平均发电功率",
+        "fontWeight": "650",
+        "fontSize": 22,
+        "color": "#edf5fc",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "distribution-note",
+      "type": "title",
+      "name": "每个点为一个算例的全时段均值",
+      "x": 43,
+      "y": 329,
+      "width": 506,
+      "height": 27,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "每个点为一个算例的全时段均值",
+        "fontWeight": "650",
+        "fontSize": 15,
+        "color": "#acbed0",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "wind-power",
+      "type": "scatter-chart",
+      "name": "风速与功率散点",
+      "x": 39,
+      "y": 370,
+      "width": 505,
+      "height": 428,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "xField": "mean_wind_ms",
+        "yField": "mean_power_kw",
+        "categoryField": "selection",
+        "xAxisName": "平均纵向风速 (m/s)",
+        "yAxisName": "平均发电功率 (kW)",
+        "seriesColors": [
+          "#55d9ec",
+          "#ffc181",
+          "#7f9dbb"
+        ],
+        "showLegend": true,
+        "axisLabelColor": "#acbed0",
+        "axisFontSize": 13,
+        "chartPaddingBottom": 60,
+        "chartPaddingLeft": 55
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "with choices as (\n    select * from public.biz_ads_res_case_overview where true [[and confirmed_condition = {{condition}}]]\n), pick_a as (\n    select revision_id from choices where true [[and case_id::text = {{caseA}}]] order by case_key, case_id limit 1\n), pick_b as (\n    select revision_id from choices\n    where (false [[or case_id::text = {{caseB}}]])\n      and revision_id is distinct from (select revision_id from pick_a)\n    limit 1\n)\nselect mean_wind_ms, mean_power_kw,\n       case when revision_id = (select revision_id from pick_a) then '算例 A'\n            when revision_id = (select revision_id from pick_b) then '算例 B'\n            else '其他算例' end as selection\nfrom choices\nwhere mean_wind_ms is not null and mean_power_kw is not null\norder by case when revision_id = (select revision_id from pick_a) then 1\n              when revision_id = (select revision_id from pick_b) then 2 else 3 end, case_key\nlimit 500\n",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 500,
+          "parameterBindings": [
+            {
+              "name": "condition",
+              "variableKey": "condition"
+            },
+            {
+              "name": "caseA",
+              "variableKey": "caseA"
+            },
+            {
+              "name": "caseB",
+              "variableKey": "caseB"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "distribution-unit",
+      "type": "title",
+      "name": "纵轴：功率 (kW)　横轴：纵向风速 (m/s)",
+      "x": 43,
+      "y": 805,
+      "width": 500,
+      "height": 36,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "纵轴：功率 (kW)　横轴：纵向风速 (m/s)",
+        "fontWeight": "650",
+        "fontSize": 15,
+        "color": "#acbed0",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "quality-coverage",
+      "type": "table",
+      "name": "全段质量统计覆盖",
+      "x": 43,
+      "y": 852,
+      "width": 505,
+      "height": 86,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "showHeader": true,
+        "fontSize": 15,
+        "headerFontSize": 15,
+        "headerBackground": "#243a50",
+        "headerColor": "#edf5fc",
+        "bodyColor": "#edf5fc",
+        "bodyBackground": "#172638",
+        "columns": [
+          {
+            "source": "已统计算例",
+            "alias": "已统计算例"
+          },
+          {
+            "source": "待核对算例",
+            "alias": "待核对算例"
+          }
+        ]
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "select count(all_zero_channels) as 已统计算例, count(*) - count(all_zero_channels) as 待核对算例 from public.biz_ads_res_case_overview where true [[and confirmed_condition = {{condition}}]]",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 1,
+          "parameterBindings": [
+            {
+              "name": "condition",
+              "variableKey": "condition"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "provenance-1",
+      "type": "title",
+      "name": "数据来源 · RES 离线文件接入",
+      "x": 43,
+      "y": 948,
+      "width": 510,
+      "height": 30,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "数据来源 · RES 离线文件接入",
+        "fontWeight": "650",
+        "fontSize": 17,
+        "color": "#edf5fc",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "provenance-2",
+      "type": "title",
+      "name": "时间轴为算例内相对秒",
+      "x": 43,
+      "y": 989,
+      "width": 510,
+      "height": 28,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "时间轴为算例内相对秒",
+        "fontWeight": "650",
+        "fontSize": 15,
+        "color": "#acbed0",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "response-bg",
+      "type": "shape",
+      "name": "response-bg",
+      "x": 582,
+      "y": 269,
+      "width": 742,
+      "height": 788,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#172638",
+        "borderColor": "#2f4359",
+        "borderWidth": 1,
+        "radius": 12
+      }
+    },
+    {
+      "id": "response-title",
+      "type": "title",
+      "name": "同窗响应",
+      "x": 602,
+      "y": 285,
+      "width": 335,
+      "height": 44,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "同窗响应",
+        "fontWeight": "650",
+        "fontSize": 22,
+        "color": "#edf5fc",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "fromBucket",
+      "type": "filter-input",
+      "name": "起始桶（秒）",
+      "x": 932,
+      "y": 284,
+      "width": 172,
+      "height": 62,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "起始桶（秒）",
+        "variableKey": "fromBucket",
+        "placeholder": "全段",
+        "labelColor": "#acbed0",
+        "labelFontSize": 14,
+        "inputBackground": "#101f2f",
+        "inputBorderColor": "#425973",
+        "inputTextColor": "#edf5fc"
+      }
+    },
+    {
+      "id": "toBucket",
+      "type": "filter-input",
+      "name": "结束桶（秒）",
+      "x": 1114,
+      "y": 284,
+      "width": 172,
+      "height": 62,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "结束桶（秒）",
+        "variableKey": "toBucket",
+        "placeholder": "全段",
+        "labelColor": "#acbed0",
+        "labelFontSize": 14,
+        "inputBackground": "#101f2f",
+        "inputBorderColor": "#425973",
+        "inputTextColor": "#edf5fc"
+      }
+    },
+    {
+      "id": "response-note",
+      "type": "title",
+      "name": "5 秒桶均值 · 缺失桶留空 · 单窗最多 1,500 桶",
+      "x": 602,
+      "y": 350,
+      "width": 695,
+      "height": 32,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "5 秒桶均值 · 缺失桶留空 · 单窗最多 1,500 桶",
+        "fontWeight": "650",
+        "fontSize": 15,
+        "color": "#acbed0",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "wind-title",
+      "type": "title",
+      "name": "纵向风速 (m/s)",
+      "x": 606,
+      "y": 388,
+      "width": 680,
+      "height": 26,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "纵向风速 (m/s)",
+        "fontWeight": "650",
+        "fontSize": 16,
+        "color": "#acbed0",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "wind",
+      "type": "combo-chart",
+      "name": "纵向风速 (m/s)",
+      "x": 603,
+      "y": 420,
+      "width": 697,
+      "height": 170,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "xAxisField": "bucket_s",
+        "xAxisData": [],
+        "series": [
+          {
+            "name": "算例 A",
+            "field": "series_a",
+            "type": "line",
+            "yAxisIndex": 0
+          },
+          {
+            "name": "算例 B",
+            "field": "series_b",
+            "type": "line",
+            "yAxisIndex": 0
+          }
+        ],
+        "smooth": false,
+        "showLegend": true,
+        "seriesColors": [
+          "#55d9ec",
+          "#ffc181",
+          "#7f9dbb"
+        ],
+        "axisLabelColor": "#acbed0",
+        "axisFontSize": 12,
+        "enableDataZoom": true,
+        "showArea": false,
+        "showSymbol": false
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "with choices as (\n    select * from public.biz_ads_res_case_overview where true [[and confirmed_condition = {{condition}}]]\n), pick_a as (\n    select revision_id from choices where true [[and case_id::text = {{caseA}}]] order by case_key, case_id limit 1\n), pick_b as (\n    select revision_id from choices\n    where (false [[or case_id::text = {{caseB}}]])\n      and revision_id is distinct from (select revision_id from pick_a)\n    limit 1\n)\n, observations as (\n    select revision_id, bucket_s, mean_wind_ms as value\n    from public.biz_ads_res_response_5s\n    where revision_id in (select revision_id from pick_a union all select revision_id from pick_b)\n    [[and bucket_s >= cast(substring(cast({{fromBucket}} as text)\n                                  from '^[+-]?[0-9]{1,12}(?:[.][0-9]{1,6})?$') as numeric)]]\n    [[and bucket_s <= cast(substring(cast({{toBucket}} as text)\n                                  from '^[+-]?[0-9]{1,12}(?:[.][0-9]{1,6})?$') as numeric)]]\n), bounds as (\n    select min(bucket_s) as low, max(bucket_s) as high from observations\n), time_grid as (\n    select generate_series(low, least(high, low + 7495), 5) as bucket_s\n    from bounds\n)\nselect t.bucket_s,\n       max(o.value) filter (where o.revision_id = (select revision_id from pick_a)) as series_a,\n       max(o.value) filter (where o.revision_id = (select revision_id from pick_b)) as series_b\nfrom time_grid t\nleft join observations o on o.bucket_s = t.bucket_s\ngroup by t.bucket_s\norder by t.bucket_s\n",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 1500,
+          "parameterBindings": [
+            {
+              "name": "condition",
+              "variableKey": "condition"
+            },
+            {
+              "name": "caseA",
+              "variableKey": "caseA"
+            },
+            {
+              "name": "caseB",
+              "variableKey": "caseB"
+            },
+            {
+              "name": "fromBucket",
+              "variableKey": "fromBucket"
+            },
+            {
+              "name": "toBucket",
+              "variableKey": "toBucket"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "power-title",
+      "type": "title",
+      "name": "发电功率 (kW)",
+      "x": 606,
+      "y": 594,
+      "width": 680,
+      "height": 26,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "发电功率 (kW)",
+        "fontWeight": "650",
+        "fontSize": 16,
+        "color": "#acbed0",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "power",
+      "type": "combo-chart",
+      "name": "发电功率 (kW)",
+      "x": 603,
+      "y": 626,
+      "width": 697,
+      "height": 170,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "xAxisField": "bucket_s",
+        "xAxisData": [],
+        "series": [
+          {
+            "name": "算例 A",
+            "field": "series_a",
+            "type": "line",
+            "yAxisIndex": 0
+          },
+          {
+            "name": "算例 B",
+            "field": "series_b",
+            "type": "line",
+            "yAxisIndex": 0
+          }
+        ],
+        "smooth": false,
+        "showLegend": false,
+        "seriesColors": [
+          "#55d9ec",
+          "#ffc181",
+          "#7f9dbb"
+        ],
+        "axisLabelColor": "#acbed0",
+        "axisFontSize": 12,
+        "enableDataZoom": true,
+        "showArea": false,
+        "showSymbol": false
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "with choices as (\n    select * from public.biz_ads_res_case_overview where true [[and confirmed_condition = {{condition}}]]\n), pick_a as (\n    select revision_id from choices where true [[and case_id::text = {{caseA}}]] order by case_key, case_id limit 1\n), pick_b as (\n    select revision_id from choices\n    where (false [[or case_id::text = {{caseB}}]])\n      and revision_id is distinct from (select revision_id from pick_a)\n    limit 1\n)\n, observations as (\n    select revision_id, bucket_s, mean_power_kw as value\n    from public.biz_ads_res_response_5s\n    where revision_id in (select revision_id from pick_a union all select revision_id from pick_b)\n    [[and bucket_s >= cast(substring(cast({{fromBucket}} as text)\n                                  from '^[+-]?[0-9]{1,12}(?:[.][0-9]{1,6})?$') as numeric)]]\n    [[and bucket_s <= cast(substring(cast({{toBucket}} as text)\n                                  from '^[+-]?[0-9]{1,12}(?:[.][0-9]{1,6})?$') as numeric)]]\n), bounds as (\n    select min(bucket_s) as low, max(bucket_s) as high from observations\n), time_grid as (\n    select generate_series(low, least(high, low + 7495), 5) as bucket_s\n    from bounds\n)\nselect t.bucket_s,\n       max(o.value) filter (where o.revision_id = (select revision_id from pick_a)) as series_a,\n       max(o.value) filter (where o.revision_id = (select revision_id from pick_b)) as series_b\nfrom time_grid t\nleft join observations o on o.bucket_s = t.bucket_s\ngroup by t.bucket_s\norder by t.bucket_s\n",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 1500,
+          "parameterBindings": [
+            {
+              "name": "condition",
+              "variableKey": "condition"
+            },
+            {
+              "name": "caseA",
+              "variableKey": "caseA"
+            },
+            {
+              "name": "caseB",
+              "variableKey": "caseB"
+            },
+            {
+              "name": "fromBucket",
+              "variableKey": "fromBucket"
+            },
+            {
+              "name": "toBucket",
+              "variableKey": "toBucket"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "rotor-title",
+      "type": "title",
+      "name": "风轮转速 (rpm)",
+      "x": 606,
+      "y": 800,
+      "width": 680,
+      "height": 26,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "风轮转速 (rpm)",
+        "fontWeight": "650",
+        "fontSize": 16,
+        "color": "#acbed0",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "rotor",
+      "type": "combo-chart",
+      "name": "风轮转速 (rpm)",
+      "x": 603,
+      "y": 832,
+      "width": 697,
+      "height": 170,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "xAxisField": "bucket_s",
+        "xAxisData": [],
+        "series": [
+          {
+            "name": "算例 A",
+            "field": "series_a",
+            "type": "line",
+            "yAxisIndex": 0
+          },
+          {
+            "name": "算例 B",
+            "field": "series_b",
+            "type": "line",
+            "yAxisIndex": 0
+          }
+        ],
+        "smooth": false,
+        "showLegend": false,
+        "seriesColors": [
+          "#55d9ec",
+          "#ffc181",
+          "#7f9dbb"
+        ],
+        "axisLabelColor": "#acbed0",
+        "axisFontSize": 12,
+        "enableDataZoom": true,
+        "showArea": false,
+        "showSymbol": false
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "with choices as (\n    select * from public.biz_ads_res_case_overview where true [[and confirmed_condition = {{condition}}]]\n), pick_a as (\n    select revision_id from choices where true [[and case_id::text = {{caseA}}]] order by case_key, case_id limit 1\n), pick_b as (\n    select revision_id from choices\n    where (false [[or case_id::text = {{caseB}}]])\n      and revision_id is distinct from (select revision_id from pick_a)\n    limit 1\n)\n, observations as (\n    select revision_id, bucket_s, mean_rotor_rpm as value\n    from public.biz_ads_res_response_5s\n    where revision_id in (select revision_id from pick_a union all select revision_id from pick_b)\n    [[and bucket_s >= cast(substring(cast({{fromBucket}} as text)\n                                  from '^[+-]?[0-9]{1,12}(?:[.][0-9]{1,6})?$') as numeric)]]\n    [[and bucket_s <= cast(substring(cast({{toBucket}} as text)\n                                  from '^[+-]?[0-9]{1,12}(?:[.][0-9]{1,6})?$') as numeric)]]\n), bounds as (\n    select min(bucket_s) as low, max(bucket_s) as high from observations\n), time_grid as (\n    select generate_series(low, least(high, low + 7495), 5) as bucket_s\n    from bounds\n)\nselect t.bucket_s,\n       max(o.value) filter (where o.revision_id = (select revision_id from pick_a)) as series_a,\n       max(o.value) filter (where o.revision_id = (select revision_id from pick_b)) as series_b\nfrom time_grid t\nleft join observations o on o.bucket_s = t.bucket_s\ngroup by t.bucket_s\norder by t.bucket_s\n",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 1500,
+          "parameterBindings": [
+            {
+              "name": "condition",
+              "variableKey": "condition"
+            },
+            {
+              "name": "caseA",
+              "variableKey": "caseA"
+            },
+            {
+              "name": "caseB",
+              "variableKey": "caseB"
+            },
+            {
+              "name": "fromBucket",
+              "variableKey": "fromBucket"
+            },
+            {
+              "name": "toBucket",
+              "variableKey": "toBucket"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "load-bg",
+      "type": "shape",
+      "name": "load-bg",
+      "x": 1340,
+      "y": 269,
+      "width": 560,
+      "height": 788,
+      "zIndex": 1,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "shapeType": "rect",
+        "fillColor": "#172638",
+        "borderColor": "#2f4359",
+        "borderWidth": 1,
+        "radius": 12
+      }
+    },
+    {
+      "id": "load-title",
+      "type": "title",
+      "name": "部件载荷峰值",
+      "x": 1363,
+      "y": 286,
+      "width": 500,
+      "height": 44,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "部件载荷峰值",
+        "fontWeight": "650",
+        "fontSize": 22,
+        "color": "#edf5fc",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "loadChannel",
+      "type": "filter-select",
+      "name": "载荷通道",
+      "x": 1364,
+      "y": 341,
+      "width": 500,
+      "height": 66,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "载荷通道",
+        "variableKey": "loadChannel",
+        "placeholder": "全部",
+        "labelColor": "#acbed0",
+        "labelFontSize": 15,
+        "inputBackground": "#101f2f",
+        "inputBorderColor": "#425973",
+        "inputTextColor": "#edf5fc",
+        "optionBackground": "#172638",
+        "optionTextColor": "#edf5fc",
+        "options": [
+          {
+            "value": "TwrBsMyt",
+            "label": "塔底 My"
+          },
+          {
+            "value": "TwrBsMxt",
+            "label": "塔底 Mx"
+          },
+          {
+            "value": "RootMyb1",
+            "label": "叶根 1 My"
+          },
+          {
+            "value": "RootMyb2",
+            "label": "叶根 2 My"
+          },
+          {
+            "value": "RootMyb3",
+            "label": "叶根 3 My"
+          },
+          {
+            "value": "LSShftMxa",
+            "label": "固定轮毂 Mx"
+          },
+          {
+            "value": "GenTq",
+            "label": "发电机扭矩"
+          }
+        ]
+      }
+    },
+    {
+      "id": "load-note",
+      "type": "title",
+      "name": "全时段绝对峰值（kN·m）",
+      "x": 1364,
+      "y": 412,
+      "width": 500,
+      "height": 31,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "全时段绝对峰值（kN·m）",
+        "fontWeight": "650",
+        "fontSize": 15,
+        "color": "#acbed0",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "ranking",
+      "type": "bar-chart",
+      "name": "部件载荷峰值排行",
+      "x": 1361,
+      "y": 449,
+      "width": 515,
+      "height": 280,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "xAxisField": "case_key",
+        "series": [
+          {
+            "name": "绝对峰值",
+            "field": "absolute_peak"
+          }
+        ],
+        "horizontal": true,
+        "seriesColors": [
+          "#55d9ec"
+        ],
+        "axisLabelColor": "#acbed0",
+        "axisFontSize": 12,
+        "barWidth": 13,
+        "chartPaddingLeft": 156,
+        "showLegend": false
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "select case_key, absolute_peak\nfrom public.biz_ads_res_load_peak\nwhere channel_code = coalesce(nullif(cast({{loadChannel}} as text), ''), 'TwrBsMyt')\n[[and confirmed_condition = {{condition}}]]\norder by absolute_peak desc, case_key limit 8",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 8,
+          "parameterBindings": [
+            {
+              "name": "loadChannel",
+              "variableKey": "loadChannel"
+            },
+            {
+              "name": "condition",
+              "variableKey": "condition"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "peak-detail",
+      "type": "title",
+      "name": "峰值定位 · 带符号值及原件行",
+      "x": 1364,
+      "y": 747,
+      "width": 512,
+      "height": 37,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "峰值定位 · 带符号值及原件行",
+        "fontWeight": "650",
+        "fontSize": 19,
+        "color": "#edf5fc",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "peak-source",
+      "type": "table",
+      "name": "已选算例峰值来源",
+      "x": 1362,
+      "y": 797,
+      "width": 514,
+      "height": 192,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "showHeader": true,
+        "fontSize": 14,
+        "headerFontSize": 14,
+        "headerBackground": "#243a50",
+        "headerColor": "#edf5fc",
+        "bodyColor": "#edf5fc",
+        "backgroundColor": "#172638",
+        "bodyBackground": "#172638",
+        "oddRowBackground": "#172638",
+        "evenRowBackground": "#1c3046",
+        "columns": [
+          {
+            "source": "算例",
+            "alias": "算例",
+            "width": 138,
+            "widthUnit": "px"
+          },
+          {
+            "source": "峰值",
+            "alias": "峰值",
+            "width": 65,
+            "widthUnit": "px"
+          },
+          {
+            "source": "相对秒",
+            "alias": "相对秒",
+            "width": 69,
+            "widthUnit": "px"
+          },
+          {
+            "source": "任务",
+            "alias": "任务",
+            "width": 61,
+            "widthUnit": "px"
+          },
+          {
+            "source": "原件行",
+            "alias": "原件行",
+            "width": 66,
+            "widthUnit": "px"
+          }
+        ]
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "with choices as (\n    select * from public.biz_ads_res_case_overview where true [[and confirmed_condition = {{condition}}]]\n), pick_a as (\n    select revision_id from choices where true [[and case_id::text = {{caseA}}]] order by case_key, case_id limit 1\n), pick_b as (\n    select revision_id from choices\n    where (false [[or case_id::text = {{caseB}}]])\n      and revision_id is distinct from (select revision_id from pick_a)\n    limit 1\n)\nselect case_key as 算例, peak_value as 峰值, peak_time_s as 相对秒, task_id as 任务, peak_source_line as 原件行\nfrom public.biz_ads_res_load_peak\nwhere channel_code = coalesce(nullif(cast({{loadChannel}} as text), ''), 'TwrBsMyt')\n[[and confirmed_condition = {{condition}}]]\nand revision_id in (select revision_id from pick_a union all select revision_id from pick_b)\norder by case when revision_id = (select revision_id from pick_a) then 1 else 2 end\n",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 2,
+          "parameterBindings": [
+            {
+              "name": "condition",
+              "variableKey": "condition"
+            },
+            {
+              "name": "caseA",
+              "variableKey": "caseA"
+            },
+            {
+              "name": "caseB",
+              "variableKey": "caseB"
+            },
+            {
+              "name": "loadChannel",
+              "variableKey": "loadChannel"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "load-door",
+      "type": "title",
+      "name": "原值在 RES 接入任务的原件追溯中核对",
+      "x": 1365,
+      "y": 1005,
+      "width": 505,
+      "height": 28,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "原值在 RES 接入任务的原件追溯中核对",
+        "fontWeight": "650",
+        "fontSize": 14,
+        "color": "#acbed0",
+        "textAlign": "flex-start"
+      }
+    }
+  ],
+  "pages": []
+}

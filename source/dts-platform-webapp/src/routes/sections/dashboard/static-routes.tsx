@@ -51,6 +51,7 @@ const QualityRoutePage = lazy(() => import("@/features/data-quality/QualityRoute
 // ── Analytics pages (static routes — registered statically for reliability; menu controls visibility) ──
 const AnalyticsHomePage = lazy(() => import("@/analytics/pages/HomePage"));
 const ScreensPage = lazy(() => import("@/analytics/pages/screens/ScreensPage"));
+const ResSimulationScreenPage = lazy(() => import("@/analytics/pages/screens/res/ResSimulationScreenPage"));
 const DataPortalPage = lazy(() => import("@/analytics/pages/screens/DataPortalPage"));
 const DashboardsPage = lazy(() => import("@/analytics/pages/DashboardsPage"));
 const DashboardDetailPage = lazy(() => import("@/analytics/pages/DashboardDetailPage"));
@@ -774,6 +775,14 @@ export const STATIC_DASHBOARD_ROUTES: RouteObject[] = [
 		element: (
 			<S>
 				<ScreensPage />
+			</S>
+		),
+	},
+	{
+		path: "bi/screens/wind-res",
+		element: (
+			<S>
+				<ResSimulationScreenPage />
 			</S>
 		),
 	},

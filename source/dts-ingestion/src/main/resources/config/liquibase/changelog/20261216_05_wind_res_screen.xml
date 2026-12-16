@@ -1,0 +1,51 @@
+<?xml version="1.0" encoding="utf-8"?>
+<databaseChangeLog xmlns="http://www.liquibase.org/xml/ns/dbchangelog"
+    xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance"
+    xsi:schemaLocation="http://www.liquibase.org/xml/ns/dbchangelog http://www.liquibase.org/xml/ns/dbchangelog/dbchangelog-latest.xsd">
+    <changeSet id="20261216-09-wind-res-screen-models" author="cepri" dbms="postgresql">
+        <sql><![CDATA[
+            CREATE VIEW dws_wind_res_revision_channel_stats AS
+            SELECT report.revision_id, report.rule_version,
+                   report.profile->>'dictionaryVersion' AS dictionary_version,
+                   (report.profile->>'startTime')::numeric AS start_time_s,
+                   (report.profile->>'endTime')::numeric AS end_time_s,
+                   sample->'variable'->>'code' AS channel_code,
+                   sample->'variable'->>'unit' AS unit,
+                   (sample->>'count')::integer AS point_count,
+                   (sample->>'zeros')::integer AS zero_count,
+                   (sample->>'mean')::double precision AS mean_value,
+                   (sample->>'min')::double precision AS min_value,
+                   (sample->>'max')::double precision AS max_value
+              FROM wind_res_quality_report report
+              CROSS JOIN LATERAL jsonb_array_elements(report.profile->'channels') AS sample
+             WHERE report.status = 'PASSED';
+
+            CREATE VIEW ads_wind_res_screen_case AS
+            SELECT revision.revision_id, revision.target_datasource_id, revision.target_table, revision.scope_key,
+                   revision.case_id, revision.case_key, revision.task_id, revision.revision_no,
+                   revision.review, revision.source_file_name, revision.row_count, revision.start_time_s,
+                   revision.end_time_s, revision.name_segments, revision.template_version, revision.dictionary_version,
+                   CASE WHEN summary.channel_count > 0 THEN jsonb_build_object(
+                       'allZeroChannels', summary.all_zero_channels,
+                       'channels', coalesce(summary.channels, '{}'::jsonb)
+                   ) END AS summary
+              FROM wind_res_effective_revision revision
+              CROSS JOIN LATERAL (
+                  SELECT count(*) AS channel_count,
+                         count(*) FILTER (WHERE point_count > 0 AND zero_count = point_count) AS all_zero_channels,
+                         jsonb_object_agg(channel_code, jsonb_build_object(
+                             'unit', unit, 'mean', mean_value,
+                             'absolutePeak', greatest(abs(min_value), abs(max_value))
+                         )) FILTER (WHERE channel_code IN (
+                             'Wind1VelX', 'GenPwr', 'RootMyb1', 'RootMyb2', 'RootMyb3',
+                             'TwrBsMxt', 'TwrBsMyt', 'LSShftMxa', 'GenTq'
+                         )) AS channels
+                    FROM dws_wind_res_revision_channel_stats
+                   WHERE revision_id = revision.revision_id
+              ) summary;
+        ]]></sql>
+        <rollback>
+            <sql>DROP VIEW ads_wind_res_screen_case; DROP VIEW dws_wind_res_revision_channel_stats</sql>
+        </rollback>
+    </changeSet>
+</databaseChangeLog>
