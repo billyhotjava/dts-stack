@@ -1,0 +1,141 @@
+{
+  "checked_at": "2026-12-17T08:03:13.343701+00:00",
+  "source_commit": "af948b678b8bd69ae3d68814e4bfca45b367ed94",
+  "verified_image_count": 19,
+  "containers": "CONTAINER ID        IMAGE               COMMAND             CREATED             STATUS              PORTS               NAMES\n",
+  "images": [
+    {
+      "tags": [
+        "dts-addax:6.3.0"
+      ],
+      "image_id": "sha256:a9f4566e44976df9c2cabbc22fed7785b4b28f7f6385110027cc2116f7ff981f",
+      "architecture": "amd64"
+    },
+    {
+      "tags": [
+        "dts-admin-webapp:1.0.0"
+      ],
+      "image_id": "sha256:3545113153b70fdfb747b443d5123abea3b87c57da4783781fc1f171cf051dd4",
+      "architecture": "amd64"
+    },
+    {
+      "tags": [
+        "dts-admin:1.0.0"
+      ],
+      "image_id": "sha256:ef7ae9a3f21d10040a517998ef5b081c70fd343cf04b536ce85aaa344cfdd640",
+      "architecture": "amd64"
+    },
+    {
+      "tags": [
+        "dts-airflow-om:2.9.3-om"
+      ],
+      "image_id": "sha256:2c3944b761865a9a08bd286d1982c16e4b27a9bab030390948e0cc4622277ba1",
+      "architecture": "amd64"
+    },
+    {
+      "tags": [
+        "dts-analytics:1.0.0"
+      ],
+      "image_id": "sha256:74b0561c4dc8def9406f209665270fc2af42c1bd4e6931d3ae66d0544795886c",
+      "architecture": "amd64"
+    },
+    {
+      "tags": [
+        "dts-dataservice:1.0.0"
+      ],
+      "image_id": "sha256:a083edb819f06158ae462ae66b6f7f158c0759d5549dbe44d95e177350c632d3",
+      "architecture": "amd64"
+    },
+    {
+      "tags": [
+        "dts-dbt:1.10.0"
+      ],
+      "image_id": "sha256:87648ed6e492c9b5a93713fb3e1aa720dc870df5f2e8ae3a99a518e9209468e1",
+      "architecture": "amd64"
+    },
+    {
+      "tags": [
+        "dts-ingestion:1.0.0"
+      ],
+      "image_id": "sha256:872fe3aaf469a494bd1a011dc928159c29bdae1f751711a0582b70a3d439edc3",
+      "architecture": "amd64"
+    },
+    {
+      "tags": [
+        "dts-mdm:1.0.0"
+      ],
+      "image_id": "sha256:5cd3fc3b13f2641d8d4050f56406f6e7442236107ac55a1d008afd6b8d8a90c6",
+      "architecture": "amd64"
+    },
+    {
+      "tags": [
+        "dts-platform-webapp:1.0.0"
+      ],
+      "image_id": "sha256:20fcf3b11dc13c1782686281ace2816822de7848c7609618419935d75ba45766",
+      "architecture": "amd64"
+    },
+    {
+      "tags": [
+        "dts-platform:1.0.0"
+      ],
+      "image_id": "sha256:9a574d69bf712e4e3d619ef4d6dfd0aa9d67a7e299925faa3b9fd8d30590f072",
+      "architecture": "amd64"
+    },
+    {
+      "tags": [
+        "apache/kafka:4.1.2"
+      ],
+      "image_id": "sha256:69972c3ac7ce245bd7135c7fbe394ccfc7d9226ffa4009412da848748c3c9df6",
+      "architecture": "amd64"
+    },
+    {
+      "tags": [
+        "docker.elastic.co/elasticsearch/elasticsearch:8.11.4"
+      ],
+      "image_id": "sha256:b7c0bf7f2e52cb9b9a4b1dd6cd82c7e6b6f01895832391974d2c70144425ac60",
+      "architecture": "amd64"
+    },
+    {
+      "tags": [
+        "openmetadata/ingestion:1.11.5"
+      ],
+      "image_id": "sha256:ade881f91dec5643f756af3092b4d952cbf968fb6ebb4751de8d4fb5f9e6e647",
+      "architecture": "amd64"
+    },
+    {
+      "tags": [
+        "openmetadata/server:1.11.5"
+      ],
+      "image_id": "sha256:dce81bcc89173b4d13edb5771225f27e4c356d333e6ab55ba2ffc5600c1a4df7",
+      "architecture": "amd64"
+    },
+    {
+      "tags": [
+        "postgres:17.6"
+      ],
+      "image_id": "sha256:50903ccdcab597707a1f61c7ae016a06b0b548da53a6f7ad716d56b072bedba0",
+      "architecture": "amd64"
+    },
+    {
+      "tags": [
+        "provectuslabs/kafka-ui:v0.7.2"
+      ],
+      "image_id": "sha256:99307ab28a49d7bfa4102e3f4961eccb607c7ad9a3aa83c604b14705e6ff0896",
+      "architecture": "amd64"
+    },
+    {
+      "tags": [
+        "quay.io/keycloak/keycloak:26.3.4"
+      ],
+      "image_id": "sha256:697be9b2180735300cbe8ce8ad5304a718c9c316ec5499ffec276d665d34500e",
+      "architecture": "amd64"
+    },
+    {
+      "tags": [
+        "traefik:v3.5.2"
+      ],
+      "image_id": "sha256:72fe7ceeba1174ea926c08d03b8163a6a3908b12ce68ed4fde3fb9cb4f3f60bb",
+      "architecture": "amd64"
+    }
+  ]
+}

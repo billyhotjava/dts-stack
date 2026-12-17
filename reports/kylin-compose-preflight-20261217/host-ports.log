@@ -1,0 +1,8 @@
+2026-12-18T00:00:45+08:00
+Netid   State    Recv-Q   Send-Q     Local Address:Port      Peer Address:Port  Process
+udp     UNCONN   0        0              127.0.0.1:323            0.0.0.0:*      users:(("chronyd",pid=10603,fd=6))
+udp     UNCONN   0        0                  [::1]:323               [::]:*      users:(("chronyd",pid=10603,fd=7))
+tcp     LISTEN   0        128              0.0.0.0:22             0.0.0.0:*      users:(("sshd",pid=12128,fd=5))
+tcp     LISTEN   0        511         172.10.2.103:58080          0.0.0.0:*      users:(("httpd",pid=44815,fd=3),("httpd",pid=44708,fd=3),("httpd",pid=44707,fd=3),("httpd",pid=44706,fd=3),("httpd",pid=42404,fd=3))
+tcp     LISTEN   0        128                 [::]:22                [::]:*      users:(("sshd",pid=12128,fd=6))
+8.8G	/var/tmp/dts-compose-preflight-af948b678

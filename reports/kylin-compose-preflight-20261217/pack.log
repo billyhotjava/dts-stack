@@ -1,0 +1,59 @@
+[dts-build] Updating repository with git pull --ff-only
+From github.com:billyhotjava/dts-stack
+   3c720eeb2..d869a133e  main       -> origin/main
+You are not currently on a branch.
+Please specify which branch you want to merge with.
+See git-pull(1) for details.
+
+    git pull <remote> <branch>
+
+[dts-build] WARN: git pull --ff-only failed; continuing with current local sources
+[dts-build] Using build manifest /tmp/dts-kylin-release-af948b678/builds/dist/build-manifest-20261217105230.conf (11 image archive(s))
+[dts-build] Packaging dts-stack for deployment...
+[dts-build] Output: /tmp/dts-kylin-compose-20261217/dts-stack-af948b678-config.tar.gz
+[dts-build] Include images: false
+[dts-build]   + init.sh
+[dts-build]   + start.sh
+[dts-build]   + stop.sh
+[dts-build]   + encry.sh
+[dts-build]   + docker-compose-app.yml
+[dts-build]   + docker-compose.dev.yml
+[dts-build]   + docker-compose.legacy.yml
+[dts-build]   + imgversion.conf
+[dts-build]   + imgversion.dts-source.conf
+[dts-build]   + .dockerignore
+[dts-build]   + services/certs/
+[dts-build]   + services/dts-admin/
+[dts-build]   + services/dts-airflow/plugins/
+[dts-build]   + services/dts-airflow/extra/
+[dts-build]   + services/dts-analytics/
+[dts-build]   + services/dts-keycloak/
+[dts-build]   + services/dts-minio-init/
+[dts-build]   + services/dts-openmetadata/
+[dts-build]   + services/dts-pg/init/
+[dts-build]   + services/dts-platform/
+[dts-build]   + services/dts-proxy/
+[dts-build]   + services/dts-ranger/
+[dts-build]   + services/dts-trino/
+[dts-build]   + services/jdbc/
+[dts-build]   + bin/
+[dts-build]   + tools/
+[dts-build]   + config/
+[dts-build]   + builds/airflow/
+[dts-build]   + tools/yonbip-opm/OpmCredential.jar
+[dts-build]   + services/dts-dbt/dbt_packages/
+[dts-build]   + services/dts-dbt/models/
+[dts-build]   + services/dts-dbt/dbt_model/models/
+[dts-build]   + builds/dts-build.sh, builds/lib/
+[dts-build]   + docs/release/v2.2.3/upgrade-lite-operations-kylin-kunpeng.md
+[dts-build]   + docs/release/v2.2.3/normal-release-and-runtime-update.md
+[dts-build]   + docs/release/v2.2.3/offline-upgrade-checklist-kylin-kunpeng.md
+[dts-build]   + docs/release/v2.2.3/offline-upgrade-guide-kylin-kunpeng.md
+[dts-build]   + worklog/*/dist/ (deployment artifacts)
+[dts-build]   + .env.template
+[dts-build]   + DEPLOY.md
+[dts-build]   + extra/merge-rules.yml
+[dts-build]   + extra/rollback-manifest.json
+[dts-build] Creating tarball...
+[dts-build] Package created: /tmp/dts-kylin-compose-20261217/dts-stack-af948b678-config.tar.gz (98M)
+[dts-build] Done!

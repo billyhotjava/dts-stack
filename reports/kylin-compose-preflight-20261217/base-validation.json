@@ -1,0 +1,210 @@
+{
+  "source_commit": "af948b678b8bd69ae3d68814e4bfca45b367ed94",
+  "archives": [
+    {
+      "archive": "base-images-first.tar",
+      "sha256": "a84636f36d751f303a175ffd725abc07cb1bac33016bfb99c327520fc9c214df",
+      "bytes": 8439608832,
+      "load": {
+        "name": "base-first-load",
+        "command": "docker load --input /var/tmp/dts-compose-preflight-af948b678/base-images/base-images-first.tar",
+        "exit_code": 0,
+        "output": "Loaded image: docker.elastic.co/elasticsearch/elasticsearch:8.11.4\nLoaded image: openmetadata/ingestion:1.11.5\nLoaded image: openmetadata/server:1.11.5\nLoaded image: postgres:17.6\nLoaded image: quay.io/keycloak/keycloak:26.3.4\nLoaded image: traefik:v3.5.2\n"
+      }
+    },
+    {
+      "archive": "base-images-second.tar",
+      "sha256": "2d9c5956fca65a64e8c1c82635bc1ffd4b5fd9b949b527dcff08efa6247a8748",
+      "bytes": 728733184,
+      "load": {
+        "name": "base-second-load",
+        "command": "docker load --input /var/tmp/dts-compose-preflight-af948b678/base-images/base-images-second.tar",
+        "exit_code": 0,
+        "output": "Loaded image: apache/kafka:4.1.2\nLoaded image: provectuslabs/kafka-ui:v0.7.2\n"
+      }
+    }
+  ],
+  "probes": [
+    {
+      "name": "base-probe-kafka",
+      "command": "timeout --signal=TERM --kill-after=5 90 docker run --rm --name base-probe-kafka --network none --memory 2g --cpus 2 --pids-limit 1024 --label dts.compatibility.source=af948b678b8bd69ae3d68814e4bfca45b367ed94 --entrypoint /opt/kafka/bin/kafka-topics.sh sha256:69972c3ac7ce245bd7135c7fbe394ccfc7d9226ffa4009412da848748c3c9df6 --version",
+      "exit_code": 0,
+      "output": "2026-12-17T16:01:03.925683301Z main ERROR Could not determine local host name\njava.net.UnknownHostException: 53af1ff0b46a: 53af1ff0b46a: Try again\n\tat java.base/java.net.InetAddress.getLocalHost(Unknown Source)\n\tat org.apache.logging.log4j.core.util.NetUtils.getHostname(NetUtils.java:71)\n\tat org.apache.logging.log4j.core.util.NetUtils.getLocalHostname(NetUtils.java:56)\n\tat org.apache.logging.log4j.core.LoggerContext.lambda$setConfiguration$2(LoggerContext.java:691)\n\tat java.base/java.util.concurrent.ConcurrentHashMap.computeIfAbsent(Unknown Source)\n\tat org.apache.logging.log4j.core.LoggerContext.setConfiguration(LoggerContext.java:691)\n\tat org.apache.logging.log4j.core.LoggerContext.reconfigure(LoggerContext.java:786)\n\tat org.apache.logging.log4j.core.LoggerContext.reconfigure(LoggerContext.java:808)\n\tat org.apache.logging.log4j.core.LoggerContext.start(LoggerContext.java:311)\n\tat org.apache.logging.log4j.core.impl.Log4jContextFactory.getContext(Log4jContextFactory.java:160)\n\tat org.apache.logging.log4j.core.impl.Log4jContextFactory.getContext(Log4jContextFactory.java:48)\n\tat org.apache.logging.log4j.LogManager.getContext(LogManager.java:139)\n\tat org.apache.logging.log4j.spi.AbstractLoggerAdapter.getContext(AbstractLoggerAdapter.java:138)\n\tat org.apache.logging.slf4j.Log4jLoggerFactory.getContext(Log4jLoggerFactory.java:58)\n\tat org.apache.logging.log4j.spi.AbstractLoggerAdapter.getLogger(AbstractLoggerAdapter.java:46)\n\tat org.apache.logging.slf4j.Log4jLoggerFactory.getLogger(Log4jLoggerFactory.java:32)\n\tat org.slf4j.LoggerFactory.getLogger(LoggerFactory.java:363)\n\tat org.slf4j.LoggerFactory.getLogger(LoggerFactory.java:388)\n\tat org.apache.kafka.tools.TopicCommand.<clinit>(TopicCommand.java:80)\nCaused by: java.net.UnknownHostException: 53af1ff0b46a: Try again\n\tat java.base/java.net.Inet4AddressImpl.lookupAllHostAddr(Native Method)\n\tat java.base/java.net.Inet4AddressImpl.lookupAllHostAddr(Unknown Source)\n\tat java.base/java.net.InetAddress$PlatformResolver.lookupByName(Unknown Source)\n\tat java.base/java.net.InetAddress.getAddressesFromNameService(Unknown Source)\n\tat java.base/java.net.InetAddress$NameServiceAddresses.get(Unknown Source)\n\tat java.base/java.net.InetAddress.getAllByName0(Unknown Source)\n\t... 19 more\n\n4.1.2\n",
+      "image": {
+        "tag": "apache/kafka:4.1.2",
+        "image_id": "sha256:69972c3ac7ce245bd7135c7fbe394ccfc7d9226ffa4009412da848748c3c9df6",
+        "repo_digests": [
+          "apache/kafka@sha256:5cc2a2fd93fa2687b44015eee04fb2c3edd9e526bd64bf8bec5ff1e268772e0e"
+        ],
+        "architecture": "amd64"
+      }
+    },
+    {
+      "name": "base-probe-elasticsearch",
+      "command": "timeout --signal=TERM --kill-after=5 90 docker run --rm --name base-probe-elasticsearch --network none --memory 2g --cpus 2 --pids-limit 1024 --label dts.compatibility.source=af948b678b8bd69ae3d68814e4bfca45b367ed94 --entrypoint /usr/share/elasticsearch/bin/elasticsearch sha256:b7c0bf7f2e52cb9b9a4b1dd6cd82c7e6b6f01895832391974d2c70144425ac60 --version",
+      "exit_code": 0,
+      "output": "2026-12-17 16:01:05,176 main ERROR Could not determine local host name java.net.UnknownHostException: 8b654ce3fb5d: 8b654ce3fb5d: Temporary failure in name resolution\n\tat java.base/java.net.InetAddress.getLocalHost(InetAddress.java:1936)\n\tat org.apache.logging.log4j.core.util.NetUtils.getLocalHostname(NetUtils.java:54)\n\tat org.apache.logging.log4j.core.LoggerContext.lambda$setConfiguration$0(LoggerContext.java:615)\n\tat java.base/java.util.concurrent.ConcurrentHashMap.computeIfAbsent(ConcurrentHashMap.java:1708)\n\tat org.apache.logging.log4j.core.LoggerContext.setConfiguration(LoggerContext.java:615)\n\tat org.apache.logging.log4j.core.LoggerContext.start(LoggerContext.java:285)\n\tat org.apache.logging.log4j.core.impl.Log4jContextFactory.getContext(Log4jContextFactory.java:209)\n\tat org.apache.logging.log4j.core.config.Configurator.initialize(Configurator.java:244)\n\tat org.apache.logging.log4j.core.config.Configurator.initialize(Configurator.java:220)\n\tat org.elasticsearch.common.logging.LogConfigurator.configureStatusLogger(LogConfigurator.java:323)\n\tat org.elasticsearch.common.logging.LogConfigurator.configureWithoutConfig(LogConfigurator.java:105)\n\tat org.elasticsearch.launcher.CliToolLauncher.configureLoggingWithoutConfig(CliToolLauncher.java:114)\n\tat org.elasticsearch.launcher.CliToolLauncher.main(CliToolLauncher.java:55)\nCaused by: java.net.UnknownHostException: 8b654ce3fb5d: Temporary failure in name resolution\n\tat java.base/java.net.Inet4AddressImpl.lookupAllHostAddr(Native Method)\n\tat java.base/java.net.Inet4AddressImpl.lookupAllHostAddr(Inet4AddressImpl.java:43)\n\tat java.base/java.net.InetAddress$PlatformResolver.lookupByName(InetAddress.java:1211)\n\tat java.base/java.net.InetAddress.getAddressesFromNameService(InetAddress.java:1828)\n\tat java.base/java.net.InetAddress$NameServiceAddresses.get(InetAddress.java:1139)\n\tat java.base/java.net.InetAddress.getAllByName0(InetAddress.java:1818)\n\tat java.base/java.net.InetAddress.getLocalHost(InetAddress.java:1931)\n\t... 12 more\n\nVersion: 8.11.4, Build: docker/da06c53fd49b7e676ccf8a32d6655c5155c16d81/2024-01-08T10:05:08.438562403Z, JVM: 21.0.1\n",
+      "image": {
+        "tag": "docker.elastic.co/elasticsearch/elasticsearch:8.11.4",
+        "image_id": "sha256:b7c0bf7f2e52cb9b9a4b1dd6cd82c7e6b6f01895832391974d2c70144425ac60",
+        "repo_digests": [
+          "docker.elastic.co/elasticsearch/elasticsearch@sha256:8425bc28027fd667d9a29cde58bed4050a64a854d973d8d1ad4152ecec52bfdb"
+        ],
+        "architecture": "amd64"
+      }
+    },
+    {
+      "name": "base-probe-ingestion",
+      "command": "timeout --signal=TERM --kill-after=5 90 docker run --rm --name base-probe-ingestion --network none --memory 2g --cpus 2 --pids-limit 1024 --label dts.compatibility.source=af948b678b8bd69ae3d68814e4bfca45b367ed94 --entrypoint python sha256:ade881f91dec5643f756af3092b4d952cbf968fb6ebb4751de8d4fb5f9e6e647 -c 'import metadata,importlib.metadata as m; print(m.version(\"openmetadata-ingestion\"))'",
+      "exit_code": 0,
+      "output": "/home/airflow/.local/lib/python3.10/site-packages/google/api_core/_python_version_support.py:237: FutureWarning: You are using a non-supported Python version (3.10.19). Google will not post any further updates to google.api_core supporting this Python version. Please upgrade to the latest Python version, or at least Python 3.11, and then update google.api_core.\n  warnings.warn(message, FutureWarning)\n1.11.5.1\n",
+      "image": {
+        "tag": "openmetadata/ingestion:1.11.5",
+        "image_id": "sha256:ade881f91dec5643f756af3092b4d952cbf968fb6ebb4751de8d4fb5f9e6e647",
+        "repo_digests": [
+          "openmetadata/ingestion@sha256:66952c2ffa78527c5cfa50c85c202da68d6d9101b228579a451c8d2503edbea7"
+        ],
+        "architecture": "amd64"
+      }
+    },
+    {
+      "name": "base-probe-server",
+      "command": "timeout --signal=TERM --kill-after=5 90 docker run --rm --name base-probe-server --network none --memory 2g --cpus 2 --pids-limit 1024 --label dts.compatibility.source=af948b678b8bd69ae3d68814e4bfca45b367ed94 --entrypoint java sha256:dce81bcc89173b4d13edb5771225f27e4c356d333e6ab55ba2ffc5600c1a4df7 -version",
+      "exit_code": 0,
+      "output": "openjdk version \"21.0.9\" 2025-10-21\nOpenJDK Runtime Environment (build 21.0.9+10-alpine-r0)\nOpenJDK 64-Bit Server VM (build 21.0.9+10-alpine-r0, mixed mode, sharing)\n",
+      "image": {
+        "tag": "openmetadata/server:1.11.5",
+        "image_id": "sha256:dce81bcc89173b4d13edb5771225f27e4c356d333e6ab55ba2ffc5600c1a4df7",
+        "repo_digests": [
+          "openmetadata/server@sha256:d22b24090588ce5645917e8ba3656f504b382288c530eed0ca332355c032753b"
+        ],
+        "architecture": "amd64"
+      }
+    },
+    {
+      "name": "base-probe-postgres",
+      "command": "timeout --signal=TERM --kill-after=5 90 docker run --rm --name base-probe-postgres --network none --memory 2g --cpus 2 --pids-limit 1024 --label dts.compatibility.source=af948b678b8bd69ae3d68814e4bfca45b367ed94 --entrypoint postgres sha256:50903ccdcab597707a1f61c7ae016a06b0b548da53a6f7ad716d56b072bedba0 --version",
+      "exit_code": 0,
+      "output": "postgres (PostgreSQL) 17.6 (Debian 17.6-2.pgdg13+1)\n",
+      "image": {
+        "tag": "postgres:17.6",
+        "image_id": "sha256:50903ccdcab597707a1f61c7ae016a06b0b548da53a6f7ad716d56b072bedba0",
+        "repo_digests": [
+          "postgres@sha256:00bc86618629af00d2937fdc5a5d63db3ff8450acf52f0636ec813c7f4902929"
+        ],
+        "architecture": "amd64"
+      }
+    },
+    {
+      "name": "base-probe-kafka-ui",
+      "command": "timeout --signal=TERM --kill-after=5 90 docker run --rm --name base-probe-kafka-ui --network none --memory 2g --cpus 2 --pids-limit 1024 --label dts.compatibility.source=af948b678b8bd69ae3d68814e4bfca45b367ed94 --entrypoint java sha256:99307ab28a49d7bfa4102e3f4961eccb607c7ad9a3aa83c604b14705e6ff0896 -version",
+      "exit_code": 0,
+      "output": "openjdk version \"17.0.6\" 2023-01-17 LTS\nOpenJDK Runtime Environment Zulu17.40+19-CA (build 17.0.6+10-LTS)\nOpenJDK 64-Bit Server VM Zulu17.40+19-CA (build 17.0.6+10-LTS, mixed mode, sharing)\n",
+      "image": {
+        "tag": "provectuslabs/kafka-ui:v0.7.2",
+        "image_id": "sha256:99307ab28a49d7bfa4102e3f4961eccb607c7ad9a3aa83c604b14705e6ff0896",
+        "repo_digests": [
+          "provectuslabs/kafka-ui@sha256:8f2ff02d64b0a7a2b71b6b3b3148b85f66d00ec20ad40c30bdcd415d46d31818"
+        ],
+        "architecture": "amd64"
+      }
+    },
+    {
+      "name": "base-probe-keycloak",
+      "command": "timeout --signal=TERM --kill-after=5 90 docker run --rm --name base-probe-keycloak --network none --memory 2g --cpus 2 --pids-limit 1024 --label dts.compatibility.source=af948b678b8bd69ae3d68814e4bfca45b367ed94 --entrypoint /opt/keycloak/bin/kc.sh sha256:697be9b2180735300cbe8ce8ad5304a718c9c316ec5499ffec276d665d34500e --version",
+      "exit_code": 0,
+      "output": "Keycloak 26.3.4\nJVM: 21.0.8 (Red Hat, Inc. OpenJDK 64-Bit Server VM 21.0.8+9-LTS)\nOS: Linux 4.19.90-89.11.v2401.ky10.x86_64 amd64\n",
+      "image": {
+        "tag": "quay.io/keycloak/keycloak:26.3.4",
+        "image_id": "sha256:697be9b2180735300cbe8ce8ad5304a718c9c316ec5499ffec276d665d34500e",
+        "repo_digests": [
+          "quay.io/keycloak/keycloak@sha256:2b32a51a31e8d780d9fa9a69a59ead69975263c61b5dd13559090e22aa26f100"
+        ],
+        "architecture": "amd64"
+      }
+    },
+    {
+      "name": "base-probe-traefik",
+      "command": "timeout --signal=TERM --kill-after=5 90 docker run --rm --name base-probe-traefik --network none --memory 2g --cpus 2 --pids-limit 1024 --label dts.compatibility.source=af948b678b8bd69ae3d68814e4bfca45b367ed94 --entrypoint traefik sha256:72fe7ceeba1174ea926c08d03b8163a6a3908b12ce68ed4fde3fb9cb4f3f60bb version",
+      "exit_code": 0,
+      "output": "Version:      3.5.2\nCodename:     chabichou\nGo version:   go1.24.7\nBuilt:        2025-09-09T10:17:00Z\nOS/Arch:      linux/amd64\n",
+      "image": {
+        "tag": "traefik:v3.5.2",
+        "image_id": "sha256:72fe7ceeba1174ea926c08d03b8163a6a3908b12ce68ed4fde3fb9cb4f3f60bb",
+        "repo_digests": [
+          "traefik@sha256:f0abbbd11ced29754d4d188c29e9320b613481ec162b6ea5d3a8b6bdd8e5fa54"
+        ],
+        "architecture": "amd64"
+      }
+    }
+  ],
+  "updated_at": "2026-12-17T08:01:40.578250+00:00",
+  "identities": [
+    {
+      "tag": "apache/kafka:4.1.2",
+      "image_id": "sha256:69972c3ac7ce245bd7135c7fbe394ccfc7d9226ffa4009412da848748c3c9df6",
+      "repo_digests": [
+        "apache/kafka@sha256:5cc2a2fd93fa2687b44015eee04fb2c3edd9e526bd64bf8bec5ff1e268772e0e"
+      ],
+      "architecture": "amd64"
+    },
+    {
+      "tag": "docker.elastic.co/elasticsearch/elasticsearch:8.11.4",
+      "image_id": "sha256:b7c0bf7f2e52cb9b9a4b1dd6cd82c7e6b6f01895832391974d2c70144425ac60",
+      "repo_digests": [
+        "docker.elastic.co/elasticsearch/elasticsearch@sha256:8425bc28027fd667d9a29cde58bed4050a64a854d973d8d1ad4152ecec52bfdb"
+      ],
+      "architecture": "amd64"
+    },
+    {
+      "tag": "openmetadata/ingestion:1.11.5",
+      "image_id": "sha256:ade881f91dec5643f756af3092b4d952cbf968fb6ebb4751de8d4fb5f9e6e647",
+      "repo_digests": [
+        "openmetadata/ingestion@sha256:66952c2ffa78527c5cfa50c85c202da68d6d9101b228579a451c8d2503edbea7"
+      ],
+      "architecture": "amd64"
+    },
+    {
+      "tag": "openmetadata/server:1.11.5",
+      "image_id": "sha256:dce81bcc89173b4d13edb5771225f27e4c356d333e6ab55ba2ffc5600c1a4df7",
+      "repo_digests": [
+        "openmetadata/server@sha256:d22b24090588ce5645917e8ba3656f504b382288c530eed0ca332355c032753b"
+      ],
+      "architecture": "amd64"
+    },
+    {
+      "tag": "postgres:17.6",
+      "image_id": "sha256:50903ccdcab597707a1f61c7ae016a06b0b548da53a6f7ad716d56b072bedba0",
+      "repo_digests": [
+        "postgres@sha256:00bc86618629af00d2937fdc5a5d63db3ff8450acf52f0636ec813c7f4902929"
+      ],
+      "architecture": "amd64"
+    },
+    {
+      "tag": "provectuslabs/kafka-ui:v0.7.2",
+      "image_id": "sha256:99307ab28a49d7bfa4102e3f4961eccb607c7ad9a3aa83c604b14705e6ff0896",
+      "repo_digests": [
+        "provectuslabs/kafka-ui@sha256:8f2ff02d64b0a7a2b71b6b3b3148b85f66d00ec20ad40c30bdcd415d46d31818"
+      ],
+      "architecture": "amd64"
+    },
+    {
+      "tag": "quay.io/keycloak/keycloak:26.3.4",
+      "image_id": "sha256:697be9b2180735300cbe8ce8ad5304a718c9c316ec5499ffec276d665d34500e",
+      "repo_digests": [
+        "quay.io/keycloak/keycloak@sha256:2b32a51a31e8d780d9fa9a69a59ead69975263c61b5dd13559090e22aa26f100"
+      ],
+      "architecture": "amd64"
+    },
+    {
+      "tag": "traefik:v3.5.2",
+      "image_id": "sha256:72fe7ceeba1174ea926c08d03b8163a6a3908b12ce68ed4fde3fb9cb4f3f60bb",
+      "repo_digests": [
+        "traefik@sha256:f0abbbd11ced29754d4d188c29e9320b613481ec162b6ea5d3a8b6bdd8e5fa54"
+      ],
+      "architecture": "amd64"
+    }
+  ],
+  "completed_at": "2026-12-17T08:01:40.578238+00:00",
+  "all_probes_passed": true
+}

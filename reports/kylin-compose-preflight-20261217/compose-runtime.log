@@ -1,0 +1,8 @@
+Creating dts-kylin-compat_runtime-probe_1 ...
+Creating dts-kylin-compat_runtime-probe_1 ... done
+Attaching to dts-kylin-compat_runtime-probe_1
+runtime-probe_1  | openjdk version "21.0.13.1" 2026-11-17 LTS
+runtime-probe_1  | OpenJDK Runtime Environment Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS)
+runtime-probe_1  | OpenJDK 64-Bit Server VM Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS, mixed mode, sharing)
+dts-kylin-compat_runtime-probe_1 exited with code 0
+Aborting on container exit...
