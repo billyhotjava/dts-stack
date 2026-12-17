@@ -1,15 +1,18 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { useLocation } from "react-router";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "@/ui/collapsible";
 import type { NavListProps } from "../types";
-import { isNavItemActive } from "../utils/is-active";
+import { isNavBranchActive } from "../utils/is-active";
 import { NavItem } from "./nav-item";
 
 export function NavList({ data, depth = 1 }: NavListProps) {
 	const location = useLocation();
 	const hasChild = Boolean(data.children && data.children.length > 0);
-	const isActive = isNavItemActive(location.pathname, data.path, hasChild, location.search);
+	const isActive = isNavBranchActive(data, location.pathname, location.search);
 	const [open, setOpen] = useState(isActive);
+	useEffect(() => {
+		if (isActive && hasChild) setOpen(true);
+	}, [isActive, hasChild]);
 
 	const handleClick = () => {
 		if (hasChild) {

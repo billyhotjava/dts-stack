@@ -31,3 +31,15 @@ test("菜单种子、业务端翻译及工作台默认授权的显示名称一�
 	}
 	assert.equal(defaults.find((entry: { route: string }) => entry.route === "/workbench").title, zh.workbenchOverview);
 });
+
+test("风电导航沿用全部既有一级分组，中心只作为工作台视图展示", () => {
+	const { windLayout } = JSON.parse(read(`${config}portal-menu-seed.json`));
+	const groups = windLayout.flatMap((item: { sections?: string[] }) => item.sections ?? []);
+	assert.deepEqual(groups.sort(), seed.map((item: { key: string }) => item.key).sort());
+	assert.deepEqual(
+		windLayout.map((item: { key: string }) => item.key),
+		["workbench", "design", "test", "operation", "models", "consumption", "data", "studio"],
+	);
+	assert.match(read("./index.tsx"), /WindCenterPage/);
+	assert.doesNotMatch(read("./WindPreview.tsx"), /fetch\(|api\.(post|put|delete)|@\/api\//);
+});

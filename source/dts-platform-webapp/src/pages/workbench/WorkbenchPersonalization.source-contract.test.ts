@@ -149,12 +149,11 @@ test("data-management uses the canonical plan workbench while consumption and fi
 	const pageSource = readFileSync(new URL("./DataManagementWorkbenchPage.tsx", import.meta.url), "utf8");
 
 	assert.match(indexSource, /DataManagementWorkbenchPage/);
-	assert.match(indexSource, /ModelingWorkbenchPage/);
 	assert.match(indexSource, /searchParams\.get\("section"\)/);
 	assert.match(indexSource, /searchParams\.get\("journey"\)/);
 	assert.match(indexSource, /activeSection === "data-management"/);
 	assert.match(indexSource, /activeJourney === "first-report"/);
-	assert.match(indexSource, /activeSection === "data-management" && activeJourney !== "first-report"[\s\S]*return <ModelingWorkbenchPage/);
+	assert.match(indexSource, /activeSection === "data-management" && activeJourney !== "first-report"[\s\S]*return <Navigate replace to="\/data-modeling\/home\/workspace"/);
 	assert.match(indexSource, /activeSection === "consumption" \|\| activeJourney === "first-report"/);
 	assert.match(indexSource, /<DataManagementWorkbenchPage[\s\S]*embedded[\s\S]*focus=\{activeSection === "consumption" \? "consumption" : "data-management"\}/);
 	assert.match(indexSource, /firstReportActive=\{activeJourney === "first-report"\}/);

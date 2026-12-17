@@ -376,8 +376,15 @@ class PortalMenuImplementationOrderSeedContractTest {
         assertThat(matcher.find()).isTrue();
         // The published order migration keeps its original checksum. Reconstruct its seed bytes by
         // reversing the intentional seed updates below. Other unexpected seed changes still fail this contract.
-        String historicalSeed = new ClassPathResource(SEED)
-            .getContentAsString(StandardCharsets.UTF_8)
+        String seed = new ClassPathResource(SEED).getContentAsString(StandardCharsets.UTF_8);
+        // CEPRI groups authorized pages for display. Only the original portalNavSections existed at migration time.
+        assertThat(seed).startsWith("{\n  \"windLayout\": [");
+        String historicalSeed = ("{\n" + seed.substring(seed.indexOf("  \"portalNavSections\": [")))
+            .replace("\"title\": \"风电工作台\"", "\"title\": \"工作台\"")
+            .replace("\"title\": \"风电总览\"", "\"title\": \"我的概览\"")
+            .replace("\"title\": \"风电数据标准\"", "\"title\": \"数据标准\"")
+            .replace("\"title\": \"风电指标\"", "\"title\": \"数据指标\"")
+            .replace("\"title\": \"风电数据治理\"", "\"title\": \"数据治理\"")
             .replace("\"title\": \"数据大屏\"", "\"title\": \"大屏管理\"")
             .replace("\"title\": \"数据域\"", "\"title\": \"业务分类与数据域\"")
             .replace(V225_DATA_FILLING_ENTRY, "")

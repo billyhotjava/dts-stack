@@ -4,6 +4,7 @@ import { PermissionType } from "#/enum";
 import { Icon } from "@/components/icon";
 import type { NavItemDataProps, NavProps } from "@/components/nav/types";
 import zh from "@/locales/lang/zh_CN/sys.json";
+import { windMenu } from "@/pages/workbench/windMenu";
 import { useMenuStore } from "@/store/menuStore";
 import { useUserPermissions, useUserRoles } from "@/store/userStore";
 import { checkAny } from "@/utils";
@@ -454,8 +455,8 @@ export const useFilteredNavData = () => {
 	const allowedRoutes = useMemo(() => collectAllowedRoutes(menus), [menus]);
 
 	const filtered = useMemo(
-		() => filterNavData(navGroups, authCodes, allowedRoutes),
-		[navGroups, authCodes, allowedRoutes],
+		() => windMenu(menus, filterNavData(navGroups, authCodes, allowedRoutes)),
+		[menus, navGroups, authCodes, allowedRoutes],
 	);
 
 	// Fallback only while the menu tree has not loaded. A loaded empty tree means the account has no

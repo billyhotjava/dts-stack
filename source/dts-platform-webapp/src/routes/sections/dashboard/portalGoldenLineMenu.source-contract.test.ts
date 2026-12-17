@@ -138,7 +138,7 @@ test("modeling excludes the retired plan-level strategy after warehouse planning
 	);
 	assert.deepEqual(
 		child(modeling, "standards").children?.map((item) => item.key),
-		["standards-fields", "standards-codes", "standards-roots", "standards-dictionary", "standards-mappings"],
+		["standards-fields", "standards-codes", "standards-roots", "standards-dictionary", "standards-mappings", "standards-documents"],
 	);
 	assert.deepEqual(
 		child(modeling, "dimensional-modeling").children?.map((item) => item.key),
@@ -158,8 +158,8 @@ test("modeling excludes the retired plan-level strategy after warehouse planning
 	);
 
 	const modelingLeaves = leaves(modeling);
-	assert.equal(modelingLeaves.length, 19);
-	assert.equal(new Set(modelingLeaves.map((item) => item.externalLink)).size, 19);
+	assert.equal(modelingLeaves.length, 20);
+	assert.equal(new Set(modelingLeaves.map((item) => item.externalLink)).size, 20);
 	for (const leaf of modelingLeaves) {
 		assert.match(leaf.externalLink || "", /^\/data-modeling\//);
 	}
@@ -205,7 +205,7 @@ test("warehouse planning is the only visible owner for five global dictionary vi
 test("role defaults mirror visible modeling leaves and retain old planning routes only as compatibility grants", () => {
 	const modelingLeaves = leaves(section("modeling"));
 	const modelingRoleDefaults = ROLE_DEFAULT_ENTRIES.filter((entry) => entry.route.startsWith("/data-modeling/"));
-	assert.equal(modelingRoleDefaults.length, 25);
+	assert.equal(modelingRoleDefaults.length, 26);
 
 	const defaultsByCode = new Map(modelingRoleDefaults.map((entry) => [entry.code, entry]));
 	for (const leaf of modelingLeaves) {
@@ -217,7 +217,7 @@ test("role defaults mirror visible modeling leaves and retain old planning route
 			requiredRoles: [],
 		});
 	}
-	assert.equal(defaultsByCode.size, 25);
+	assert.equal(defaultsByCode.size, 26);
 	assert.deepEqual(
 		modelingRoleDefaults
 			.filter((entry) => entry.code.startsWith("sys.nav.portal.planning"))

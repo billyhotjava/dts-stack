@@ -702,6 +702,10 @@ public class PortalMenuService {
         if (StringUtils.hasText(node.externalLink())) {
             metadata.put("externalLink", node.externalLink());
         }
+        // Layout belongs to the granted workbench page. It adds no menu or role bindings.
+        if ("workbench".equals(sectionKey) && "overview".equals(node.key()) && menuSeed().windLayout() != null) {
+            metadata.put("windLayout", menuSeed().windLayout());
+        }
         if (metadata.isEmpty()) {
             return null;
         }
@@ -1861,7 +1865,7 @@ public class PortalMenuService {
         return upper;
     }
 
-    private record MenuSeed(List<MenuNode> portalNavSections) {}
+    private record MenuSeed(List<MenuNode> portalNavSections, JsonNode windLayout) {}
 
     private record MenuNode(
         String key,

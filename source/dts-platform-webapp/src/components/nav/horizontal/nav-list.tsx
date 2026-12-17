@@ -1,13 +1,13 @@
 import { useLocation } from "react-router";
 import { HoverCard, HoverCardContent, HoverCardTrigger } from "@/ui/hover-card";
 import type { NavListProps } from "../types";
-import { isNavItemActive } from "../utils/is-active";
+import { isNavBranchActive } from "../utils/is-active";
 import { NavItem } from "./nav-item";
 
 export function NavList({ data, depth = 0 }: NavListProps) {
 	const hasChild = Boolean(data.children && data.children.length > 0);
 	const location = useLocation();
-	const isActive = isNavItemActive(location.pathname, data.path, hasChild, location.search);
+	const isActive = isNavBranchActive(data, location.pathname, location.search);
 
 	if (data.hidden) {
 		return null;

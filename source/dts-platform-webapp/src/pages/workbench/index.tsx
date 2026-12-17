@@ -7,12 +7,15 @@ import workbenchService, {
 	type WorkbenchPreferencesResponse,
 } from "@/api/services/workbenchService";
 import { GLOBAL_CONFIG } from "@/global-config";
+import { useMenuStore } from "@/store/menuStore";
 import { useUserInfo } from "@/store/userStore";
 import RequirementFeedbackPanel from "./components/RequirementFeedbackPanel";
 import WorkbenchCustomizeDrawer from "./components/WorkbenchCustomizeDrawer";
 import DataManagementWorkbenchPage from "./DataManagementWorkbenchPage";
 import { LeaderOverviewPage } from "./LeaderOverviewPage";
+import { type Center, WindCenterPage, WindHome } from "./WindPortal";
 import WindWorkspace from "./WindWorkspace";
+import { windLayout } from "./windNavigation";
 import {
 	getWorkbenchComponent,
 	isLeaderOverviewComponentKey,
@@ -37,15 +40,16 @@ const CUSTOMIZE_QUERY_VALUE = CUSTOMIZE_QUERY.slice(CUSTOMIZE_QUERY_INDEX + 1);
 function normalizeAvailableComponents(
 	components: WorkbenchComponentDescriptor[] | undefined,
 ): WorkbenchComponentDescriptor[] {
-	const source = components !== undefined
-		? components
-		: WORKBENCH_COMPONENT_REGISTRY.map((component) => ({
-				key: component.key,
-				title: component.title,
-				description: component.description,
-				enabled: true,
-				disabledReason: null,
-			}));
+	const source =
+		components !== undefined
+			? components
+			: WORKBENCH_COMPONENT_REGISTRY.map((component) => ({
+					key: component.key,
+					title: component.title,
+					description: component.description,
+					enabled: true,
+					disabledReason: null,
+				}));
 	return source
 		.filter((component) => Boolean(getWorkbenchComponent(component.key)))
 		.map((component) => {
@@ -87,6 +91,15 @@ export default function WorkbenchPage() {
 		() => searchParams.get(CUSTOMIZE_QUERY_KEY) === CUSTOMIZE_QUERY_VALUE,
 	);
 	const activeSection = searchParams.get("section");
+	const menus = useMenuStore((state) => state.menus);
+	const centers = useMemo(
+		() =>
+			windLayout(menus).filter(
+				(group): group is Center => "views" in group && ["design", "test", "operation", "models"].includes(group.key),
+			),
+		[menus],
+	);
+	const center = centers.find((entry) => entry.key === searchParams.get("center"));
 	const activeJourney = searchParams.get("journey");
 	const productId = searchParams.get("productId");
 	const userInfo = useUserInfo();
@@ -211,6 +224,8 @@ export default function WorkbenchPage() {
 		}
 	}, [preferenceOwner]);
 
+	if (center) return <WindCenterPage center={center} view={searchParams.get("view")} />;
+
 	if (activeSection === "data-management" && activeJourney !== "first-report") {
 		return <Navigate replace to="/data-modeling/home/workspace" />;
 	}
@@ -238,7 +253,7 @@ export default function WorkbenchPage() {
 				</Space>
 			</div>
 
-			{!activeSection && <WindWorkspace />}
+			{!activeSection && (centers.length ? <WindHome centers={centers} /> : <WindWorkspace />)}
 
 			{loading && !preferences && (
 				<div style={{ padding: 16 }}>

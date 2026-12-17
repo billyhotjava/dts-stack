@@ -6,6 +6,7 @@ import type { NavItemDataProps } from "@/components/nav";
 import { useFilteredNavData } from "@/layouts/dashboard/nav";
 import useLocale from "@/locales/use-locale";
 import { dataArchitecturePath, resolveDataArchitectureView } from "@/pages/data-architecture/navigation";
+import { workbenchPath } from "@/pages/workbench/windNavigation";
 import {
 	Breadcrumb,
 	BreadcrumbEllipsis,
@@ -25,6 +26,8 @@ interface BreadCrumbProps {
 type NavItem = Pick<NavItemDataProps, "path" | "title"> & {
 	children?: NavItem[];
 };
+
+const firstPage = (item: NavItem): string => (item.children?.length ? firstPage(item.children[0]) : item.path);
 
 interface BreadcrumbItemData {
 	key: string;
@@ -96,9 +99,11 @@ export default function BreadCrumb({ maxItems = 3 }: BreadCrumbProps) {
 
 		// Use the deepest matched path and show its full nav tree path
 		const deepestPath =
-			location.pathname.replace(/\/$/, "") === "/data-architecture"
-				? dataArchitecturePath(resolveDataArchitectureView(new URLSearchParams(location.search).get("view")))
-				: paths[paths.length - 1];
+			location.pathname === "/workbench" && new URLSearchParams(location.search).has("center")
+				? workbenchPath(location.search)
+				: location.pathname.replace(/\/$/, "") === "/data-architecture"
+					? dataArchitecturePath(resolveDataArchitectureView(new URLSearchParams(location.search).get("view")))
+					: paths[paths.length - 1];
 		if (!deepestPath) return [];
 
 		const navItems = navData.flatMap((section) => section.items);
@@ -139,7 +144,7 @@ export default function BreadCrumb({ maxItems = 3 }: BreadCrumbProps) {
 		const crumbs: BreadcrumbItemData[] = pathItems.map((item) => {
 			const children =
 				item.children?.map((child) => ({
-					key: child.path,
+					key: firstPage(child),
 					label: t(child.title),
 				})) ?? [];
 

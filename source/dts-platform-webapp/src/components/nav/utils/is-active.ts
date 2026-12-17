@@ -1,3 +1,13 @@
+import { workbenchPath } from "@/pages/workbench/windNavigation";
+import type { NavItemDataProps } from "../types";
+
+export function isNavBranchActive(item: NavItemDataProps, pathname: string, search: string): boolean {
+	return (
+		isNavItemActive(pathname, item.path, Boolean(item.children?.length), search) ||
+		Boolean(item.children?.some((child) => isNavBranchActive(child, pathname, search)))
+	);
+}
+
 const stripTrailingSlash = (value: string): string =>
 	value.length > 1 && value.endsWith("/") ? value.slice(0, -1) : value;
 
@@ -15,6 +25,10 @@ const stripTrailingSlash = (value: string): string =>
 export function isNavItemActive(pathname: string, menuPath: string, hasChild: boolean, search = ""): boolean {
 	if (!menuPath) return false;
 	const current = stripTrailingSlash(pathname || "");
+	if (current === "/workbench" && (menuPath === "/workbench" || menuPath.startsWith("/workbench?center="))) {
+		const selected = workbenchPath(search);
+		return selected === menuPath || (hasChild && selected.startsWith(`${menuPath}&view=`));
+	}
 	if (current === "/data-architecture" && menuPath.startsWith("/data-architecture?")) {
 		return menuPath === dataArchitecturePath(resolveDataArchitectureView(new URLSearchParams(search).get("view")));
 	}

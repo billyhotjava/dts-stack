@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { useBoolean } from "react-use";
-import { HELP_TOPICS, buildHelpTopicHref } from "@/features/help-center/helpTopics";
+import { buildHelpTopicHref, HELP_TOPICS } from "@/features/help-center/helpTopics";
 import useLocale from "@/locales/use-locale";
 import { useRouter } from "@/routes/hooks";
 import { Badge } from "@/ui/badge";
@@ -53,7 +53,7 @@ const SearchBar = () => {
 		const flattenItems = (navItems: typeof navData) => {
 			for (const section of navItems) {
 				for (const item of section.items) {
-					if (item.path) {
+					if (item.path && !item.children?.length) {
 						items.push({
 							key: item.path,
 							label: item.title,

@@ -1,4 +1,88 @@
 {
+  "windLayout": [
+    {
+      "key": "workbench",
+      "sections": [
+        "workbench"
+      ]
+    },
+    {
+      "key": "design",
+      "title": "全工况设计中心",
+      "views": {
+        "intake": "设计数据接入",
+        "cases": "仿真算例管理",
+        "samples": "设计样本库",
+        "prepare": "数据预处理",
+        "analysis": "参数关联与敏感性分析",
+        "training": "设计代理模型训练",
+        "exchange": "设计软件协同与成果输出"
+      }
+    },
+    {
+      "key": "test",
+      "title": "全尺寸试验中心",
+      "views": {
+        "intake": "试验数据采集",
+        "cases": "试验批次管理",
+        "samples": "试验样本库",
+        "prepare": "数据清洗与时空对齐",
+        "analysis": "特征提取与规律辨识",
+        "training": "伴随仿真模型训练",
+        "compare": "代理模型对比验证"
+      }
+    },
+    {
+      "key": "operation",
+      "title": "现场运行中心",
+      "views": {
+        "cases": "风电场与机组管理",
+        "intake": "SCADA 数据接入",
+        "samples": "运行样本库",
+        "analysis": "工况聚类与状态识别",
+        "training": "运行控制代理模型训练",
+        "deploy": "轻量化大模型训练与部署",
+        "compare": "设计与试验模型对比分析"
+      }
+    },
+    {
+      "key": "models",
+      "title": "模型开发与训练",
+      "views": {
+        "workspace": "交互式开发工作台",
+        "algorithms": "算法管理",
+        "training": "训练任务管理",
+        "models": "模型库",
+        "compare": "模型评估",
+        "deploy": "模型部署"
+      }
+    },
+    {
+      "key": "consumption",
+      "title": "数据分析与服务",
+      "sections": [
+        "consumption",
+        "screens"
+      ]
+    },
+    {
+      "key": "data",
+      "title": "数据管理",
+      "sections": [
+        "data-architecture",
+        "resource",
+        "modeling",
+        "governance"
+      ]
+    },
+    {
+      "key": "studio",
+      "title": "开发与运维",
+      "sections": [
+        "studio"
+      ]
+    }
+  ],
   "portalNavSections": [
     {
       "key": "workbench",
