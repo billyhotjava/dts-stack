@@ -324,9 +324,8 @@ public class IngestionTaskResource {
                     || StringUtils.hasText(normalize(request.dbt().dagSelector())))) {
                 throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "直接 dbt selector 已退役，请通过发布候选与物化流程配置");
             }
-            // Creation only persists a draft access plan. Admission is the sole
-            // transition that may materialize runtime artifacts and make a task
-            // schedulable; client-supplied draft/runNow flags cannot bypass it.
+            // The server controls activation. Registered RES files are manual-only and need no scheduler artifacts.
+            // Other plans stay drafts regardless of client-supplied draft/runNow flags.
             boolean isDraft = true;
             boolean runNow = false;
             if (request.source() == null) {
@@ -589,7 +588,7 @@ public class IngestionTaskResource {
                     request.name(),
                     Map.of(
                         "summary",
-                        "保存入湖草稿",
+                        "active".equals(createdTask.getStatus()) ? "登记 RES 入库任务" : "保存入湖草稿",
                         "name",
                         request.name(),
                         "taskId",

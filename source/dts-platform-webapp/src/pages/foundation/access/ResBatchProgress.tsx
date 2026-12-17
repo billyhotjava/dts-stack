@@ -11,8 +11,7 @@ function explain(row: ResBatchItem) {
 			: row.reason === "RES_WRITE_FAILED"
 				? "写入失败，事务未提交"
 				: "执行未完成，详见原任务";
-	if (row.state === "ACCEPTED") return "请核对存储审批，再继续原任务";
-	if (row.state === "DRAFT") return "请核对准入信息";
+	if (row.state === "ACCEPTED" || row.state === "DRAFT") return "已登记，可继续原任务";
 	return "";
 }
 
@@ -71,7 +70,7 @@ export function ResBatchProgress({ batchId, onRows }: { batchId: string; onRows?
 			}
 			if (mounted.current) {
 				if (blocked.length)
-					setNotice(`任务 ${blocked.map((id) => `#${id}`).join("、")} 的操作未确认，请查看原任务的审批和执行记录。`);
+					setNotice(`任务 ${blocked.map((id) => `#${id}`).join("、")} 的操作未确认，请查看原任务的执行记录。`);
 				await refresh();
 			}
 		} finally {
@@ -195,7 +194,7 @@ export function ResBatchProgress({ batchId, onRows }: { batchId: string; onRows?
 												</Button>
 											)}
 											<Popconfirm
-												title={retry ? "只重试此失败文件？" : "按原确认信息继续准入和执行？"}
+												title={retry ? "只重试此失败文件？" : "继续执行原任务？"}
 												okText="确认"
 												cancelText="取消"
 												onConfirm={() => act([row], retry ? "retry" : "resume")}

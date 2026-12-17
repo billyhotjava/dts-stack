@@ -150,6 +150,7 @@ class DatasetDataAccessRelaxedTest {
     @Test
     void strictModeKeepsTheOriginalIndividualPermitRequirement() {
         properties.setRelaxed(false);
+        properties.setQueryApprovalRequired(true);
         when(accessChecker.departmentAllowed(dataset, "dept-a")).thenReturn(true);
         assertThat(service.checkDataAccess(dataset, DataAction.QUERY, "dept-a").code())
             .isEqualTo(PolicyErrorCodes.TEMP_PERMIT_REQUIRED);

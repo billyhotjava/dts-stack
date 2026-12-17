@@ -1,21 +1,16 @@
-import { Alert, Button, Collapse, Descriptions, Space, Typography } from "antd";
-import { useState } from "react";
-import { type IngestionExecutionDTO, type IngestionTaskDTO, ingestionTaskAPI } from "@/api/ingestion";
+import { Alert, Collapse, Descriptions, Space, Typography } from "antd";
+import type { IngestionExecutionDTO, IngestionTaskDTO } from "@/api/ingestion";
 import { ResAnalysisPanel } from "./ResAnalysisPanel";
 import { ResBatchProgress } from "./ResBatchProgress";
 import { ResCaseHistory } from "./ResCaseHistory";
 import { ResQualityPanel } from "./ResQualityPanel";
-import { safeAccessPlanErrorMessage } from "./useAccessPlanWizard";
 
 type Props = {
 	task: IngestionTaskDTO;
 	latest: IngestionExecutionDTO | null;
-	onAdmitted: () => Promise<void>;
 };
 
-export function ResTaskSummary({ task, latest, onAdmitted }: Props) {
-	const [pending, setPending] = useState(false);
-	const [error, setError] = useState("");
+export function ResTaskSummary({ task, latest }: Props) {
 	const source = task.sourceConfig;
 	const spec = source._resCase;
 	if (!spec?.coverage || !spec.revisionId)
@@ -23,21 +18,6 @@ export function ResTaskSummary({ task, latest, onAdmitted }: Props) {
 	const { startTimeS, endTimeS, expectedRows } = spec.coverage;
 	const draft = task.status === "draft";
 	const verified = !spec.batchId && latest?.status.toLowerCase() === "success" && latest.rowsWritten === expectedRows;
-
-	async function admit() {
-		if (!task.id || pending) return;
-		setError("");
-		setPending(true);
-		try {
-			await ingestionTaskAPI.admitTask(task.id);
-		} catch (err) {
-			setError(safeAccessPlanErrorMessage(err, "准入未通过，请核对文件封存和目标权限。"));
-			return;
-		} finally {
-			setPending(false);
-		}
-		await onAdmitted();
-	}
 
 	return (
 		<Space direction="vertical" className="w-full">
@@ -78,17 +58,7 @@ export function ResTaskSummary({ task, latest, onAdmitted }: Props) {
 					{ key: "analysis", label: "模型有效算例分析与导出", children: <ResAnalysisPanel task={task} /> },
 				]}
 			/>
-			{draft && (
-				<Alert
-					type={error ? "error" : "info"}
-					message={error || "已登记，尚未准入。继续准入后可核对存储审批并执行。"}
-					action={
-						<Button loading={pending} onClick={() => void admit()}>
-							继续准入
-						</Button>
-					}
-				/>
-			)}
+			{draft && <Alert type="info" message="文件已登记，点击页面上方的「执行」即可继续入库，无需重新上传。" />}
 		</Space>
 	);
 }

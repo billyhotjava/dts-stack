@@ -111,6 +111,7 @@ class DatasetDataAccessStrictMaintainerGateTest {
         }
     )
     void nonSuperAdminMaintainersRequireActiveGrantInStrictMode(String role) {
+        properties.setQueryApprovalRequired(true);
         authenticate(role, "dept-a");
         when(grantRepository.existsActiveQueryGrantForUser(eq(dataset.getId()), eq("actor-id"), eq("actor"), any()))
             .thenReturn(false);
@@ -132,6 +133,10 @@ class DatasetDataAccessStrictMaintainerGateTest {
     void superAdminStillRequiresActiveGrantOnHighSensitivityDatasetsInStrictMode(String classification) {
         dataset.setClassification(classification);
         authenticate(AuthoritiesConstants.ADMIN, "dept-a");
+        var query = service.checkDataAccess(dataset, DataAction.QUERY, "dept-a");
+        assertThat(query.allowed()).isFalse();
+        assertThat(query.code()).isEqualTo(PolicyErrorCodes.TEMP_PERMIT_REQUIRED);
+
         when(grantRepository.existsActivePreviewGrantForUser(eq(dataset.getId()), eq("actor-id"), eq("actor"), any()))
             .thenReturn(false);
 
@@ -149,6 +154,7 @@ class DatasetDataAccessStrictMaintainerGateTest {
     @ParameterizedTest
     @ValueSource(strings = { AuthoritiesConstants.ADMIN, AuthoritiesConstants.OP_ADMIN })
     void superAdminMayReadPublicAndInternalDatasetsInStrictModeWithoutPerUserGrant(String role) {
+        properties.setQueryApprovalRequired(true);
         authenticate(role, "dept-a");
 
         dataset.setClassification("PUBLIC");
@@ -173,6 +179,7 @@ class DatasetDataAccessStrictMaintainerGateTest {
         }
     )
     void nonSuperAdminMaintainersRequireActiveGrantEvenOnPublicDatasetsInStrictMode(String role) {
+        properties.setQueryApprovalRequired(true);
         dataset.setClassification("PUBLIC");
         authenticate(role, "dept-a");
         when(grantRepository.existsActiveQueryGrantForUser(eq(dataset.getId()), eq("actor-id"), eq("actor"), any()))
@@ -181,6 +188,37 @@ class DatasetDataAccessStrictMaintainerGateTest {
         var denied = service.checkDataAccess(dataset, DataAction.QUERY, "dept-a");
         assertThat(denied.allowed()).isFalse();
         assertThat(denied.code()).isEqualTo(PolicyErrorCodes.TEMP_PERMIT_REQUIRED);
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = { "PUBLIC", "INTERNAL" })
+    void authorizedQueriesNeedNoApprovalByDefault(String classification) {
+        dataset.setClassification(classification);
+        authenticate(AuthoritiesConstants.INST_DATA_OWNER, "dept-a");
+
+        var query = service.checkDataAccess(dataset, DataAction.QUERY, "dept-a");
+        assertThat(query.allowed()).isTrue();
+        verifyNoInteractions(grantRepository);
+        verify(lifecycleUsageRecorder).record(dataset, "DATA_QUERIED", "actor");
+
+        var preview = service.checkDataAccess(dataset, DataAction.PREVIEW, "dept-a");
+        assertThat(preview.allowed()).isFalse();
+        assertThat(preview.code()).isEqualTo(PolicyErrorCodes.TEMP_PERMIT_REQUIRED);
+    }
+
+    @Test
+    void defaultQueryStillRequiresAssetAndDepartmentAccess() {
+        authenticate(AuthoritiesConstants.INST_DATA_OWNER, "dept-a");
+        when(accessChecker.canRead(dataset)).thenReturn(false, true);
+
+        var inaccessible = service.checkDataAccess(dataset, DataAction.QUERY, "dept-a");
+        assertThat(inaccessible.allowed()).isFalse();
+        assertThat(inaccessible.code()).isEqualTo(PolicyErrorCodes.RBAC_DENY);
+
+        var wrongDepartment = service.checkDataAccess(dataset, DataAction.QUERY, "dept-b");
+        assertThat(wrongDepartment.allowed()).isFalse();
+        assertThat(wrongDepartment.code()).isEqualTo(PolicyErrorCodes.INVALID_CONTEXT);
+        verifyNoInteractions(grantRepository, lifecycleUsageRecorder);
     }
 
     @Test

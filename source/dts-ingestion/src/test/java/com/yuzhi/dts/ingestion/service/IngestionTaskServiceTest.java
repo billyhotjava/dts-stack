@@ -518,6 +518,59 @@ class IngestionTaskServiceTest {
     }
 
     @Test
+    void registeredResTaskIsImmediatelyExecutableWithoutCreatingAJob() {
+        var landing = mock(com.yuzhi.dts.ingestion.service.etl.ResLandingService.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(ingestionTaskService, "resLandingService", landing);
+        ingestionTaskService.setAccessContractService(accessContractService);
+        var entity = createTestTaskEntity();
+        entity.setSourceDataSourceId(null);
+        entity.setSourceType("txtfilereader");
+        entity.setAirflowEnabled(false);
+        entity.setSourceConfig(objectMapper.createObjectNode().put("_fileType", "res").put("_fileId", "upload"));
+        var dto = createTestTaskDTO();
+        dto.setSourceType("txtfilereader");
+        dto.setSourceDataSourceId(null);
+        dto.setSourceConfig(entity.getSourceConfig());
+        when(taskMapper.toEntity(dto)).thenReturn(entity);
+        ingestionTaskService.create(dto, null, true);
+        assertThat(entity.getStatus()).isEqualTo("active");
+        var order = org.mockito.Mockito.inOrder(classificationSealGuard, landing, accessContractService);
+        order.verify(classificationSealGuard).requireProductionSeal(entity);
+        order.verify(landing).register(entity);
+        order.verify(accessContractService).recordDraftRevision(entity, dto.getQualityPolicyRef(), false);
+        order.verify(accessContractService).activateDraftRevision(entity.getId());
+        verifyNoInteractions(addaxJobService, airflowDagService);
+    }
+
+    @Test
+    void explicitExecutionOfPreviouslyRegisteredResDraftReusesItsRevision() {
+        var landing = mock(com.yuzhi.dts.ingestion.service.etl.ResLandingService.class);
+        org.springframework.test.util.ReflectionTestUtils.setField(ingestionTaskService, "resLandingService", landing);
+        ingestionTaskService.setAccessContractService(accessContractService);
+        var task = createTestTaskEntity();
+        task.setId(3L);
+        task.setAirflowEnabled(false);
+        task.setSourceDataSourceId(null);
+        task.setSourceType("txtfilereader");
+        task.setSyncSchedule("manual");
+        String hash = "b".repeat(64);
+        task.setSourceConfig(objectMapper.createObjectNode().put("_fileType", "res").put("_fileId", "upload").put("_fileHash", hash));
+        task.setClassificationSeal(createValidClassificationSeal().put("fileSubjectKey", "ingestion-upload:upload")
+            .put("fileId", "upload").put("fileChecksum", hash));
+        when(taskRepository.findByIdForUpdate(3L)).thenReturn(Optional.of(task));
+        when(fileUploadService.verifyManagedUpload(eq("upload"), eq(hash), any()))
+            .thenReturn(new FileUploadService.ManagedUpload("upload", "/tmp/test.res.enc", "/uploads/test.res.enc", hash));
+        when(executionMapper.toDto(any(IngestionExecution.class))).thenReturn(new IngestionExecutionDTO());
+        ingestionTaskService.executeWithBatchId(3L, "res-3-upload");
+        assertThat(task.getStatus()).isEqualTo("active");
+        verify(classificationSealGuard).requireProductionSeal(task);
+        verify(accessContractService).activateDraftRevision(3L);
+        verify(accessContractService).bindActiveRevision(any(), eq(task));
+        verify(landing, never()).register(any());
+        verify(executionRepository).save(any(IngestionExecution.class));
+    }
+
+    @Test
     void createManagedFileDraftMustDeferRuntimeSideEffects() {
         String fileHash = "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa";
         ObjectNode seal = createValidClassificationSeal();

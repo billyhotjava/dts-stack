@@ -125,7 +125,7 @@ F6 的 23 人日为早期估算（现场无 K8s，2026-12-15 由 21.5 调整）�
 | 上传 API | `POST /api/ingestion/files/upload-and-parse`（平台 L01 → 接入 L02） | multipart 使用 `file`、`classification?`、`previewLimit?`，未传密级时使用 `INTERNAL`；响应保留 `fileId/fileHash/fileType/columns/rowCount/preview`，RES 增加 `resProfile`（L03、L21） | 已实现，待联调 |
 | 解析 Service | `FileUploadService` RES 分支（L04）→ `ResFileParser.parse`（L05） | 输出 `Profile{templateVersion, dictionaryVersion, firstDataLine, rowCount, startTime, endTime, firstStep, stepMismatchCount, firstMismatchLine, channels[], notProvided[]}` | 已实现；版本号写死（L05），由 F1/S1/T02 改为读取发布版本 |
 | 算例 API | `GET /api/ingestion/wind/cases?targetDataSourceId=…` 与 `POST /api/modeling/res-models` | 见 [F1/S2/T01](features/F1-风电变量标准与算例管理/stories/S2-区分工况与算例身份/T01-定义算例与修订契约.md) | 已开发，待联验 |
-| 确认 API | 复用 `POST /api/ingestion/tasks`（L16）保存任务，通过 `POST /api/ingestion/tasks/{id}/admit` 准入后，`POST /api/ingestion/tasks/{id}/execute/async`（L17）执行 | `sourceConfig` 增加 `_fileType=res`、`_resCase{modelId, planId, projectId, caseId, revisionId, templateVersion, dictionaryVersion, batchId}`；服务端重查授权、摘要、覆盖区间与目标 | 单文件已接入，待业务联调，见 [F3/S1/T01](features/F3-确认入库与批次恢复/stories/S1-确认单文件并写入受管目标/T01-评审写入与状态契约.md) |
+| 确认 API | 复用 `POST /api/ingestion/tasks`（L16）保存任务，登记成功后直接调用 `POST /api/ingestion/tasks/{id}/execute/async`（L17）执行 | `sourceConfig` 增加 `_fileType=res`、`_resCase{modelId, planId, projectId, caseId, revisionId, templateVersion, dictionaryVersion, batchId}`；服务端重查授权、摘要、覆盖区间与目标 | 单文件已接入，待业务联调，见 [F3/S1/T01](features/F3-确认入库与批次恢复/stories/S1-确认单文件并写入受管目标/T01-评审写入与状态契约.md) |
 | 执行 Service | 平台 `isDirectStructuredFileTask`（L18）→ `IngestionTaskService` 读取 `_fileId`/`_fileLanding`（L11）→ `ResLandingService.execute` → `ResSeriesWriter.append` → 执行成功后确认来源（L12） | 增加 `rowNumberKind=RES_PHYSICAL_LINE`；严格追加模式（ADR-03） | 隔离库已验证 |
 | 数据 | 目标数据源：`ods_wind_res_series`（或 ADR-06 的验收表）；接入库：`wind_res_case`、`wind_res_case_revision` | 见 [F3/S1/T02](features/F3-确认入库与批次恢复/stories/S1-确认单文件并写入受管目标/T02-预建受管表与修订登记.md)：`uk(revision_id, time_s)`、`uk(revision_id, source_line)`、`uk(scope_key, file_sha256)` | 开发库已建，业务验收待执行 |
 | 迁移 | 接入库 Liquibase：`dts-ingestion/.../changelog/20261216_01_wind_res_case_revision.xml`（L20）；目标表由预建脚本创建，不走隐式扩列 | 建两张登记表及唯一约束；目标表 DDL 与模板版本绑定 | 开发库已建，业务验收待执行 |
@@ -242,7 +242,7 @@ F1/S2/T01、F3/S1/T01、F3/S1/T02、F5/S1/T01 的拟定契约待 G1 评审。各
 | G0 | 领域不变量自检 | PASS | 见 [ADR](#架构决策记录adr)：沿用现有菜单与角色、用户手动导入、默认内部、不清表不扩列 | - |
 | G1 | 契约链贯通 | GAP | 见[端到端契约链](#端到端契约链vertical-slice)：各层已有落点，算例、确认、写入、时序查询契约为拟定稿 | F1/S2/T01、F3/S1/T01、F3/S1/T02、F5/S1/T01 |
 | G1 | 非功能预算 | GAP | [`assets/nfr-budget.md`](assets/nfr-budget.md)：解析上限与查询截断已量化，生产体量与性能目标待来源方和测试实测 | F2/S2/T05、F5/S3/T02 |
-| G2 | 实现与集成 | GAP | 已在隔离 PostgreSQL 和组件中验证质量、回查、时序、导出与批次恢复，真实业务角色、密级及审批仍待联调 | F2/S2/T04、F3/S1/T04、F5/S3/T01 |
+| G2 | 实现与集成 | GAP | 已在隔离 PostgreSQL 和组件中验证质量、回查、时序、导出与批次恢复，真实业务角色和无审批入库仍待联调 | F2/S2/T04、F3/S1/T04、F5/S3/T01 |
 | G3 | M1/M2 发布安全 | PENDING | 正式构建与发布未排期。F5/S3/T04 已提供[交付检查表](release-plan.md)，正式包和部署证据待补 | F5/S3/T04 |
 | G4 | 可运维性 | PENDING | [运行手册](runbook.md)已编写，待现场恢复演练 | F3/S3/T04、F5/S3/T04 |
 | G4 | DoD 验收 | PENDING | [`it/README.md`](it/README.md)：C01～C12 均未执行 | F5/S3/T05 |

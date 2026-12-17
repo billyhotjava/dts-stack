@@ -191,13 +191,7 @@ describe("RES manual preview", () => {
 				.mockResolvedValueOnce({ task: { id: 310 } })
 				.mockResolvedValueOnce({ task: { id: 311 } })
 				.mockRejectedValueOnce(new Error("timeout"));
-			const admit = vi.spyOn(ingestionTaskAPI, "admitTask").mockResolvedValue({
-				id: 310,
-				name: "RES",
-				sourceType: "txtfilereader",
-				sourceConfig: {},
-				syncMode: "full_refresh",
-			});
+			const admit = vi.spyOn(ingestionTaskAPI, "admitTask");
 			const execute = vi
 				.spyOn(ingestionTaskAPI, "executeTaskAsync")
 				.mockImplementation(async (taskId) => ({ taskId, executionId: taskId + 500, status: "preparing" }));
@@ -240,7 +234,8 @@ describe("RES manual preview", () => {
 				expect(request.destination.config.table).toEqual([targetTable]);
 			}
 			expect(execute.mock.calls.map(([id]) => id)).toEqual([310, 311]);
-			expect(execute.mock.invocationCallOrder[0]).toBeGreaterThan(admit.mock.invocationCallOrder[1]);
+			expect(admit).not.toHaveBeenCalled();
+			expect(execute.mock.invocationCallOrder[0]).toBeGreaterThan(create.mock.invocationCallOrder[2]);
 			expect(host.textContent).toContain("请先刷新批次");
 			expect(button("选择全部合格项").disabled).toBe(true);
 			await click("刷新批次");
@@ -269,7 +264,7 @@ describe("RES manual preview", () => {
 		},
 	);
 	it(
-		"reopens a batch and retries only terminal failures while retaining the original task for approval",
+		"reopens a batch and retries only terminal failures while retaining the original task for execution",
 		{ timeout: 15000 },
 		async () => {
 			const rows: ResBatchItem[] = (
@@ -516,6 +511,25 @@ describe("RES manual preview", () => {
 		await click("查看");
 		expect(condition().value).toBe("工况 A");
 	});
+	it.each(["DRAFT", "ACCEPTED"] as const)(
+		"resumes %s using the original task and file without admission",
+		async (state) => {
+			const admit = vi.spyOn(ingestionTaskAPI, "admitTask");
+			const execute = vi
+				.spyOn(ingestionTaskAPI, "executeTaskAsync")
+				.mockResolvedValue({ taskId: 3, executionId: 11, status: "preparing" });
+			await resBatchApi.resume({
+				state,
+				taskId: 3,
+				fileId: "saved",
+				fileName: "a.res",
+				revisionId: "r1",
+				caseKey: "a",
+			});
+			expect(admit).not.toHaveBeenCalled();
+			expect(execute).toHaveBeenCalledWith(3, "res-3-saved");
+		},
+	);
 	it("keeps old ingestion servers in preview mode", async () => {
 		const file = preview("old.res");
 		if (file.resProfile) delete file.resProfile.landingMode;
@@ -531,16 +545,10 @@ describe("RES manual preview", () => {
 		async () => {
 			vi.spyOn(ingestionTaskAPI, "uploadAndParseFile").mockResolvedValue(preview("case_A.res"));
 			const create = vi.spyOn(platformApi, "createIngestionTask").mockResolvedValue({ task: { id: 310 } });
-			const admit = vi.spyOn(ingestionTaskAPI, "admitTask").mockResolvedValue({
-				id: 310,
-				name: "RES",
-				sourceType: "txtfilereader",
-				sourceConfig: {},
-				syncMode: "full_refresh",
-			});
+			const admit = vi.spyOn(ingestionTaskAPI, "admitTask");
 			const execute = vi
 				.spyOn(ingestionTaskAPI, "executeTaskAsync")
-				.mockRejectedValueOnce(new Error("approval pending"))
+				.mockRejectedValueOnce(new Error("execution unavailable"))
 				.mockResolvedValueOnce({ taskId: 310, executionId: 805, status: "preparing" });
 			const read = vi
 				.spyOn(ingestionTaskAPI, "getExecution")
@@ -590,7 +598,8 @@ describe("RES manual preview", () => {
 			expect(host.textContent).toContain("任务 #310");
 			await click("继续原任务");
 			expect(create).toHaveBeenCalledTimes(1);
-			expect(admit).toHaveBeenCalledTimes(1);
+			expect(admit).not.toHaveBeenCalled();
+			expect(host.textContent).not.toMatch(/准入|审批/);
 			expect(execute.mock.calls).toEqual([
 				[310, "res-310-case_A.res"],
 				[310, "res-310-case_A.res"],

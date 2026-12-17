@@ -11,12 +11,23 @@ public class GovernanceProperties {
     /** Strict approval enforcement by default (PG-033); may be relaxed explicitly via env in non-prod. */
     private boolean relaxed = false;
 
+    /** Whether otherwise authorized public and internal queries require an individual grant. */
+    private boolean queryApprovalRequired = false;
+
     public boolean isRelaxed() {
         return relaxed;
     }
 
     public void setRelaxed(boolean relaxed) {
         this.relaxed = relaxed;
+    }
+
+    public boolean isQueryApprovalRequired() {
+        return queryApprovalRequired;
+    }
+
+    public void setQueryApprovalRequired(boolean queryApprovalRequired) {
+        this.queryApprovalRequired = queryApprovalRequired;
     }
 
     private final Quality quality = new Quality();

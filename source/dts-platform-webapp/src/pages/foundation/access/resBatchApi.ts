@@ -2,7 +2,7 @@ import api from "@/api/apiClient";
 import { ingestionTaskAPI } from "@/api/ingestion";
 
 export const resStates = {
-	DRAFT: "待准入",
+	DRAFT: "待执行",
 	ACCEPTED: "已受理",
 	QUEUED: "排队中",
 	RUNNING: "执行中",
@@ -53,7 +53,6 @@ export const resBatchApi = {
 	},
 	async resume(row: ResBatchItem) {
 		if (row.executionId || (row.state !== "ACCEPTED" && row.state !== "DRAFT")) throw new Error("请先核对原执行记录");
-		if (row.state === "DRAFT") await ingestionTaskAPI.admitTask(row.taskId);
 		return ingestionTaskAPI.executeTaskAsync(row.taskId, `res-${row.taskId}-${row.fileId}`);
 	},
 };

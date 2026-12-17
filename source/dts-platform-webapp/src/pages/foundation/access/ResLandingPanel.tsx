@@ -21,7 +21,6 @@ export type ResLandingDraft = {
 	expectedRows: string;
 	confirmed: boolean;
 	taskId?: number;
-	admitted?: boolean;
 	submitted?: boolean;
 	executionId?: number;
 	progress?: string;
@@ -60,7 +59,7 @@ export function failureMessage(error: unknown, taskId?: number) {
 	return safeAccessPlanErrorMessage(
 		error,
 		taskId
-			? "任务已保存。请在任务详情核对准入、存储审批和执行记录，再继续原任务。"
+			? "任务已保存。请查看执行记录，尚未提交时可继续原任务，无需重新上传。"
 			: "未能确认任务是否保存，请核对接入任务列表与目标表配置。",
 	);
 }
@@ -200,10 +199,6 @@ export function ResLandingPanel({ file, review, draft, targets, disabled, patch 
 			if (!id) {
 				id = await createResTask(file, review, draft);
 				patch({ taskId: id });
-			}
-			if (!draft.admitted) {
-				await ingestionTaskAPI.admitTask(id);
-				patch({ admitted: true });
 			}
 			const submitted = await ingestionTaskAPI.executeTaskAsync(id, `res-${id}-${file.fileId}`);
 			patch({
@@ -379,7 +374,7 @@ export function ResLandingPanel({ file, review, draft, targets, disabled, patch 
 				)}
 				{taskId && (
 					<a href={`/foundation/data-sources/access/${taskId}`} target="_blank" rel="noreferrer">
-						任务 #{taskId} · 审批与执行记录
+						任务 #{taskId} · 执行记录
 					</a>
 				)}
 				{executionId && !draft.complete && (

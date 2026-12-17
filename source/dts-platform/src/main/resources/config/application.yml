@@ -537,6 +537,7 @@ dts:
         storage-dir: ${DATA_STANDARD_STORAGE_DIR:/opt/dts/upload}
     governance:
       relaxed: ${DTS_PLATFORM_GOVERNANCE_RELAXED:false}
+      query-approval-required: ${DTS_PLATFORM_GOVERNANCE_QUERY_APPROVAL_REQUIRED:false}
       quality:
         enabled: ${DTS_GOVERNANCE_QUALITY_ENABLED:true}
         default-executor: ${DTS_GOVERNANCE_QUALITY_EXECUTOR:hive}

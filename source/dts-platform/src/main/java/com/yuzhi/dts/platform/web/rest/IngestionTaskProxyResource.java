@@ -703,6 +703,14 @@ public class IngestionTaskProxyResource {
             Map<String, Object> canonicalTask = accessDecisionService.canonicalizeTaskPayloadIdentifiers(existing.getData());
             existing.setData(canonicalTask);
             accessDecisionService.requireTaskPayloadAccess(canonicalTask, true);
+            // A tab opened before the RES change still calls /admit before continuing its saved task.
+            if (isRegisteredRes(canonicalTask)) {
+                accessDecisionService.requireResImport(canonicalTask);
+                terminalStrictAudit("INGESTION_TASK_ADMIT", AuditStage.SUCCESS, resourceId, auditOperationId,
+                    beginAuditReceipt, "已登记的 RES 任务无需准入，未变更任务状态", Map.of("taskId", id, "skipped", true));
+                terminalAuditWritten = true;
+                return ResponseEntity.ok(accessDecisionService.sanitizeResponse(existing));
+            }
             flowProjectionService.validateDesignReferences(canonicalTask, activeDept);
             if (willActivateScheduledAirflowDag(canonicalTask)) {
                 requireStorageApproval(id, canonicalTask);
@@ -827,6 +835,9 @@ public class IngestionTaskProxyResource {
         @PathVariable("id") Long id
     ) {
         Map<String, Object> taskPayload = accessDecisionService.requireTaskAccess(id, false);
+        if (isRegisteredRes(taskPayload)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "RES 任务直接执行，无需提交存储审批");
+        }
         IngestionStorageApprovalService service = requireStorageApprovalService();
         String actor = SecurityUtils.getCurrentUserLogin().orElse("system");
         return ResponseEntity.ok(ApiResponses.ok(service.summaryForTask(id, taskPayload, actor)));
@@ -840,6 +851,9 @@ public class IngestionTaskProxyResource {
         @RequestBody(required = false) IngestionStorageApprovalService.SubmitStorageApprovalCommand request
     ) {
         Map<String, Object> taskPayload = accessDecisionService.requireTaskAccess(id, true);
+        if (isRegisteredRes(taskPayload)) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "RES 任务直接执行，无需提交存储审批");
+        }
         IngestionStorageApprovalService service = requireStorageApprovalService();
         String actor = SecurityUtils.getCurrentUserLogin().orElse("system");
         return ResponseEntity.ok(ApiResponses.ok(service.submitForTask(id, taskPayload, request, actor, activeDept)));
@@ -918,7 +932,7 @@ public class IngestionTaskProxyResource {
             Map.of("taskId", id, "mode", "SYNC"),
             () -> {
                 Map<String, Object> taskPayload = accessDecisionService.requireTaskAccess(id, true);
-                approved.addAll(requireStorageApproval(id, taskPayload));
+                approved.addAll(requireExecutionAccess(id, taskPayload));
                 return StringUtils.hasText(idempotencyKey)
                     ? ingestionClient.executeTask(id, idempotencyKey)
                     : ingestionClient.executeTask(id);
@@ -963,7 +977,7 @@ public class IngestionTaskProxyResource {
             Map.of("taskId", id, "mode", "ASYNC"),
             () -> {
                 Map<String, Object> taskPayload = accessDecisionService.requireTaskAccess(id, true);
-                approved.addAll(requireStorageApproval(id, taskPayload));
+                approved.addAll(requireExecutionAccess(id, taskPayload));
                 return StringUtils.hasText(idempotencyKey)
                     ? ingestionClient.executeTaskAsync(id, idempotencyKey)
                     : ingestionClient.executeTaskAsync(id);
@@ -1015,7 +1029,7 @@ public class IngestionTaskProxyResource {
             Map.of("taskId", id, "executionId", executionId, "mode", mode),
             () -> {
                 Map<String, Object> taskPayload = accessDecisionService.requireTaskAccess(id, true);
-                approved.addAll(requireStorageApproval(id, taskPayload));
+                approved.addAll(requireExecutionAccess(id, taskPayload));
                 return ingestionClient.retryExecution(id, executionId, Map.of("mode", mode));
             }
         );
@@ -1048,7 +1062,7 @@ public class IngestionTaskProxyResource {
             Map.of("taskId", id, "executionId", executionId, "mode", mode),
             () -> {
                 Map<String, Object> taskPayload = accessDecisionService.requireTaskAccess(id, true);
-                approved.addAll(requireStorageApproval(id, taskPayload));
+                approved.addAll(requireExecutionAccess(id, taskPayload));
                 return StringUtils.hasText(idempotencyKey)
                     ? ingestionClient.retryExecutionAsync(id, executionId, Map.of("mode", mode), idempotencyKey)
                     : ingestionClient.retryExecutionAsync(id, executionId, Map.of("mode", mode));
@@ -2912,6 +2926,23 @@ public class IngestionTaskProxyResource {
             throw new ResponseStatusException(HttpStatus.SERVICE_UNAVAILABLE, "入湖存储审批服务未就绪");
         }
         return storageApprovalService;
+    }
+
+    private boolean isRegisteredRes(Map<String, Object> task) {
+        if (task == null || !(task.get("sourceConfig") instanceof Map<?, ?> config)) return false;
+        return "res".equals(config.get("_fileType"))
+            && config.get("_fileLanding") instanceof Map<?, ?> landing && "RES_APPEND".equals(landing.get("mode"))
+            && config.get("_resCase") instanceof Map<?, ?> spec && spec.get("revisionId") != null
+            && spec.get("modelId") != null && spec.get("planId") != null && spec.get("projectId") != null;
+    }
+
+    // Only the stored task, never a user-supplied override, can select the RES execution path.
+    private List<IngestionStorageApprovalService.ApprovedTableRecord> requireExecutionAccess(
+        Long taskId, Map<String, Object> taskPayload
+    ) {
+        if (!isRegisteredRes(taskPayload)) return requireStorageApproval(taskId, taskPayload);
+        accessDecisionService.requireResImport(taskPayload);
+        return List.of();
     }
 
     private List<IngestionStorageApprovalService.ApprovedTableRecord> requireStorageApproval(

@@ -336,13 +336,17 @@ public class IngestionTaskService {
             taskRepository.flush();
             secretMigrationService.markNewTaskClean(savedTask.getId());
         }
-        if (ResLandingService.isRes(savedTask)) {
+        boolean res = ResLandingService.isRes(savedTask);
+        if (res) {
             if (!skipJob || !isFileSourceType(savedTask.getSourceType()) || !"draft".equals(savedTask.getStatus())) {
-                throw new IllegalStateException("RES_DRAFT_REQUIRED: RES 文件须先登记并通过准入");
+                throw new IllegalStateException("RES_DRAFT_REQUIRED: RES 文件须通过手动入库登记");
             }
+            classificationSealGuard.requireProductionSeal(savedTask);
             resLandingService.register(savedTask);
+            // Registration verifies the encrypted upload and freezes the model, case and coverage.
+            savedTask.setStatus("active");
         }
-        recordTaskRevision(savedTask, dto.getQualityPolicyRef(), false, false);
+        recordTaskRevision(savedTask, dto.getQualityPolicyRef(), res, false);
 
         log.info("Created ingestion task with ID: {} by user: {}", savedTask.getId(), savedTask.getCreatedBy());
 
@@ -1008,7 +1012,8 @@ public class IngestionTaskService {
     ) {
         log.info("Executing ingestion task ID: {}", taskId);
 
-        IngestionTask canonicalTask = loadExecutableTask(taskId);
+        boolean manual = "MANUAL".equals(triggerMode) && !apiOnly && exactRevision == null && bulkLoad == null && retryLineage == null;
+        IngestionTask canonicalTask = loadExecutableTask(taskId, manual);
         IngestionTask task = exactRevision == null ? canonicalTask : materializeExactRevisionTask(canonicalTask, exactRevision);
         boolean autoFollowedModelTarget = bulkLoad == null && autoFollowModelTargetIfNeeded(canonicalTask, task);
         if (autoFollowedModelTarget && exactRevision != null && accessContractService != null) {
@@ -2941,10 +2946,21 @@ public class IngestionTaskService {
     }
 
     private IngestionTask loadExecutableTask(Long taskId) {
+        return loadExecutableTask(taskId, false);
+    }
+
+    private IngestionTask loadExecutableTask(Long taskId, boolean manual) {
         IngestionTask task = taskRepository.findByIdForUpdate(taskId)
             .orElseThrow(() -> new IllegalArgumentException("Task not found: " + taskId));
 
         requireSecretMigrationReady(taskId);
+        // Old RES registrations already have an immutable draft. Only explicit execution may activate it.
+        if (manual && statusEquals(task.getStatus(), "draft") && ResLandingService.isRes(task)) {
+            resLandingService.requireAccepted(taskId);
+            verifyManagedFileTask(task);
+            task.setStatus("active");
+            accessContractService.activateDraftRevision(taskId);
+        }
         requireActiveProductionTask(task);
         GovernancePolicy policy = resolveGovernancePolicy(task);
         if (!isWithinExecutionWindow(policy)) {

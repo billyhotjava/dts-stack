@@ -182,9 +182,7 @@ public class DatasetDataAccessApprovalService {
             return Decision.deny(PolicyErrorCodes.INVALID_CONTEXT, "无权限访问该数据集");
         }
 
-        // In strict governance mode, non-super-admin maintainers and all high-sensitivity
-        // (SECRET/CONFIDENTIAL/TOP_SECRET) datasets require an active per-user grant.
-        if (canBypassPerUserGrant(dataset)) {
+        if (canBypassPerUserGrant(dataset, action)) {
             recordUsage(dataset, action);
             return Decision.allow();
         }
@@ -782,14 +780,14 @@ public class DatasetDataAccessApprovalService {
         }
     }
 
-    private boolean canBypassPerUserGrant(CatalogDataset dataset) {
+    private boolean canBypassPerUserGrant(CatalogDataset dataset, DataAction action) {
         DataLevel level = dataset == null ? null : DataLevel.normalize(dataset.getClassification());
         boolean highSensitivity = level != null && level.rank() >= DataLevel.DATA_SECRET.rank();
         if (properties != null && properties.isRelaxed()) {
             return isDataMaintainer() && !highSensitivity;
         }
         boolean explicitPublicOrInternal = level != null && level.rank() < DataLevel.DATA_SECRET.rank();
-        return explicitPublicOrInternal && isSuperAdmin();
+        return explicitPublicOrInternal && (isSuperAdmin() || (action == DataAction.QUERY && !properties.isQueryApprovalRequired()));
     }
 
     private boolean isDataMaintainer() {

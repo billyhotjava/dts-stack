@@ -403,7 +403,7 @@ it("exposes per-task 接口诊断 for API tasks, supports ?tab=diagnosis deep-li
 			resource: {
 				path: "/nccloud/api/pim/bi/queryCustomContract",
 				method: "POST",
-				bodyTemplate: "{\"year\":2026}",
+				bodyTemplate: '{"year":2026}',
 				recordPath: "data.datas",
 				responsePolicy: { successPath: "success", successValue: true },
 				landing: { writeMode: "replace_snapshot" },
@@ -545,4 +545,29 @@ it("shows the immutable RES revision and verified execution when the task is reo
 	expect(host.textContent).toContain("revision-1");
 	expect(host.textContent).toContain("#233 · 已核验入库");
 	expect(host.querySelector<HTMLButtonElement>('[data-testid="platform-access-execute"]')?.disabled).toBe(true);
+});
+
+it("lets a registered RES draft execute directly when reopened", async () => {
+	fixture.getTask.mockResolvedValue({
+		id: 66,
+		name: "RES · case_A",
+		status: "draft",
+		sourceType: "txtfilereader",
+		sourceConfig: {
+			_fileType: "res",
+			_fileId: "file-66",
+			_fileLanding: { mode: "RES_APPEND", targetTable: "public.ods_wind_res_series" },
+			_resCase: {
+				caseKey: "case_A",
+				revisionId: "revision-1",
+				coverage: { startTimeS: "50.0", endTimeS: "650.0", expectedRows: 6001 },
+			},
+		},
+	});
+	fixture.getRevisions.mockResolvedValue([{ revisionNumber: 1, revisionState: "DRAFT" }]);
+	fixture.latest.mockResolvedValue(null);
+	await renderDetail();
+	expect(host.textContent).toContain("无需重新上传");
+	expect(host.textContent).not.toMatch(/存储审批|继续准入/);
+	expect(host.querySelector<HTMLButtonElement>('[data-testid="platform-access-execute"]')?.disabled).toBe(false);
 });

@@ -96,6 +96,9 @@ class IngestionTaskProxyResourceTest {
     private ClassificationUtils classificationUtils;
 
     @MockBean
+    private com.yuzhi.dts.platform.service.ingestion.IngestionStorageApprovalService storageApprovals;
+
+    @MockBean
     private IngestionAccessDecisionService accessDecisionService;
 
     @MockBean
@@ -1511,6 +1514,34 @@ class IngestionTaskProxyResourceTest {
     }
 
     @Test
+    void resExecutionAndRetryCheckImportAccessWithoutSubmittingApproval() throws Exception {
+        Map<String, Object> saved = Map.of("id", 3L, "status", "draft", "sourceConfig", Map.of(
+            "_fileType", "res", "_fileLanding", Map.of("mode", "RES_APPEND"),
+            "_resCase", Map.of("revisionId", "r", "modelId", "m", "planId", "p", "projectId", "b")));
+        when(accessDecisionService.requireTaskAccess(3L, true)).thenReturn(saved);
+        when(ingestionClient.getTask(3L)).thenReturn(new ApiResponse<>(200, "ok", saved));
+        mockMvc.perform(post("/api/ingestion/tasks/3/admit"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.id").value(3));
+        verify(ingestionClient, never()).admitTask(eq(3L), anyMap());
+        var submitted = new ApiResponse<Map<String, Object>>(202, "ok", Map.of("executionId", 11L, "status", "submitted"));
+        when(ingestionClient.executeTaskAsync(3L, "res-3-file")).thenReturn(submitted);
+        when(ingestionClient.retryExecutionAsync(3L, 11L, Map.of("mode", "FAILED_ONLY"), "retry")).thenReturn(submitted);
+        mockMvc.perform(post("/api/ingestion/tasks/3/execute/async").header("Idempotency-Key", "res-3-file"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.executionId").value(11));
+        mockMvc.perform(post("/api/ingestion/tasks/3/executions/11/retry/async").header("Idempotency-Key", "retry")
+                .contentType(MediaType.APPLICATION_JSON).content("{\"mode\":\"FAILED_ONLY\"}"))
+            .andExpect(status().isOk()).andExpect(jsonPath("$.data.executionId").value(11));
+        verify(accessDecisionService, times(3)).requireResImport(saved);
+        mockMvc.perform(post("/api/ingestion/tasks/3/storage-approvals")).andExpect(status().isConflict());
+        org.mockito.Mockito.verifyNoInteractions(storageApprovals);
+        org.mockito.Mockito.doThrow(new org.springframework.web.server.ResponseStatusException(org.springframework.http.HttpStatus.FORBIDDEN))
+            .when(accessDecisionService).requireResImport(saved);
+        mockMvc.perform(post("/api/ingestion/tasks/3/execute/async").header("Idempotency-Key", "res-3-file"))
+            .andExpect(status().isForbidden());
+        verify(ingestionClient, times(1)).executeTaskAsync(3L, "res-3-file");
+    }
+
+    @Test
     void executeTaskAsyncIsExposedViaPlatformProxy() throws Exception {
         when(ingestionClient.executeTaskAsync(5L))
             .thenReturn(new ApiResponse<>(202, "accepted", Map.of("taskId", 5, "status", "submitted", "async", true)));
@@ -1523,6 +1554,7 @@ class IngestionTaskProxyResourceTest {
             .andExpect(jsonPath("$.data.async").value(true));
 
         verify(ingestionClient).executeTaskAsync(5L);
+        verify(storageApprovals).requireApprovedForExecution(eq(5L), anyMap(), anyString());
     }
 
     @Test

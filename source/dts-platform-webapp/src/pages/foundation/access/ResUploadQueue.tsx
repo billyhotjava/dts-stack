@@ -177,12 +177,6 @@ export function ResUploadQueue({ level, userRank, validateFile, targets }: Props
 				}
 				draft.taskId = taskId;
 				update(item.id, { batchError: undefined, batch: true, landing: draft });
-				try {
-					await ingestionTaskAPI.admitTask(taskId);
-				} catch (error) {
-					update(item.id, { batchError: failureMessage(error, taskId) });
-					continue;
-				}
 				accepted.push({ item, taskId, draft });
 			}
 			for (const [index, { item, taskId, draft }] of accepted.entries()) {
@@ -190,7 +184,7 @@ export function ResUploadQueue({ level, userRank, validateFile, targets }: Props
 				setPhase(`正在提交执行 ${index + 1} / ${accepted.length}`);
 				try {
 					const result = await ingestionTaskAPI.executeTaskAsync(taskId, `res-${taskId}-${item.result.fileId}`);
-					update(item.id, { landing: { ...draft, admitted: true, submitted: true, executionId: result.executionId } });
+					update(item.id, { landing: { ...draft, submitted: true, executionId: result.executionId } });
 				} catch (error) {
 					update(item.id, { batchError: failureMessage(error, taskId) });
 				}

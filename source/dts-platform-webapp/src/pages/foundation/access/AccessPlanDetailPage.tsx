@@ -15,10 +15,10 @@ import { PageHeader } from "@/components/page-header";
 import { CompactTable } from "@/components/table";
 import { useParams, useRouter } from "@/routes/hooks";
 import { formatShanghaiTimestamp as formatTimestamp } from "@/utils/format";
-import { ResTaskSummary } from "./ResTaskSummary";
 import { AccessQualityPanel } from "./AccessGovernancePanels";
-import { AccessStorageApprovalPanel } from "./AccessStorageApprovalPanel";
 import styles from "./AccessPlanDetailPage.module.css";
+import { AccessStorageApprovalPanel } from "./AccessStorageApprovalPanel";
+import ApiTaskDiagnosticsPanel from "./ApiTaskDiagnosticsPanel";
 import { fileWriteModeLabel } from "./accessManagedFile";
 import { type AccessPlanOperation, runAccessPlanOperation } from "./accessPlanOperations";
 import { extractRealtimeTaskDefaults, inferAccessKind } from "./accessPlanPayload";
@@ -31,8 +31,8 @@ import {
 } from "./accessSingleFlight";
 import { accessTargetMappings, extractOdsTemplateRef, isModelBoundAccess } from "./accessTargetSummary";
 import { OdsTemplateAlignmentBanner, type OdsTemplateAlignmentOutcome } from "./OdsTemplateAlignmentBanner";
-import ApiTaskDiagnosticsPanel from "./ApiTaskDiagnosticsPanel";
 import { RealtimeSyncControlPanel } from "./RealtimeSyncControlPanel";
+import { ResTaskSummary } from "./ResTaskSummary";
 import AccessDataFactsPanel from "./shared/AccessDataFactsPanel";
 import ExecutionHistoryTable from "./shared/ExecutionHistoryTable";
 import { formatExecutorCount, rejectedRowsNotice } from "./shared/executionRowStats";
@@ -366,19 +366,31 @@ export default function AccessPlanDetailPage() {
 
 	const resTask = task?.sourceConfig?._fileType === "res";
 	const taskDeleted = String(task?.status || "").toLowerCase() === "deleted";
-	const { activeRevisionNumber, hasDraftRevision, canExecuteActiveRevision, executeReason } = resolveAccessRevisionView(
-		task,
-		revisions,
-		revisionsError,
+	const {
+		activeRevisionNumber,
+		hasDraftRevision,
+		canExecuteActiveRevision: activeReady,
+		executeReason,
+	} = resolveAccessRevisionView(task, revisions, revisionsError);
+	const registeredResDraft = Boolean(
+		resTask &&
+			task?.sourceConfig?._resCase?.revisionId &&
+			task.status === "draft" &&
+			hasDraftRevision &&
+			!revisionsError,
 	);
+	const canExecuteActiveRevision = activeReady || registeredResDraft;
 	const storageApprovalBlocked = Boolean(
-		storageApprovalSummary?.strictMode && !storageApprovalSummary.autoApproval && !storageApprovalSummary.allApproved,
+		!resTask &&
+			storageApprovalSummary?.strictMode &&
+			!storageApprovalSummary.autoApproval &&
+			!storageApprovalSummary.allApproved,
 	);
 	const storageApprovalHint =
 		storageApprovalSummary?.blockingReason || "生产入湖存储审批未通过，请先完成逐表存储审批后再执行。";
-	const effectiveExecuteReason = !canExecuteActiveRevision
-		? executeReason
-		: storageApprovalBlocked
+	const effectiveExecuteReason = registeredResDraft
+		? "继续执行已登记的 RES 文件"
+		: storageApprovalBlocked && activeReady
 			? storageApprovalHint
 			: executeReason;
 	const taskBelongsToRoute = !task || task.id === undefined || Number(task.id) === taskId;
@@ -396,7 +408,7 @@ export default function AccessPlanDetailPage() {
 		const operationOwner = Symbol("access-plan-execute");
 		if (!acquireOwnedSingleFlight(operationLockRef, operationOwner)) return;
 		const taskName = task.name || `任务 #${operationTaskId}`;
-		const executingDifferentRevision = hasDraftRevision && task.revisionNumber !== activeRevisionNumber;
+		const executingDifferentRevision = !resTask && hasDraftRevision && task.revisionNumber !== activeRevisionNumber;
 		const targetTables = executingDifferentRevision
 			? "以当前有效配置的冻结映射为准"
 			: targetTableSummary(tableMappings);
@@ -435,7 +447,10 @@ export default function AccessPlanDetailPage() {
 				setOperation("execute");
 				try {
 					if (resTask) {
-						await ingestionTaskAPI.executeTaskAsync(operationTaskId, `res-${operationTaskId}-${task.sourceConfig._fileId}`);
+						await ingestionTaskAPI.executeTaskAsync(
+							operationTaskId,
+							`res-${operationTaskId}-${task.sourceConfig._fileId}`,
+						);
 					} else await runAccessPlanOperation("execute", operationTaskId, ingestionTaskAPI);
 					if (routeTaskIdRef.current !== operationTaskId || !ownsSingleFlight(operationLockRef, operationOwner)) return;
 					toast.success("任务已提交，后台正在触发执行");
@@ -545,7 +560,6 @@ export default function AccessPlanDetailPage() {
 		);
 	}
 
-
 	const odsTemplateRef = extractOdsTemplateRef(task);
 	const kind = inferAccessKind(task);
 	const editPath = `/foundation/data-sources/access/new?kind=${kind}&editId=${task.id || taskId}`;
@@ -556,7 +570,7 @@ export default function AccessPlanDetailPage() {
 
 	const overview = (
 		<div className={styles.tabStack}>
-			{resTask && <ResTaskSummary key={taskId} task={task} latest={latestExecution} onAdmitted={loadDetail} />}
+			{resTask && <ResTaskSummary key={taskId} task={task} latest={latestExecution} />}
 			<OdsTemplateAlignmentBanner
 				taskId={taskId}
 				task={task}
@@ -659,12 +673,14 @@ export default function AccessPlanDetailPage() {
 				/>
 			</section>
 
-			<AccessStorageApprovalPanel
-				taskId={taskId}
-				disabled={taskDeleted || operation !== null}
-				revisionKey={`${task.lastModifiedDate || ""}:${task.effectiveConfigChecksum || ""}:${latestExecution?.id || ""}`}
-				onSummaryChange={setStorageApprovalSummary}
-			/>
+			{!resTask && (
+				<AccessStorageApprovalPanel
+					taskId={taskId}
+					disabled={taskDeleted || operation !== null}
+					revisionKey={`${task.lastModifiedDate || ""}:${task.effectiveConfigChecksum || ""}:${latestExecution?.id || ""}`}
+					onSummaryChange={setStorageApprovalSummary}
+				/>
+			)}
 
 			{kind === "database" || kind === "kafka" ? (
 				<RealtimeSyncControlPanel
@@ -741,7 +757,13 @@ export default function AccessPlanDetailPage() {
 							<Button
 								type="primary"
 								loading={operation === "execute"}
-								disabled={taskDeleted || !canExecuteActiveRevision || storageApprovalBlocked || operation !== null || (resTask && latestExecution?.status?.toLowerCase() === "success")}
+								disabled={
+									taskDeleted ||
+									!canExecuteActiveRevision ||
+									storageApprovalBlocked ||
+									operation !== null ||
+									(resTask && latestExecution?.status?.toLowerCase() === "success")
+								}
 								onClick={() => void handleExecute()}
 								data-testid="platform-access-execute"
 							>
@@ -757,10 +779,13 @@ export default function AccessPlanDetailPage() {
 						>
 							删除
 						</Button>
-						<Button onClick={() => {
-							setTemplateAlignment(null);
-							void loadDetail();
-						}} disabled={loading || operation !== null}>
+						<Button
+							onClick={() => {
+								setTemplateAlignment(null);
+								void loadDetail();
+							}}
+							disabled={loading || operation !== null}
+						>
 							刷新
 						</Button>
 					</Space>
@@ -772,9 +797,7 @@ export default function AccessPlanDetailPage() {
 					<span className={styles.eyebrow}>接入任务 #{task.id || taskId}</span>
 					{task.description ? <p>{task.description}</p> : null}
 				</div>
-				<div className={styles.identityTags}>
-					{statusTag(task.status)}
-				</div>
+				<div className={styles.identityTags}>{statusTag(task.status)}</div>
 			</section>
 
 			<Tabs

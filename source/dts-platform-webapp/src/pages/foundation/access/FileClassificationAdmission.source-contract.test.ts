@@ -30,6 +30,23 @@ test("file task activation follows successful pre-check without a manual admissi
 	assert.doesNotMatch(DETAIL_SOURCE, /runAccessPlanOperation\("admit"/);
 	assert.doesNotMatch(DETAIL_SOURCE, /准入草稿|密级准入|TaskAdmissionBasis/);
 	assert.doesNotMatch(GOVERNANCE_SOURCE, /当前 Revision|准入 Revision/);
-	assert.match(DETAIL_SOURCE, /disabled=\{taskDeleted \|\| !canExecuteActiveRevision \|\| storageApprovalBlocked \|\| operation !== null \|\| \(resTask && latestExecution\?\.status\?\.toLowerCase\(\) === "success"\)\}/);
+	assert.match(
+		DETAIL_SOURCE.replace(/\s+/g, " "),
+		/disabled=\{\s*taskDeleted \|\| !canExecuteActiveRevision \|\| storageApprovalBlocked \|\| operation !== null \|\| \(resTask && latestExecution\?\.status\?\.toLowerCase\(\) === "success"\)\s*\}/,
+	);
 	assert.match(API_SOURCE, /async admitTask\([\s\S]{0,240}url: `\/ingestion\/tasks\/\$\{id\}\/admit`/);
+});
+
+test("registered RES drafts can continue without a storage approval panel or admission request", () => {
+	assert.match(DETAIL_SOURCE, /const canExecuteActiveRevision = activeReady \|\| registeredResDraft/);
+	assert.match(DETAIL_SOURCE, /!resTask && \(\s*<AccessStorageApprovalPanel/);
+	for (const path of [
+		"ResTaskSummary.tsx",
+		"ResLandingPanel.tsx",
+		"ResUploadQueue.tsx",
+		"resBatchApi.ts",
+		"ResBatchProgress.tsx",
+	]) {
+		assert.doesNotMatch(readFileSync(new URL(path, import.meta.url), "utf8"), /admitTask|准入|存储审批/);
+	}
 });
