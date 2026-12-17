@@ -1,0 +1,441 @@
+{
+  "tested_at": "2026-12-17T07:29:23.787970+00:00",
+  "host": "172.10.2.103",
+  "source_commit": "af948b678b8bd69ae3d68814e4bfca45b367ed94",
+  "results": [
+    {
+      "artifact": {
+        "mode": "normal",
+        "tag": "dts-addax:6.3.0",
+        "image_id": "sha256:a9f4566e44976df9c2cabbc22fed7785b4b28f7f6385110027cc2116f7ff981f",
+        "platform": "linux/amd64",
+        "source_commit": "af948b678b8bd69ae3d68814e4bfca45b367ed94",
+        "archive": "builds/dist/dts-addax_6.3.0-20261217105230.tar",
+        "bytes": 1395170816,
+        "sha256": "be0152d0a85bc854329a70391567f258965a0cbc3e2a14ef99ae714d231a8a22"
+      },
+      "probes": [
+        {
+          "name": "compat-normal-dts-addax-java",
+          "command": "timeout --signal=TERM --kill-after=5 90 docker run --rm --name compat-normal-dts-addax-java --label dts.compatibility.source=af948b678b8bd69ae3d68814e4bfca45b367ed94 --network none --memory 1g --cpus 2 --pids-limit 1024 --entrypoint java sha256:a9f4566e44976df9c2cabbc22fed7785b4b28f7f6385110027cc2116f7ff981f -version",
+          "exit_code": 0,
+          "seconds": 3.331,
+          "output": "openjdk version \"17.0.20.1\" 2026-08-18\nOpenJDK Runtime Environment Temurin-17.0.20.1+1 (build 17.0.20.1+1)\nOpenJDK 64-Bit Server VM Temurin-17.0.20.1+1 (build 17.0.20.1+1, mixed mode, sharing)\n"
+        }
+      ],
+      "checksum_ok": true,
+      "load": {
+        "name": "normal-dts-addax-6.3.0-load",
+        "command": "docker load --input /var/tmp/dts-image-compat-af948b678-20261217/builds/dist/dts-addax_6.3.0-20261217105230.tar",
+        "exit_code": 0,
+        "seconds": 8.931,
+        "output": "Loaded image: dts-addax:6.3.0\n"
+      },
+      "identity_ok": true
+    },
+    {
+      "artifact": {
+        "mode": "normal",
+        "tag": "dts-admin-webapp:1.0.0",
+        "image_id": "sha256:3545113153b70fdfb747b443d5123abea3b87c57da4783781fc1f171cf051dd4",
+        "platform": "linux/amd64",
+        "source_commit": "af948b678b8bd69ae3d68814e4bfca45b367ed94",
+        "archive": "builds/dist/dts-admin-webapp_1.0.0-20261217105230.tar",
+        "bytes": 58432512,
+        "sha256": "b8d6e0b59f0bb3dea1e37d4c25ba7b5f5c79c3d73b19d5722f19b1145d8ae393"
+      },
+      "probes": [
+        {
+          "name": "compat-normal-dts-admin-webapp-nginx",
+          "command": "timeout --signal=TERM --kill-after=5 90 docker run --rm --name compat-normal-dts-admin-webapp-nginx --label dts.compatibility.source=af948b678b8bd69ae3d68814e4bfca45b367ed94 --network none --memory 1g --cpus 2 --pids-limit 1024 --entrypoint nginx sha256:3545113153b70fdfb747b443d5123abea3b87c57da4783781fc1f171cf051dd4 -v",
+          "exit_code": 0,
+          "seconds": 0.553,
+          "output": "nginx version: nginx/1.30.9\n"
+        },
+        {
+          "name": "compat-normal-dts-admin-webapp-http",
+          "command": "timeout --signal=TERM --kill-after=5 90 docker run --rm --name compat-normal-dts-admin-webapp-http --label dts.compatibility.source=af948b678b8bd69ae3d68814e4bfca45b367ed94 --network none --memory 1g --cpus 2 --pids-limit 1024 --entrypoint /bin/sh sha256:3545113153b70fdfb747b443d5123abea3b87c57da4783781fc1f171cf051dd4 -c 'set -eu\n/docker-entrypoint.sh >/tmp/entrypoint-probe.log 2>&1 &\npid=$!\ntrap '\"'\"'kill \"$pid\" 2>/dev/null || true; wait \"$pid\" 2>/dev/null || true'\"'\"' EXIT\ni=0\nuntil wget -q -T 2 -O /tmp/index-probe.html http://127.0.0.1/; do\n  i=$((i+1)); if [ \"$i\" -ge 20 ]; then cat /tmp/entrypoint-probe.log; exit 1; fi\n  sleep 1\ndone\ntest -s /tmp/index-probe.html\nwget -S -T 2 -O /tmp/runtime-probe.js http://127.0.0.1/runtime-config.js\ntest -s /tmp/runtime-probe.js\nhead -c 200 /tmp/index-probe.html\necho\ncat /tmp/entrypoint-probe.log\n'",
+          "exit_code": 0,
+          "seconds": 3.248,
+          "output": "wget: can't connect to remote host (127.0.0.1): Connection refused\nConnecting to 127.0.0.1 (127.0.0.1:80)\n  HTTP/1.1 200 OK\n  Server: nginx\n  Date: Thu, 17 Dec 2026 15:26:18 GMT\n  Content-Type: application/javascript\n  Content-Length: 71\n  Last-Modified: Thu, 17 Dec 2026 15:26:17 GMT\n  Connection: close\n  ETag: \"6b23ff19-47\"\n  Expires: Thu, 24 Dec 2026 15:26:18 GMT\n  Cache-Control: max-age=604800\n  Cache-Control: public, max-age=604800, immutable\n  Accept-Ranges: bytes\n  \nsaving to '/tmp/runtime-probe.js'\nruntime-probe.js     100% |********************************|    71  0:00:00 ETA\n'/tmp/runtime-probe.js' saved\n<!DOCTYPE html>\n<html lang=\"zh-CN\">\n  <head>\n    <script type=\"module\" crossorigin src=\"/assets/polyfills-Bf_3pVJe.js\"></script>\n\n    <meta charset=\"UTF-8\" />\n    <meta name=\"viewport\" content=\"width=\n"
+        }
+      ],
+      "checksum_ok": true,
+      "load": {
+        "name": "normal-dts-admin-webapp-1.0.0-load",
+        "command": "docker load --input /var/tmp/dts-image-compat-af948b678-20261217/builds/dist/dts-admin-webapp_1.0.0-20261217105230.tar",
+        "exit_code": 0,
+        "seconds": 0.927,
+        "output": "Loaded image: dts-admin-webapp:1.0.0\n"
+      },
+      "identity_ok": true
+    },
+    {
+      "artifact": {
+        "mode": "normal",
+        "tag": "dts-admin:1.0.0",
+        "image_id": "sha256:ef7ae9a3f21d10040a517998ef5b081c70fd343cf04b536ce85aaa344cfdd640",
+        "platform": "linux/amd64",
+        "source_commit": "af948b678b8bd69ae3d68814e4bfca45b367ed94",
+        "archive": "builds/dist/dts-admin_1.0.0-20261217105230.tar",
+        "bytes": 473478144,
+        "sha256": "0a0105d0d601f0d01bbd57a32e261290f444aa703c5bb099062cbcea0d3eeed9"
+      },
+      "probes": [
+        {
+          "name": "compat-normal-dts-admin-java",
+          "command": "timeout --signal=TERM --kill-after=5 90 docker run --rm --name compat-normal-dts-admin-java --label dts.compatibility.source=af948b678b8bd69ae3d68814e4bfca45b367ed94 --network none --memory 1g --cpus 2 --pids-limit 1024 --entrypoint java sha256:ef7ae9a3f21d10040a517998ef5b081c70fd343cf04b536ce85aaa344cfdd640 -version",
+          "exit_code": 0,
+          "seconds": 1.702,
+          "output": "openjdk version \"21.0.13.1\" 2026-11-17 LTS\nOpenJDK Runtime Environment Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS)\nOpenJDK 64-Bit Server VM Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS, mixed mode, sharing)\n"
+        }
+      ],
+      "checksum_ok": true,
+      "load": {
+        "name": "normal-dts-admin-1.0.0-load",
+        "command": "docker load --input /var/tmp/dts-image-compat-af948b678-20261217/builds/dist/dts-admin_1.0.0-20261217105230.tar",
+        "exit_code": 0,
+        "seconds": 5.328,
+        "output": "Loaded image: dts-admin:1.0.0\n"
+      },
+      "identity_ok": true
+    },
+    {
+      "artifact": {
+        "mode": "normal",
+        "tag": "dts-airflow-om:2.9.3-om",
+        "image_id": "sha256:2c3944b761865a9a08bd286d1982c16e4b27a9bab030390948e0cc4622277ba1",
+        "platform": "linux/amd64",
+        "source_commit": "af948b678b8bd69ae3d68814e4bfca45b367ed94",
+        "archive": "builds/dist/dts-airflow-om_2.9.3-om-20261217105230.tar",
+        "bytes": 1649833472,
+        "sha256": "2b3625c7be5ab9de5c909bedf6aa98f43b988b159f5ccfa140d8470893e51021"
+      },
+      "probes": [
+        {
+          "name": "compat-normal-dts-airflow-om-version",
+          "command": "timeout --signal=TERM --kill-after=5 90 docker run --rm --name compat-normal-dts-airflow-om-version --label dts.compatibility.source=af948b678b8bd69ae3d68814e4bfca45b367ed94 --network none --memory 1g --cpus 2 --pids-limit 1024 --entrypoint /home/airflow/.local/bin/airflow sha256:2c3944b761865a9a08bd286d1982c16e4b27a9bab030390948e0cc4622277ba1 version",
+          "exit_code": 0,
+          "seconds": 7.43,
+          "output": "2.9.3\n"
+        },
+        {
+          "name": "compat-normal-dts-airflow-om-python",
+          "command": "timeout --signal=TERM --kill-after=5 90 docker run --rm --name compat-normal-dts-airflow-om-python --label dts.compatibility.source=af948b678b8bd69ae3d68814e4bfca45b367ed94 --network none --memory 1g --cpus 2 --pids-limit 1024 --entrypoint python sha256:2c3944b761865a9a08bd286d1982c16e4b27a9bab030390948e0cc4622277ba1 -c 'import airflow,threading,spacy,importlib.metadata as m; t=threading.Thread(target=lambda:print(\"thread OK\"));t.start();t.join(); print(\"airflow=\"+airflow.__version__);print(\"offline-wheel=\"+m.version(\"en_core_web_md\"))'",
+          "exit_code": 0,
+          "seconds": 3.079,
+          "output": "thread OK\nairflow=2.9.3\noffline-wheel=3.7.1\n"
+        }
+      ],
+      "checksum_ok": true,
+      "load": {
+        "name": "normal-dts-airflow-om-2.9.3-om-load",
+        "command": "docker load --input /var/tmp/dts-image-compat-af948b678-20261217/builds/dist/dts-airflow-om_2.9.3-om-20261217105230.tar",
+        "exit_code": 0,
+        "seconds": 18.313,
+        "output": "Loaded image: dts-airflow-om:2.9.3-om\n"
+      },
+      "identity_ok": true
+    },
+    {
+      "artifact": {
+        "mode": "normal",
+        "tag": "dts-analytics:1.0.0",
+        "image_id": "sha256:74b0561c4dc8def9406f209665270fc2af42c1bd4e6931d3ae66d0544795886c",
+        "platform": "linux/amd64",
+        "source_commit": "af948b678b8bd69ae3d68814e4bfca45b367ed94",
+        "archive": "builds/dist/dts-analytics_1.0.0-20261217105230.tar",
+        "bytes": 429423616,
+        "sha256": "ac6d305a238fa9cbbd88c47ae4e979b195ff1136967943f8c857e1943c859a53"
+      },
+      "probes": [
+        {
+          "name": "compat-normal-dts-analytics-java",
+          "command": "timeout --signal=TERM --kill-after=5 90 docker run --rm --name compat-normal-dts-analytics-java --label dts.compatibility.source=af948b678b8bd69ae3d68814e4bfca45b367ed94 --network none --memory 1g --cpus 2 --pids-limit 1024 --entrypoint java sha256:74b0561c4dc8def9406f209665270fc2af42c1bd4e6931d3ae66d0544795886c -version",
+          "exit_code": 0,
+          "seconds": 0.839,
+          "output": "openjdk version \"21.0.13.1\" 2026-11-17 LTS\nOpenJDK Runtime Environment Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS)\nOpenJDK 64-Bit Server VM Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS, mixed mode, sharing)\n"
+        }
+      ],
+      "checksum_ok": true,
+      "load": {
+        "name": "normal-dts-analytics-1.0.0-load",
+        "command": "docker load --input /var/tmp/dts-image-compat-af948b678-20261217/builds/dist/dts-analytics_1.0.0-20261217105230.tar",
+        "exit_code": 0,
+        "seconds": 1.72,
+        "output": "Loaded image: dts-analytics:1.0.0\n"
+      },
+      "identity_ok": true
+    },
+    {
+      "artifact": {
+        "mode": "normal",
+        "tag": "dts-dataservice:1.0.0",
+        "image_id": "sha256:a083edb819f06158ae462ae66b6f7f158c0759d5549dbe44d95e177350c632d3",
+        "platform": "linux/amd64",
+        "source_commit": "af948b678b8bd69ae3d68814e4bfca45b367ed94",
+        "archive": "builds/dist/dts-dataservice_1.0.0-20261217105230.tar",
+        "bytes": 365432832,
+        "sha256": "2598248158f697af30ad19383184c256e60aab26a58ca84ac4eb34311ba038e9"
+      },
+      "probes": [
+        {
+          "name": "compat-normal-dts-dataservice-java",
+          "command": "timeout --signal=TERM --kill-after=5 90 docker run --rm --name compat-normal-dts-dataservice-java --label dts.compatibility.source=af948b678b8bd69ae3d68814e4bfca45b367ed94 --network none --memory 1g --cpus 2 --pids-limit 1024 --entrypoint java sha256:a083edb819f06158ae462ae66b6f7f158c0759d5549dbe44d95e177350c632d3 -version",
+          "exit_code": 0,
+          "seconds": 0.593,
+          "output": "openjdk version \"21.0.13.1\" 2026-11-17 LTS\nOpenJDK Runtime Environment Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS)\nOpenJDK 64-Bit Server VM Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS, mixed mode, sharing)\n"
+        }
+      ],
+      "checksum_ok": true,
+      "load": {
+        "name": "normal-dts-dataservice-1.0.0-load",
+        "command": "docker load --input /var/tmp/dts-image-compat-af948b678-20261217/builds/dist/dts-dataservice_1.0.0-20261217105230.tar",
+        "exit_code": 0,
+        "seconds": 0.984,
+        "output": "Loaded image: dts-dataservice:1.0.0\n"
+      },
+      "identity_ok": true
+    },
+    {
+      "artifact": {
+        "mode": "normal",
+        "tag": "dts-dbt:1.10.0",
+        "image_id": "sha256:87648ed6e492c9b5a93713fb3e1aa720dc870df5f2e8ae3a99a518e9209468e1",
+        "platform": "linux/amd64",
+        "source_commit": "af948b678b8bd69ae3d68814e4bfca45b367ed94",
+        "archive": "builds/dist/dts-dbt_1.10.0-20261217105230.tar",
+        "bytes": 240675328,
+        "sha256": "bdfe78c64fd55cdfb2dd3d7822738cc80e1890a580b8bfa651e652ed7e9f6fa1"
+      },
+      "probes": [
+        {
+          "name": "compat-normal-dts-dbt-version",
+          "command": "timeout --signal=TERM --kill-after=5 90 docker run --rm --name compat-normal-dts-dbt-version --label dts.compatibility.source=af948b678b8bd69ae3d68814e4bfca45b367ed94 --network none --memory 1g --cpus 2 --pids-limit 1024 --entrypoint /usr/local/bin/dts-dbt-entrypoint sha256:87648ed6e492c9b5a93713fb3e1aa720dc870df5f2e8ae3a99a518e9209468e1 --version",
+          "exit_code": 0,
+          "seconds": 3.518,
+          "output": "Core:\n  - installed: 1.10.22\n\n  The latest version of dbt-core could not be determined!\n  Make sure that the following URL is accessible:\n  https://pypi.org/pypi/dbt-core/json\n\nPlugins:\n  - postgres: 1.10.0 - Could not determine latest version\n\n\n"
+        },
+        {
+          "name": "compat-normal-dts-dbt-python",
+          "command": "timeout --signal=TERM --kill-after=5 90 docker run --rm --name compat-normal-dts-dbt-python --label dts.compatibility.source=af948b678b8bd69ae3d68814e4bfca45b367ed94 --network none --memory 1g --cpus 2 --pids-limit 1024 --entrypoint python sha256:87648ed6e492c9b5a93713fb3e1aa720dc870df5f2e8ae3a99a518e9209468e1 -c 'import ssl,threading,dbt.adapters.postgres,psycopg2; t=threading.Thread(target=lambda:print(\"thread OK\"));t.start();t.join(); print(ssl.OPENSSL_VERSION); print(\"postgres adapter import OK\")'",
+          "exit_code": 0,
+          "seconds": 1.896,
+          "output": "thread OK\nOpenSSL 3.5.6 7 Apr 2026\npostgres adapter import OK\n"
+        }
+      ],
+      "checksum_ok": true,
+      "load": {
+        "name": "normal-dts-dbt-1.10.0-load",
+        "command": "docker load --input /var/tmp/dts-image-compat-af948b678-20261217/builds/dist/dts-dbt_1.10.0-20261217105230.tar",
+        "exit_code": 0,
+        "seconds": 3.461,
+        "output": "Loaded image: dts-dbt:1.10.0\n"
+      },
+      "identity_ok": true
+    },
+    {
+      "artifact": {
+        "mode": "normal",
+        "tag": "dts-ingestion:1.0.0",
+        "image_id": "sha256:872fe3aaf469a494bd1a011dc928159c29bdae1f751711a0582b70a3d439edc3",
+        "platform": "linux/amd64",
+        "source_commit": "af948b678b8bd69ae3d68814e4bfca45b367ed94",
+        "archive": "builds/dist/dts-ingestion_1.0.0-20261217105230.tar",
+        "bytes": 438793728,
+        "sha256": "5432e8c51d9f5cdc70116d95ac99d27841ae1d961901693a83c331e5275ab358"
+      },
+      "probes": [
+        {
+          "name": "compat-normal-dts-ingestion-java",
+          "command": "timeout --signal=TERM --kill-after=5 90 docker run --rm --name compat-normal-dts-ingestion-java --label dts.compatibility.source=af948b678b8bd69ae3d68814e4bfca45b367ed94 --network none --memory 1g --cpus 2 --pids-limit 1024 --entrypoint java sha256:872fe3aaf469a494bd1a011dc928159c29bdae1f751711a0582b70a3d439edc3 -version",
+          "exit_code": 0,
+          "seconds": 0.888,
+          "output": "openjdk version \"21.0.13.1\" 2026-11-17 LTS\nOpenJDK Runtime Environment Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS)\nOpenJDK 64-Bit Server VM Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS, mixed mode, sharing)\n"
+        }
+      ],
+      "checksum_ok": true,
+      "load": {
+        "name": "normal-dts-ingestion-1.0.0-load",
+        "command": "docker load --input /var/tmp/dts-image-compat-af948b678-20261217/builds/dist/dts-ingestion_1.0.0-20261217105230.tar",
+        "exit_code": 0,
+        "seconds": 1.534,
+        "output": "Loaded image: dts-ingestion:1.0.0\n"
+      },
+      "identity_ok": true
+    },
+    {
+      "artifact": {
+        "mode": "normal",
+        "tag": "dts-mdm:1.0.0",
+        "image_id": "sha256:5cd3fc3b13f2641d8d4050f56406f6e7442236107ac55a1d008afd6b8d8a90c6",
+        "platform": "linux/amd64",
+        "source_commit": "af948b678b8bd69ae3d68814e4bfca45b367ed94",
+        "archive": "builds/dist/dts-mdm_1.0.0-20261217105230.tar",
+        "bytes": 365654528,
+        "sha256": "ddcd9715a6638a76fa0f8b1509fd6dbc4e8aaadcbe9b48fbcb5b66d36b662c82"
+      },
+      "probes": [
+        {
+          "name": "compat-normal-dts-mdm-java",
+          "command": "timeout --signal=TERM --kill-after=5 90 docker run --rm --name compat-normal-dts-mdm-java --label dts.compatibility.source=af948b678b8bd69ae3d68814e4bfca45b367ed94 --network none --memory 1g --cpus 2 --pids-limit 1024 --entrypoint java sha256:5cd3fc3b13f2641d8d4050f56406f6e7442236107ac55a1d008afd6b8d8a90c6 -version",
+          "exit_code": 0,
+          "seconds": 0.587,
+          "output": "openjdk version \"21.0.13.1\" 2026-11-17 LTS\nOpenJDK Runtime Environment Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS)\nOpenJDK 64-Bit Server VM Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS, mixed mode, sharing)\n"
+        }
+      ],
+      "checksum_ok": true,
+      "load": {
+        "name": "normal-dts-mdm-1.0.0-load",
+        "command": "docker load --input /var/tmp/dts-image-compat-af948b678-20261217/builds/dist/dts-mdm_1.0.0-20261217105230.tar",
+        "exit_code": 0,
+        "seconds": 0.926,
+        "output": "Loaded image: dts-mdm:1.0.0\n"
+      },
+      "identity_ok": true
+    },
+    {
+      "artifact": {
+        "mode": "normal",
+        "tag": "dts-platform-webapp:1.0.0",
+        "image_id": "sha256:20fcf3b11dc13c1782686281ace2816822de7848c7609618419935d75ba45766",
+        "platform": "linux/amd64",
+        "source_commit": "af948b678b8bd69ae3d68814e4bfca45b367ed94",
+        "archive": "builds/dist/dts-platform-webapp_1.0.0-20261217105230.tar",
+        "bytes": 134176256,
+        "sha256": "c5f6d934ad26defda60d059ed2eeb22f158b6172ff4983e9aee3d6f5e77b7381"
+      },
+      "probes": [
+        {
+          "name": "compat-normal-dts-platform-webapp-nginx",
+          "command": "timeout --signal=TERM --kill-after=5 90 docker run --rm --name compat-normal-dts-platform-webapp-nginx --label dts.compatibility.source=af948b678b8bd69ae3d68814e4bfca45b367ed94 --network none --memory 1g --cpus 2 --pids-limit 1024 --entrypoint nginx sha256:20fcf3b11dc13c1782686281ace2816822de7848c7609618419935d75ba45766 -v",
+          "exit_code": 0,
+          "seconds": 0.696,
+          "output": "nginx version: nginx/1.30.9\n"
+        },
+        {
+          "name": "compat-normal-dts-platform-webapp-http",
+          "command": "timeout --signal=TERM --kill-after=5 90 docker run --rm --name compat-normal-dts-platform-webapp-http --label dts.compatibility.source=af948b678b8bd69ae3d68814e4bfca45b367ed94 --network none --memory 1g --cpus 2 --pids-limit 1024 --entrypoint /bin/sh sha256:20fcf3b11dc13c1782686281ace2816822de7848c7609618419935d75ba45766 -c 'set -eu\n/docker-entrypoint.sh >/tmp/entrypoint-probe.log 2>&1 &\npid=$!\ntrap '\"'\"'kill \"$pid\" 2>/dev/null || true; wait \"$pid\" 2>/dev/null || true'\"'\"' EXIT\ni=0\nuntil wget -q -T 2 -O /tmp/index-probe.html http://127.0.0.1/; do\n  i=$((i+1)); if [ \"$i\" -ge 20 ]; then cat /tmp/entrypoint-probe.log; exit 1; fi\n  sleep 1\ndone\ntest -s /tmp/index-probe.html\nwget -S -T 2 -O /tmp/runtime-probe.js http://127.0.0.1/runtime-config.js\ntest -s /tmp/runtime-probe.js\nhead -c 200 /tmp/index-probe.html\necho\ncat /tmp/entrypoint-probe.log\n'",
+          "exit_code": 255,
+          "seconds": 95.131,
+          "output": "wget: can't connect to remote host (127.0.0.1): Connection refused\nConnecting to 127.0.0.1 (127.0.0.1:80)\n  HTTP/1.1 200 OK\n  Server: nginx\n  Date: Thu, 17 Dec 2026 15:27:22 GMT\n  Content-Type: application/javascript\n  Content-Length: 71\n  Last-Modified: Thu, 17 Dec 2026 15:27:21 GMT\n  Connection: close\n  ETag: \"6b23ff59-47\"\n  Cache-Control: no-store\n  Accept-Ranges: bytes\n  \nsaving to '/tmp/runtime-probe.js'\nruntime-probe.js     100% |********************************|    71  0:00:00 ETA\n'/tmp/runtime-probe.js' saved\n<!DOCTYPE html>\n<html lang=\"zh-CN\">\n  <head>\n    <script type=\"module\" crossorigin src=\"/assets/polyfills-3Qjb8nDV.js\"></script>\n\n    <meta charset=\"UTF-8\" />\n    <meta name=\"viewport\" content=\"width=\n"
+        }
+      ],
+      "checksum_ok": true,
+      "load": {
+        "name": "normal-dts-platform-webapp-1.0.0-load",
+        "command": "docker load --input /var/tmp/dts-image-compat-af948b678-20261217/builds/dist/dts-platform-webapp_1.0.0-20261217105230.tar",
+        "exit_code": 0,
+        "seconds": 1.707,
+        "output": "Loaded image: dts-platform-webapp:1.0.0\n"
+      },
+      "identity_ok": true
+    },
+    {
+      "artifact": {
+        "mode": "normal",
+        "tag": "dts-platform:1.0.0",
+        "image_id": "sha256:9a574d69bf712e4e3d619ef4d6dfd0aa9d67a7e299925faa3b9fd8d30590f072",
+        "platform": "linux/amd64",
+        "source_commit": "af948b678b8bd69ae3d68814e4bfca45b367ed94",
+        "archive": "builds/dist/dts-platform_1.0.0-20261217105230.tar",
+        "bytes": 959562240,
+        "sha256": "db911bb019f0747b3da20c9c928889ae0c6e5737c008549f8e07ae986bdd454e"
+      },
+      "probes": [
+        {
+          "name": "compat-normal-dts-platform-java",
+          "command": "timeout --signal=TERM --kill-after=5 90 docker run --rm --name compat-normal-dts-platform-java --label dts.compatibility.source=af948b678b8bd69ae3d68814e4bfca45b367ed94 --network none --memory 1g --cpus 2 --pids-limit 1024 --entrypoint java sha256:9a574d69bf712e4e3d619ef4d6dfd0aa9d67a7e299925faa3b9fd8d30590f072 -version",
+          "exit_code": 0,
+          "seconds": 1.731,
+          "output": "openjdk version \"21.0.13.1\" 2026-11-17 LTS\nOpenJDK Runtime Environment Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS)\nOpenJDK 64-Bit Server VM Temurin-21.0.13.1+2 (build 21.0.13.1+2-LTS, mixed mode, sharing)\n"
+        }
+      ],
+      "checksum_ok": true,
+      "load": {
+        "name": "normal-dts-platform-1.0.0-load",
+        "command": "docker load --input /var/tmp/dts-image-compat-af948b678-20261217/builds/dist/dts-platform_1.0.0-20261217105230.tar",
+        "exit_code": 0,
+        "seconds": 4.652,
+        "output": "Loaded image: dts-platform:1.0.0\n"
+      },
+      "identity_ok": true
+    }
+  ],
+  "extra_probes": [
+    {
+      "name": "compat-jar-dts-admin",
+      "command": "docker run --rm --name compat-jar-dts-admin --network none --memory 1g --cpus 2 --pids-limit 1024 --label dts.compatibility.source=af948b678b8bd69ae3d68814e4bfca45b367ed94 --entrypoint java sha256:ef7ae9a3f21d10040a517998ef5b081c70fd343cf04b536ce85aaa344cfdd640 -Djarmode=tools -jar /app/app.jar help",
+      "exit_code": 0,
+      "output": "Usage:\n  java -Djarmode=tools -jar app.jar\n\nAvailable commands:\n  extract      Extract the contents from the jar\n  list-layers  List layers from the jar that can be extracted\n  help         Help about any command\n"
+    },
+    {
+      "name": "compat-jar-dts-analytics",
+      "command": "docker run --rm --name compat-jar-dts-analytics --network none --memory 1g --cpus 2 --pids-limit 1024 --label dts.compatibility.source=af948b678b8bd69ae3d68814e4bfca45b367ed94 --entrypoint java sha256:74b0561c4dc8def9406f209665270fc2af42c1bd4e6931d3ae66d0544795886c -Djarmode=tools -jar /app/app.jar help",
+      "exit_code": 0,
+      "output": "Standard Commons Logging discovery in action with spring-jcl: please remove commons-logging.jar from classpath in order to avoid potential conflicts\nUsage:\n  java -Djarmode=tools -jar app.jar\n\nAvailable commands:\n  extract      Extract the contents from the jar\n  list-layers  List layers from the jar that can be extracted\n  help         Help about any command\n"
+    },
+    {
+      "name": "compat-jar-dts-dataservice",
+      "command": "docker run --rm --name compat-jar-dts-dataservice --network none --memory 1g --cpus 2 --pids-limit 1024 --label dts.compatibility.source=af948b678b8bd69ae3d68814e4bfca45b367ed94 --entrypoint java sha256:a083edb819f06158ae462ae66b6f7f158c0759d5549dbe44d95e177350c632d3 -Djarmode=tools -jar /app/app.jar help",
+      "exit_code": 0,
+      "output": "Usage:\n  java -Djarmode=tools -jar app.jar\n\nAvailable commands:\n  extract      Extract the contents from the jar\n  list-layers  List layers from the jar that can be extracted\n  help         Help about any command\n"
+    },
+    {
+      "name": "compat-jar-dts-ingestion",
+      "command": "docker run --rm --name compat-jar-dts-ingestion --network none --memory 1g --cpus 2 --pids-limit 1024 --label dts.compatibility.source=af948b678b8bd69ae3d68814e4bfca45b367ed94 --entrypoint java sha256:872fe3aaf469a494bd1a011dc928159c29bdae1f751711a0582b70a3d439edc3 -Djarmode=tools -jar /app/app.jar help",
+      "exit_code": 0,
+      "output": "Usage:\n  java -Djarmode=tools -jar app.jar\n\nAvailable commands:\n  extract      Extract the contents from the jar\n  list-layers  List layers from the jar that can be extracted\n  help         Help about any command\n"
+    },
+    {
+      "name": "compat-jar-dts-mdm",
+      "command": "docker run --rm --name compat-jar-dts-mdm --network none --memory 1g --cpus 2 --pids-limit 1024 --label dts.compatibility.source=af948b678b8bd69ae3d68814e4bfca45b367ed94 --entrypoint java sha256:5cd3fc3b13f2641d8d4050f56406f6e7442236107ac55a1d008afd6b8d8a90c6 -Djarmode=tools -jar /app/app.jar help",
+      "exit_code": 0,
+      "output": "Usage:\n  java -Djarmode=tools -jar app.jar\n\nAvailable commands:\n  extract      Extract the contents from the jar\n  list-layers  List layers from the jar that can be extracted\n  help         Help about any command\n"
+    },
+    {
+      "name": "compat-jar-dts-platform",
+      "command": "docker run --rm --name compat-jar-dts-platform --network none --memory 1g --cpus 2 --pids-limit 1024 --label dts.compatibility.source=af948b678b8bd69ae3d68814e4bfca45b367ed94 --entrypoint java sha256:9a574d69bf712e4e3d619ef4d6dfd0aa9d67a7e299925faa3b9fd8d30590f072 -Djarmode=tools -jar /app/app.jar help",
+      "exit_code": 0,
+      "output": "SLF4J(W): Class path contains multiple SLF4J providers.\nSLF4J(W): Found provider [ch.qos.logback.classic.spi.LogbackServiceProvider@3d8314f0]\nSLF4J(W): Found provider [org.slf4j.reload4j.Reload4jServiceProvider@2df32bf7]\nSLF4J(W): See https://www.slf4j.org/codes.html#multiple_bindings for an explanation.\nSLF4J(I): Actual provider is of type [ch.qos.logback.classic.spi.LogbackServiceProvider@3d8314f0]\nUsage:\n  java -Djarmode=tools -jar app.jar\n\nAvailable commands:\n  extract      Extract the contents from the jar\n  list-layers  List layers from the jar that can be extracted\n  help         Help about any command\n"
+    },
+    {
+      "name": "compat-platform-http-recheck-start",
+      "command": "docker run --rm --name compat-platform-http-recheck --network none --memory 1g --cpus 2 --pids-limit 1024 --label dts.compatibility.source=af948b678b8bd69ae3d68814e4bfca45b367ed94 -d sha256:20fcf3b11dc13c1782686281ace2816822de7848c7609618419935d75ba45766",
+      "exit_code": 0,
+      "output": "b4d752ded898591348b32904c056f0278119f278838921db0d8a63c6c11f3b5c\n"
+    },
+    {
+      "name": "compat-platform-http-recheck-get-0",
+      "command": "docker exec compat-platform-http-recheck /bin/sh -ec 'wget -S -T 2 -O /tmp/compat-index.html http://127.0.0.1/ && test -s /tmp/compat-index.html && wget -S -T 2 -O /tmp/compat-runtime.js http://127.0.0.1/runtime-config.js && test -s /tmp/compat-runtime.js && head -c 200 /tmp/compat-index.html'",
+      "exit_code": 0,
+      "output": "Connecting to 127.0.0.1 (127.0.0.1:80)\n  HTTP/1.1 200 OK\n  Server: nginx\n  Date: Thu, 17 Dec 2026 15:31:14 GMT\n  Content-Type: text/html\n  Content-Length: 1089\n  Last-Modified: Thu, 17 Dec 2026 02:20:00 GMT\n  Connection: close\n  ETag: \"6b2346d0-441\"\n  Accept-Ranges: bytes\n  \nsaving to '/tmp/compat-index.html'\ncompat-index.html    100% |********************************|  1089  0:00:00 ETA\n'/tmp/compat-index.html' saved\nConnecting to 127.0.0.1 (127.0.0.1:80)\n  HTTP/1.1 200 OK\n  Server: nginx\n  Date: Thu, 17 Dec 2026 15:31:14 GMT\n  Content-Type: application/javascript\n  Content-Length: 71\n  Last-Modified: Thu, 17 Dec 2026 15:31:14 GMT\n  Connection: close\n  ETag: \"6b240042-47\"\n  Cache-Control: no-store\n  Accept-Ranges: bytes\n  \nsaving to '/tmp/compat-runtime.js'\ncompat-runtime.js    100% |********************************|    71  0:00:00 ETA\n'/tmp/compat-runtime.js' saved\n<!DOCTYPE html>\n<html lang=\"zh-CN\">\n  <head>\n    <script type=\"module\" crossorigin src=\"/assets/polyfills-3Qjb8nDV.js\"></script>\n\n    <meta charset=\"UTF-8\" />\n    <meta name=\"viewport\" content=\"width="
+    },
+    {
+      "name": "compat-platform-http-recheck-remove",
+      "command": "docker rm -f compat-platform-http-recheck",
+      "exit_code": 0,
+      "output": "compat-platform-http-recheck\n"
+    },
+    {
+      "name": "compat-addax-stream",
+      "command": "docker run --rm --name compat-addax-stream --network none --memory 1g --cpus 2 --pids-limit 1024 --label dts.compatibility.source=af948b678b8bd69ae3d68814e4bfca45b367ed94 -i --entrypoint /bin/sh sha256:a9f4566e44976df9c2cabbc22fed7785b4b28f7f6385110027cc2116f7ff981f -ec 'cat > /tmp/compat-job.json && exec /opt/addax/bin/addax.sh -j \"-Xms64m -Xmx256m\" /tmp/compat-job.json'",
+      "exit_code": 0,
+      "output": "2026-12-17 23:31:16.156 [        main] INFO  Engine               - \n  ___      _     _            \n / _ \\    | |   | |           \n/ /_\\ \\ __| | __| | __ ___  __\n|  _  |/ _` |/ _` |/ _` \\ \\/ /\n| | | | (_| | (_| | (_| |>  < \n\\_| |_/\\__,_|\\__,_|\\__,_/_/\\_\\\n:: Addax version ::    (v6.3.0)\n2026-12-17 23:31:16.342 [        main] INFO  Engine               - \n{\n\t\"setting\":{\n\t\t\"speed\":{\n\t\t\t\"channel\":1\n\t\t}\n\t},\n\t\"content\":{\n\t\t\"reader\":{\n\t\t\t\"name\":\"streamreader\",\n\t\t\t\"parameter\":{\n\t\t\t\t\"column\":[\n\t\t\t\t\t{\n\t\t\t\t\t\t\"type\":\"long\",\n\t\t\t\t\t\t\"value\":\"1\"\n\t\t\t\t\t},\n\t\t\t\t\t{\n\t\t\t\t\t\t\"type\":\"string\",\n\t\t\t\t\t\t\"value\":\"compat\"\n\t\t\t\t\t}\n\t\t\t\t],\n\t\t\t\t\"sliceRecordCount\":10\n\t\t\t}\n\t\t},\n\t\t\"writer\":{\n\t\t\t\"name\":\"streamwriter\",\n\t\t\t\"parameter\":{\n\t\t\t\t\"print\":false\n\t\t\t}\n\t\t}\n\t}\n}\n\n2026-12-17 23:31:16.390 [        main] INFO  JobContainer         - The jobContainer begins to process the job.\n2026-12-17 23:31:16.390 [        main] INFO  JobContainer         - The jobContainer begins to validate the plugins ...\n2026-12-17 23:31:16.427 [       job-0] INFO  JobContainer         - The Reader.Job [streamreader] perform prepare work .\n2026-12-17 23:31:16.427 [       job-0] INFO  JobContainer         - The Writer.Job [streamwriter] perform prepare work .\n2026-12-17 23:31:16.427 [       job-0] INFO  JobContainer         - Job set Channel-Number to 1 channel(s).\n2026-12-17 23:31:16.428 [       job-0] INFO  JobContainer         - The Reader.Job [streamreader] is divided into [1] task(s).\n2026-12-17 23:31:16.428 [       job-0] INFO  JobContainer         - The Writer.Job [streamwriter] is divided into [1] task(s).\n2026-12-17 23:31:16.459 [       job-0] INFO  JobContainer         - The Scheduler launches [1] taskGroup(s).\n2026-12-17 23:31:16.467 [ taskGroup-0] INFO  TaskGroupContainer   - The taskGroupId=[0] started [1] channels for [1] tasks.\n2026-12-17 23:31:16.470 [ taskGroup-0] INFO  Channel              - The Channel set byte_speed_limit to -1, No bps activated.\n2026-12-17 23:31:16.471 [ taskGroup-0] INFO  Channel              - The Channel set record_speed_limit to -1, No tps activated.\n2026-12-17 23:31:19.467 [       job-0] INFO  StandAloneScheduler  - The scheduler has completed all tasks.\n2026-12-17 23:31:19.467 [       job-0] INFO  JobContainer         - The Writer.Job [streamwriter] perform post work.\n2026-12-17 23:31:19.468 [       job-0] INFO  JobContainer         - The Reader.Job [streamreader] perform post work.\n2026-12-17 23:31:19.473 [       job-0] INFO  StandAloneJobContainerCommunicator - Total 0 records, 0 bytes | Speed 0B/s, 0 records/s | Error 0 records, 0 bytes |  All Task WaitWriterTime 0.000s |  All Task WaitReaderTime 0.000s | Percentage 100.00%\n2026-12-17 23:31:19.475 [       job-0] INFO  JobContainer         - \nJob start  at             : 2026-12-17 23:31:16\nJob end    at             : 2026-12-17 23:31:19\nJob took secs             :                  3s\nTotal   bytes             :                   0\nAverage   bps             :                0B/s\nAverage   rps             :              0rec/s\nNumber of rec             :                   0\nFailed record             :                   0\n\n"
+    },
+    {
+      "name": "compat-dbt-certification",
+      "command": "docker run --rm --name compat-dbt-certification --network none --memory 1g --cpus 2 --pids-limit 1024 --label dts.compatibility.source=af948b678b8bd69ae3d68814e4bfca45b367ed94 --entrypoint /bin/sh sha256:87648ed6e492c9b5a93713fb3e1aa720dc870df5f2e8ae3a99a518e9209468e1 -ec 'cat /opt/dts-runtime/runtime-metadata; set +e; /usr/local/bin/dts-dbt-entrypoint run; code=$?; echo \"run_exit_code=$code\"; test \"$code\" -eq 42'",
+      "exit_code": 0,
+      "output": "IMAGE_CERTIFICATION_STATUS=NOT_CERTIFIED\nIMAGE_RUNTIME_PLATFORM=linux/amd64\nIMAGE_RUNTIME_ARCH=amd64\nIMAGE_BASE_INDEX_DIGEST=sha256:db3ff2e1800a8581e2c48a27c3995339d47bdf046da21c7627accd3d51053a93\nIMAGE_BASE_PLATFORM_MANIFEST_DIGEST=sha256:00af38ae2ed311628970782e8a2d7f014d8909dbc63cb97bc0a158187f4db045\nIMAGE_REQUIREMENTS_LOCK_SHA256=01d7c02b6bf4fefdfc188cbf9ef8aed4fb243c227c060103f195c4ca45af5f02\nIMAGE_CANDIDATE_PROFILE_ID=H83-RT01-LINUX-AMD64-DBT11022-PG1100-LOCK-01d7c02b6bf4fefdfc188cbf9ef8aed4fb243c227c060103f195c4ca45af5f02\nIMAGE_DBT_CORE_VERSION=1.10.22\nIMAGE_DBT_POSTGRES_VERSION=1.10.0\nrun_exit_code=42\n{\"status\":\"FAILED\",\"code\":\"DBT_RUNTIME_NOT_CERTIFIED\"}\n"
+    },
+    {
+      "name": "compat-addax-ten-rows",
+      "command": "docker run --rm -i --name compat-addax-ten-rows --network none --memory 1g --cpus 2 --pids-limit 1024 --entrypoint /bin/sh sha256:a9f4566e44976df9c2cabbc22fed7785b4b28f7f6385110027cc2116f7ff981f -ec 'cat > /tmp/compat-job.json && exec /opt/addax/bin/addax.sh -j \"-Xms64m -Xmx256m\" /tmp/compat-job.json'",
+      "exit_code": 0,
+      "matched_rows": 10,
+      "output": "2026-12-17 23:33:43.520 [        main] INFO  Engine               - \n  ___      _     _            \n / _ \\    | |   | |           \n/ /_\\ \\ __| | __| | __ ___  __\n|  _  |/ _` |/ _` |/ _` \\ \\/ /\n| | | | (_| | (_| | (_| |>  < \n\\_| |_/\\__,_|\\__,_|\\__,_/_/\\_\\\n:: Addax version ::    (v6.3.0)\n2026-12-17 23:33:43.692 [        main] INFO  Engine               - \n{\n\t\"setting\":{\n\t\t\"speed\":{\n\t\t\t\"channel\":1\n\t\t}\n\t},\n\t\"content\":{\n\t\t\"reader\":{\n\t\t\t\"name\":\"streamreader\",\n\t\t\t\"parameter\":{\n\t\t\t\t\"column\":[\n\t\t\t\t\t{\n\t\t\t\t\t\t\"type\":\"long\",\n\t\t\t\t\t\t\"value\":1\n\t\t\t\t\t},\n\t\t\t\t\t{\n\t\t\t\t\t\t\"type\":\"string\",\n\t\t\t\t\t\t\"value\":\"DTS_COMPAT_ROW\"\n\t\t\t\t\t}\n\t\t\t\t],\n\t\t\t\t\"sliceRecordCount\":10\n\t\t\t}\n\t\t},\n\t\t\"writer\":{\n\t\t\t\"name\":\"streamwriter\",\n\t\t\t\"parameter\":{\n\t\t\t\t\"print\":true\n\t\t\t}\n\t\t}\n\t}\n}\n\n2026-12-17 23:33:43.739 [        main] INFO  JobContainer         - The jobContainer begins to process the job.\n2026-12-17 23:33:43.739 [        main] INFO  JobContainer         - The jobContainer begins to validate the plugins ...\n2026-12-17 23:33:43.755 [       job-0] INFO  JobContainer         - The Reader.Job [streamreader] perform prepare work .\n2026-12-17 23:33:43.755 [       job-0] INFO  JobContainer         - The Writer.Job [streamwriter] perform prepare work .\n2026-12-17 23:33:43.755 [       job-0] INFO  JobContainer         - Job set Channel-Number to 1 channel(s).\n2026-12-17 23:33:43.756 [       job-0] INFO  JobContainer         - The Reader.Job [streamreader] is divided into [1] task(s).\n2026-12-17 23:33:43.756 [       job-0] INFO  JobContainer         - The Writer.Job [streamwriter] is divided into [1] task(s).\n2026-12-17 23:33:43.784 [       job-0] INFO  JobContainer         - The Scheduler launches [1] taskGroup(s).\n2026-12-17 23:33:43.791 [ taskGroup-0] INFO  TaskGroupContainer   - The taskGroupId=[0] started [1] channels for [1] tasks.\n2026-12-17 23:33:43.794 [ taskGroup-0] INFO  Channel              - The Channel set byte_speed_limit to -1, No bps activated.\n2026-12-17 23:33:43.795 [ taskGroup-0] INFO  Channel              - The Channel set record_speed_limit to -1, No tps activated.\n1\tDTS_COMPAT_ROW\n1\tDTS_COMPAT_ROW\n1\tDTS_COMPAT_ROW\n1\tDTS_COMPAT_ROW\n1\tDTS_COMPAT_ROW\n1\tDTS_COMPAT_ROW\n1\tDTS_COMPAT_ROW\n1\tDTS_COMPAT_ROW\n1\tDTS_COMPAT_ROW\n1\tDTS_COMPAT_ROW\n2026-12-17 23:33:46.792 [       job-0] INFO  StandAloneScheduler  - The scheduler has completed all tasks.\n2026-12-17 23:33:46.793 [       job-0] INFO  JobContainer         - The Writer.Job [streamwriter] perform post work.\n2026-12-17 23:33:46.793 [       job-0] INFO  JobContainer         - The Reader.Job [streamreader] perform post work.\n2026-12-17 23:33:46.800 [       job-0] INFO  StandAloneJobContainerCommunicator - Total 10 records, 150 bytes | Speed 50B/s, 3 records/s | Error 0 records, 0 bytes |  All Task WaitWriterTime 0.000s |  All Task WaitReaderTime 0.002s | Percentage 100.00%\n2026-12-17 23:33:46.801 [       job-0] INFO  JobContainer         - \nJob start  at             : 2026-12-17 23:33:43\nJob end    at             : 2026-12-17 23:33:46\nJob took secs             :                  3s\nTotal   bytes             :                 150\nAverage   bps             :               50B/s\nAverage   rps             :              3rec/s\nNumber of rec             :                  10\nFailed record             :                   0\n\n"
+    }
+  ],
+  "finished_at": "2026-12-17T07:31:39.655587+00:00"
+}

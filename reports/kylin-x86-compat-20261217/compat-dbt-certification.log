@@ -1,0 +1,12 @@
+docker run --rm --name compat-dbt-certification --network none --memory 1g --cpus 2 --pids-limit 1024 --label dts.compatibility.source=af948b678b8bd69ae3d68814e4bfca45b367ed94 --entrypoint /bin/sh sha256:87648ed6e492c9b5a93713fb3e1aa720dc870df5f2e8ae3a99a518e9209468e1 -ec 'cat /opt/dts-runtime/runtime-metadata; set +e; /usr/local/bin/dts-dbt-entrypoint run; code=$?; echo "run_exit_code=$code"; test "$code" -eq 42'
+IMAGE_CERTIFICATION_STATUS=NOT_CERTIFIED
+IMAGE_RUNTIME_PLATFORM=linux/amd64
+IMAGE_RUNTIME_ARCH=amd64
+IMAGE_BASE_INDEX_DIGEST=sha256:db3ff2e1800a8581e2c48a27c3995339d47bdf046da21c7627accd3d51053a93
+IMAGE_BASE_PLATFORM_MANIFEST_DIGEST=sha256:00af38ae2ed311628970782e8a2d7f014d8909dbc63cb97bc0a158187f4db045
+IMAGE_REQUIREMENTS_LOCK_SHA256=01d7c02b6bf4fefdfc188cbf9ef8aed4fb243c227c060103f195c4ca45af5f02
+IMAGE_CANDIDATE_PROFILE_ID=H83-RT01-LINUX-AMD64-DBT11022-PG1100-LOCK-01d7c02b6bf4fefdfc188cbf9ef8aed4fb243c227c060103f195c4ca45af5f02
+IMAGE_DBT_CORE_VERSION=1.10.22
+IMAGE_DBT_POSTGRES_VERSION=1.10.0
+run_exit_code=42
+{"status":"FAILED","code":"DBT_RUNTIME_NOT_CERTIFIED"}

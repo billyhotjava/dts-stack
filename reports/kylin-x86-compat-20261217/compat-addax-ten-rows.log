@@ -1,0 +1,76 @@
+docker run --rm -i --name compat-addax-ten-rows --network none --memory 1g --cpus 2 --pids-limit 1024 --entrypoint /bin/sh sha256:a9f4566e44976df9c2cabbc22fed7785b4b28f7f6385110027cc2116f7ff981f -ec 'cat > /tmp/compat-job.json && exec /opt/addax/bin/addax.sh -j "-Xms64m -Xmx256m" /tmp/compat-job.json'
+2026-12-17 23:33:43.520 [        main] INFO  Engine               -
+  ___      _     _
+ / _ \    | |   | |
+/ /_\ \ __| | __| | __ ___  __
+|  _  |/ _` |/ _` |/ _` \ \/ /
+| | | | (_| | (_| | (_| |>  <
+\_| |_/\__,_|\__,_|\__,_/_/\_\
+:: Addax version ::    (v6.3.0)
+2026-12-17 23:33:43.692 [        main] INFO  Engine               -
+{
+	"setting":{
+		"speed":{
+			"channel":1
+		}
+	},
+	"content":{
+		"reader":{
+			"name":"streamreader",
+			"parameter":{
+				"column":[
+					{
+						"type":"long",
+						"value":1
+					},
+					{
+						"type":"string",
+						"value":"DTS_COMPAT_ROW"
+					}
+				],
+				"sliceRecordCount":10
+			}
+		},
+		"writer":{
+			"name":"streamwriter",
+			"parameter":{
+				"print":true
+			}
+		}
+	}
+}
+
+2026-12-17 23:33:43.739 [        main] INFO  JobContainer         - The jobContainer begins to process the job.
+2026-12-17 23:33:43.739 [        main] INFO  JobContainer         - The jobContainer begins to validate the plugins ...
+2026-12-17 23:33:43.755 [       job-0] INFO  JobContainer         - The Reader.Job [streamreader] perform prepare work .
+2026-12-17 23:33:43.755 [       job-0] INFO  JobContainer         - The Writer.Job [streamwriter] perform prepare work .
+2026-12-17 23:33:43.755 [       job-0] INFO  JobContainer         - Job set Channel-Number to 1 channel(s).
+2026-12-17 23:33:43.756 [       job-0] INFO  JobContainer         - The Reader.Job [streamreader] is divided into [1] task(s).
+2026-12-17 23:33:43.756 [       job-0] INFO  JobContainer         - The Writer.Job [streamwriter] is divided into [1] task(s).
+2026-12-17 23:33:43.784 [       job-0] INFO  JobContainer         - The Scheduler launches [1] taskGroup(s).
+2026-12-17 23:33:43.791 [ taskGroup-0] INFO  TaskGroupContainer   - The taskGroupId=[0] started [1] channels for [1] tasks.
+2026-12-17 23:33:43.794 [ taskGroup-0] INFO  Channel              - The Channel set byte_speed_limit to -1, No bps activated.
+2026-12-17 23:33:43.795 [ taskGroup-0] INFO  Channel              - The Channel set record_speed_limit to -1, No tps activated.
+1	DTS_COMPAT_ROW
+1	DTS_COMPAT_ROW
+1	DTS_COMPAT_ROW
+1	DTS_COMPAT_ROW
+1	DTS_COMPAT_ROW
+1	DTS_COMPAT_ROW
+1	DTS_COMPAT_ROW
+1	DTS_COMPAT_ROW
+1	DTS_COMPAT_ROW
+1	DTS_COMPAT_ROW
+2026-12-17 23:33:46.792 [       job-0] INFO  StandAloneScheduler  - The scheduler has completed all tasks.
+2026-12-17 23:33:46.793 [       job-0] INFO  JobContainer         - The Writer.Job [streamwriter] perform post work.
+2026-12-17 23:33:46.793 [       job-0] INFO  JobContainer         - The Reader.Job [streamreader] perform post work.
+2026-12-17 23:33:46.800 [       job-0] INFO  StandAloneJobContainerCommunicator - Total 10 records, 150 bytes | Speed 50B/s, 3 records/s | Error 0 records, 0 bytes |  All Task WaitWriterTime 0.000s |  All Task WaitReaderTime 0.002s | Percentage 100.00%
+2026-12-17 23:33:46.801 [       job-0] INFO  JobContainer         -
+Job start  at             : 2026-12-17 23:33:43
+Job end    at             : 2026-12-17 23:33:46
+Job took secs             :                  3s
+Total   bytes             :                 150
+Average   bps             :               50B/s
+Average   rps             :              3rec/s
+Number of rec             :                  10
+Failed record             :                   0

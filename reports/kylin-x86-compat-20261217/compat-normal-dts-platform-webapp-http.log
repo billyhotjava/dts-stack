@@ -1,0 +1,39 @@
+timeout --signal=TERM --kill-after=5 90 docker run --rm --name compat-normal-dts-platform-webapp-http --label dts.compatibility.source=af948b678b8bd69ae3d68814e4bfca45b367ed94 --network none --memory 1g --cpus 2 --pids-limit 1024 --entrypoint /bin/sh sha256:20fcf3b11dc13c1782686281ace2816822de7848c7609618419935d75ba45766 -c 'set -eu
+/docker-entrypoint.sh >/tmp/entrypoint-probe.log 2>&1 &
+pid=$!
+trap '"'"'kill "$pid" 2>/dev/null || true; wait "$pid" 2>/dev/null || true'"'"' EXIT
+i=0
+until wget -q -T 2 -O /tmp/index-probe.html http://127.0.0.1/; do
+  i=$((i+1)); if [ "$i" -ge 20 ]; then cat /tmp/entrypoint-probe.log; exit 1; fi
+  sleep 1
+done
+test -s /tmp/index-probe.html
+wget -S -T 2 -O /tmp/runtime-probe.js http://127.0.0.1/runtime-config.js
+test -s /tmp/runtime-probe.js
+head -c 200 /tmp/index-probe.html
+echo
+cat /tmp/entrypoint-probe.log
+'
+wget: can't connect to remote host (127.0.0.1): Connection refused
+Connecting to 127.0.0.1 (127.0.0.1:80)
+  HTTP/1.1 200 OK
+  Server: nginx
+  Date: Thu, 17 Dec 2026 15:27:22 GMT
+  Content-Type: application/javascript
+  Content-Length: 71
+  Last-Modified: Thu, 17 Dec 2026 15:27:21 GMT
+  Connection: close
+  ETag: "6b23ff59-47"
+  Cache-Control: no-store
+  Accept-Ranges: bytes
+
+saving to '/tmp/runtime-probe.js'
+runtime-probe.js     100% |********************************|    71  0:00:00 ETA
+'/tmp/runtime-probe.js' saved
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <script type="module" crossorigin src="/assets/polyfills-3Qjb8nDV.js"></script>
+
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=

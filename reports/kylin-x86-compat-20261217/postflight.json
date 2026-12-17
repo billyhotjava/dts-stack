@@ -1,0 +1,108 @@
+{
+  "images": {
+    "exit_code": 0,
+    "verified_image_count": 11,
+    "images": [
+      {
+        "id": "sha256:a9f4566e44976df9c2cabbc22fed7785b4b28f7f6385110027cc2116f7ff981f",
+        "tags": [
+          "dts-addax:6.3.0"
+        ],
+        "arch": "amd64",
+        "source_commit": "af948b678b8bd69ae3d68814e4bfca45b367ed94"
+      },
+      {
+        "id": "sha256:3545113153b70fdfb747b443d5123abea3b87c57da4783781fc1f171cf051dd4",
+        "tags": [
+          "dts-admin-webapp:1.0.0"
+        ],
+        "arch": "amd64",
+        "source_commit": "af948b678b8bd69ae3d68814e4bfca45b367ed94"
+      },
+      {
+        "id": "sha256:ef7ae9a3f21d10040a517998ef5b081c70fd343cf04b536ce85aaa344cfdd640",
+        "tags": [
+          "dts-admin:1.0.0"
+        ],
+        "arch": "amd64",
+        "source_commit": "af948b678b8bd69ae3d68814e4bfca45b367ed94"
+      },
+      {
+        "id": "sha256:2c3944b761865a9a08bd286d1982c16e4b27a9bab030390948e0cc4622277ba1",
+        "tags": [
+          "dts-airflow-om:2.9.3-om"
+        ],
+        "arch": "amd64",
+        "source_commit": "af948b678b8bd69ae3d68814e4bfca45b367ed94"
+      },
+      {
+        "id": "sha256:74b0561c4dc8def9406f209665270fc2af42c1bd4e6931d3ae66d0544795886c",
+        "tags": [
+          "dts-analytics:1.0.0"
+        ],
+        "arch": "amd64",
+        "source_commit": "af948b678b8bd69ae3d68814e4bfca45b367ed94"
+      },
+      {
+        "id": "sha256:a083edb819f06158ae462ae66b6f7f158c0759d5549dbe44d95e177350c632d3",
+        "tags": [
+          "dts-dataservice:1.0.0"
+        ],
+        "arch": "amd64",
+        "source_commit": "af948b678b8bd69ae3d68814e4bfca45b367ed94"
+      },
+      {
+        "id": "sha256:87648ed6e492c9b5a93713fb3e1aa720dc870df5f2e8ae3a99a518e9209468e1",
+        "tags": [
+          "dts-dbt:1.10.0"
+        ],
+        "arch": "amd64",
+        "source_commit": "af948b678b8bd69ae3d68814e4bfca45b367ed94"
+      },
+      {
+        "id": "sha256:872fe3aaf469a494bd1a011dc928159c29bdae1f751711a0582b70a3d439edc3",
+        "tags": [
+          "dts-ingestion:1.0.0"
+        ],
+        "arch": "amd64",
+        "source_commit": "af948b678b8bd69ae3d68814e4bfca45b367ed94"
+      },
+      {
+        "id": "sha256:5cd3fc3b13f2641d8d4050f56406f6e7442236107ac55a1d008afd6b8d8a90c6",
+        "tags": [
+          "dts-mdm:1.0.0"
+        ],
+        "arch": "amd64",
+        "source_commit": "af948b678b8bd69ae3d68814e4bfca45b367ed94"
+      },
+      {
+        "id": "sha256:20fcf3b11dc13c1782686281ace2816822de7848c7609618419935d75ba45766",
+        "tags": [
+          "dts-platform-webapp:1.0.0"
+        ],
+        "arch": "amd64",
+        "source_commit": "af948b678b8bd69ae3d68814e4bfca45b367ed94"
+      },
+      {
+        "id": "sha256:9a574d69bf712e4e3d619ef4d6dfd0aa9d67a7e299925faa3b9fd8d30590f072",
+        "tags": [
+          "dts-platform:1.0.0"
+        ],
+        "arch": "amd64",
+        "source_commit": "af948b678b8bd69ae3d68814e4bfca45b367ed94"
+      }
+    ]
+  },
+  "containers": {
+    "exit_code": 0,
+    "output": "CONTAINER ID        IMAGE               COMMAND             CREATED             STATUS              PORTS               NAMES\n"
+  },
+  "disk": {
+    "exit_code": 0,
+    "output": "Filesystem                       Size  Used Avail Use% Mounted on\n/dev/mapper/klas-var_lib_docker  200G  6.5G  194G   4% /var/lib/docker\n/dev/mapper/klas-root            116G   27G   89G  24% /\n"
+  },
+  "ports": {
+    "exit_code": 0,
+    "output": "Netid   State    Recv-Q   Send-Q     Local Address:Port      Peer Address:Port  Process                                                                         \nudp     UNCONN   0        0              127.0.0.1:323            0.0.0.0:*      users:((\"chronyd\",pid=10603,fd=6))                                             \nudp     UNCONN   0        0                  [::1]:323               [::]:*      users:((\"chronyd\",pid=10603,fd=7))                                             \ntcp     LISTEN   0        128              0.0.0.0:22             0.0.0.0:*      users:((\"sshd\",pid=12128,fd=5))                                                \ntcp     LISTEN   0        511         172.10.2.103:58080          0.0.0.0:*      users:((\"httpd\",pid=44815,fd=3),(\"httpd\",pid=44708,fd=3),(\"httpd\",pid=44707,fd=3),(\"httpd\",pid=44706,fd=3),(\"httpd\",pid=42404,fd=3))\ntcp     LISTEN   0        128                 [::]:22                [::]:*      users:((\"sshd\",pid=12128,fd=6))                                                \n"
+  }
+}

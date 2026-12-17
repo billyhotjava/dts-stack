@@ -1,0 +1,37 @@
+docker exec compat-platform-http-recheck /bin/sh -ec 'wget -S -T 2 -O /tmp/compat-index.html http://127.0.0.1/ && test -s /tmp/compat-index.html && wget -S -T 2 -O /tmp/compat-runtime.js http://127.0.0.1/runtime-config.js && test -s /tmp/compat-runtime.js && head -c 200 /tmp/compat-index.html'
+Connecting to 127.0.0.1 (127.0.0.1:80)
+  HTTP/1.1 200 OK
+  Server: nginx
+  Date: Thu, 17 Dec 2026 15:31:14 GMT
+  Content-Type: text/html
+  Content-Length: 1089
+  Last-Modified: Thu, 17 Dec 2026 02:20:00 GMT
+  Connection: close
+  ETag: "6b2346d0-441"
+  Accept-Ranges: bytes
+
+saving to '/tmp/compat-index.html'
+compat-index.html    100% |********************************|  1089  0:00:00 ETA
+'/tmp/compat-index.html' saved
+Connecting to 127.0.0.1 (127.0.0.1:80)
+  HTTP/1.1 200 OK
+  Server: nginx
+  Date: Thu, 17 Dec 2026 15:31:14 GMT
+  Content-Type: application/javascript
+  Content-Length: 71
+  Last-Modified: Thu, 17 Dec 2026 15:31:14 GMT
+  Connection: close
+  ETag: "6b240042-47"
+  Cache-Control: no-store
+  Accept-Ranges: bytes
+
+saving to '/tmp/compat-runtime.js'
+compat-runtime.js    100% |********************************|    71  0:00:00 ETA
+'/tmp/compat-runtime.js' saved
+<!DOCTYPE html>
+<html lang="zh-CN">
+  <head>
+    <script type="module" crossorigin src="/assets/polyfills-3Qjb8nDV.js"></script>
+
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=
