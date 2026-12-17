@@ -1,9 +1,9 @@
 {
   "rules": "dts-model-import-rules/v1",
   "archive": "cepri-res-dbt-model-v1.zip",
-  "packageChecksum": "2f80fa73861ef30989e041c7f5015a9420c29f7904bf93bb315ee4e81fc1d214",
+  "packageChecksum": "b957df97d0ddd186262b0ee8a1d31fc32753e1b31d1767cda6fb3873b09ee081",
   "models": 5,
-  "technicalNodes": 20,
+  "technicalNodes": 21,
   "errors": 0,
   "warnings": 0,
   "findings": [

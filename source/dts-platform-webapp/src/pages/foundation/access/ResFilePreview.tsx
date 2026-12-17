@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { ManagedFileUploadResult, ResChannel } from "@/api/ingestion";
 
 const previewCodes = ["Time", "Wind1VelX", "RtSpeed", "GenPwr"];
+const previewLimit = 12;
 const isPending = (channel: ResChannel) =>
 	channel.variable.status ? channel.variable.status === "PENDING" : channel.variable.description === "待释义";
 const isZero = (channel: ResChannel) => channel.zeros === channel.count;
@@ -115,7 +116,8 @@ export function ResFilePreview({ file, review, onReview, locked }: Props) {
 				</Typography.Text>
 			) : null}
 			<Typography.Text>
-				已释义 {channels.length - pending} 列，待释义 {pending} 列。常量 {constants} 列，其中全零 {zeros} 列。
+				<strong>文件已解析 {channels.length} 列</strong>，其中已释义 {channels.length - pending} 列，待释义 {pending}{" "}
+				列。 常量 {constants} 列，其中全零 {zeros} 列。
 			</Typography.Text>
 			{notProvided.length ? (
 				<Collapse
@@ -123,7 +125,7 @@ export function ResFilePreview({ file, review, onReview, locked }: Props) {
 					items={[
 						{
 							key: "absent",
-							label: `本模板未提供 ${notProvided.length} 个变量`,
+							label: `字典另有 ${notProvided.length} 个预留变量，原文件中无对应列`,
 							children: notProvided.map((v) => (
 								<Tag key={v.code}>
 									{v.code} · {v.description} {v.unit}
@@ -134,7 +136,13 @@ export function ResFilePreview({ file, review, onReview, locked }: Props) {
 				/>
 			) : null}
 			<Space wrap>
-				<Typography.Text strong>全文件统计</Typography.Text>
+				<Typography.Text strong>
+					全文件统计（
+					{filtered.length === channels.length
+						? `共 ${channels.length} 列`
+						: `匹配 ${filtered.length} / ${channels.length} 列`}
+					）
+				</Typography.Text>
 				<Input
 					allowClear
 					placeholder="搜索变量、释义、部件或专业"
@@ -239,12 +247,15 @@ export function ResFilePreview({ file, review, onReview, locked }: Props) {
 			/>
 			{file.preview?.length ? (
 				<>
-					<Typography.Text strong>关键变量预览（前 {file.preview.length} 行，最多选 12 个通道）</Typography.Text>
+					<Typography.Text strong>关键变量预览（前 {file.preview.length} 行）</Typography.Text>
+					<Typography.Text type="secondary">
+						已选 {sample.length} / {channels.length} 列。一次最多对比 {previewLimit} 列，选择仅影响预览。
+					</Typography.Text>
 					<Select
 						mode="multiple"
 						aria-label="预览通道"
 						placeholder="选择预览通道"
-						maxCount={12}
+						maxCount={previewLimit}
 						style={{ width: "100%" }}
 						value={codes}
 						onChange={setCodes}

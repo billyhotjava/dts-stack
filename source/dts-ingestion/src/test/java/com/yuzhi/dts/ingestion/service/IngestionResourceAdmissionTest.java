@@ -133,8 +133,15 @@ class IngestionResourceAdmissionTest {
         assertThat(service.submit(execution, task)).isFalse();
         assertThat(execution.getAdmissionSnapshot().path("waitingForExecutionId").asLong()).isEqualTo(201L);
         assertThat(service.dispatch(execution)).isFalse();
-        when(executions.findResourceOccupants(any())).thenReturn(List.of());
+        var laterWaiter = occupant(203L, 13L, "RES_C", "wind", "preparing", """
+            {"taskId":13,"executionId":203,"targets":["ds-1|public.ods_wind_res_series"],"reserved":false,"priority":2}
+            """);
+        // Even if the native result reports an earlier timestamp, the later execution must not block this one.
+        when(executions.findResourceOccupants(any())).thenReturn(List.of(laterWaiter));
+        execution.setCreatedAt(Instant.now().minusSeconds(120));
         assertThat(service.dispatch(execution)).isTrue();
+        assertThat(service.dispatch(execution)).isTrue();
+        assertThat(execution.getStatus()).isEqualTo("preparing");
     }
 
     @Test

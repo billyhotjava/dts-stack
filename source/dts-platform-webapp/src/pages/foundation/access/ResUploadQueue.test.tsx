@@ -154,6 +154,9 @@ describe("RES manual preview", () => {
 		const profile = file.resProfile;
 		if (!profile) throw new Error("缺少测试文件的 RES 预览");
 		const [defined] = profile.channels;
+		profile.notProvided = [
+			{ code: "PRPSurge", description: "纵荡", unit: "(m)", field: "", group: "平台运动", status: "RESERVED" },
+		];
 		profile.channels = [
 			{ ...defined, variable: { ...defined.variable, code: "RootFxc1", status: "PENDING", description: "待释义" } },
 			...Array.from({ length: 20 }, (_, i) => ({
@@ -165,6 +168,10 @@ describe("RES manual preview", () => {
 		vi.spyOn(ingestionTaskAPI, "uploadAndParseFile").mockResolvedValue(file);
 		await choose("channels.res");
 		await click("上传并解析");
+		expect(host.textContent).toContain("文件已解析 21 列，其中已释义 20 列，待释义 1 列");
+		expect(host.textContent).toContain("字典另有 1 个预留变量，原文件中无对应列");
+		expect(host.textContent).toContain("全文件统计（共 21 列）");
+		expect(host.textContent).toContain("已选 0 / 21 列");
 		const rows = () =>
 			Array.from(host.querySelectorAll('button[aria-label^="核对 "]'), (button) =>
 				Array.from(button.closest("tr")?.querySelectorAll("td") ?? [], (cell) => cell.textContent?.trim()).slice(0, 2),

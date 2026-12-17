@@ -32,34 +32,568 @@ sources:
       description: 接入批次标识
       data_type: uuid
     - name: wind1velx
-      description: 纵向风速（m/s）
+      description: 风速分量（纵向——x) (m/s)
       data_type: double precision
-    - name: genpwr
-      description: 发电功率（kW）
+    - name: wind1vely
+      description: 风速分量（横向——y) (m/s)
       data_type: double precision
-    - name: rtspeed
-      description: 风轮转速（rpm）
+    - name: wind1velz
+      description: 风速分量（垂向——z) (m/s)
       data_type: double precision
-    - name: twrbsmyt
-      description: 塔底 My（kN-m）
+    - name: rootfxc1
+      description: RootFxc1（待释义） (kN)
       data_type: double precision
-    - name: twrbsmxt
-      description: 塔底 Mx（kN-m）
+    - name: rootfyc1
+      description: RootFyc1（待释义） (kN)
+      data_type: double precision
+    - name: rootfzc1
+      description: RootFzc1（待释义） (kN)
+      data_type: double precision
+    - name: rootmxc1
+      description: RootMxc1（待释义） (kN-m)
+      data_type: double precision
+    - name: rootmyc1
+      description: RootMyc1（待释义） (kN-m)
+      data_type: double precision
+    - name: rootmzc1
+      description: RootMzc1（待释义） (kN-m)
+      data_type: double precision
+    - name: rootfxc2
+      description: RootFxc2（待释义） (kN)
+      data_type: double precision
+    - name: rootfyc2
+      description: RootFyc2（待释义） (kN)
+      data_type: double precision
+    - name: rootfzc2
+      description: RootFzc2（待释义） (kN)
+      data_type: double precision
+    - name: rootmxc2
+      description: RootMxc2（待释义） (kN-m)
+      data_type: double precision
+    - name: rootmyc2
+      description: RootMyc2（待释义） (kN-m)
+      data_type: double precision
+    - name: rootmzc2
+      description: RootMzc2（待释义） (kN-m)
+      data_type: double precision
+    - name: rootfxc3
+      description: RootFxc3（待释义） (kN)
+      data_type: double precision
+    - name: rootfyc3
+      description: RootFyc3（待释义） (kN)
+      data_type: double precision
+    - name: rootfzc3
+      description: RootFzc3（待释义） (kN)
+      data_type: double precision
+    - name: rootmxc3
+      description: RootMxc3（待释义） (kN-m)
+      data_type: double precision
+    - name: rootmyc3
+      description: RootMyc3（待释义） (kN-m)
+      data_type: double precision
+    - name: rootmzc3
+      description: RootMzc3（待释义） (kN-m)
+      data_type: double precision
+    - name: rootfxb1
+      description: 叶根1载荷Fx (kN)
+      data_type: double precision
+    - name: rootfyb1
+      description: 叶根1载荷Fy (kN)
+      data_type: double precision
+    - name: rootfzb1
+      description: 叶根1载荷Fz (kN)
+      data_type: double precision
+    - name: rootmxb1
+      description: 叶根1载荷Mx (kN-m)
       data_type: double precision
     - name: rootmyb1
-      description: 叶根 1 My（kN-m）
+      description: 叶根1载荷My (kN-m)
+      data_type: double precision
+    - name: rootmzb1
+      description: 叶根1载荷Mz (kN-m)
+      data_type: double precision
+    - name: rootfxb2
+      description: 叶根2载荷Fx (kN)
+      data_type: double precision
+    - name: rootfyb2
+      description: 叶根2载荷Fy (kN)
+      data_type: double precision
+    - name: rootfzb2
+      description: 叶根2载荷Fz (kN)
+      data_type: double precision
+    - name: rootmxb2
+      description: 叶根2载荷Mx (kN-m)
       data_type: double precision
     - name: rootmyb2
-      description: 叶根 2 My（kN-m）
+      description: 叶根2载荷My (kN-m)
+      data_type: double precision
+    - name: rootmzb2
+      description: 叶根2载荷Mz (kN-m)
+      data_type: double precision
+    - name: rootfxb3
+      description: 叶根3载荷Fx (kN)
+      data_type: double precision
+    - name: rootfyb3
+      description: 叶根3载荷Fy (kN)
+      data_type: double precision
+    - name: rootfzb3
+      description: 叶根3载荷Fz (kN)
+      data_type: double precision
+    - name: rootmxb3
+      description: 叶根3载荷Mx (kN-m)
       data_type: double precision
     - name: rootmyb3
-      description: 叶根 3 My（kN-m）
+      description: 叶根3载荷My (kN-m)
+      data_type: double precision
+    - name: rootmzb3
+      description: 叶根3载荷Mz (kN-m)
+      data_type: double precision
+    - name: spn1flxb1
+      description: Spn1FLxb1（待释义） (kN)
+      data_type: double precision
+    - name: spn1flyb1
+      description: Spn1FLyb1（待释义） (kN)
+      data_type: double precision
+    - name: spn1flzb1
+      description: Spn1FLzb1（待释义） (kN)
+      data_type: double precision
+    - name: spn1mlxb1
+      description: Spn1MLxb1（待释义） (kN-m)
+      data_type: double precision
+    - name: spn1mlyb1
+      description: Spn1MLyb1（待释义） (kN-m)
+      data_type: double precision
+    - name: spn1mlzb1
+      description: Spn1MLzb1（待释义） (kN-m)
+      data_type: double precision
+    - name: spn1flxb2
+      description: Spn1FLxb2（待释义） (kN)
+      data_type: double precision
+    - name: spn1flyb2
+      description: Spn1FLyb2（待释义） (kN)
+      data_type: double precision
+    - name: spn1flzb2
+      description: Spn1FLzb2（待释义） (kN)
+      data_type: double precision
+    - name: spn1mlxb2
+      description: Spn1MLxb2（待释义） (kN-m)
+      data_type: double precision
+    - name: spn1mlyb2
+      description: Spn1MLyb2（待释义） (kN-m)
+      data_type: double precision
+    - name: spn1mlzb2
+      description: Spn1MLzb2（待释义） (kN-m)
+      data_type: double precision
+    - name: spn1flxb3
+      description: Spn1FLxb3（待释义） (kN)
+      data_type: double precision
+    - name: spn1flyb3
+      description: Spn1FLyb3（待释义） (kN)
+      data_type: double precision
+    - name: spn1flzb3
+      description: Spn1FLzb3（待释义） (kN)
+      data_type: double precision
+    - name: spn1mlxb3
+      description: Spn1MLxb3（待释义） (kN-m)
+      data_type: double precision
+    - name: spn1mlyb3
+      description: Spn1MLyb3（待释义） (kN-m)
+      data_type: double precision
+    - name: spn1mlzb3
+      description: Spn1MLzb3（待释义） (kN-m)
+      data_type: double precision
+    - name: spn2flxb1
+      description: Spn2FLxb1（待释义） (kN)
+      data_type: double precision
+    - name: spn2flyb1
+      description: Spn2FLyb1（待释义） (kN)
+      data_type: double precision
+    - name: spn2flzb1
+      description: Spn2FLzb1（待释义） (kN)
+      data_type: double precision
+    - name: spn2mlxb1
+      description: Spn2MLxb1（待释义） (kN-m)
+      data_type: double precision
+    - name: spn2mlyb1
+      description: Spn2MLyb1（待释义） (kN-m)
+      data_type: double precision
+    - name: spn2mlzb1
+      description: Spn2MLzb1（待释义） (kN-m)
+      data_type: double precision
+    - name: spn2flxb2
+      description: Spn2FLxb2（待释义） (kN)
+      data_type: double precision
+    - name: spn2flyb2
+      description: Spn2FLyb2（待释义） (kN)
+      data_type: double precision
+    - name: spn2flzb2
+      description: Spn2FLzb2（待释义） (kN)
+      data_type: double precision
+    - name: spn2mlxb2
+      description: Spn2MLxb2（待释义） (kN-m)
+      data_type: double precision
+    - name: spn2mlyb2
+      description: Spn2MLyb2（待释义） (kN-m)
+      data_type: double precision
+    - name: spn2mlzb2
+      description: Spn2MLzb2（待释义） (kN-m)
+      data_type: double precision
+    - name: spn2flxb3
+      description: Spn2FLxb3（待释义） (kN)
+      data_type: double precision
+    - name: spn2flyb3
+      description: Spn2FLyb3（待释义） (kN)
+      data_type: double precision
+    - name: spn2flzb3
+      description: Spn2FLzb3（待释义） (kN)
+      data_type: double precision
+    - name: spn2mlxb3
+      description: Spn2MLxb3（待释义） (kN-m)
+      data_type: double precision
+    - name: spn2mlyb3
+      description: Spn2MLyb3（待释义） (kN-m)
+      data_type: double precision
+    - name: spn2mlzb3
+      description: Spn2MLzb3（待释义） (kN-m)
+      data_type: double precision
+    - name: tipclrnc1
+      description: TIPCLRNC1（待释义） (m)
+      data_type: double precision
+    - name: ptchpmzc1
+      description: 叶片1桨距角 (deg)
+      data_type: double precision
+    - name: ptchpmzc2
+      description: PtchPMzc2（待释义） (deg)
+      data_type: double precision
+    - name: ptchpmzc3
+      description: PtchPMzc3（待释义） (deg)
+      data_type: double precision
+    - name: tipdxc1
+      description: TipDxc1（待释义） (m)
+      data_type: double precision
+    - name: tipdyc1
+      description: TipDyc1（待释义） (m)
+      data_type: double precision
+    - name: tipdzc1
+      description: TipDzc1（待释义） (m)
+      data_type: double precision
+    - name: tipdxb1
+      description: 叶尖变形Dx (m)
+      data_type: double precision
+    - name: tipdyb1
+      description: 叶尖变形Dy (m)
+      data_type: double precision
+    - name: tipdzb1
+      description: 叶尖变形Dz (m)
+      data_type: double precision
+    - name: tiprdxb1
+      description: 叶尖转角Rx (deg)
+      data_type: double precision
+    - name: tiprdyb1
+      description: 叶尖转角Ry (deg)
+      data_type: double precision
+    - name: tiprdzb1
+      description: 叶尖转角Rz (deg)
+      data_type: double precision
+    - name: tipalxb1
+      description: 叶尖变形加速度 (TIPALXB1) (m/s^2)
+      data_type: double precision
+    - name: tipalyb1
+      description: 叶尖变形加速度 (TIPALYB1) (m/s^2)
+      data_type: double precision
+    - name: tipalzb1
+      description: 叶尖变形加速度 (TIPALZB1) (m/s^2)
+      data_type: double precision
+    - name: twrbsfxt
+      description: 塔底载荷Fx (kN)
+      data_type: double precision
+    - name: twrbsfyt
+      description: 塔底载荷Fy (kN)
+      data_type: double precision
+    - name: twrbsfzt
+      description: 塔底载荷Fz (kN)
+      data_type: double precision
+    - name: twrbsmxt
+      description: 塔底弯矩Mx (kN-m)
+      data_type: double precision
+    - name: twrbsmyt
+      description: 塔底弯矩My (kN-m)
+      data_type: double precision
+    - name: twrbsmzt
+      description: 塔底弯矩Mz (kN-m)
+      data_type: double precision
+    - name: twht1flxt
+      description: TwHt1FLxt（待释义） (kN)
+      data_type: double precision
+    - name: twht1flyt
+      description: TwHt1FLyt（待释义） (kN)
+      data_type: double precision
+    - name: twht1flzt
+      description: TwHt1FLzt（待释义） (kN)
+      data_type: double precision
+    - name: twht1mlxt
+      description: TwHt1MLxt（待释义） (kN-m)
+      data_type: double precision
+    - name: twht1mlyt
+      description: TwHt1MLyt（待释义） (kN-m)
+      data_type: double precision
+    - name: twht1mlzt
+      description: TwHt1MLzt（待释义） (kN-m)
+      data_type: double precision
+    - name: twht2flxt
+      description: TwHt2FLxt（待释义） (kN)
+      data_type: double precision
+    - name: twht2flyt
+      description: TwHt2FLyt（待释义） (kN)
+      data_type: double precision
+    - name: twht2flzt
+      description: TwHt2FLzt（待释义） (kN)
+      data_type: double precision
+    - name: twht2mlxt
+      description: TwHt2MLxt（待释义） (kN-m)
+      data_type: double precision
+    - name: twht2mlyt
+      description: TwHt2MLyt（待释义） (kN-m)
+      data_type: double precision
+    - name: twht2mlzt
+      description: TwHt2MLzt（待释义） (kN-m)
+      data_type: double precision
+    - name: twrtptdxi
+      description: 塔顶变形Dx (m)
+      data_type: double precision
+    - name: twrtptdyi
+      description: 塔顶变形Dy (m)
+      data_type: double precision
+    - name: twrtptdzi
+      description: 塔顶变形Dz (m)
+      data_type: double precision
+    - name: yawbrtdxt
+      description: YawBrTDxt（待释义） (m)
+      data_type: double precision
+    - name: yawbrtdyt
+      description: YawBrTDyt（待释义） (m)
+      data_type: double precision
+    - name: yawbrtdzt
+      description: YawBrTDzt（待释义） (m)
+      data_type: double precision
+    - name: yawbrrdxt
+      description: YawBrRDxt（待释义） (deg)
+      data_type: double precision
+    - name: yawbrrdyt
+      description: YawBrRDyt（待释义） (deg)
+      data_type: double precision
+    - name: yawbrtdxp
+      description: YawBrTDxp（待释义） (m)
+      data_type: double precision
+    - name: yawbrtdyp
+      description: YawBrTDyp（待释义） (m)
+      data_type: double precision
+    - name: yawbrtdzp
+      description: YawBrTDzp（待释义） (m)
+      data_type: double precision
+    - name: yawbrtvxp
+      description: YawBrTVxp（待释义） (m/s)
+      data_type: double precision
+    - name: yawbrtvyp
+      description: YawBrTVyp（待释义） (m/s)
+      data_type: double precision
+    - name: yawbrtvzp
+      description: YawBrTVzp（待释义） (m/s)
+      data_type: double precision
+    - name: yawbrrvxp
+      description: YawBrRVxp（待释义） (deg/s)
+      data_type: double precision
+    - name: yawbrrvyp
+      description: YawBrRVyp（待释义） (deg/s)
+      data_type: double precision
+    - name: yawbrrvzp
+      description: YawBrRVzp（待释义） (deg/s)
+      data_type: double precision
+    - name: yawbrtaxp
+      description: YawBrTAxp（待释义） (m/s^2)
+      data_type: double precision
+    - name: yawbrtayp
+      description: YawBrTAyp（待释义） (m/s^2)
+      data_type: double precision
+    - name: yawbrtazp
+      description: YawBrTAzp（待释义） (m/s^2)
+      data_type: double precision
+    - name: yawbrraxp
+      description: YawBrRAxp（待释义） (deg/s^2)
+      data_type: double precision
+    - name: yawbrrayp
+      description: YawBrRAyp（待释义） (deg/s^2)
+      data_type: double precision
+    - name: yawbrrazp
+      description: YawBrRAzp（待释义） (deg/s^2)
+      data_type: double precision
+    - name: lsshftfxa
+      description: 固定轮毂Fx (kN)
+      data_type: double precision
+    - name: lsshftfya
+      description: 固定轮毂Fy (kN)
+      data_type: double precision
+    - name: lsshftfza
+      description: 固定轮毂Fz (kN)
       data_type: double precision
     - name: lsshftmxa
-      description: 固定轮毂 Mx（kN-m）
+      description: 固定轮毂Mx (kN-m)
+      data_type: double precision
+    - name: lsstipmya
+      description: 固定轮毂My (kN-m)
+      data_type: double precision
+    - name: lsstipmza
+      description: 固定轮毂Mz (kN-m)
+      data_type: double precision
+    - name: lsshftfxs
+      description: 旋转轮毂Fx (kN)
+      data_type: double precision
+    - name: lsshftfys
+      description: 旋转轮毂Fy (kN)
+      data_type: double precision
+    - name: lsshftfzs
+      description: 旋转轮毂Fz (kN)
+      data_type: double precision
+    - name: lsshftmxs
+      description: 旋转轮毂Mx (kN-m)
+      data_type: double precision
+    - name: lsstipmys
+      description: 旋转轮毂My (kN-m)
+      data_type: double precision
+    - name: lsstipmzs
+      description: 旋转轮毂Mz (kN-m)
+      data_type: double precision
+    - name: rotpwr
+      description: RotPwr（待释义） (kW)
+      data_type: double precision
+    - name: yawbrfxn
+      description: 偏航Fx (kN)
+      data_type: double precision
+    - name: yawbrfyn
+      description: 偏航Fy (kN)
+      data_type: double precision
+    - name: yawbrfzn
+      description: 偏航Fz (kN)
+      data_type: double precision
+    - name: yawbrmxn
+      description: 偏航Mx (kN-m)
+      data_type: double precision
+    - name: yawbrmyn
+      description: 偏航My (kN-m)
+      data_type: double precision
+    - name: yawbrmzn
+      description: 偏航Mz (kN-m)
+      data_type: double precision
+    - name: yawbrfxp
+      description: YawBrFxp（待释义） (kN)
+      data_type: double precision
+    - name: yawbrfyp
+      description: YawBrFyp（待释义） (kN)
+      data_type: double precision
+    - name: yawbrfzp
+      description: YawBrFzp（待释义） (kN)
+      data_type: double precision
+    - name: yawbrmxp
+      description: YawBrMxp（待释义） (kN-m)
+      data_type: double precision
+    - name: yawbrmyp
+      description: YawBrMyp（待释义） (kN-m)
+      data_type: double precision
+    - name: yawbrmzp
+      description: YawBrMzp（待释义） (kN-m)
+      data_type: double precision
+    - name: lssgagmya
+      description: LSSGagMya（待释义） (kN-m)
+      data_type: double precision
+    - name: lssgagmza
+      description: LSSGagMza（待释义） (kN-m)
+      data_type: double precision
+    - name: lssgagmys
+      description: LSSGagMys（待释义） (kN-m)
+      data_type: double precision
+    - name: lssgagmzs
+      description: LSSGagMzs（待释义） (kN-m)
+      data_type: double precision
+    - name: lssgagp
+      description: LSSGagP（待释义） (deg)
+      data_type: double precision
+    - name: lssgaga
+      description: LSSGagA（待释义） (deg/s^2)
+      data_type: double precision
+    - name: hsshfttq
+      description: HSShftTq（待释义） (kN-m)
+      data_type: double precision
+    - name: hssbrtq
+      description: HSSBrTq（待释义） (kN-m)
+      data_type: double precision
+    - name: hsshftpwr
+      description: HSShftPwr（待释义） (kW)
+      data_type: double precision
+    - name: genspeed
+      description: 发电机转速 (rpm)
+      data_type: double precision
+    - name: genaccel
+      description: 发电机加速度 (deg/s^2)
+      data_type: double precision
+    - name: b1azimuth
+      description: 方位角 (deg)
+      data_type: double precision
+    - name: rtspeed
+      description: 风轮转速 (rpm)
+      data_type: double precision
+    - name: rttsr
+      description: 叶尖速比 (-)
+      data_type: double precision
+    - name: rtvavgxh
+      description: RtVAvgxh（待释义） (m/s)
+      data_type: double precision
+    - name: rtvavgyh
+      description: RtVAvgyh（待释义） (m/s)
+      data_type: double precision
+    - name: rtvavgzh
+      description: RtVAvgzh（待释义） (m/s)
+      data_type: double precision
+    - name: rtaerofxh
+      description: RtAeroFxh（待释义） (N)
+      data_type: double precision
+    - name: rtaerofyh
+      description: RtAeroFyh（待释义） (N)
+      data_type: double precision
+    - name: rtaerofzh
+      description: RtAeroFzh（待释义） (N)
+      data_type: double precision
+    - name: rtaeromxh
+      description: RtAeroMxh（待释义） (N-m)
+      data_type: double precision
+    - name: rtaeromyh
+      description: RtAeroMyh（待释义） (N-m)
+      data_type: double precision
+    - name: rtaeromzh
+      description: RtAeroMzh（待释义） (N-m)
+      data_type: double precision
+    - name: rtarea
+      description: RtArea（待释义） (m^2)
+      data_type: double precision
+    - name: rtaerocp
+      description: RtAeroCp（待释义） (-)
+      data_type: double precision
+    - name: rtaerocq
+      description: RtAeroCq（待释义） (-)
+      data_type: double precision
+    - name: rtaeroct
+      description: RtAeroCt（待释义） (-)
+      data_type: double precision
+    - name: rtaeropwr
+      description: RtAeroPwr（待释义） (W)
+      data_type: double precision
+    - name: rtskew
+      description: RtSkew（待释义） (deg)
       data_type: double precision
     - name: gentq
-      description: 发电机扭矩（kN-m）
+      description: 发电机扭矩 (kN-m)
+      data_type: double precision
+    - name: genpwr
+      description: 发电功率 (kW)
       data_type: double precision
   - name: res_effective_revision
     description: 同一项目的生效修订及质量计数投影
@@ -115,6 +649,57 @@ sources:
     - name: all_zero_channels
       description: 原始通道全零提示数，未知为 NULL
       data_type: integer
+    - name: not_provided_channels
+      description: RES 模板登记的未提供通道数
+      data_type: integer
+  - name: res_channel_profile
+    description: 生效修订质量快照中的全通道统计，含分组及原件单位
+    columns:
+    - name: revision_id
+      description: 生效修订标识
+      data_type: uuid
+    - name: channel_code
+      description: RES 字典通道代码
+      data_type: text
+    - name: channel_field
+      description: 原始通道物理列
+      data_type: text
+    - name: channel_group
+      description: RES 字典部件分组
+      data_type: text
+    - name: channel_status
+      description: RES 字典释义状态
+      data_type: text
+    - name: channel_name
+      description: RES 字典显示名
+      data_type: text
+    - name: unit
+      description: 原件单位
+      data_type: text
+    - name: point_count
+      description: 有效点数
+      data_type: bigint
+    - name: zero_count
+      description: 零值点数
+      data_type: bigint
+    - name: mean_value
+      description: 全段均值
+      data_type: double precision
+    - name: min_value
+      description: 全段最小值
+      data_type: double precision
+    - name: max_value
+      description: 全段最大值
+      data_type: double precision
+    - name: absolute_peak
+      data_type: double precision
+    - name: peak_value
+      data_type: double precision
+    - name: peak_time_s
+      data_type: numeric
+    - name: peak_source_line
+      data_type: integer
+
 models:
 - name: biz_dwd_res_series
   description: 通过修订、任务、执行、封存文件和批次核对的设计仿真时序。
@@ -151,6 +736,184 @@ models:
           rootmyb3: MEASURE
           lsshftmxa: MEASURE
           gentq: MEASURE
+          wind1vely: MEASURE
+          wind1velz: MEASURE
+          rootfxc1: MEASURE
+          rootfyc1: MEASURE
+          rootfzc1: MEASURE
+          rootmxc1: MEASURE
+          rootmyc1: MEASURE
+          rootmzc1: MEASURE
+          rootfxc2: MEASURE
+          rootfyc2: MEASURE
+          rootfzc2: MEASURE
+          rootmxc2: MEASURE
+          rootmyc2: MEASURE
+          rootmzc2: MEASURE
+          rootfxc3: MEASURE
+          rootfyc3: MEASURE
+          rootfzc3: MEASURE
+          rootmxc3: MEASURE
+          rootmyc3: MEASURE
+          rootmzc3: MEASURE
+          rootfxb1: MEASURE
+          rootfyb1: MEASURE
+          rootfzb1: MEASURE
+          rootmxb1: MEASURE
+          rootmzb1: MEASURE
+          rootfxb2: MEASURE
+          rootfyb2: MEASURE
+          rootfzb2: MEASURE
+          rootmxb2: MEASURE
+          rootmzb2: MEASURE
+          rootfxb3: MEASURE
+          rootfyb3: MEASURE
+          rootfzb3: MEASURE
+          rootmxb3: MEASURE
+          rootmzb3: MEASURE
+          spn1flxb1: MEASURE
+          spn1flyb1: MEASURE
+          spn1flzb1: MEASURE
+          spn1mlxb1: MEASURE
+          spn1mlyb1: MEASURE
+          spn1mlzb1: MEASURE
+          spn1flxb2: MEASURE
+          spn1flyb2: MEASURE
+          spn1flzb2: MEASURE
+          spn1mlxb2: MEASURE
+          spn1mlyb2: MEASURE
+          spn1mlzb2: MEASURE
+          spn1flxb3: MEASURE
+          spn1flyb3: MEASURE
+          spn1flzb3: MEASURE
+          spn1mlxb3: MEASURE
+          spn1mlyb3: MEASURE
+          spn1mlzb3: MEASURE
+          spn2flxb1: MEASURE
+          spn2flyb1: MEASURE
+          spn2flzb1: MEASURE
+          spn2mlxb1: MEASURE
+          spn2mlyb1: MEASURE
+          spn2mlzb1: MEASURE
+          spn2flxb2: MEASURE
+          spn2flyb2: MEASURE
+          spn2flzb2: MEASURE
+          spn2mlxb2: MEASURE
+          spn2mlyb2: MEASURE
+          spn2mlzb2: MEASURE
+          spn2flxb3: MEASURE
+          spn2flyb3: MEASURE
+          spn2flzb3: MEASURE
+          spn2mlxb3: MEASURE
+          spn2mlyb3: MEASURE
+          spn2mlzb3: MEASURE
+          tipclrnc1: MEASURE
+          ptchpmzc1: MEASURE
+          ptchpmzc2: MEASURE
+          ptchpmzc3: MEASURE
+          tipdxc1: MEASURE
+          tipdyc1: MEASURE
+          tipdzc1: MEASURE
+          tipdxb1: MEASURE
+          tipdyb1: MEASURE
+          tipdzb1: MEASURE
+          tiprdxb1: MEASURE
+          tiprdyb1: MEASURE
+          tiprdzb1: MEASURE
+          tipalxb1: MEASURE
+          tipalyb1: MEASURE
+          tipalzb1: MEASURE
+          twrbsfxt: MEASURE
+          twrbsfyt: MEASURE
+          twrbsfzt: MEASURE
+          twrbsmzt: MEASURE
+          twht1flxt: MEASURE
+          twht1flyt: MEASURE
+          twht1flzt: MEASURE
+          twht1mlxt: MEASURE
+          twht1mlyt: MEASURE
+          twht1mlzt: MEASURE
+          twht2flxt: MEASURE
+          twht2flyt: MEASURE
+          twht2flzt: MEASURE
+          twht2mlxt: MEASURE
+          twht2mlyt: MEASURE
+          twht2mlzt: MEASURE
+          twrtptdxi: MEASURE
+          twrtptdyi: MEASURE
+          twrtptdzi: MEASURE
+          yawbrtdxt: MEASURE
+          yawbrtdyt: MEASURE
+          yawbrtdzt: MEASURE
+          yawbrrdxt: MEASURE
+          yawbrrdyt: MEASURE
+          yawbrtdxp: MEASURE
+          yawbrtdyp: MEASURE
+          yawbrtdzp: MEASURE
+          yawbrtvxp: MEASURE
+          yawbrtvyp: MEASURE
+          yawbrtvzp: MEASURE
+          yawbrrvxp: MEASURE
+          yawbrrvyp: MEASURE
+          yawbrrvzp: MEASURE
+          yawbrtaxp: MEASURE
+          yawbrtayp: MEASURE
+          yawbrtazp: MEASURE
+          yawbrraxp: MEASURE
+          yawbrrayp: MEASURE
+          yawbrrazp: MEASURE
+          lsshftfxa: MEASURE
+          lsshftfya: MEASURE
+          lsshftfza: MEASURE
+          lsstipmya: MEASURE
+          lsstipmza: MEASURE
+          lsshftfxs: MEASURE
+          lsshftfys: MEASURE
+          lsshftfzs: MEASURE
+          lsshftmxs: MEASURE
+          lsstipmys: MEASURE
+          lsstipmzs: MEASURE
+          rotpwr: MEASURE
+          yawbrfxn: MEASURE
+          yawbrfyn: MEASURE
+          yawbrfzn: MEASURE
+          yawbrmxn: MEASURE
+          yawbrmyn: MEASURE
+          yawbrmzn: MEASURE
+          yawbrfxp: MEASURE
+          yawbrfyp: MEASURE
+          yawbrfzp: MEASURE
+          yawbrmxp: MEASURE
+          yawbrmyp: MEASURE
+          yawbrmzp: MEASURE
+          lssgagmya: MEASURE
+          lssgagmza: MEASURE
+          lssgagmys: MEASURE
+          lssgagmzs: MEASURE
+          lssgagp: MEASURE
+          lssgaga: MEASURE
+          hsshfttq: MEASURE
+          hssbrtq: MEASURE
+          hsshftpwr: MEASURE
+          genspeed: MEASURE
+          genaccel: MEASURE
+          b1azimuth: MEASURE
+          rttsr: MEASURE
+          rtvavgxh: MEASURE
+          rtvavgyh: MEASURE
+          rtvavgzh: MEASURE
+          rtaerofxh: MEASURE
+          rtaerofyh: MEASURE
+          rtaerofzh: MEASURE
+          rtaeromxh: MEASURE
+          rtaeromyh: MEASURE
+          rtaeromzh: MEASURE
+          rtarea: MEASURE
+          rtaerocp: MEASURE
+          rtaerocq: MEASURE
+          rtaeroct: MEASURE
+          rtaeropwr: MEASURE
+          rtskew: MEASURE
         factShape: TRANSACTION
         businessProcessKey: DESIGN_SIMULATION
         sourceRefs:
@@ -199,37 +962,571 @@ models:
     description: RES 物理行号
     data_type: integer
   - name: wind1velx
-    description: 纵向风速（m/s）
+    description: 风速分量（纵向——x) (m/s)
     data_type: double precision
-  - name: genpwr
-    description: 发电功率（kW）
+  - name: wind1vely
+    description: 风速分量（横向——y) (m/s)
     data_type: double precision
-  - name: rtspeed
-    description: 风轮转速（rpm）
+  - name: wind1velz
+    description: 风速分量（垂向——z) (m/s)
     data_type: double precision
-  - name: twrbsmyt
-    description: 塔底 My（kN-m）
+  - name: rootfxc1
+    description: RootFxc1（待释义） (kN)
     data_type: double precision
-  - name: twrbsmxt
-    description: 塔底 Mx（kN-m）
+  - name: rootfyc1
+    description: RootFyc1（待释义） (kN)
+    data_type: double precision
+  - name: rootfzc1
+    description: RootFzc1（待释义） (kN)
+    data_type: double precision
+  - name: rootmxc1
+    description: RootMxc1（待释义） (kN-m)
+    data_type: double precision
+  - name: rootmyc1
+    description: RootMyc1（待释义） (kN-m)
+    data_type: double precision
+  - name: rootmzc1
+    description: RootMzc1（待释义） (kN-m)
+    data_type: double precision
+  - name: rootfxc2
+    description: RootFxc2（待释义） (kN)
+    data_type: double precision
+  - name: rootfyc2
+    description: RootFyc2（待释义） (kN)
+    data_type: double precision
+  - name: rootfzc2
+    description: RootFzc2（待释义） (kN)
+    data_type: double precision
+  - name: rootmxc2
+    description: RootMxc2（待释义） (kN-m)
+    data_type: double precision
+  - name: rootmyc2
+    description: RootMyc2（待释义） (kN-m)
+    data_type: double precision
+  - name: rootmzc2
+    description: RootMzc2（待释义） (kN-m)
+    data_type: double precision
+  - name: rootfxc3
+    description: RootFxc3（待释义） (kN)
+    data_type: double precision
+  - name: rootfyc3
+    description: RootFyc3（待释义） (kN)
+    data_type: double precision
+  - name: rootfzc3
+    description: RootFzc3（待释义） (kN)
+    data_type: double precision
+  - name: rootmxc3
+    description: RootMxc3（待释义） (kN-m)
+    data_type: double precision
+  - name: rootmyc3
+    description: RootMyc3（待释义） (kN-m)
+    data_type: double precision
+  - name: rootmzc3
+    description: RootMzc3（待释义） (kN-m)
+    data_type: double precision
+  - name: rootfxb1
+    description: 叶根1载荷Fx (kN)
+    data_type: double precision
+  - name: rootfyb1
+    description: 叶根1载荷Fy (kN)
+    data_type: double precision
+  - name: rootfzb1
+    description: 叶根1载荷Fz (kN)
+    data_type: double precision
+  - name: rootmxb1
+    description: 叶根1载荷Mx (kN-m)
     data_type: double precision
   - name: rootmyb1
-    description: 叶根 1 My（kN-m）
+    description: 叶根1载荷My (kN-m)
+    data_type: double precision
+  - name: rootmzb1
+    description: 叶根1载荷Mz (kN-m)
+    data_type: double precision
+  - name: rootfxb2
+    description: 叶根2载荷Fx (kN)
+    data_type: double precision
+  - name: rootfyb2
+    description: 叶根2载荷Fy (kN)
+    data_type: double precision
+  - name: rootfzb2
+    description: 叶根2载荷Fz (kN)
+    data_type: double precision
+  - name: rootmxb2
+    description: 叶根2载荷Mx (kN-m)
     data_type: double precision
   - name: rootmyb2
-    description: 叶根 2 My（kN-m）
+    description: 叶根2载荷My (kN-m)
+    data_type: double precision
+  - name: rootmzb2
+    description: 叶根2载荷Mz (kN-m)
+    data_type: double precision
+  - name: rootfxb3
+    description: 叶根3载荷Fx (kN)
+    data_type: double precision
+  - name: rootfyb3
+    description: 叶根3载荷Fy (kN)
+    data_type: double precision
+  - name: rootfzb3
+    description: 叶根3载荷Fz (kN)
+    data_type: double precision
+  - name: rootmxb3
+    description: 叶根3载荷Mx (kN-m)
     data_type: double precision
   - name: rootmyb3
-    description: 叶根 3 My（kN-m）
+    description: 叶根3载荷My (kN-m)
+    data_type: double precision
+  - name: rootmzb3
+    description: 叶根3载荷Mz (kN-m)
+    data_type: double precision
+  - name: spn1flxb1
+    description: Spn1FLxb1（待释义） (kN)
+    data_type: double precision
+  - name: spn1flyb1
+    description: Spn1FLyb1（待释义） (kN)
+    data_type: double precision
+  - name: spn1flzb1
+    description: Spn1FLzb1（待释义） (kN)
+    data_type: double precision
+  - name: spn1mlxb1
+    description: Spn1MLxb1（待释义） (kN-m)
+    data_type: double precision
+  - name: spn1mlyb1
+    description: Spn1MLyb1（待释义） (kN-m)
+    data_type: double precision
+  - name: spn1mlzb1
+    description: Spn1MLzb1（待释义） (kN-m)
+    data_type: double precision
+  - name: spn1flxb2
+    description: Spn1FLxb2（待释义） (kN)
+    data_type: double precision
+  - name: spn1flyb2
+    description: Spn1FLyb2（待释义） (kN)
+    data_type: double precision
+  - name: spn1flzb2
+    description: Spn1FLzb2（待释义） (kN)
+    data_type: double precision
+  - name: spn1mlxb2
+    description: Spn1MLxb2（待释义） (kN-m)
+    data_type: double precision
+  - name: spn1mlyb2
+    description: Spn1MLyb2（待释义） (kN-m)
+    data_type: double precision
+  - name: spn1mlzb2
+    description: Spn1MLzb2（待释义） (kN-m)
+    data_type: double precision
+  - name: spn1flxb3
+    description: Spn1FLxb3（待释义） (kN)
+    data_type: double precision
+  - name: spn1flyb3
+    description: Spn1FLyb3（待释义） (kN)
+    data_type: double precision
+  - name: spn1flzb3
+    description: Spn1FLzb3（待释义） (kN)
+    data_type: double precision
+  - name: spn1mlxb3
+    description: Spn1MLxb3（待释义） (kN-m)
+    data_type: double precision
+  - name: spn1mlyb3
+    description: Spn1MLyb3（待释义） (kN-m)
+    data_type: double precision
+  - name: spn1mlzb3
+    description: Spn1MLzb3（待释义） (kN-m)
+    data_type: double precision
+  - name: spn2flxb1
+    description: Spn2FLxb1（待释义） (kN)
+    data_type: double precision
+  - name: spn2flyb1
+    description: Spn2FLyb1（待释义） (kN)
+    data_type: double precision
+  - name: spn2flzb1
+    description: Spn2FLzb1（待释义） (kN)
+    data_type: double precision
+  - name: spn2mlxb1
+    description: Spn2MLxb1（待释义） (kN-m)
+    data_type: double precision
+  - name: spn2mlyb1
+    description: Spn2MLyb1（待释义） (kN-m)
+    data_type: double precision
+  - name: spn2mlzb1
+    description: Spn2MLzb1（待释义） (kN-m)
+    data_type: double precision
+  - name: spn2flxb2
+    description: Spn2FLxb2（待释义） (kN)
+    data_type: double precision
+  - name: spn2flyb2
+    description: Spn2FLyb2（待释义） (kN)
+    data_type: double precision
+  - name: spn2flzb2
+    description: Spn2FLzb2（待释义） (kN)
+    data_type: double precision
+  - name: spn2mlxb2
+    description: Spn2MLxb2（待释义） (kN-m)
+    data_type: double precision
+  - name: spn2mlyb2
+    description: Spn2MLyb2（待释义） (kN-m)
+    data_type: double precision
+  - name: spn2mlzb2
+    description: Spn2MLzb2（待释义） (kN-m)
+    data_type: double precision
+  - name: spn2flxb3
+    description: Spn2FLxb3（待释义） (kN)
+    data_type: double precision
+  - name: spn2flyb3
+    description: Spn2FLyb3（待释义） (kN)
+    data_type: double precision
+  - name: spn2flzb3
+    description: Spn2FLzb3（待释义） (kN)
+    data_type: double precision
+  - name: spn2mlxb3
+    description: Spn2MLxb3（待释义） (kN-m)
+    data_type: double precision
+  - name: spn2mlyb3
+    description: Spn2MLyb3（待释义） (kN-m)
+    data_type: double precision
+  - name: spn2mlzb3
+    description: Spn2MLzb3（待释义） (kN-m)
+    data_type: double precision
+  - name: tipclrnc1
+    description: TIPCLRNC1（待释义） (m)
+    data_type: double precision
+  - name: ptchpmzc1
+    description: 叶片1桨距角 (deg)
+    data_type: double precision
+  - name: ptchpmzc2
+    description: PtchPMzc2（待释义） (deg)
+    data_type: double precision
+  - name: ptchpmzc3
+    description: PtchPMzc3（待释义） (deg)
+    data_type: double precision
+  - name: tipdxc1
+    description: TipDxc1（待释义） (m)
+    data_type: double precision
+  - name: tipdyc1
+    description: TipDyc1（待释义） (m)
+    data_type: double precision
+  - name: tipdzc1
+    description: TipDzc1（待释义） (m)
+    data_type: double precision
+  - name: tipdxb1
+    description: 叶尖变形Dx (m)
+    data_type: double precision
+  - name: tipdyb1
+    description: 叶尖变形Dy (m)
+    data_type: double precision
+  - name: tipdzb1
+    description: 叶尖变形Dz (m)
+    data_type: double precision
+  - name: tiprdxb1
+    description: 叶尖转角Rx (deg)
+    data_type: double precision
+  - name: tiprdyb1
+    description: 叶尖转角Ry (deg)
+    data_type: double precision
+  - name: tiprdzb1
+    description: 叶尖转角Rz (deg)
+    data_type: double precision
+  - name: tipalxb1
+    description: 叶尖变形加速度 (TIPALXB1) (m/s^2)
+    data_type: double precision
+  - name: tipalyb1
+    description: 叶尖变形加速度 (TIPALYB1) (m/s^2)
+    data_type: double precision
+  - name: tipalzb1
+    description: 叶尖变形加速度 (TIPALZB1) (m/s^2)
+    data_type: double precision
+  - name: twrbsfxt
+    description: 塔底载荷Fx (kN)
+    data_type: double precision
+  - name: twrbsfyt
+    description: 塔底载荷Fy (kN)
+    data_type: double precision
+  - name: twrbsfzt
+    description: 塔底载荷Fz (kN)
+    data_type: double precision
+  - name: twrbsmxt
+    description: 塔底弯矩Mx (kN-m)
+    data_type: double precision
+  - name: twrbsmyt
+    description: 塔底弯矩My (kN-m)
+    data_type: double precision
+  - name: twrbsmzt
+    description: 塔底弯矩Mz (kN-m)
+    data_type: double precision
+  - name: twht1flxt
+    description: TwHt1FLxt（待释义） (kN)
+    data_type: double precision
+  - name: twht1flyt
+    description: TwHt1FLyt（待释义） (kN)
+    data_type: double precision
+  - name: twht1flzt
+    description: TwHt1FLzt（待释义） (kN)
+    data_type: double precision
+  - name: twht1mlxt
+    description: TwHt1MLxt（待释义） (kN-m)
+    data_type: double precision
+  - name: twht1mlyt
+    description: TwHt1MLyt（待释义） (kN-m)
+    data_type: double precision
+  - name: twht1mlzt
+    description: TwHt1MLzt（待释义） (kN-m)
+    data_type: double precision
+  - name: twht2flxt
+    description: TwHt2FLxt（待释义） (kN)
+    data_type: double precision
+  - name: twht2flyt
+    description: TwHt2FLyt（待释义） (kN)
+    data_type: double precision
+  - name: twht2flzt
+    description: TwHt2FLzt（待释义） (kN)
+    data_type: double precision
+  - name: twht2mlxt
+    description: TwHt2MLxt（待释义） (kN-m)
+    data_type: double precision
+  - name: twht2mlyt
+    description: TwHt2MLyt（待释义） (kN-m)
+    data_type: double precision
+  - name: twht2mlzt
+    description: TwHt2MLzt（待释义） (kN-m)
+    data_type: double precision
+  - name: twrtptdxi
+    description: 塔顶变形Dx (m)
+    data_type: double precision
+  - name: twrtptdyi
+    description: 塔顶变形Dy (m)
+    data_type: double precision
+  - name: twrtptdzi
+    description: 塔顶变形Dz (m)
+    data_type: double precision
+  - name: yawbrtdxt
+    description: YawBrTDxt（待释义） (m)
+    data_type: double precision
+  - name: yawbrtdyt
+    description: YawBrTDyt（待释义） (m)
+    data_type: double precision
+  - name: yawbrtdzt
+    description: YawBrTDzt（待释义） (m)
+    data_type: double precision
+  - name: yawbrrdxt
+    description: YawBrRDxt（待释义） (deg)
+    data_type: double precision
+  - name: yawbrrdyt
+    description: YawBrRDyt（待释义） (deg)
+    data_type: double precision
+  - name: yawbrtdxp
+    description: YawBrTDxp（待释义） (m)
+    data_type: double precision
+  - name: yawbrtdyp
+    description: YawBrTDyp（待释义） (m)
+    data_type: double precision
+  - name: yawbrtdzp
+    description: YawBrTDzp（待释义） (m)
+    data_type: double precision
+  - name: yawbrtvxp
+    description: YawBrTVxp（待释义） (m/s)
+    data_type: double precision
+  - name: yawbrtvyp
+    description: YawBrTVyp（待释义） (m/s)
+    data_type: double precision
+  - name: yawbrtvzp
+    description: YawBrTVzp（待释义） (m/s)
+    data_type: double precision
+  - name: yawbrrvxp
+    description: YawBrRVxp（待释义） (deg/s)
+    data_type: double precision
+  - name: yawbrrvyp
+    description: YawBrRVyp（待释义） (deg/s)
+    data_type: double precision
+  - name: yawbrrvzp
+    description: YawBrRVzp（待释义） (deg/s)
+    data_type: double precision
+  - name: yawbrtaxp
+    description: YawBrTAxp（待释义） (m/s^2)
+    data_type: double precision
+  - name: yawbrtayp
+    description: YawBrTAyp（待释义） (m/s^2)
+    data_type: double precision
+  - name: yawbrtazp
+    description: YawBrTAzp（待释义） (m/s^2)
+    data_type: double precision
+  - name: yawbrraxp
+    description: YawBrRAxp（待释义） (deg/s^2)
+    data_type: double precision
+  - name: yawbrrayp
+    description: YawBrRAyp（待释义） (deg/s^2)
+    data_type: double precision
+  - name: yawbrrazp
+    description: YawBrRAzp（待释义） (deg/s^2)
+    data_type: double precision
+  - name: lsshftfxa
+    description: 固定轮毂Fx (kN)
+    data_type: double precision
+  - name: lsshftfya
+    description: 固定轮毂Fy (kN)
+    data_type: double precision
+  - name: lsshftfza
+    description: 固定轮毂Fz (kN)
     data_type: double precision
   - name: lsshftmxa
-    description: 固定轮毂 Mx（kN-m）
+    description: 固定轮毂Mx (kN-m)
+    data_type: double precision
+  - name: lsstipmya
+    description: 固定轮毂My (kN-m)
+    data_type: double precision
+  - name: lsstipmza
+    description: 固定轮毂Mz (kN-m)
+    data_type: double precision
+  - name: lsshftfxs
+    description: 旋转轮毂Fx (kN)
+    data_type: double precision
+  - name: lsshftfys
+    description: 旋转轮毂Fy (kN)
+    data_type: double precision
+  - name: lsshftfzs
+    description: 旋转轮毂Fz (kN)
+    data_type: double precision
+  - name: lsshftmxs
+    description: 旋转轮毂Mx (kN-m)
+    data_type: double precision
+  - name: lsstipmys
+    description: 旋转轮毂My (kN-m)
+    data_type: double precision
+  - name: lsstipmzs
+    description: 旋转轮毂Mz (kN-m)
+    data_type: double precision
+  - name: rotpwr
+    description: RotPwr（待释义） (kW)
+    data_type: double precision
+  - name: yawbrfxn
+    description: 偏航Fx (kN)
+    data_type: double precision
+  - name: yawbrfyn
+    description: 偏航Fy (kN)
+    data_type: double precision
+  - name: yawbrfzn
+    description: 偏航Fz (kN)
+    data_type: double precision
+  - name: yawbrmxn
+    description: 偏航Mx (kN-m)
+    data_type: double precision
+  - name: yawbrmyn
+    description: 偏航My (kN-m)
+    data_type: double precision
+  - name: yawbrmzn
+    description: 偏航Mz (kN-m)
+    data_type: double precision
+  - name: yawbrfxp
+    description: YawBrFxp（待释义） (kN)
+    data_type: double precision
+  - name: yawbrfyp
+    description: YawBrFyp（待释义） (kN)
+    data_type: double precision
+  - name: yawbrfzp
+    description: YawBrFzp（待释义） (kN)
+    data_type: double precision
+  - name: yawbrmxp
+    description: YawBrMxp（待释义） (kN-m)
+    data_type: double precision
+  - name: yawbrmyp
+    description: YawBrMyp（待释义） (kN-m)
+    data_type: double precision
+  - name: yawbrmzp
+    description: YawBrMzp（待释义） (kN-m)
+    data_type: double precision
+  - name: lssgagmya
+    description: LSSGagMya（待释义） (kN-m)
+    data_type: double precision
+  - name: lssgagmza
+    description: LSSGagMza（待释义） (kN-m)
+    data_type: double precision
+  - name: lssgagmys
+    description: LSSGagMys（待释义） (kN-m)
+    data_type: double precision
+  - name: lssgagmzs
+    description: LSSGagMzs（待释义） (kN-m)
+    data_type: double precision
+  - name: lssgagp
+    description: LSSGagP（待释义） (deg)
+    data_type: double precision
+  - name: lssgaga
+    description: LSSGagA（待释义） (deg/s^2)
+    data_type: double precision
+  - name: hsshfttq
+    description: HSShftTq（待释义） (kN-m)
+    data_type: double precision
+  - name: hssbrtq
+    description: HSSBrTq（待释义） (kN-m)
+    data_type: double precision
+  - name: hsshftpwr
+    description: HSShftPwr（待释义） (kW)
+    data_type: double precision
+  - name: genspeed
+    description: 发电机转速 (rpm)
+    data_type: double precision
+  - name: genaccel
+    description: 发电机加速度 (deg/s^2)
+    data_type: double precision
+  - name: b1azimuth
+    description: 方位角 (deg)
+    data_type: double precision
+  - name: rtspeed
+    description: 风轮转速 (rpm)
+    data_type: double precision
+  - name: rttsr
+    description: 叶尖速比 (-)
+    data_type: double precision
+  - name: rtvavgxh
+    description: RtVAvgxh（待释义） (m/s)
+    data_type: double precision
+  - name: rtvavgyh
+    description: RtVAvgyh（待释义） (m/s)
+    data_type: double precision
+  - name: rtvavgzh
+    description: RtVAvgzh（待释义） (m/s)
+    data_type: double precision
+  - name: rtaerofxh
+    description: RtAeroFxh（待释义） (N)
+    data_type: double precision
+  - name: rtaerofyh
+    description: RtAeroFyh（待释义） (N)
+    data_type: double precision
+  - name: rtaerofzh
+    description: RtAeroFzh（待释义） (N)
+    data_type: double precision
+  - name: rtaeromxh
+    description: RtAeroMxh（待释义） (N-m)
+    data_type: double precision
+  - name: rtaeromyh
+    description: RtAeroMyh（待释义） (N-m)
+    data_type: double precision
+  - name: rtaeromzh
+    description: RtAeroMzh（待释义） (N-m)
+    data_type: double precision
+  - name: rtarea
+    description: RtArea（待释义） (m^2)
+    data_type: double precision
+  - name: rtaerocp
+    description: RtAeroCp（待释义） (-)
+    data_type: double precision
+  - name: rtaerocq
+    description: RtAeroCq（待释义） (-)
+    data_type: double precision
+  - name: rtaeroct
+    description: RtAeroCt（待释义） (-)
+    data_type: double precision
+  - name: rtaeropwr
+    description: RtAeroPwr（待释义） (W)
+    data_type: double precision
+  - name: rtskew
+    description: RtSkew（待释义） (deg)
     data_type: double precision
   - name: gentq
-    description: 发电机扭矩（kN-m）
+    description: 发电机扭矩 (kN-m)
+    data_type: double precision
+  - name: genpwr
+    description: 发电功率 (kW)
     data_type: double precision
 - name: biz_dws_res_channel_stats
-  description: 十个已定义通道的全窗统计。峰值并列取最早时刻。
+  description: 全通道质量快照统计，峰值及位置回到完整原始采样点。
   config:
     meta:
       dts:
@@ -255,6 +1552,18 @@ models:
           peak_value: MEASURE
           peak_time_s: ATTRIBUTE
           peak_source_line: ATTRIBUTE
+          channel_field: ATTRIBUTE
+          channel_group: ATTRIBUTE
+          channel_status: ATTRIBUTE
+          channel_name: ATTRIBUTE
+        sourceRefs:
+        - kind: TABLE
+          ref: source.cepri_res_analytics.res_input.res_channel_profile
+          layer: ODS
+        - kind: TABLE
+          ref: source.cepri_res_analytics.res_input.res_effective_revision
+          layer: ODS
+    materialized: table
   columns:
   - name: case_id
     description: 算例标识
@@ -269,6 +1578,18 @@ models:
     data_type: text
     data_tests:
     - not_null
+  - name: channel_field
+    description: 原始通道物理列
+    data_type: text
+  - name: channel_group
+    description: RES 字典部件分组
+    data_type: text
+  - name: channel_status
+    description: RES 字典释义状态
+    data_type: text
+  - name: channel_name
+    description: RES 字典显示名
+    data_type: text
   - name: unit
     description: 通道原单位
     data_type: text
@@ -327,6 +1648,7 @@ models:
           all_zero_channels: ATTRIBUTE
           mean_wind_ms: MEASURE
           mean_power_kw: MEASURE
+          not_provided_channels: ATTRIBUTE
         dataMartKey: DESIGN_SIMULATION
         subjectDomainKey: RES_ANALYSIS
         consumptionScenarios:
@@ -384,8 +1706,11 @@ models:
   - name: mean_power_kw
     description: 平均发电功率（kW）
     data_type: double precision
+  - name: not_provided_channels
+    description: RES 模板登记的未提供通道数
+    data_type: integer
 - name: biz_ads_res_load_peak
-  description: 七个部件载荷通道的全时段峰值与原始位置。
+  description: 已定义通道的全段峰值与原件追溯。
   config:
     meta:
       dts:
@@ -393,7 +1718,7 @@ models:
         layer: ADS
         domainCode: OFFSHORE_WIND
         grain:
-          statement: 一个生效修订的一个载荷通道。
+          statement: 一个生效修订的一个已定义通道。
           keys:
           - revision_id
           - channel_code
@@ -410,6 +1735,10 @@ models:
           peak_value: MEASURE
           peak_time_s: ATTRIBUTE
           peak_source_line: ATTRIBUTE
+          channel_field: ATTRIBUTE
+          channel_group: ATTRIBUTE
+          channel_status: ATTRIBUTE
+          channel_name: ATTRIBUTE
         dataMartKey: DESIGN_SIMULATION
         subjectDomainKey: RES_ANALYSIS
         consumptionScenarios:
@@ -440,6 +1769,18 @@ models:
     data_type: text
     data_tests:
     - not_null
+  - name: channel_field
+    description: 原始通道物理列
+    data_type: text
+  - name: channel_group
+    description: RES 字典部件分组
+    data_type: text
+  - name: channel_status
+    description: RES 字典释义状态
+    data_type: text
+  - name: channel_name
+    description: RES 字典显示名
+    data_type: text
   - name: unit
     description: 通道原单位
     data_type: text

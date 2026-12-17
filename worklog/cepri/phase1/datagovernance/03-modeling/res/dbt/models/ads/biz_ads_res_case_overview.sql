@@ -13,6 +13,6 @@ select
     cast(e.revision_id as text) as revision_id, e.revision_no, e.source_file_name,
     e.confirmed_condition, e.task_id, e.dictionary_version,
     e.start_time_s, e.end_time_s, e.end_time_s - e.start_time_s as duration_s,
-    r.point_count, e.all_zero_channels, r.mean_wind_ms, r.mean_power_kw
+    r.point_count, e.all_zero_channels, e.not_provided_channels, r.mean_wind_ms, r.mean_power_kw
 from {{ source('res_input', 'res_effective_revision') }} e
 join response r on r.revision_id = cast(e.revision_id as text)

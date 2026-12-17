@@ -175,7 +175,7 @@ public class IngestionResourceAdmission {
     private Instant resolveShortTimeoutBase(IngestionExecution execution, JsonNode snapshot) {
         Instant base = execution.getCreatedAt();
         if (snapshot != null) {
-            for (String field : List.of("lastBlockedAt", "targetWaitEndedAt")) {
+            for (String field : List.of("lastBlockedAt", "targetWaitEndedAt", "dispatchedAt")) {
                 if (snapshot.hasNonNull(field)) {
                     try {
                         Instant candidate = Instant.parse(snapshot.path(field).asText());
@@ -353,7 +353,7 @@ public class IngestionResourceAdmission {
                 occupied.add(Spec.from(frozen, row.getTaskName(), row.getOwnerDept(), row.getId()));
             } else if ("preparing".equalsIgnoreCase(row.getStatus())
                 || ("running".equalsIgnoreCase(row.getStatus()) && frozen.path("observed").asBoolean())) {
-                waiting.add(new Waiting(row.getId(), row.getCreatedAt(), Spec.from(frozen, row.getTaskName(), row.getOwnerDept(), row.getId()), withinWindow(frozen)));
+                waiting.add(new Waiting(row.getId(), Spec.from(frozen, row.getTaskName(), row.getOwnerDept(), row.getId()), withinWindow(frozen)));
             }
         }
         activeGauge.set(occupied.size() + (snapshot.path("reserved").asBoolean() ? 1 : 0));
@@ -364,7 +364,7 @@ public class IngestionResourceAdmission {
         if (!withinWindow(snapshot)) {
             return ReservationResult.blockedResult("EXECUTION_WINDOW_CLOSED：当前不在允许执行窗口内", false, null, null);
         }
-        var current = new Waiting(execution.getId(), execution.getCreatedAt(), requested, true);
+        var current = new Waiting(execution.getId(), requested, true);
         waiting.sort(WAIT_ORDER);
         // Reserve available slots for older/higher-priority eligible requests, skipping blocked resources.
         for (Waiting earlier : waiting) {
@@ -538,10 +538,10 @@ public class IngestionResourceAdmission {
             : !now.isBefore(start) || now.isBefore(end));
     }
 
-    private record Waiting(long id, Instant createdAt, Spec spec, boolean windowOpen) {}
+    private record Waiting(long id, Spec spec, boolean windowOpen) {}
 
+    // Execution IDs order submissions consistently across entity and native-query projections.
     private static final Comparator<Waiting> WAIT_ORDER = Comparator.<Waiting>comparingInt(value -> value.spec().priority()).reversed()
-        .thenComparing(Waiting::createdAt)
         .thenComparingLong(Waiting::id);
 
     record ReservationResult(boolean admitted, String reason, boolean sharedTargetConflict, Spec blocker, String conflictTarget) {

@@ -39,12 +39,23 @@ class AssetPermissionPhysicalSourcePolicyTest {
 
     @Test
     void sourceKeysResolveToTheActualDatasetPermissionIdentity() {
-        var response = resource.policyV1(request(CatalogAssetKey.dataset(dataset)));
+        dataset.setClassification("INTERNAL");
+        var response = resource.policyV1(request(CatalogAssetKey.dataset(dataset), null));
         assertThat(response.getStatusCode().value()).isEqualTo(200);
         var command = ArgumentCaptor.forClass(AssetPermissionService.PermissionCheckCommand.class);
         verify(permissions).checkAction(command.capture());
         assertThat(command.getValue().assetId()).isEqualTo(dataset.getId().toString());
         assertThat(command.getValue().assetKey()).isEqualTo(CatalogAssetKey.dataset(dataset));
+        assertThat(command.getValue().assetClassification()).isEqualTo("INTERNAL");
+    }
+
+    @Test
+    void callerClassificationCannotLowerTheRegisteredClassification() {
+        dataset.setClassification("SECRET");
+        resource.policyV1(request(CatalogAssetKey.dataset(dataset), "PUBLIC"));
+        var command = ArgumentCaptor.forClass(AssetPermissionService.PermissionCheckCommand.class);
+        verify(permissions).checkAction(command.capture());
+        assertThat(command.getValue().assetClassification()).isEqualTo("SECRET");
     }
 
     @Test
@@ -81,8 +92,12 @@ class AssetPermissionPhysicalSourcePolicyTest {
     }
 
     private AssetPermissionInternalResource.CheckRequest request(String id) {
+        return request(id, "SECRET");
+    }
+
+    private AssetPermissionInternalResource.CheckRequest request(String id, String classification) {
         return new AssetPermissionInternalResource.CheckRequest("xiezm", List.of("ROLE_INST_DATA_OWNER"),
-            "INFO", "CONFIDENTIAL", "SECRET", "READ",
+            "INFO", "CONFIDENTIAL", classification, "READ",
             new AssetPermissionInternalResource.AssetRefDto("DATASET", id, id));
     }
 

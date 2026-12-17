@@ -30,9 +30,10 @@
     },
     {
       "key": "loadChannel",
-      "label": "部件载荷",
+      "label": "通道",
       "type": "string",
-      "defaultValue": "TwrBsMyt"
+      "defaultValue": "TwrBsMyt",
+      "dependsOn": "channelGroup"
     },
     {
       "key": "fromBucket",
@@ -45,6 +46,13 @@
       "label": "结束桶（秒）",
       "type": "string",
       "defaultValue": ""
+    },
+    {
+      "key": "channelGroup",
+      "label": "部件分组",
+      "type": "string",
+      "defaultValue": "",
+      "dependsOn": "condition"
     }
   ],
   "components": [
@@ -536,8 +544,8 @@
         "xField": "mean_wind_ms",
         "yField": "mean_power_kw",
         "categoryField": "selection",
-        "xAxisName": "平均纵向风速 (m/s)",
-        "yAxisName": "平均发电功率 (kW)",
+        "xAxisName": "风速 (m/s)",
+        "yAxisName": "功率 (kW)",
         "seriesColors": [
           "#55d9ec",
           "#ffc181",
@@ -546,8 +554,13 @@
         "showLegend": true,
         "axisLabelColor": "#acbed0",
         "axisFontSize": 13,
-        "chartPaddingBottom": 60,
-        "chartPaddingLeft": 55
+        "chartPaddingBottom": 22,
+        "chartPaddingLeft": 16,
+        "freeYAxis": true,
+        "legendDisplay": "show",
+        "legendPosition": "top",
+        "chartPaddingTop": 55,
+        "chartPaddingRight": 85
       },
       "dataSource": {
         "type": "sql",
@@ -600,7 +613,7 @@
       "x": 43,
       "y": 852,
       "width": 505,
-      "height": 86,
+      "height": 99,
       "zIndex": 5,
       "locked": false,
       "visible": true,
@@ -614,12 +627,20 @@
         "bodyBackground": "#172638",
         "columns": [
           {
-            "source": "已统计算例",
-            "alias": "已统计算例"
+            "source": "采样通道",
+            "alias": "采样通道"
           },
           {
-            "source": "待核对算例",
-            "alias": "待核对算例"
+            "source": "已释义",
+            "alias": "已释义"
+          },
+          {
+            "source": "待释义",
+            "alias": "待释义"
+          },
+          {
+            "source": "模板未提供",
+            "alias": "模板未提供"
           }
         ]
       },
@@ -628,7 +649,7 @@
         "sourceType": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "select count(all_zero_channels) as 已统计算例, count(*) - count(all_zero_channels) as 待核对算例 from public.biz_ads_res_case_overview where true [[and confirmed_condition = {{condition}}]]",
+          "query": "with cases as (\n    select revision_id, not_provided_channels from public.biz_ads_res_case_overview\n    where true [[and confirmed_condition = {{condition}}]]\n)\nselect count(distinct channel_code) as 采样通道,\n       count(distinct channel_code) filter (where channel_status = 'DEFINED') as 已释义,\n       count(distinct channel_code) filter (where channel_status = 'PENDING') as 待释义,\n       (select max(not_provided_channels) from cases) as 模板未提供\nfrom public.biz_dws_res_channel_stats\nwhere revision_id in (select revision_id from cases)",
           "queryTimeoutSeconds": 30,
           "maxRows": 1,
           "parameterBindings": [
@@ -645,7 +666,7 @@
       "type": "title",
       "name": "数据来源 · RES 离线文件接入",
       "x": 43,
-      "y": 948,
+      "y": 958,
       "width": 510,
       "height": 30,
       "zIndex": 5,
@@ -662,16 +683,16 @@
     {
       "id": "provenance-2",
       "type": "title",
-      "name": "时间轴为算例内相对秒",
+      "name": "待释义通道保留在数据模型中",
       "x": 43,
-      "y": 989,
+      "y": 1002,
       "width": 510,
       "height": 28,
       "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
-        "text": "时间轴为算例内相对秒",
+        "text": "待释义通道保留在数据模型中",
         "fontWeight": "650",
         "fontSize": 15,
         "color": "#acbed0",
@@ -763,7 +784,7 @@
     {
       "id": "response-note",
       "type": "title",
-      "name": "5 秒桶均值 · 缺失桶留空 · 单窗最多 1,500 桶",
+      "name": "5 秒桶均值 · 峰值按原始采样点计算",
       "x": 602,
       "y": 350,
       "width": 695,
@@ -772,7 +793,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "5 秒桶均值 · 缺失桶留空 · 单窗最多 1,500 桶",
+        "text": "5 秒桶均值 · 峰值按原始采样点计算",
         "fontWeight": "650",
         "fontSize": 15,
         "color": "#acbed0",
@@ -803,9 +824,9 @@
       "type": "combo-chart",
       "name": "纵向风速 (m/s)",
       "x": 603,
-      "y": 420,
+      "y": 416,
       "width": 697,
-      "height": 170,
+      "height": 136,
       "zIndex": 5,
       "locked": false,
       "visible": true,
@@ -835,9 +856,27 @@
         ],
         "axisLabelColor": "#acbed0",
         "axisFontSize": 12,
-        "enableDataZoom": true,
+        "enableDataZoom": false,
         "showArea": false,
-        "showSymbol": false
+        "showSymbol": false,
+        "legendDisplay": "show",
+        "legendPosition": "top",
+        "chartPaddingTop": 31,
+        "chartPaddingRight": 19,
+        "chartPaddingBottom": 10,
+        "chartPaddingLeft": 24,
+        "axisSeriesLabelStrategy": "none",
+        "xAxis": {
+          "labelRotate": 0,
+          "labelIntervalMode": "custom",
+          "labelInterval": 19
+        },
+        "yAxis": [
+          {
+            "min": "dataMin",
+            "max": "dataMax"
+          }
+        ]
       },
       "dataSource": {
         "type": "sql",
@@ -877,7 +916,7 @@
       "type": "title",
       "name": "发电功率 (kW)",
       "x": 606,
-      "y": 594,
+      "y": 551,
       "width": 680,
       "height": 26,
       "zIndex": 5,
@@ -896,9 +935,9 @@
       "type": "combo-chart",
       "name": "发电功率 (kW)",
       "x": 603,
-      "y": 626,
+      "y": 579,
       "width": 697,
-      "height": 170,
+      "height": 136,
       "zIndex": 5,
       "locked": false,
       "visible": true,
@@ -928,9 +967,27 @@
         ],
         "axisLabelColor": "#acbed0",
         "axisFontSize": 12,
-        "enableDataZoom": true,
+        "enableDataZoom": false,
         "showArea": false,
-        "showSymbol": false
+        "showSymbol": false,
+        "legendDisplay": "hide",
+        "legendPosition": "top",
+        "chartPaddingTop": 10,
+        "chartPaddingRight": 19,
+        "chartPaddingBottom": 10,
+        "chartPaddingLeft": 24,
+        "axisSeriesLabelStrategy": "none",
+        "xAxis": {
+          "labelRotate": 0,
+          "labelIntervalMode": "custom",
+          "labelInterval": 19
+        },
+        "yAxis": [
+          {
+            "min": "dataMin",
+            "max": "dataMax"
+          }
+        ]
       },
       "dataSource": {
         "type": "sql",
@@ -970,7 +1027,7 @@
       "type": "title",
       "name": "风轮转速 (rpm)",
       "x": 606,
-      "y": 800,
+      "y": 714,
       "width": 680,
       "height": 26,
       "zIndex": 5,
@@ -989,9 +1046,9 @@
       "type": "combo-chart",
       "name": "风轮转速 (rpm)",
       "x": 603,
-      "y": 832,
+      "y": 742,
       "width": 697,
-      "height": 170,
+      "height": 136,
       "zIndex": 5,
       "locked": false,
       "visible": true,
@@ -1021,9 +1078,27 @@
         ],
         "axisLabelColor": "#acbed0",
         "axisFontSize": 12,
-        "enableDataZoom": true,
+        "enableDataZoom": false,
         "showArea": false,
-        "showSymbol": false
+        "showSymbol": false,
+        "legendDisplay": "hide",
+        "legendPosition": "top",
+        "chartPaddingTop": 10,
+        "chartPaddingRight": 19,
+        "chartPaddingBottom": 10,
+        "chartPaddingLeft": 24,
+        "axisSeriesLabelStrategy": "none",
+        "xAxis": {
+          "labelRotate": 0,
+          "labelIntervalMode": "custom",
+          "labelInterval": 19
+        },
+        "yAxis": [
+          {
+            "min": "dataMin",
+            "max": "dataMax"
+          }
+        ]
       },
       "dataSource": {
         "type": "sql",
@@ -1080,7 +1155,7 @@
     {
       "id": "load-title",
       "type": "title",
-      "name": "部件载荷峰值",
+      "name": "部件通道与峰值",
       "x": 1363,
       "y": 286,
       "width": 500,
@@ -1089,7 +1164,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "部件载荷峰值",
+        "text": "部件通道与峰值",
         "fontWeight": "650",
         "fontSize": 22,
         "color": "#edf5fc",
@@ -1097,19 +1172,19 @@
       }
     },
     {
-      "id": "loadChannel",
+      "id": "channelGroup",
       "type": "filter-select",
-      "name": "载荷通道",
+      "name": "部件分组",
       "x": 1364,
       "y": 341,
-      "width": 500,
+      "width": 176,
       "height": 66,
       "zIndex": 5,
       "locked": false,
       "visible": true,
       "config": {
-        "label": "载荷通道",
-        "variableKey": "loadChannel",
+        "label": "部件分组",
+        "variableKey": "channelGroup",
         "placeholder": "全部",
         "labelColor": "#acbed0",
         "labelFontSize": 15,
@@ -1118,42 +1193,80 @@
         "inputTextColor": "#edf5fc",
         "optionBackground": "#172638",
         "optionTextColor": "#edf5fc",
-        "options": [
-          {
-            "value": "TwrBsMyt",
-            "label": "塔底 My"
-          },
-          {
-            "value": "TwrBsMxt",
-            "label": "塔底 Mx"
-          },
-          {
-            "value": "RootMyb1",
-            "label": "叶根 1 My"
-          },
-          {
-            "value": "RootMyb2",
-            "label": "叶根 2 My"
-          },
-          {
-            "value": "RootMyb3",
-            "label": "叶根 3 My"
-          },
-          {
-            "value": "LSShftMxa",
-            "label": "固定轮毂 Mx"
-          },
-          {
-            "value": "GenTq",
-            "label": "发电机扭矩"
-          }
-        ]
+        "optionSourceMode": "data",
+        "dataOptionLabelField": "label",
+        "dataOptionValueField": "value",
+        "dataOptionMax": 500
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "select distinct channel_group as label, channel_group as value from public.biz_ads_res_load_peak where true [[and confirmed_condition = {{condition}}]] order by label",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 50,
+          "parameterBindings": [
+            {
+              "name": "condition",
+              "variableKey": "condition"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "id": "loadChannel",
+      "type": "filter-select",
+      "name": "通道",
+      "x": 1550,
+      "y": 341,
+      "width": 321,
+      "height": 66,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "label": "通道",
+        "variableKey": "loadChannel",
+        "placeholder": "默认通道",
+        "labelColor": "#acbed0",
+        "labelFontSize": 15,
+        "inputBackground": "#101f2f",
+        "inputBorderColor": "#425973",
+        "inputTextColor": "#edf5fc",
+        "optionBackground": "#172638",
+        "optionTextColor": "#edf5fc",
+        "optionSourceMode": "data",
+        "dataOptionLabelField": "label",
+        "dataOptionValueField": "value",
+        "dataOptionMax": 188
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "select distinct channel_code as value, channel_code || ' · ' || channel_name || ' (' || unit || ')' as label\nfrom public.biz_ads_res_load_peak\nwhere true [[and confirmed_condition = {{condition}}]] [[and channel_group = {{channelGroup}}]]\norder by label",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 188,
+          "parameterBindings": [
+            {
+              "name": "condition",
+              "variableKey": "condition"
+            },
+            {
+              "name": "channelGroup",
+              "variableKey": "channelGroup"
+            }
+          ]
+        }
       }
     },
     {
       "id": "load-note",
       "type": "title",
-      "name": "全时段绝对峰值（kN·m）",
+      "name": "全时段绝对峰值 · 单位见通道与明细",
       "x": 1364,
       "y": 412,
       "width": 500,
@@ -1162,7 +1275,7 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "全时段绝对峰值（kN·m）",
+        "text": "全时段绝对峰值 · 单位见通道与明细",
         "fontWeight": "650",
         "fontSize": 15,
         "color": "#acbed0",
@@ -1195,25 +1308,39 @@
         "axisLabelColor": "#acbed0",
         "axisFontSize": 12,
         "barWidth": 13,
-        "chartPaddingLeft": 156,
-        "showLegend": false
+        "chartPaddingLeft": 9,
+        "showLegend": false,
+        "chartPaddingRight": 53,
+        "chartPaddingTop": 12,
+        "chartPaddingBottom": 15,
+        "legendDisplay": "hide",
+        "xAxis": {
+          "hideOverlap": true
+        },
+        "yAxis": {
+          "inverse": true
+        }
       },
       "dataSource": {
         "type": "sql",
         "sourceType": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "select case_key, absolute_peak\nfrom public.biz_ads_res_load_peak\nwhere channel_code = coalesce(nullif(cast({{loadChannel}} as text), ''), 'TwrBsMyt')\n[[and confirmed_condition = {{condition}}]]\norder by absolute_peak desc, case_key limit 8",
+          "query": "with selected_channel as (\n    select channel_code, channel_field\n    from public.biz_ads_res_load_peak\n    where true [[and confirmed_condition = {{condition}}]] [[and channel_group = {{channelGroup}}]]\n    group by channel_code, channel_field\n    order by case when channel_code = coalesce(nullif(cast({{loadChannel}} as text), ''), 'TwrBsMyt') then 0 else 1 end, channel_code\n    limit 1\n)\nselect case_key, absolute_peak\nfrom public.biz_ads_res_load_peak\nwhere channel_code = (select channel_code from selected_channel) [[and confirmed_condition = {{condition}}]]\norder by absolute_peak desc, case_key\nlimit 8",
           "queryTimeoutSeconds": 30,
           "maxRows": 8,
           "parameterBindings": [
             {
-              "name": "loadChannel",
-              "variableKey": "loadChannel"
-            },
-            {
               "name": "condition",
               "variableKey": "condition"
+            },
+            {
+              "name": "channelGroup",
+              "variableKey": "channelGroup"
+            },
+            {
+              "name": "loadChannel",
+              "variableKey": "loadChannel"
             }
           ]
         }
@@ -1245,7 +1372,7 @@
       "x": 1362,
       "y": 797,
       "width": 514,
-      "height": 192,
+      "height": 158,
       "zIndex": 5,
       "locked": false,
       "visible": true,
@@ -1264,41 +1391,42 @@
           {
             "source": "算例",
             "alias": "算例",
-            "width": 138,
+            "width": 218,
             "widthUnit": "px"
           },
           {
             "source": "峰值",
             "alias": "峰值",
-            "width": 65,
+            "width": 68,
             "widthUnit": "px"
           },
           {
             "source": "相对秒",
             "alias": "相对秒",
-            "width": 69,
+            "width": 70,
             "widthUnit": "px"
           },
           {
-            "source": "任务",
-            "alias": "任务",
-            "width": 61,
+            "source": "单位",
+            "alias": "单位",
+            "width": 65,
             "widthUnit": "px"
           },
           {
             "source": "原件行",
             "alias": "原件行",
-            "width": 66,
+            "width": 65,
             "widthUnit": "px"
           }
-        ]
+        ],
+        "minColumnWidth": 60
       },
       "dataSource": {
         "type": "sql",
         "sourceType": "sql",
         "sqlConfig": {
           "databaseId": "{{DATABASE_ID}}",
-          "query": "with choices as (\n    select * from public.biz_ads_res_case_overview where true [[and confirmed_condition = {{condition}}]]\n), pick_a as (\n    select revision_id from choices where true [[and case_id::text = {{caseA}}]] order by case_key, case_id limit 1\n), pick_b as (\n    select revision_id from choices\n    where (false [[or case_id::text = {{caseB}}]])\n      and revision_id is distinct from (select revision_id from pick_a)\n    limit 1\n)\nselect case_key as 算例, peak_value as 峰值, peak_time_s as 相对秒, task_id as 任务, peak_source_line as 原件行\nfrom public.biz_ads_res_load_peak\nwhere channel_code = coalesce(nullif(cast({{loadChannel}} as text), ''), 'TwrBsMyt')\n[[and confirmed_condition = {{condition}}]]\nand revision_id in (select revision_id from pick_a union all select revision_id from pick_b)\norder by case when revision_id = (select revision_id from pick_a) then 1 else 2 end\n",
+          "query": "with choices as (\n    select * from public.biz_ads_res_case_overview where true [[and confirmed_condition = {{condition}}]]\n), pick_a as (\n    select revision_id from choices where true [[and case_id::text = {{caseA}}]] order by case_key, case_id limit 1\n), pick_b as (\n    select revision_id from choices\n    where (false [[or case_id::text = {{caseB}}]])\n      and revision_id is distinct from (select revision_id from pick_a)\n    limit 1\n), selected_channel as (\n    select channel_code, channel_field\n    from public.biz_ads_res_load_peak\n    where true [[and confirmed_condition = {{condition}}]] [[and channel_group = {{channelGroup}}]]\n    group by channel_code, channel_field\n    order by case when channel_code = coalesce(nullif(cast({{loadChannel}} as text), ''), 'TwrBsMyt') then 0 else 1 end, channel_code\n    limit 1\n)\nselect case_key as 算例, peak_value as 峰值, unit as 单位, peak_time_s as 相对秒, peak_source_line as 原件行\nfrom public.biz_ads_res_load_peak\nwhere channel_code = (select channel_code from selected_channel)\nand revision_id in (select revision_id from pick_a union all select revision_id from pick_b)\norder by case when revision_id = (select revision_id from pick_a) then 1 else 2 end",
           "queryTimeoutSeconds": 30,
           "maxRows": 2,
           "parameterBindings": [
@@ -1315,6 +1443,10 @@
               "variableKey": "caseB"
             },
             {
+              "name": "channelGroup",
+              "variableKey": "channelGroup"
+            },
+            {
               "name": "loadChannel",
               "variableKey": "loadChannel"
             }
@@ -1325,7 +1457,7 @@
     {
       "id": "load-door",
       "type": "title",
-      "name": "原值在 RES 接入任务的原件追溯中核对",
+      "name": "原件可按算例文件和物理行定位",
       "x": 1365,
       "y": 1005,
       "width": 505,
@@ -1334,11 +1466,130 @@
       "locked": false,
       "visible": true,
       "config": {
-        "text": "原值在 RES 接入任务的原件追溯中核对",
+        "text": "原件可按算例文件和物理行定位",
         "fontWeight": "650",
         "fontSize": 14,
         "color": "#acbed0",
         "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "channel-response-title",
+      "type": "title",
+      "name": "所选通道 · 同窗响应",
+      "x": 606,
+      "y": 877,
+      "width": 680,
+      "height": 26,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "text": "所选通道 · 同窗响应",
+        "fontWeight": "650",
+        "fontSize": 16,
+        "color": "#acbed0",
+        "textAlign": "flex-start"
+      }
+    },
+    {
+      "id": "channel-response",
+      "type": "combo-chart",
+      "name": "所选通道同窗响应",
+      "x": 603,
+      "y": 905,
+      "width": 697,
+      "height": 136,
+      "zIndex": 5,
+      "locked": false,
+      "visible": true,
+      "config": {
+        "xAxisField": "bucket_s",
+        "xAxisData": [],
+        "series": [
+          {
+            "name": "算例 A",
+            "field": "series_a",
+            "type": "line",
+            "yAxisIndex": 0
+          },
+          {
+            "name": "算例 B",
+            "field": "series_b",
+            "type": "line",
+            "yAxisIndex": 0
+          }
+        ],
+        "smooth": false,
+        "showLegend": false,
+        "seriesColors": [
+          "#55d9ec",
+          "#ffc181",
+          "#7f9dbb"
+        ],
+        "axisLabelColor": "#acbed0",
+        "axisFontSize": 12,
+        "enableDataZoom": false,
+        "showArea": false,
+        "showSymbol": false,
+        "legendDisplay": "hide",
+        "legendPosition": "top",
+        "chartPaddingTop": 10,
+        "chartPaddingRight": 19,
+        "chartPaddingBottom": 10,
+        "chartPaddingLeft": 24,
+        "axisSeriesLabelStrategy": "none",
+        "xAxis": {
+          "labelRotate": 0,
+          "labelIntervalMode": "custom",
+          "labelInterval": 19
+        },
+        "yAxis": [
+          {
+            "min": "dataMin",
+            "max": "dataMax"
+          }
+        ]
+      },
+      "dataSource": {
+        "type": "sql",
+        "sourceType": "sql",
+        "sqlConfig": {
+          "databaseId": "{{DATABASE_ID}}",
+          "query": "with choices as (\n    select * from public.biz_ads_res_case_overview where true [[and confirmed_condition = {{condition}}]]\n), pick_a as (\n    select revision_id from choices where true [[and case_id::text = {{caseA}}]] order by case_key, case_id limit 1\n), pick_b as (\n    select revision_id from choices\n    where (false [[or case_id::text = {{caseB}}]])\n      and revision_id is distinct from (select revision_id from pick_a)\n    limit 1\n)\n, selected_channel as (\n    select channel_code, channel_field\n    from public.biz_ads_res_load_peak\n    where true [[and confirmed_condition = {{condition}}]] [[and channel_group = {{channelGroup}}]]\n    group by channel_code, channel_field\n    order by case when channel_code = coalesce(nullif(cast({{loadChannel}} as text), ''), 'TwrBsMyt') then 0 else 1 end, channel_code\n    limit 1\n)\n, sampled as (\n    select d.revision_id, floor(d.time_s / 5) * 5 as bucket_s,\n           cast(to_jsonb(d)->>selected_channel.channel_field as double precision) as value\n    from public.biz_dwd_res_series d\n    cross join selected_channel\n    where d.revision_id in (select revision_id from pick_a union all select revision_id from pick_b)\n), observations as (\n    select revision_id, bucket_s, avg(value) as value\n    from sampled\n    where true\n    [[and bucket_s >= cast(substring(cast({{fromBucket}} as text)\n                                  from '^[+-]?[0-9]{1,12}(?:[.][0-9]{1,6})?$') as numeric)]]\n    [[and bucket_s <= cast(substring(cast({{toBucket}} as text)\n                                  from '^[+-]?[0-9]{1,12}(?:[.][0-9]{1,6})?$') as numeric)]]\n    group by revision_id, bucket_s\n), bounds as (\n    select min(bucket_s) as low, max(bucket_s) as high from observations\n), time_grid as (\n    select generate_series(low, least(high, low + 7495), 5) as bucket_s\n    from bounds\n)\nselect t.bucket_s,\n       max(o.value) filter (where o.revision_id = (select revision_id from pick_a)) as series_a,\n       max(o.value) filter (where o.revision_id = (select revision_id from pick_b)) as series_b\nfrom time_grid t\nleft join observations o on o.bucket_s = t.bucket_s\ngroup by t.bucket_s\norder by t.bucket_s\n",
+          "queryTimeoutSeconds": 30,
+          "maxRows": 1500,
+          "parameterBindings": [
+            {
+              "name": "condition",
+              "variableKey": "condition"
+            },
+            {
+              "name": "caseA",
+              "variableKey": "caseA"
+            },
+            {
+              "name": "caseB",
+              "variableKey": "caseB"
+            },
+            {
+              "name": "channelGroup",
+              "variableKey": "channelGroup"
+            },
+            {
+              "name": "loadChannel",
+              "variableKey": "loadChannel"
+            },
+            {
+              "name": "fromBucket",
+              "variableKey": "fromBucket"
+            },
+            {
+              "name": "toBucket",
+              "variableKey": "toBucket"
+            }
+          ]
+        }
       }
     }
   ],

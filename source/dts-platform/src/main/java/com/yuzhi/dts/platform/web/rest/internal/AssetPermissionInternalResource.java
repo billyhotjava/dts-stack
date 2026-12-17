@@ -1,6 +1,7 @@
 package com.yuzhi.dts.platform.web.rest.internal;
 
 import com.yuzhi.dts.platform.domain.permission.AssetGrant;
+import com.yuzhi.dts.common.security.SecurityLevelCatalog;
 import com.yuzhi.dts.platform.domain.catalog.CatalogDataset;
 import com.yuzhi.dts.platform.domain.catalog.CatalogMaskingRule;
 import com.yuzhi.dts.platform.domain.catalog.CatalogRowFilterRule;
@@ -209,7 +210,7 @@ public class AssetPermissionInternalResource {
             permissionAsset != null ? permissionAsset.id() : null,
             permissionAsset != null ? permissionAsset.key() : null,
             request.action(),
-            request.assetClassification()
+            SecurityLevelCatalog.maxDataCode(dataset.map(CatalogDataset::getClassification).orElse(null), request.assetClassification())
         );
         PermissionDecision decision = isAnalyticsPolicyAuthorizationOnly(request)
             ? permissionService.checkAuthorization(policyCommand)
