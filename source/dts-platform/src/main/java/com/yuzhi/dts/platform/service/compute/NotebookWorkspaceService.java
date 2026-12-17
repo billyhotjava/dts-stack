@@ -367,7 +367,7 @@ public class NotebookWorkspaceService {
                 orphans.addAll(latestOrphans.stream().filter(o -> o.nodeId().equals(node.getId())).toList());
                 continue;
             }
-            for (RunningDockerContainer c : containers.get()) {
+            for (RunningDockerContainer c : containers.orElseThrow()) {
                 if (!StringUtils.hasText(c.sessionIdLabel()) || !activeSessionIds.contains(c.sessionIdLabel())) {
                     orphans.add(
                         new OrphanContainerView(node.getId(), node.getNodeCode(), c.containerId(), c.name(), c.sessionIdLabel(), c.usernameLabel())
@@ -704,7 +704,7 @@ public class NotebookWorkspaceService {
         if (statusOpt.isEmpty()) {
             return;
         }
-        HubServerStatus st = statusOpt.get();
+        HubServerStatus st = statusOpt.orElseThrow();
         boolean starting = "STARTING".equals(session.getStatus());
         boolean releasing = "PENDING_RELEASE".equals(session.getStatus()) || "STOPPING".equals(session.getStatus());
         if (!st.exists()) {
@@ -714,7 +714,7 @@ public class NotebookWorkspaceService {
             }
             InfraComputeNode node = nodeRepository.findById(session.getNodeId()).orElseThrow();
             Optional<List<RunningDockerContainer>> running = probeAdapter.listManagedContainers(node, computeNodeService.decryptNodeTls(node));
-            if (running.isEmpty() || running.get().stream().anyMatch(c -> session.getId().toString().equals(c.sessionIdLabel()))) {
+            if (running.isEmpty() || running.orElseThrow().stream().anyMatch(c -> session.getId().toString().equals(c.sessionIdLabel()))) {
                 markPendingRelease(session, "DOCKER_UNCONFIRMED", "尚未确认节点容器已停止，继续保留卡位");
                 return;
             }
