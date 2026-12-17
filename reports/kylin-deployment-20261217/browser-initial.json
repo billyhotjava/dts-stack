@@ -1,0 +1,77 @@
+{
+  "browser": "133.0.6943.16",
+  "pages": [
+    {
+      "name": "biadmin",
+      "url": "https://biadmin.dts.local/auth/login",
+      "httpStatus": 200,
+      "title": "海上风电智能化数据与模型训练平台",
+      "inputs": [
+        {
+          "name": "username",
+          "type": "text",
+          "placeholder": "请输入账号",
+          "id": ":r6:-form-item"
+        },
+        {
+          "name": "password",
+          "type": "password",
+          "placeholder": "请输入密码",
+          "id": ""
+        },
+        {
+          "name": "",
+          "type": "checkbox",
+          "placeholder": "",
+          "id": ""
+        }
+      ],
+      "buttons": [
+        "",
+        "登录",
+        "证书登录",
+        "\n    \n  \n  \n    \n    \n    \n  ",
+        ""
+      ],
+      "body": "OFFSHORE WIND\n\n全工况设计 · 全尺寸试验 · 运行分析\n\n机密\n海上风电智能化数据与模型训练平台\n\n管理端登录\n\n账号\n密码\n记住我\n登录证书登录",
+      "errors": [],
+      "failedRequests": []
+    },
+    {
+      "name": "bi",
+      "url": "https://bi.dts.local/",
+      "httpStatus": 200,
+      "title": "海上风电智能化数据与模型训练平台",
+      "inputs": [
+        {
+          "name": "username",
+          "type": "text",
+          "placeholder": "请输入账号",
+          "id": ":r3:-form-item"
+        },
+        {
+          "name": "password",
+          "type": "password",
+          "placeholder": "请输入密码",
+          "id": ""
+        },
+        {
+          "name": "",
+          "type": "checkbox",
+          "placeholder": "",
+          "id": ""
+        }
+      ],
+      "buttons": [
+        "",
+        "登录",
+        "证书登录",
+        "简体中文",
+        "设置"
+      ],
+      "body": "OFFSHORE WIND\n\n全工况设计 · 全尺寸试验 · 运行分析\n\n机密\n海上风电智能化数据与模型训练平台\n\n业务端登录\n\n账号\n密码\n记住我\n登录证书登录\n简体中文\n设置",
+      "errors": [],
+      "failedRequests": []
+    }
+  ]
+}

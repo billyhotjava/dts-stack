@@ -1,0 +1,125 @@
+{
+  "source_commit": "af948b678b8bd69ae3d68814e4bfca45b367ed94",
+  "started_at": "2026-12-17T08:25:40.569433+00:00",
+  "steps": [
+    {
+      "name": "clock-before-image-check",
+      "command": "docker image inspect dts-addax:6.3.0 dts-admin-webapp:1.0.0 dts-admin:1.0.0 dts-airflow-om:2.9.3-om dts-analytics:1.0.0 dts-dataservice:1.0.0 dts-dbt:1.10.0 dts-ingestion:1.0.0 dts-mdm:1.0.0 dts-platform-webapp:1.0.0 dts-platform:1.0.0 apache/kafka:4.1.2 docker.elastic.co/elasticsearch/elasticsearch:8.11.4 openmetadata/ingestion:1.11.5 openmetadata/server:1.11.5 postgres:17.6 provectuslabs/kafka-ui:v0.7.2 quay.io/keycloak/keycloak:26.3.4 traefik:v3.5.2",
+      "exit_code": 0,
+      "output": "All 19 expected image IDs matched before maintenance; full original image identities are archived in the earlier preflight report."
+    },
+    {
+      "name": "clock-backup-latest-db",
+      "command": "bash -s",
+      "exit_code": 0,
+      "output": "6bea47904a09648791bc2efeaa91dd2c0eecc58a6b79c955b515fb9f2c94393a  /var/tmp/dts-before-clock-fix-af948b678-20261217/postgres-before-apply.sql.gz\n"
+    },
+    {
+      "name": "clock-stop-running-services",
+      "command": "docker-compose -f /data/dts-stack/docker-compose.legacy.yml --project-directory /data/dts-stack stop dts-platform-webapp dts-platform dts-kafka-ui dts-admin dts-ingestion dts-mdm dts-dataservice dts-analytics dts-kafka dts-proxy dts-admin-webapp dts-openmetadata dts-elasticsearch dts-airflow-scheduler dts-airflow-triggerer dts-airflow-webserver dts-dbt dts-keycloak dts-pg",
+      "exit_code": 0,
+      "output": "Stopping dts-stack_dts-platform-webapp_1 ... \nStopping dts-stack_dts-platform_1        ... \nStopping dts-kafka-ui                    ... \nStopping dts-stack_dts-admin_1           ... \nStopping dts-stack_dts-ingestion_1       ... \nStopping dts-stack_dts-mdm_1             ... \nStopping dts-stack_dts-dataservice_1     ... \nStopping dts-stack_dts-analytics_1       ... \nStopping dts-kafka                       ... \nStopping dts-proxy                       ... \nStopping dts-stack_dts-admin-webapp_1    ... \nStopping dts-openmetadata                ... \nStopping dts-elasticsearch               ... \nStopping dts-airflow-scheduler           ... \nStopping dts-airflow-triggerer           ... \nStopping dts-airflow-webserver           ... \nStopping dts-dbt                         ... \nStopping dts-keycloak                    ... \nStopping dts-stack_dts-pg_1              ... \nStopping dts-stack_dts-mdm_1             ... done\nStopping dts-stack_dts-dataservice_1     ... done\nStopping dts-stack_dts-platform-webapp_1 ... done\nStopping dts-stack_dts-admin-webapp_1    ... done\nStopping dts-stack_dts-analytics_1       ... done\nStopping dts-stack_dts-platform_1        ... done\nStopping dts-stack_dts-ingestion_1       ... done\nStopping dts-stack_dts-admin_1           ... done\nStopping dts-kafka-ui                    ... done\nStopping dts-airflow-triggerer           ... done\nStopping dts-keycloak                    ... done\nStopping dts-proxy                       ... done\nStopping dts-kafka                       ... done\nStopping dts-airflow-scheduler           ... done\nStopping dts-openmetadata                ... done\nStopping dts-stack_dts-pg_1              ... done\nStopping dts-elasticsearch               ... done\nStopping dts-dbt                         ... done\nStopping dts-airflow-webserver           ... done\n"
+    },
+    {
+      "name": "clock-stop-chrony",
+      "command": "systemctl stop chronyd",
+      "exit_code": 0,
+      "output": ""
+    },
+    {
+      "name": "clock-set-utc",
+      "command": "date -u --set @1797495958.425",
+      "exit_code": 0,
+      "output": "Thu Dec 17 08:25:58 UTC 2026\n"
+    },
+    {
+      "name": "clock-write-rtc",
+      "command": "hwclock --systohc --utc",
+      "exit_code": 0,
+      "output": ""
+    },
+    {
+      "name": "clock-start-chrony",
+      "command": "systemctl start chronyd",
+      "exit_code": 0,
+      "output": ""
+    },
+    {
+      "name": "clock-regenerate-certificates",
+      "command": "python3 -",
+      "exit_code": 0,
+      "output": "Backed up generated files: ca.crt,ca.key,ca.srl,keystore.p12,server.crt,server.key,server.only.crt,server.p12,truststore.jks,truststore.p12\n[certs] Generating local CA (if missing) and server certificate for *.dts.local ...\n[certs] Creating clean root CA with minimal OpenSSL config ...\n[certs] Creating server key and CSR for *.dts.local ...\n[certs] Signing server certificate with local CA ...\nCertificate was added to keystore\nKeystore type: PKCS12\nKeystore provider: SunJSSE\n\nYour keystore contains 1 entry\n\ndts-ca, Dec 17, 2026, trustedCertEntry, \nCertificate fingerprint (SHA-256): C6:A5:18:75:D5:06:D0:A8:08:42:12:52:93:72:C6:6A:68:78:5C:4C:5D:2E:C6:63:21:29:A4:15:B6:BB:1A:CA\nImporting keystore /data/dts-stack/services/certs/truststore.p12 to /data/dts-stack/services/certs/truststore.jks...\n[certs] generated truststore.p12 and truststore.jks (CA only). Password: [REDACTED]\n[certs] generated server.key, server.crt (full chain), ca.crt, server.p12\n[certs] subject=CN = *.dts.local, O = DTS\n[certs] issuer=CN = DTS Local CA, O = DTS\n[certs] X509v3 Subject Alternative Name: \n[certs]     DNS:*.dts.local, DNS:dts.local\n"
+    },
+    {
+      "name": "clock-verify-certificate-chain",
+      "command": "openssl verify -CAfile /data/dts-stack/services/certs/ca.crt -verify_hostname bi.dts.local /data/dts-stack/services/certs/server.crt",
+      "exit_code": 0,
+      "output": "/data/dts-stack/services/certs/server.crt: OK\n"
+    },
+    {
+      "name": "clock-new-certificate-dates",
+      "command": "openssl x509 -in /data/dts-stack/services/certs/server.crt -noout -dates -fingerprint -sha256",
+      "exit_code": 0,
+      "output": "notBefore=Dec 17 08:25:59 2026 GMT\nnotAfter=Mar 21 08:25:59 2029 GMT\nSHA256 Fingerprint=85:46:40:71:EE:EC:7C:24:57:6E:94:BF:C4:D3:E7:EE:61:AE:DF:3D:A9:8C:42:01:B4:CB:46:5C:D8:91:96:08\n"
+    },
+    {
+      "name": "clock-start-base",
+      "command": "docker-compose -f /data/dts-stack/docker-compose.legacy.yml --project-directory /data/dts-stack start dts-pg dts-proxy dts-elasticsearch dts-kafka",
+      "exit_code": 0,
+      "output": "Starting dts-proxy         ... \nStarting dts-kafka         ... \nStarting dts-pg            ... \nStarting dts-elasticsearch ... \nStarting dts-elasticsearch ... done\nStarting dts-pg            ... done\nStarting dts-kafka         ... done\nStarting dts-proxy         ... done\n"
+    },
+    {
+      "name": "clock-start-keycloak",
+      "command": "docker-compose -f /data/dts-stack/docker-compose.legacy.yml --project-directory /data/dts-stack start dts-keycloak",
+      "exit_code": 0,
+      "output": "Starting dts-keycloak ... \nStarting dts-keycloak ... done\n"
+    },
+    {
+      "name": "clock-start-apps",
+      "command": "docker-compose -f /data/dts-stack/docker-compose.legacy.yml --project-directory /data/dts-stack start dts-admin dts-ingestion dts-dataservice dts-mdm dts-analytics",
+      "exit_code": 0,
+      "output": "Starting dts-admin       ... \nStarting dts-ingestion   ... \nStarting dts-dataservice ... \nStarting dts-mdm         ... \nStarting dts-analytics   ... \nStarting dts-dataservice ... done\nStarting dts-mdm         ... done\nStarting dts-ingestion   ... done\nStarting dts-admin       ... done\nStarting dts-analytics   ... done\n"
+    },
+    {
+      "name": "clock-start-platform",
+      "command": "docker-compose -f /data/dts-stack/docker-compose.legacy.yml --project-directory /data/dts-stack start dts-platform",
+      "exit_code": 0,
+      "output": "Starting dts-platform ... \nStarting dts-platform ... done\n"
+    },
+    {
+      "name": "clock-start-tools",
+      "command": "docker-compose -f /data/dts-stack/docker-compose.legacy.yml --project-directory /data/dts-stack start dts-admin-webapp dts-platform-webapp dts-dbt dts-airflow-webserver dts-airflow-scheduler dts-airflow-triggerer dts-kafka-ui",
+      "exit_code": 0,
+      "output": "Starting dts-kafka-ui          ... \nStarting dts-admin-webapp      ... \nStarting dts-platform-webapp   ... \nStarting dts-airflow-webserver ... \nStarting dts-airflow-triggerer ... \nStarting dts-dbt               ... \nStarting dts-airflow-scheduler ... \nStarting dts-admin-webapp      ... done\nStarting dts-airflow-triggerer ... done\nStarting dts-platform-webapp   ... done\nStarting dts-kafka-ui          ... done\nStarting dts-dbt               ... done\nStarting dts-airflow-webserver ... done\nStarting dts-airflow-scheduler ... done\n"
+    },
+    {
+      "name": "clock-start-openmetadata",
+      "command": "docker-compose -f /data/dts-stack/docker-compose.legacy.yml --project-directory /data/dts-stack start dts-openmetadata",
+      "exit_code": 0,
+      "output": "Starting dts-openmetadata ... \nStarting dts-openmetadata ... done\n"
+    }
+  ],
+  "restarted_services": [
+    "dts-platform-webapp",
+    "dts-platform",
+    "dts-kafka-ui",
+    "dts-admin",
+    "dts-ingestion",
+    "dts-mdm",
+    "dts-dataservice",
+    "dts-analytics",
+    "dts-kafka",
+    "dts-proxy",
+    "dts-admin-webapp",
+    "dts-openmetadata",
+    "dts-elasticsearch",
+    "dts-airflow-scheduler",
+    "dts-airflow-triggerer",
+    "dts-airflow-webserver",
+    "dts-dbt",
+    "dts-keycloak",
+    "dts-pg"
+  ],
+  "completed_at": "2026-12-17T08:28:33.599032+00:00",
+  "success": true
+}

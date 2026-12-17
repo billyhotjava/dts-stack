@@ -1,0 +1,44 @@
+{
+  "url": "https://biadmin.dts.local/admin/my-changes",
+  "title": "海上风电智能化数据与模型训练平台",
+  "body": "海上风电智能化\n数据与模型训练平台\n机密 (Confidential)\n三元管理\n申请记录\n用户管理\n角色管理\n菜单管理\n主数据管理\n组织机构管理\n基础管理\n系统管理\n申请记录\n搜索模块与页面\nK\nCommand Palette\n\nSearch for a command to run...\n\n我的申请\n刷 新\n概览\n暂无数据\n变更列表\n按类别筛选\nID\t资源\t动作\t变更内容\t状态\t提交时间\t操作\n\n暂无数据",
+  "inputs": [],
+  "buttons": [
+    "",
+    "\n  \n  \n  \n  \n  \n  \n  申请记录",
+    "\n  \n  \n  \n  \n  用户管理",
+    "\n  \n  \n  \n  角色管理",
+    "\n\n菜单管理",
+    "\n  \n  \n  \n  组织机构管理",
+    "系统管理",
+    "搜索模块与页面K",
+    "",
+    "刷 新"
+  ],
+  "errors": [],
+  "apiResponses": [
+    {
+      "url": "https://biadmin.dts.local/api/keycloak/auth/login",
+      "status": 200
+    },
+    {
+      "url": "https://biadmin.dts.local/api/keycloak/localization/zh-CN",
+      "status": 200
+    },
+    {
+      "url": "https://biadmin.dts.local/api/admin/whoami",
+      "status": 200
+    },
+    {
+      "url": "https://biadmin.dts.local/api/admin/change-requests/mine",
+      "status": 200
+    },
+    {
+      "url": "https://biadmin.dts.local/api/admin/portal/menus",
+      "status": 200
+    }
+  ],
+  "authStorageKeys": [
+    "dts.admin.session.tokenSync"
+  ]
+}

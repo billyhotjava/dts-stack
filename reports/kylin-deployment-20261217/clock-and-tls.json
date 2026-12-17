@@ -1,0 +1,9 @@
+{
+  "checked_at_utc": "2026-12-17T08:15:44.517952+00:00",
+  "server_offset_seconds": 28779.927,
+  "server_epoch_seconds": 1797524124,
+  "local_trusted_clock_epoch_seconds": 1797495344.073,
+  "tls_verification_error_with_explicit_ca": "[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: Missing Authority Key Identifier (_ssl.c:1081)",
+  "ntp_sources": "210 Number of sources = 0\nMS Name/IP address         Stratum Poll Reach LastRx Last sample               \n===============================================================================\nserver ntp.ntsc.ac.cn iburst\nserver ntp1.aliyun.com iburst\n",
+  "non_strict_tls_verification_result": "[SSL: CERTIFICATE_VERIFY_FAILED] certificate verify failed: certificate is not yet valid (_ssl.c:1081)"
+}

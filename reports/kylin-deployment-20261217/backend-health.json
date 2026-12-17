@@ -1,0 +1,38 @@
+[
+  {
+    "name": "dts-stack_dts-platform_1",
+    "url": "http://127.0.0.1:8081/management/health",
+    "exit_code": 0,
+    "body": "{\"status\":\"UP\",\"groups\":[\"liveness\",\"readiness\"]}"
+  },
+  {
+    "name": "dts-stack_dts-admin_1",
+    "url": "http://127.0.0.1:8081/management/health",
+    "exit_code": 0,
+    "body": "{\"status\":\"UP\",\"groups\":[\"liveness\",\"readiness\"]}"
+  },
+  {
+    "name": "dts-stack_dts-ingestion_1",
+    "url": "http://127.0.0.1:8083/management/health",
+    "exit_code": 0,
+    "body": "{\"status\":\"UP\"}"
+  },
+  {
+    "name": "dts-stack_dts-mdm_1",
+    "url": "http://127.0.0.1:8089/management/health",
+    "exit_code": 0,
+    "body": "{\"status\":\"UP\",\"components\":{\"db\":{\"status\":\"UP\",\"details\":{\"database\":\"PostgreSQL\",\"validationQuery\":\"isValid()\"}},\"mdm\":{\"status\":\"UP\",\"details\":{\"organizations\":0,\"persons\":0,\"latestChangeSeq\":0}},\"ping\":{\"status\":\"UP\"},\"ssl\":{\"status\":\"UP\",\"details\":{\"validChains\":[],\"invalidChains\":[]}}}}"
+  },
+  {
+    "name": "dts-stack_dts-dataservice_1",
+    "url": "http://127.0.0.1:8084/management/health",
+    "exit_code": 0,
+    "body": "{\"status\":\"UP\",\"components\":{\"dataservice\":{\"status\":\"UP\",\"details\":{\"snapshots\":{\"mdm.depts\":{\"synced\":true,\"asOf\":\"2026-12-18 00:19:18\",\"lastSuccessAt\":\"2026-12-18 00:19:18\",\"lastAttemptAt\":\"2026-12-18 00:19:18\",\"rows\":0,\"lastError\":null},\"mdm.users\":{\"synced\":true,\"asOf\":\"2026-12-18 00:19:18\",\"lastSuccessAt\":\"2026-12-18 00:19:18\",\"lastAttemptAt\":\"2026-12-18 00:19:18\",\"rows\":0,\"lastError\":null}},\"auditBacklog\":0,\"auditRejected\":0,\"warnings\":[]}},\"db\":{\"status\":\"UP\",\"details\":{\"database\":\"PostgreSQL\",\"validationQuery\":\"isValid()\"}},\"ping\":{\"status\":\"UP\"},\"ssl\":{\"status\":\"UP\",\"details\":{\"validChains\":[],\"invalidChains\":[]}}}}"
+  },
+  {
+    "name": "dts-stack_dts-analytics_1",
+    "url": "http://127.0.0.1:3000/api/health",
+    "exit_code": 0,
+    "body": "{\"status\":\"UP\",\"timestamp\":\"2026-12-17T16:20:29.949125015Z\",\"requestId\":\"cb753cf9-97a6-4418-a2f5-0a390e7ca0f9\",\"checks\":{\"appDatabase\":{\"latencyMs\":0,\"status\":\"UP\"}}}"
+  }
+]

@@ -1,0 +1,112 @@
+[init.sh] Rotated all service credentials to pairwise credential version 2.
+[init.sh] Detected Docker API version 1.39 (written to .env for Traefik docker provider).
+[init.sh] loaded image versions from /data/dts-stack/imgversion.conf
+grep: /sys/kernel/security/ima/policy: Permission denied
+[certs] Generating local CA (if missing) and server certificate for *.dts.local ...
+[certs] Creating clean root CA with minimal OpenSSL config ...
+[certs] Creating server key and CSR for *.dts.local ...
+[certs] Signing server certificate with local CA ...
+Certificate was added to keystore
+Keystore type: PKCS12
+Keystore provider: SunJSSE
+
+Your keystore contains 1 entry
+
+dts-ca, Dec 18, 2026, trustedCertEntry,
+Certificate fingerprint (SHA-256): 08:9D:64:02:C5:A1:28:2E:5B:1A:90:FC:AD:DC:D7:06:1A:38:B0:5A:B8:F0:E5:51:86:7C:78:33:F8:03:D7:4C
+Importing keystore /data/dts-stack/services/certs/truststore.p12 to /data/dts-stack/services/certs/truststore.jks...
+[certs] generated truststore.p12 and truststore.jks (CA only). Password: [REDACTED]
+[certs] generated server.key, server.crt (full chain), ca.crt, server.p12
+[certs] subject=CN = *.dts.local, O = DTS
+[certs] issuer=CN = DTS Local CA, O = DTS
+[certs] X509v3 Subject Alternative Name:
+[certs]     DNS:*.dts.local, DNS:dts.local
+[init.sh] Legacy stack enabled; using docker-compose.legacy.yml.
+[init.sh] Starting with docker-compose.legacy.yml ...
+[init.sh] Compose CLI: docker-compose (docker-compose version 1.29.2, build 5becea4c)
+[init.sh] Legacy compose note: docker-compose.legacy.yml targets Compose file 2.4 and uses health/completion dependencies; version is informational only, continuing.
+[init.sh] Preparing dbt runtime profile root via privileged Docker preflight (legacy mode)...
+[dbt-runtime-preflight] ready: /host-dev-shm/dts-dbt-runtime (uid=0, mode=700, fs=tmpfs)
+[init.sh] Bringing up Postgres first to prepare roles/databases ...
+Creating network "dts-core" with driver "bridge"
+Creating volume "dts-stack_dts-kafka-data" with default driver
+Creating volume "dts-stack_maven-cache" with default driver
+Creating volume "dts-stack_elasticsearch-data" with default driver
+Creating dts-stack_dts-pg_1 ...
+Creating dts-stack_dts-pg_1 ... done
+[init.sh] Waiting for Postgres to be ready ... (1/5)
+[init.sh] Waiting for Postgres to be ready ... (2/5)
+[init.sh] Waiting for Postgres to be ready ... (3/5)
+[init.sh] Waiting for Postgres to be ready ... (4/5)
+[init.sh] Waiting for Postgres to be ready ... (5/5)
+[init.sh] Ensuring Postgres roles/databases (idempotent)...
+[init.sh] Postgres roles/databases ensured.
+[init.sh] Starting Keycloak and provisioning realm S10 ...
+dts-stack_dts-pg_1 is up-to-date
+Creating dts-keycloak ...
+Creating dts-keycloak ... done
+[init.sh] Creating Keycloak realm S10 from /data/dts-stack/services/dts-keycloak/realm-dts.json ...
+Created new realm with id 'S10'
+[init.sh] Triad accounts ensured in realm S10 (added=3, kept existing=0).
+[init.sh] New triad accounts use the product initial password (non-temporary); change it after first login.
+[init.sh] Realm S10 provisioned.
+[init.sh] Bringing up Airflow services ...
+[init.sh] Running OpenMetadata migrations (dts-openmetadata-init) ...
+[init.sh] Bringing up OpenMetadata ...
+[init.sh] Bringing up the remaining services ...
+dts-elasticsearch is up-to-date
+dts-dbt is up-to-date
+dts-stack_dts-pg_1 is up-to-date
+Creating dts-stack_dts-admin-webapp_1 ...
+Creating dts-proxy                    ...
+Creating dts-kafka                    ...
+Creating dts-stack_dts-analytics_1    ...
+Creating dts-stack_dts-dataservice_1  ...
+Starting dts-openmetadata-init        ...
+Starting dts-airflow-init             ...
+Creating dts-stack_dts-mdm_1          ...
+dts-keycloak is up-to-date
+Creating dts-stack_dts-ingestion_1    ...
+Creating dts-stack_dts-admin-webapp_1 ... done
+Creating dts-proxy                    ... done
+Creating dts-kafka                    ... done
+Starting dts-openmetadata-init        ... done
+Starting dts-airflow-init             ... done
+Creating dts-stack_dts-dataservice_1  ... done
+Creating dts-stack_dts-analytics_1    ... done
+Creating dts-stack_dts-ingestion_1    ... done
+Creating dts-stack_dts-mdm_1          ... done
+Creating dts-stack_dts-admin_1        ...
+Creating dts-stack_dts-admin_1        ... done
+Creating dts-kafka-ui                 ...
+Creating dts-kafka-ui                 ... done
+dts-airflow-triggerer is up-to-date
+dts-airflow-webserver is up-to-date
+dts-airflow-scheduler is up-to-date
+dts-openmetadata is up-to-date
+Creating dts-openmetadata-ingestion   ...
+Creating dts-openmetadata-ingestion   ... done
+Creating dts-stack_dts-platform_1     ...
+Creating dts-stack_dts-platform_1     ... done
+Creating dts-stack_dts-platform-webapp_1 ...
+Creating dts-stack_dts-platform-webapp_1 ... done
+[init.sh] Re-running Postgres ensure script after stack up (forced).
+[init.sh] Ensuring Postgres roles/databases (idempotent)...
+[init.sh] Postgres roles/databases ensured.
+[init.sh] Core services healthy: dts-keycloak dts-admin dts-platform dts-platform-webapp dts-admin-webapp
+https://sso.dts.local
+https://trino.dts.local
+https://ranger.dts.local
+https://api.dts.local
+https://biadmin.dts.local
+https://bi.dts.local
+https://analytics.dts.local
+https://meta.dts.local
+https://flow.dts.local
+http://localhost:8080 (local Traefik dashboard via --api.insecure)
+[init.sh] OIDC settings:
+  SPRING_DATASOURCE_URL=jdbc:postgresql://dts-pg:${PG_PORT}/${DTADMIN_DB_NAME}
+  SPRING_DATASOURCE_USERNAME=${DTADMIN_DB_USER}  SPRING_DATASOURCE_PASSWORD=${DTADMIN_DB_PASSWORD}
+  Issuer: https://${HOST_SSO}/realms/${KC_REALM}
+  Admin/Platform client: ${OAUTH2_ADMIN_CLIENT_ID}  Secret: OAUTH2_ADMIN_CLIENT_SECRET in .env (provisioned into Keycloak by init.sh)
+  Triad accounts: sysadmin / authadmin / auditadmin (created only if missing; initial password per product policy, change after first login)
