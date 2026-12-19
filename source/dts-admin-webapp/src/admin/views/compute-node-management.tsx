@@ -217,9 +217,8 @@ export default function ComputeNodeManagementView() {
 			dtkVersion: node.dtkVersion ?? undefined,
 			dockerVersion: node.dockerVersion ?? undefined,
 			sharedMountPath: node.sharedMountPath ?? undefined,
-			dockerEndpoint: node.dockerEndpoint ?? undefined,
-			dcuExporterUrl: node.dcuExporterUrl ?? undefined,
-			tlsCredentialsJson: "",
+			agentUrl: node.agentUrl ?? undefined,
+			agentToken: "",
 			remark: node.remark ?? undefined,
 		});
 		setNodeModalOpen(true);
@@ -251,7 +250,13 @@ export default function ComputeNodeManagementView() {
 		setProbingId(node.id);
 		try {
 			const updated = await adminApi.probeComputeNode(node.id);
-			toast.success(`探活完成：${updated.displayName}（${updated.healthStatus}）`);
+			if (updated.healthStatus === "ONLINE") {
+				toast.success(`探活成功：${updated.displayName} 已在线`);
+			} else if (updated.healthStatus === "DEGRADED") {
+				toast.warning(`探活完成（降级）：${updated.lastProbeError || updated.displayName}`);
+			} else {
+				toast.error(`探活未通过（${updated.healthStatus}）：${updated.lastProbeError || "请检查节点 Agent 配置"}`);
+			}
 			refreshAll();
 		} catch (error: any) {
 			toast.error(error?.message || "探活失败");
@@ -426,7 +431,7 @@ export default function ComputeNodeManagementView() {
 						{r.nodeRole === "STORAGE"
 							? r.localStorageDesc || "分布式存储"
 							: r.totalDcuCount || r.expectedDcuCount
-								? `${r.expectedDcuModel || "加速卡"} × ${r.totalDcuCount || r.expectedDcuCount} 卡`
+								? `${r.expectedDcuModel || r.accelerators.find((a) => a.model)?.model || "加速卡"} × ${r.totalDcuCount || r.expectedDcuCount} 卡`
 								: "仅 CPU 计算"}
 					</div>
 				</div>
@@ -453,7 +458,13 @@ export default function ComputeNodeManagementView() {
 			render: (_, r) => (
 				<Space size={4} wrap>
 					<Tag color={adminStatusColor(r.adminStatus)}>{r.adminStatus}</Tag>
-					<Tag color={healthColor(r.healthStatus)}>{r.healthStatus}</Tag>
+					{r.lastProbeError ? (
+						<Tooltip title={r.lastProbeError}>
+							<Tag color={healthColor(r.healthStatus)}>{r.healthStatus}</Tag>
+						</Tooltip>
+					) : (
+						<Tag color={healthColor(r.healthStatus)}>{r.healthStatus}</Tag>
+					)}
 					{r.schedulable ? <Tag color="success">可调度</Tag> : null}
 				</Space>
 			),
@@ -908,29 +919,34 @@ export default function ComputeNodeManagementView() {
 							<Input placeholder="例如：DTK / CUDA / CANN 版本" />
 						</Form.Item>
 					</div>
+					<Alert
+						className="mb-4"
+						type="info"
+						showIcon
+						message="填写节点 Agent 地址与 Token 后，点击“探活”将自动采集 CPU、内存、系统、磁盘、网卡、Docker 版本及加速卡信息（无需开启 Docker 2376 或配置 mTLS 证书）"
+						description={
+							<span className="font-mono text-xs">
+								宿主机启动示例：DTS_NODE_AGENT_TOKEN=&lt;Token&gt; python3 builds/dts-node-agent/agent.py
+							</span>
+						}
+					/>
 					<div className="grid gap-x-4 md:grid-cols-2">
 						<Form.Item label="本地存储配置" name="localStorageDesc">
-							<Input placeholder="例如：NVMe SSD / SATA SSD 配置" />
+							<Input placeholder="探活自动获取或手工填写（如 NVMe / SATA 配置）" />
 						</Form.Item>
 						<Form.Item label="网络配置" name="networkDesc">
-							<Input placeholder="例如：100G / 10G / 1G 网卡配置" />
+							<Input placeholder="探活自动获取或手工填写（如 100G / 10G 网卡）" />
 						</Form.Item>
-						<Form.Item label="Docker 远程端点 (mTLS 2376)" name="dockerEndpoint">
-							<Input placeholder="tcp://10.100.0.11:2376（存储节点留空）" />
+						<Form.Item label="节点 Agent 地址" name="agentUrl">
+							<Input placeholder="http://10.100.0.11:9108（存储节点留空）" />
 						</Form.Item>
-						<Form.Item label="硬件指标 Exporter 地址" name="dcuExporterUrl">
-							<Input placeholder="http://10.100.0.11:9102/metrics" />
+						<Form.Item
+							label={`节点 Agent 访问 Token${editingNode?.agentTokenConfigured ? "（已加密保存，留空保持不变）" : "（只写不回显）"}`}
+							name="agentToken"
+						>
+							<Input.Password placeholder="输入与目标节点 DTS_NODE_AGENT_TOKEN 一致的密钥" />
 						</Form.Item>
 					</div>
-					<Form.Item
-						label={`Docker mTLS 证书 JSON${editingNode?.tlsConfigured ? "（已加密保存，留空保持不变）" : "（只写不回显）"}`}
-						name="tlsCredentialsJson"
-					>
-						<Input.TextArea
-							rows={3}
-							placeholder='{"caCert":"-----BEGIN CERTIFICATE-----...","clientCert":"...","clientKey":"..."}'
-						/>
-					</Form.Item>
 					<Form.Item label="备注" name="remark">
 						<Input.TextArea rows={2} />
 					</Form.Item>
@@ -1048,9 +1064,9 @@ export default function ComputeNodeManagementView() {
 							<Descriptions.Item label="驱动 / DTK">
 								{detailNode.driverVersion || "-"} / {detailNode.dtkVersion || "-"}
 							</Descriptions.Item>
-							<Descriptions.Item label="Docker 端点" span={2}>
-								{detailNode.dockerEndpoint || "未配置（手工档案）"}{" "}
-								{detailNode.tlsConfigured ? <Tag color="green">mTLS 证书已加密保存</Tag> : null}
+							<Descriptions.Item label="节点 Agent" span={2}>
+								{detailNode.agentUrl || "未配置（手工档案）"}{" "}
+								{detailNode.agentTokenConfigured ? <Tag color="green">Token 已加密保存</Tag> : null}
 							</Descriptions.Item>
 							<Descriptions.Item label="共享存储挂载" span={2}>
 								{detailNode.sharedMountPath || "-"}
@@ -1065,14 +1081,14 @@ export default function ComputeNodeManagementView() {
 							<Descriptions.Item label="最近成功">{formatDateTime(detailNode.lastProbeOkAt)}</Descriptions.Item>
 						</Descriptions>
 
-						{detailNode.nodeRole !== "STORAGE" ? (
+						{detailNode.nodeRole === "DCU_TRAINING" || detailNode.accelerators.length > 0 ? (
 							<div>
 								<div className="mb-2 flex items-center justify-between">
 									<h3 className="font-semibold">
 										加速卡状态矩阵（空闲 {detailNode.freeDcuCount} / 健康 {detailNode.healthyDcuCount} / 总计{" "}
 										{detailNode.totalDcuCount}）
 									</h3>
-									<Tooltip title="显存、利用率、温度与功耗来自 dcu-exporter 短时缓存">
+									<Tooltip title="显存、利用率、温度与功耗由节点 Agent 实时采集并短时缓存">
 										<span className="text-xs text-muted-foreground">
 											指标采集：{formatDateTime(detailNode.metricsCollectedAt)}
 											{detailNode.metricsStale ? <Tag color="gold" className="ml-2">指标已过期</Tag> : null}

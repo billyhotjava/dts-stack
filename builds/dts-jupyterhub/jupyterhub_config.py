@@ -6,7 +6,7 @@ import sys
 sys.path.insert(0, "/etc/jupyterhub")
 
 from dts_authenticator import DtsHeaderAuthenticator
-from dts_spawner import DtsNodeDockerSpawner
+from dts_spawner import DtsNodeAgentSpawner
 
 c = get_config()  # noqa: F821
 
@@ -40,7 +40,7 @@ c.Spawner.http_timeout = int(os.environ.get("DTS_JUPYTER_HTTP_TIMEOUT", "120"))
 c.Spawner.default_url = "/lab"
 
 c.JupyterHub.authenticator_class = DtsHeaderAuthenticator
-c.JupyterHub.spawner_class = DtsNodeDockerSpawner
+c.JupyterHub.spawner_class = DtsNodeAgentSpawner
 
 # Platform internal service token for managing user servers & reading Contents API on archive
 platform_api_token = os.environ.get("DTS_JUPYTERHUB_API_TOKEN", "")

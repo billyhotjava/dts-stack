@@ -170,7 +170,23 @@ class ComputeNodeAndWorkspaceServiceTest {
         );
         computeNodeService.applyProbeResult(
             node,
-            new NodeProbeResult(true, null, 128, 768, "Kylin V10", "24.0.9", "hydcu-1", "DTK-24.04", true, onlySixCards),
+            new NodeProbeResult(
+                true,
+                null,
+                "x86_64",
+                "Hygon 7491",
+                2,
+                128,
+                768,
+                "Kylin V10",
+                "24.0.9",
+                "hydcu-1",
+                "DTK-24.04",
+                "7.68T NVMe*2",
+                "100G*4",
+                true,
+                onlySixCards
+            ),
             3,
             Instant.now()
         );
@@ -179,12 +195,31 @@ class ComputeNodeAndWorkspaceServiceTest {
         assertThat(node.getHealthStatus()).isEqualTo("DEGRADED");
         assertThat(node.getLastProbeError()).contains("与档案登记卡数(8)不一致");
         assertThat(node.getExpectedDcuCount()).isEqualTo(8);
+        assertThat(node.getCpuModel()).isEqualTo("Hygon 7491");
+        assertThat(node.getCpuSockets()).isEqualTo(2);
+        assertThat(node.getLocalStorageDesc()).isEqualTo("7.68T NVMe*2");
     }
 
     @Test
     void probeTransitionsToOfflineOnlyAfterThreshold() {
         InfraComputeNode node = buildNode("hygon-train-01", "ACTIVE", "ONLINE", 8);
-        NodeProbeResult failed = new NodeProbeResult(false, "mTLS timeout", null, null, null, null, null, null, false, List.of());
+        NodeProbeResult failed = new NodeProbeResult(
+            false,
+            "agent timeout",
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            false,
+            List.of()
+        );
 
         computeNodeService.applyProbeResult(node, failed, 3, Instant.now());
         assertThat(node.getHealthStatus()).isEqualTo("DEGRADED");
@@ -241,14 +276,32 @@ class ComputeNodeAndWorkspaceServiceTest {
                 "DTK-24.04",
                 "24.0.9",
                 "/mnt/dts-shared",
-                "tcp://10.100.0.11:2376",
-                "http://10.100.0.11:9102/metrics",
-                "{\"caCert\":\"CA\",\"clientCert\":\"CERT\",\"clientKey\":\"SUPER-SECRET-KEY\"}",
+                null,
+                null,
+                null,
+                "http://10.100.0.11:9108",
+                "agent-super-secret-token",
                 null
             )
         );
-        assertThat(view.tlsConfigured()).isTrue();
+        assertThat(view.agentTokenConfigured()).isTrue();
+        assertThat(view.agentUrl()).isEqualTo("http://10.100.0.11:9108");
         assertThat(view.nodeCode()).isEqualTo("hygon-train-01");
+    }
+
+    @Test
+    void probeWithoutAgentUrlSetsClearManualArchiveMessage() {
+        InfraComputeNode node = buildNode("cpu-node-1", "ACTIVE", "UNKNOWN", 0);
+        node.setNodeRole("CPU_ANALYSIS");
+        node.setAgentUrl(null);
+        when(nodeRepo.findById(node.getId())).thenReturn(Optional.of(node));
+        when(accRepo.findByNodeIdInOrderByNodeIdAscDeviceIndexAsc(any())).thenReturn(List.of());
+        when(allocRepo.findByReleasedAtIsNull()).thenReturn(List.of());
+        when(sessionRepo.findByStatusIn(any())).thenReturn(List.of());
+
+        ComputeNodeAdminView view = computeNodeService.probeNode(node.getId());
+        assertThat(view.healthStatus()).isEqualTo("UNKNOWN");
+        assertThat(view.lastProbeError()).contains("未配置节点 Agent 地址");
     }
 
     @Test
@@ -490,7 +543,8 @@ class ComputeNodeAndWorkspaceServiceTest {
         node.setDataIp100g("10.100.0.11");
         node.setExpectedDcuCount(dcuCount);
         node.setExpectedDcuModel("BW100-E5x16");
-        node.setDockerEndpoint("tcp://10.100.0.11:2376");
+        node.setAgentUrl("http://10.100.0.11:9108");
+        node.setAgentTokenEnc(secretService.encryptText("agent-token-test-123"));
         node.setSharedMountPath("/mnt/dts-shared");
         node.setAdminStatus(adminStatus);
         node.setHealthStatus(healthStatus);

@@ -207,7 +207,6 @@ public class NotebookWorkspaceService {
         List<String> devices = new ArrayList<>();
         List<Integer> dcuIndices = new ArrayList<>();
         if (requiredDcu > 0) {
-            devices.add("/dev/kfd");
             List<UUID> accIds = activeAllocs.stream().map(DevDcuAllocation::getAcceleratorId).toList();
             Map<UUID, InfraComputeAccelerator> accMap = acceleratorRepository
                 .findAllById(accIds)
@@ -221,18 +220,25 @@ public class NotebookWorkspaceService {
                 .map(a -> accMap.get(a.getAcceleratorId()))
                 .sorted(Comparator.comparingInt(InfraComputeAccelerator::getDeviceIndex))
                 .toList();
+            boolean hasDrm = sorted.stream().anyMatch(a -> a.getCardDevice() != null && a.getCardDevice().startsWith("/dev/dri/"));
+            if (hasDrm) {
+                devices.add("/dev/kfd");
+            }
             for (InfraComputeAccelerator acc : sorted) {
                 if (!Boolean.TRUE.equals(acc.getEnabled()) || !"HEALTHY".equalsIgnoreCase(acc.getHealthStatus())) {
                     return deny("ALLOCATION_REJECTED", "已分配加速卡 #" + acc.getDeviceIndex() + " 当前不可用");
                 }
                 if (!node.getId().equals(acc.getNodeId())
                     || !ComputeNodeService.hasDeviceMapping(acc)
-                    || devices.contains(acc.getCardDevice()) || devices.contains(acc.getRenderDevice())) {
+                    || devices.contains(acc.getCardDevice())
+                    || (acc.getRenderDevice() != null && acc.getRenderDevice().startsWith("/dev/dri/") && devices.contains(acc.getRenderDevice()))) {
                     return deny("ALLOCATION_REJECTED", "卡位设备路径或所属节点不匹配");
                 }
                 dcuIndices.add(acc.getDeviceIndex());
                 devices.add(acc.getCardDevice());
-                devices.add(acc.getRenderDevice());
+                if (StringUtils.hasText(acc.getRenderDevice()) && !devices.contains(acc.getRenderDevice())) {
+                    devices.add(acc.getRenderDevice());
+                }
             }
         }
 
@@ -256,6 +262,8 @@ public class NotebookWorkspaceService {
             "OK",
             node.getNodeCode(),
             node.getDockerEndpoint(),
+            node.getAgentUrl(),
+            computeNodeService.decryptNodeAgentToken(node),
             StringUtils.hasText(node.getDataIp100g()) ? node.getDataIp100g() : node.getMgmtIp(),
             session.getNodePort(),
             profile.getImageRef(),
@@ -357,13 +365,13 @@ public class NotebookWorkspaceService {
 
         List<OrphanContainerView> orphans = new ArrayList<>();
         for (InfraComputeNode node : nodeRepository.findAllByOrderByNodeRoleAscNodeCodeAsc()) {
-            if (!StringUtils.hasText(node.getDockerEndpoint()) || "RETIRED".equalsIgnoreCase(node.getAdminStatus())) {
+            if (!StringUtils.hasText(node.getAgentUrl()) || "RETIRED".equalsIgnoreCase(node.getAdminStatus())) {
                 continue;
             }
-            String tls = computeNodeService.decryptNodeTls(node);
-            Optional<List<RunningDockerContainer>> containers = probeAdapter.listManagedContainers(node, tls);
+            String agentToken = computeNodeService.decryptNodeAgentToken(node);
+            Optional<List<RunningDockerContainer>> containers = probeAdapter.listManagedContainers(node, agentToken);
             if (containers.isEmpty()) {
-                log.warn("Docker 对账未取得节点 {} 的容器清单", node.getNodeCode());
+                log.warn("节点 Agent 对账未取得节点 {} 的容器清单", node.getNodeCode());
                 orphans.addAll(latestOrphans.stream().filter(o -> o.nodeId().equals(node.getId())).toList());
                 continue;
             }
@@ -713,7 +721,10 @@ public class NotebookWorkspaceService {
                 return;
             }
             InfraComputeNode node = nodeRepository.findById(session.getNodeId()).orElseThrow();
-            Optional<List<RunningDockerContainer>> running = probeAdapter.listManagedContainers(node, computeNodeService.decryptNodeTls(node));
+            Optional<List<RunningDockerContainer>> running = probeAdapter.listManagedContainers(
+                node,
+                computeNodeService.decryptNodeAgentToken(node)
+            );
             if (running.isEmpty() || running.orElseThrow().stream().anyMatch(c -> session.getId().toString().equals(c.sessionIdLabel()))) {
                 markPendingRelease(session, "DOCKER_UNCONFIRMED", "尚未确认节点容器已停止，继续保留卡位");
                 return;
@@ -830,7 +841,7 @@ public class NotebookWorkspaceService {
     }
 
     private AllocationVerifyResponse deny(String code, String message) {
-        return new AllocationVerifyResponse(false, code, message, null, null, null, null, null, 0, 0, 0, false, List.of(), List.of(), null, Map.of(), 0);
+        return new AllocationVerifyResponse(false, code, message, null, null, null, null, null, null, null, 0, 0, 0, false, List.of(), List.of(), null, Map.of(), 0);
     }
 
     private String classifyStartError(String message) {

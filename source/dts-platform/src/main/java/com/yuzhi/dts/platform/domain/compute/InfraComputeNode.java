@@ -94,6 +94,12 @@ public class InfraComputeNode extends AbstractAuditingEntity<UUID> implements Se
     @Column(name = "tls_credentials_enc", columnDefinition = "text")
     private String tlsCredentialsEnc;
 
+    @Column(name = "agent_url", length = 255)
+    private String agentUrl;
+
+    @Column(name = "agent_token_enc", columnDefinition = "text")
+    private String agentTokenEnc;
+
     @Column(name = "admin_status", nullable = false, length = 32)
     private String adminStatus = "ACTIVE";
 
@@ -318,6 +324,22 @@ public class InfraComputeNode extends AbstractAuditingEntity<UUID> implements Se
 
     public void setTlsCredentialsEnc(String tlsCredentialsEnc) {
         this.tlsCredentialsEnc = tlsCredentialsEnc;
+    }
+
+    public String getAgentUrl() {
+        return agentUrl;
+    }
+
+    public void setAgentUrl(String agentUrl) {
+        this.agentUrl = agentUrl;
+    }
+
+    public String getAgentTokenEnc() {
+        return agentTokenEnc;
+    }
+
+    public void setAgentTokenEnc(String agentTokenEnc) {
+        this.agentTokenEnc = agentTokenEnc;
     }
 
     public String getAdminStatus() {

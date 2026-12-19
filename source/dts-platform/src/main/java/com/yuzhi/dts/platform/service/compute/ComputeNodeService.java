@@ -21,12 +21,14 @@ import com.yuzhi.dts.platform.service.compute.dto.ComputeNodeDtos.ComputeNodeAdm
 import com.yuzhi.dts.platform.service.compute.dto.ComputeNodeDtos.ComputeNodePublicView;
 import com.yuzhi.dts.platform.service.compute.dto.ComputeNodeDtos.ComputeNodeUpsertRequest;
 import com.yuzhi.dts.platform.service.compute.dto.ComputeNodeDtos.MaintenanceToggleRequest;
+import com.yuzhi.dts.platform.service.compute.dto.ComputeNodeDtos.NodeAgentAuthView;
 import com.yuzhi.dts.platform.service.compute.dto.ComputeNodeDtos.NotebookHubConfigUpdateRequest;
 import com.yuzhi.dts.platform.service.compute.dto.ComputeNodeDtos.NotebookHubConfigView;
 import com.yuzhi.dts.platform.service.compute.dto.ComputeNodeDtos.NotebookHubTestResult;
 import com.yuzhi.dts.platform.service.compute.dto.ComputeNodeDtos.NotebookProfileUpsertRequest;
 import com.yuzhi.dts.platform.service.compute.dto.ComputeNodeDtos.NotebookProfileView;
 import com.yuzhi.dts.platform.service.infra.InfraSecretService;
+import java.net.URI;
 import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
@@ -209,18 +211,25 @@ public class ComputeNodeService {
     @Transactional
     public ComputeNodeAdminView probeNode(UUID nodeId) {
         InfraComputeNode node = requireNode(nodeId);
-        if ("STORAGE".equalsIgnoreCase(node.getNodeRole()) || !StringUtils.hasText(node.getDockerEndpoint())) {
+        if ("STORAGE".equalsIgnoreCase(node.getNodeRole())) {
             node.setLastProbeAt(Instant.now());
             node.setHealthStatus("UNKNOWN");
-            node.setLastProbeError(null);
+            node.setLastProbeError("存储节点仅作资产档案登记，不执行计算探活");
+            node = nodeRepository.save(node);
+            return toAdminViews(List.of(node)).get(0);
+        }
+        if (!StringUtils.hasText(node.getAgentUrl())) {
+            node.setLastProbeAt(Instant.now());
+            node.setHealthStatus("UNKNOWN");
+            node.setLastProbeError("未配置节点 Agent 地址，当前为手工档案模式（请填写 Agent 地址与 Token 后再探活）");
             node = nodeRepository.save(node);
             return toAdminViews(List.of(node)).get(0);
         }
 
         InfraNotebookHubConfig hubCfg = getOrDefaultHubConfigEntity();
         int failureThreshold = Math.max(1, hubCfg.getProbeFailureThreshold() != null ? hubCfg.getProbeFailureThreshold() : 3);
-        String decryptedTls = decryptTlsSafe(node.getTlsCredentialsEnc());
-        NodeProbeResult probe = probeAdapter.probeNode(node, decryptedTls);
+        String decryptedToken = decryptSecretSilent(node.getAgentTokenEnc());
+        NodeProbeResult probe = probeAdapter.probeNode(node, decryptedToken);
         applyProbeResult(node, probe, failureThreshold, Instant.now());
         node = nodeRepository.save(node);
         return toAdminViews(List.of(node)).get(0);
@@ -228,7 +237,7 @@ public class ComputeNodeService {
 
     /**
      * Applies probe output while strictly enforcing field ownership:
-     * probe NEVER mutates {@code adminStatus}, NEVER silently overwrites expected DCU archive counts,
+     * probe NEVER mutates {@code adminStatus}, NEVER silently overwrites expected accelerator archive counts,
      * and transitions ONLINE -> OFFLINE only after reaching the failure threshold.
      */
     void applyProbeResult(InfraComputeNode node, NodeProbeResult probe, int failureThreshold, Instant now) {
@@ -251,6 +260,15 @@ public class ComputeNodeService {
         node.setLastProbeOkAt(now);
         node.setLastProbeError(null);
 
+        if (StringUtils.hasText(probe.arch()) && VALID_ARCHS.contains(probe.arch().trim().toLowerCase(Locale.ROOT))) {
+            node.setArch(probe.arch().trim().toLowerCase(Locale.ROOT));
+        }
+        if (StringUtils.hasText(probe.cpuModel())) {
+            node.setCpuModel(probe.cpuModel());
+        }
+        if (probe.cpuSockets() != null && probe.cpuSockets() > 0) {
+            node.setCpuSockets(probe.cpuSockets());
+        }
         if (probe.cpuCoresTotal() != null && probe.cpuCoresTotal() > 0) {
             node.setCpuCoresTotal(probe.cpuCoresTotal());
         }
@@ -269,10 +287,16 @@ public class ComputeNodeService {
         if (StringUtils.hasText(probe.dtkVersion())) {
             node.setDtkVersion(probe.dtkVersion());
         }
+        if (StringUtils.hasText(probe.localStorageDesc())) {
+            node.setLocalStorageDesc(probe.localStorageDesc());
+        }
+        if (StringUtils.hasText(probe.networkDesc())) {
+            node.setNetworkDesc(probe.networkDesc());
+        }
 
         List<String> degradeReasons = new ArrayList<>();
-        if (!probe.sharedMountOk()) {
-            degradeReasons.add("共享存储挂载异常");
+        if (StringUtils.hasText(node.getSharedMountPath()) && !probe.sharedMountOk()) {
+            degradeReasons.add("共享存储挂载路径不可用 (" + node.getSharedMountPath() + ")");
         }
 
         List<ProbedAccelerator> probedAccs = probe.accelerators() == null ? List.of() : probe.accelerators();
@@ -317,12 +341,14 @@ public class ComputeNodeService {
                 if ("RETIRED".equalsIgnoreCase(node.getAdminStatus())) {
                     continue;
                 }
-                if (StringUtils.hasText(node.getDcuExporterUrl())) {
+                if (StringUtils.hasText(node.getAgentUrl())) {
+                    probeAdapter.scrapeAgentMetrics(node.getId(), node.getAgentUrl(), decryptNodeAgentToken(node));
+                } else if (StringUtils.hasText(node.getDcuExporterUrl())) {
                     probeAdapter.scrapeExporter(node.getId(), node.getDcuExporterUrl());
                 }
             }
         } catch (Exception ignored) {
-            // Keep scheduler resilient when DB or exporters are unavailable
+            // Keep scheduler resilient when DB or node agents are unavailable
         }
     }
 
@@ -445,7 +471,22 @@ public class ComputeNodeService {
     }
 
     public String decryptNodeTls(InfraComputeNode node) {
-        return node == null ? null : decryptTlsSafe(node.getTlsCredentialsEnc());
+        return node == null ? null : decryptSecretSilent(node.getTlsCredentialsEnc());
+    }
+
+    public String decryptNodeAgentToken(InfraComputeNode node) {
+        return node == null ? null : decryptSecretSilent(node.getAgentTokenEnc());
+    }
+
+    @Transactional(readOnly = true)
+    public NodeAgentAuthView getNodeAgentAuth(String nodeCode) {
+        if (!StringUtils.hasText(nodeCode)) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "节点编码不能为空");
+        }
+        InfraComputeNode node = nodeRepository
+            .findByNodeCodeIgnoreCase(nodeCode.trim())
+            .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "计算节点不存在: " + nodeCode));
+        return new NodeAgentAuthView(node.getNodeCode(), node.getAgentUrl(), decryptNodeAgentToken(node));
     }
 
     public boolean isNodeSchedulable(InfraComputeNode node) {
@@ -561,6 +602,8 @@ public class ComputeNodeService {
                     node.getDockerEndpoint(),
                     node.getDcuExporterUrl(),
                     StringUtils.hasText(node.getTlsCredentialsEnc()),
+                    node.getAgentUrl(),
+                    StringUtils.hasText(node.getAgentTokenEnc()),
                     node.getAdminStatus(),
                     node.getHealthStatus(),
                     isNodeSchedulable(node),
@@ -586,8 +629,15 @@ public class ComputeNodeService {
     }
 
     static boolean hasDeviceMapping(InfraComputeAccelerator acc) {
-        return acc.getCardDevice() != null && acc.getCardDevice().matches("/dev/dri/card[0-9]+")
-            && acc.getRenderDevice() != null && acc.getRenderDevice().matches("/dev/dri/renderD[0-9]+");
+        if (acc == null || acc.getCardDevice() == null) {
+            return false;
+        }
+        boolean isDrm =
+            acc.getCardDevice().matches("/dev/dri/card[0-9]+") &&
+            acc.getRenderDevice() != null &&
+            acc.getRenderDevice().matches("/dev/dri/renderD[0-9]+");
+        boolean isNvidia = acc.getCardDevice().matches("/dev/nvidia[0-9]+");
+        return isDrm || isNvidia;
     }
 
     private void syncProbedAccelerators(InfraComputeNode node, List<ProbedAccelerator> probedAccs, Instant now) {
@@ -700,9 +750,13 @@ public class ComputeNodeService {
         node.setSharedMountPath(trimToNull(req.sharedMountPath()));
         node.setDockerEndpoint(trimToNull(req.dockerEndpoint()));
         node.setDcuExporterUrl(trimToNull(req.dcuExporterUrl()));
+        node.setAgentUrl(trimToNull(req.agentUrl()));
         node.setRemark(trimToNull(req.remark()));
         if (StringUtils.hasText(req.tlsCredentialsJson()) && !"******".equals(req.tlsCredentialsJson().trim())) {
             node.setTlsCredentialsEnc(encryptSecret(req.tlsCredentialsJson().trim()));
+        }
+        if (StringUtils.hasText(req.agentToken()) && !"******".equals(req.agentToken().trim())) {
+            node.setAgentTokenEnc(encryptSecret(req.agentToken().trim()));
         }
     }
 
@@ -716,9 +770,17 @@ public class ComputeNodeService {
         if (StringUtils.hasText(req.nodeCode()) && !req.nodeCode().trim().matches("^[a-zA-Z0-9][a-zA-Z0-9._-]{1,63}$")) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "节点编码仅允许字母、数字、点、短横线或下划线（2～64 位）");
         }
-        if (StringUtils.hasText(req.dockerEndpoint())
-            && !req.dockerEndpoint().trim().matches("(tcp|https)://[A-Za-z0-9.-]+:2376/?")) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Docker 端点须使用 tcp://主机:2376 或 https://主机:2376");
+        if (StringUtils.hasText(req.agentUrl())) {
+            String trimmed = req.agentUrl().trim();
+            try {
+                URI uri = URI.create(trimmed);
+                if ((!"http".equalsIgnoreCase(uri.getScheme()) && !"https".equalsIgnoreCase(uri.getScheme()))
+                    || !StringUtils.hasText(uri.getHost())) {
+                    throw new IllegalArgumentException("invalid agent url");
+                }
+            } catch (IllegalArgumentException ex) {
+                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "节点 Agent 地址须使用 http://主机:端口 或 https://主机:端口");
+            }
         }
         if (!StringUtils.hasText(req.displayName())) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "节点名称不能为空");
@@ -839,7 +901,7 @@ public class ComputeNodeService {
         return secretService.decryptText(enc);
     }
 
-    private String decryptTlsSafe(String enc) {
+    private String decryptSecretSilent(String enc) {
         if (!StringUtils.hasText(enc)) {
             return null;
         }

@@ -441,4 +441,16 @@
             <where>profile_code = 'dcu-8' AND display_name LIKE '%BW100%'</where>
         </update>
     </changeSet>
+
+    <changeSet id="20261217-01-add-compute-node-agent-fields" author="cepri-f6">
+        <preConditions onFail="MARK_RAN">
+            <not>
+                <columnExists tableName="infra_compute_node" columnName="agent_url"/>
+            </not>
+        </preConditions>
+        <addColumn tableName="infra_compute_node">
+            <column name="agent_url" type="varchar(255)"/>
+            <column name="agent_token_enc" type="text"/>
+        </addColumn>
+    </changeSet>
 </databaseChangeLog>

@@ -50,7 +50,9 @@ export interface ComputeNodeAdminView {
 	sharedMountPath?: string | null;
 	dockerEndpoint?: string | null;
 	dcuExporterUrl?: string | null;
-	tlsConfigured: boolean;
+	tlsConfigured?: boolean;
+	agentUrl?: string | null;
+	agentTokenConfigured?: boolean;
 	adminStatus: ComputeAdminStatus;
 	healthStatus: ComputeHealthStatus;
 	schedulable: boolean;
@@ -96,6 +98,8 @@ export interface ComputeNodeUpsertPayload {
 	dockerEndpoint?: string;
 	dcuExporterUrl?: string;
 	tlsCredentialsJson?: string;
+	agentUrl?: string;
+	agentToken?: string;
 	remark?: string;
 }
 

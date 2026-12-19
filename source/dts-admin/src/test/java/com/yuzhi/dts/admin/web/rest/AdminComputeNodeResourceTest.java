@@ -29,12 +29,15 @@ class AdminComputeNodeResourceTest {
                 "hygon-train-01",
                 "tlsCredentialsJson",
                 "{\"clientKey\":\"SECRET\"}",
+                "agentToken",
+                "agent-secret-token-xyz",
                 "apiToken",
                 "plain-token-123"
             )
         );
         assertThat(masked.get("nodeCode")).isEqualTo("hygon-train-01");
         assertThat(masked.get("tlsCredentialsJson")).isEqualTo("******");
+        assertThat(masked.get("agentToken")).isEqualTo("******");
         assertThat(masked.get("apiToken")).isEqualTo("******");
     }
 

@@ -1849,7 +1849,6 @@ services:
       DTS_JUPYTERHUB_SERVICE_TOKEN: ${DTS_JUPYTERHUB_SERVICE_TOKEN:-}
       DTS_JUPYTERHUB_API_TOKEN: ${DTS_JUPYTERHUB_API_TOKEN:-}
       DTS_JUPYTER_IDLE_TIMEOUT_SECONDS: ${DTS_JUPYTER_IDLE_TIMEOUT_SECONDS:-3600}
-      DTS_NODE_TLS_DIR: /etc/jupyterhub/node-certs
       TZ: ${TZ:-Asia/Shanghai}
     labels:
       - traefik.enable=true
@@ -1882,12 +1881,28 @@ services:
     restart: unless-stopped
     volumes:
       - dts-jupyterhub-state:/var/lib/jupyterhub
-      - bind:
-          create_host_path: true
-        read_only: true
-        source: ./services/certs/compute-nodes
-        target: /etc/jupyterhub/node-certs
-        type: bind
+  dts-node-agent:
+    container_name: dts-node-agent
+    profiles:
+      - jupyter
+    image: ${IMAGE_DTS_NODE_AGENT:-dts-node-agent:1.0.0}
+    environment:
+      DTS_NODE_AGENT_HOST: 0.0.0.0
+      DTS_NODE_AGENT_PORT: ${DTS_NODE_AGENT_PORT:-9108}
+      DTS_NODE_AGENT_TOKEN: ${DTS_NODE_AGENT_TOKEN:-}
+      DTS_HOST_PROC: /host/proc
+      DTS_HOST_SYS: /host/sys
+      DTS_HOST_ETC: /host/etc
+      DTS_SHARED_MOUNT_PATH: ${DTS_SHARED_MOUNT_PATH:-/mnt/dts-shared}
+      TZ: ${TZ:-Asia/Shanghai}
+    networks:
+      dts-core: null
+    restart: unless-stopped
+    volumes:
+      - /proc:/host/proc:ro
+      - /sys:/host/sys:ro
+      - /etc/os-release:/host/etc/os-release:ro
+      - /var/run/docker.sock:/var/run/docker.sock
 volumes:
   dts-jupyterhub-state: null
   dts-kafka-data: null

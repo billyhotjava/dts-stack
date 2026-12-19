@@ -65,6 +65,8 @@ public final class ComputeNodeDtos {
         String dockerEndpoint,
         String dcuExporterUrl,
         boolean tlsConfigured,
+        String agentUrl,
+        boolean agentTokenConfigured,
         String adminStatus,
         String healthStatus,
         boolean schedulable,
@@ -132,6 +134,8 @@ public final class ComputeNodeDtos {
         String dockerEndpoint,
         String dcuExporterUrl,
         String tlsCredentialsJson,
+        String agentUrl,
+        String agentToken,
         String remark
     ) {}
 
@@ -268,6 +272,8 @@ public final class ComputeNodeDtos {
         String message,
         String dockerEndpointRef,
         String dockerEndpoint,
+        String agentUrl,
+        String agentToken,
         String nodeDataIp,
         Integer nodePort,
         String image,
@@ -280,6 +286,12 @@ public final class ComputeNodeDtos {
         String sharedMountPath,
         Map<String, String> env,
         int idleTimeoutMinutes
+    ) {}
+
+    public record NodeAgentAuthView(
+        String nodeCode,
+        String agentUrl,
+        String agentToken
     ) {}
 
     public record ReconcileReport(
